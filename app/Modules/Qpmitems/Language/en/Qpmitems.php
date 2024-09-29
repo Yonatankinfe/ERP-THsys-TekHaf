@@ -1,0 +1,67 @@
+<?php
+
+return [
+    'qpmitemTitle'         => 'QPM items',
+    'qpmitem'              => 'QPM item',
+    'qpmitems'             => 'QPM items',
+    'newPage'           => 'New QPM item',
+    'editPage'          => 'Edit QPM item',
+    'qpmitemWasDeleted'    => 'This QPM item was deleted',
+    'restorePage'       => 'Restore QPM item?',
+    'title'             => 'Title',
+    'description'             => 'Description',
+    'urlSlug'           => 'URL slug',
+    'content'           => 'Content',
+    'category'          => 'Category',
+    'savePage'          => 'Save QPM item',
+    'save'          => 'Save',
+    'deleteSelected'    => 'Delete selected',
+    'id'                => 'ID',
+    'excerpt'           => 'Excerpt',
+    'updated'           => 'Updated',
+    'qpmitemsClassByCat'   => 'QPM item classified by target value',
+    // filter           
+    'headingCategory'   => 'Category',
+    'headingCreated'    => 'Created',
+    'labelDay'          => 'day',
+    'labelDays'         => 'days',
+    'labelWeek'         => 'week',
+    'labelWeeks'        => 'weeks',
+    'labelMonth'        => 'month',
+    'labelMonths'       => 'months',
+    'labelYear'         => 'year',
+    'labelAnyTime'      => 'at any time',
+    'labelArticles'     => 'Articles',
+    'labelQpmitem'        => 'QOM item',
+    'labelNews'         => 'News',
+    'labelArticle'      => 'Article',
+    'labelPage'        => 'Page',
+    'labelNewsSingle'   => 'News',
+
+    'recycler' => [
+        'label'     => 'QPM item',
+        'columns'   => [
+            'id'            => 'ID',
+            'title'         => 'Title',
+            'deleted_at'    => 'Deleted at',
+        ],
+    ],
+
+    // Meta input groups
+    'entry_status' => 'Entry status',
+    'author_info'  => 'Author info',
+    
+    //QPM item metadata:    
+    'published'     => 'Published',
+    'showContacts' => 'Show contact block',
+    'qpmitemStatus' => 'QPM item status',
+    'active'     => 'Active',
+    'qpmitemInfo'  => 'QPM item info',
+    'labelFinance'   => 'Finance',
+    'labelMarketing'   => 'Marketing',
+    'additional_info'  => 'Additional info',
+    'targetValue'  => 'Target value',
+    'measurementUnit'  => 'Unit',
+    'measurementFrequency'  => 'Frequency',
+    //''       => '',
+];

@@ -1,0 +1,58 @@
+<?php
+
+return [
+    'pageTitle'         => 'Pages',
+    'page'              => 'page',
+    'pages'             => 'pages',
+    'newPage'           => 'New page',
+    'editPage'          => 'Edit page',
+    'pageWasDeleted'    => 'This page was deleted',
+    'restorePage'       => 'Restore page?',
+    'title'             => 'Title',
+    'urlSlug'           => 'URL slug',
+    'content'           => 'Content',
+    'category'          => 'Category',
+    'savePage'          => 'Save page',
+    'deleteSelected'    => 'Delete selected',
+    'id'                => 'ID',
+    'excerpt'           => 'Excerpt',
+    'updated'           => 'Updated',
+    'pagesClassByCat'   => 'Pages classified by category',
+    // filter           
+    'headingCategory'   => 'Category',
+    'headingCreated'    => 'Created',
+    'labelDay'          => 'day',
+    'labelDays'         => 'days',
+    'labelWeek'         => 'week',
+    'labelWeeks'        => 'weeks',
+    'labelMonth'        => 'month',
+    'labelMonths'       => 'months',
+    'labelYear'         => 'year',
+    'labelAnyTime'      => 'at any time',
+    'labelArticles'     => 'Articles',
+    'labelPages'        => 'Pages',
+    'labelNews'         => 'News',
+    'labelArticle'      => 'Article',
+    'labelPage'        => 'Page',
+    'labelNewsSingle'   => 'News',
+    'recycler' => [
+        'label'     => 'Pages',
+        'columns'   => [
+            'id'            => 'ID',
+            'title'         => 'Title',
+            'excerpt'       => 'Excerpt',
+            'deleted_at'    => 'Deleted At',
+        ],
+    ],
+
+    // Meta input groups
+    'entry_status' => 'Entry status',
+    'author_info'  => 'Author Info',
+    //Pages metadata:
+    'author_name'       => 'Author name',
+    'fb_page'       => 'FB profile',
+    'published'     => 'Published',
+    'show_contacts' => 'Show contact block',
+    'author_email'  => 'Author email',
+    //''       => '',
+];
