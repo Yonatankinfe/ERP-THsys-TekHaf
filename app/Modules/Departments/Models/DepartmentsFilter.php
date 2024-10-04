@@ -69,6 +69,7 @@ class DepartmentsFilter extends DepartmentsModel
             $days = $params['created_at'];
             $this->where('created_at >=', Time::now()->subDays($days)->toDateTimeString());
         }
+        $this->orderBy('title', 'asc');
 
         return $this;
     }

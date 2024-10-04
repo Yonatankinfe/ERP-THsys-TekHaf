@@ -54,8 +54,13 @@ class Recycler extends BonfireRecycler
         ],
         "qpmitems" => [
             "label" => "Qpmitems",
-            "model" => "App\Qpmitems\Qpmitems\Models\QpmItemsModel",
+            "model" => "App\Modules\Qpmitems\Models\QpmitemsModel",
             "columns" => ["id", "title", "target_value", "deleted_at"],
+        ],
+        "qpmmetrics" => [
+            "label" => "Qpmmetrics",
+            "model" => "App\Modules\Qpmmetrics\Models\QpmmetricsModel",
+            "columns" => ["id", "period", "month", "deleted_at"],
         ],
     ];
 }

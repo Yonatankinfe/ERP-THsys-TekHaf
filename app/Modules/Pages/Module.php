@@ -24,7 +24,7 @@ class Module extends BaseModule
             'fontAwesomeIcon' => 'fas fa-file',
             'permission'      => 'pages.view',
         ]);
-        $sidebar->menu('sidebar')->collection('content')->addItem($item);
+        $sidebar->menu('sidebar')->collection('settings')->addItem($item);
 
         $widgets = service('widgets');
         $pages = new PagesModel();

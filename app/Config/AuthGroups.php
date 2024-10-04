@@ -95,7 +95,7 @@ class AuthGroups extends BonfireAuthGroups
         'pages.delete'        => 'Can delete existing pages',
         'pages.settings'      => 'Can manage pages settings in admin area',
 
-        // Qpmitems module related permissions:
+        // Departments module related permissions:
         'departments.list'          => 'Can view list of departments',
         'departments.view'          => 'Can view departments details',
         'departments.create'        => 'Can create new departments',
@@ -103,13 +103,21 @@ class AuthGroups extends BonfireAuthGroups
         'departments.delete'        => 'Can delete existing departments',
         'departments.settings'      => 'Can manage departments settings in admin area',
 
-         // Quality Performance Measurement (QPM) module related permissions:
+        // Quality Performance Measurement (QPM) module related permissions:
         'qpmitems.list'          => 'Can view list of quality performance measurement (QPM)',
         'qpmitems.view'          => 'Can view quality qerformance measurement (QPM) details',
         'qpmitems.create'        => 'Can create new quality performance measurement (QPM)',
         'qpmitems.edit'          => 'Can edit existing quality performance measurement (QPM)',
         'qpmitems.delete'        => 'Can delete existing quality performance measurement (QPM)',
         'qpmitems.settings'      => 'Can manage quality performance measurement (QPM) settings in admin area',
+
+        // Quality Performance Measurement (QPM) module related permissions:
+        'qpmmetrics.list'          => 'Can view list of quality performance measurement (QPM)',
+        'qpmmetrics.view'          => 'Can view quality qerformance measurement (QPM) details',
+        'qpmmetrics.create'        => 'Can create new quality performance measurement (QPM)',
+        'qpmmetrics.edit'          => 'Can edit existing quality performance measurement (QPM)',
+        'qpmmetrics.delete'        => 'Can delete existing quality performance measurement (QPM)',
+        'qpmmetrics.settings'      => 'Can manage quality performance measurement (QPM) settings in admin area',
     ];
 
     /**
@@ -135,6 +143,7 @@ class AuthGroups extends BonfireAuthGroups
             'pages.*',
             'departments.*',
             'qpmitems.*',
+            'qpmmetrics.*',
         ],
         'admin' => [
             'admin.access',
@@ -152,6 +161,7 @@ class AuthGroups extends BonfireAuthGroups
             'pages.*',
             'departments.*',
             'qpmitems.*',
+            'qpmmetrics.*',
             
 
         ],
@@ -171,6 +181,26 @@ class AuthGroups extends BonfireAuthGroups
             'logs.*',
             'me.edit',
             'me.security',
+        ],
+        'manager' => [
+            'admin.access',
+            'users.list',
+            'users.create',
+            'users.edit',
+            'users.delete',
+            'users.settings',
+            'groups.settings',
+            'beta.access',
+            'widgets.*',
+            'consent.*',
+            'logs.view',
+            'me.*',
+            'pages.*',
+            'departments.*',
+            'qpmitems.*',
+            'qpmmetrics.*',
+            
+
         ],
         'user' => [],
         'beta' => [

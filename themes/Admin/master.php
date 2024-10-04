@@ -10,6 +10,7 @@
     <?= asset_link('other/components/font-awesome/css/all.css', 'css') ?>
     <?= $this->renderSection('styles') ?>
     <?= $viewMeta->render('style') ?>
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>1
 </head>
 <body>
 

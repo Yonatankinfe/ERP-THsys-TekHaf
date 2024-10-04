@@ -1,8 +1,9 @@
 <table class="table table-hover">
     <?= $this->setData(['headers' => [
-        'id'            => lang('Qpmitems.id'),
         'title'         => lang('Qpmitems.title'),
-        'target_value'       => lang('Qpmitems.targetValue'),
+        'targetValue'         => lang('Qpmitems.targetValue'),
+        'measurement_unit'       => lang('Qpmitems.measurementUnit'),
+        'measurement_frequency'       => lang('Qpmitems.measurementFrequency'),
         'updated_at'    => lang('Qpmitems.updated')
     ]])->include('_table_head') ?>
     <tbody>

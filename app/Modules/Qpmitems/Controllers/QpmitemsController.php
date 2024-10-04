@@ -53,7 +53,6 @@ class QpmitemsController extends AdminController
 
         return $this->render($view, [
             'headers' => [
-                'id'            => lang('Qpmitems.id'),
                 'title'         => lang('Qpmitems.title'),
                 'target_value'       => lang('Qpmitems.targetValue'),
                 'measurement_unit'       => lang('Qpmitems.measurementUnit'),

@@ -33,7 +33,7 @@ class Module extends BaseModule
             'title' => lang('Departments.departmentTitle'),
             'value' => $departments->where('deleted_at', null)->countAllResults(),
             'url' => ADMIN_AREA . '/settings/departments',
-            'faIcon' => 'fas fa-file',
+            'faIcon' => 'fas fa-building',
         ]);
         $widgets->widget("stats")->collection('stats')->addItem($statsItem);
 

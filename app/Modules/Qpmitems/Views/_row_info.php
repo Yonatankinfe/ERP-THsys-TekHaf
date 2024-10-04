@@ -1,4 +1,4 @@
-<td><?= esc($qpmitem->id) ?></td>
+
 <td><?= esc($qpmitem->title) ?></td>
 <td><?= esc($qpmitem->target_value) ?></td>
 <td><?= esc($qpmitem->measurement_unit) ?></td>
