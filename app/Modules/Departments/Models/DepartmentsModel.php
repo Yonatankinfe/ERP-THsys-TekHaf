@@ -72,4 +72,17 @@ class DepartmentsModel extends Model
             
         ];
     }
+
+
+     /**
+     *
+     * @return array|null
+     */
+    public function getDepartments()
+    {
+        $query = $this->db->query('(SELECT * FROM ' . $this->table . ') ');
+
+        
+        return $query->getResultArray();
+    }
 }

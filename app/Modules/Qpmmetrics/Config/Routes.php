@@ -10,6 +10,9 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Qpmmetrics\Controllers']
     $routes->get('qpmmetrics/(:num)', 'QpmmetricsController::edit/$1', ['as' => 'qpmmetric-edit']);
     $routes->get('qpmmetrics/show/(:num)', 'QpmmetricsController::show/$1', ['as' => 'qpmmetric-show']);
     $routes->get('qpmmetrics/(:num)/delete', 'QpmmetricsController::delete/$1', ['as' => 'qpmmetric-delete']);
+
+    $routes->get('qpmmetrics/(:num)/measurements', 'QpmmetricsController::measurements/$1', ['as' => 'qpmmetric-measurements']);
+
     $routes->post('qpmmetrics/delete-batch', 'QpmmetricsController::deleteBatch');
     $routes->post('qpmmetrics/validateField/(:any)', 'QpmmetricsController::validateField/$1');
 });

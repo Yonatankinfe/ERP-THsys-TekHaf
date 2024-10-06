@@ -33,7 +33,7 @@ class QpmitemsController extends AdminController
     ) {
         parent::initController($request, $response, $logger);
         /** user code below */
-        $this->pagesFilter = model($this->modelPrefix . 'qpmitemsFilter');
+        $this->pagesFilter = model($this->modelPrefix . 'QpmitemsFilter');
         $this->adminLink = site_url(ADMIN_AREA . '/settings/qpmitems/');
     }
 

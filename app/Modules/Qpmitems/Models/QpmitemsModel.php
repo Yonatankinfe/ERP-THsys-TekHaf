@@ -68,4 +68,17 @@ class QpmitemsModel extends Model
           
         ];
     }
+
+
+    /**
+     *
+     * @return array|null
+     */
+    public function getQpmItems()
+    {
+        
+        $query = $this->db->query('(SELECT * FROM ' . $this->table . ') ');
+
+        return $query->getResultArray();
+    }
 }

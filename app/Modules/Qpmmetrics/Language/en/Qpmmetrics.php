@@ -82,5 +82,7 @@ return [
     //QPM item metadata:  
     'measurementDate'          => 'Measurement date',
     'evaluatedBy'          => 'Evaluated by',
+    'metricMeasurement'          => 'Metric measurement',
+    'newMetricMeasurement'           => 'New metric measurement',
     
 ];

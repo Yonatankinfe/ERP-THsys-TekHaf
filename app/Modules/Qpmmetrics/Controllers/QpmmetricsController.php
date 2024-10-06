@@ -13,6 +13,7 @@ use Bonfire\Core\AdminController;
 use CodeIgniter\I18n\Time;
 use App\Modules\Qpmmetrics\Entities\Qpmmetric;
 
+
 //use CodeIgniter\Database\Exceptions\DataException;
 
 class QpmmetricsController extends AdminController
@@ -33,7 +34,7 @@ class QpmmetricsController extends AdminController
     ) {
         parent::initController($request, $response, $logger);
         /** user code below */
-        $this->pagesFilter = model($this->modelPrefix . 'qpmmetricsFilter');
+        $this->pagesFilter = model($this->modelPrefix . 'QpmmetricsFilter');
         $this->adminLink = site_url(ADMIN_AREA . '/qpmmetrics/');
     }
 
@@ -322,6 +323,48 @@ class QpmmetricsController extends AdminController
         }
         return $result;
     }
+
+
+/**
+     
+     *
+     * @return RedirectResponse|string
+     */
+    public function measurements(int $metricId)
+    {
+       /* if (! auth()->user()->can('measurements.create')) {
+            return redirect()->to(ADMIN_AREA)->with('error', lang('Bonfire.notAuthorized'));
+        }
+        */
+         
+        $metricsModel = model($this->modelPrefix . 'QpmmetricsModel');       
+
+        $metric = $metricsModel->withDeleted()->find($metricId);
+        if ($metric === null) {
+            return redirect()->back()->with('error', lang('Bonfire.resourceNotFound', [lang('Qpmmetrics.metricMeasurement')]));
+        }     
+
+        $permissions = setting('AuthGroups.permissions');
+        if (is_array($permissions)) {
+            ksort($permissions);
+        }
+
+
+        $DepartmentsModel = model('DepartmentsModel');
+        $departments = $DepartmentsModel->getDepartments(); 
+        
+
+        $itemsModel = model('QpmitemsModel');
+        $items = $itemsModel->getQpmItems(); 
+
+        return $this->render($this->viewPrefix . 'measurements', [
+            'metric'        => $metric,
+            'departments' => $departments,
+            'items' => $items,
+        ]);
+    }
+
+
 
     private function getTinyMCE()
     {

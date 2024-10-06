@@ -33,7 +33,7 @@ class PagesController extends AdminController
     ) {
         parent::initController($request, $response, $logger);
         /** user code below */
-        $this->pagesFilter = model($this->modelPrefix . 'pagesFilter');
+        $this->pagesFilter = model($this->modelPrefix . 'PagesFilter');
         $this->adminLink = site_url(ADMIN_AREA . '/pages/');
     }
 

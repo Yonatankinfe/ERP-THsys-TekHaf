@@ -1,12 +1,22 @@
 <?php $this->extend('master') ?>
 <?php $this->section('main') ?>
-<x-page-head>
-<a href="<?= site_url(ADMIN_AREA . '/qpmmetrics') ?>"
-class="back">&larr;
-<?= lang('Qpmmetrics.qpmmetricTitle') ?></a>
-<h2><?= ! is_null($qpmmetric->id) ? lang('Qpmmetrics.showPage') : lang('Qpmmetrics.newPeriod') ?>
-</h2>
-</x-page-head>
+  <x-page-head>
+        <div class="row">
+            <div class="col">
+                <a href="<?= site_url(ADMIN_AREA . '/qpmmetrics') ?>" class="back">&larr; <?= lang('Qpmmetrics.qpmmetricTitle') ?></a>
+                <h2><?= ! is_null($qpmmetric->id) ? lang('Qpmmetrics.showPage') : lang('Qpmmetrics.newPeriod') ?>
+                </h2>
+            </div>
+            <?php if (auth()->user()->can('qpmmetrics.create')): ?>
+                <div class="col-auto">
+                    <a href="<?= url_to('qpmmetric-measurements', $qpmmetric->id) ?>" class="btn btn-primary"><?= lang('Qpmmetrics.newMetricMeasurement') ?></a>
+                </div>
+            <?php endif ?>
+        </div>
+    </x-page-head>
+
+
+
 <?php if (isset($qpmmetric) && $qpmmetric->deleted_at !== null) : ?>
 <div class="alert danger">
 <?= lang('Qpmmetrics.qpmmetricWasDeleted') . ' ' . CodeIgniter\I18n\Time::parse($qpmmetric->deleted_at)->humanize() ?>.

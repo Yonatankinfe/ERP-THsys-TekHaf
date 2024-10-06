@@ -32,7 +32,7 @@ class Module extends BaseModule
             'bgColor' => 'bg-blue',
             'title' => lang('Qpmmetrics.qpmmetricTitle'),
             'value' => $qpmmetrics->where('deleted_at', null)->countAllResults(),
-            'url' => ADMIN_AREA . '/settings/qpmmetrics',
+            'url' => ADMIN_AREA . '/qpmmetrics',
             'faIcon' => 'fas fa-tachometer',
         ]);
         $widgets->widget("stats")->collection('stats')->addItem($statsItem);
