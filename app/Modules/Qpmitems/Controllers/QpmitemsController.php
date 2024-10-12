@@ -303,4 +303,7 @@ class QpmitemsController extends AdminController
         ]);
         $viewMeta->addRawScript($script);
     }
+
+
+      
 }

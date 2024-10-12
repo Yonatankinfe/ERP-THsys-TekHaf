@@ -96,10 +96,10 @@ class Users extends BonfireUsers
             'label' => 'Username', 'rules' => 'required|string|is_unique[users.username,id,{id}]',
         ],
         'first_name' => [
-            'label' => 'First Name', 'rules' => 'permit_empty|string|min_length[3]',
+            'label' => 'First name', 'rules' => 'permit_empty|string|min_length[3]',
         ],
         'last_name' => [
-            'label' => 'Last Name', 'rules' => 'permit_empty|string|min_length[3]',
+            'label' => 'Last name', 'rules' => 'permit_empty|string|min_length[3]',
         ],
     ];
 

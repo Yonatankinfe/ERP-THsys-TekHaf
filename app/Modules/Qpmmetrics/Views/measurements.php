@@ -13,15 +13,17 @@
 
 
 <x-admin-box>
-<form action="<?= current_url() ?>" method="post">
+<form action="<?= current_url() ?>" method="post" autocomplete="off">
 <?= csrf_field() ?>
 
-<input type="hidden" name="id" value="<?= $metric->id ?>">
+<input type="hidden" name="userId" id="userId" value="<?= auth()->id() ?>">
 
-<?= csrf_field() ?>
+
 <?php if (! is_null($metric->id)) : ?>
-<input type="hidden" name="id" value="<?= $metric->id ?>">
+<input type="hidden" name="qpm_metric_id" id="qpm_metric_id" value="<?= $metric->id ?>">
 <?php endif; ?>
+
+
 
 <fieldset class="first">
 <!-- <legend>Main Info</legend> todo: lang -->
@@ -31,19 +33,16 @@
 
 
 <div class="mb-3">
-  <label for="exampleFormControlInput1" class="form-label">Department name</label>
-  
+<label for="department_id" class="form-label">Department name</label>
 
-
- <select name="department_id" id="department_id" required class="form-control mb-3">
- 	<option value="">Choose...</option>
-	<?php foreach ($departments as $department => $info) : ?>
-	<option value="<?= $department ?>">
-	<?= $info['title'] ?? $department ?>
-	</option>
-	<?php endforeach ?>
+<select name="department_id" id="department_id" required class="form-control mb-3">
+<option value="">Choose...</option>
+<?php foreach ($departments as $department) : ?>
+<option value="<?= $department['id'] ?>">
+<?= $department['title'] ?? $department ?>
+</option>
+<?php endforeach ?>
 </select>
-
 
 </div>
 
@@ -165,18 +164,11 @@ class="form-label"><?= lang('Qpmmetrics.year') ?></label>
 value="<?= old('year', $metric->year ?? '') ?>">
 </div>
 </div>
-
-
 </div>
-
-
-
 </div>             
 </fieldset>
 
 </x-admin-box>
-
-
 
 <x-admin-box>
 
@@ -202,11 +194,26 @@ value="<?= old('year', $metric->year ?? '') ?>">
 <td>
 <div class="text-wrap">
 <?= $item['title'] ?>
+<input class="form-control" type="hidden" value="<?= $item['id'] ?>" name="item_id[]" id="item_id">
+<input class="form-control" type="hidden" value="<?= $item['title'] ?>" name="title[]" id="title">
+
+
 </div>
 </td>
-<td><?= $item['measurement_unit'] ?></td>
-<td><?= $item['target_value'] ?></td>
-<td><input type="text" class="form-control form-control-sm" id="actual_value" name="actual_value[]" placeholder="" value="" required></td>
+<td>
+<?= $item['measurement_unit'] ?>
+<input type="hidden" value="<?= $item['measurement_unit'] ?>" name="measurement_unit[]" id="measurement_unit">
+</td>
+<td>
+<?= $item['target_value'] ?>
+<input type="hidden" name="target_value[]" id="target_value_<?= $item['id'] ?>" value="<?= $item['target_value'] ?>">
+</td>
+<td>
+
+<input type="text" name="actual_value[]" id="actual_value_<?= $item['id'] ?>" class="form-control" value="" required>
+
+
+</td>
 </tr>
 <?php endforeach; ?>
 </tbody>

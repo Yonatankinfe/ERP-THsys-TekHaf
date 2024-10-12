@@ -1,5 +1,113 @@
 <?php $this->extend('master') ?>
 <?php $this->section('main') ?>
+<link rel="stylesheet" href="https://cdn.datatables.net/2.1.8/css/dataTables.bootstrap5.css">
+
+<script type="text/javascript" src="https://www.gstatic.com/charts/loader.js"></script>
+    
+    <script type="text/javascript">
+      google.charts.load("current", {packages:["corechart"]});
+      google.charts.setOnLoadCallback(drawChart);
+      function drawChart() {
+        var data = google.visualization.arrayToDataTable([
+          ['Task', 'Hours per Day'],
+          ['Work',     11],
+          ['Eat',      2],
+          ['Commute',  2],
+          ['Watch TV', 2],
+          ['Sleep',    7]
+        ]);
+
+        var options = {
+          title: 'My Daily Activities',
+          pieHole: 0.4,
+        };
+
+        var chart = new google.visualization.PieChart(document.getElementById('donutchart'));
+        chart.draw(data, options);
+      }
+    </script>
+
+  <script type="text/javascript">
+      google.charts.load('current', {'packages':['bar']});
+      google.charts.setOnLoadCallback(drawStuff);
+
+      function drawStuff() {
+        var data = new google.visualization.arrayToDataTable([
+          ['Opening Move', 'Percentage'],
+          ["King's pawn (e4)", 44],
+          ["Queen's pawn (d4)", 31],
+          ["Knight to King 3 (Nf3)", 12],
+          ["Queen's bishop pawn (c4)", 10],
+          ['Other', 3]
+        ]);
+
+        var options = {
+          title: 'Chess opening moves',
+          width: 'auto',
+          legend: { position: 'none' },
+          chart: { title: 'Chess opening moves',
+                   subtitle: 'popularity by percentage' },
+          bars: 'horizontal', // Required for Material Bar Charts.
+          axes: {
+            x: {
+              0: { side: 'top', label: 'Percentage'} // Top x-axis.
+            }
+          },
+          bar: { groupWidth: "90%" }
+        };
+
+        var chart = new google.charts.Bar(document.getElementById('top_x_div'));
+        chart.draw(data, options);
+      };
+    </script>
+
+
+     <script type="text/javascript">
+      google.charts.load('current', {'packages':['bar']});
+      google.charts.setOnLoadCallback(drawChart);
+
+      function drawChart() {
+        var data = google.visualization.arrayToDataTable([
+         ['Department', 'የሚለካ ግብ መቀመጡ (መጠን፤ ጥራት፤ ወጪ፤ ጊዜ)', 'ችግር ፈቺ ቅድሚያ የሚሰጠው መሆኑ', 'የተንጠራራ መሆኑ'],
+            <?php
+            foreach ($departmentPerformanceByItems as $departmentPerformanceByItem){
+
+            echo 
+            "['" .
+            $departmentPerformanceByItem['title'] .
+            "', " 
+            . $departmentPerformanceByItem["question_1"] . 
+            ", "
+            . $departmentPerformanceByItem["question_2"] . 
+            ", "
+            . $departmentPerformanceByItem["question_3"] . 
+
+            "],";
+            }
+
+
+            ?>
+
+
+          
+
+        ]);
+
+        var options = {
+          chart: {
+            title: 'Departments performance by questions',
+            subtitle: 'Average questions: percentage',
+            
+          },
+          bars: 'horizontal' // Required for Material Bar Charts.
+        };
+
+        var chart = new google.charts.Bar(document.getElementById('barchart_material'));
+
+        chart.draw(data, google.charts.Bar.convertOptions(options));
+      }
+    </script>
+
   <x-page-head>
         <div class="row">
             <div class="col">
@@ -147,7 +255,7 @@ value="<?= old('year', $qpmmetric->year ?? '') ?>">
 
 
 <div class="table-responsive">
-    <table class="table table-hover table-borderless">
+    <table data-order='[[ 5, "asc" ]]' id="measurements" class="table table-hover table-borderless" style="width:100%">
 
         <?= $this->setData(['headers' => [
         'name'            => lang('Departments.department'),
@@ -171,8 +279,7 @@ value="<?= old('year', $qpmmetric->year ?? '') ?>">
                     <td><?= esc($measurement['actual_value']) ?></td>
                     <td><?= esc($measurement['measurement_unit']) ?></td>
                     <td><?= esc($measurement['evaluated_by']) ?></td>
-
-                    <td><?= esc($measurement['created_at']) ?></td>
+                    <td><?= esc($measurement['measurement_date']) ?></td>
 
                     <td class="justify-content-end">
                     <?php if (auth()->user()->can('qpmmetrics.edit') || auth()->user()->can('qpmmetrics.delete')): ?>
@@ -205,4 +312,49 @@ value="<?= old('year', $qpmmetric->year ?? '') ?>">
 
 
 </x-admin-box>
+
+
+<div class="row">
+    
+<div class="col-md-8">
+    <div id="barchart_material" style="width: auto; height: 500px;"></div>
+</div>
+<div class="col-md-4">
+    <div id="ttop_x_div" style="width: auto; height: 500px;"></div>
+
+
+
+</div>
+
+
+</div>
+
+
+
+<br/>   
+
+<script type="text/javascript">
+    $(document).ready(function() {
+
+    $('#measurements').DataTable({
+        layout: {
+            topEnd: 'pageLength',
+        topStart: {
+            search: {
+                placeholder: 'Search here...'
+            }
+        },
+
+    }
+
+    
+
+    });
+
+} );
+</script>
+
+<script src="https://cdn.datatables.net/2.1.8/js/dataTables.min.js"></script> 
+
 <?php $this->endSection() ?>
+

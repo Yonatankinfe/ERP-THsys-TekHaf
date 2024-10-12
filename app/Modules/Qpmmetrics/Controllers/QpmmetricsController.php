@@ -12,6 +12,8 @@ use Psr\Log\LoggerInterface;
 use Bonfire\Core\AdminController;
 use CodeIgniter\I18n\Time;
 use App\Modules\Qpmmetrics\Entities\Qpmmetric;
+use App\Modules\Qpmmetrics\Models\QpmmetricsModel;
+use App\Modules\Qpmmetrics\Models\QpmmeasurementsModel;
 
 
 //use CodeIgniter\Database\Exceptions\DataException;
@@ -21,6 +23,8 @@ class QpmmetricsController extends AdminController
     protected $qpmmetricsFilter;
     protected $qpmmetricsModel;
     protected $adminLink;
+    public $now;
+    public $today;
 
     protected $theme      = 'Admin';
     protected $viewPrefix = 'App\Modules\Qpmmetrics\Views\\';
@@ -36,6 +40,8 @@ class QpmmetricsController extends AdminController
         /** user code below */
         $this->pagesFilter = model($this->modelPrefix . 'QpmmetricsFilter');
         $this->adminLink = site_url(ADMIN_AREA . '/qpmmetrics/');
+        $this->now = date('Y-m-d H:i:s');
+        $this->today = date('Y-m-d');
     }
 
     public function list()
@@ -110,6 +116,7 @@ class QpmmetricsController extends AdminController
 
         $qpmmetric = $qpmmetricsModel->withDeleted()->find($qpmmetricId);
         $qpmmetricmeasurements = $qpmmeasurementsModel->withDeleted()->getMeasurementsByMetricId($qpmmetricId);
+        $departmentPerformanceByItems = $qpmmeasurementsModel->getDepartmentPerformanceByItem($qpmmetricId);
 
         if ($qpmmetric === null) {
             return redirect()->back()->with('error', lang('Bonfire.resourceNotFound', [lang('Qpmmetrics.qpmmetric')]));
@@ -123,6 +130,7 @@ class QpmmetricsController extends AdminController
             'adminLink' => $this->adminLink,
             'qpmmetricCategories' => $qpmmetricsModel->qpmmetricCategories,
             'qpmmetricmeasurements' => $qpmmetricmeasurements,
+            'departmentPerformanceByItems' => $departmentPerformanceByItems,
         ]);
     }
 
@@ -359,10 +367,123 @@ class QpmmetricsController extends AdminController
 
         return $this->render($this->viewPrefix . 'measurements', [
             'metric'        => $metric,
+            'adminLink' => $this->adminLink,
             'departments' => $departments,
             'items' => $items,
         ]);
     }
+
+
+      /**
+     * Updates the measurements for a single metric.
+     *
+     * @return RedirectResponse
+     */
+    public function saveMeasurements(int $metricId)
+    {
+        /*
+        if (! auth()->user()->can('measurements.create')) {
+            return redirect()->to(ADMIN_AREA)->with('error', lang('Bonfire.notAuthorized'));
+        }
+        */
+
+         
+         $metricId = $this->request->getPost('qpm_metric_id');
+         $departmentId = $this->request->getPost('department_id');
+         $userId = $this->request->getPost('userId');
+        
+
+
+          $metricModel = model($this->modelPrefix . 'QpmmetricsModel');
+          $measurementModel = model($this->modelPrefix . 'QpmmeasurementsModel');
+
+
+        $metric = $metricId !== null
+            ? $metricModel->find($metricId)
+            : new Metric();
+
+        
+        if ($metricId === null) {
+            return redirect()->back()->with('error', lang('Bonfire.resourceNotFound', ['metric']));
+        }
+
+    // print_r($metricId);
+    //exit();
+
+
+        $i = 0;
+        $j = 1;
+        $countMeasurement = 0;      
+            
+        $itemId = $this->request->getPost('item_id');
+        $title = $this->request->getPost('title');
+        $measurementUnit = $this->request->getPost('measurement_unit');
+        $targetValue = $this->request->getPost('target_value');
+        $actualValue = $this->request->getPost('actual_value');
+
+        $max = count($itemId);
+
+        for ($count = 0; $count < $max; $count++) {
+            $data = array(
+                'qpm_metric_id' => $metricId,
+                'user_id' => $userId,
+                'department_id' => $departmentId,
+                'measurement_date' => $this->today,
+                'qpm_item_id' => $itemId[$count],
+                'title' => $title[$count],
+                'measurement_unit' => $measurementUnit[$count],
+                'target_value' => $targetValue[$count],
+                'actual_value' => $actualValue[$count],
+                'created_at' => $this->now,
+                'updated_at' => $this->now,
+            );
+           
+            
+            $countMeasurement = $measurementModel->countMeasurement($metricId, $itemId[$count], $departmentId, $userId);
+            //print_r($countMeasurement);
+            //exit();
+
+            if ($actualValue[$count] > $targetValue[$count] ) {
+                return redirect()->back()->with('error', 'The actual value cannot exceed the target value.');
+            }
+
+            if ($countMeasurement == 0) {
+
+                $measurementModel->saveMeasurements($data);
+            }
+            
+
+            //print_r($data);
+        }           
+
+        //exit();
+
+        //$metric->setMeasurements($measurements ?? []);
+
+    
+
+
+        return redirect()->back()->with('message', lang('Bonfire.resourceSaved', ['measurements']));
+
+
+        }
+
+
+
+  /**
+     * Validation for any field
+     */
+    public function validateMeasurementField(string $fieldName): string
+    {
+        $measurementsModel = model($this->modelPrefix . 'QpmmeasurementsModel');
+        $validation = \Config\Services::validation();
+        $validation->setRules($measurementsModel->getValidationRules(['only' => [$fieldName, 'id']]));
+        $validation->withRequest($this->request)->run();
+
+        return $validation->getError($fieldName);
+      //  return "hello";
+    }
+
 
 
 
