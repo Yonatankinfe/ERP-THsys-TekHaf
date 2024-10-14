@@ -103,21 +103,30 @@ class AuthGroups extends BonfireAuthGroups
         'departments.delete'        => 'Can delete existing departments',
         'departments.settings'      => 'Can manage departments settings in admin area',
 
-        // Quality Performance Measurement (QPM) module related permissions:
-        'qpmitems.list'          => 'Can view list of quality performance measurement (QPM)',
-        'qpmitems.view'          => 'Can view quality qerformance measurement (QPM) details',
-        'qpmitems.create'        => 'Can create new quality performance measurement (QPM)',
-        'qpmitems.edit'          => 'Can edit existing quality performance measurement (QPM)',
-        'qpmitems.delete'        => 'Can delete existing quality performance measurement (QPM)',
-        'qpmitems.settings'      => 'Can manage quality performance measurement (QPM) settings in admin area',
+        // Quality Performance Measurement (QPM) items module related permissions:
+        'qpmitems.list'          => 'Can view list of quality performance measurement (QPM) items',
+        'qpmitems.view'          => 'Can view quality qerformance measurement (QPM) item details',
+        'qpmitems.create'        => 'Can create new quality performance measurement (QPM) item',
+        'qpmitems.edit'          => 'Can edit existing quality performance measurement (QPM) item',
+        'qpmitems.delete'        => 'Can delete existing quality performance measurement (QPM) item',
+        'qpmitems.settings'      => 'Can manage quality performance measurement (QPM) item settings in admin area',
 
-        // Quality Performance Measurement (QPM) module related permissions:
-        'qpmmetrics.list'          => 'Can view list of quality performance measurement (QPM)',
-        'qpmmetrics.view'          => 'Can view quality qerformance measurement (QPM) details',
-        'qpmmetrics.create'        => 'Can create new quality performance measurement (QPM)',
-        'qpmmetrics.edit'          => 'Can edit existing quality performance measurement (QPM)',
-        'qpmmetrics.delete'        => 'Can delete existing quality performance measurement (QPM)',
-        'qpmmetrics.settings'      => 'Can manage quality performance measurement (QPM) settings in admin area',
+        // Quality Performance Measurement (QPM) metrics module related permissions:
+        'qpmmetrics.list'          => 'Can view list of quality performance measurement (QPM) qpmmetrics',
+        'qpmmetrics.view'          => 'Can view quality qerformance measurement (QPM) qpmmetric details',
+        'qpmmetrics.create'        => 'Can create new quality performance measurement (QPM) metric',
+        'qpmmetrics.edit'          => 'Can edit existing quality performance measurement (QPM) metric',
+        'qpmmetrics.delete'        => 'Can delete existing quality performance measurement (QPM) metric',
+        'qpmmetrics.settings'      => 'Can manage quality performance measurement (QPM) metric settings in admin area',
+
+        // Quality Performance Measurement (QPM) metrics module related permissions:
+        'qpmmeasurements.list'          => 'Can view list of quality performance measurement (QPM) measurements',
+        'qpmmeasurements.view'          => 'Can view quality qerformance measurement (QPM) measurements details',
+        'qpmmeasurements.create'        => 'Can create new quality performance measurement (QPM) measurements',
+        'qpmmeasurements.edit'          => 'Can edit existing quality performance measurement (QPM) measurements',
+        'qpmmeasurements.delete'        => 'Can delete existing quality performance measurement (QPM) measurements',
+        'qpmmeasurements.settings'      => 'Can manage quality performance measurement (QPM) measurements settings in admin area',
+
     ];
 
     /**
@@ -144,6 +153,7 @@ class AuthGroups extends BonfireAuthGroups
             'departments.*',
             'qpmitems.*',
             'qpmmetrics.*',
+            'qpmmeasurements.*',
         ],
         'admin' => [
             'admin.access',
@@ -162,6 +172,7 @@ class AuthGroups extends BonfireAuthGroups
             'departments.*',
             'qpmitems.*',
             'qpmmetrics.*',
+            'qpmmeasurements.*',
             
 
         ],
@@ -189,17 +200,20 @@ class AuthGroups extends BonfireAuthGroups
             'users.edit',
             'users.delete',
             'users.settings',
-            'groups.settings',
+           'groups.settings',
             'beta.access',
             'widgets.*',
             'consent.*',
             'logs.view',
             'me.*',
             'pages.*',
-            'departments.*',
-            'qpmitems.*',
-            'qpmmetrics.*',
-            
+            'departments.list',
+            'departments.create',
+            'qpmitems.create',
+            'qpmmetrics.list',
+            'qpmmetrics.create',
+            'qpmmeasurements.create',
+
 
         ],
         'user' => [],

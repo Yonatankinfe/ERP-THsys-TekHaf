@@ -33,20 +33,28 @@
 
       function drawStuff() {
         var data = new google.visualization.arrayToDataTable([
-          ['Opening Move', 'Percentage'],
-          ["King's pawn (e4)", 44],
-          ["Queen's pawn (d4)", 31],
-          ["Knight to King 3 (Nf3)", 12],
-          ["Queen's bishop pawn (c4)", 10],
-          ['Other', 3]
+          ['Department', 'Percentage'],
+          <?php foreach ($totalAverageScoreByDepartment as $r) {
+              // code...
+
+             echo 
+            "['" .
+            $r['department_title'] .
+            "', " 
+            . $r["total_average_score"] . 
+            
+            "],";
+          }
+           ?>
+      
         ]);
 
         var options = {
-          title: 'Chess opening moves',
+          title: 'Department performance by measurements',
           width: 'auto',
           legend: { position: 'none' },
-          chart: { title: 'Chess opening moves',
-                   subtitle: 'popularity by percentage' },
+          chart: { title: 'Department performance by measurements',
+                   subtitle: 'Total average score by department: percentage' },
           bars: 'horizontal', // Required for Material Bar Charts.
           axes: {
             x: {
@@ -56,7 +64,7 @@
           bar: { groupWidth: "90%" }
         };
 
-        var chart = new google.charts.Bar(document.getElementById('top_x_div'));
+        var chart = new google.charts.Bar(document.getElementById('total_average_score_by_department_div'));
         chart.draw(data, options);
       };
     </script>
@@ -68,9 +76,9 @@
 
       function drawChart() {
         var data = google.visualization.arrayToDataTable([
-         ['Department', 'የሚለካ ግብ መቀመጡ (መጠን፤ ጥራት፤ ወጪ፤ ጊዜ)', 'ችግር ፈቺ ቅድሚያ የሚሰጠው መሆኑ', 'የተንጠራራ መሆኑ'],
+         ['Department', 'የሚለካ ግብ መቀመጡ (መጠን፤ ጥራት፤ ወጪ፤ ጊዜ)', 'ችግር ፈቺ ቅድሚያ የሚሰጠው መሆኑ', 'የተንጠራራ መሆኑ', 'ደንበኛ ተኮር መሆኑ (የሌሎች ደንበኞች ፍላጎት ያካተተ መሆኑ)', 'በክፍሉ የጋራ አረዳድ የተፈጠረበት መሆኑ'],
             <?php
-            foreach ($departmentPerformanceByItems as $departmentPerformanceByItem){
+            foreach ($departmentAveragePerformanceByItems as $departmentPerformanceByItem) {
 
             echo 
             "['" .
@@ -81,28 +89,27 @@
             . $departmentPerformanceByItem["question_2"] . 
             ", "
             . $departmentPerformanceByItem["question_3"] . 
+            ", "
+            . $departmentPerformanceByItem["question_4"] . 
+            ", "
+            . $departmentPerformanceByItem["question_5"] . 
 
             "],";
             }
-
-
             ?>
-
-
           
-
         ]);
 
         var options = {
           chart: {
-            title: 'Departments performance by questions',
-            subtitle: 'Average questions: percentage',
+            title: 'Departments performance by measurements',
+            subtitle: 'Average measurements by percentage',
             
           },
           bars: 'horizontal' // Required for Material Bar Charts.
         };
 
-        var chart = new google.charts.Bar(document.getElementById('barchart_material'));
+        var chart = new google.charts.Bar(document.getElementById('department_average_performance_by_items_div'));
 
         chart.draw(data, google.charts.Bar.convertOptions(options));
       }
@@ -250,12 +257,16 @@ value="<?= old('year', $qpmmetric->year ?? '') ?>">
 </form>
 </x-admin-box>
 
+
+<?php if (auth()->user()->can('qpmmeasurements.list')): ?>
+
+
 <!-- Measurements -->
 <x-admin-box>
 
 
 <div class="table-responsive">
-    <table data-order='[[ 5, "asc" ]]' id="measurements" class="table table-hover table-borderless" style="width:100%">
+    <table data-order='[[ 5, "asc" ]]' id="measurementsDatatable" class="table table-hover table-borderless" style="width:100%">
 
         <?= $this->setData(['headers' => [
         'name'            => lang('Departments.department'),
@@ -282,15 +293,15 @@ value="<?= old('year', $qpmmetric->year ?? '') ?>">
                     <td><?= esc($measurement['measurement_date']) ?></td>
 
                     <td class="justify-content-end">
-                    <?php if (auth()->user()->can('qpmmetrics.edit') || auth()->user()->can('qpmmetrics.delete')): ?>
+                    <?php if (auth()->user()->can('measurements.edit') || auth()->user()->can('measurements.delete')): ?>
                     <!-- Action Menu -->
                     <div class="dropdown">
                     <button class="btn btn-default btn-sm dropdown-toggle btn-3-dots" type="button"  data-bs-toggle="dropdown" aria-expanded="false"></button>
                     <ul class="dropdown-menu">
-                    <?php if (auth()->user()->can('qpmmetrics.edit')) : ?>
+                    <?php if (auth()->user()->can('measurements.edit')) : ?>
                     <li><a href="<?= url_to('qpmmetric-edit', $measurement['id']) ?>" class="dropdown-item"><?= lang('Bonfire.edit') ?></a></li>
                     <?php endif ?>
-                    <?php if (auth()->user()->can('qpmmetrics.delete')): ?>
+                    <?php if (auth()->user()->can('measurements.delete')): ?>
                     <li><hr class="dropdown-divider"></li>
                     <li><a href="<?= url_to('qpmmetric-delete', $measurement['id']) ?>" class="dropdown-item"
                     onclick="return confirm(<?= lang('Bonfire.deleteResource', [lang('QpmItems.qpmitem')]) ?>)">
@@ -313,30 +324,48 @@ value="<?= old('year', $qpmmetric->year ?? '') ?>">
 
 </x-admin-box>
 
+<?php endif ?>
+
+
+<?php if (auth()->user()->can('qpmmeasurements.list')): ?>
 
 <div class="row">
-    
 <div class="col-md-8">
-    <div id="barchart_material" style="width: auto; height: 500px;"></div>
+
+<div class="card shadow-sm">
+<div class="card-body">
+<div class="d-md-flex">
+<div class="p-1 flex-fill" style="overflow: hidden">              
+<div id="department_average_performance_by_items_div" style="min-height: 380px; width: 100%;"></div>                        
+</div>
+</div>
+</div>
+</div>
+
 </div>
 <div class="col-md-4">
-    <div id="ttop_x_div" style="width: auto; height: 500px;"></div>
 
-
-
+<div class="card">
+<div class="card-body">
+<div class="d-md-flex">
+<div class="p-1 flex-fill" style="overflow: hidden">              
+<div id="total_average_score_by_department_div" style="min-height: 380px; width: 100%;"></div>                        
+</div>
+</div>
+</div>
 </div>
 
-
+</div>
 </div>
 
-
+<?php endif ?>
 
 <br/>   
 
 <script type="text/javascript">
     $(document).ready(function() {
 
-    $('#measurements').DataTable({
+    $('#measurementsDatatable').DataTable({
         layout: {
             topEnd: 'pageLength',
         topStart: {
@@ -346,9 +375,7 @@ value="<?= old('year', $qpmmetric->year ?? '') ?>">
         },
 
     }
-
     
-
     });
 
 } );

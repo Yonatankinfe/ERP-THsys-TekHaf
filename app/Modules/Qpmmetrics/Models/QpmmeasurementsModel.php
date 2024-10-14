@@ -97,20 +97,20 @@ class QpmmeasurementsModel extends Model
     public function countMeasurement($metricId, $itemId, $departmentId, $userId)
     {
         $query = $this->db->query("
-        SELECT COUNT(id) AS measurement_item_count
+        (SELECT COUNT(id) AS measurement_item_count
         FROM qpm_measurements
         WHERE qpm_metric_id = $metricId AND 
         qpm_item_id = $itemId AND department_id = $departmentId AND 
         user_id = $userId
-        ");
+        )");
 
         $row = $query->getRow();
         return $row->measurement_item_count;
     }
 
 
-
-    public function getDepartmentPerformanceByItem($metricId = 0 )
+    // Department performance by measurements
+    public function getDepartmentAveragePerformanceByItem($metricId = 0)
     {
         // code...
         $query = $this->db->query(
@@ -122,15 +122,36 @@ class QpmmeasurementsModel extends Model
         AVG(CASE WHEN qpm_measurements.qpm_item_id = 3 THEN qpm_measurements.actual_value END) AS question_3,
         AVG(CASE WHEN qpm_measurements.qpm_item_id = 4 THEN qpm_measurements.actual_value END) AS question_4,
         AVG(CASE WHEN qpm_measurements.qpm_item_id = 5 THEN qpm_measurements.actual_value END) AS question_5
+
         FROM
         departments
         INNER JOIN qpm_measurements ON departments.id = qpm_measurements.department_id
         WHERE qpm_measurements.qpm_metric_id = $metricId
         GROUP BY
         departments.title
-)",
+        )",
         );
 
         return $query->getResultArray();
+    }
+
+    // Total average score (value) by department
+    public function getTotalAverageScoreByDepartment($metricId = 0)
+    {
+        $query = $this->db->query("(
+
+        SELECT averaged_data.department_id AS department_id, d.title As department_title, SUM(averaged_data.average_metric_value) AS total_average_score
+        FROM (
+        SELECT department_id, qpm_item_id, AVG(qpm_measurements.actual_value) AS average_metric_value
+        FROM qpm_measurements  
+        WHERE qpm_metric_id = $metricId
+        GROUP BY department_id, qpm_item_id
+        ) AS averaged_data
+        INNER JOIN departments d ON d.id = averaged_data.department_id
+        GROUP BY d.title, averaged_data.department_id)
+        ");
+
+        return $query->getResultArray();
+
     }
 }

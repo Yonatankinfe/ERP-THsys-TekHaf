@@ -6,7 +6,7 @@
             <div class="col">
                 <h2><?= lang('Qpmmetrics.qpmmetricTitle') ?></h2>
             </div>
-            <?php if (auth()->user()->can('qpmmetrics.create')): ?>
+            <?php if (auth()->user()->can('qpmmetrics.delete')): ?>
                 <div class="col-auto">
                     <a href="<?= url_to('qpmmetric-new') ?>" class="btn btn-primary"><?= lang('Qpmmetrics.generatePage') ?></a>
                 </div>
