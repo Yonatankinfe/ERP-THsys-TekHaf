@@ -86,6 +86,15 @@ class AuthGroups extends BonfireAuthGroups
         'logs.manage'         => 'Can manage the logs',
         'me.edit'             => "Can edit user's own settings",
         'me.security'         => "Can change user's own password",
+
+
+        // Clients module related permissions:
+        'clients.list'          => 'Can view a list of clients in the system',
+        'clients.view'          => 'Can view client details',
+        'clients.create'        => 'Can create new client',
+        'clients.edit'          => 'Can edit existing client',
+        'clients.delete'        => 'Can delete existing clients',
+        'clients.settings'      => 'Can manage clients settings in admin area',
        
         // Pages module related permissions:
         'pages.list'          => 'Can view list of pages',
@@ -127,6 +136,24 @@ class AuthGroups extends BonfireAuthGroups
         'qpmmeasurements.delete'        => 'Can delete existing quality performance measurement (QPM) measurements',
         'qpmmeasurements.settings'      => 'Can manage quality performance measurement (QPM) measurements settings in admin area',
 
+        // Inventory items module related permissions:
+        'items.list'          => 'Can view list of inventory items',
+        'items.view'          => 'Can view inventory items details',
+        'items.create'        => 'Can create new inventory item',
+        'items.edit'          => 'Can edit existing inventory items',
+        'items.delete'        => 'Can delete existing inventory items',
+        'items.settings'      => 'Can manage inventory items settings in admin area',
+
+
+        // Sales representatives module related permissions:
+        'salesrepresentatives.list'          => 'Can view list of sales representatives',
+        'salesrepresentatives.view'          => 'Can view sales representatives details',
+        'salesrepresentatives.create'        => 'Can create new sales representative',
+        'salesrepresentatives.edit'          => 'Can edit existing sales representatives',
+        'salesrepresentatives.delete'        => 'Can delete existing sales representatives',
+        'salesrepresentatives.settings'      => 'Can manage sales representatives settings in admin area',
+
+
     ];
 
     /**
@@ -154,6 +181,9 @@ class AuthGroups extends BonfireAuthGroups
             'qpmitems.*',
             'qpmmetrics.*',
             'qpmmeasurements.*',
+            'items.*',
+            'salesrepresentatives.*',
+            'clients.*',
         ],
         'admin' => [
             'admin.access',
@@ -173,6 +203,9 @@ class AuthGroups extends BonfireAuthGroups
             'qpmitems.*',
             'qpmmetrics.*',
             'qpmmeasurements.*',
+            'items.*',
+            'salesrepresentatives.*',
+            'clients.*',
             
 
         ],
@@ -213,6 +246,17 @@ class AuthGroups extends BonfireAuthGroups
             'qpmmetrics.list',
             'qpmmetrics.create',
             'qpmmeasurements.create',
+            'items.list',
+            'items.create',
+            'items.edit',
+            'salesrepresentatives.list',
+            'salesrepresentatives.create',
+            'salesrepresentatives.edit',
+            'salesrepresentatives.settings',
+            'clients.list',
+            'clients.create',
+            'clients.edit',
+            'clients.settings',
 
 
         ],

@@ -26,7 +26,7 @@ class Recycler extends BonfireRecycler
      *
      * Must be one of the resource listed in $this->resources.
      */
-    public $defaultResource = "users";
+    public $defaultResource = 'users';
 
     /**
      * --------------------------------------------------------------------------
@@ -37,30 +37,36 @@ class Recycler extends BonfireRecycler
      * along with some basic information about how to display that data.
      */
     public $resources = [
-        "users" => [
-            "label" => "Users",
-            "model" => UserModel::class,
-            "columns" => ["username", "first_name", "last_name", "email"],
+        'users' => [
+            'label' => 'Users',
+            'model' => UserModel::class,
+            'columns' => ['username', 'first_name', 'last_name', 'email'],
         ],
-        "pages" => [
-            "label" => "Pages",
-            "model" => "App\Modules\Pages\Models\PagesModel",
-            "columns" => ["id", "title", "excerpt", "deleted_at"],
+        'pages' => [
+            'label' => 'Pages',
+            'model' => 'App\Modules\Pages\Models\PagesModel',
+            'columns' => ['id', 'title', 'excerpt', 'deleted_at'],
         ],
-        "departments" => [
-            "label" => "Departments",
-            "model" => "App\Modules\Departments\Models\DepartmentsModel",
-            "columns" => ["id", "title", "head_of_department", "deleted_at"],
+        'departments' => [
+            'label' => 'Departments',
+            'model' => 'App\Modules\Departments\Models\DepartmentsModel',
+            'columns' => ['id', 'title', 'head_of_department', 'deleted_at'],
         ],
-        "qpmitems" => [
-            "label" => "Qpmitems",
-            "model" => "App\Modules\Qpmitems\Models\QpmitemsModel",
-            "columns" => ["id", "title", "target_value", "deleted_at"],
+        'qpmitems' => [
+            'label' => 'Qpmitems',
+            'model' => 'App\Modules\Qpmitems\Models\QpmitemsModel',
+            'columns' => ['id', 'title', 'target_value', 'deleted_at'],
         ],
-        "qpmmetrics" => [
-            "label" => "Qpmmetrics",
-            "model" => "App\Modules\Qpmmetrics\Models\QpmmetricsModel",
-            "columns" => ["id", "period", "month", "deleted_at"],
+        'qpmmetrics' => [
+            'label' => 'Qpmmetrics',
+            'model' => 'App\Modules\Qpmmetrics\Models\QpmmetricsModel',
+            'columns' => ['id', 'period', 'month', 'deleted_at'],
+        ],
+
+        'inventoryitems' => [
+            'label' => 'Inventoryitems',
+            'model' => 'App\Modules\Inventoryitems\Models\InventoryitemsModel',
+            'columns' => ['id', 'code', 'title', 'deleted_at'],
         ],
     ];
 }

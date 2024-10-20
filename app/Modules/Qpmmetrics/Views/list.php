@@ -1,6 +1,7 @@
 <?php $this->extend('master') ?>
 
 <?php $this->section('main') ?>
+
     <x-page-head>
         <div class="row">
             <div class="col">

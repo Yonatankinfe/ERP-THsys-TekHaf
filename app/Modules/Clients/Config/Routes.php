@@ -1,0 +1,14 @@
+<?php
+/**
+ * @var CodeIgniter\Router\RouteCollection $routes
+ */
+$routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Clients\Controllers'], static function ($routes) {
+    //  Manage Items
+    $routes->match(['get', 'post'],'customers', 'ClientController::list', ['as' => 'customer-list']);
+    $routes->get('customers/new', 'ClientController::create', ['as' => 'customer-new']);
+    $routes->post('customers/save', 'ClientController::save');
+    $routes->get('customers/(:num)', 'ClientController::edit/$1', ['as' => 'customer-edit']);
+    $routes->get('customers/(:num)/delete', 'ClientController::delete/$1', ['as' => 'customer-delete']);
+    $routes->post('customers/delete-batch', 'ClientController::deleteBatch');
+    $routes->post('customers/validateField/(:any)', 'ClientController::validateField/$1');
+});

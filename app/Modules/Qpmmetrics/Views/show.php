@@ -362,6 +362,34 @@ value="<?= old('year', $qpmmetric->year ?? '') ?>">
 
 <br/>   
 
+
+
+
+<?php $this->endSection() ?>
+
+
+<?php $this->section('scripts') ?>
+
+<script>
+    $(document).ready(function() {
+
+    $('#itemsDatatable').DataTable({
+        layout: {
+            topEnd: 'pageLength',
+        topStart: {
+            search: {
+                placeholder: 'Search here...'
+            }
+        },
+
+    }
+    
+    });
+
+} );
+</script>
+
+
 <script type="text/javascript">
     $(document).ready(function() {
 
@@ -381,7 +409,6 @@ value="<?= old('year', $qpmmetric->year ?? '') ?>">
 } );
 </script>
 
-<script src="https://cdn.datatables.net/2.1.8/js/dataTables.min.js"></script> 
-
+<script src="https://cdn.datatables.net/2.1.8/js/dataTables.js"></script> 
+<script src="https://cdn.datatables.net/2.1.8/js/dataTables.bootstrap5.js"></script> 
 <?php $this->endSection() ?>
-

@@ -145,6 +145,7 @@ class QpmmetricsController extends AdminController
         //$this->getTinyMCE();
 
         helper('form');
+        
         return $this->render($this->viewPrefix . 'show', [
             'qpmmetric' => $qpmmetric,
             'adminLink' => $this->adminLink,
