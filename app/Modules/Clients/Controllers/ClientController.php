@@ -150,7 +150,7 @@ class ClientController extends AdminController
 
         $client = $clientId !== null
             ? $clientModel->find($clientId)
-            : new SalesRepresentative();
+            : new Client();
 
         /**
          * if there is a salesrep id (so we run an update operation)
@@ -181,7 +181,7 @@ class ClientController extends AdminController
         }
 
         /** do the saving */
-        if ($client->hasChanged('first_name') || $client->hasChanged('last_name') || $client->hasChanged('email') || $client->hasChanged('phone')) {
+        if ($client->hasChanged('title') || $client->hasChanged('tin') || $client->hasChanged('primary_email') || $client->hasChanged('work_phone')) {
             $clientModel->save($client);
         }
 
