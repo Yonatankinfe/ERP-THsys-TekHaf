@@ -2,11 +2,11 @@
 
 return [
     'clientTitle'         => 'Customers',
-    'salesRep'              => 'customer',
-    'salesReps'             => 'customers',
+    'client'              => 'customer',
+    'clients'             => 'customers',
     'newClient'           => 'New customer',
     'editClient'          => 'Edit customer',
-    'salesRepWasDeleted'    => 'This customer was deleted',
+    'clientWasDeleted'    => 'This customer was deleted',
     'restoreClient'       => 'Restore customer?',
     'title'             => 'Title',
     'urlSlug'           => 'URL slug',
@@ -17,7 +17,7 @@ return [
     'id'                => 'ID',
     'excerpt'           => 'Excerpt',
     'updated'           => 'Updated',
-    'salesRepsClassByCat'   => 'Sales reps classified by category',
+    'clientsClassByCat'   => 'Sales reps classified by category',
     // filter           
     'headingCategory'   => 'Category',
     'headingCreated'    => 'Created',
@@ -50,12 +50,17 @@ return [
     'author_info'  => 'Author Info',
     
     //Client metadata:
+    'clientName' => 'Customers',
     'tin'       => 'TIN',
     'primaryEmail' => 'Primary email',
     'workPhone'       => 'Work phone',
     'phone'     => 'Phone',
     'email' => 'Email',
     'clientNotes'  => 'Notes',
+    'labelClientName'         => 'Name',
+    'labelClientTIN'         => 'TIN',
+    'labelClientVAT'         => 'VAT',
     'labelEach'         => 'Each',
+
     
 ];

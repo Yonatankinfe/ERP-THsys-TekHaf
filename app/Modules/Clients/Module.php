@@ -16,7 +16,7 @@ class Module extends BaseModule
         // Add to the Content menu
         $sidebar = service('menus');
         $item    = new MenuItem([
-            'title'           => lang('Clients.clientTitle'),
+            'title'           => lang('Clients.clientName'),
             'namedRoute'      => 'customer-list',
             'fontAwesomeIcon' => 'fas fa-building',
             'permission'      => 'clients.view',

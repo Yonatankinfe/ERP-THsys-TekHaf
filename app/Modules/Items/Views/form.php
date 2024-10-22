@@ -17,6 +17,38 @@
 </div>
 <?php endif; ?>
 
+
+
+<x-admin-box>
+
+<div class="mb-3 row">
+<div class="col-md-10"> 
+      <div class="mb-3 row">
+    <label for="staticEmail" class="col-sm-2 form-label">Code</label>
+    <div class="col-sm-10">
+      <input type="text" onblur="this.value=this.value.toUpperCase()" placeholder="" autofocus="true" autocomplete="off" required="true" class="form-control ac_input" name="x_item_code" id="x_item_code" maxlength="20" value="">
+    </div>
+  </div>
+  <div class="mb-3 row">
+    <label for="inputPassword" class="col-sm-2 form-label">Description</label>
+    <div class="col-sm-10">
+      <input type="text" class="form-control" id="inputPassword">
+    </div>
+  </div>
+</div>
+<div class="col-md-2">
+    <div class="checkbox mb-3">
+<label class="be-checkbox custom-control custom-checkbox">
+<table class="phpmakerlist"><tbody><tr><td><input class="control-input" type="checkbox" name="x_IsInactive[]" value="1"> <span class="control-label">Inactive</span></td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr></tbody></table>
+</label>
+</div>
+</div>
+</div>
+
+</x-admin-box>
+
+
+
 <ul class="nav nav-tabs nav-fill" data-bs-toggle="tabs" style="margin-bottom: -2px;">
 <li class="nav-item">
 <a href="#tabs-home-7" class="nav-link active" data-bs-toggle="tab"><!-- Download SVG icon from http://tabler-icons.io/i/home -->
@@ -251,7 +283,11 @@ Notes
                 id="reorder_quantity" name="reorder_quantity" class="form-control" autocomplete="reorder_quantity"
                 value="<?= old('reorder_quantity', $item->reorder_quantity ?? '') ?>">
 
-                </div>          
+                </div>     
+
+
+
+   
 
 
             </div>

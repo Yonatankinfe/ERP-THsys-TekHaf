@@ -44,7 +44,7 @@ class ClientModel extends Model
             ],
             'tin'    => [
                 'label' => lang('Clients.tin'),
-                'rules' => 'required|min_length[4]|max_length[250]'
+                'rules' => 'required|min_length[10]|max_length[10]'
             ],
             'email' => [
                 'label' => lang('Clients.primaryEmail'),
