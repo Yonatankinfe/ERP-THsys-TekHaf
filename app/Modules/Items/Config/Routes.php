@@ -11,4 +11,5 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Items\Controllers'], sta
     $routes->get('settings/items/(:num)/delete', 'ItemController::delete/$1', ['as' => 'item-delete']);
     $routes->post('settings/items/delete-batch', 'ItemController::deleteBatch');
     $routes->post('settings/items/validateField/(:any)', 'ItemController::validateField/$1');
+    $routes->post('settings/items/saveAjax', 'ItemController::saveAjax');
 });

@@ -32,28 +32,62 @@ class AuthGroups extends BonfireAuthGroups
      */
     public array $groups = [
         'superadmin' => [
-            'title'       => 'Super admin',
+            'title' => 'Super admin',
             'description' => 'Complete control of the site.',
         ],
         'admin' => [
-            'title'       => 'Admin',
+            'title' => 'Admin',
             'description' => 'Day to day administrators of the site.',
         ],
-        'manager' => [
-            'title'       => 'Manager',
-            'description' => 'Day to day administrators of the site.',
-        ],
+
         'developer' => [
-            'title'       => 'Developer',
+            'title' => 'Developer',
             'description' => 'Site programmers.',
         ],
         'user' => [
-            'title'       => 'User',
-            'description' => 'General users of the site. Often customers.',
+            'title' => 'User',
+            'description' =>
+                'Has basic access to system features, such as viewing and editing their own profile information.',
         ],
         'beta' => [
-            'title'       => 'Beta User',
+            'title' => 'Beta User',
             'description' => 'Has access to beta-level features.',
+        ],
+        'manager' => [
+            'title' => 'Manager',
+            'description' =>
+                'Access to manage teams, assign tasks, review performance, and approve budgets.',
+        ],
+        'marketing' => [
+            'title' => 'Marketing Manager',
+            'description' =>
+                'Have access to CRM tools, sales reports, and marketing resources. They can update and manage customer data, track lead generation efforts, and access analytics relevant to customer engagement. Their permissions focus on customer interaction data rather than internal operations.',
+        ],
+        'finance' => [
+            'title' => 'Finance',
+            'description' =>
+                'Manage financial records, budgets, billing information, and reporting. They have permissions to access and manage financial data, create invoices, process payments, and handle account-related tasks.',
+        ],
+        'procurement' => [
+            'title' => 'Procurement manager',
+            'description' =>
+                'The Procurement team is responsible for managing and overseeing the sourcing, purchasing, and vendor management processes.',
+        ],
+        'humanresources' => [
+            'title' => 'Human Resources',
+            'description' =>
+                'Have access to personnel data, including employee records, onboarding, and performance management tools. HR users manage sensitive information related to employees and work closely with management to support hiring, training, and employee engagement efforts.',
+        ],
+
+        'salesrepresentative' => [
+            'title' => 'Sales Representative',
+            'description' =>
+                'Access to customer relationship management (CRM) tools, sales pipeline management, and reporting.',
+        ],
+        'customersupport' => [
+            'title' => 'Customer Support',
+            'description' =>
+                'Access to customer support tickets, knowledge base, and communication tools.',
         ],
     ];
 
@@ -66,94 +100,120 @@ class AuthGroups extends BonfireAuthGroups
      * If a permission is not listed here it cannot be used.
      */
     public array $permissions = [
-        'admin.access'        => 'Can access the sites admin area',
-        'admin.settings'      => 'Can access the main site settings',
-        'groups.settings'     => 'Can access the groups settings',
-        'groups.edit'         => 'Can edit existing user groups',
-        'users.list'          => 'Can view a list of users in the system',
+        'admin.access' => 'Can access the sites admin area',
+        'admin.settings' => 'Can access the main site settings',
+        'groups.settings' => 'Can access the groups settings',
+        'groups.edit' => 'Can edit existing user groups',
+        'users.list' => 'Can view a list of users in the system',
         'users.manage-admins' => 'Can manage other admins',
-        'users.view'          => 'Can view user details',
-        'users.create'        => 'Can create new non-admin users',
-        'users.edit'          => 'Can edit existing non-admin users',
-        'users.delete'        => 'Can delete existing non-admin users',
-        'users.settings'      => 'Can manage User settings in admin area',
-        'beta.access'         => 'Can access beta-level features',
-        'site.viewOffline'    => 'Can view the site even when in "offline" mode',
-        'widgets.settings'    => 'Can view the settings for site Widgets',
-        'consent.settings'    => 'Can view the settings for the Consent module',
-        'recycler.view'       => 'Can view the Recycler area',
-        'logs.view'           => 'Can view the logs',
-        'logs.manage'         => 'Can manage the logs',
-        'me.edit'             => "Can edit user's own settings",
-        'me.security'         => "Can change user's own password",
-
+        'users.view' => 'Can view user details',
+        'users.create' => 'Can create new non-admin users',
+        'users.edit' => 'Can edit existing non-admin users',
+        'users.delete' => 'Can delete existing non-admin users',
+        'users.settings' => 'Can manage User settings in admin area',
+        'beta.access' => 'Can access beta-level features',
+        'site.viewOffline' => 'Can view the site even when in "offline" mode',
+        'widgets.settings' => 'Can view the settings for site Widgets',
+        'consent.settings' => 'Can view the settings for the Consent module',
+        'recycler.view' => 'Can view the Recycler area',
+        'logs.view' => 'Can view the logs',
+        'logs.manage' => 'Can manage the logs',
+        'me.edit' => "Can edit user's own settings",
+        'me.security' => "Can change user's own password",
 
         // Clients module related permissions:
-        'clients.list'          => 'Can view a list of clients in the system',
-        'clients.view'          => 'Can view client details',
-        'clients.create'        => 'Can create new client',
-        'clients.edit'          => 'Can edit existing client',
-        'clients.delete'        => 'Can delete existing clients',
-        'clients.settings'      => 'Can manage clients settings in admin area',
-       
+        'clients.list' => 'Can view a list of clients in the system',
+        'clients.view' => 'Can view client details',
+        'clients.create' => 'Can create new client',
+        'clients.edit' => 'Can edit existing client',
+        'clients.delete' => 'Can delete existing clients',
+        'clients.settings' => 'Can manage clients settings in admin area',
+
         // Pages module related permissions:
-        'pages.list'          => 'Can view list of pages',
-        'pages.view'          => 'Can view pages details',
-        'pages.create'        => 'Can create new pages',
-        'pages.edit'          => 'Can edit existing pages',
-        'pages.delete'        => 'Can delete existing pages',
-        'pages.settings'      => 'Can manage pages settings in admin area',
+        'pages.list' => 'Can view list of pages',
+        'pages.view' => 'Can view pages details',
+        'pages.create' => 'Can create new pages',
+        'pages.edit' => 'Can edit existing pages',
+        'pages.delete' => 'Can delete existing pages',
+        'pages.settings' => 'Can manage pages settings in admin area',
 
         // Departments module related permissions:
-        'departments.list'          => 'Can view list of departments',
-        'departments.view'          => 'Can view departments details',
-        'departments.create'        => 'Can create new departments',
-        'departments.edit'          => 'Can edit existing departments',
-        'departments.delete'        => 'Can delete existing departments',
-        'departments.settings'      => 'Can manage departments settings in admin area',
+        'departments.list' => 'Can view list of departments',
+        'departments.view' => 'Can view departments details',
+        'departments.create' => 'Can create new departments',
+        'departments.edit' => 'Can edit existing departments',
+        'departments.delete' => 'Can delete existing departments',
+        'departments.settings' =>
+            'Can manage departments settings in admin area',
 
         // Quality Performance Measurement (QPM) items module related permissions:
-        'qpmitems.list'          => 'Can view list of quality performance measurement (QPM) items',
-        'qpmitems.view'          => 'Can view quality qerformance measurement (QPM) item details',
-        'qpmitems.create'        => 'Can create new quality performance measurement (QPM) item',
-        'qpmitems.edit'          => 'Can edit existing quality performance measurement (QPM) item',
-        'qpmitems.delete'        => 'Can delete existing quality performance measurement (QPM) item',
-        'qpmitems.settings'      => 'Can manage quality performance measurement (QPM) item settings in admin area',
+        'qpmitems.list' =>
+            'Can view list of quality performance measurement (QPM) items',
+        'qpmitems.view' =>
+            'Can view quality qerformance measurement (QPM) item details',
+        'qpmitems.create' =>
+            'Can create new quality performance measurement (QPM) item',
+        'qpmitems.edit' =>
+            'Can edit existing quality performance measurement (QPM) item',
+        'qpmitems.delete' =>
+            'Can delete existing quality performance measurement (QPM) item',
+        'qpmitems.settings' =>
+            'Can manage quality performance measurement (QPM) item settings in admin area',
 
         // Quality Performance Measurement (QPM) metrics module related permissions:
-        'qpmmetrics.list'          => 'Can view list of quality performance measurement (QPM) qpmmetrics',
-        'qpmmetrics.view'          => 'Can view quality qerformance measurement (QPM) qpmmetric details',
-        'qpmmetrics.create'        => 'Can create new quality performance measurement (QPM) metric',
-        'qpmmetrics.edit'          => 'Can edit existing quality performance measurement (QPM) metric',
-        'qpmmetrics.delete'        => 'Can delete existing quality performance measurement (QPM) metric',
-        'qpmmetrics.settings'      => 'Can manage quality performance measurement (QPM) metric settings in admin area',
+        'qpmmetrics.list' =>
+            'Can view list of quality performance measurement (QPM) qpmmetrics',
+        'qpmmetrics.view' =>
+            'Can view quality qerformance measurement (QPM) qpmmetric details',
+        'qpmmetrics.create' =>
+            'Can create new quality performance measurement (QPM) metric',
+        'qpmmetrics.edit' =>
+            'Can edit existing quality performance measurement (QPM) metric',
+        'qpmmetrics.delete' =>
+            'Can delete existing quality performance measurement (QPM) metric',
+        'qpmmetrics.settings' =>
+            'Can manage quality performance measurement (QPM) metric settings in admin area',
 
         // Quality Performance Measurement (QPM) metrics module related permissions:
-        'qpmmeasurements.list'          => 'Can view list of quality performance measurement (QPM) measurements',
-        'qpmmeasurements.view'          => 'Can view quality qerformance measurement (QPM) measurements details',
-        'qpmmeasurements.create'        => 'Can create new quality performance measurement (QPM) measurements',
-        'qpmmeasurements.edit'          => 'Can edit existing quality performance measurement (QPM) measurements',
-        'qpmmeasurements.delete'        => 'Can delete existing quality performance measurement (QPM) measurements',
-        'qpmmeasurements.settings'      => 'Can manage quality performance measurement (QPM) measurements settings in admin area',
+        'qpmmeasurements.list' =>
+            'Can view list of quality performance measurement (QPM) measurements',
+        'qpmmeasurements.view' =>
+            'Can view quality qerformance measurement (QPM) measurements details',
+        'qpmmeasurements.create' =>
+            'Can create new quality performance measurement (QPM) measurements',
+        'qpmmeasurements.edit' =>
+            'Can edit existing quality performance measurement (QPM) measurements',
+        'qpmmeasurements.delete' =>
+            'Can delete existing quality performance measurement (QPM) measurements',
+        'qpmmeasurements.settings' =>
+            'Can manage quality performance measurement (QPM) measurements settings in admin area',
 
         // Inventory items module related permissions:
-        'items.list'          => 'Can view list of inventory items',
-        'items.view'          => 'Can view inventory items details',
-        'items.create'        => 'Can create new inventory item',
-        'items.edit'          => 'Can edit existing inventory items',
-        'items.delete'        => 'Can delete existing inventory items',
-        'items.settings'      => 'Can manage inventory items settings in admin area',
-
+        'items.list' => 'Can view list of inventory items',
+        'items.view' => 'Can view inventory items details',
+        'items.create' => 'Can create new inventory item',
+        'items.edit' => 'Can edit existing inventory items',
+        'items.delete' => 'Can delete existing inventory items',
+        'items.settings' => 'Can manage inventory items settings in admin area',
 
         // Sales representatives module related permissions:
-        'salesrepresentatives.list'          => 'Can view list of sales representatives',
-        'salesrepresentatives.view'          => 'Can view sales representatives details',
-        'salesrepresentatives.create'        => 'Can create new sales representative',
-        'salesrepresentatives.edit'          => 'Can edit existing sales representatives',
-        'salesrepresentatives.delete'        => 'Can delete existing sales representatives',
-        'salesrepresentatives.settings'      => 'Can manage sales representatives settings in admin area',
+        'salesrepresentatives.list' => 'Can view list of sales representatives',
+        'salesrepresentatives.view' => 'Can view sales representatives details',
+        'salesrepresentatives.create' => 'Can create new sales representative',
+        'salesrepresentatives.edit' =>
+            'Can edit existing sales representatives',
+        'salesrepresentatives.delete' =>
+            'Can delete existing sales representatives',
+        'salesrepresentatives.settings' =>
+            'Can manage sales representatives settings in admin area',
 
-
+        // Regions module related permissions:
+        'regions.list'          => 'Can view list of regions',
+        'regions.view'          => 'Can view regions details',
+        'regions.create'        => 'Can create new regions',
+        'regions.edit'          => 'Can edit existing regions',
+        'regions.delete'        => 'Can delete existing regions',
+        'regions.settings'      => 'Can manage regions settings in admin area',
     ];
 
     /**
@@ -206,8 +266,6 @@ class AuthGroups extends BonfireAuthGroups
             'items.*',
             'salesrepresentatives.*',
             'clients.*',
-            
-
         ],
         'developer' => [
             'admin.access',
@@ -226,6 +284,9 @@ class AuthGroups extends BonfireAuthGroups
             'me.edit',
             'me.security',
         ],
+        'user' => [],
+
+        'beta' => ['beta.access'],
         'manager' => [
             'admin.access',
             'users.list',
@@ -233,13 +294,10 @@ class AuthGroups extends BonfireAuthGroups
             'users.edit',
             'users.delete',
             'users.settings',
-           'groups.settings',
+            'groups.settings',
             'beta.access',
-            'widgets.*',
-            'consent.*',
-            'logs.view',
+
             'me.*',
-            'pages.*',
             'departments.list',
             'departments.create',
             'qpmitems.create',
@@ -257,12 +315,23 @@ class AuthGroups extends BonfireAuthGroups
             'clients.create',
             'clients.edit',
             'clients.settings',
-
-
         ],
-        'user' => [],
-        'beta' => [
+        'marketing' => [
+            'admin.access',
             'beta.access',
+            'me.*',
+            'items.list',
+            'salesrepresentatives.list',
+            'salesrepresentatives.settings',
+            'clients.list',
+            'clients.create',
+            'clients.edit',
+            'clients.settings',
         ],
+        'finance' => ['admin.access'],
+        'procurement' => ['admin.access'],
+        'humanresources' => ['admin.access'],
+        'salesrepresentative' => ['admin.access', 'beta.access', 'me.*',],
+        'customersupport' => ['admin.access'],
     ];
 }

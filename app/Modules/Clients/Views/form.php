@@ -1,5 +1,6 @@
 <?php $this->extend('master') ?>
 <?php $this->section('main') ?>
+
 <x-page-head>
 <a href="<?= site_url(ADMIN_AREA . '/customers') ?>"
 class="back">&larr;
@@ -14,15 +15,32 @@ class="back">&larr;
 href="<?= url_to('recycler-restore', 'salesrep', $client->id) ?>"><?= lang('Clients.restoreClient')?></a>
 </div>
 <?php endif; ?>
+
+
+<div id="hx_response"></div>
+
+
+
 <x-admin-box>
+
+<form method="post" autocomplete="off" hx-post="<?= $adminLink . 'save' ?>" hx-target="#hx_response" hx-swap="innerHTML" hx-disabled-elt="find input[type='submit']">
+
+<?= csrf_field() ?>
+<?php if (! is_null($client->id)) : ?>
+<input type="hidden" name="id" value="<?= $client->id ?>">
+<?php endif; ?>
+
+<input type="hidden" id="user_id" name="user_id" value="<?= old('user_id', $client->user_id ?? auth()->id()) ?>">
+
+
 <div class="mb-3 row">
-<div class="col-md-10"> 
-<div class="mb-3 row">
-<label for="staticEmail" class="col-sm-2 form-label">Code</label>
+<div class="col-md-11"> 
+<div class="mb-3 row d-none">
+<label for="code" class="col-sm-2 form-label">Code</label>
 <div class="col-sm-10">
 
 <input type="text" hx-target="#code_error" hx-trigger="keyup changed delay:500ms"
-hx-post="<?= $adminLink . 'validateField/code' ?>"
+hx-post="<?= $adminLink . 'validateField/code' ?>" onblur="this.value=this.value.toUpperCase()" 
 id="code" name="code" class="form-control" autocomplete="off"
 value="<?= old('code', $client->code ?? '') ?>">
 <div id="code_error" class="text-danger">
@@ -34,8 +52,8 @@ echo error('code');
 </div>
 </div>
 <div class="mb-3 row">
-<label for="inputPassword" class="col-sm-2 form-label"><?= lang('Clients.labelClientName') ?></label>
-<div class="col-sm-10">
+<label for="title" class="col-sm-3 form-label"><?= lang('Clients.labelClientNameOrPerson') ?></label>
+<div class="col-sm-9">
 <input type="text" hx-target="#title_error" hx-trigger="keyup changed delay:500ms"
 hx-post="<?= $adminLink . 'validateField/title' ?>"
 id="title" name="title" class="form-control" autocomplete="off"
@@ -52,8 +70,8 @@ echo error('title');
 
 
 </div>
-<div class="col-md-2">
-<div class="checkbox mb-3">
+<div class="col-md-12">
+<div class="checkbox mb-3 d-none">
 <label class="be-checkbox custom-control custom-checkbox">
 <table class="phpmakerlist"><tbody><tr><td><input class="control-input" type="checkbox" name="x_IsInactive[]" value="1"> <span class="control-label">Inactive</span></td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr></tbody></table>
 </label>
@@ -61,20 +79,24 @@ echo error('title');
 </div>
 </div>
 </x-admin-box>
+
 <x-admin-box>
-<form action="<?= $adminLink . 'save' ?>" method="post" class="row g-3 mb-9">
-<?= csrf_field() ?>
-<?php if (! is_null($client->id)) : ?>
-<input type="hidden" name="id" value="<?= $client->id ?>">
-<?php endif; ?>
+	
+
+
 <fieldset class="first">
-<div class="row">
-<!-- First name -->
-<div class="form-group col-12 col-sm-6">
-    <label for="tin" class="col-sm-2"><?= lang('Clients.labelClientTIN') ?></label>
-     <input type="text" name="tin" class="form-control" autocomplete="off" 
+
+<div class="row mt-3 mx-2">
+
+
+<div class="col-12 col-sm-6">
+
+<h5>General</h5>
+<div class="form-floating mb-3">
+<input type="number" name="tel" class="form-control" minlength="10" maxlength="10" placeholder="" autocomplete="off" 
 hx-target="#tin_error" hx-trigger="keyup changed delay:500ms" 
 hx-post="<?= $adminLink . 'validateField/tin' ?>" value="<?= old('tin', $client->tin ?? '') ?>">
+<label for="tin"><?= lang('Clients.labelClientTIN') ?></label>
 <div id="tin_error" class="text-danger">
 <?php if (has_error('tin')) {
 echo error('tin');
@@ -82,80 +104,124 @@ echo error('tin');
 </div>
 </div>
 
-
-<div class="form-group col-12 col-sm-6">
-    <label for="vat" class="col-sm-2"><?= lang('Clients.labelClientVAT') ?></label>
-     <input type="text" name="vat" class="form-control" autocomplete="off" 
-hx-target="#vat_error" hx-trigger="keyup changed delay:500ms" 
-hx-post="<?= $adminLink . 'validateField/vat' ?>" value="<?= old('vat', $client->vat ?? '') ?>">
-<div id="vat_error" class="text-danger">
-<?php if (has_error('vat')) {
-echo error('vat');
-} ?>
-</div>
+<div class="form-floating mb-3" style="display: none;">
+  <select class="form-select" id="gender" name="gender" >
+    <option value="">Select</option>
+    <option value="male">Male</option>
+    <option value="female">Female</option>
+    </select>
+  <label for="gender">Gender</label>
 </div>
 
 
 
-<div class="row mt-5">
-<div class="col-12 col-sm-6">
-<h5>Address</h5>
-<div class="form-group  mb-3">
-<label for="client_address_1">Street Address</label>
-<input type="text" name="client_address_1" id="client_address_1" class="form-control" value="">
+
+<div class="form-floating mb-3">
+
+
+<select name="region_id" id="region_id" class="form-control">
+    <option value="">Choose...</option>
+            <?php foreach ($regions as $region) : ?>
+                <option value="<?= $region->id ?>" <?php if (isset($client) && $client->region_id == $region->id) : ?>
+                            selected <?php endif ?>>
+                            <?= $region->title ?>
+                        </option>
+            <?php endforeach; ?>
+        </select>
+
+
+
+<label for="region_id">Region</label>
 </div>
-<div class="form-group mb-3">
-<label for="client_city">Region</label>
-<div class="controls">
-<input type="text" name="client_city" id="client_city" class="form-control" value="">
+
+
+<div class="form-floating mb-3">
+<input type="text" class="form-control" id="city" name="city" placeholder="" value="<?= old('city', $client->city ?? '') ?>">
+<label for="city">City</label>
 </div>
+
+<div class="form-floating mb-3">
+<input type="text" class="form-control" id="place" name="place" placeholder="" value="<?= old('place', $client->place ?? '') ?>">
+<label for="place">Place</label>
 </div>
-<div class="form-group mb-3">
-<label for="client_state">City</label>
-<div class="controls">
-<input type="text" name="client_state" id="client_state" class="form-control" value="">
+
+
+<div class="form-floating mb-3">
+<input type="text" class="form-control" id="address" name="address" placeholder="" value="<?= old('address', $client->address ?? '') ?>">
+<label for="address">Address</label>
 </div>
+
+<div class="form-floating">
+  <textarea class="form-control" placeholder="" id="notes" name="notes" style="height: 100px"><?= old('notes', $client->notes ?? '') ?></textarea>
+  <label for="notes">Remarks</label>
 </div>
+
+
 </div>
 <div class="col-xs-12 col-sm-6">
 <h5>Contact information</h5>
-<div class="form-group mb-3">
-<label for="client_phone"><?= lang('Clients.workPhone') ?></label>
-<input type="text" id="work_phone" name="work_phone" class="form-control" autocomplete="off"
-hx-target="#phone_error" hx-trigger="keyup changed delay:500ms" 
-hx-post="<?= $adminLink . 'validateField/phone' ?>"
-value="<?= old('work_phone', $client->work_phone ?? '') ?>">
-<div id="phone_error" class="text-danger">
-<?php if (has_error('work_phone')) {
-echo error('work_phone');
+
+<div class="form-floating mb-3">
+<input type="text" id="position" name="position" class="form-control" placeholder="" autocomplete="off"
+value="<?= old('position', $client->position ?? '') ?>">
+<label for="position"><?= lang('Clients.labelClientPosition') ?></label>
+<div id="position_error" class="text-danger">
+<?php if (has_error('position')) {
+echo error('position');
 } ?>
 </div>
-</div>    
-<div class="form-group mb-3">
-<label for="primary_email"><?= lang('Clients.primaryEmail') ?></label>
-<input type="text" id="primary_email" name="primary_email" class="form-control" autocomplete="off"  
+</div>
+
+<div class="form-floating mb-3">
+<input type="text" id="contact_person" name="contact_person" class="form-control" placeholder="" autocomplete="off" 
+value="<?= old('contact_person', $client->contact_person ?? '') ?>">
+<label for="contact_person"><?= lang('Clients.labelClientContactPerson') ?></label>
+</div>
+
+
+
+
+<div class="form-floating mb-3">
+<input type="text" id="phone" name="phone" class="form-control" placeholder="" autocomplete="off"
+hx-target="#cell_phone_error" hx-trigger="keyup changed delay:500ms" 
+hx-post="<?= $adminLink . 'validateField/phone' ?>"
+value="<?= old('phone', $client->phone ?? '') ?>">
+<label for="phone"><?= lang('Clients.labelClientCellPhone') ?></label>
+<div id="cell_phone_error" class="text-danger">
+<?php if (has_error('phone')) {
+echo error('phone');
+} ?>
+</div>
+</div>
+
+<div class="form-floating mb-3">
+<input type="email" id="primary_email" name="primary_email" class="form-control" placeholder="" autocomplete="off"
 hx-target="#email_error" hx-trigger="keyup changed delay:500ms" 
-hx-post="<?= $adminLink . 'validateField/primary_email' ?>" value="<?= old('primary_email', $client->primary_email ?? '') ?>">
+hx-post="<?= $adminLink . 'validateField/primary_email' ?>"
+value="<?= old('primary_email', $client->primary_email ?? '') ?>">
+<label for="primary_email"><?= lang('Clients.primaryEmail') ?></label>
 <div id="email_error" class="text-danger">
 <?php if (has_error('primary_email')) {
 echo error('primary_email');
 } ?>
 </div>
 </div>
-<div class="form-group mb-3">
-<label for="client_web">Web address</label>
-<div class="controls">
-<input type="text" name="client_web" id="client_web" class="form-control" value="">
+
+<div class="form-floating mb-3">
+<input type="text" class="form-control" id="web" name="web" placeholder="" value="<?= old('web', $client->web ?? '') ?>">
+<label for="web"><?= lang('Clients.labelClientWeb') ?></label>
+
 </div>
-</div>
-<!-- Custom fields -->
+
+
 </div>
 </div>  
-</div>             
+        
 </fieldset>
 <x-button-container>
 <x-button><?= lang('Clients.saveClient') ?></x-button>
 </x-button-container>
 </form>
 </x-admin-box>
+<br/>
 <?php $this->endSection() ?>

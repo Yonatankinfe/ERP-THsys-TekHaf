@@ -21,15 +21,14 @@ class ItemController extends AdminController
     protected $itemModel;
     protected $adminLink;
 
-    protected $theme      = 'Admin';
+    protected $theme = 'Admin';
     protected $viewPrefix = 'App\Modules\Items\Views\\';
     protected $modelPrefix = 'App\Modules\Items\Models\\';
-
 
     public function initController(
         RequestInterface $request,
         ResponseInterface $response,
-        LoggerInterface $logger
+        LoggerInterface $logger,
     ) {
         parent::initController($request, $response, $logger);
         /** user code below */
@@ -40,9 +39,10 @@ class ItemController extends AdminController
     public function list()
     {
         if (!auth()->user()->can('items.list')) {
-            return redirect()->to(ADMIN_AREA)->with('error', lang('Bonfire.notAuthorized'));
+            return redirect()
+                ->to(ADMIN_AREA)
+                ->with('error', lang('Bonfire.notAuthorized'));
         }
-
 
         $itemModel = model($this->modelPrefix . 'ItemModel');
         //$items = $itemModel->getItems();
@@ -55,41 +55,11 @@ class ItemController extends AdminController
             ? $this->viewPrefix . '_table'
             : $this->viewPrefix . 'list';
 
-
-       /* return $this->render($view, [
-            'headers' => [
-                'code'            => lang('Items.itemCode'),
-                'title'         => lang('Items.itemTitle'),
-                'quantity'       => lang('Items.itemQuantity'),
-                'price'    => lang('Items.itemPrice'),
-            ],
-            'showSelectAll' => true,
-            'items'         => $items,
-            'pager'         => $this->itemFilter->pager,
-        ]);
-        */
-        
-
-
-
-         return $this->render($view, [
-            'headers' => [
-                
-                'code'            => lang('Items.itemCode'),
-                'title'         => lang('Items.title'),
-                'quantity'       => lang('Items.itemQuantity'),
-                'type'       => lang('Items.itemType'),
-                'price'    => lang('Items.itemPrice'),
-            ],
-            'showSelectAll' => true,
-            'items' => $items,
-            
-        ]);
-
-
+        return $this->render($view, [
          
+            'items' => $items,
+        ]);
     }
-
 
     /**
      * Display the "new item" form.
@@ -97,24 +67,29 @@ class ItemController extends AdminController
     public function create()
     {
         if (!auth()->user()->can('items.create')) {
-            return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized'));
+            return redirect()
+                ->to($this->adminLink)
+                ->with('error', lang('Bonfire.notAuthorized'));
         }
 
         $itemModel = model($this->modelPrefix . 'ItemModel');
-        $item       = new Item();
+        $item = new Item();
         //dd($item->id);
         // TODO: transfer this to templates / views and make automatic
         // $viewMeta = service('viewMeta');
         // $viewMeta->setTitle('Sukurti puslapį' . ' | ' . setting('Site.siteName'));
 
-        $this->getTinyMCE();
+        //  $this->getTinyMCE();
 
         return $this->render($this->viewPrefix . 'form', [
             'item' => $item,
             'adminLink' => $this->adminLink,
             'itemCategories' => $itemModel->itemCategories,
-            'itemStockingUnitMeasurements' => $itemModel->itemStockingUnitMeasurements,
+            'itemCategoryTypes' => $itemModel->itemCategoryTypes,
+            'itemStockingUnitMeasurements' =>
+                $itemModel->itemStockingUnitMeasurements,
             'itemTypes' => $itemModel->itemTypes,
+            'taxRates' => $itemModel->taxRates,
         ]);
     }
 
@@ -126,25 +101,36 @@ class ItemController extends AdminController
     public function edit(int $itemId)
     {
         if (!auth()->user()->can('users.edit')) {
-            return redirect()->back()->with('error', lang('Bonfire.notAuthorized'));
+            return redirect()
+                ->back()
+                ->with('error', lang('Bonfire.notAuthorized'));
         }
 
         $itemModel = model($this->modelPrefix . 'ItemModel');
 
         $item = $itemModel->withDeleted()->find($itemId);
+
         if ($item === null) {
-            return redirect()->back()->with('error', lang('Bonfire.resourceNotFound', [lang('Items.item')]));
+            return redirect()
+                ->back()
+                ->with(
+                    'error',
+                    lang('Bonfire.resourceNotFound', [lang('Items.item')]),
+                );
         }
 
         $this->getTinyMCE();
 
         helper('form');
         return $this->render($this->viewPrefix . 'form', [
-            'item'   => $item,
+            'item' => $item,
             'adminLink' => $this->adminLink,
             'itemCategories' => $itemModel->itemCategories,
-            'itemStockingUnitMeasurements' => $itemModel->itemStockingUnitMeasurements,
+            'itemCategoryTypes' => $itemModel->itemCategoryTypes,
+            'itemStockingUnitMeasurements' =>
+                $itemModel->itemStockingUnitMeasurements,
             'itemTypes' => $itemModel->itemTypes,
+            'taxRates' => $itemModel->taxRates,
         ]);
     }
 
@@ -163,14 +149,14 @@ class ItemController extends AdminController
         $currentUrl = $this->adminLink . ($itemId ?: 'new');
 
         if (!auth()->user()->can('items.edit')) {
-            return redirect()->to($currentUrl)->with('error', lang('Bonfire.notAuthorized'));
+            return redirect()
+                ->to($currentUrl)
+                ->with('error', lang('Bonfire.notAuthorized'));
         }
 
         $itemModel = model($this->modelPrefix . 'ItemModel');
 
-        $item = $itemId !== null
-            ? $itemModel->find($itemId)
-            : new Item();
+        $item = $itemId !== null ? $itemModel->find($itemId) : new Item();
 
         /**
          * if there is a item id (so we run an update operation)
@@ -178,7 +164,13 @@ class ItemController extends AdminController
          */
         /** @phpstan-ignore-next-line */
         if ($item === null) {
-            return redirect()->to($currentUrl)->withInput()->with('error', lang('Bonfire.resourceNotFound', [lang('Items.item')]));
+            return redirect()
+                ->to($currentUrl)
+                ->withInput()
+                ->with(
+                    'error',
+                    lang('Bonfire.resourceNotFound', [lang('Items.item')]),
+                );
         }
 
         /** set the post values to the object */
@@ -188,34 +180,64 @@ class ItemController extends AdminController
         $item->fill($this->request->getPost());
 
         /** update slug if needed; should this go into entity? */
-        $item->slug = $this->updateSlug($item->slug, $item->title, ($item->id ?? null));
-        $item->excerpt = mb_substr(strip_tags($item->description), 0, 100) . '...';
+        $item->slug = $this->updateSlug(
+            $item->slug,
+            $item->title,
+            $item->id ?? null,
+        );
+        $item->excerpt =
+            mb_substr(strip_tags($item->description), 0, 100) . '...';
 
         $validation = \Config\Services::validation();
 
         /** add validation rules of meta to the model */
-        $validation->setRules(array_merge($itemModel->validationRules, $item->validationRules('meta')));
+        $validation->setRules(
+            array_merge(
+                $itemModel->validationRules,
+                $item->validationRules('meta'),
+            ),
+        );
 
         //$itemModel->checkRules();
 
         /** attempt validate */
-        if (! $validation->run($item->toArray())) {
+        if (!$validation->run($item->toArray())) {
             //dd($validation->getErrors());
-            return redirect()->to($currentUrl)->withInput()->with('errors', $validation->getErrors());
+            return redirect()
+                ->to($currentUrl)
+                ->withInput()
+                ->with('errors', $validation->getErrors());
         }
 
         /** do the saving */
-        if ($item->hasChanged('code') || $item->hasChanged('title') || $item->hasChanged('description') || $item->hasChanged('price') || $item->hasChanged('part_number')  || $item->hasChanged('type') || $item->hasChanged('stocking_unit_measurement') || $item->hasChanged('minimum_stock') || $item->hasChanged('reorder_quantity') || $item->hasChanged('location')) {
+        if (
+            $item->hasChanged('code') ||
+            $item->hasChanged('title') ||
+            $item->hasChanged('description') ||
+            $item->hasChanged('category_type') ||
+            $item->hasChanged('price') ||
+            $item->hasChanged('part_number') ||
+            $item->hasChanged('type') ||
+            $item->hasChanged('stocking_unit_measurement') ||
+            $item->hasChanged('minimum_stock') ||
+            $item->hasChanged('reorder_quantity') ||
+            $item->hasChanged('location')
+        ) {
             $itemModel->save($item);
         }
 
-        if (!isset($item->id) || !is_numeric(($item->id))) {
+        if (!isset($item->id) || !is_numeric($item->id)) {
             $item->id = $itemModel->getInsertID();
         }
 
         $item->syncMeta($this->request->getPost('meta') ?? []);
 
-        return redirect()->to($this->adminLink . $item->id)->with('message', lang('Bonfire.resourceSaved', [lang('Items.item')]));
+        return redirect()
+            ->to($this->adminLink . $item->id)
+            ->with(
+                'message',
+                lang('Bonfire.resourceSaved', [lang('Items.item')]),
+            );
     }
 
     /**
@@ -226,7 +248,9 @@ class ItemController extends AdminController
     public function delete(int $itemId)
     {
         if (!auth()->user()->can('items.delete')) {
-            return redirect()->back()->with('error', lang('Bonfire.notAuthorized'));
+            return redirect()
+                ->back()
+                ->with('error', lang('Bonfire.notAuthorized'));
         }
 
         $itemModel = model($this->modelPrefix . 'ItemModel');
@@ -234,16 +258,27 @@ class ItemController extends AdminController
         $item = $itemModel->find($itemId);
 
         if ($item === null) {
-            return redirect()->back()->with('error', lang('Bonfire.resourceNotFound', [lang('Items.item')]));
+            return redirect()
+                ->back()
+                ->with(
+                    'error',
+                    lang('Bonfire.resourceNotFound', [lang('Items.item')]),
+                );
         }
 
         if (!$itemModel->delete($item->id)) {
-            return redirect()->back()->with('error', lang('Bonfire.unknownError'));
+            return redirect()
+                ->back()
+                ->with('error', lang('Bonfire.unknownError'));
         }
 
-        return redirect()->back()->with('message', lang('Bonfire.resourceDeleted', [lang('Items.item')]));
+        return redirect()
+            ->back()
+            ->with(
+                'message',
+                lang('Bonfire.resourceDeleted', [lang('Items.item')]),
+            );
     }
-
 
     /**
      * Deletes multiple items from the database.
@@ -252,23 +287,37 @@ class ItemController extends AdminController
     public function deleteBatch()
     {
         if (!auth()->user()->can('items.delete')) {
-            return redirect()->back()->with('error', lang('Bonfire.notAuthorized'));
+            return redirect()
+                ->back()
+                ->with('error', lang('Bonfire.notAuthorized'));
         }
 
         $ids = $this->request->getPost('selects');
 
         if (empty($ids)) {
-            return redirect()->back()->with('error', lang('Bonfire.resourcesNotSelected', [lang('Items.items')]));
+            return redirect()
+                ->back()
+                ->with(
+                    'error',
+                    lang('Bonfire.resourcesNotSelected', [lang('Items.items')]),
+                );
         }
         $ids = array_keys($ids);
 
         $itemModel = model($this->modelPrefix . 'ItemModel');
 
         if (!$itemModel->delete($ids)) {
-            return redirect()->back()->with('error', lang('Bonfire.unknownError'));
+            return redirect()
+                ->back()
+                ->with('error', lang('Bonfire.unknownError'));
         }
 
-        return redirect()->back()->with('message', lang('Bonfire.resourcesDeleted', [lang('Items.items')]));
+        return redirect()
+            ->back()
+            ->with(
+                'message',
+                lang('Bonfire.resourcesDeleted', [lang('Items.items')]),
+            );
     }
 
     /**
@@ -278,12 +327,13 @@ class ItemController extends AdminController
     {
         $itemModel = model($this->modelPrefix . 'ItemModel');
         $validation = \Config\Services::validation();
-        $validation->setRules($itemModel->getValidationRules(['only' => [$fieldName, 'id']]));
+        $validation->setRules(
+            $itemModel->getValidationRules(['only' => [$fieldName, 'id']]),
+        );
         $validation->withRequest($this->request)->run();
 
         return $validation->getError($fieldName);
     }
-
 
     // deal with item slug; geterate unique if needed; if it is supplied, do nothing
     private function updateSlug($inputSlug, $inputTitle, $inputId)
@@ -294,7 +344,12 @@ class ItemController extends AdminController
             $pgId = $inputId ?? 0;
             $i = 0;
             $slug = mb_url_title($inputTitle, $sep, true);
-            $list = $itemModel->asArray()->select('slug')->like('slug', $slug, 'after')->where('id !=', $pgId)->findAll();
+            $list = $itemModel
+                ->asArray()
+                ->select('slug')
+                ->like('slug', $slug, 'after')
+                ->where('id !=', $pgId)
+                ->findAll();
             $flatList = $this->flattenArray($list, 'slug');
             // TODO: rewrite with text helper increment_string('file-4') function ?
             if (in_array($slug, $flatList)) {
@@ -304,14 +359,14 @@ class ItemController extends AdminController
                 }
             }
 
-            return $i > 0 ? ($slug . $sep . $i) : $slug;
+            return $i > 0 ? $slug . $sep . $i : $slug;
         }
         return $inputSlug;
     }
 
     private function flattenArray($array, $key)
     {
-        $result = array();
+        $result = [];
         foreach ($array as $subarray) {
             $result[] = $subarray[$key];
         }
@@ -320,16 +375,115 @@ class ItemController extends AdminController
 
     private function getTinyMCE()
     {
-
         $viewMeta = service('viewMeta');
         $viewMeta->addScript([
-            'src' => 'https://cdn.tiny.cloud/1/' . config('Items')->tinymceApiKey . '/tinymce/6/tinymce.min.js',
-            'referrerpolicy' => 'origin'
+            'src' =>
+                'https://cdn.tiny.cloud/1/' .
+                config('Items')->tinymceApiKey .
+                '/tinymce/6/tinymce.min.js',
+            'referrerpolicy' => 'origin',
         ]);
         $script = view('\App\Modules\Items\Views\_tinymce', [
             'locale' => $this->request->getLocale(),
             'url' => $this->adminLink . 'validateField/content',
         ]);
         $viewMeta->addRawScript($script);
+    }
+
+    /**
+     * Validation for any field
+     */
+    public function saveAjax()
+    {
+        $itemId = $this->request->getPost('id');
+        $code = $this->request->getPost('code');
+        $title = $this->request->getPost('title');
+        //need this link to use in ->to instead of ->back
+        //(because it is messed up by htmx validation calls)
+        $currentUrl = $this->adminLink . ($itemId ?: 'new');
+
+        if (!auth()->user()->can('items.edit')) {
+            return redirect()
+                ->to($currentUrl)
+                ->with('error', lang('Bonfire.notAuthorized'));
+        }
+
+        $itemModel = model($this->modelPrefix . 'ItemModel');
+
+        $item = $itemId !== null ? $itemModel->find($itemId) : new Item();
+
+        /**
+         * if there is a item id (so we run an update operation)
+         * but such item is not in db:
+         */
+        /** @phpstan-ignore-next-line */
+        if ($item === null) {
+            return redirect()
+                ->to($currentUrl)
+                ->withInput()
+                ->with(
+                    'error',
+                    lang('Bonfire.resourceNotFound', [lang('Items.item')]),
+                );
+        }
+
+        $item->fill($this->request->getPost());
+
+        /** update slug if needed; should this go into entity? */
+        $item->slug = $this->updateSlug(
+            $item->slug,
+            $item->title,
+            $item->id ?? null,
+        );
+        $item->excerpt =
+            mb_substr(strip_tags($item->description), 0, 100) . '...';
+
+        $validation = \Config\Services::validation();
+
+        /** add validation rules of meta to the model */
+        $validation->setRules(
+            array_merge(
+                $itemModel->validationRules,
+                $item->validationRules('meta'),
+            ),
+        );
+
+        if (!$validation->run($item->toArray())) {
+            foreach ($validation->getErrors() as $message) {
+                echo alert('danger', "$message");
+            }
+            exit();
+        }
+
+        /** do the saving */
+
+        if ($item->hasChanged()) {
+            
+            if ($itemId > 0) {
+                $countCode = $itemModel->checkDuplicate('code', $code, $itemId);
+            } else {
+                $countCode = $itemModel->checkDuplicate('code', $code);
+            }
+
+            if ($countCode === 0) {
+                $itemModel->save($item);
+                //echo alert('primary', "Count code: $countCode");
+            } else {
+                echo alert('danger', lang('Items.codeAlreadyExists'));
+                exit();
+            }
+        }
+
+        if (!isset($item->id) || !is_numeric($item->id)) {
+            $item->id = $itemModel->getInsertID();
+        }
+
+        $item->syncMeta($this->request->getPost('meta') ?? []);
+
+        echo alert(
+            'primary',
+            lang('Bonfire.resourceSaved', [lang('Items.item')]),
+        );
+        exit();
     }
 }

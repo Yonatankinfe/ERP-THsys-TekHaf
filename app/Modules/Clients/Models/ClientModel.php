@@ -3,65 +3,77 @@
 namespace App\Modules\Clients\Models;
 
 use CodeIgniter\Model;
+use App\Modules\Regions\Models\RegionsModel;
 
 class ClientModel extends Model
 {
-    protected $table      = 'clients';
+    protected $table = 'clients';
     protected $primaryKey = 'id';
 
     protected $returnType = \App\Modules\Clients\Entities\Client::class; // default array
     protected $useSoftDeletes = true;
 
-   
+    public $regions = [];
+    public $regionsKeys = [];
 
     protected $allowedFields = [
+        'user_id',
+        'region_id',
         'title',
         'tin',
+        'vat',
+        'gender',
+        'address',
+        'city',
+        'sub_city',
+        'place',
+        'wereda',
+        'kebele',
+        'house_number',
+        'web',
+        'phone',
+        'contact_person',
+        'position',
         'primary_email',
-        'work_phone',
-        'deleted_at'
+        'secondary_email',
+        'notes',
+        'deleted_at',
     ];
 
     public $validationRules = [];
 
     protected $useTimestamps = true;
-    protected $createdField  = 'created_at';
-    protected $updatedField  = 'updated_at';
-    protected $deleted_at    = 'deleted_at';
+    protected $createdField = 'created_at';
+    protected $updatedField = 'updated_at';
+    protected $deleted_at = 'deleted_at';
 
     public function __construct()
     {
         parent::__construct();
 
         $this->validationRules = [
-            'id'    => [
-                'rules' => 'permit_empty|numeric'
+            'id' => [
+                'rules' => 'permit_empty|numeric',
             ],
-            
-            'title'  => [
-                'label' => lang('Clients.title'),
-                'rules' => 'required|min_length[4]|max_length[250]'
+
+            'title' => [
+                'label' => lang('Clients.labelClientNameOrPerson'),
+                'rules' => 'required|min_length[4]|max_length[250]',
             ],
-            'tin'    => [
+            'tin' => [
                 'label' => lang('Clients.tin'),
-                'rules' => 'required|min_length[10]|max_length[10]'
+                'rules' => 'permit_empty|min_length[10]|max_length[10]',
             ],
-            'email' => [
+            'primary_email' => [
                 'label' => lang('Clients.primaryEmail'),
-                'rules' => 'permit_empty|valid_email'
-                
+                'rules' => 'permit_empty|valid_email',
             ],
-            'work_phone' => [
-                'label' => lang('Clients.workPhone'),
-                'rules' => 'permit_empty|min_length[10]|max_length[250]'
+            'phone' => [
+                'label' => lang('Clients.phone'),
+                'rules' => 'required|min_length[10]|max_length[100]',
             ],
-           
-
-            
-
         ];
     }
-
 
     /**
      * @param false|integer $id
@@ -79,5 +91,21 @@ class ClientModel extends Model
         );
 
         return $query->getResultArray();
+    }
+
+    public function getClientsBySalesRepId($salesRepId = 0)
+    {
+        // code...
+    }
+
+     public function checkDuplicate($column, $value, int $id = 0)
+    {
+        $builder = $this->db->table($this->table);
+        if ($id > 0) {
+            $builder->where('id !=', $id);
+        }
+        $builder->where($column, trim($value), 'like');
+        $result = $builder->countAllResults();
+        return intval($result);
     }
 }

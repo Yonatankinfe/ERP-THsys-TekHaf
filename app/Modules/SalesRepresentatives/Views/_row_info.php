@@ -11,9 +11,9 @@
                 <?php if (auth()->user()->can('salesrepresentatives.edit')) : ?>
                     <li><a href="<?= url_to('salesrep-edit', $rep->id) ?>" class="dropdown-item"><?= lang('Bonfire.edit') ?></a></li>
                 <?php endif ?>
-                <?php if (auth()->user()->can('salesrepresentatives.ddelete')): ?>
+                <?php if (auth()->user()->can('salesrepresentatives.delete')): ?>
                     <li><hr class="dropdown-divider"></li>
-                    <li><a href="<?= url_to('salesrep-ddelete', $rep->id) ?>" class="dropdown-item"
+                    <li><a href="<?= url_to('salesrep-delete', $rep->id) ?>" class="dropdown-item"
                         onclick="return confirm(<?= lang('Bonfire.deleteResource', [lang('SalesRepresentatives.item')]) ?>)">
                             <?= lang('Bonfire.delete') ?>
                         </a>

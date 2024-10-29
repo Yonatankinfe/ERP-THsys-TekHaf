@@ -6,7 +6,7 @@
 
 This project is a sales management system built using CodeIgniter. It allows users to create, organize, and track their sales and related efficiently.
 
-## Technologies Used
+## Technologies used
 
 * CodeIgniter 4
 * PHP 8.1

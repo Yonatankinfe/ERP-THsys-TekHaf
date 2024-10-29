@@ -59,10 +59,13 @@ class PagesModel extends Model
                 'label' => lang('Pages.excerpt'),
                 'rules' => 'required|min_length[10]|max_length[250]'
             ],
-           /* 'slug'     => [
+           /*
+            'slug'     => [
                 'label' => lang('Pages.urlSlug'),
                 'rules' => 'permit_empty|valid_url|is_unique[pages.slug,id,{id}]|min_length[3]|max_length[250]'
-            ],*/
+            ],
+            
+            */
             'category' => [
                 'label' => lang('Pages.category'),
                 'rules' => 'required|in_list[' . $this->categoriesKeys . ']'

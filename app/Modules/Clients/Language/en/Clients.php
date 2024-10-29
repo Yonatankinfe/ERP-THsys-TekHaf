@@ -58,9 +58,22 @@ return [
     'email' => 'Email',
     'clientNotes'  => 'Notes',
     'labelClientName'         => 'Name',
+    'labelClientNameOrPerson'         => 'Customer name / person',
     'labelClientTIN'         => 'TIN',
     'labelClientVAT'         => 'VAT',
+    'labelClientWorkPhone'         => 'Work phone',
+    'labelClientCellPhone'         => 'Mobile phone',
+    'labelClientPrimaryEmail'         => 'Primary email',
+    'labelClientAddress'         => 'Address',
+    'labelClientRegion'         => 'Region',
+    'labelClientWeb'         => 'Web',
+    'labelClientPosition'         => 'Position',
+    'labelClientPlace'         => 'Place',
+    'labelClientContactPerson'         => 'Contact person',
+    'labelClientSalesAgent'         => 'Sales agent',
     'labelEach'         => 'Each',
+    'labelAction'         => 'Action',
+    'titleAlreadyExists'         => 'This customer name / person is already in use. Could belong to a current or a deleted customer.',
 
     
 ];

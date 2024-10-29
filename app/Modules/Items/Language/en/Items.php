@@ -67,6 +67,9 @@ return [
     'itemMinimumStock'  => 'Minimum stock',
     'itemReOrderQuantity'  => 'Reorder quantity',
     'itemNotes'  => 'Notes',
+    'itemCategoryType'  => 'Category',
+    'itemClass'  => 'Item class',
+
     'labelEach'         => 'Each',
     'labelBag'         => 'Bag',
     'labelBottle'         => 'Bottle',
@@ -75,4 +78,21 @@ return [
     'labelStockItem'         => 'Stock item',
     'labelService'         => 'Service',
     'labelNonStockItem'         => 'Non-stock item',
+    'labelItemName'         => 'Item name',
+    'labelModelYear'         => 'Model year',
+    'labelModelNumber'         => 'Model number',
+    'labelManufacturerName'         => 'Manufacturer name',
+
+    'labelSpareParts'         => 'Spare parts',
+    'labelTractors'         => 'Tractors',
+    'labelImplements'         => 'Implements',
+    'labelTransport'         => 'Transport',
+    'labelThresher'         => 'Thresher',
+    'labelTyre'         => 'Tyre',
+    'labelExport'         => 'Export',
+    'labelOther'         => 'Other',
+    'labelAction'         => 'Action',
+
+    'codeAlreadyExists'         => 'This code is already in use. Could belong to a current or a deleted item.',
+    'titleAlreadyExists'         => 'This title is already in use. Could belong to a current or a deleted item.',
 ];
