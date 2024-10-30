@@ -117,10 +117,13 @@ class ClientController extends AdminController
         // $viewMeta = service('viewMeta');
         // $viewMeta->setTitle('Sukurti puslapį' . ' | ' . setting('Site.siteName'));
 
+        $hash_id = $this->generateUniqueHashId();
+
         $this->getTinyMCE();
 
         return $this->render($this->viewPrefix . 'form', [
             'client' => $client,
+            'hash_id' => $hash_id,
             'regions' => $regions,
             'adminLink' => $this->adminLink,
         ]);
@@ -131,9 +134,9 @@ class ClientController extends AdminController
      *
      * @return \CodeIgniter\HTTP\RedirectResponse|string
      */
-    public function edit(int $clientId)
+    public function edit($hashId)
     {
-        $currentUserId = intval(auth()->id());        
+        $currentUserId = intval(auth()->id());
 
         if (!auth()->user()->can('clients.edit')) {
             return redirect()
@@ -141,17 +144,13 @@ class ClientController extends AdminController
                 ->with('error', lang('Bonfire.notAuthorized'));
         }
 
-        $clientModel = model($this->modelPrefix . 'ClientModel');      
+        $clientModel = model($this->modelPrefix . 'ClientModel');
 
         $users = new UserModel();
         $regionsModel = new RegionsModel();
         $regions = $regionsModel->orderBy('title', 'asc')->findAll();
 
-        $client = $clientModel->withDeleted()->find($clientId);       
-               
-
-        
-
+        $client = $clientModel->where('hash_id', $hashId)->first();
 
         if ($client === null) {
             return redirect()
@@ -166,14 +165,22 @@ class ClientController extends AdminController
         $groups = setting('AuthGroups.groups');
         asort($groups);
 
-        $itsMe = (auth()->user()->can('clients.edit')) && intval($client->user_id) === $currentUserId;
+        $itsMe =
+            auth()->user()->can('clients.edit') &&
+            intval($client->user_id) === $currentUserId;
 
+        if (!$user->inGroup('admin', 'superadmin') && !$itsMe) {
+            return redirect()
+                ->to(ADMIN_AREA)
+                ->with('error', lang('Bonfire.notAuthorized'));
+        }
 
-
-        if (!$user->inGroup('admin', 'superadmin') && ! $itsMe) {
-        return redirect()
-        ->to(ADMIN_AREA)
-        ->with('error', lang('Bonfire.notAuthorized'));
+        // Assigned HashId
+        if (!empty($client->hash_id)) {
+            $hash_id = $client->hash_id;
+        } else {
+            // Generate a new hash_id
+            $hash_id = $this->generateUniqueHashId();
         }
 
         $this->getTinyMCE();
@@ -181,9 +188,9 @@ class ClientController extends AdminController
         helper('form');
         return $this->render($this->viewPrefix . 'form', [
             'client' => $client,
+            'hash_id' => $hash_id,
             'regions' => $regions,
-            
-            
+
             'adminLink' => $this->adminLink,
         ]);
     }
@@ -232,6 +239,13 @@ class ClientController extends AdminController
 
         $client->fill($this->request->getPost());
 
+
+
+
+
+
+        
+
         $validation = \Config\Services::validation();
 
         /** add validation rules of meta to the model */
@@ -251,13 +265,14 @@ class ClientController extends AdminController
             //$getErrorsMessages = $validation->getErrors();
 
             foreach ($validation->getErrors() as $message) {
-                echo alert('danger', "$message");
+                return alert('danger', "$message");
             }
             exit();
         }
 
         /** do the saving */
         if (
+            $client->hasChanged('hash_id') ||
             $client->hasChanged('user_id') ||
             $client->hasChanged('region_id') ||
             $client->hasChanged('title') ||
@@ -278,18 +293,33 @@ class ClientController extends AdminController
             $client->hasChanged('secondary_email') ||
             $client->hasChanged('notes')
         ) {
-
             if ($clientId > 0) {
-                $countTitle = $clientModel->checkDuplicate('title', $title, $clientId);
+                $countTitle = $clientModel->checkDuplicate(
+                    'title',
+                    $title,
+                    $clientId,
+                );
+
+                // Check if the client already has a hash_id
+       if (!empty($client->hash_id)) {
+            $client->hash_id = $client->hash_id;
+        } else {
+            // Generate a new hash_id
+            $client->hash_id = $this->generateUniqueHashId();
+        }
+
+
+
+
             } else {
                 $countTitle = $clientModel->checkDuplicate('title', $title);
+                $client->hash_id = $this->generateUniqueHashId();
             }
 
             if ($countTitle === 0) {
                 $clientModel->save($client);
-                
             } else {
-                echo alert('danger', lang('Clients.titleAlreadyExists'));
+                return alert('danger', lang('Clients.titleAlreadyExists'));
                 exit();
             }
 
@@ -305,10 +335,9 @@ class ClientController extends AdminController
         /* return redirect()->to($this->adminLink . $client->id)->with('message', lang('Bonfire.resourceSaved', [lang('Clients.client')]) ); */
 
         $getMessages = lang('Bonfire.resourceSaved', [lang('Clients.client')]);
-        echo alert('primary', $getMessages);
+        return alert('primary', $getMessages);
 
-       
-        exit();
+        //exit();
     }
 
     /**
@@ -463,114 +492,16 @@ class ClientController extends AdminController
         $viewMeta->addRawScript($script);
     }
 
-    /**
-     * Creates new or saves an edited a client.
-     *
-     * @return \CodeIgniter\HTTP\RedirectResponse|void
-     *
-     * @throws ReflectionException
-     */
-    public function saveAjax()
+    
+
+    public function generateUniqueHashId()
     {
-        $clientId = $this->request->getPost('id');
-        //need this link to use in ->to instead of ->back
-        //(because it is messed up by htmx validation calls)
-        $currentUrl = $this->adminLink . ($clientId ?: 'new');
+        // Generate 16 random bytes of binary data
+        $randomBytes = random_bytes(9);
 
-        if (!auth()->user()->can('clients.edit')) {
-            return redirect()
-                ->to($currentUrl)
-                ->with('error', lang('Bonfire.notAuthorized'));
-        }
+        // Convert the binary data to a hexadecimal string
+        $hashId = bin2hex($randomBytes);
 
-        $clientModel = model($this->modelPrefix . 'ClientModel');
-
-        $client =
-            $clientId !== null ? $clientModel->find($clientId) : new Client();
-
-        /**
-         * if there is a salesrep id (so we run an update operation)
-         * but such item is not in db:
-         */
-        /** @phpstan-ignore-next-line */
-        if ($client === null) {
-            return redirect()
-                ->to($currentUrl)
-                ->withInput()
-                ->with(
-                    'error',
-                    lang('Bonfire.resourceNotFound', [lang('Clients.client')]),
-                );
-        }
-
-        $client->fill($this->request->getPost());
-
-        $validation = \Config\Services::validation();
-
-        /** add validation rules of meta to the model */
-        $validation->setRules(
-            array_merge(
-                $clientModel->validationRules,
-                $client->validationRules('meta'),
-            ),
-        );
-
-        //$clientModel->checkRules();
-
-        /** attempt validate */
-        if (!$validation->run($client->toArray())) {
-            //dd($validation->getErrors());
-            return redirect()
-                ->to($currentUrl)
-                ->withInput()
-                ->with('errors', $validation->getErrors());
-        }
-
-        /** do the saving */
-        if (
-            $client->hasChanged('user_id') ||
-            $client->hasChanged('region_id') ||
-            $client->hasChanged('title') ||
-            $client->hasChanged('tin') ||
-            $client->hasChanged('vat') ||
-            $client->hasChanged('gender') ||
-            $client->hasChanged('address') ||
-            $client->hasChanged('city') ||
-            $client->hasChanged('sub_city') ||
-            $client->hasChanged('place') ||
-            $client->hasChanged('wereda') ||
-            $client->hasChanged('kebele') ||
-            $client->hasChanged('house_number') ||
-            $client->hasChanged('web') ||
-            $client->hasChanged('contact_person') ||
-            $client->hasChanged('position') ||
-            $client->hasChanged('primary_email') ||
-            $client->hasChanged('secondary_email') ||
-            $client->hasChanged('notes')
-        ) {
-
-
-            if ($itemId > 0) {
-                $countCode = $itemModel->checkDuplicate('code', $code, $itemId);
-            } else {
-                $countCode = $itemModel->checkDuplicate('code', $code);
-            }
-
-
-            $clientModel->save($client);
-        }
-
-        if (!isset($client->id) || !is_numeric($client->id)) {
-            $client->id = $clientModel->getInsertID();
-        }
-
-        $client->syncMeta($this->request->getPost('meta') ?? []);
-
-        return redirect()
-            ->to($this->adminLink . $client->id)
-            ->with(
-                'message',
-                lang('Bonfire.resourceSaved', [lang('Clients.client')]),
-            );
+        return $hashId;
     }
 }

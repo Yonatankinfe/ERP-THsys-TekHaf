@@ -34,6 +34,14 @@ href="<?= url_to('recycler-restore', 'salesrep', $client->id) ?>"><?= lang('Clie
 
 
 <div class="mb-3 row">
+
+
+             
+
+
+
+
+
 <div class="col-md-11"> 
 <div class="mb-3 row d-none">
 <label for="code" class="col-sm-2 form-label">Code</label>
@@ -65,11 +73,12 @@ echo error('title');
 </div>
 </div>
 </div>
-
-
-
-
 </div>
+
+
+
+
+
 <div class="col-md-12">
 <div class="checkbox mb-3 d-none">
 <label class="be-checkbox custom-control custom-checkbox">
@@ -92,6 +101,20 @@ echo error('title');
 <div class="col-12 col-sm-6">
 
 <h5>General</h5>
+
+
+<div class="col-md-12">
+
+<div class="form-floating mb-3" style="display: none;">
+  <input type="hidden" class="form-control" id="hash_id" name="hash_id" placeholder="Hash id" value="<?= old('hash_id', $client->hash_id ?? $hash_id) ?>">
+  <label for="hash_id">Hash ID</label>
+</div>
+
+</div>
+
+
+
+
 <div class="form-floating mb-3">
 <input type="number" name="tel" class="form-control" minlength="10" maxlength="10" placeholder="" autocomplete="off" 
 hx-target="#tin_error" hx-trigger="keyup changed delay:500ms" 

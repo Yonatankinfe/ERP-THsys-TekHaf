@@ -17,6 +17,7 @@ class ClientModel extends Model
     public $regionsKeys = [];
 
     protected $allowedFields = [
+        'hash_id',
         'user_id',
         'region_id',
         'title',

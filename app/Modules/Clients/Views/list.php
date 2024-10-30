@@ -5,14 +5,6 @@
 <?php
 use Bonfire\Users\Models\UserModel;
 $userModel = new UserModel();
-//$salesRepId = auth()->id();
-
-//$user = $userModel->find($salesRepId);
-
-//$user = $users->find($userId);
-//$clients = $clientModel->where('user_id', $salesRepId)->findAll();
-//$salesRepFirstName = esc($user->first_name);
-//$salesRepLastName = esc($user->last_name);
 ?>
 
 <style type="text/css">
@@ -63,6 +55,11 @@ opacity: 1
                     <form action="<?= site_url(ADMIN_AREA . '/customers/delete-batch') ?>" method="post">
                         <?= csrf_field() ?>
                         <!-- include table here -->
+
+                        <?php
+                        $bytes = random_bytes(5);
+                       // var_dump(bin2hex($bytes));
+                        ?>
                        
                     </form>
                 </div>
@@ -125,11 +122,13 @@ if (auth()->user()->can('clients.edit')) {
     $displayEdit = "display:none;";
 }
 
+$id = $c->id; // Original ID
+$hashId = $c->hash_id; // Original ID
 
-$buttons = "<div class='dropdown'><button class='btn btn-default btn-sm dropdown-toggle btn-3-dots' type='button' data-bs-toggle='dropdown' aria-expanded='false'></button><ul class='dropdown-menu'><li style='$displayEdit'><a class='dropdown-item' href='".url_to('customer-edit', $c->id) . "'>".lang('Bonfire.edit')."</a></li></ul></div>";
+$buttons = "<div class='dropdown'><button class='btn btn-default btn-sm dropdown-toggle btn-3-dots' type='button' data-bs-toggle='dropdown' aria-expanded='false'></button><ul class='dropdown-menu'><li style='$displayEdit'><a class='dropdown-item' href='".url_to('customer-edit', $hashId) . "'>".lang('Bonfire.edit')."</a></li></ul></div>";
 
 $titleLink = esc($c->title);
-$titleLink = "<a href='".url_to('customer-edit', $c->id)."'>".esc($c->title)."</a>";
+$titleLink = "<a href='".url_to('customer-edit', $hashId)."'>".esc($c->title)."</a>";
 
 ?>
 
