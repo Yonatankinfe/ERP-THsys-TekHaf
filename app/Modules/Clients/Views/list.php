@@ -31,7 +31,7 @@ opacity: 1
 
 
 
-<link rel="stylesheet" href="https://cdn.datatables.net/2.1.8/css/dataTables.bootstrap5.css">
+
     <x-page-head>
         <div class="row">
             <div class="col">
@@ -63,9 +63,9 @@ opacity: 1
                        
                     </form>
                 </div>
-
+                <div class="table-responsive">
               <table id="example" class="table table-hover" width="100%" style="width:100%;"></table>
-
+              </div>
             </div>
         
 
@@ -178,6 +178,5 @@ new DataTable('#example', {
 } );
 </script>
 
-<script src="https://cdn.datatables.net/2.1.8/js/dataTables.js"></script> 
-<script src="https://cdn.datatables.net/2.1.8/js/dataTables.bootstrap5.js"></script> 
+
 <?php $this->endSection() ?>
