@@ -129,6 +129,79 @@ class ClientController extends AdminController
         ]);
     }
 
+
+    /**
+     * Display the Show form for a single customer.
+     *
+     * @return \CodeIgniter\HTTP\RedirectResponse|string
+     */
+    public function show($hashId)
+    {
+        $currentUserId = intval(auth()->id());
+
+        if (!auth()->user()->can('clients.view')) {
+            return redirect()
+                ->back()
+                ->with('error', lang('Bonfire.notAuthorized'));
+        }
+
+        $clientModel = model($this->modelPrefix . 'ClientModel');
+
+        $users = new UserModel();
+        $regions = new RegionsModel();
+
+        $client = $clientModel->where('hash_id', $hashId)->first();
+
+        if ($client === null) {
+            return redirect()
+                ->back()
+                ->with(
+                    'error',
+                    lang('Bonfire.resourceNotFound', [lang('Clients.client')]),
+                );
+        }
+
+        $user = $users->find($currentUserId);
+        $groups = setting('AuthGroups.groups');
+        asort($groups);
+
+        $itsMe =
+            auth()->user()->can('clients.edit') &&
+            intval($client->user_id) === $currentUserId;
+
+        if (!$user->inGroup('admin', 'superadmin') && !$itsMe) {
+            return redirect()
+                ->to(ADMIN_AREA)
+                ->with('error', lang('Bonfire.notAuthorized'));
+        }
+
+        // Assigned HashId
+        if (!empty($client->hash_id)) {
+            $hash_id = $client->hash_id;
+        } else {
+            // Generate a new hash_id
+            $hash_id = $this->generateUniqueHashId();
+        }
+
+        $this->getTinyMCE();
+
+        // Get added by full name
+        $agent = $users->find($client->user_id);
+        $region = $regions->find($client->user_id);
+
+
+        helper('form');
+
+        return $this->render($this->viewPrefix . 'show', [
+            'hash_id' => $hash_id,
+            'client' => $client,            
+            'agent' => $agent,
+            'region' => $region,
+            'adminLink' => $this->adminLink,
+        ]);
+    }
+
+
     /**
      * Display the Edit form for a single item.
      *
@@ -195,6 +268,10 @@ class ClientController extends AdminController
         ]);
     }
 
+
+
+    
+
     /**
      * Creates new or saves an edited a client.
      *
@@ -239,13 +316,6 @@ class ClientController extends AdminController
 
         $client->fill($this->request->getPost());
 
-
-
-
-
-
-        
-
         $validation = \Config\Services::validation();
 
         /** add validation rules of meta to the model */
@@ -288,12 +358,15 @@ class ClientController extends AdminController
             $client->hasChanged('house_number') ||
             $client->hasChanged('web') ||
             $client->hasChanged('contact_person') ||
+            $client->hasChanged('phone') ||
             $client->hasChanged('position') ||
             $client->hasChanged('primary_email') ||
             $client->hasChanged('secondary_email') ||
+            $client->hasChanged('updated_at') ||
             $client->hasChanged('notes')
         ) {
             if ($clientId > 0) {
+
                 $countTitle = $clientModel->checkDuplicate(
                     'title',
                     $title,
@@ -301,15 +374,14 @@ class ClientController extends AdminController
                 );
 
                 // Check if the client already has a hash_id
-       if (!empty($client->hash_id)) {
-            $client->hash_id = $client->hash_id;
-        } else {
-            // Generate a new hash_id
-            $client->hash_id = $this->generateUniqueHashId();
-        }
+                if (!empty($client->hash_id)) {
+                    $client->hash_id = $client->hash_id;
+                } else {
+                    // Generate a new hash_id
+                    $client->hash_id = $this->generateUniqueHashId();
+                }
 
-
-
+                $client->updated_at = date('Y-m-d H:i:s');
 
             } else {
                 $countTitle = $clientModel->checkDuplicate('title', $title);
@@ -491,8 +563,6 @@ class ClientController extends AdminController
         ]);
         $viewMeta->addRawScript($script);
     }
-
-    
 
     public function generateUniqueHashId()
     {

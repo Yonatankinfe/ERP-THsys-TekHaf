@@ -38,6 +38,7 @@ class ClientModel extends Model
         'primary_email',
         'secondary_email',
         'notes',
+        'updated_at',
         'deleted_at',
     ];
 
@@ -59,11 +60,11 @@ class ClientModel extends Model
 
             'title' => [
                 'label' => lang('Clients.labelClientNameOrPerson'),
-                'rules' => 'required|min_length[4]|max_length[250]',
+                'rules' => 'trim|required|min_length[4]|max_length[250]',
             ],
             'tin' => [
                 'label' => lang('Clients.tin'),
-                'rules' => 'permit_empty|min_length[10]|max_length[10]',
+                'rules' => 'permit_empty|exact_length[10]|regex_match[/^[0-9]{10}$/]',
             ],
             'primary_email' => [
                 'label' => lang('Clients.primaryEmail'),
@@ -71,7 +72,7 @@ class ClientModel extends Model
             ],
             'phone' => [
                 'label' => lang('Clients.phone'),
-                'rules' => 'required|min_length[10]|max_length[100]',
+                'rules' => 'trim|required|min_length[10]|max_length[100]',
             ],
         ];
     }

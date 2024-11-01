@@ -8,6 +8,8 @@ class="back">&larr;
 <h2><?= ! is_null($client->id) ? lang('Clients.editClient') : lang('Clients.newClient') ?>
 </h2>
 </x-page-head>
+
+
 <?php if (isset($client) && $client->deleted_at !== null) : ?>
 <div class="alert danger">
 <?= lang('Clients.clientWasDeleted') . ' ' . CodeIgniter\I18n\Time::parse($client->deleted_at)->humanize() ?>.
@@ -33,15 +35,12 @@ href="<?= url_to('recycler-restore', 'salesrep', $client->id) ?>"><?= lang('Clie
 <input type="hidden" id="user_id" name="user_id" value="<?= old('user_id', $client->user_id ?? auth()->id()) ?>">
 
 
+
+
 <div class="mb-3 row">
 
 
              
-
-
-
-
-
 <div class="col-md-11"> 
 <div class="mb-3 row d-none">
 <label for="code" class="col-sm-2 form-label">Code</label>
@@ -65,7 +64,7 @@ echo error('code');
 <input type="text" hx-target="#title_error" hx-trigger="keyup changed delay:500ms"
 hx-post="<?= $adminLink . 'validateField/title' ?>"
 id="title" name="title" class="form-control" autocomplete="off"
-value="<?= old('title', $client->title ?? '') ?>">
+value="<?= old('title', trim($client->title) ?? '') ?>">
 <div id="title_error" class="text-danger">
 <?php if (has_error('title')) {
 echo error('title');
@@ -116,7 +115,7 @@ echo error('title');
 
 
 <div class="form-floating mb-3">
-<input type="number" name="tel" class="form-control" minlength="10" maxlength="10" placeholder="" autocomplete="off" 
+<input type="tel" name="tin" id="tin" class="form-control" minlength="10" maxlength="10" placeholder="" autocomplete="off" 
 hx-target="#tin_error" hx-trigger="keyup changed delay:500ms" 
 hx-post="<?= $adminLink . 'validateField/tin' ?>" value="<?= old('tin', $client->tin ?? '') ?>">
 <label for="tin"><?= lang('Clients.labelClientTIN') ?></label>
@@ -147,7 +146,7 @@ echo error('tin');
             <?php foreach ($regions as $region) : ?>
                 <option value="<?= $region->id ?>" <?php if (isset($client) && $client->region_id == $region->id) : ?>
                             selected <?php endif ?>>
-                            <?= $region->title ?>
+                            <?= ucwords(mb_strtolower($region->title)) ?>
                         </option>
             <?php endforeach; ?>
         </select>
@@ -159,23 +158,23 @@ echo error('tin');
 
 
 <div class="form-floating mb-3">
-<input type="text" class="form-control" id="city" name="city" placeholder="" value="<?= old('city', $client->city ?? '') ?>">
+<input type="text" class="form-control" id="city" name="city" placeholder="" value="<?= old('city', trim($client->city) ?? '') ?>">
 <label for="city">City</label>
 </div>
 
 <div class="form-floating mb-3">
-<input type="text" class="form-control" id="place" name="place" placeholder="" value="<?= old('place', $client->place ?? '') ?>">
+<input type="text" class="form-control" id="place" name="place" placeholder="" value="<?= old('place', trim($client->place) ?? '') ?>">
 <label for="place">Place</label>
 </div>
 
 
 <div class="form-floating mb-3">
-<input type="text" class="form-control" id="address" name="address" placeholder="" value="<?= old('address', $client->address ?? '') ?>">
+<input type="text" class="form-control" id="address" name="address" placeholder="" value="<?= old('address', trim($client->address) ?? '') ?>">
 <label for="address">Address</label>
 </div>
 
 <div class="form-floating">
-  <textarea class="form-control" placeholder="" id="notes" name="notes" style="height: 100px"><?= old('notes', $client->notes ?? '') ?></textarea>
+  <textarea class="form-control" placeholder="" id="notes" name="notes" style="height: 100px"><?= old('notes', trim($client->notes) ?? '') ?></textarea>
   <label for="notes">Remarks</label>
 </div>
 
@@ -186,7 +185,7 @@ echo error('tin');
 
 <div class="form-floating mb-3">
 <input type="text" id="position" name="position" class="form-control" placeholder="" autocomplete="off"
-value="<?= old('position', $client->position ?? '') ?>">
+value="<?= old('position', trim($client->position) ?? '') ?>">
 <label for="position"><?= lang('Clients.labelClientPosition') ?></label>
 <div id="position_error" class="text-danger">
 <?php if (has_error('position')) {
@@ -197,7 +196,7 @@ echo error('position');
 
 <div class="form-floating mb-3">
 <input type="text" id="contact_person" name="contact_person" class="form-control" placeholder="" autocomplete="off" 
-value="<?= old('contact_person', $client->contact_person ?? '') ?>">
+value="<?= old('contact_person', trim($client->contact_person) ?? '') ?>">
 <label for="contact_person"><?= lang('Clients.labelClientContactPerson') ?></label>
 </div>
 
@@ -208,7 +207,7 @@ value="<?= old('contact_person', $client->contact_person ?? '') ?>">
 <input type="text" id="phone" name="phone" class="form-control" placeholder="" autocomplete="off"
 hx-target="#cell_phone_error" hx-trigger="keyup changed delay:500ms" 
 hx-post="<?= $adminLink . 'validateField/phone' ?>"
-value="<?= old('phone', $client->phone ?? '') ?>">
+value="<?= old('phone', trim($client->phone) ?? '') ?>">
 <label for="phone"><?= lang('Clients.labelClientCellPhone') ?></label>
 <div id="cell_phone_error" class="text-danger">
 <?php if (has_error('phone')) {
@@ -231,7 +230,7 @@ echo error('primary_email');
 </div>
 
 <div class="form-floating mb-3">
-<input type="text" class="form-control" id="web" name="web" placeholder="" value="<?= old('web', $client->web ?? '') ?>">
+<input type="text" class="form-control" id="web" name="web" placeholder="" value="<?= old('web', trim($client->web) ?? '') ?>">
 <label for="web"><?= lang('Clients.labelClientWeb') ?></label>
 
 </div>

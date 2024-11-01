@@ -112,6 +112,7 @@ if ($c->user_id > 0) {
     $salesRepFirstName = $user->first_name;
     $salesRepLastName = $user->last_name;
     $fullNameSalesRep = $salesRepFirstName . ' ' . $salesRepLastName;
+    $fullNameSalesRep = standardize_name($fullNameSalesRep);
 } else {
     $fullNameSalesRep = 'Unassigned';
 }
@@ -127,14 +128,15 @@ $hashId = $c->hash_id; // Original ID
 
 $buttons = "<div class='dropdown'><button class='btn btn-default btn-sm dropdown-toggle btn-3-dots' type='button' data-bs-toggle='dropdown' aria-expanded='false'></button><ul class='dropdown-menu'><li style='$displayEdit'><a class='dropdown-item' href='".url_to('customer-edit', $hashId) . "'>".lang('Bonfire.edit')."</a></li></ul></div>";
 
-$titleLink = esc($c->title);
-$titleLink = "<a href='".url_to('customer-edit', $hashId)."'>".esc($c->title)."</a>";
+$title = esc(standardize_name($c->title));
+$titleLink = $title;
+$titleLink = "<a href='".url_to('customer-show', $hashId)."'>".$title."</a>";
 
 ?>
 
 <?php
 echo  ' [ "'.$titleLink.'", 
-"' . esc($c->contact_person) . '", 
+"' . standardize_name(esc($c->contact_person)) . '", 
 "' . $c->phone . ' ", 
 "' . $fullNameSalesRep . ' ", 
 "' . $buttons . '" ],';
