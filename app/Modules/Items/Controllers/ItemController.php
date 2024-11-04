@@ -33,7 +33,7 @@ class ItemController extends AdminController
         parent::initController($request, $response, $logger);
         /** user code below */
         $this->itemFilter = model($this->modelPrefix . 'ItemFilter');
-        $this->adminLink = site_url(ADMIN_AREA . '/settings/items/');
+        $this->adminLink = site_url(ADMIN_AREA . '/items/');
     }
 
     public function list()

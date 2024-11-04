@@ -35,6 +35,7 @@ class Module extends BaseModule
             'url' => ADMIN_AREA . '/pages',
             'faIcon' => 'fas fa-file',
         ]);
+        
         $widgets->widget("stats")->collection('stats')->addItem($statsItem);
 
         $statsItem = new ChartsItem([

@@ -2,11 +2,21 @@
 <?php $this->section('main') ?>
 
 <x-page-head>
+<div class="row">
+<div class="col">
 <a href="<?= site_url(ADMIN_AREA . '/customers') ?>"
 class="back">&larr;
 <?= lang('Clients.clientTitle') ?></a>
 <h2><?= ! is_null($client->id) ? lang('Clients.editClient') : lang('Clients.newClient') ?>
 </h2>
+</div>
+<?php if (is_null($client->id)) : ?>
+<div class="col-auto">
+
+<a href="<?= url_to('customer-new') ?>" class="btn btn-outline-secondary">New</a>
+</div>
+<?php endif ?>
+</div>
 </x-page-head>
 
 
@@ -76,14 +86,8 @@ echo error('title');
 
 
 
-
-
 <div class="col-md-12">
-<div class="checkbox mb-3 d-none">
-<label class="be-checkbox custom-control custom-checkbox">
-<table class="phpmakerlist"><tbody><tr><td><input class="control-input" type="checkbox" name="x_IsInactive[]" value="1"> <span class="control-label">Inactive</span></td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr></tbody></table>
-</label>
-</div>
+
 </div>
 </div>
 </x-admin-box>
@@ -94,7 +98,7 @@ echo error('title');
 
 <fieldset class="first">
 
-<div class="row mt-3 mx-2">
+<div class="row mt-3">
 
 
 <div class="col-12 col-sm-6">
@@ -168,6 +172,38 @@ echo error('tin');
 </div>
 
 
+
+
+
+
+            <div class="row">
+            <div class="col-md-5">
+             <!-- Zone -->
+            <div class="form-floating mb-3">
+            <input type="text" class="form-control" id="zone" name="zone" placeholder="" value="<?= old('zone', trim($client->zone) ?? '') ?>">
+            <label for="zone">Zone</label>
+            </div>
+            </div>
+
+            <div class="col-md-4">
+             <!-- Wereda  -->
+            <div class="form-floating mb-3">
+            <input type="text" class="form-control" id="wereda" name="wereda" placeholder="" value="<?= old('wereda', trim($client->wereda) ?? '') ?>">
+            <label for="wereda">Wereda</label>
+            </div>
+            </div>
+
+            <div class="col-md-3">
+              
+            <!-- Kebele -->
+            <div class="form-floating mb-3">
+            <input type="text" class="form-control" id="kebele" name="kebele" placeholder="" value="<?= old('kebele', trim($client->kebele) ?? '') ?>">
+            <label for="place">Kebele</label>
+            </div>
+            </div>
+
+</div>
+
 <div class="form-floating mb-3">
 <input type="text" class="form-control" id="address" name="address" placeholder="" value="<?= old('address', trim($client->address) ?? '') ?>">
 <label for="address">Address</label>
@@ -201,13 +237,13 @@ value="<?= old('contact_person', trim($client->contact_person) ?? '') ?>">
 </div>
 
 
-
-
 <div class="form-floating mb-3">
-<input type="text" id="phone" name="phone" class="form-control" placeholder="" autocomplete="off"
+<input type="tel" id="phone" name="phone" class="form-control" placeholder="+251 00 000 0000" autocomplete="off"
 hx-target="#cell_phone_error" hx-trigger="keyup changed delay:500ms" 
 hx-post="<?= $adminLink . 'validateField/phone' ?>"
 value="<?= old('phone', trim($client->phone) ?? '') ?>">
+
+
 <label for="phone"><?= lang('Clients.labelClientCellPhone') ?></label>
 <div id="cell_phone_error" class="text-danger">
 <?php if (has_error('phone')) {
@@ -240,10 +276,20 @@ echo error('primary_email');
 </div>  
         
 </fieldset>
+
+
+
+
 <x-button-container>
-<x-button><?= lang('Clients.saveClient') ?></x-button>
+
+<button type="submit" class="btn btn-primary btn-lg"><?= lang('Clients.saveClient') ?></button>
+
 </x-button-container>
 </form>
 </x-admin-box>
 <br/>
+
+
+
+
 <?php $this->endSection() ?>

@@ -61,13 +61,13 @@ class ClientController extends AdminController
         $salesRepFirstName = esc($user->first_name);
         $salesRepLastName = esc($user->last_name);
 
-        if (!$user->inGroup('admin', 'superadmin') && !$itsMe) {
+        if (!$user->inGroup('admin', 'superadmin', 'manager') && !$itsMe) {
             return redirect()
                 ->to(ADMIN_AREA)
                 ->with('error', lang('Bonfire.notAuthorized'));
         }
 
-        if ($user->inGroup('admin', 'superadmin')) {
+        if ($user->inGroup('admin', 'superadmin','manager')) {
             //$clientModel = model($this->modelPrefix . 'ClientModel');
             $client = $clientModel->findAll();
             $result = $users->where('id', 1)->first();
@@ -169,7 +169,7 @@ class ClientController extends AdminController
             auth()->user()->can('clients.edit') &&
             intval($client->user_id) === $currentUserId;
 
-        if (!$user->inGroup('admin', 'superadmin') && !$itsMe) {
+        if (!$user->inGroup('admin', 'superadmin', 'manager') && !$itsMe) {
             return redirect()
                 ->to(ADMIN_AREA)
                 ->with('error', lang('Bonfire.notAuthorized'));
@@ -187,7 +187,18 @@ class ClientController extends AdminController
 
         // Get added by full name
         $agent = $users->find($client->user_id);
-        $region = $regions->find($client->user_id);
+        $region = $regions->find($client->region_id);
+
+        if ($region === null) {
+
+            $regionTitle = 'Not encoded';
+        
+        } else {
+        
+        $regionTitle = $region->title;
+
+        }
+        
 
 
         helper('form');
@@ -196,7 +207,7 @@ class ClientController extends AdminController
             'hash_id' => $hash_id,
             'client' => $client,            
             'agent' => $agent,
-            'region' => $region,
+            'regionTitle' => $regionTitle,
             'adminLink' => $this->adminLink,
         ]);
     }
@@ -242,7 +253,7 @@ class ClientController extends AdminController
             auth()->user()->can('clients.edit') &&
             intval($client->user_id) === $currentUserId;
 
-        if (!$user->inGroup('admin', 'superadmin') && !$itsMe) {
+        if (!$user->inGroup('admin', 'superadmin', 'manager') && !$itsMe) {
             return redirect()
                 ->to(ADMIN_AREA)
                 ->with('error', lang('Bonfire.notAuthorized'));
@@ -256,7 +267,7 @@ class ClientController extends AdminController
             $hash_id = $this->generateUniqueHashId();
         }
 
-        $this->getTinyMCE();
+        //$this->getTinyMCE();
 
         helper('form');
         return $this->render($this->viewPrefix . 'form', [
@@ -314,7 +325,8 @@ class ClientController extends AdminController
                 );
         }
 
-        $client->fill($this->request->getPost());
+        $client->fill($this->request->getPost());        
+
 
         $validation = \Config\Services::validation();
 
@@ -335,7 +347,7 @@ class ClientController extends AdminController
             //$getErrorsMessages = $validation->getErrors();
 
             foreach ($validation->getErrors() as $message) {
-                return alert('danger', "$message");
+                echo  alert('danger', "$message");
             }
             exit();
         }
@@ -353,6 +365,7 @@ class ClientController extends AdminController
             $client->hasChanged('city') ||
             $client->hasChanged('sub_city') ||
             $client->hasChanged('place') ||
+            $client->hasChanged('zone') ||
             $client->hasChanged('wereda') ||
             $client->hasChanged('kebele') ||
             $client->hasChanged('house_number') ||
@@ -389,13 +402,13 @@ class ClientController extends AdminController
             }
 
             if ($countTitle === 0) {
+
                 $clientModel->save($client);
             } else {
-                return alert('danger', lang('Clients.titleAlreadyExists'));
+                echo alert('danger', lang('Clients.titleAlreadyExists'));
                 exit();
             }
 
-            //$clientModel->save($client);
         }
 
         if (!isset($client->id) || !is_numeric($client->id)) {
@@ -407,6 +420,7 @@ class ClientController extends AdminController
         /* return redirect()->to($this->adminLink . $client->id)->with('message', lang('Bonfire.resourceSaved', [lang('Clients.client')]) ); */
 
         $getMessages = lang('Bonfire.resourceSaved', [lang('Clients.client')]);
+
         return alert('primary', $getMessages);
 
         //exit();

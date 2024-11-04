@@ -1,6 +1,6 @@
 <?php $this->extend('master') ?>
 <?php $this->section('main') ?>
-<link rel="stylesheet" href="https://cdn.datatables.net/2.1.8/css/dataTables.bootstrap5.css">
+
 
 <script type="text/javascript" src="https://www.gstatic.com/charts/loader.js"></script>
     
@@ -409,6 +409,4 @@ value="<?= old('year', $qpmmetric->year ?? '') ?>">
 } );
 </script>
 
-<script src="https://cdn.datatables.net/2.1.8/js/dataTables.js"></script> 
-<script src="https://cdn.datatables.net/2.1.8/js/dataTables.bootstrap5.js"></script> 
 <?php $this->endSection() ?>

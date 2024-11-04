@@ -1,5 +1,6 @@
 <?php $this->extend('master') ?>
 <?php $this->section('main') ?>
+
 <x-page-head>
 <a href="<?= site_url(ADMIN_AREA . '/settings/items') ?>"
 class="back">&larr;
@@ -17,6 +18,11 @@ href="<?= url_to('recycler-restore', 'items', $item->id) ?>"><?= lang('Items.res
 
 
 <div id="hx_response"></div>
+
+
+
+
+
 
 
 <form method="post" autocomplete="off" hx-post="<?= $adminLink . 'saveAjax' ?>" hx-target="#hx_response" hx-swap="innerHTML" novalidate hx-disabled-elt="find input[type='submit']">
@@ -282,7 +288,7 @@ value="<?= old('reorder_quantity', $item->reorder_quantity ?? '') ?>">
 
 </div>
 </div>
-<div class="alpinejs-content mx-4 mt-3">
+<div class="alpinejs-content mx-2 mt-3">
 <div id="specification-settings" x-show="openTabTekhaf === 'spareparts'" x-transition="">
 </div>
 
@@ -535,21 +541,21 @@ value="<?= old('reorder_quantity', $item->reorder_quantity ?? '') ?>">
 <label for="floatingSelect">Clutch safety switch</label>
 </div>
 </div>
-<br>
+
 <!-- Capacity (Liter) -->
-<div class="col-md-4">
+<div class="col-md-6">
 <div class="form-floating mb-3">
 <input type="text" class="form-control" id="capacity_fuel_tank_liter" name="capacity_fuel_tank_liter" value="<?= old('capacity_fuel_tank_liter', $item->capacity_fuel_tank_liter ?? '') ?>" placeholder="">
 <label for="capacity_fuel_tank_liter">Capacity fuel tank liter</label>
 </div>
 </div>
-<div class="col-md-4">
+<div class="col-md-6">
 <div class="form-floating mb-3">
 <input type="text" class="form-control" id="capacity_engine_oil" name="capacity_engine_oil" value="<?= old('capacity_engine_oil', $item->capacity_engine_oil ?? '') ?>" placeholder="">
 <label for="capacity_engine_oil">Capacity engine oil</label>
 </div>
 </div>
-<div class="col-md-4">
+<div class="col-md-6">
 <div class="form-floating mb-3">
 <input type="text" class="form-control" value="<?= old('capacity_hydraulic_transmission', $item->capacity_hydraulic_transmission ?? '') ?>" id="capacity_hydraulic_transmission" name="capacity_hydraulic_transmission" placeholder="">
 <label for="capacity_hydraulic_transmission">Capacity hydraulic transmission</label>
@@ -594,19 +600,19 @@ value="<?= old('reorder_quantity', $item->reorder_quantity ?? '') ?>">
 <label for="dimension_wheel_base_mm">Dimension wheel base (mm)</label>
 </div>
 </div>
-<div class="col-md-4">
+<div class="col-md-6">
 <div class="form-floating mb-3">
 <input type="text" class="form-control" value="<?= old('dimension_total_length_mm', $item->dimension_total_length_mm ?? '') ?>" id="dimension_total_length_mm" name="dimension_total_length_mm" placeholder="">
 <label for="dimension_total_length_mm">Dimension total length (mm)</label>
 </div>
 </div>
-<div class="col-md-4">
+<div class="col-md-6">
 <div class="form-floating mb-3">
 <input type="text" class="form-control" value="<?= old('dimension_total_width_mm', $item->dimension_total_width_mm ?? '') ?>" id="dimension_total_width_mm" name="dimension_total_width_mm" placeholder="">
 <label for="dimension_total_width_mm">Dimension total width (mm)</label>
 </div>
 </div>
-<div class="col-md-4">
+<div class="col-md-6">
 <div class="form-floating mb-3">
 <input type="text" class="form-control" value="<?= old('dimension_ground_clear_mm', $item->dimension_ground_clear_mm ?? '') ?>" id="dimension_ground_clear_mm" name="dimension_ground_clear_mm" placeholder="">
 <label for="dimension_ground_clear_mm">Dimension ground clear (mm)</label>
@@ -726,4 +732,33 @@ autocomplete="notes"><?= old('notes', $item->notes ?? '') ?></textarea>
 </form>
 </x-admin-box>
 <br/>
+
+
+<script>
+  // Initialize Flatpickr on the input field with the ID "date"
+  flatpickr("#proforma_date", {
+    enableTime: false,    // Disable time selection (date only)
+    dateFormat: "Y-m-d",  // Format as YYYY-MM-DD
+    maxDate: "today",
+    disableMobile: "true",
+    "locale": {
+    "firstDayOfWeek": 1 
+    },
+  });
+<?php
+$due_date = date('Y-m-d', strtotime("+60 days"));
+?>
+
+flatpickr("#due_date", {
+    enableTime: false,    // Disable time selection (date only)
+    dateFormat: "Y-m-d",  // Format as YYYY-MM-DD
+    maxDate: "<?= $due_date ?>",
+    disableMobile: "true",
+    "locale": {
+    "firstDayOfWeek": 1 
+    },
+  });
+
+</script>
+
 <?php $this->endSection() ?>

@@ -7,30 +7,6 @@ use Bonfire\Users\Models\UserModel;
 $userModel = new UserModel();
 ?>
 
-<style type="text/css">
-table tr button {
-opacity: 0;
-float: right
-}
-table tr:hover button {
-opacity: 1
-}
-.mydivhover {
-opacity: 0;
-}
-.mydivhover:hover {
-opacity: 1;
-}
-.card card-header {
-opacity: 0;
-}
-.card card-header:hover {
-opacity: 1
-}
-</style>
-
-
-
 
     <x-page-head>
         <div class="row">
@@ -50,21 +26,9 @@ opacity: 1
            
 
             <div class="row">
-                <!-- List items -->
-                <div class="col-12" >
-                    <form action="<?= site_url(ADMIN_AREA . '/customers/delete-batch') ?>" method="post">
-                        <?= csrf_field() ?>
-                        <!-- include table here -->
-
-                        <?php
-                        $bytes = random_bytes(5);
-                       // var_dump(bin2hex($bytes));
-                        ?>
-                       
-                    </form>
-                </div>
+                
                 <div class="table-responsive">
-              <table id="example" class="table table-hover" width="100%" style="width:100%;"></table>
+              <table id="customersDatatable" class="table table-hover" width="100%" style="width:100%;"></table>
               </div>
             </div>
         
@@ -75,28 +39,6 @@ opacity: 1
 <?php $this->section('scripts') ?>
 
 <script>
-    $(document).ready(function() {
-
-    $('#customersDatatable').DataTable({
-        layout: {
-            topEnd: 'pageLength',
-        topStart: {
-            search: {
-                placeholder: 'Search here...'
-            }
-        },
-
-    }
-    
-    });
-
-} );
-</script>
-
-
-<script>
-
-
 
 var dataSet = [
 <?php if (isset($client) && count($client)) : ?>
@@ -136,9 +78,11 @@ $titleLink = "<a href='".url_to('customer-show', $hashId)."'>".$title."</a>";
 
 <?php
 echo  ' [ "'.$titleLink.'", 
-"' . standardize_name(esc($c->contact_person)) . '", 
-"' . $c->phone . ' ", 
-"' . $fullNameSalesRep . ' ", 
+"' . $c->tin . ' ",
+"' . standardize_name(esc($c->contact_person)) . '",
+"' . $c->phone . ' ",
+"' . $fullNameSalesRep . ' ",
+"' . date('H:i - d-M-y', strtotime($c->created_at)) . ' ", 
 "' . $buttons . '" ],';
 
 ?>
@@ -153,12 +97,14 @@ echo  ' [ "'.$titleLink.'",
 $(document).ready(function() {
 
 
-new DataTable('#example', {
+new DataTable('#customersDatatable', {
     columns: [
         { title: '<?= lang('Clients.labelClientNameOrPerson') ?>' },
+        { title: '<?= lang('Clients.labelClientTIN') ?>' },
         { title: '<?= lang('Clients.labelClientContactPerson') ?>' },
         { title: '<?= lang('Clients.phone') ?>' },
         { title: '<?= lang('Clients.labelClientSalesAgent') ?>' },
+        { title: '<?= lang('Clients.headingCreated') ?>' },
         { title: '' }
     ],
     layout: {

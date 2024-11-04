@@ -12,6 +12,15 @@
     <?= $this->renderSection('styles') ?>
     <?= $viewMeta->render('style') ?>
     <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+
+    <script src="https://cdn.jsdelivr.net/npm/libphonenumber-js@1.9.48/bundle/libphonenumber-js.min.js"></script>
+
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+
+
+   
+
 </head>
 <body>
 
@@ -60,10 +69,15 @@
 <script src="https://unpkg.com/hyperscript.org@0.9.7" crossorigin="anonymous"></script>
 
 <script src="https://cdn.datatables.net/2.1.8/js/dataTables.js"></script> 
-<script src="https://cdn.datatables.net/2.1.8/js/dataTables.bootstrap5.js"></script> 
+<script src="https://cdn.datatables.net/2.1.8/js/dataTables.bootstrap5.js"></script>
+
+
 
 
 <?= asset_link('admin/js/admin.js', 'js') ?>
+
+
+
 <?= $this->renderSection('scripts') ?>
 <?= $viewMeta->render('script') ?>
 <?= $viewMeta->render('rawScripts') ?>

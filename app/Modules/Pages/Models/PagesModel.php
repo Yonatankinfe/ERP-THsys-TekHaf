@@ -44,6 +44,7 @@ class PagesModel extends Model
         $this->categoriesKeys = implode(',', array_keys($this->pageCategories));
 
         $this->validationRules = [
+            
             'id'    => [
                 'rules' => 'permit_empty|numeric'
             ],

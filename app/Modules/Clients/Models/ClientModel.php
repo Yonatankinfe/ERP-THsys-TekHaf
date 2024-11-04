@@ -28,6 +28,7 @@ class ClientModel extends Model
         'city',
         'sub_city',
         'place',
+        'zone',
         'wereda',
         'kebele',
         'house_number',
@@ -70,10 +71,16 @@ class ClientModel extends Model
                 'label' => lang('Clients.primaryEmail'),
                 'rules' => 'permit_empty|valid_email',
             ],
+            'region_id' => [
+                'label' => 'Region',
+                'rules' => 'required',
+            ],
             'phone' => [
                 'label' => lang('Clients.phone'),
-                'rules' => 'trim|required|min_length[10]|max_length[100]',
+                'rules' => 'trim|required|min_length[16]|max_length[16]',
             ],
+
+
         ];
     }
 

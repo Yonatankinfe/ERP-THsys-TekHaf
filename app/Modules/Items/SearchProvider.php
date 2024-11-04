@@ -46,7 +46,7 @@ class SearchProvider extends ItemModel implements SearchProviderInterface
      */
     public function resourceUrl(): string
     {
-        return ADMIN_AREA .'/settings/items';
+        return ADMIN_AREA .'/items';
     }
 
     /**

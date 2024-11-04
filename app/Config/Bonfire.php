@@ -6,6 +6,7 @@ use Bonfire\Config\Bonfire as BonfireBonfire;
 
 class Bonfire extends BonfireBonfire
 {
+
     public $views = [
         'filter_list' => 'Bonfire\Views\_filter_list',
     ];
@@ -25,7 +26,7 @@ class Bonfire extends BonfireBonfire
      *  You may leave the array empty if you do not wish to use module discovery.
      */
     public $appModules = [
-         'App\Modules' => APPPATH . 'Modules',
+        'App\Modules' => APPPATH . 'Modules',
     ];
 
     /**
@@ -57,5 +58,12 @@ class Bonfire extends BonfireBonfire
      * this way, as well as the submenus of Tools and Settings. The placement
      * of menus Tools and Settings will not be affected by this setting.
      */
-    public $menuWeights = [];
+    public $menuWeights = [
+        'customer-list' => 1,
+        'invoice-list' => 2,
+        'qpmmetrics-list' => 3,
+        'items-list' => 4,
+        'user-list' => 5,
+        'reports-list' => 6,
+    ];
 }

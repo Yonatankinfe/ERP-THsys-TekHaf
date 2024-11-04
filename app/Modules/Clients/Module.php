@@ -5,6 +5,11 @@ namespace App\Modules\Clients;
 use Bonfire\Core\BaseModule;
 use Bonfire\Menus\MenuItem;
 
+use App\Modules\Clients\Models\ClientModel;
+use Bonfire\Widgets\Types\Charts\ChartsItem;
+use Bonfire\Widgets\Types\Stats\StatsItem;
+
+
 
 class Module extends BaseModule
 {
@@ -18,10 +23,30 @@ class Module extends BaseModule
         $item    = new MenuItem([
             'title'           => lang('Clients.clientName'),
             'namedRoute'      => 'customer-list',
-            'fontAwesomeIcon' => 'fas fa-building',
-            'permission'      => 'clients.view',
+            'fontAwesomeIcon' => 'fas fa-users',
+            'permission'      => 'clients.list',
         ]);
         $sidebar->menu('sidebar')->collection('content')->addItem($item);
+
+        $widgets = service('widgets');
+        $client = new ClientModel();
+        $statsItem = new StatsItem([
+            'bgColor' => 'bg-blue',
+            'title' => lang('Clients.clientTitle'),
+            'value' => $client->where('deleted_at', null)->countAllResults(),
+            'url' => ADMIN_AREA . '/customers',
+            'faIcon' => 'fas fa-building',
+        ]);
+        
+        $widgets->widget("stats")->collection('stats')->addItem($statsItem);
+
+        $statsItem = new ChartsItem([
+            'title'   => lang('Clients.labelClientRegions'),
+            'type'   => 'pie',
+            'cssClass'   => 'col-3',
+        ]);
+        $statsItem->addDataset('clients', 'region_id', 'id');
+        $widgets->widget('charts')->collection('charts')->addItem($statsItem);
       
     }
 }

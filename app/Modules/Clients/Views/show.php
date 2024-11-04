@@ -45,14 +45,28 @@ City: <?= standardize_name($client->city) ?>
 </div>
 
 <div class="mb-1">
+<?php if (!empty($client->zone)): ?>
+Zone: <?= standardize_name($client->zone) ?>
+<?php endif ?>
+
+<?php if (!empty($client->wereda)): ?>
+Wereda: <?= standardize_name($client->wereda) ?>
+<?php endif ?>
+
+<?php if (!empty($client->kebele)): ?>
+Kebele: <?= standardize_name($client->kebele) ?>
+<?php endif ?>
+</div>
+
+<div class="mb-1">
 <?php if (!empty($client->address)): ?>
 Address: <?= $client->address ?>
 <?php endif ?>
 </div>
 
 <div class="mb-1">
-<?php if (!empty($client->region_id)): ?>
-Region: <?= standardize_name($region->title) ?>
+<?php if ($client->region_id > 0): ?>
+Region: <?= standardize_name($regionTitle) ?>
 <?php endif ?>
 </div>
 

@@ -18,10 +18,11 @@ class Module extends BaseModule
         $item    = new MenuItem([
             'title'           => lang('Items.itemTitle'),
             'namedRoute'      => 'items-list',
-            'fontAwesomeIcon' => 'fas fa-file',
+            'fontAwesomeIcon' => 'fas fa-cube',
             'permission'      => 'items.view',
         ]);
-        $sidebar->menu('sidebar')->collection('settings')->addItem($item);
+        $sidebar->menu('sidebar')->collection('content')->addItem($item);
+        
 
        
     }

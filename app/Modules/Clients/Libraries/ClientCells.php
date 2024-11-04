@@ -1,13 +1,13 @@
 <?php
 
-namespace App\Modules\SalesRepresentatives\Libraries;
+namespace App\Modules\Client\Libraries;
 
 /**
- * Provides view cells for SalesRepresentatives
+ * Provides view cells for Client
  */
 class SalesRepresentativeCells
 {
-    protected $viewPrefix = 'App\Modules\SalesRepresentatives\Views\\';
+    protected $viewPrefix = 'App\Modules\Client\Views\\';
 
     /**
      * Displays the form fields for items meta fields.
@@ -22,7 +22,7 @@ class SalesRepresentativeCells
 
     private function augmentMetafields()
     {
-        $metaFields = setting('SalesRepresentatives.metaFields');
+        $metaFields = setting('Client.metaFields');
         $metaFieldsUpd = [];
         foreach ($metaFields as $fieldGroup => $groupValue) {
             foreach ($groupValue as $key => $value) {

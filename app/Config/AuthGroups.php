@@ -214,6 +214,11 @@ class AuthGroups extends BonfireAuthGroups
         'regions.edit'          => 'Can edit existing regions',
         'regions.delete'        => 'Can delete existing regions',
         'regions.settings'      => 'Can manage regions settings in admin area',
+
+        // Reports module related permissions:
+        'reports.list' => 'Can view list of reports',
+        'reports.settings' => 'Can manage reports settings in admin area',
+
     ];
 
     /**
@@ -244,6 +249,9 @@ class AuthGroups extends BonfireAuthGroups
             'items.*',
             'salesrepresentatives.*',
             'clients.*',
+            'invoices.*',
+            'reports.*',
+
         ],
         'admin' => [
             'admin.access',
@@ -266,6 +274,8 @@ class AuthGroups extends BonfireAuthGroups
             'items.*',
             'salesrepresentatives.*',
             'clients.*',
+            'invoices.*',
+            'reports.*',
         ],
         'developer' => [
             'admin.access',
@@ -296,7 +306,6 @@ class AuthGroups extends BonfireAuthGroups
             'users.settings',
             'groups.settings',
             'beta.access',
-
             'me.*',
             'departments.list',
             'departments.create',
@@ -315,6 +324,7 @@ class AuthGroups extends BonfireAuthGroups
             'clients.create',
             'clients.edit',
             'clients.settings',
+            'reports.*',
         ],
         'marketing' => [
             'admin.access',
@@ -327,9 +337,25 @@ class AuthGroups extends BonfireAuthGroups
             'clients.create',
             'clients.edit',
             'clients.settings',
+            'reports.*',
         ],
-        'finance' => ['admin.access'],
-        'procurement' => ['admin.access'],
+        'finance' => [
+            'admin.access',
+            'me.edit',
+            'me.security',
+            'clients.list',
+            'clients.create',
+            'clients.edit',
+            'clients.settings',
+            'items.list',
+            'items.create',
+            'items.edit',
+            'invoices.*',
+        ],
+        'procurement' => [
+            'admin.access',
+            'items.*',
+        ],
         'humanresources' => ['admin.access'],
         'salesrepresentative' => ['admin.access', 'beta.access', 'me.*',],
         'customersupport' => ['admin.access'],
