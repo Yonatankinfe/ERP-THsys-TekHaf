@@ -5,6 +5,7 @@ return [
     'client'              => 'customer',
     'clients'             => 'customers',
     'newClient'           => 'New customer',
+    'newClientInterest'           => 'New interest',
     'viewClient'          => 'View customer',
     'editClient'          => 'Edit customer',
     'clientWasDeleted'    => 'This customer was deleted',

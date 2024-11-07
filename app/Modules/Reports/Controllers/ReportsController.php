@@ -40,7 +40,8 @@ class ReportsController extends AdminController
 
         $reportModel = new ReportModel();
         $clientsByRegion = $reportModel->getClientsByRegion();
-        $detailedClientsByRegion = $reportModel->getDetailedClientsByRegion();
+        $clientsBySalesAgent = $reportModel->getClientsBySalesAgent();
+
 
         $view = $this->request->is('post')
             ? $this->viewPrefix . '_table'
@@ -48,7 +49,7 @@ class ReportsController extends AdminController
 
         return $this->render($view, [
             'clientsByRegion' => $clientsByRegion,
-            'detailedClientsByRegion' => $detailedClientsByRegion,
+            'clientsBySalesAgent' => $clientsBySalesAgent,
         ]);
     }
 

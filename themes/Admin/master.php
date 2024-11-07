@@ -16,13 +16,59 @@
     <script src="https://cdn.jsdelivr.net/npm/libphonenumber-js@1.9.48/bundle/libphonenumber-js.min.js"></script>
 
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
-<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
 
 
+    <style>
+        .htmx-indicator{
+        opacity:0;
+        transition: opacity 500ms ease-in;
+        }
+        .htmx-request .htmx-indicator{
+        opacity:1
+        }
+        .htmx-request.htmx-indicator{
+        opacity:1
+        }
+    </style>
+
+  
+<script src="https://unpkg.com/htmx.org@1.5.0"></script>
+<script src="https://unpkg.com/idiomorph/dist/idiomorph-ext.min.js" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/hyperscript.org@0.9.7" crossorigin="anonymous"></script>
+
+
+
+
+    <script>
+        // general config
+        htmx.config.useTemplateFragments = true;
+
+        htmx.onLoad(function(content) {
+
+                       
+            document.body.addEventListener('closeModal', function (ev) {
+                closeModal();
+            });
+        });
+
+        function closeModal() {
+            const container = document.getElementById('modals-container');
+            const backdrop = document.getElementById('modal-backdrop');
+            const modal = document.getElementById('modal');
+
+            modal.classList.remove('show');
+            backdrop.classList.remove('show');
+
+            setTimeout(function() {
+                container.innerHTML = '';
+            }, 200);
+        }
+    </script>
    
 
 </head>
-<body>
+<body hx-ext="morph">
 
 <aside id="alerts-wrapper">
 {alerts}
@@ -63,16 +109,8 @@
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
 <script src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
 
-
-<script src="https://unpkg.com/htmx.org@1.5.0"></script>
-<script src="https://unpkg.com/idiomorph/dist/idiomorph-ext.min.js" crossorigin="anonymous"></script>
-<script src="https://unpkg.com/hyperscript.org@0.9.7" crossorigin="anonymous"></script>
-
 <script src="https://cdn.datatables.net/2.1.8/js/dataTables.js"></script> 
 <script src="https://cdn.datatables.net/2.1.8/js/dataTables.bootstrap5.js"></script>
-
-
-
 
 <?= asset_link('admin/js/admin.js', 'js') ?>
 

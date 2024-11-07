@@ -1,0 +1,111 @@
+<script>
+    $('#item_id').select2({
+        dropdownParent: $('#modal')        
+    });
+</script>
+
+<div id="modal-backdrop" class="modal-backdrop fade" style="display:block;"></div>
+<div id="modal" class="modal fade" style="display:block;">
+<div class="modal-dialog modal-lg modal-dialog-centered">
+<div class="modal-content">
+
+<div id="indicator" class="htmx-indicator text-center">
+<span class="badge badge-warning">Processing...</span>
+</div>
+
+<div id="hx_response"></div>
+
+<div class="customer_item_interest_form" id="customer_item_interest_form">
+<form id="frmSaveInterest" name="frmSaveInterest" hx-boost="false" method="post" action="" autocomplete="off" hx-include="closest .customer_item_interest_form" hx-post="<?= $adminLink . 'saveInterest' ?>" hx-target="#hx_response" hx-swap="innerHTML" hx-disabled-elt="find input[type='submit']">
+<?= csrf_field() ?> 
+
+
+<div class="modal-header border-0">
+<h5 class="modal-title">New customer item interest</h5>
+<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" onclick="closeModal()"></button>
+</div>
+
+
+<div class="modal-body">
+
+<?php if (! is_null($client->id)) : ?>
+<input type="hidden" id="client_id" name="client_id" value="<?= $client->id ?>">
+<?php endif; ?>
+
+<input type="hidden" readonly id="user_id" name="user_id" value="<?= old('user_id', $client->user_id ?? auth()->id()) ?>">
+
+
+<div class="mb-3">
+    <label for="item_id" class="form-label">Item code</label>
+    <select class="form-control" id="item_id" name="item_id" required style="width: 100%;">
+        <option value="">Choose item code...</option>
+     <?php foreach ($items as $item) : ?>
+        <option value="<?= $item->id ?>">
+                    <?= $item->code ?> - <?= ucwords(mb_strtolower($item->title)) ?>
+                </option>
+    <?php endforeach; ?>
+
+    </select>
+
+</div>
+  <div class="mb-3">
+
+  </div>
+
+
+    <div class="row gy-3">
+
+    <div class="col-md-6">
+    <label for="cc-number" class="form-label">Quantity</label>
+    <select class="form-select" id="quantity" name="quantity" required>
+    <option value="">Select interest quantity</option>
+    <option value="1">1</option>
+    <option value="2">2</option>
+    <option value="3">3</option>
+    <option value="4">4</option>
+    <option value="5">5</option>
+    <option value="6">6</option>
+    <option value="7">7</option>
+    <option value="8">8</option>
+    <option value="9">9</option>
+    <option value="10">10</option>
+    </select>
+    
+    </div>
+
+    <div class="col-md-6">
+    <label for="interest_level" class="form-label">Interest level</label>
+    <select class="form-select" id="interest_level" name="interest_level" required>
+    <option value="">Select interest level</option>
+    <option value="0">No interest</option>
+    <option value="1">Low interest</option>
+    <option value="2">Medium interest</option>
+    <option value="3">High interest</option>
+    </select>
+    </div>    
+
+    </div>            
+
+
+
+<div class="mb-3">
+<label for="notes" class="form-label">Remarks</label>
+<textarea class="form-control" id="notes" name="notes" rows="3" placeholder="Remarks"></textarea>
+</div>
+
+
+</div>
+
+
+<div class="modal-footer border-top-0">
+<input type="submit" class="btn btn-primary" id="btnSave" name="btnSave" value="Save interest">
+<button type="button" class="btn btn-light" onclick="closeModal()">Close</button>
+
+</div>
+</form>
+</div>
+
+</div>
+</div>
+</div>
+

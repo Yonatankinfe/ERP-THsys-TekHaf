@@ -25,8 +25,7 @@ $userModel = new UserModel();
         
            
 
-            <div class="row">
-                
+            <div class="row">                
                 <div class="table-responsive">
               <table id="customersDatatable" class="table table-hover" width="100%" style="width:100%;"></table>
               </div>
@@ -120,10 +119,8 @@ new DataTable('#customersDatatable', {
     data: dataSet
 });
 
-
-
-
 } );
+
 </script>
 
 

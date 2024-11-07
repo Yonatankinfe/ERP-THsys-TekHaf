@@ -14,6 +14,8 @@ use CodeIgniter\I18n\Time;
 use App\Modules\Clients\Entities\Client;
 use Bonfire\Users\Models\UserModel;
 use App\Modules\Regions\Models\RegionsModel;
+use App\Modules\Items\Models\ItemModel;
+use App\Modules\Clients\Models\ClientInterestModel;
 
 //use CodeIgniter\Database\Exceptions\DataException;
 
@@ -67,7 +69,7 @@ class ClientController extends AdminController
                 ->with('error', lang('Bonfire.notAuthorized'));
         }
 
-        if ($user->inGroup('admin', 'superadmin','manager')) {
+        if ($user->inGroup('admin', 'superadmin', 'manager')) {
             //$clientModel = model($this->modelPrefix . 'ClientModel');
             $client = $clientModel->findAll();
             $result = $users->where('id', 1)->first();
@@ -129,7 +131,6 @@ class ClientController extends AdminController
         ]);
     }
 
-
     /**
      * Display the Show form for a single customer.
      *
@@ -190,28 +191,21 @@ class ClientController extends AdminController
         $region = $regions->find($client->region_id);
 
         if ($region === null) {
-
             $regionTitle = 'Not encoded';
-        
         } else {
-        
-        $regionTitle = $region->title;
-
+            $regionTitle = $region->title;
         }
-        
-
 
         helper('form');
 
         return $this->render($this->viewPrefix . 'show', [
             'hash_id' => $hash_id,
-            'client' => $client,            
+            'client' => $client,
             'agent' => $agent,
             'regionTitle' => $regionTitle,
             'adminLink' => $this->adminLink,
         ]);
     }
-
 
     /**
      * Display the Edit form for a single item.
@@ -279,10 +273,6 @@ class ClientController extends AdminController
         ]);
     }
 
-
-
-    
-
     /**
      * Creates new or saves an edited a client.
      *
@@ -295,6 +285,7 @@ class ClientController extends AdminController
         $clientId = $this->request->getPost('id');
         $title = $this->request->getPost('title');
         $title = trim($title);
+
         //need this link to use in ->to instead of ->back
         //(because it is messed up by htmx validation calls)
         $currentUrl = $this->adminLink . ($clientId ?: 'new');
@@ -325,8 +316,7 @@ class ClientController extends AdminController
                 );
         }
 
-        $client->fill($this->request->getPost());        
-
+        $client->fill($this->request->getPost());
 
         $validation = \Config\Services::validation();
 
@@ -347,8 +337,9 @@ class ClientController extends AdminController
             //$getErrorsMessages = $validation->getErrors();
 
             foreach ($validation->getErrors() as $message) {
-                echo  alert('danger', "$message");
+                echo alert('danger', "$message");
             }
+
             exit();
         }
 
@@ -379,7 +370,6 @@ class ClientController extends AdminController
             $client->hasChanged('notes')
         ) {
             if ($clientId > 0) {
-
                 $countTitle = $clientModel->checkDuplicate(
                     'title',
                     $title,
@@ -395,20 +385,17 @@ class ClientController extends AdminController
                 }
 
                 $client->updated_at = date('Y-m-d H:i:s');
-
             } else {
                 $countTitle = $clientModel->checkDuplicate('title', $title);
                 $client->hash_id = $this->generateUniqueHashId();
             }
 
             if ($countTitle === 0) {
-
                 $clientModel->save($client);
             } else {
                 echo alert('danger', lang('Clients.titleAlreadyExists'));
                 exit();
             }
-
         }
 
         if (!isset($client->id) || !is_numeric($client->id)) {
@@ -559,6 +546,199 @@ class ClientController extends AdminController
             $result[] = $subarray[$key];
         }
         return $result;
+    }
+
+    /**
+     * Display the Show form for a single customer.
+     *
+     * @return \CodeIgniter\HTTP\RedirectResponse|string
+     */
+    public function newInterest($hashId)
+    {
+        $currentUserId = intval(auth()->id());
+
+        if (!auth()->user()->can('clients.edit')) {
+            return redirect()
+                ->back()
+                ->with('error', lang('Bonfire.notAuthorized'));
+        }
+
+        $clientModel = model($this->modelPrefix . 'ClientModel');
+
+        $users = new UserModel();
+        $regionsModel = new RegionsModel();
+        $itemsModel = new ItemModel();
+
+        $regions = $regionsModel->orderBy('title', 'asc')->findAll();
+        $items = $itemsModel->orderBy('title', 'asc')->findAll();
+
+        $client = $clientModel->where('hash_id', $hashId)->first();
+
+        if ($client === null) {
+            return redirect()
+                ->back()
+                ->with(
+                    'error',
+                    lang('Bonfire.resourceNotFound', [lang('Clients.client')]),
+                );
+        }
+
+        $user = $users->find($currentUserId);
+        $groups = setting('AuthGroups.groups');
+        asort($groups);
+
+        $itsMe =
+            auth()->user()->can('clients.edit') &&
+            intval($client->user_id) === $currentUserId;
+
+        if (!$user->inGroup('admin', 'superadmin', 'manager') && !$itsMe) {
+            return redirect()
+                ->to(ADMIN_AREA)
+                ->with('error', lang('Bonfire.notAuthorized'));
+        }
+
+        // Assigned HashId
+        if (!empty($client->hash_id)) {
+            $hash_id = $client->hash_id;
+        } else {
+            // Generate a new hash_id
+            $hash_id = $this->generateUniqueHashId();
+        }
+
+        //$this->getTinyMCE();
+
+        helper('form');
+        return $this->render($this->viewPrefix . 'form_interest', [
+            'client' => $client,
+            'hash_id' => $hash_id,
+            'items' => $items,
+
+            'adminLink' => $this->adminLink,
+        ]);
+    }
+
+    /**
+     * Creates new or saves an edited a client.
+     *
+     * @return \CodeIgniter\HTTP\RedirectResponse|void
+     *
+     * @throws ReflectionException
+     */
+    public function saveInterest()
+    {
+        if (!auth()->user()->can('clients.edit')) {
+            //return redirect()->to($currentUrl)->with('error', lang('Bonfire.notAuthorized'));
+            echo alert('danger', lang('Bonfire.notAuthorized'));
+            exit();
+        }
+
+
+        $clientInterestModel = model(
+            $this->modelPrefix . 'ClientInterestModel',
+        );
+
+        $validation = \Config\Services::validation();
+
+        $rules = [
+                'item_id' => [
+                'label' => 'Item code',
+                'rules' => 'required',
+            ],
+            'interest_level' => [
+                'label' => 'Interest level',
+                'rules' => 'required',
+            ],
+            'quantity' => [
+                'label' => 'Interest quantity',
+                'rules' => 'required|numeric',
+            ],
+
+            'notes' => [
+                'label' => 'Remark',
+                'rules' => 'permit_empty|min_length[3]',
+            ],
+            
+            ];
+
+        // If validation fails, redisplay the form with error messages
+        if (!$this->validate($rules)) {
+            // return view('create_user', ['validation' => $this->validator]);
+
+            foreach ($validation->getErrors() as $message) {
+                echo alert('danger', "$message");
+            }
+            exit();
+        }
+
+        // Assume these values are coming from form input
+        $userId = auth()->id();
+        $clientId = $this->request->getPost('client_id');
+        $itemId = $this->request->getPost('item_id');
+        $quantity = $this->request->getPost('quantity');
+        $interestLevel = $this->request->getPost('interest_level');
+        $notes = $this->request->getPost('notes');
+
+         // Count the current interests for the user, client, and item
+        $existingInterests = $clientInterestModel->countInterestsForUser($userId, $clientId, $itemId);
+
+        if ($existingInterests > 0) {
+          
+            // Interest already exists - handle this case as needed
+                      
+            echo alert('danger', 'This client is already interested in this item for the given agent.');
+            exit();
+        }
+
+        // Prepare data for insertion
+        $clientInterestData = [
+            'user_id' => auth()->id(),
+            'item_id' => $this->request->getPost('item_id'),
+            'client_id' => $this->request->getPost('client_id'),
+            'quantity' => $this->request->getPost('quantity'),
+            'interest_level' => $this->request->getPost('interest_level'),
+            'notes' => $this->request->getPost('notes'),         
+            
+        ];
+
+        // Insert data into the database
+        $clientInterestModel = new ClientInterestModel();
+
+        $clientInterestModel->insert($clientInterestData);
+
+       
+        echo alert(
+            'primary',
+            lang('Bonfire.resourceSaved', ['customer item interest']),
+        );
+
+        echo '<textarea hx-swap-oob="true" name="notes" id="notes" class="form-control" rows="3"  placeholder="Remarks"></textarea>';
+
+        echo '<select hx-swap-oob="true" class="form-select" id="quantity" name="quantity" required>
+            <option value="">Select interest quantity</option>
+            <option value="1">1</option>
+            <option value="2">2</option>
+            <option value="3">3</option>
+            <option value="4">4</option>
+            <option value="5">5</option>
+            <option value="6">6</option>
+            <option value="7">7</option>
+            <option value="8">8</option>
+            <option value="9">9</option>
+            <option value="10">10</option>
+            </select>';
+
+            echo '<select hx-swap-oob="true" class="form-select" id="interest_level" name="interest_level" required>
+            <option value="">Select interest</option>
+            <option value="0">No interest</option>
+            <option value="1">Low interest</option>
+            <option value="2">Medium interest</option>
+            <option value="3">High interest</option>
+            </select>';
+
+
+        echo '<input type="submit" hx-swap-oob="true" class="btn btn-primary" id="btnSave" name="btnSave" value="Save interest">';
+
+        exit();
     }
 
     private function getTinyMCE()

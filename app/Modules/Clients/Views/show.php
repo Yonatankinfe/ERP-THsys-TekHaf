@@ -1,5 +1,9 @@
 <?php $this->extend('master') ?>
 <?php $this->section('main') ?>
+
+<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+
 <x-page-head>
 <div class="row">
 <div class="col">
@@ -10,7 +14,19 @@ class="back">&larr;
 </div>
 <?php if (auth()->user()->can('clients.edit')): ?>
 <div class="col-auto">
-<a href="<?= url_to('customer-edit', $client->hash_id) ?>" class="btn btn-primary"><?= lang('Clients.editClient') ?></a>
+
+<a style="text-decoration: none;" class="btn btn-primary"
+hx-get="<?= url_to('customer-new-interest' , $client->hash_id); ?>"
+hx-target="#modals-container"
+hx-trigger="click"
+hx-swap="innerHTML"
+_="on htmx:afterOnLoad wait 10ms then add .show to #modal then add .show to #modal-backdrop">
+<?= lang('Clients.newClientInterest') ?>
+</a>
+
+
+
+<a style="text-decoration: none;" href="<?= url_to('customer-edit', $client->hash_id) ?>" class="btn btn-primary"><?= lang('Clients.editClient') ?></a>
 </div>
 <?php endif ?>
 </div>
@@ -206,7 +222,7 @@ Sales
 
 </x-admin-box>
 
-
+<div id="modals-container"></div>
 <br/>
 
 <?php $this->endSection() ?>

@@ -100,7 +100,7 @@ class ItemController extends AdminController
      */
     public function edit(int $itemId)
     {
-        if (!auth()->user()->can('users.edit')) {
+        if (!auth()->user()->can('items.edit')) {
             return redirect()
                 ->back()
                 ->with('error', lang('Bonfire.notAuthorized'));

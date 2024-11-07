@@ -22,7 +22,7 @@ class Module extends BaseModule
             'title'           => 'Reports',
             'namedRoute'      => 'reports-list',
             'fontAwesomeIcon' => 'fas fa-chart-column',
-            'permission'      => 'reports.view',
+            'permission'      => 'reports.list',
         ]);
         $sidebar->menu('sidebar')->collection('content')->addItem($item);
 

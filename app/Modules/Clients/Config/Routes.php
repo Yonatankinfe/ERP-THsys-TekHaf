@@ -12,4 +12,7 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Clients\Controllers'], s
     $routes->get('customers/(:num)/delete', 'ClientController::delete/$1', ['as' => 'customer-delete']);
     $routes->post('customers/delete-batch', 'ClientController::deleteBatch');
     $routes->post('customers/validateField/(:any)', 'ClientController::validateField/$1');
+    // New client item interests
+    $routes->get('customers/newInterest/(:any)', 'ClientController::newInterest/$1', ['as' => 'customer-new-interest']);
+    $routes->post('customers/saveInterest', 'ClientController::saveInterest');
 });

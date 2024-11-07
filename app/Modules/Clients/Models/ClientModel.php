@@ -41,7 +41,10 @@ class ClientModel extends Model
         'notes',
         'updated_at',
         'deleted_at',
-    ];
+        'client_id',
+        'item_id',
+        'interest_level',
+        ];
 
     public $validationRules = [];
 
