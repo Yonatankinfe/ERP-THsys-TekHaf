@@ -105,13 +105,13 @@ Region: <?= standardize_name($regionTitle) ?>
 
 <div class="mb-1">
 <?php if (!empty($client->contact_person)): ?>
-<b><?= $client->contact_person ?></b>
+<b><?= esc(standardize_name($client->contact_person)) ?></b>
 <?php endif ?>
 </div>
 
 <div class="mb-1">
 <?php if (!empty($client->position)): ?>
-<i class="fas fa-id-badge me-2"></i><a class="text-secondary" href="tel: <?= $client->position ?>"><?= $client->position ?></a>
+<i class="fas fa-id-badge me-2"></i><a class="text-secondary" href="tel: <?= $client->position ?>"><?= esc(standardize_name($client->position)) ?></a>
 <?php endif ?>
 </div>
 
@@ -168,6 +168,13 @@ Status
 </a>
 </li>
 
+
+<li class="nav-item">
+<a href="#tabs-item-interest" class="nav-link" data-bs-toggle="tab">
+Interest
+</a>
+</li>
+
 <li class="nav-item">
 <a href="#tabs-proforma" class="nav-link" data-bs-toggle="tab">
 Proforma
@@ -191,29 +198,49 @@ Sales
 <div class="row">
 <div class="col-12">
 <div class="table-responsive">			
-<table id="followUpTable" class="table table-hover" width="100%" style="width:100%;"></table>
+<table id="followUpTable" class="table table-sm table-hover" width="100%" style="width:100%;"></table>
 </div>
 </div>
 </div>
 
 
   </div>
- <div class="tab-pane" id="tabs-proforma">
 
-	<div class="row">
-	<div class="col-12">
-	<div class="table-responsive">			
-	<table id="proformaTable" class="table table-hover" width="100%" style="width:100%;"></table>
-	</div>
-	</div>
-	</div>
 
-  </div>
+
+<div class="tab-pane" id="tabs-item-interest">
+
+<div class="row">
+<div class="col-12">
+<div class="table-responsive">          
+<table id="itemsInterestTable" class="table table-sm table-hover" width="100%" style="width:100%;"></table>
+</div>
+</div>
+</div>
+
+</div>
+
+
+
+<div class="tab-pane" id="tabs-proforma">
+
+<div class="row">
+<div class="col-12">
+<div class="table-responsive">			
+<table id="proformaTable" class="table table-sm table-hover" width="100%" style="width:100%;"></table>
+</div>
+</div>
+</div>
+
+</div>
+
+
+
   <div class="tab-pane" id="tabs-sales">
   	<div class="row">
 	<div class="col-12">
 	<div class="table-responsive">			
-	<table id="salesTable" class="table table-hover" width="100%" style="width:100%;"></table>
+	<table id="salesTable" class="table table-sm table-hover" width="100%" style="width:100%;"></table>
 	</div>
 	</div>
 	</div>
@@ -233,6 +260,34 @@ Sales
 
 var dataSet = [ ];
 
+var dataSetItemInterests = [ 
+<?php if (isset($interests) && count($interests)) : ?>
+
+<?php foreach ($interests as $interest) : ?>
+
+<?php
+$userFullName = esc($interest['user_first_name']) . ' ' . esc($interest['user_last_name']);
+$userFullName = standardize_name($userFullName);
+$interestLevelName = getInterestLevelName(esc($interest['interest_level']));
+
+$buttons = "<div class='dropdown'><button class='btn btn-default btn-sm dropdown-toggle btn-3-dots' type='button' data-bs-toggle='dropdown' aria-expanded='false'></button><ul class='dropdown-menu'></ul></div>";
+
+
+echo  ' [ "'.esc($interest['item_code']).'", 
+"' . esc(standardize_name($interest['item_title'])) . '",
+"' . esc($interest['quantity']) . '",
+"' . $interestLevelName . '",
+"' . $userFullName . '",
+"' . esc($interest['notes']) . '", 
+"' . date('H:i - d-M-y', strtotime($interest['created_at'])) . '", 
+"' . $buttons . '" ],';
+
+?>
+
+<?php endforeach ?>
+<?php endif ?>
+];
+
 new DataTable('#followUpTable', {
     columns: [
         { title: 'Date' },
@@ -246,7 +301,33 @@ new DataTable('#followUpTable', {
             topEnd: 'pageLength',
         topStart: {
             search: {
-                placeholder: 'Search here...'
+                placeholder: 'Search'
+            }
+        },
+
+    }
+});
+
+
+new DataTable('#itemsInterestTable', {
+    columns: [
+        { title: 'Code' },
+        { title: 'Title' },
+        { title: 'Quantity' },
+        { title: 'Interest level' },
+        { title: 'Agent' },
+        { title: 'Remarks' },
+        { title: 'Created' },
+        { title: 'Actions' }
+        
+        
+    ],
+    data: dataSetItemInterests,
+     layout: {
+            topEnd: 'pageLength',
+        topStart: {
+            search: {
+                placeholder: 'Search'
             }
         },
 
@@ -267,12 +348,13 @@ new DataTable('#proformaTable', {
             topEnd: 'pageLength',
         topStart: {
             search: {
-                placeholder: 'Search here...'
+                placeholder: 'Search'
             }
         },
 
     }
 });
+
 
 
 new DataTable('#salesTable', {
@@ -288,7 +370,7 @@ new DataTable('#salesTable', {
             topEnd: 'pageLength',
         topStart: {
             search: {
-                placeholder: 'Search here...'
+                placeholder: 'Search'
             }
         },
 

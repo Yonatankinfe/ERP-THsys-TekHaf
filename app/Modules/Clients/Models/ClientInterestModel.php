@@ -69,4 +69,14 @@ class ClientInterestModel extends Model
             ->where('item_id', $itemId)
             ->countAllResults();
     }
+
+    // Method to get item interests by customer ID
+    public function getInterestsByClientId($clientId)
+    {
+        return $this->where('client_id', $clientId)
+                    ->join('items', 'items.id = client_item_interests.item_id', 'left')
+                    ->join('users', 'users.id = client_item_interests.user_id', 'left')
+                    ->select('client_item_interests.*, items.title AS item_title, items.code AS item_code, users.first_name AS user_first_name, users.last_name AS user_last_name')
+                    ->findAll();
+    }
 }

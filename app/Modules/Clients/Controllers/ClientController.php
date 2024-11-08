@@ -23,6 +23,7 @@ class ClientController extends AdminController
 {
     protected $clientFilter;
     protected $clientModel;
+    protected $interestModel;
     protected $adminLink;
     protected $salesRepFirstName;
     protected $salesRepLastName;
@@ -150,8 +151,10 @@ class ClientController extends AdminController
 
         $users = new UserModel();
         $regions = new RegionsModel();
+        $interestModel = new ClientInterestModel();
 
         $client = $clientModel->where('hash_id', $hashId)->first();
+
 
         if ($client === null) {
             return redirect()
@@ -184,7 +187,11 @@ class ClientController extends AdminController
             $hash_id = $this->generateUniqueHashId();
         }
 
-        $this->getTinyMCE();
+        //$this->getTinyMCE();
+
+        
+        $interests = $interestModel->getInterestsByClientId($client->id);
+
 
         // Get added by full name
         $agent = $users->find($client->user_id);
@@ -203,6 +210,7 @@ class ClientController extends AdminController
             'client' => $client,
             'agent' => $agent,
             'regionTitle' => $regionTitle,
+            'interests' => $interests,
             'adminLink' => $this->adminLink,
         ]);
     }
@@ -568,6 +576,7 @@ class ClientController extends AdminController
         $users = new UserModel();
         $regionsModel = new RegionsModel();
         $itemsModel = new ItemModel();
+        $interestLevels = getInterestLevels();
 
         $regions = $regionsModel->orderBy('title', 'asc')->findAll();
         $items = $itemsModel->orderBy('title', 'asc')->findAll();
@@ -612,6 +621,7 @@ class ClientController extends AdminController
             'client' => $client,
             'hash_id' => $hash_id,
             'items' => $items,
+            'interestLevels' => $interestLevels,
 
             'adminLink' => $this->adminLink,
         ]);

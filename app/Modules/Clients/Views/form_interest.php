@@ -21,7 +21,7 @@
 
 
 <div class="modal-header border-0">
-<h5 class="modal-title">New customer item interest</h5>
+<h5 class="modal-title">New customer item interest - <?= esc(standardize_name($client->title)) ?></h5>
 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" onclick="closeModal()"></button>
 </div>
 
@@ -75,13 +75,18 @@
 
     <div class="col-md-6">
     <label for="interest_level" class="form-label">Interest level</label>
+
+
     <select class="form-select" id="interest_level" name="interest_level" required>
-    <option value="">Select interest level</option>
-    <option value="0">No interest</option>
-    <option value="1">Low interest</option>
-    <option value="2">Medium interest</option>
-    <option value="3">High interest</option>
+        <option value="" selected disabled>Select an interest level</option>
+        <?php foreach ($interestLevels as $code => $name): ?>
+            <option value="<?= esc($code) ?>">
+                <?= esc($name) ?>
+            </option>
+        <?php endforeach; ?>
     </select>
+
+
     </div>    
 
     </div>            
