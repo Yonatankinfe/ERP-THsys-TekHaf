@@ -19,6 +19,7 @@
     <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
 
 
+
     <style>
         .htmx-indicator{
         opacity:0;
@@ -32,10 +33,9 @@
         }
     </style>
 
-  
-<script src="https://unpkg.com/htmx.org@1.5.0"></script>
-<script src="https://unpkg.com/idiomorph/dist/idiomorph-ext.min.js" crossorigin="anonymous"></script>
-<script src="https://unpkg.com/hyperscript.org@0.9.7" crossorigin="anonymous"></script>
+    <script src="https://unpkg.com/htmx.org@1.5.0"></script>
+    <script src="https://unpkg.com/idiomorph/dist/idiomorph-ext.min.js" crossorigin="anonymous"></script>
+    <script src="https://unpkg.com/hyperscript.org@0.9.7" crossorigin="anonymous"></script>
 
 
 

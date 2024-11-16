@@ -1,5 +1,5 @@
 <div class="table-responsive">
-<table data-order='[[ 1, "asc" ]]' id="itemsDatatable" class="table table-sm table-hover" style="width:100%">
+<table data-order='[[ 1, "asc" ]]' id="itemsDatatable" class="table table-sm table-hover" style="width:100%;">
 
 <thead>
 <tr>

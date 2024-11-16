@@ -41,6 +41,7 @@ class ReportsController extends AdminController
         $reportModel = new ReportModel();
         $clientsByRegion = $reportModel->getClientsByRegion();
         $clientsBySalesAgent = $reportModel->getClientsBySalesAgent();
+        $topItemsByInterestCount = $reportModel->getTopItemsByInterestCount();
 
 
         $view = $this->request->is('post')
@@ -50,6 +51,7 @@ class ReportsController extends AdminController
         return $this->render($view, [
             'clientsByRegion' => $clientsByRegion,
             'clientsBySalesAgent' => $clientsBySalesAgent,
+            'topItemsByInterestCount' => $topItemsByInterestCount,
         ]);
     }
 

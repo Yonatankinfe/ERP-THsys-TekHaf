@@ -16,6 +16,16 @@ class="back">&larr;
 <div class="col-auto">
 
 <a style="text-decoration: none;" class="btn btn-primary"
+hx-get="<?= url_to('customer-new-status-followup' , $client->hash_id); ?>"
+hx-target="#modals-container"
+hx-trigger="click"
+hx-swap="innerHTML"
+_="on htmx:afterOnLoad wait 10ms then add .show to #modal then add .show to #modal-backdrop">
+<?= lang('StatusTracker.newStatus') ?>
+</a>
+
+
+<a style="text-decoration: none;" class="btn btn-primary"
 hx-get="<?= url_to('customer-new-interest' , $client->hash_id); ?>"
 hx-target="#modals-container"
 hx-trigger="click"
@@ -111,7 +121,7 @@ Region: <?= standardize_name($regionTitle) ?>
 
 <div class="mb-1">
 <?php if (!empty($client->position)): ?>
-<i class="fas fa-id-badge me-2"></i><a class="text-secondary" href="tel: <?= $client->position ?>"><?= esc(standardize_name($client->position)) ?></a>
+<i class="fas fa-id-badge me-2"></i><?= esc(standardize_name($client->position)) ?>
 <?php endif ?>
 </div>
 
@@ -129,7 +139,7 @@ Region: <?= standardize_name($regionTitle) ?>
 
 <div class="mb-1">
 <?php if (!empty($client->web)): ?>
-<i class="fas fa-globe me-2"></i><a href="http://www.abctrading.com" target="_new"><?= $client->web ?></a>
+<i class="fas fa-globe me-2"></i><a href="http://<?= $client->web ?>" target="_new"><?= $client->web ?></a>
 <br> 
 <?php endif ?>
 </div>
@@ -192,13 +202,17 @@ Sales
 <x-admin-box>
 
 <div class="tab-content">
-  <div class="tab-pane active show" id="tabs-status">
+
+    
+<div class="tab-pane active show" id="tabs-status">
   	
 
 <div class="row">
 <div class="col-12">
-<div class="table-responsive">			
-<table id="followUpTable" class="table table-sm table-hover" width="100%" style="width:100%;"></table>
+<div class="table-responsive">
+
+
+<table data-order='[[ 6, "desc" ]]' id="followUpTable" class="table table-sm table-hover" width="100%" style="width:100%;"></table>
 </div>
 </div>
 </div>
@@ -213,7 +227,7 @@ Sales
 <div class="row">
 <div class="col-12">
 <div class="table-responsive">          
-<table id="itemsInterestTable" class="table table-sm table-hover" width="100%" style="width:100%;"></table>
+<table data-order='[[ 7, "desc" ]]' id="itemsInterestTable" class="table table-sm table-hover" width="100%" style="width:100%;"></table>
 </div>
 </div>
 </div>
@@ -245,6 +259,7 @@ Sales
 	</div>
 	</div>
   </div>
+
 </div>
 
 </x-admin-box>
@@ -260,9 +275,44 @@ Sales
 
 var dataSet = [ ];
 
+var dataSetStatusFollowUp = [ 
+
+<?php if (isset($statuses) && count($statuses)) : ?>
+<?php foreach ($statuses as $status) : ?>
+
+<?php
+$userFullName = esc($status->user_first_name) . ' ' . esc($status->user_last_name);
+$userFullName = standardize_name($userFullName);
+
+$notes = esc($status->notes);
+
+$feedbackAndNotes = esc($status->feedback_text) . "<br><small class='text-body-secondary'>$notes</small>";
+
+
+$buttons = "<div class='dropdown'><button class='btn btn-default btn-sm dropdown-toggle btn-3-dots' type='button' data-bs-toggle='dropdown' aria-expanded='false'></button><ul class='dropdown-menu'></ul></div>";
+
+
+echo  ' [ "'.esc($status->follow_up_date).'", 
+"' . $feedbackAndNotes . '",
+"' . esc($status->priority) . '",
+"' . esc($status->status) . '",
+"' . esc($status->next_follow_up_date) . '",
+"' . $userFullName . '",
+
+"' . $status->created_at . '", 
+"' . $buttons . '" ],';
+
+?>
+
+<?php endforeach ?>
+<?php endif ?>
+
+
+
+    ];
+
 var dataSetItemInterests = [ 
 <?php if (isset($interests) && count($interests)) : ?>
-
 <?php foreach ($interests as $interest) : ?>
 
 <?php
@@ -291,12 +341,16 @@ echo  ' [ "'.esc($interest['item_code']).'",
 new DataTable('#followUpTable', {
     columns: [
         { title: 'Date' },
-        { title: 'Activity' },
+        { title: 'Feedback & Remarks' },
+        { title: 'Priority' },
+        { title: 'Status' },
+        { title: 'Next follow-up' },
         { title: 'Agent' },
-        { title: 'Notes' }
+        
+        { title: 'Created' }
         
     ],
-    data: dataSet,
+    data: dataSetStatusFollowUp,
      layout: {
             topEnd: 'pageLength',
         topStart: {

@@ -16,6 +16,10 @@ use Bonfire\Users\Models\UserModel;
 use App\Modules\Regions\Models\RegionsModel;
 use App\Modules\Items\Models\ItemModel;
 use App\Modules\Clients\Models\ClientInterestModel;
+//use App\Modules\Clients\Models\ClientInterestModel;
+
+use App\Modules\PredefinedFeedback\Models\PredefinedFeedbackModel;
+use App\Modules\StatusTracker\Models\StatusTrackerModel;
 
 //use CodeIgniter\Database\Exceptions\DataException;
 
@@ -53,6 +57,10 @@ class ClientController extends AdminController
         $clientModel = model($this->modelPrefix . 'ClientModel');
 
         $users = new UserModel();
+        $statusTrackerModel = new StatusTrackerModel();
+        
+        //$customersNotFollowedUp = $statusTrackerModel->getCustomersWithoutFollowUp('client', $userId);
+       // $customersNotFollowedUp = $statusTrackerModel->getCustomersNotFollowedUpByAgent($userId);
 
         $user = $users->find($userId);
         $groups = setting('AuthGroups.groups');
@@ -64,20 +72,27 @@ class ClientController extends AdminController
         $salesRepFirstName = esc($user->first_name);
         $salesRepLastName = esc($user->last_name);
 
-        if (!$user->inGroup('admin', 'superadmin', 'manager') && !$itsMe) {
+        if (!$user->inGroup('admin', 'superadmin', 'manager', 'marketing', 'customersupport') && !$itsMe) {
             return redirect()
                 ->to(ADMIN_AREA)
                 ->with('error', lang('Bonfire.notAuthorized'));
         }
 
-        if ($user->inGroup('admin', 'superadmin', 'manager')) {
-            //$clientModel = model($this->modelPrefix . 'ClientModel');
+        if ($user->inGroup('admin', 'superadmin', 'manager', 'marketing', 'customersupport')) {
+            
             $client = $clientModel->findAll();
+            $customersFollowedUp = $statusTrackerModel->getFollowedUp('client', $userId);
+            $customersNotFollowedUp = $statusTrackerModel->getCustomersWithoutFollowUp($userId);
+
             $result = $users->where('id', 1)->first();
             $salesRepFirstName = 0;
             $salesRepLastName = 0;
         } else {
+
             $client = $clientModel->where('user_id', $userId)->findAll();
+            $customersFollowedUp = $statusTrackerModel->getFollowedUpByAgent('client', $userId);
+            $customersNotFollowedUp = $statusTrackerModel->getCustomersNotFollowedUpByAgent($userId);
+
             $salesRepFirstName = esc($user->first_name);
             $salesRepLastName = esc($user->last_name);
         }
@@ -95,6 +110,8 @@ class ClientController extends AdminController
             'salesRepLastName ' => $salesRepLastName,
             'groups' => $groups,
             'itsMe' => $itsMe,
+            'customersFollowedUp' => $customersFollowedUp,
+            'customersNotFollowedUp' => $customersNotFollowedUp,
         ]);
     }
 
@@ -152,6 +169,7 @@ class ClientController extends AdminController
         $users = new UserModel();
         $regions = new RegionsModel();
         $interestModel = new ClientInterestModel();
+        $statusTrackerModel = new StatusTrackerModel();
 
         $client = $clientModel->where('hash_id', $hashId)->first();
 
@@ -173,7 +191,7 @@ class ClientController extends AdminController
             auth()->user()->can('clients.edit') &&
             intval($client->user_id) === $currentUserId;
 
-        if (!$user->inGroup('admin', 'superadmin', 'manager') && !$itsMe) {
+        if (!$user->inGroup('admin', 'superadmin', 'manager', 'marketing', 'customersupport') && !$itsMe) {
             return redirect()
                 ->to(ADMIN_AREA)
                 ->with('error', lang('Bonfire.notAuthorized'));
@@ -191,6 +209,7 @@ class ClientController extends AdminController
 
         
         $interests = $interestModel->getInterestsByClientId($client->id);
+        $statuses = $statusTrackerModel->getStatusFollowUpByEntityId("client", $client->id);
 
 
         // Get added by full name
@@ -211,6 +230,7 @@ class ClientController extends AdminController
             'agent' => $agent,
             'regionTitle' => $regionTitle,
             'interests' => $interests,
+            'statuses' => $statuses,
             'adminLink' => $this->adminLink,
         ]);
     }
@@ -255,7 +275,7 @@ class ClientController extends AdminController
             auth()->user()->can('clients.edit') &&
             intval($client->user_id) === $currentUserId;
 
-        if (!$user->inGroup('admin', 'superadmin', 'manager') && !$itsMe) {
+        if (!$user->inGroup('admin', 'superadmin', 'manager', 'marketing', 'customersupport') && !$itsMe) {
             return redirect()
                 ->to(ADMIN_AREA)
                 ->with('error', lang('Bonfire.notAuthorized'));
@@ -336,13 +356,11 @@ class ClientController extends AdminController
             ),
         );
 
-        //$clientModel->checkRules();
+      
 
         /** attempt validate */
         if (!$validation->run($client->toArray())) {
-            //dd($validation->getErrors());
-            // return redirect()->to($currentUrl)->withInput()->with('errors', $validation->getErrors());
-            //$getErrorsMessages = $validation->getErrors();
+            
 
             foreach ($validation->getErrors() as $message) {
                 echo alert('danger', "$message");
@@ -416,9 +434,9 @@ class ClientController extends AdminController
 
         $getMessages = lang('Bonfire.resourceSaved', [lang('Clients.client')]);
 
-        return alert('primary', $getMessages);
+        echo alert('primary', $getMessages);
 
-        //exit();
+        exit();
     }
 
     /**
@@ -600,7 +618,7 @@ class ClientController extends AdminController
             auth()->user()->can('clients.edit') &&
             intval($client->user_id) === $currentUserId;
 
-        if (!$user->inGroup('admin', 'superadmin', 'manager') && !$itsMe) {
+        if (!$user->inGroup('admin', 'superadmin', 'manager', 'marketing', 'customersupport') && !$itsMe) {
             return redirect()
                 ->to(ADMIN_AREA)
                 ->with('error', lang('Bonfire.notAuthorized'));
@@ -750,6 +768,197 @@ class ClientController extends AdminController
 
         exit();
     }
+
+
+ /**
+     * Display the Show form for a single customer.
+     *
+     * @return \CodeIgniter\HTTP\RedirectResponse|string
+     */
+    public function newStatusFollowUp($hashId)
+    {
+        $currentUserId = intval(auth()->id());
+
+        if (!auth()->user()->can('clients.edit')) {
+            return redirect()
+                ->back()
+                ->with('error', lang('Bonfire.notAuthorized'));
+        }
+
+        $clientModel = model($this->modelPrefix . 'ClientModel');
+
+        $users = new UserModel();
+        //$regionsModel = new RegionsModel();
+        //$itemsModel = new ItemModel();
+        $interestLevels = getInterestLevels();
+
+        $predefinedFeedbackModel = new PredefinedFeedbackModel();
+
+
+        // $regions = $regionsModel->orderBy('title', 'asc')->findAll();
+        //$items = $itemsModel->orderBy('title', 'asc')->findAll();
+
+        $client = $clientModel->where('hash_id', $hashId)->first();
+
+        $predefinedFeedbacks = $predefinedFeedbackModel->where('event', 'postsales')->orderBy('feedback_text', 'asc')->findAll();
+
+        if ($client === null) {
+            return redirect()
+                ->back()
+                ->with(
+                    'error',
+                    lang('Bonfire.resourceNotFound', [lang('Clients.client')]),
+                );
+        }
+
+        $user = $users->find($currentUserId);
+        $groups = setting('AuthGroups.groups');
+        asort($groups);
+
+        $itsMe =
+            auth()->user()->can('clients.edit') &&
+            intval($client->user_id) === $currentUserId;
+
+        if (!$user->inGroup('admin', 'superadmin', 'manager', 'marketing', 'customersupport') && !$itsMe) {
+            return redirect()
+                ->to(ADMIN_AREA)
+                ->with('error', lang('Bonfire.notAuthorized'));
+        }
+
+        // Assigned HashId
+        if (!empty($client->hash_id)) {
+            $hash_id = $client->hash_id;
+        } else {
+            // Generate a new hash_id
+            $hash_id = $this->generateUniqueHashId();
+        }
+
+        helper('form');
+        return $this->render($this->viewPrefix . 'form_status_follow_up', [
+            'client' => $client,
+            'hash_id' => $hash_id,
+            'predefinedFeedbacks' => $predefinedFeedbacks,      
+            'adminLink' => $this->adminLink,
+        ]);
+    }
+
+
+
+    /**
+     * Creates new or saves an edited a client.
+     *
+     * @return \CodeIgniter\HTTP\RedirectResponse|void
+     *
+     * @throws ReflectionException
+     */
+    public function saveStatusFollowUp()
+    {
+        if (!auth()->user()->can('clients.edit')) {
+            //return redirect()->to($currentUrl)->with('error', lang('Bonfire.notAuthorized'));
+            echo alert('danger', lang('Bonfire.notAuthorized'));
+            exit();
+        }
+
+
+        $clientInterestModel = model(
+            $this->modelPrefix . 'ClientInterestModel',
+        );
+
+        $validation = \Config\Services::validation();
+
+        $rules = [
+                'feedback_id' => [
+                'label' => 'Predefined feedback',
+                'rules' => 'required',
+            ],
+            'status' => [
+                'label' => 'Status',
+                'rules' => 'required',
+            ],
+            'priority' => [
+                'label' => 'Priority',
+                'rules' => 'required',
+            ],
+            'next_follow_up_date' => [
+                'label' => 'Next follow-up date',
+                'rules' => 'required',
+            ],
+
+            'notes' => [
+                'label' => 'Remarks',
+                'rules' => 'permit_empty|min_length[3]',
+            ],
+            
+            ];
+
+        // If validation fails, redisplay the form with error messages
+        if (!$this->validate($rules)) {
+            // return view('create_user', ['validation' => $this->validator]);
+
+            foreach ($validation->getErrors() as $message) {
+                echo alert('danger', "$message");
+            }
+            exit();
+        }
+
+        // Assume these values are coming from form input
+        $userId = auth()->id();
+        $clientId = $this->request->getPost('client_id');
+        $feedbackId = $this->request->getPost('feedback_id');
+        $priority = $this->request->getPost('priority');
+        $notes = $this->request->getPost('notes');
+        $entityType = $this->request->getPost('entity_type');
+        $entityId = $this->request->getPost('entity_id');
+        $status = $this->request->getPost('status');
+        $followUpDate = $this->request->getPost('follow_up_date');
+        $nextFollowUpDate = $this->request->getPost('next_follow_up_date');
+
+         // Count the current interests for the user, client, and item
+       /* $existingInterests = $clientInterestModel->countInterestsForUser($userId, $clientId, $itemId);
+
+        if ($existingInterests > 0) {
+          
+            // Interest already exists - handle this case as needed
+                      
+            echo alert('danger', 'This client is already interested in this item for the given agent.');
+            exit();
+        }*/
+
+        // Prepare data for insertion
+        $clientStatusFollowUpData = [
+            'user_id' => auth()->id(),
+            'feedback_id' => $this->request->getPost('feedback_id'),
+            'client_id' => $this->request->getPost('client_id'),
+            'status' => $this->request->getPost('status'),
+            'priority' => $this->request->getPost('priority'),
+            'notes' => $this->request->getPost('notes'),
+            'entity_type' => $this->request->getPost('entity_type'),
+            'entity_id' => $this->request->getPost('entity_id'),
+            'status' => $this->request->getPost('status'),
+            'follow_up_date' => $this->request->getPost('follow_up_date'),
+            'next_follow_up_date' => $this->request->getPost('next_follow_up_date'),
+            'created_by' => auth()->id(),
+            'updated_by' => auth()->id(),
+            
+        ];
+
+        // Insert data into the database
+        $statusTrackerModel = new StatusTrackerModel();
+
+        $statusTrackerModel->insert($clientStatusFollowUpData);
+
+       
+        echo alert(
+            'primary',
+            lang('Bonfire.resourceSaved', ['customer status follow-up']),
+        );
+
+
+        echo '<input type="submit" hx-swap-oob="true" class="btn btn-primary" id="btnSave" name="btnSave" value="Save status">';
+
+        exit();
+    }
+
 
     private function getTinyMCE()
     {

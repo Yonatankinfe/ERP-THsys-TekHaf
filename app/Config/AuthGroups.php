@@ -215,6 +215,27 @@ class AuthGroups extends BonfireAuthGroups
         'regions.delete'        => 'Can delete existing regions',
         'regions.settings'      => 'Can manage regions settings in admin area',
 
+
+         // Predefined feedback module related permissions:
+        'predefinedfeedback.list' => 'Can view list of predefined feedback',
+        'predefinedfeedback.view' => 'Can view predefined feedback details',
+        'predefinedfeedback.create' => 'Can create new predefined feedback',
+        'predefinedfeedback.edit' =>
+            'Can edit existing predefined feedback',
+        'predefinedfeedback.delete' =>
+            'Can delete existing predefined feedback',
+        'predefinedfeedback.settings' =>
+            'Can manage predefined feedback settings in admin area',
+
+        // Regions module related permissions:
+        'statustracker.list'          => 'Can view list of status tracker',
+        'statustracker.view'          => 'Can view status tracker details',
+        'statustracker.create'        => 'Can create new status tracker',
+        'statustracker.edit'          => 'Can edit existing status tracker',
+        'statustracker.delete'        => 'Can delete existing status tracker',
+        'statustracker.settings'      => 'Can manage status tracker settings in admin area',
+
+
         // Reports module related permissions:
         'reports.list' => 'Can view list of reports',
         'reports.settings' => 'Can manage reports settings in admin area',
@@ -250,7 +271,10 @@ class AuthGroups extends BonfireAuthGroups
             'salesrepresentatives.*',
             'clients.*',
             'invoices.*',
+            'predefinedfeedback.*',
+            'statustracker.*',
             'reports.*',
+
 
         ],
         'admin' => [
@@ -275,6 +299,8 @@ class AuthGroups extends BonfireAuthGroups
             'salesrepresentatives.*',
             'clients.*',
             'invoices.*',
+            'predefinedfeedback.*',
+            'statustracker.*',
             'reports.*',
         ],
         'developer' => [

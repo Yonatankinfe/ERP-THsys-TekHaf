@@ -64,7 +64,7 @@ class ClientModel extends Model
 
             'title' => [
                 'label' => lang('Clients.labelClientNameOrPerson'),
-                'rules' => 'trim|required|min_length[4]|max_length[250]',
+                'rules' => 'trim|required|min_length[4]|max_length[250]|is_unique[clients.phone,id,{id}]',
             ],
             'tin' => [
                 'label' => lang('Clients.tin'),
@@ -78,10 +78,14 @@ class ClientModel extends Model
                 'label' => 'Region',
                 'rules' => 'required',
             ],
+            'place' => [
+                'label' => 'Place',
+                'rules' => 'trim|required|min_length[3]',
+            ],
             'phone' => [
                 'label' => lang('Clients.phone'),
-                'rules' => 'trim|required|min_length[16]|max_length[16]',
-            ],
+                'rules' => 'trim|required|min_length[16]|max_length[16]|is_unique[clients.phone,id,{id}]',
+                ],
 
 
         ];

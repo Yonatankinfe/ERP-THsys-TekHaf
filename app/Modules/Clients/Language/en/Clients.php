@@ -76,6 +76,8 @@ return [
     'labelClientSalesAgent'         => 'Sales agent',
     'labelEach'         => 'Each',
     'labelAction'         => 'Action',
+    'labelClientStatus'         => 'Status',
+    'labelClientNextFollowUpDate'         => 'Next follow-up',
     'titleAlreadyExists'         => 'This customer name / person is already in use. Could belong to a current or a deleted customer.',
 
     

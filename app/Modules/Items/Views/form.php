@@ -2,7 +2,7 @@
 <?php $this->section('main') ?>
 
 <x-page-head>
-<a href="<?= site_url(ADMIN_AREA . '/settings/items') ?>"
+<a href="<?= site_url(ADMIN_AREA . '/items') ?>"
 class="back">&larr;
 <?= lang('Items.itemTitle') ?></a>
 <h2><?= ! is_null($item->id) ? lang('Items.editItem') : lang('Items.newItem') ?>
@@ -18,10 +18,6 @@ href="<?= url_to('recycler-restore', 'items', $item->id) ?>"><?= lang('Items.res
 
 
 <div id="hx_response"></div>
-
-
-
-
 
 
 

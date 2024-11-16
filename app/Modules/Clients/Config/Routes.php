@@ -15,4 +15,9 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Clients\Controllers'], s
     // New client item interests
     $routes->get('customers/newInterest/(:any)', 'ClientController::newInterest/$1', ['as' => 'customer-new-interest']);
     $routes->post('customers/saveInterest', 'ClientController::saveInterest');
+
+    // New client status follow-up
+    $routes->get('customers/newStatusFollowUp/(:any)', 'ClientController::newStatusFollowUp/$1', ['as' => 'customer-new-status-followup']);
+    $routes->post('customers/saveStatusFollowUp', 'ClientController::saveStatusFollowUp');
+
 });

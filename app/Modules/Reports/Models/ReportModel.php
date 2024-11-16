@@ -47,19 +47,40 @@ class ReportModel extends Model
             ->findAll();
     }
 
-
-/**
+    /**
      * Get clients data grouped by sales agent.
      *
      * @return array
      */
     public function getClientsBySalesAgent()
     {
-        return $this->select('concat(users.first_name," ",users.last_name) AS agent_full_name,  users.first_name AS agent_first_name, users.last_name AS agent_last_name, COUNT(clients.id) AS client_count')
-                    ->join('users', 'users.id = clients.user_id')
-                    ->groupBy('users.id')
-                    ->orderBy('client_count', 'DESC')
-                    ->findAll();
+        return $this->select(
+            'concat(users.first_name," ",users.last_name) AS agent_full_name,  users.first_name AS agent_first_name, users.last_name AS agent_last_name, COUNT(clients.id) AS client_count',
+        )
+            ->join('users', 'users.id = clients.user_id')
+            ->groupBy('users.id')
+            ->orderBy('client_count', 'DESC')
+            ->findAll();
     }
 
+    /**
+     * Get Top Items by Interest Count
+     *
+     * @param int $limit Number of top items to retrieve.
+     * @return array List of top items with interest counts.
+     */
+
+    public function getTopItemsByInterestCount(int $limit = 10)
+    {
+        $sql = "
+            (SELECT items.id AS item_id, items.title AS item_name, SUM(client_item_interests.quantity) AS count_interest FROM items,client_item_interests WHERE items.id = client_item_interests.item_id 
+GROUP BY client_item_interests.item_id HAVING SUM(client_item_interests.quantity) >= 1 ORDER BY items.title ASC)
+        ";
+
+        // Execute the query using the database connection
+        $query = $this->db->query($sql, [$limit]);
+
+        // Return the results as an array
+        return $query->getResultArray();
+    }
 }
