@@ -65,5 +65,6 @@ class Bonfire extends BonfireBonfire
         'items-list' => 4,
         'user-list' => 5,
         'reports-list' => 6,
+        'statusreports-list' => 7,
     ];
 }

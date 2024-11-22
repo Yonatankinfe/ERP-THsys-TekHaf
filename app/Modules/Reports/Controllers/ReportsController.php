@@ -41,7 +41,10 @@ class ReportsController extends AdminController
         $reportModel = new ReportModel();
         $clientsByRegion = $reportModel->getClientsByRegion();
         $clientsBySalesAgent = $reportModel->getClientsBySalesAgent();
-        $topItemsByInterestCount = $reportModel->getTopItemsByInterestCount();
+        $topItemsInterestByTractors = $reportModel->getTopItemsByInterest('tractors');
+        $topItemsInterestByImplements = $reportModel->getTopItemsByInterest('implements');
+        $topItemsInterestBySpareparts = $reportModel->getTopItemsByInterest('spareparts');
+        $statusFollowUpVsSalesAgentStackedColumnChart = $reportModel->getStatusFollowUpVsSalesAgentStackedColumnChart();
 
 
         $view = $this->request->is('post')
@@ -51,7 +54,10 @@ class ReportsController extends AdminController
         return $this->render($view, [
             'clientsByRegion' => $clientsByRegion,
             'clientsBySalesAgent' => $clientsBySalesAgent,
-            'topItemsByInterestCount' => $topItemsByInterestCount,
+            'topItemsInterestByTractors' => $topItemsInterestByTractors,
+            'topItemsInterestByImplements' => $topItemsInterestByImplements,
+            'topItemsInterestBySpareparts' => $topItemsInterestBySpareparts,
+            'statusFollowUpVsSalesAgentStackedColumnChart' => $statusFollowUpVsSalesAgentStackedColumnChart,
         ]);
     }
 

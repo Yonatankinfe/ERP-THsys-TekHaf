@@ -70,14 +70,52 @@ class ReportModel extends Model
      * @return array List of top items with interest counts.
      */
 
-    public function getTopItemsByInterestCount(int $limit = 10)
-    {
+    public function getTopItemsByInterest(
+        $categoryType = 'tractors',
+        int $limit = 10,
+    ) {
         $sql = "
-            (SELECT items.id AS item_id, items.title AS item_name, SUM(client_item_interests.quantity) AS count_interest FROM items,client_item_interests WHERE items.id = client_item_interests.item_id 
+            (SELECT items.id AS item_id, items.title AS item_name, SUM(client_item_interests.quantity) AS count_interest FROM items, client_item_interests WHERE items.id = client_item_interests.item_id AND items.category_type = '$categoryType'
 GROUP BY client_item_interests.item_id HAVING SUM(client_item_interests.quantity) >= 1 ORDER BY items.title ASC)
         ";
 
-        // Execute the query using the database connection
+        $query = $this->db->query($sql, [$limit]);
+
+        // Return the results as an array
+        return $query->getResultArray();
+    }
+
+    /**
+     * Customer status follow-up by sales agent
+     *
+     * @param int $limit Number of top Customer status follow-up by sales agent to retrieve.
+     * @return array List of top Customer status follow-up with sales agent counts.
+     */
+
+    public function getStatusFollowUpVsSalesAgentStackedColumnChart(
+        int $limit = 10,
+    ) {
+        $startCustomDays = date('Y-m-d', strtotime('today - 120 days'));
+        $modifiedCustomDays = date('Y-m-01', strtotime($startCustomDays));
+
+        $sql = "
+        (SELECT YEAR(follow_up_date) as status_year, MONTH(follow_up_date) AS status_month, COUNT(user_id) as count_status,        
+        SUM(CASE WHEN user_id = 11 THEN 1 ELSE 0 END) as brhanegonfa,
+        SUM(CASE WHEN user_id = 19 THEN 1 ELSE 0 END) as dagimmelese,   
+        SUM(CASE WHEN user_id = 6 THEN 1 ELSE 0 END) as fevenmulualem,     
+        SUM(CASE WHEN user_id = 22 THEN 1 ELSE 0 END) as netsanetmanasbot,
+        SUM(CASE WHEN user_id = 10 THEN 1 ELSE 0 END) as biniamgetachew,
+        SUM(CASE WHEN user_id = 8 THEN 1 ELSE 0 END) as danieltewelde,
+        SUM(CASE WHEN user_id = 23 THEN 1 ELSE 0 END) as gizmanmuhi,
+        SUM(CASE WHEN user_id = 14 THEN 1 ELSE 0 END) as hanaseifu,
+        SUM(CASE WHEN user_id = 7 THEN 1 ELSE 0 END) as kirosbokre,
+        SUM(CASE WHEN user_id = 16 THEN 1 ELSE 0 END) as merontesfay,
+        SUM(CASE WHEN user_id = 99 THEN 1 ELSE 0 END) as others
+        FROM status_follow_up WHERE follow_up_date >= '$modifiedCustomDays'
+        GROUP BY status_year DESC, status_month ASC 
+        LIMIT 4)
+        ";
+
         $query = $this->db->query($sql, [$limit]);
 
         // Return the results as an array

@@ -256,4 +256,32 @@ class StatusTrackerModel extends Model
     }
 
 
+
+    /**
+     * Get counts for follow-up statuses.
+     *
+     * @return array
+     */
+    public function getFollowUpStatusCounts()
+    {
+        $today = date('Y-m-d');
+
+        $counts = [
+            'pending' => $this->where('next_follow_up_date >', $today)
+                              ->countAllResults(),
+            'due' => $this->where('next_follow_up_date', $today)
+                          ->countAllResults(),
+            'overdue' => $this->where('next_follow_up_date <', $today)
+                               ->where('status !=', 'completed')
+                               ->countAllResults(),
+            'completed' => $this->where('status', 'completed')
+                                ->countAllResults(),
+            'failed' => $this->where('status', 'failed')
+                                ->countAllResults(),
+        ];
+
+        return $counts;
+    }
+
+
 }

@@ -60,23 +60,23 @@ $titleLink =
 ?>
 
 <?php echo ' [ "' .
-    esc($item->code) .
+    esc(trim($item->code)) .
     '", 
 "' .
-    esc($item->title) .
-    ' ",
+    esc(mb_strtoupper(trim($item->title))) .
+    '",
 "' .
     esc(ucfirst(mb_strtolower($item->category_type))) .
     '",
 "' .
     esc($item->type) .
-    ' ",
+    '",
 "' .
     esc($item->quantity) .
-    ' ",
+    '",
 "' .
     esc($item->price) .
-    ' ", 
+    '", 
 "' .
     $buttons .
     '" ],'; ?>

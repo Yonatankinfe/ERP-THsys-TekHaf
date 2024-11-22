@@ -2,17 +2,17 @@
 <?php $this->section('main') ?>
 
 <x-page-head>
-<a href="<?= site_url(ADMIN_AREA . '/settings/items') ?>"
+<a href="<?= site_url(ADMIN_AREA . '/invoices') ?>"
 class="back">&larr;
-<?= lang('Items.itemTitle') ?></a>
-<h2><?= ! is_null($item->id) ? lang('Items.editItem') : lang('Items.newItem') ?>
+<?= lang('Invoices.invoiceTitle') ?></a>
+<h2><?= ! is_null($invoice->id) ? lang('Invoices.editInvoice') : lang('Invoices.newInvoice') ?>
 </h2>
 </x-page-head>
-<?php if (isset($item) && $item->deleted_at !== null) : ?>
+<?php if (isset($invoice) && $invoice->deleted_at !== null) : ?>
 <div class="alert danger">
-<?= lang('Items.itemWasDeleted') . ' ' . CodeIgniter\I18n\Time::parse($item->deleted_at)->humanize() ?>.
+<?= lang('Invoices.itemWasDeleted') . ' ' . CodeIgniter\I18n\Time::parse($invoice->deleted_at)->humanize() ?>.
 <a
-href="<?= url_to('recycler-restore', 'items', $item->id) ?>"><?= lang('Items.restoreItem')?></a>
+href="<?= url_to('recycler-restore', 'invoices', $invoice->id) ?>"><?= lang('Invoices.restoreInvoice')?></a>
 </div>
 <?php endif; ?>
 
@@ -51,9 +51,9 @@ href="<?= url_to('recycler-restore', 'items', $item->id) ?>"><?= lang('Items.res
 
         <div class="col-md-4"> 
              <div class="mb-3 row">
-                    <label for="proforma_date" class="col-md-4 form-label">Date</label>
+                    <label for="issue_date" class="col-md-4 form-label">Date</label>
                     <div class="col-md-8">
-                    <input type="text" class="form-control" id="proforma_date" name="proforma_date" placeholder="Proforma date" readonly>
+                    <input type="text" class="form-control" id="issue_date" name="issue_date" placeholder="Date" readonly>
                     </div>
                 </div>
 
@@ -139,9 +139,35 @@ href="<?= url_to('recycler-restore', 'items', $item->id) ?>"><?= lang('Items.res
     </div>
 
 <x-button-container>
-<x-button>Save proforma</x-button>
+<x-button>Save invoice</x-button>
 </x-button-container>
 
 </x-admin-box>
+
+<?php $this->endSection() ?>
+
+
+<?php $this->section('scripts') ?>
+
+<script>
+
+<?php
+$nextFollowUpDate = date('Y-m-d', strtotime("+30 days"));
+$today = date('Y-m-d', strtotime("today"));
+
+?>
+
+flatpickr("#issue_date", {
+    enableTime: false,    // Disable time selection (date only)
+    dateFormat: "Y-m-d",  // Format as YYYY-MM-DD
+    minDate: "<?= $today ?>",
+    maxDate: "<?= $today ?>",
+    disableMobile: "true",
+    "locale": {
+    "firstDayOfWeek": 1 
+    },
+  });
+
+</script>
 
 <?php $this->endSection() ?>

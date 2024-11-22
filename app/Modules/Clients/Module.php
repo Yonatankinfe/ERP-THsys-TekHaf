@@ -35,7 +35,7 @@ class Module extends BaseModule
             'title' => lang('Clients.clientTitle'),
             'value' => $client->where('deleted_at', null)->countAllResults(),
             'url' => ADMIN_AREA . '/customers',
-            'faIcon' => 'fas fa-building',
+            'faIcon' => 'fas fa-users',
         ]);
         
         $widgets->widget("stats")->collection('stats')->addItem($statsItem);

@@ -266,7 +266,7 @@ value="<?= old('year', $qpmmetric->year ?? '') ?>">
 
 
 <div class="table-responsive">
-    <table data-order='[[ 5, "asc" ]]' id="measurementsDatatable" class="table table-hover table-borderless" style="width:100%">
+    <table data-order='[[ 5, "asc" ]]' id="measurementsDatatable" class="table table-sm table-hover table-borderless" style="width:100%">
 
         <?= $this->setData(['headers' => [
         'name'            => lang('Departments.department'),
@@ -289,7 +289,7 @@ value="<?= old('year', $qpmmetric->year ?? '') ?>">
                    <td><?= esc($measurement['target_value']) ?></td>
                     <td><?= esc($measurement['actual_value']) ?></td>
                     <td><?= esc($measurement['measurement_unit']) ?></td>
-                    <td><?= esc($measurement['evaluated_by']) ?></td>
+                    <td><?= esc(standardize_name($measurement['evaluated_by'])) ?></td>
                     <td><?= esc($measurement['measurement_date']) ?></td>
 
                     <td class="justify-content-end">

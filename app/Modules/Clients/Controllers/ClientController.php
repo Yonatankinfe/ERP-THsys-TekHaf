@@ -72,13 +72,13 @@ class ClientController extends AdminController
         $salesRepFirstName = esc($user->first_name);
         $salesRepLastName = esc($user->last_name);
 
-        if (!$user->inGroup('admin', 'superadmin', 'manager', 'marketing', 'customersupport') && !$itsMe) {
+        if (!$user->inGroup('admin', 'superadmin', 'manager', 'marketing') && !$itsMe) {
             return redirect()
                 ->to(ADMIN_AREA)
                 ->with('error', lang('Bonfire.notAuthorized'));
         }
 
-        if ($user->inGroup('admin', 'superadmin', 'manager', 'marketing', 'customersupport')) {
+        if ($user->inGroup('admin', 'superadmin', 'manager', 'marketing')) {
             
             $client = $clientModel->findAll();
             $customersFollowedUp = $statusTrackerModel->getFollowedUp('client', $userId);
@@ -191,7 +191,7 @@ class ClientController extends AdminController
             auth()->user()->can('clients.edit') &&
             intval($client->user_id) === $currentUserId;
 
-        if (!$user->inGroup('admin', 'superadmin', 'manager', 'marketing', 'customersupport') && !$itsMe) {
+        if (!$user->inGroup('admin', 'superadmin', 'manager', 'marketing') && !$itsMe) {
             return redirect()
                 ->to(ADMIN_AREA)
                 ->with('error', lang('Bonfire.notAuthorized'));
@@ -275,7 +275,7 @@ class ClientController extends AdminController
             auth()->user()->can('clients.edit') &&
             intval($client->user_id) === $currentUserId;
 
-        if (!$user->inGroup('admin', 'superadmin', 'manager', 'marketing', 'customersupport') && !$itsMe) {
+        if (!$user->inGroup('admin', 'superadmin', 'manager', 'marketing') && !$itsMe) {
             return redirect()
                 ->to(ADMIN_AREA)
                 ->with('error', lang('Bonfire.notAuthorized'));
@@ -618,7 +618,7 @@ class ClientController extends AdminController
             auth()->user()->can('clients.edit') &&
             intval($client->user_id) === $currentUserId;
 
-        if (!$user->inGroup('admin', 'superadmin', 'manager', 'marketing', 'customersupport') && !$itsMe) {
+        if (!$user->inGroup('admin', 'superadmin', 'manager', 'marketing') && !$itsMe) {
             return redirect()
                 ->to(ADMIN_AREA)
                 ->with('error', lang('Bonfire.notAuthorized'));
@@ -819,7 +819,7 @@ class ClientController extends AdminController
             auth()->user()->can('clients.edit') &&
             intval($client->user_id) === $currentUserId;
 
-        if (!$user->inGroup('admin', 'superadmin', 'manager', 'marketing', 'customersupport') && !$itsMe) {
+        if (!$user->inGroup('admin', 'superadmin', 'manager', 'marketing') && !$itsMe) {
             return redirect()
                 ->to(ADMIN_AREA)
                 ->with('error', lang('Bonfire.notAuthorized'));

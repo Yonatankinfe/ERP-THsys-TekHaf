@@ -66,7 +66,7 @@ echo  ' [ "'.$titleLink.'",
 $(document).ready(function() {
 new DataTable('#invoicesDatatable', {
 columns: [
-{ title: '<?= lang('Invoices.labelInvoiceReference') ?>' },
+{ title: '<?= lang('Invoices.labelInvoiceReferenceNumber') ?>' },
 { title: '<?= lang('Clients.labelClientNameOrPerson') ?>' },
 { title: '<?= lang('Invoices.labelInvoiceTotal') ?>' },
 { title: '<?= lang('Invoices.labelInvoiceDate') ?>' },

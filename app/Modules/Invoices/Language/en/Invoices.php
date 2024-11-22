@@ -32,10 +32,11 @@ return [
     'labelAnyTime'      => 'at any time',
     'labelArticles'     => 'Articles',
     'labelInventoryItems'        => 'Items',
-    'labelNews'         => 'News',
-    'labelArticle'      => 'Article',
+
+    'labelInvoiceReferenceNumber'         => 'Reference',
+    'labelInvoiceTotal'      => 'Total',
     'labelInventoryItem'        => 'Item',
-    'labelNewsSingle'   => 'News',
+    'labelInvoiceDate'   => 'Date',
     'recycler' => [
         'label'     => 'Sales reps',
         'columns'   => [

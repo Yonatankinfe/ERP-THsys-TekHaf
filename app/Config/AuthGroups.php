@@ -240,6 +240,20 @@ class AuthGroups extends BonfireAuthGroups
         'reports.list' => 'Can view list of reports',
         'reports.settings' => 'Can manage reports settings in admin area',
 
+
+        // Status reports module related permisions:
+        'statusreports.list' => 'Can view list of status reports',
+        'statusreports.settings' => 'Can manage status reports settings in admin area',
+
+
+         // Invoices module related permissions:
+        'invoices.list' => 'Can view list of invoices',
+        'invoices.view' => 'Can view invoice details',
+        'invoices.create' => 'Can create new invoice',
+        'invoices.edit' => 'Can edit existing invoice',
+        'invoices.delete' => 'Can delete existing invoice',
+        'invoices.settings' => 'Can manage invoices settings in admin area',
+
     ];
 
     /**
@@ -274,6 +288,7 @@ class AuthGroups extends BonfireAuthGroups
             'predefinedfeedback.*',
             'statustracker.*',
             'reports.*',
+            'statusreports.*',
 
 
         ],
@@ -302,6 +317,7 @@ class AuthGroups extends BonfireAuthGroups
             'predefinedfeedback.*',
             'statustracker.*',
             'reports.*',
+            'statusreports.*',
         ],
         'developer' => [
             'admin.access',
@@ -351,6 +367,7 @@ class AuthGroups extends BonfireAuthGroups
             'clients.edit',
             'clients.settings',
             'reports.*',
+            'statusreports.*',
         ],
         'marketing' => [
             'admin.access',
@@ -364,6 +381,7 @@ class AuthGroups extends BonfireAuthGroups
             'clients.edit',
             'clients.settings',
             'reports.*',
+            'statusreports.*',
         ],
         'finance' => [
             'admin.access',
