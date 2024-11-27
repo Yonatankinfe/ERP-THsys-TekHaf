@@ -63,7 +63,7 @@
 
 <div class="card h-100">
 <div class="card-body"> 
-<h5><i class="fas fa-chart-pie fa-fw mr-1"></i> Status follow-up <small class="text-secondary">(Past 3 months)</small></h5>
+<h5><i class="fas fa-chart-line fa-fw mr-1"></i> Status follow-up <small class="text-secondary">(Past 3 months)</small></h5>
 <div class="d-md-flex">
 <div class="p-1 flex-fill" style="overflow: hidden">              
 <div id="statu_followup_linechart_material" style="min-height: 470px; width: 100%;"></div>
@@ -115,7 +115,7 @@
 <div class="col-md-6">
 
 <x-admin-box>
-<h5><i class="fas fa-chart-pie fa-fw mr-1"></i> Customer follow-up overview <span class="text-secondary">(Past 30 days)</span></h5>
+<h5><i class="fas fa-chart-pie fa-fw mr-1"></i> Customer follow-up overview <small class="text-secondary">(Past 30 days)</small></h5>
             
 <div id="customer_lead_follow_up_breaddown_by_status" style="min-height: 450px; width: 100%;"></div>                        
 
@@ -125,8 +125,8 @@
 
 <div class="col-md-6">
 <x-admin-box>
-<h5><i class="fas fa-chart-column fa-fw mr-1"></i> Follow-up aging report <span class="text-secondary">(Past 30 days)</span></h5>
-<div class="d-md-flex">
+<h5><i class="fas fa-table fa-fw mr-1"></i> Follow-up aging report <small class="text-secondary">(Past 30 days)</small></h5>
+<div class="d-md-flex table-responsive">
 <div class="p-1 flex-fill" style="overflow: hidden">              
 
 <table class="table table-hover">
@@ -150,12 +150,13 @@
 </div>
 </x-admin-box>
 
+
 </div>
 
 
 <div class="col-12 col-md-7">
 <x-admin-box>
-<h5><i class="fas fa-chart-pie fa-fw mr-1"></i> Follow-up metrics comparison <small class="text-secondary">(Current vs Previous month)</small></h5>    
+<h5><i class="fas fa-chart-column fa-fw mr-1"></i> Follow-up metrics comparison <small class="text-secondary">(Current vs Previous month)</small></h5>    
 <div id="monthly_follow_up_summary_chart_div" style="width: 100%; min-height: 450px; "></div>
 </x-admin-box>
 </div> 
@@ -164,11 +165,11 @@
 
 <div class="col-12 col-md-5">
 <x-admin-box>
-<h5><i class="fas fa-chart-pie fa-fw mr-1"></i> Current month weekly summary</h5>
+<h5><i class="fas fa-table fa-fw mr-1"></i> Current month weekly summary</h5>
 
 
 <!-- Weekly Summary Table -->
-        
+        <div class="table-responsive">
         <table class="table table-hover">
             <thead class="table-light">
                 <tr>
@@ -189,6 +190,7 @@
                 <?php endforeach; ?>
             </tbody>
         </table>
+        </div>
         
 
 
@@ -201,16 +203,16 @@
 
 <div class="col-12 col-md-7">
     <x-admin-box>
-<h5><i class="fas fa-chart-pie fa-fw mr-1"></i> Customer engagement report</h5>
+<h5><i class="fas fa-table fa-fw mr-1"></i> Customer engagement report <small class="text-secondary">(Past 30 days)</small></h5>
 <p>Date range: <?= $startDateDefault ?> to <?= $today ?></p>
 <div class="table-responsive">
-<table data-order='[[ 4, "desc" ]]' id="customerEngagementTable" class="table table-sm table-hover" width="100%" style="width:100%;">
-            <thead>
+<table data-order='[[ 1, "desc" ]]' id="customerEngagementTable" class="table table-sm table-hover" width="100%" style="width:100%;">
+            <thead class="table-light">
                 <tr>
                     <th>Customer</th>
-                    <th>Total Follow-Ups</th>
+                    <th>Total follow-ups</th>
                     <th>Completed</th>
-                    <th>In-progress</th>
+                    <th>Inprogress</th>
                     <th>Engagement rate (%)</th>
                 </tr>
             </thead>
@@ -234,7 +236,7 @@
 
 <div class="col-12 col-md-5">
 <x-admin-box>
-<h5><i class="fas fa-chart-pie fa-fw mr-1"></i> Customer status follow-up by sales agent</h5>
+<h5><i class="fas fa-chart-column fa-fw mr-1"></i> Customer status follow-up by sales agent</h5>
 <p>Past 3 months</p>
 <div id="customer_status_follow_up_by_sales_agent_stacked_column_chart" style="width: 100%; height: 450px;"></div>
 </x-admin-box>
@@ -282,7 +284,7 @@
 <div class="col-md-7">
 
 <x-admin-box>
-<h5>Team performance report</h5>
+<h5><i class="fas fa-table fa-fw mr-1"></i> Team performance report <small class="text-secondary">(Past 30 days)</small></h5>
 <p>Date range: <?= $startDateDefault ?> to <?= $today ?></p>
 <div class="table-responsive">
 <table class="table table-hover">
@@ -321,7 +323,8 @@
 <div class="col-md-5">
 
 <x-admin-box>
-<h5>Follow-ups by sales agents <small class="text-secondary">(Past 7 days)</small></h5>
+<h5><i class="fas fa-table fa-fw mr-1"></i> Follow-ups by sales agents <small class="text-secondary">(Past 7 days)</small></h5>
+<p>Date range: <?= $startDatePast7Days ?> to <?= $today ?></p>
 <div class="table-responsive">
 <table class="table table-hover">
     <thead class="table-light">
@@ -331,6 +334,17 @@
         </tr>
     </thead>
     <tbody>
+
+        <?php foreach ($teamPerformanceDataPast7Days as $tp): ?>
+                    <tr>
+                        <td><?= $tp['team_member'] ?></td>
+                        <td><?= $tp['total_followups'] ?></td>
+                        
+                        
+                        
+                        
+                    </tr>
+                <?php endforeach; ?>
        
     </tbody>
 </table>
@@ -463,23 +477,38 @@ google.charts.load("current", {packages:["corechart"]});
     google.setOnLoadCallback(drawStackedChartCustomerStatusFollowupBySalesAgent);
     function drawStackedChartCustomerStatusFollowupBySalesAgent() {
       var dataCustomerStatusFollowupStackedColumnChart = google.visualization.arrayToDataTable([
-        ["Month", "Brhane Gonfa", "Dagim  Melese", "Feven Mulualem", "Netsanet Manasbot", "Others"],
+        ["Month", "Brhane Gonfa", "Dagim  Melese", "Feven Mulualem", "Netsanet Manasbot", "Meron Tesfay", "Others"],
 
-        <?php
+        <?php 
+    foreach ($statusFollowUpVsSalesAgentStackedColumnChart as $sf) {
+     $statusYear = $sf['status_year'];
+     $statusMonth = $sf['status_month'];
+     $brhaneGonfa = $sf['brhanegonfa'];
+     $dagimMelese = $sf['dagimmelese'];
+     $fevenMulualem = $sf['fevenmulualem'];
+     $netsanetManasbot = $sf['netsanetmanasbot'];
+     $meronTesfay = $sf['merontesfay'];
+     //$biniamGetachew = $sf['biniamgetachew'];
+     $others = $sf['others'];
 
-        foreach ($statusFollowUpVsSalesAgentStackedColumnChart as $sf){
+     echo "['$statusMonth $statusYear '" .
+         ', ' .
+         $brhaneGonfa .
+         ', ' .
+         $dagimMelese .
+         ', ' .
+         $fevenMulualem .
+         ', ' .
+         $netsanetManasbot .
+         ', ' .
+         $meronTesfay .
+         ', ' .
+         $others .
+         '  ],';
+ }
 
-        $statusYear = $sf['status_year'];
-        $statusMonth = $sf['status_month'];              
-        $brhaneGonfa = $sf['brhanegonfa'];
-        $dagimMelese = $sf['dagimmelese'];
-        $fevenMulualem = $sf['fevenmulualem'];  
-        $netsanetManasbot = $sf['netsanetmanasbot'];             
-        $others = $sf['others'];
-        echo  "['$statusMonth $statusYear '" . ", ".$brhaneGonfa . ", ".$dagimMelese.", ".$fevenMulualem.", ".$netsanetManasbot.", ".$others."  ],"; 
-        }
+?>
 
-        ?>
         
       ]);
       var optionStackedColumn = {

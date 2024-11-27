@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Modules\Invoices\Controllers;
+namespace App\Modules\FinancialDocuments\Controllers;
 
 use CodeIgniter\Controller;
 use CodeIgniter\HTTP\CLIRequest;
@@ -11,7 +11,7 @@ use Psr\Log\LoggerInterface;
 
 use Bonfire\Core\AdminController;
 use CodeIgniter\I18n\Time;
-use App\Modules\Invoices\Entities\Invoice;
+use App\Modules\FinancialDocuments\Entities\FinancialDocument;
 use Bonfire\Users\Models\UserModel;
 use App\Modules\Regions\Models\RegionsModel;
 
@@ -26,8 +26,8 @@ class InvoiceController extends AdminController
     protected $salesRepLastName;
 
     protected $theme = 'Admin';
-    protected $viewPrefix = 'App\Modules\Invoices\Views\\';
-    protected $modelPrefix = 'App\Modules\Invoices\Models\\';
+    protected $viewPrefix = 'App\Modules\FinancialDocuments\Views\\';
+    protected $modelPrefix = 'App\Modules\FinancialDocuments\Models\\';
 
     public function initController(
         RequestInterface $request,
@@ -36,8 +36,8 @@ class InvoiceController extends AdminController
     ) {
         parent::initController($request, $response, $logger);
         /** user code below */
-        $this->invoiceFilter = model($this->modelPrefix . 'InvoiceFilter');
-        $this->adminLink = site_url(ADMIN_AREA . '/customers/');
+        $this->invoiceFilter = model($this->modelPrefix . 'FinancialDocumentFilter');
+        $this->adminLink = site_url(ADMIN_AREA . '/invoices/');
         $this->salesRepFirstName = 0;
         $this->salesRepLastName = 0;
     }
@@ -47,7 +47,7 @@ class InvoiceController extends AdminController
         $itsMe = auth()->user()->can('invoices.list') && auth()->id() > 0;
         $userId = auth()->id();
 
-        $invoiceModel = model($this->modelPrefix . 'InvoiceModel');
+        $invoiceModel = model($this->modelPrefix . 'FinancialDocumentModel');
 
         $users = new UserModel();
 
@@ -106,25 +106,16 @@ class InvoiceController extends AdminController
                 ->with('error', lang('Bonfire.notAuthorized'));
         }
 
-        $invoiceModel = model($this->modelPrefix . 'InvoiceModel');
-        $invoice = new Invoice();
+        $financialDocumentModel = model($this->modelPrefix . 'FinancialDocumentModel');
+        $financialDocument = new FinancialDocument();
 
-        $regionsModel = new RegionsModel();
-        $regions = $regionsModel->orderBy('title', 'asc')->findAll();
-
-        //dd($invoice->id);
-        // TODO: transfer this to templates / views and make automatic
-        // $viewMeta = service('viewMeta');
-        // $viewMeta->setTitle('Sukurti puslapį' . ' | ' . setting('Site.siteName'));
+             
 
         $hash_id = $this->generateUniqueHashId();
 
-        $this->getTinyMCE();
-
-        return $this->render($this->viewPrefix . 'form', [
-            'invoice' => $invoice,
+        return $this->render($this->viewPrefix . 'form_invoice', [
+            'financialDocument' => $financialDocument,
             'hash_id' => $hash_id,
-            'regions' => $regions,
             'adminLink' => $this->adminLink,
         ]);
     }

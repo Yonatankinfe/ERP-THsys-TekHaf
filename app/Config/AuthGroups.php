@@ -246,6 +246,15 @@ class AuthGroups extends BonfireAuthGroups
         'statusreports.settings' => 'Can manage status reports settings in admin area',
 
 
+        // Quotes module related permissions:
+        'quotes.list' => 'Can view list of quotes',
+        'quotes.view' => 'Can view quote details',
+        'quotes.create' => 'Can create new quote',
+        'quotes.edit' => 'Can edit existing quote',
+        'quotes.delete' => 'Can delete existing quote',
+        'quotes.settings' => 'Can manage quotes settings in admin area',
+
+
          // Invoices module related permissions:
         'invoices.list' => 'Can view list of invoices',
         'invoices.view' => 'Can view invoice details',
@@ -284,6 +293,7 @@ class AuthGroups extends BonfireAuthGroups
             'items.*',
             'salesrepresentatives.*',
             'clients.*',
+            'quotes.*',
             'invoices.*',
             'predefinedfeedback.*',
             'statustracker.*',
@@ -313,6 +323,7 @@ class AuthGroups extends BonfireAuthGroups
             'items.*',
             'salesrepresentatives.*',
             'clients.*',
+            'quotes.*',
             'invoices.*',
             'predefinedfeedback.*',
             'statustracker.*',

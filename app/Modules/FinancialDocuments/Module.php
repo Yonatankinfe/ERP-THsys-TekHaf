@@ -1,11 +1,11 @@
 <?php
 
-namespace App\Modules\Invoices;
+namespace App\Modules\FinancialDocuments;
 
 use Bonfire\Core\BaseModule;
 use Bonfire\Menus\MenuItem;
 
-use App\Modules\Invoices\Models\InvoiceModel;
+use App\Modules\FinancialDocuments\Models\FinancialDocumentModel;
 use Bonfire\Widgets\Types\Charts\ChartsItem;
 use Bonfire\Widgets\Types\Stats\StatsItem;
 
@@ -19,21 +19,21 @@ class Module extends BaseModule
         // Add to the Content menu
         $sidebar = service('menus');       
 
-        $item = new MenuItem([
-            'title' => lang('Invoices.invoiceName'),
+        $itemInvoice = new MenuItem([
+            'title' => lang('FinancialDocuments.invoiceName'),
             'namedRoute' => 'invoice-list',
             'fontAwesomeIcon' => 'fas fa-file-invoice',
             'permission' => 'invoices.list',
         ]);
-        $sidebar->menu('sidebar')->collection('content')->addItem($item);       
+        $sidebar->menu('sidebar')->collection('content')->addItem($itemInvoice);       
 
-        $item = new MenuItem([
-            'title' => 'Quotes',
-            'namedRoute' => 'invoice-list',
+        $itemQuote = new MenuItem([
+            'title' => lang('FinancialDocuments.quoteName'),
+            'namedRoute' => 'quote-list',
             'fontAwesomeIcon' => 'fas fa-file-invoice',
             'permission' => 'quotes.list',
         ]);
 
-        $sidebar->menu('sidebar')->collection('content')->addItem($item);
+        $sidebar->menu('sidebar')->collection('content')->addItem($itemQuote);
     }
 }

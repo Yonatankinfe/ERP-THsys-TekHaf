@@ -1,15 +1,15 @@
 <?php
 
-namespace App\Modules\Invoices\Entities;
+namespace App\Modules\FinancialDocuments\Entities;
 
 use Bonfire\Core\Traits\HasMeta;
 use CodeIgniter\Entity\Entity;
 
-class Invoice extends Entity
+class FinancialDocument extends Entity
 {
     use HasMeta;
     
-    protected string $configClass = 'Invoices';
+    protected string $configClass = 'FinancialDocuments';
 
     /**
      * Returns the validation rules for all Page meta fields, if any.

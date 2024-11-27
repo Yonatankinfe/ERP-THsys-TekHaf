@@ -18,9 +18,7 @@
     </table>
 </div>
 
-<?php if (auth()->user()->can('departments.delete')) : ?>
-    <x-button color="outline-danger"><?= lang('Departments.deleteSelected') ?></x-button>
-    <?php endif ?>
+
 
 <div class="text-center">
     <?= $pager->links('default', 'bonfire_full') ?>

@@ -1,11 +1,11 @@
 <?php
 
-namespace App\Modules\Invoices\Models;
+namespace App\Modules\FinancialDocuments\Models;
 
 use Bonfire\Core\Traits\Filterable;
 use CodeIgniter\I18n\Time;
 
-class InvoiceFilter extends InvoiceModel
+class FinancialDocumentFilter extends FinancialDocumentModel
 {
     use Filterable;
 
@@ -23,19 +23,19 @@ class InvoiceFilter extends InvoiceModel
 
         $this->filters = [
             'created_at' => [
-                'title' => lang('Invoices.headingCreated'),
+                'title' => lang('FinancialDocuments.headingCreated'),
                 'type' => 'radio', //or 'checkbox'
                 'options' => [
-                    1 => '1 ' . lang('Invoices.labelDay'),
-                    2 => '2 ' . lang('Invoices.labelDays'),
-                    3 => '3 ' . lang('Invoices.labelDays'),
-                    7 => '1 ' . lang('Invoices.labelWeek'),
-                    14 => '2 ' . lang('Invoices.labelWeeks'),
-                    30 => '1 ' . lang('Invoices.labelMonth'),
-                    90 => '3 ' . lang('Invoices.labelMonths'),
-                    180 => '6 ' . lang('Invoices.labelMonths'),
-                    365 => '1 ' . lang('Invoices.labelYear'),
-                    'all' => lang('Invoices.labelAnyTime'),
+                    1 => '1 ' . lang('FinancialDocuments.labelDay'),
+                    2 => '2 ' . lang('FinancialDocuments.labelDays'),
+                    3 => '3 ' . lang('FinancialDocuments.labelDays'),
+                    7 => '1 ' . lang('FinancialDocuments.labelWeek'),
+                    14 => '2 ' . lang('FinancialDocuments.labelWeeks'),
+                    30 => '1 ' . lang('FinancialDocuments.labelMonth'),
+                    90 => '3 ' . lang('FinancialDocuments.labelMonths'),
+                    180 => '6 ' . lang('FinancialDocuments.labelMonths'),
+                    365 => '1 ' . lang('FinancialDocuments.labelYear'),
+                    'all' => lang('FinancialDocuments.labelAnyTime'),
                 ],
             ],
         ];
@@ -50,7 +50,7 @@ class InvoiceFilter extends InvoiceModel
      */
     public function filter(?array $params = null)
     {
-        $this->select('invoices.*');
+        $this->select('financial_documents.*');
 
         if (
             isset($params['created_at']) &&
@@ -63,7 +63,7 @@ class InvoiceFilter extends InvoiceModel
                 Time::now()->subDays($days)->toDateTimeString(),
             );
         }
-        $this->orderBy('invoice_number', 'desc');
+        $this->orderBy('reference_number', 'desc');
         return $this;
     }
 }

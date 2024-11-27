@@ -4,15 +4,15 @@
 <x-page-head>
 <a href="<?= site_url(ADMIN_AREA . '/invoices') ?>"
 class="back">&larr;
-<?= lang('Invoices.invoiceTitle') ?></a>
-<h2><?= ! is_null($invoice->id) ? lang('Invoices.editInvoice') : lang('Invoices.newInvoice') ?>
+<?= lang('FinancialDocuments.invoiceTitle') ?></a>
+<h2><?= ! is_null($invoice->id) ? lang('FinancialDocuments.editInvoice') : lang('FinancialDocuments.newInvoice') ?>
 </h2>
 </x-page-head>
 <?php if (isset($invoice) && $invoice->deleted_at !== null) : ?>
 <div class="alert danger">
-<?= lang('Invoices.itemWasDeleted') . ' ' . CodeIgniter\I18n\Time::parse($invoice->deleted_at)->humanize() ?>.
+<?= lang('FinancialDocuments.itemWasDeleted') . ' ' . CodeIgniter\I18n\Time::parse($invoice->deleted_at)->humanize() ?>.
 <a
-href="<?= url_to('recycler-restore', 'invoices', $invoice->id) ?>"><?= lang('Invoices.restoreInvoice')?></a>
+href="<?= url_to('recycler-restore', 'invoices', $invoice->id) ?>"><?= lang('FinancialDocuments.restoreInvoice')?></a>
 </div>
 <?php endif; ?>
 
@@ -49,7 +49,7 @@ href="<?= url_to('recycler-restore', 'invoices', $invoice->id) ?>"><?= lang('Inv
             
         </div>
 
-        <div class="col-md-4"> 
+        <div class="col-md-3"> 
              <div class="mb-3 row">
                     <label for="issue_date" class="col-md-4 form-label">Date</label>
                     <div class="col-md-8">
@@ -65,7 +65,7 @@ href="<?= url_to('recycler-restore', 'invoices', $invoice->id) ?>"><?= lang('Inv
                 </div>
 
 
-                  <div class="mb-3 row">
+                  <div class="mb-3 row d-none">
                     <label for="sales_agent_id" class="col-md-4 form-label">Sales agent</label>
                     <div class="col-md-8">
                     <input type="text" class="form-control" id="sales_agent_id" placeholder="Sales agent" disabled>
@@ -74,13 +74,13 @@ href="<?= url_to('recycler-restore', 'invoices', $invoice->id) ?>"><?= lang('Inv
 
         </div>
 
-        <div class="col-md-3">
+        <div class="col-md-4">
             
             
                 <div class="mb-3 row">
-                    <label for="proforma_number" class="col-md-4 form-label">Proforma#</label>
+                    <label for="proforma_number" class="col-md-4 form-label"><?= lang('FinancialDocuments.labelInvoiceReferenceNumber') ?></label>
                     <div class="col-md-8">
-                    <input type="text" class="form-control" id="proforma_number" placeholder="Proforma number">
+                    <input type="text" class="form-control" id="proforma_number" placeholder="<?= lang('FinancialDocuments.labelInvoiceReferenceNumber') ?>">
                     </div>
                 </div>
                

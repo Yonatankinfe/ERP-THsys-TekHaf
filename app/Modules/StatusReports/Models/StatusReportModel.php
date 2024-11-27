@@ -284,6 +284,33 @@ class StatusReportModel extends Model
         return $query->getResultArray();
     }
 
+
+    // Follow-ups by sales agents
+    public function getStatusFollowUpsGroupedBySalesAgent($startDate, $endDate) {
+        
+                $query = $this->db->query("
+            SELECT 
+                u.id AS user_id,
+                CONCAT_WS(' ', u.first_name, u.last_name) AS team_member,
+                COUNT(f.id) AS total_followups
+                
+            FROM 
+                users u
+            LEFT JOIN 
+                $this->table f ON u.id = f.user_id
+            WHERE 
+                f.follow_up_date BETWEEN ? AND ?
+            GROUP BY 
+                u.id, u.first_name
+            ORDER BY 
+                team_member ASC
+        ", [$startDate, $endDate]);
+
+        return $query->getResultArray();
+    }
+
+
+
     // Status follow-up (Past 3 months)
     public function getStatusFollowUpsForLastThreeMonthsGoogleChart()
     {
@@ -385,21 +412,22 @@ GROUP BY client_item_interests.item_id HAVING SUM(client_item_interests.quantity
     public function getStatusFollowUpVsSalesAgentStackedColumnChart(
         int $limit = 10,
     ) {
-        $startCustomDays = date('Y-m-d', strtotime('today - 120 days'));
+        $startCustomDays = date('Y-m-d', strtotime('-120 days'));
         $modifiedCustomDays = date('Y-m-01', strtotime($startCustomDays));
 
         $sql = "
-        (SELECT YEAR(follow_up_date) as status_year, MONTH(follow_up_date) AS status_month, COUNT(user_id) as count_status,        
+        (SELECT YEAR(follow_up_date) as status_year, MONTH(follow_up_date) AS status_month, COUNT(user_id) as count_status,   
+             
         SUM(CASE WHEN user_id = 11 THEN 1 ELSE 0 END) as brhanegonfa,
         SUM(CASE WHEN user_id = 19 THEN 1 ELSE 0 END) as dagimmelese,   
         SUM(CASE WHEN user_id = 6 THEN 1 ELSE 0 END) as fevenmulualem,     
         SUM(CASE WHEN user_id = 22 THEN 1 ELSE 0 END) as netsanetmanasbot,
-        SUM(CASE WHEN user_id = 10 THEN 1 ELSE 0 END) as biniamgetachew,
         SUM(CASE WHEN user_id = 8 THEN 1 ELSE 0 END) as danieltewelde,
         SUM(CASE WHEN user_id = 23 THEN 1 ELSE 0 END) as gizmanmuhi,
         SUM(CASE WHEN user_id = 14 THEN 1 ELSE 0 END) as hanaseifu,
         SUM(CASE WHEN user_id = 7 THEN 1 ELSE 0 END) as kirosbokre,
         SUM(CASE WHEN user_id = 16 THEN 1 ELSE 0 END) as merontesfay,
+        SUM(CASE WHEN user_id = 10 THEN 1 ELSE 0 END) as biniamgetachew,
         SUM(CASE WHEN user_id = 99 THEN 1 ELSE 0 END) as others
         FROM status_follow_up WHERE follow_up_date >= '$modifiedCustomDays'
         GROUP BY status_year DESC, status_month ASC 

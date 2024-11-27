@@ -1,13 +1,13 @@
 <?php
 
-namespace App\Modules\Invoices\Libraries;
+namespace App\Modules\FinancialDocuments\Libraries;
 
 /**
- * Provides view cells for Invoices
+ * Provides view cells for FinancialDocuments
  */
-class InvoiceCells
+class FinancialDocumentCells
 {
-    protected $viewPrefix = 'App\Modules\Invoices\Views\\';
+    protected $viewPrefix = 'App\Modules\FinancialDocuments\Views\\';
 
     /**
      * Displays the form fields for items meta fields.

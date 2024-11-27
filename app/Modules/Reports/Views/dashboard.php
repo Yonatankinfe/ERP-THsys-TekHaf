@@ -97,7 +97,7 @@
 //print_r($statusFollowUpVsSalesAgentStackedColumnChart);
 ?>
 
-<h5><i class="fas fa-chart-pie fa-fw mr-1"></i> Customer status follow-up by sales agent <small class="text-secondary">(Past 3 months)</small></h5>    
+<h5><i class="fas fa-chart-column fa-fw mr-1"></i> Customer status follow-up by sales agent <small class="text-secondary">(Past 3 months)</small></h5>    
 <div id="customer_status_follow_up_by_sales_agent_stacked_column_chart" style="width: 100%; height: 450px;"></div>
 </x-admin-box>
 </div> 
@@ -107,10 +107,10 @@
 <div class="col-md-6">
 
 <x-admin-box>
-<h5>Customer lead by regions</h5>
+<h5><i class="fas fa-table fa-fw mr-1"></i> Customer lead by regions</h5>
 <div class="table-responsive">
 <table class="table table-hover">
-    <thead>
+    <thead class="table-light">
         <tr>
             <th>Regions</th>
             <th>Number of customers</th>
@@ -134,10 +134,10 @@
 <div class="col-md-6">
 
 <x-admin-box>
-<h5>Customer lead by sales agent</h5>
+<h5><i class="fas fa-table fa-fw mr-1"></i> Customer lead by sales agent</h5>
 <div class="table-responsive">
 <table class="table table-hover">
-    <thead>
+    <thead class="table-light">
         <tr>
             <th>Sales agent</th>
             <th>Number of customers</th>

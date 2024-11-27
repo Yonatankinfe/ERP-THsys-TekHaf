@@ -64,7 +64,7 @@ return [
     'labelFinance'   => 'Finance',
     'labelMarketing'   => 'Marketing',
     'additional_info'  => 'Additional info',
-    'number_of_employees'  => 'Number of employees',
+    'number_of_employees'  => 'Number of staff',
     'budget'  => 'Budget',
     //''       => '',
 ];

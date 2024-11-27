@@ -1,0 +1,285 @@
+<?php $this->extend('master') ?>
+<?php $this->section('main') ?>
+<x-page-head>
+<div class="row">
+<div class="col">
+<a href="<?= site_url(ADMIN_AREA . '/customers') ?>"
+class="back">&larr;
+<?= lang('Clients.clientTitle') ?></a>
+
+</div>
+<?php if (auth()->user()->can('clients.edit')): ?>
+<div class="col-auto">
+<a href="<?= url_to('customer-edit', $client->hash_id) ?>" class="btn btn-primary"><?= lang('Clients.editClient') ?></a>
+</div>
+<?php endif ?>
+</div>
+</x-page-head>
+
+
+
+<span style="font-size: 1.75rem;"><?= mb_strtoupper($client->title) ?></span>
+<div class="row">
+<div class="col-12 col-sm-12 col-md-8 mb-3">
+<div class="card h-100">
+<div class="card-body" style="min-height: 200px;">
+<div class="row">
+<div class="col-md-7">
+<h5>Customer details</h5>
+
+<div class="mb-1">
+<?php if (!empty($client->tin)): ?>
+TIN: <?= $client->tin ?>
+<?php endif ?>
+</div>
+<div class="mb-1">
+<?php if (!empty($client->place)): ?>
+Place: <?= standardize_name($client->place) ?>
+<?php endif ?>
+</div>
+
+<div class="mb-1">
+<?php if (!empty($client->city)): ?>
+City: <?= standardize_name($client->city) ?>
+<?php endif ?>
+</div>
+
+<div class="mb-1">
+<?php if (!empty($client->zone)): ?>
+Zone: <?= standardize_name($client->zone) ?>
+<?php endif ?>
+
+<?php if (!empty($client->wereda)): ?>
+Wereda: <?= standardize_name($client->wereda) ?>
+<?php endif ?>
+
+<?php if (!empty($client->kebele)): ?>
+Kebele: <?= standardize_name($client->kebele) ?>
+<?php endif ?>
+</div>
+
+<div class="mb-1">
+<?php if (!empty($client->address)): ?>
+Address: <?= $client->address ?>
+<?php endif ?>
+</div>
+
+<div class="mb-1">
+<?php if ($client->region_id > 0): ?>
+Region: <?= standardize_name($regionTitle) ?>
+<?php endif ?>
+</div>
+
+<p class="mb-0 mt-3"><strong>History</strong></p>
+<div class="text-secondary">Added by <?= standardize_name($agent->first_name) ?> <?= standardize_name($agent->last_name) ?></div>
+<div class="text-secondary">Added to customers: 
+<?=  date('H:i - d-M-y', strtotime($client->created_at)) ?> 
+(<?= $client->created_at !== null ? $client->created_at->humanize() : '' ?>)
+</div> 
+
+<div class="text-secondary">Last edited: 
+<?=  date('H:i - d-M-y', strtotime($client->updated_at)) ?> 
+(<?= $client->updated_at !== null ? $client->updated_at->humanize() : '' ?>)
+</div> 
+
+
+</div>
+<div class="col-md-5">
+<h5>Contact details</h5>
+
+<div class="mb-1">
+<?php if (!empty($client->contact_person)): ?>
+<b><?= $client->contact_person ?></b>
+<?php endif ?>
+</div>
+
+<div class="mb-1">
+<?php if (!empty($client->position)): ?>
+<i class="fas fa-id-badge me-2"></i><a class="text-secondary" href="tel: <?= $client->position ?>"><?= $client->position ?></a>
+<?php endif ?>
+</div>
+
+<div class="mb-1">
+<?php if (!empty($client->phone)): ?>
+<i class="fas fa-phone me-2"></i><a class="text-secondary" href="tel: <?= $client->phone ?>"><?= $client->phone ?></a>
+<?php endif ?>
+</div>
+
+<div class="mb-1">
+<?php if (!empty($client->primary_email)): ?>
+<i class="fas fa-envelope me-2"></i><a class="text-secondary" href="mailto: <?= $client->primary_email ?>"><?= $client->primary_email ?></a>
+<?php endif ?>
+</div>
+
+<div class="mb-1">
+<?php if (!empty($client->web)): ?>
+<i class="fas fa-globe me-2"></i><a href="http://www.abctrading.com" target="_new"><?= $client->web ?></a>
+<br> 
+<?php endif ?>
+</div>
+
+
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="col-12 col-sm-12 col-md-4 mb-3">
+<div class="card h-100">
+<div class="card-body">
+<div class="col-md-12">
+</div>
+</div>
+</div>
+</div>
+</div>
+
+
+
+<div class="card mt-3 mb-5">
+<div class="card-body p-0">
+<div class="embed-responsive embed-responsive-4by3" style="max-height: 420px; min-height: 420px;">
+<iframe loading="lazy" class="embed-responsive-item" src="https://maps.google.it/maps?q=<?= urlencode(trim($client->place)) ?? "Kirkos" ?>&output=embed&z=14" width="100%" height="420" style="border:0;" allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+</div>
+</div>
+</div>
+
+
+<ul class="nav nav-tabs nav-fill" data-bs-toggle="tabs" style="margin-bottom: -2px;">
+<li class="nav-item">
+<a href="#tabs-status" class="nav-link active" data-bs-toggle="tab">
+Status
+</a>
+</li>
+
+<li class="nav-item">
+<a href="#tabs-proforma" class="nav-link" data-bs-toggle="tab">
+Proforma
+</a>
+</li>
+
+<li class="nav-item">
+<a href="#tabs-sales" class="nav-link" data-bs-toggle="tab">
+Sales
+</a>
+</li>
+
+</ul>
+
+<x-admin-box>
+
+<div class="tab-content">
+  <div class="tab-pane active show" id="tabs-status">
+  	
+
+<div class="row">
+<div class="col-12">
+<div class="table-responsive">			
+<table id="followUpTable" class="table table-hover" width="100%" style="width:100%;"></table>
+</div>
+</div>
+</div>
+
+
+  </div>
+ <div class="tab-pane" id="tabs-proforma">
+
+	<div class="row">
+	<div class="col-12">
+	<div class="table-responsive">			
+	<table id="proformaTable" class="table table-hover" width="100%" style="width:100%;"></table>
+	</div>
+	</div>
+	</div>
+
+  </div>
+  <div class="tab-pane" id="tabs-sales">
+  	<div class="row">
+	<div class="col-12">
+	<div class="table-responsive">			
+	<table id="salesTable" class="table table-hover" width="100%" style="width:100%;"></table>
+	</div>
+	</div>
+	</div>
+  </div>
+</div>
+
+</x-admin-box>
+
+
+<br/>
+
+<?php $this->endSection() ?>
+
+<?php $this->section('scripts') ?>
+
+<script>
+
+var dataSet = [ ];
+
+new DataTable('#followUpTable', {
+    columns: [
+        { title: 'Date' },
+        { title: 'Activity' },
+        { title: 'Agent' },
+        { title: 'Notes' }
+        
+    ],
+    data: dataSet,
+     layout: {
+            topEnd: 'pageLength',
+        topStart: {
+            search: {
+                placeholder: 'Search here...'
+            }
+        },
+
+    }
+});
+
+
+new DataTable('#proformaTable', {
+    columns: [
+        { title: 'Proforma number' },
+        { title: 'Date' },
+        { title: 'Total amount' },
+        { title: 'Actions' }
+        
+    ],
+    data: dataSet,
+     layout: {
+            topEnd: 'pageLength',
+        topStart: {
+            search: {
+                placeholder: 'Search here...'
+            }
+        },
+
+    }
+});
+
+
+new DataTable('#salesTable', {
+    columns: [
+        { title: 'Invoice number' },
+        { title: 'Date' },
+        { title: 'Total amount' },
+        { title: 'Actions' }
+        
+    ],
+    data: dataSet,
+     layout: {
+            topEnd: 'pageLength',
+        topStart: {
+            search: {
+                placeholder: 'Search here...'
+            }
+        },
+
+    }
+});
+
+</script>
+
+
+<?php $this->endSection() ?>

@@ -18,9 +18,8 @@
     </table>
 </div>
 
-<?php if (auth()->user()->can('qpmmetrics.delete')) : ?>
-    <x-button color="outline-danger"><?= lang('Qpmmetrics.deleteSelected') ?></x-button>
-    <?php endif ?>
+
+
 
 <div class="text-center">
     <?= $pager->links('default', 'bonfire_full') ?>

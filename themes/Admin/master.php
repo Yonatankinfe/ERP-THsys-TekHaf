@@ -19,6 +19,58 @@
     <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
 
 
+<style type="text/css">
+.ui-autocomplete {
+    position: absolute;
+    z-index: 1000;
+    cursor: default;
+    padding: 0;
+    margin-top: 2px;
+    list-style: none;
+    background-color: #ffffff;
+    border: 1px solid #ccc;
+    -webkit-border-radius: 5px;
+    -moz-border-radius: 5px;
+    border-radius: 5px;
+    -webkit-box-shadow: 0 5px 10px rgba(0, 0, 0, 0.2);
+    -moz-box-shadow: 0 5px 10px rgba(0, 0, 0, 0.2);
+    box-shadow: 0 5px 10px rgba(0, 0, 0, 0.2);
+
+}
+
+.ui-autocomplete>li>div {
+
+    display: block;
+    padding: 10px 20px;
+    clear: both;
+    font-weight: normal;
+    line-height: 1.92857143;
+    color: #333333;
+    font-size: 14px;
+    white-space: wrap !important;
+    overflow-wrap: break-word;
+    word-break: break-all;
+    /*white-space: normal !important;*/
+    font-family: Helvetica, sans-serif, Verdana, Arial;
+    list-style-position: outside;
+
+}
+
+.ui-state-hover,
+.ui-state-active,
+.ui-state-focus {
+    text-decoration: none;
+    color: #262626;
+    background-color: #f5f5f5;
+    cursor: pointer;
+}
+
+.ui-helper-hidden-accessible {
+    display: none;
+}
+
+</style>
+
 
     <style>
         .htmx-indicator{

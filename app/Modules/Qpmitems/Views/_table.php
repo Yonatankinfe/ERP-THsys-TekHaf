@@ -18,9 +18,7 @@
     </table>
 </div>
 
-<?php if (auth()->user()->can('qpmitems.delete')) : ?>
-    <x-button color="outline-danger"><?= lang('Qpmitems.deleteSelected') ?></x-button>
-    <?php endif ?>
+
 
 <div class="text-center">
     <?= $pager->links('default', 'bonfire_full') ?>

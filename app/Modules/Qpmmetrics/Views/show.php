@@ -2,118 +2,6 @@
 <?php $this->section('main') ?>
 
 
-<script type="text/javascript" src="https://www.gstatic.com/charts/loader.js"></script>
-    
-    <script type="text/javascript">
-      google.charts.load("current", {packages:["corechart"]});
-      google.charts.setOnLoadCallback(drawChart);
-      function drawChart() {
-        var data = google.visualization.arrayToDataTable([
-          ['Task', 'Hours per Day'],
-          ['Work',     11],
-          ['Eat',      2],
-          ['Commute',  2],
-          ['Watch TV', 2],
-          ['Sleep',    7]
-        ]);
-
-        var options = {
-          title: 'My Daily Activities',
-          pieHole: 0.4,
-        };
-
-        var chart = new google.visualization.PieChart(document.getElementById('donutchart'));
-        chart.draw(data, options);
-      }
-    </script>
-
-  <script type="text/javascript">
-      google.charts.load('current', {'packages':['bar']});
-      google.charts.setOnLoadCallback(drawStuff);
-
-      function drawStuff() {
-        var data = new google.visualization.arrayToDataTable([
-          ['Department', 'Percentage'],
-          <?php foreach ($totalAverageScoreByDepartment as $r) {
-              // code...
-
-             echo 
-            "['" .
-            $r['department_title'] .
-            "', " 
-            . $r["total_average_score"] . 
-            
-            "],";
-          }
-           ?>
-      
-        ]);
-
-        var options = {
-          title: 'Department performance by measurements',
-          width: 'auto',
-          legend: { position: 'none' },
-          chart: { title: 'Department performance by measurements',
-                   subtitle: 'Total average score by department: percentage' },
-          bars: 'horizontal', // Required for Material Bar Charts.
-          axes: {
-            x: {
-              0: { side: 'top', label: 'Percentage'} // Top x-axis.
-            }
-          },
-          bar: { groupWidth: "90%" }
-        };
-
-        var chart = new google.charts.Bar(document.getElementById('total_average_score_by_department_div'));
-        chart.draw(data, options);
-      };
-    </script>
-
-
-     <script type="text/javascript">
-      google.charts.load('current', {'packages':['bar']});
-      google.charts.setOnLoadCallback(drawChart);
-
-      function drawChart() {
-        var data = google.visualization.arrayToDataTable([
-         ['Department', 'የሚለካ ግብ መቀመጡ (መጠን፤ ጥራት፤ ወጪ፤ ጊዜ)', 'ችግር ፈቺ ቅድሚያ የሚሰጠው መሆኑ', 'የተንጠራራ መሆኑ', 'ደንበኛ ተኮር መሆኑ (የሌሎች ደንበኞች ፍላጎት ያካተተ መሆኑ)', 'በክፍሉ የጋራ አረዳድ የተፈጠረበት መሆኑ'],
-            <?php
-            foreach ($departmentAveragePerformanceByItems as $departmentPerformanceByItem) {
-
-            echo 
-            "['" .
-            $departmentPerformanceByItem['title'] .
-            "', " 
-            . $departmentPerformanceByItem["question_1"] . 
-            ", "
-            . $departmentPerformanceByItem["question_2"] . 
-            ", "
-            . $departmentPerformanceByItem["question_3"] . 
-            ", "
-            . $departmentPerformanceByItem["question_4"] . 
-            ", "
-            . $departmentPerformanceByItem["question_5"] . 
-
-            "],";
-            }
-            ?>
-          
-        ]);
-
-        var options = {
-          chart: {
-            title: 'Departments performance by measurements',
-            subtitle: 'Average measurements by percentage',
-            
-          },
-          bars: 'horizontal' // Required for Material Bar Charts.
-        };
-
-        var chart = new google.charts.Bar(document.getElementById('department_average_performance_by_items_div'));
-
-        chart.draw(data, google.charts.Bar.convertOptions(options));
-      }
-    </script>
 
   <x-page-head>
         <div class="row">
@@ -266,7 +154,7 @@ value="<?= old('year', $qpmmetric->year ?? '') ?>">
 
 
 <div class="table-responsive">
-    <table data-order='[[ 5, "asc" ]]' id="measurementsDatatable" class="table table-sm table-hover table-borderless" style="width:100%">
+    <table data-order='[[ 5, "asc" ]]' id="measurementsDatatable" class="table table-sm table-hover table-bborderless" style="width:100%">
 
         <?= $this->setData(['headers' => [
         'name'            => lang('Departments.department'),
@@ -336,7 +224,7 @@ value="<?= old('year', $qpmmetric->year ?? '') ?>">
 <div class="card-body">
 <div class="d-md-flex">
 <div class="p-1 flex-fill" style="overflow: hidden">              
-<div id="department_average_performance_by_items_div" style="min-height: 380px; width: 100%;"></div>                        
+<div id="department_average_performance_by_items_div" style="min-height: 450px; width: 100%;"></div>                        
 </div>
 </div>
 </div>
@@ -349,7 +237,7 @@ value="<?= old('year', $qpmmetric->year ?? '') ?>">
 <div class="card-body">
 <div class="d-md-flex">
 <div class="p-1 flex-fill" style="overflow: hidden">              
-<div id="total_average_score_by_department_div" style="min-height: 380px; width: 100%;"></div>                        
+<div id="total_average_score_by_department_div" style="min-height: 450px; width: 100%;"></div>                        
 </div>
 </div>
 </div>
@@ -373,32 +261,12 @@ value="<?= old('year', $qpmmetric->year ?? '') ?>">
 <script>
     $(document).ready(function() {
 
-    $('#itemsDatatable').DataTable({
-        layout: {
-            topEnd: 'pageLength',
-        topStart: {
-            search: {
-                placeholder: 'Search here...'
-            }
-        },
-
-    }
-    
-    });
-
-} );
-</script>
-
-
-<script type="text/javascript">
-    $(document).ready(function() {
-
     $('#measurementsDatatable').DataTable({
         layout: {
             topEnd: 'pageLength',
         topStart: {
             search: {
-                placeholder: 'Search here...'
+                placeholder: 'Search'
             }
         },
 
@@ -408,5 +276,120 @@ value="<?= old('year', $qpmmetric->year ?? '') ?>">
 
 } );
 </script>
+
+
+
+<script type="text/javascript" src="https://www.gstatic.com/charts/loader.js"></script>
+    
+    <script type="text/javascript">
+      google.charts.load("current", {packages:["corechart"]});
+      google.charts.setOnLoadCallback(drawChart);
+      function drawChart() {
+        var data = google.visualization.arrayToDataTable([
+          ['Task', 'Hours per Day'],
+          ['Work',     11],
+          ['Eat',      2],
+          ['Commute',  2],
+          ['Watch TV', 2],
+          ['Sleep',    7]
+        ]);
+
+        var options = {
+          title: 'My Daily Activities',
+          pieHole: 0.4,
+        };
+
+        var chart = new google.visualization.PieChart(document.getElementById('donutchart'));
+        chart.draw(data, options);
+      }
+    </script>
+
+  <script type="text/javascript">
+      google.charts.load('current', {'packages':['bar']});
+      google.charts.setOnLoadCallback(drawStuff);
+
+      function drawStuff() {
+        var data = new google.visualization.arrayToDataTable([
+          ['Department', 'Percentage'],
+          <?php foreach ($totalAverageScoreByDepartment as $r) {
+              // code...
+
+             echo 
+            "['" .
+            $r['department_title'] .
+            "', " 
+            . $r["total_average_score"] . 
+            
+            "],";
+          }
+           ?>
+      
+        ]);
+
+        var options = {
+          title: 'Department performance by measurements',
+          width: 'auto',
+          legend: { position: 'none' },
+          chart: { title: 'Department performance by measurements',
+                   subtitle: 'Total average score by department: percentage' },
+          bars: 'horizontal', // Required for Material Bar Charts.
+          axes: {
+            x: {
+              0: { side: 'top', label: 'Percentage'} // Top x-axis.
+            }
+          },
+          bar: { groupWidth: "90%" }
+        };
+
+        var chart = new google.charts.Bar(document.getElementById('total_average_score_by_department_div'));
+        chart.draw(data, options);
+      };
+    </script>
+
+
+     <script type="text/javascript">
+      google.charts.load('current', {'packages':['bar']});
+      google.charts.setOnLoadCallback(drawChart);
+
+      function drawChart() {
+        var data = google.visualization.arrayToDataTable([
+         ['Department', 'የሚለካ ግብ መቀመጡ (መጠን፤ ጥራት፤ ወጪ፤ ጊዜ)', 'ችግር ፈቺ ቅድሚያ የሚሰጠው መሆኑ', 'የተንጠራራ መሆኑ', 'ደንበኛ ተኮር መሆኑ (የሌሎች ደንበኞች ፍላጎት ያካተተ መሆኑ)', 'በክፍሉ የጋራ አረዳድ የተፈጠረበት መሆኑ'],
+            <?php
+            foreach ($departmentAveragePerformanceByItems as $departmentPerformanceByItem) {
+
+            echo 
+            "['" .
+            $departmentPerformanceByItem['title'] .
+            "', " 
+            . $departmentPerformanceByItem["question_1"] . 
+            ", "
+            . $departmentPerformanceByItem["question_2"] . 
+            ", "
+            . $departmentPerformanceByItem["question_3"] . 
+            ", "
+            . $departmentPerformanceByItem["question_4"] . 
+            ", "
+            . $departmentPerformanceByItem["question_5"] . 
+
+            "],";
+            }
+            ?>
+          
+        ]);
+
+        var options = {
+          chart: {
+            title: 'Departments performance by measurements',
+            subtitle: 'Average measurements by percentage',
+            
+          },
+          bars: 'horizontal' // Required for Material Bar Charts.
+        };
+
+        var chart = new google.charts.Bar(document.getElementById('department_average_performance_by_items_div'));
+
+        chart.draw(data, google.charts.Bar.convertOptions(options));
+      }
+    </script>
 
 <?php $this->endSection() ?>

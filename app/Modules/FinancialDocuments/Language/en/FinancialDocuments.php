@@ -1,14 +1,28 @@
 <?php
 
 return [
-    'invoiceTitle'         => 'Invoices',
+
+    'invoiceTitle'         => 'Sales invoices',
     'invoice'              => 'invoice',
     'invoices'             => 'invoices',
-    'newInvoice'           => 'New invoice',
-    'viewInvoice'          => 'View invoice',
-    'editInvoice'          => 'Edit invoice',
-    'invoiceWasDeleted'    => 'This invoice was deleted',
-    'restoreInvoice'       => 'Restore invoice?',
+    'newInvoice'           => 'New sales invoice',
+    'viewInvoice'          => 'View sales invoice',
+    'editInvoice'          => 'Edit sales invoice',
+    'invoiceWasDeleted'    => 'This sales invoice was deleted',
+    'restoreInvoice'       => 'Restore sales invoice?',
+
+    'quoteTitle'         => 'Proformas',
+    'quoteName'         => 'Proformas',
+    'quote'              => 'proforma',
+    'quotes'             => 'proformas',
+    'newQuote'           => 'New proforma',
+    'viewQuote'          => 'View proforma',
+    'editQuote'          => 'Edit proforma',
+    'quoteWasDeleted'    => 'This proforma was deleted',
+    'restoreQuote'       => 'Restore proforma?',
+
+
+
     'title'             => 'Title',
     'urlSlug'           => 'URL slug',
     'content'           => 'Content',
@@ -34,9 +48,12 @@ return [
     'labelInventoryItems'        => 'Items',
 
     'labelInvoiceReferenceNumber'         => 'Reference',
-    'labelInvoiceTotal'      => 'Total',
+    'labelInvoiceTotal'      => 'Invoice total',
+    'labelInvoiceNetDue'      => 'Net due',
+    'labelInvoiceDueDate'      => 'Due date',
     'labelInventoryItem'        => 'Item',
-    'labelInvoiceDate'   => 'Date',
+    'labelInvoiceDate'   => 'Invoice date',
+    'labelDate'   => 'Date',
     'recycler' => [
         'label'     => 'Sales reps',
         'columns'   => [
@@ -52,13 +69,14 @@ return [
     'author_info'  => 'Author Info',
     
     //Invoice metadata:
-    'invoiceName' => 'Invoices',
+    'invoiceName' => 'Sales invoices',
     'tin'       => 'TIN',
     'primaryEmail' => 'Primary email',
     'workPhone'       => 'Work phone',
     'phone'     => 'Phone',
     'email' => 'Email',
     'invoiceNotes'  => 'Notes',
+
     'labelInvoiceName'         => 'Name',
     'labelInvoiceNameOrPerson'         => 'Company name / person',
     'labelInvoiceTIN'         => 'TIN',
@@ -74,9 +92,36 @@ return [
     'labelInvoicePlace'         => 'Place',
     'labelInvoiceContactPerson'         => 'Contact person',
     'labelInvoiceSalesAgent'         => 'Sales agent',
+    'labelInvoiceReferenceNumber'         => 'Invoice no.',
+    'labelInvoiceReferenceNumberOption2'         => 'Invoice no',
+    'labelInvoiceReferenceNumberPlaceholder'         => 'Invoice number (FS)',
+    'labelItemCode'         => 'Item code',
+    'labelItemDescription'         => 'Description',
+    'labelItemUnitPrice'         => 'Unit price',
+    'labelItemQuantity'         => 'Quantity',
+    'labelItemLineTotal'         => 'Line total',
+
+    'labelInvoiceSubTotal'         => 'Sub total',
+    'labelInvoiceVATPercent'         => 'VAT - 15%',
+    'labelInvoiceVATAmount'         => 'VAT amount',
+    'labelInvoiceGrandTotal'         => 'Grand total',
+
+
+    //
+    'labelQuoteReferenceNumber'         => 'Proforma no.',
+    'labelQuoteReferenceNumberPlaceholder'         => 'Proforma number',
+    'labelQuoteDate'         => 'Proforma date',
+    'labelQuoteTotal'         => 'Amount',
+    'labelQuoteValidUntil'         => 'Valid until',
+
+    'labelDate'         => 'Date',
+    'labelAmount'         => 'Amount',
     'labelEach'         => 'Each',
     'labelAction'         => 'Action',
-    'titleAlreadyExists'         => 'This invoice name is already in use. Could belong to a current or a deleted invoice.',
+    'labelMemo'         => 'Memo',
+    'labelSalesAgent'         => 'Sales agent',
+    'labelValidUntil'         => 'Valid until',
+    'titleInvoiceAlreadyExists'         => 'This invoice name is already in use. Could belong to a current or a deleted invoice.',
 
     
 ];
