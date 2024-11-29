@@ -22,6 +22,7 @@ href="<?= url_to('recycler-restore', 'proformas', $financialDocument->id) ?>"><?
 <div id="hx_response"></div>
 
 <form method="post" autocomplete="off" hx-post="<?= $adminLink . 'save' ?>" hx-target="#hx_response" hx-swap="innerHTML" hx-disabled-elt="find input[type='submit']">
+<input type="hidden"  id="client_id" name="client_id" value="">
 
 <x-admin-box>
 
@@ -34,14 +35,14 @@ href="<?= url_to('recycler-restore', 'proformas', $financialDocument->id) ?>"><?
                     <label for="company_name" class="col-md-4 form-label"><?= lang('Clients.labelClientNameOrPerson') ?></label>
                     <div class="col-md-8">
                     <input type="text" class="form-control" id="company_name" name="company_name" placeholder="<?= lang('Clients.labelClientNameOrPerson') ?>">
-                    <input type="hidden"  id="client_id" name="client_id" class="form-control" value="" autocomplete="off">
+                   
 
                     </div>
                 </div>
                 <div class="mb-3 row">
                     <label for="tin" class="col-md-4 form-label"><?= lang('Clients.labelClientTIN') ?></label>
                     <div class="col-md-8">
-                    <input type="text" class="form-control" id="tin" placeholder="<?= lang('Clients.labelClientTIN') ?>">
+                    <input type="text" class="form-control" id="tin" name="tin" placeholder="<?= lang('Clients.labelClientTIN') ?>">
                     </div>
                 </div>
                 
@@ -82,7 +83,7 @@ href="<?= url_to('recycler-restore', 'proformas', $financialDocument->id) ?>"><?
         <div class="col-md-3">
 
         <div class="form-floating mb-3">
-        <input type="text" class="form-control" id="reference_number" placeholder="<?= lang('FinancialDocuments.labelQuoteReferenceNumberPlaceholder') ?>">
+        <input type="text" class="form-control" id="reference_number" name="reference_number" placeholder="<?= lang('FinancialDocuments.labelQuoteReferenceNumberPlaceholder') ?>" value="<?= $reference_number ?>" readonly>
         <label for="reference_number"><?= lang('FinancialDocuments.labelQuoteReferenceNumberPlaceholder') ?></label>
         </div>
 
@@ -98,64 +99,81 @@ href="<?= url_to('recycler-restore', 'proformas', $financialDocument->id) ?>"><?
         <!-- Quote Items -->
 
 
-    <div class="row">      
-    <div class="form-group col-md-2 mb-2">
-    <label class="form-label"><?= lang('FinancialDocuments.labelItemCode') ?></label>
+<div id="invoice-items">
+    <div class="row  pb-2 mb-2">
+         
+        <div class="col-md-6"><label class="form-label"><?= mb_strtoupper(lang('FinancialDocuments.labelItemDescription')) ?></label></div>
+       
+        <div class="col-md-2"><label class="form-label"><?= mb_strtoupper(lang('FinancialDocuments.labelItemUnitPrice')) ?></label></div>
+         <div class="col-md-1"><label class="form-label"><?= mb_strtoupper(lang('FinancialDocuments.labelItemQuantity')) ?></label></div>
+        <div class="col-md-2"><label class="form-label"><?= mb_strtoupper(lang('FinancialDocuments.labelItemLineTotal')) ?></label></div>
+        
     </div>
-    <div class="form-group col-md-4 mb-2">
-    <label class="form-label"><?= lang('FinancialDocuments.labelItemDescription') ?></label>
+
+    <!-- Initial Row -->
+    <div class="row item-row">
+          
+        <div class="col-md-6 mb-3">
+            <input type="hidden" class="item-id" name="items[0][item_id]">
+            <input type="text" class="form-control item-name" name="items[0][item_description]" placeholder="Description">
+            
+        </div>
+       
+        <div class="col-md-2 mb-3">
+            <input type="text" class="form-control unit-price" name="items[0][item_unit_price]" placeholder="Unit price">
+        </div>
+
+         <div class="col-md-1 mb-3">
+            <input type="text" class="form-control quantity" name="items[0][item_quantity]" placeholder="Quantity" value="1" min="1">
+        </div>
+        <div class="col-md-2 mb-3">
+            <input type="text" class="form-control line-total" name="items[0][item_line_amount]" placeholder="Line total" readonly>
+        </div>
+        <div class="col-md-1 mb-3">
+            
+             <span class="text-danger remove-row"><span class="fas fa-trash-alt"></span></span>
+
+        </div>
     </div>
-    <div class="form-group col-md-2 mb-2">
-    <label class="form-label"><?= lang('FinancialDocuments.labelItemUnitPrice') ?></label>
+</div>
+
+<!-- Add New Item Button -->
+<div class="mt-3 text-center">
+    <button id="addItem" class="btn btn-light" type="button"><span class="fas fa-plus me-2"></span>Add item</button>
+    
+
+</div>
+
+
+
+<!-- Subtotal and Grand Total -->
+<div class="row mt-3 mb-3">
+    <div class="col-md-7"></div>
+    <div class="col-md-2"><span>SUB TOTAL</span></div>
+    <div class="col-md-2">
+    <input type="text" id="sub_total_amount" name="sub_total_amount" class="form-control" placeholder="SUB TOTAL" readonly>
     </div>
-    <div class="form-group col-md-1 mb-2">
-    <label class="form-label"><?= lang('FinancialDocuments.labelItemQuantity') ?></label>
-    </div>
-    <div class="form-group col-md-2 mb-2">
-    <label class="form-label"><?= lang('FinancialDocuments.labelItemLineTotal') ?></label>
-    </div>
-    </div>
-    <div class='row tr_input'>
-    <div class="form-group col-md-2 mb-3">
-    <input type='text' required class='form-control itemcode changesNumber' id='item_code_1' name="itemcode_1" placeholder='Item code'>  
-    </div>
-    <div class="form-group col-md-4 mb-3">
-    <input type='hidden' name="itemid[]" placeholder="Item id" class='form-control itemid'>
-    <input type='text' name="itemdescription[]"  placeholder="Description" class='form-control itemdescription' id='itemdescription_1' required>
-    </div>
-    <div class="form-group col-md-2 mb-3">
-    <input type="text" placeholder="Unit price" class='form-control itemunitprice changesNumber' name="itemunitprice[]" id='itemunitprice_1' autocomplete="off" required>
-    </div>
-    <div class="form-group col-md-1 mb-3">
-    <input type="text" value="1" placeholder="Quantity" class='form-control itemquantity changesNumber' name="itemquantity[]" id='itemquantity_1' autocomplete="off" required>
-    </div>
-    <div class="form-group col-md-2 mb-3">
-    <input readonly="true" type='text' placeholder="Line total" class='form-control itemlinetotal' name="itemlinetotal[]" id='itemlinetotal_1' autocomplete="off">
-    </div>
-    <div class="form-group col-md-1"><button type="button"  name="add_more" id='add_more' class="btn btn-outline-secondary btn-sm"><span class="fas fa-plus"></span></button></div>
-    </div>
-    <!-- add_more -->
-    <span id="span_financial_document_items"></span>
-    <div class="row mb-3"> 
-    <div class="col-md-7"> </div>
-    <div class="col-md-2"><span>Sub total</span></div>
-    <div class="col-md-2"><input readonly="true" type="text" class="form-control" name="sub_total_amount" id="sub_total_amount" value="0.00" placeholder="SUB TOTAL"></div>
-    <div class="col-md-4"></div>
-    </div>
-    <div class="row mb-3"> 
+</div>
+<div class="row mb-3"> 
     <div class="col-md-7"></div>
     <div class="col-md-2"><span>VAT - 15%</span></div>
-    <div class="col-md-2"><input readonly="true" type="text" class="form-control" name="tax_amount" id="tax_amount" value="0.00" placeholder="VAT - 15%"></div>
-    <div class="col-md-4"></div>
-    </div>
-    <div class="row"> 
-    <div class="col-md-7"></div>
-    <div class="col-md-2"><span>Grand total</span></div>
-    <div class="col-md-2"><input readonly="true" class="form-control" name="grand_total_amount" id="grand_total_amount"  value="0.00" placeholder="GRAND TOTAL" ></div>
+    <div class="col-md-2">
+    <input type="text" class="form-control" name="tax_amount" id="tax_amount" placeholder="VAT - 15%" readonly></div>
     <div class="col-md-4"></div>
     </div>
 
+<div class="row mt-2">
+    <div class="col-md-7"></div>
+    <div class="col-md-2"><span>GRAND TOTAL</span></div>
+    <div class="col-md-2">
+    <input type="text" id="grand_total_amount" name="grand_total_amount" class="form-control" placeholder="GRAND TOTAL" readonly>
+    </div>
+</div>
+
     </x-admin-box>
+
+
+
 
 
     <x-admin-box>
@@ -164,12 +182,10 @@ href="<?= url_to('recycler-restore', 'proformas', $financialDocument->id) ?>"><?
  <div class="row">
       <div class="col-sm-8">
 
-
-
                   <div class="row mb-3">
                     <label for="offer_validity" class="col-md-4 form-label">III. OFFER VALIDITY</label>
                     <div class="col-md-8">
-                        <select class="form-select" aria-label="Payment method" id="offer_validity" name="offer_validity" required>
+                        <select class="form-select" aria-label="Payment method" id="offer_validity" name="offer_validity" r3equired>
                     <option value="">Select offer validity</option>
                     <option value="7">7 days</option>
                     <option value="15">15 days</option>
@@ -183,7 +199,7 @@ href="<?= url_to('recycler-restore', 'proformas', $financialDocument->id) ?>"><?
                 <div class="row mb-3">
                     <label for="delivery_time" class="col-md-4 form-label">IV. DELIVERY TIME</label>
                     <div class="col-md-8">
-                    <select class="form-select" id="delivery_time" name="delivery_time" required>
+                    <select class="form-select" id="delivery_time" name="delivery_time" r3equired>
                     <option value="">Select delivery time</option>
                     <option value="1-2 days">1-2 days</option>
                     <option value="2-3 days">2-3 days</option>
@@ -247,63 +263,12 @@ href="<?= url_to('recycler-restore', 'proformas', $financialDocument->id) ?>"><?
 
 
 
-<div id="invoice-items">
-    <div class="row border-bottom pb-2 mb-2">
-        <div class="col-md-4"><strong>Item Name</strong></div>
-        <div class="col-md-2"><strong>Quantity</strong></div>
-        <div class="col-md-2"><strong>Unit Price</strong></div>
-        <div class="col-md-2"><strong>Line Total</strong></div>
-        <div class="col-md-2"><strong>Action</strong></div>
-    </div>
-
-    <!-- Initial Row -->
-    <div class="row item-row">
-        <div class="col-md-4">
-            <input type="text" class="form-control item-name" placeholder="Search Item">
-            <input type="hidden" class="item-id">
-        </div>
-        <div class="col-md-2">
-            <input type="number" class="form-control quantity" value="1" min="1">
-        </div>
-        <div class="col-md-2">
-            <input type="text" class="form-control unit-price" readonly>
-        </div>
-        <div class="col-md-2">
-            <input type="text" class="form-control line-total" readonly>
-        </div>
-        <div class="col-md-2">
-            <button class="btn btn-danger btn-sm remove-row">Remove</button>
-        </div>
-    </div>
-</div>
-
-<!-- Add New Item Button -->
-<div class="mt-3">
-    <button id="add-row" class="btn btn-primary btn-sm">Add Item</button>
-</div>
-
-<!-- Subtotal and Grand Total -->
-<div class="row mt-3">
-    <div class="col-md-6"></div>
-    <div class="col-md-3"><strong>Subtotal:</strong></div>
-    <div class="col-md-3">
-        <input type="text" id="subtotal" class="form-control" readonly>
-    </div>
-</div>
-<div class="row mt-2">
-    <div class="col-md-6"></div>
-    <div class="col-md-3"><strong>Grand Total:</strong></div>
-    <div class="col-md-3">
-        <input type="text" id="grand-total" class="form-control" readonly>
-    </div>
-</div>
-
 
 
 
 
 <x-button-container>
-<x-button>Save invoice</x-button>
+<x-button>Save proforma</x-button>
 </x-button-container>
 
 </x-admin-box>
@@ -321,223 +286,6 @@ href="<?= url_to('recycler-restore', 'proformas', $financialDocument->id) ?>"><?
 <?= asset_link('admin/jqueryui/jquery-ui.min.js', 'js') ?>
  
 
- <script>
-    $(document).ready(function () {
-        $("#company_name").autocomplete({
-            source: function (request, response) {
-                $.ajax({
-                    url: "<?= $adminLink . 'clientAutocomplete/' ?>",
-                    type: "GET",
-                    dataType: "json",
-                    data: {
-                        term: request.term // Send the search term
-                    },
-                    success: function (data) {
-                        response($.map(data, function (item) {
-                            return {
-                                label: item.value, // Display name
-                                value: item.value, // Input value
-                                id: item.id,       // Client ID
-                                tin: item.tin, 
-                                phone: item.phone 
-                            };
-                        }));
-                    }
-                });
-            },
-            minLength: 2, // Minimum characters to start search
-            select: function (event, ui) {
-                $("#client_name").val(ui.item.value); // Set selected value
-                $("#client_id").val(ui.item.id);     // Set hidden client ID
-                $("#tin").val(ui.item.tin);
-                $("#phone").val(ui.item.phone);
-            }
-        });
-    });
-</script>
-
-
-
-
-
-
- <script>
-    $(document).ready(function () {
-        $("#itemcodeold").autocomplete({
-            source: function (request, response) {
-                $.ajax({
-                    url: "<?= $adminLink . 'itemAutocomplete' ?>",
-                    type: "GET",
-                    dataType: "json",
-                    data: {
-                        term: request.term // Send the search term
-                    },
-                    success: function (data) {
-                        response($.map(data, function (item) {
-                            return {
-                                label: item.value, // Display name
-                                value: item.value, // Input value
-                                id: item.id,       // Client ID
-                                tin: item.tin, 
-                                phone: item.phone 
-                            };
-                        }));
-                    }
-                });
-            },
-            minLength: 2, // Minimum characters to start search
-            select: function (event, ui) {
-                $("#client_name").val(ui.item.value); // Set selected value
-                $("#client_id").val(ui.item.id);     // Set hidden client ID
-                $("#tin").val(ui.item.tin);
-                $("#phone").val(ui.item.phone);
-            }
-        });
-    });
-</script>
-
-<script>
-$(document).ready(function () {
-  $(document).on("keydown", ".itemcodeold", function () {
-    var id = this.id;
-    var splitid = id.split("_");
-    var index = splitid[1];
-    $("#" + id).autocomplete({
-      source: function (request, response) {
-        $.ajax({
-          url: "<?= $adminLink . 'itemAutocomplete' ?>",
-          type: "GET",
-          dataType: "json",
-          data: {
-            term: request.term,
-            request: 1,
-          },
-          success: function (data) {
-            response(data);
-          },
-        });
-      },
-      select: function (event, ui) {
-        $(this).val(ui.item.label); // display the selected text
-        var userid = ui.item.value; // selected id to input
-
-        // AJAX
-        $.ajax({
-          url: "<?= $adminLink . 'itemAutocompleteTwo' ?>",
-          type: "GET",
-          data: { userid: userid, request: 2 },
-          dataType: "json",
-          success: function (response) {
-            var len = response.length;
-            if (len > 0) {
-              var id = response[0]["id"];
-              var itemid = response[0]["itemid"];
-              var itemdescription = response[0]["itemdescription"];
-              var itemunitprice = response[0]["itemunitprice"];
-              var itemquantity = response[0]["itemquantity"];
-              var amount = itemunitprice * itemquantity;
-              document.getElementById("itemid_" + index).value = itemid;
-              document.getElementById("itemdescription_" + index).value =
-                itemdescription;
-              document.getElementById("itemunitprice_" + index).value =
-                itemunitprice;
-              document.getElementById("itemquantity_" + index).value =
-                itemquantity;
-              document.getElementById("itemlinetotal_" + index).value = amount;
-              calculateTotal();
-            }
-          },
-        });
-        return false;
-      },
-    });
-  });
-  // Add more
-  $("#add_more").click(function () {
-    // Get last id
-    var lastname_id = $(".tr_input input[type=text]:nth-child(1)")
-      .last()
-      .attr("id");
-    var split_id = lastname_id.split("_");
-    // New index
-    var index = Number(split_id[1]) + 1;
-    // Create row with input elements
-    var html = "";
-    var html =
-      "<span id='row" +
-      index +
-      "'><div class='row tr_input mb-3'><div class='form-group col-md-2'><input required placeholder='Item code' type='text' class='form-control itemcode changesNumber' id='itemcode_" +
-      index +
-      "'></div><div class='form-group col-md-4'><input type='hidden' placeholder='ITEM ID' class='form-control itemid' name='itemid[]'  id='itemid_" +
-      index +
-      "' ><input required type='text' placeholder='Description' class='form-control itemdescription' name='itemdescription[]' id='itemdescription_" +
-      index +
-      "' ></div><div class='form-group col-md-2'><input required type='text' placeholder='Unit price' class='form-control itemunitprice changesNumber' name='itemunitprice[]' id='itemunitprice_" +
-      index +
-      "' ></div><div class='form-group col-md-1'><input required type='text' placeholder='Quantity' value='1' class='form-control itemquantity changesNumber' name='itemquantity[]' id='itemquantity_" +
-      index +
-      "' ></div><div class='form-group col-md-2'><input type='text' placeholder='Line total' class='form-control itemlinetotal' name='itemlinetotal[]' readonly id='itemlinetotal_" +
-      index +
-      "' ></div>";
-    html +=
-      " <div class='form-group col-md-1'><button type='button' name='remove' id=" +
-      index +
-      " class='btn btn-outline-danger btn-sm remove'><span class='fa fa-minus'></span></button></div></div>";
-
-    $("#span_financial_document_items").append(html);
-  });
-  $(document).on("click", ".remove", function () {
-    var row_no = $(this).attr("id");
-    $("#row" + row_no).remove();
-    calculateTotal();
-  });
-  //price change
-  $(document).on("change keyup blur", ".changesNumber", function () {
-    id_arr = $(this).attr("id");
-    id = id_arr.split("_");
-    quantity = $("#itemquantity_" + id[1]).val();
-    price = $("#itemunitprice_" + id[1]).val();
-    if (quantity != "" && price != "")
-      $("#itemlinetotal_" + id[1]).val(
-        (parseFloat(price) * parseFloat(quantity)).toFixed(2),
-      );
-    calculateTotal();
-  });
-
-  function calculateTotal() {
-    sub_total_amount = 0;
-    amount = 0;
-    $(".itemlinetotal").each(function () {
-      if ($(this).val() != "") sub_total_amount += parseFloat($(this).val());
-    });
-    $("#sub_total_amount").val(sub_total_amount.toFixed(2));
-    SubTotal_Amount = $("#sub_total_amount").val();
-    if (SubTotal_Amount != "" && typeof SubTotal_Amount != "undefined") {
-      //vat_amount = SubTotal_Amount * ( 15 /100 );
-      vat_amount = SubTotal_Amount * 0;
-
-      $("#tax_amount").val(vat_amount.toFixed(2));
-      total = sub_total_amount + vat_amount;
-    } else {
-      $("#tax_amount").val(0);
-      total = sub_total_amount;
-    }
-    $("#grand_total_amount").val(total.toFixed(2));
-    //calculateAmountDue();
-  }
-  //It restrict the non-numbers
-  var specialKeys = new Array();
-  specialKeys.push(8, 46); //Backspace
-  function IsNumeric(e) {
-    var keyCode = e.which ? e.which : e.keyCode;
-    console.log(keyCode);
-    var ret =
-      (keyCode >= 48 && keyCode <= 57) || specialKeys.indexOf(keyCode) != -1;
-    return ret;
-  }
-});
-
-</script>
 
 
 
@@ -578,8 +326,48 @@ flatpickr("#valid_until", {
 
 </script>
 
+
+
+ <script>
+    $(document).ready(function () {
+        $("#company_name").autocomplete({
+            source: function (request, response) {
+                $.ajax({
+                    url: "<?= $adminLink . 'clientAutocomplete/' ?>",
+                    type: "GET",
+                    dataType: "json",
+                    data: {
+                        term: request.term // Send the search term
+                    },
+                    success: function (data) {
+                        response($.map(data, function (item) {
+                            return {
+                                label: item.value, // Display name
+                                value: item.value, // Input value
+                                id: item.id,       // Client ID
+                                tin: item.tin, 
+                                phone: item.phone 
+                            };
+                        }));
+                    }
+                });
+            },
+            minLength: 2, // Minimum characters to start search
+            select: function (event, ui) {
+                $("#client_name").val(ui.item.value); // Set selected value
+                $("#client_id").val(ui.item.id);     // Set hidden client ID
+                $("#tin").val(ui.item.tin);
+                $("#phone").val(ui.item.phone);
+            }
+        });
+    });
+</script>
+
 <script>
     $(document).ready(function () {
+
+        let itemIndex = 1;
+
         function updateTotals() {
             let subtotal = 0;
 
@@ -591,16 +379,19 @@ flatpickr("#valid_until", {
                 subtotal += lineTotal;
             });
 
-            $("#subtotal").val(subtotal.toFixed(2));
-            $("#grand-total").val(subtotal.toFixed(2)); // Add discounts/taxes here if needed
+            $("#sub_total_amount").val(subtotal.toFixed(2));
+            $("#grand_total_amount").val(subtotal.toFixed(2)); // Add discounts/taxes here if needed
         }
 
         // Initialize Autocomplete
         function initAutocomplete(row) {
+
+            // Autocomplete for product input
+            // Item description
             row.find(".item-name").autocomplete({
                 source: function (request, response) {
                     $.ajax({
-                        url: "<?= $adminLink . 'itemAutocomplete' ?>",
+                        url: "<?= $adminLink . 'itemAutocomplete/' ?>",
                         type: "GET",
                         dataType: "json",
                         data: { term: request.term },
@@ -621,23 +412,66 @@ flatpickr("#valid_until", {
                     row.find(".unit-price").val(ui.item.unit_price);
                     row.find(".quantity").val(1); // Default quantity
                     row.find(".line-total").val(ui.item.unit_price);
+                    
                     updateTotals();
+
                 },
+                
+
+
                 minLength: 2
             });
         }
 
+       
         // Add Row
-        $("#add-row").click(function () {
+        $("#addItem").click(function () {
             const newRow = $(".item-row:first").clone();
             newRow.find("input").val(""); // Clear inputs
-            $("#invoice-items").append(newRow);
+
+            const row = `
+      <div class="row item-row">
+        
+
+<div class="col-md-6 mb-3">
+<input type="hidden" class="item-id" name="items[${itemIndex}][item_id]">
+<input type="text" class="form-control item-name" name="items[${itemIndex}][item_description]" placeholder="Description" required>
+</div>
+<div class="col-md-2 mb-3">
+<input type="text" class="form-control unit-price" name="items[${itemIndex}][item_unit_price]" placeholder="Unit price" required>
+</div>
+<div class="col-md-1 mb-3">
+<input type="text" class="form-control quantity" name="items[${itemIndex}][item_quantity]" placeholder="Quantity" value="1" min="1" required>
+</div>
+<div class="col-md-2 mb-3">
+<input type="text" class="form-control line-total" name="items[${itemIndex}][item_line_amount]" placeholder="Line total" readonly>
+</div>
+<div class="col-md-1 mb-3">
+<span class="text-danger remove-row"><span class="fas fa-trash-alt"></span></span>
+</div>
+
+
+
+      </div>`;
+
+
+            $("#invoice-items").append(row);
+
             initAutocomplete(newRow);
+           
+            itemIndex++;
+
+            
         });
 
         // Remove Row
         $(document).on("click", ".remove-row", function () {
             $(this).closest(".item-row").remove();
+            updateTotals();
+        });
+
+        // Unit cost Change
+        $(document).on("input", ".unit-price", function () {
             updateTotals();
         });
 

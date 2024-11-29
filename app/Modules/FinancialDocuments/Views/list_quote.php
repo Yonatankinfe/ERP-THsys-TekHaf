@@ -2,7 +2,9 @@
 $this->extend('master'); 
 
 use Bonfire\Users\Models\UserModel;
+use App\Modules\Clients\Models\ClientModel;
 $userModel = new UserModel();
+$clientModel = new ClientModel();
 ?>
 <?php $this->section('main'); ?>
 
@@ -33,49 +35,59 @@ $userModel = new UserModel();
 var dataSet = [
 <?php if (isset($financialDocuments) && count($financialDocuments)): ?>
 
-<?php foreach ($financialDocuments as $c): ?>
+<?php foreach ($financialDocuments as $f): ?>
 <?php
-$user = $userModel->find($c->user_id);
-if ($c->user_id > 0) {
-    $salesRepFirstName = $user->first_name;
-    $salesRepLastName = $user->last_name;
-    $fullNameSalesRep = $salesRepFirstName . ' ' . $salesRepLastName;
-    $fullNameSalesRep = standardize_name($fullNameSalesRep);
+$referenceNumber = $f->reference_number;
+$issueDate = $f->issue_date;
+$validUntil = $f->valid_until;
+$grandTotalAmount = $f->grand_total_amount;
+
+if ($grandTotalAmount > 0) {
+    $grandTotalAmount = number_format($grandTotalAmount, 2);
+}
+
+
+$client = $clientModel->find($f->client_id);
+if ($f->user_id > 0) {
+    $clientName = $client->title;
+    
+    $clientName = standardize_name($clientName);
 } else {
-    $fullNameSalesRep = 'Unassigned';
+    $clientName = 'Unassigned';
 }
 if (auth()->user()->can('quotes.edit')) {
     $displayEdit = '';
 } else {
     $displayEdit = 'display:none;';
 }
-$id = $c->id; // Original ID
-$hashId = $c->hash_id; // Original ID
+$id = $f->id; // Original ID
+$hashId = $f->hash_id; // Original ID
 $buttons =
     "<div class='dropdown'><button class='btn btn-default btn-sm dropdown-toggle btn-3-dots' type='button' data-bs-toggle='dropdown' aria-expanded='false'></button><ul class='dropdown-menu'><li style='$displayEdit'><a class='dropdown-item' href='" .
     url_to('quote-edit', $hashId) .
     "'>" .
     lang('Bonfire.edit') .
     '</a></li></ul></div>';
-$title = esc(standardize_name($c->title));
-$titleLink = $title;
-$titleLink =
-    "<a href='" . url_to('quote-show', $hashId) . "'>" . $title . '</a>';
+
+
+
+$link =
+    "<a href='" . url_to('quote-show', $hashId) . "'>" . $clientName . '</a>';
 ?>
 <?php echo ' [ "' .
-    $titleLink .
+    $link .
     '", 
 "' .
-    $c->tin .
+    $referenceNumber .
     ' ",
 "' .
-    standardize_name(esc($c->contact_person)) .
+    $issueDate .
     '",
 "' .
-    $fullNameSalesRep .
+    $grandTotalAmount .
     ' ",
 "' .
-    date('H:i - d-M-y', strtotime($c->created_at)) .
+    $validUntil .
     ' ", 
 "' .
     $buttons .

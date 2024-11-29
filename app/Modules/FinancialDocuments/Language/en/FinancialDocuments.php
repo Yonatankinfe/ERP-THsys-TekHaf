@@ -97,9 +97,9 @@ return [
     'labelInvoiceReferenceNumberPlaceholder'         => 'Invoice number (FS)',
     'labelItemCode'         => 'Item code',
     'labelItemDescription'         => 'Description',
-    'labelItemUnitPrice'         => 'Unit price',
+    'labelItemUnitPrice'         => 'Unit cost',
     'labelItemQuantity'         => 'Quantity',
-    'labelItemLineTotal'         => 'Line total',
+    'labelItemLineTotal'         => 'Line Total',
 
     'labelInvoiceSubTotal'         => 'Sub total',
     'labelInvoiceVATPercent'         => 'VAT - 15%',

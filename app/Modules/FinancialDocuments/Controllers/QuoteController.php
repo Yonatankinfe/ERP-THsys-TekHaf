@@ -16,13 +16,15 @@ use Bonfire\Users\Models\UserModel;
 use App\Modules\Regions\Models\RegionsModel;
 use App\Modules\Clients\Models\ClientModel;
 use App\Modules\Items\Models\ItemModel;
+use App\Modules\FinancialDocuments\Models\FinancialDocumentModel;
+use App\Modules\FinancialDocuments\Models\FinancialDocumentItemModel;
 
 //use CodeIgniter\Database\Exceptions\DataException;
 
 class QuoteController extends AdminController
 {
     protected $invoiceFilter;
-    protected $invoiceModel;
+    protected $financialDocumentModel;
     protected $adminLink;
     protected $salesRepFirstName;
     protected $salesRepLastName;
@@ -57,11 +59,11 @@ class QuoteController extends AdminController
         $groups = setting('AuthGroups.groups');
         asort($groups);
 
-        $user = $users->find($userId);
+       // $user = $users->find($userId);
 
-        $financialDocuments = $financialDocumentModel->where('user_id', $userId)->findAll();
-        $salesRepFirstName = esc($user->first_name);
-        $salesRepLastName = esc($user->last_name);
+       // $financialDocuments = $financialDocumentModel->where('user_id', $userId)->findAll();
+       // $salesRepFirstName = esc($user->first_name);
+      //  $salesRepLastName = esc($user->last_name);
 
         if (!$user->inGroup('admin', 'superadmin') && !$itsMe) {
             return redirect()
@@ -70,7 +72,7 @@ class QuoteController extends AdminController
         }
 
         if ($user->inGroup('admin', 'superadmin')) {
-            //$invoiceModel = model($this->modelPrefix . 'InvoiceModel');
+            //$financialDocumentModel = model($this->modelPrefix . 'InvoiceModel');
             $financialDocuments = $financialDocumentModel->where('type','quote')->findAll();
             $result = $users->where('id', 1)->first();
             $salesRepFirstName = 0;
@@ -111,6 +113,16 @@ class QuoteController extends AdminController
         $financialDocumentModel = model($this->modelPrefix . 'FinancialDocumentModel');
         $financialDocument = new FinancialDocument();
 
+
+         // Get the latest quote reference number (for the current year)
+        $lastReferenceNumber = $financialDocumentModel->select('reference_number')
+            ->where('type', 'quote')
+            ->orderBy('id', 'DESC') // Sort by id to get the latest
+            ->first();
+
+        // Extract the number part from the reference number
+        $referenceNumber = $this->generateNextReferenceNumber($lastReferenceNumber);
+
              
 
         $hash_id = $this->generateUniqueHashId();
@@ -118,6 +130,7 @@ class QuoteController extends AdminController
         return $this->render($this->viewPrefix . 'form_quote', [
             'financialDocument' => $financialDocument,
             'hash_id' => $hash_id,
+            'reference_number' => $referenceNumber,
             'adminLink' => $this->adminLink,
         ]);
     }
@@ -138,12 +151,12 @@ class QuoteController extends AdminController
                 ->with('error', lang('Bonfire.notAuthorized'));
         }
 
-        $invoiceModel = model($this->modelPrefix . 'InvoiceModel');
+        $financialDocumentModel = model($this->modelPrefix . 'InvoiceModel');
 
         $users = new UserModel();
         $regions = new RegionsModel();
 
-        $invoice = $invoiceModel->where('hash_id', $hashId)->first();
+        $invoice = $financialDocumentModel->where('hash_id', $hashId)->first();
 
         if ($invoice === null) {
             return redirect()
@@ -221,13 +234,13 @@ class QuoteController extends AdminController
                 ->with('error', lang('Bonfire.notAuthorized'));
         }
 
-        $invoiceModel = model($this->modelPrefix . 'InvoiceModel');
+        $financialDocumentModel = model($this->modelPrefix . 'InvoiceModel');
 
         $users = new UserModel();
         $regionsModel = new RegionsModel();
         $regions = $regionsModel->orderBy('title', 'asc')->findAll();
 
-        $invoice = $invoiceModel->where('hash_id', $hashId)->first();
+        $invoice = $financialDocumentModel->where('hash_id', $hashId)->first();
 
         if ($invoice === null) {
             return redirect()
@@ -285,59 +298,124 @@ class QuoteController extends AdminController
      */
     public function save()
     {
-        $invoiceId = $this->request->getPost('id');
-        $title = $this->request->getPost('title');
-        $title = trim($title);
+       
+
+        // Gather invoice data
+        $financialDocumentId = $this->request->getPost('id');
+       // $referenceNumber = $this->request->getPost('reference_number');
+        $issueDate = $this->request->getPost('issue_date');
+        $validUntil = $this->request->getPost('valid_until');
+        $clientId = $this->request->getPost('client_id');
+        $subTotal = $this->request->getPost('sub_total_amount');
+        $grandTotal = $this->request->getPost('grand_total_amount');
+        $grandTotal = $this->request->getPost('grand_total_amount');
+        $itemArray = $this->request->getPost('item_id');
+
+        // 'quote' or 'sales_invoice'
+        $type = 'quote';
+        
+        // Generate the reference number
+        $referenceNumber = $this->generateReferenceNumber($type);
+        
+
+
+        
         //need this link to use in ->to instead of ->back
         //(because it is messed up by htmx validation calls)
-        $currentUrl = $this->adminLink . ($invoiceId ?: 'new');
+        $currentUrl = $this->adminLink . ($financialDocumentId ?: 'new');
 
-        if (!auth()->user()->can('quotes.edit')) {
+        if (!auth()->user()->can('quotes.create')) {
             return redirect()
                 ->to($currentUrl)
                 ->with('error', lang('Bonfire.notAuthorized'));
         }
 
-        $invoiceModel = model($this->modelPrefix . 'InvoiceModel');
+        //$financialDocumentModel = model($this->modelPrefix . 'FinancialDocumentModel');
 
-        $invoice =
-            $invoiceId !== null ? $invoiceModel->find($invoiceId) : new Invoice();
+        $financialDocumentModel = new FinancialDocumentModel();
+        $financialDocumentItemModel = new FinancialDocumentItemModel();
+
+        $financialDocument =
+            $financialDocumentId !== null ? $financialDocumentModel->find($financialDocumentId) : new FinancialDocument();
 
         /**
          * if there is a salesrep id (so we run an update operation)
          * but such item is not in db:
          */
         /** @phpstan-ignore-next-line */
-        if ($invoice === null) {
+        if ($financialDocument === null) {
             return redirect()
-                ->to($currentUrl)
+                ->to($financialDocument)
                 ->withInput()
                 ->with(
                     'error',
-                    lang('Bonfire.resourceNotFound', [lang('Invoices.invoice')]),
+                    lang('Bonfire.resourceNotFound', [lang('FinancialDocument.quote')]),
                 );
         }
 
-        $invoice->fill($this->request->getPost());        
+      //  $financialDocument->fill($this->request->getPost());
 
 
         $validation = \Config\Services::validation();
 
         /** add validation rules of meta to the model */
-        $validation->setRules(
-            array_merge(
-                $invoiceModel->validationRules,
-                $invoice->validationRules('meta'),
-            ),
-        );
 
-        //$invoiceModel->checkRules();
 
-        /** attempt validate */
-        if (!$validation->run($invoice->toArray())) {
-            //dd($validation->getErrors());
-            // return redirect()->to($currentUrl)->withInput()->with('errors', $validation->getErrors());
-            //$getErrorsMessages = $validation->getErrors();
+        $validationRules = [
+        'client_id' => [
+                'label' => 'company name',
+                'rules' => 'required|integer',
+            ],
+        'company_name' => [
+                'label' => 'company name',
+                'rules' => 'required',
+            ],
+        'issue_date' => [
+                'label' => 'proforma date',
+                'rules' => 'required',
+            ],
+        'reference_number' => [
+                'label' => 'proforma number',
+                'rules' => 'required',
+            ],
+        'valid_until' => [
+                'label' => 'valid until',
+                'rules' => 'required',
+            ],
+        'sub_total_amount' => [
+                'label' => 'sub total',
+                'rules' => 'required|decimal',
+            ],
+        'grand_total_amount' => [
+                'label' => 'grand total amount',
+                'rules' => 'required|decimal',
+            ],
+        'items.*.item_id' => [
+                'label' => 'item id',
+                'rules' => 'required|integer',
+            ],
+        'items.*.item_description' => [
+                'label' => 'item description',
+                'rules' => 'required',
+            ],
+        'items.*.item_quantity' => [
+                'label' => 'item quantity',
+                'rules' => 'required|integer',
+            ],
+        'items.*.item_unit_price' => [
+                'label' => 'item unit price',
+                'rules' => 'required|decimal',
+            ],
+        'items.*.item_line_amount' => [
+                'label' => 'item line amount',
+                'rules' => 'required|decimal',
+            ],
+        ];
+
+        if (!$this->validate($validationRules)) {
+
+        //return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
+
 
             foreach ($validation->getErrors() as $message) {
                 echo  alert('danger', "$message");
@@ -345,78 +423,49 @@ class QuoteController extends AdminController
             exit();
         }
 
-        /** do the saving */
-        if (
-            $invoice->hasChanged('hash_id') ||
-            $invoice->hasChanged('user_id') ||
-            $invoice->hasChanged('region_id') ||
-            $invoice->hasChanged('title') ||
-            $invoice->hasChanged('tin') ||
-            $invoice->hasChanged('vat') ||
-            $invoice->hasChanged('gender') ||
-            $invoice->hasChanged('address') ||
-            $invoice->hasChanged('city') ||
-            $invoice->hasChanged('sub_city') ||
-            $invoice->hasChanged('place') ||
-            $invoice->hasChanged('zone') ||
-            $invoice->hasChanged('wereda') ||
-            $invoice->hasChanged('kebele') ||
-            $invoice->hasChanged('house_number') ||
-            $invoice->hasChanged('web') ||
-            $invoice->hasChanged('contact_person') ||
-            $invoice->hasChanged('phone') ||
-            $invoice->hasChanged('position') ||
-            $invoice->hasChanged('primary_email') ||
-            $invoice->hasChanged('secondary_email') ||
-            $invoice->hasChanged('updated_at') ||
-            $invoice->hasChanged('notes')
-        ) {
-            if ($invoiceId > 0) {
+        $hash_id = $this->generateUniqueHashId();
 
-                $countTitle = $invoiceModel->checkDuplicate(
-                    'title',
-                    $title,
-                    $invoiceId,
-                );
+        // Save invoice data
+            $financialDocumentData = [
+                'hash_id' => $this->generateUniqueHashId(),
+                'user_id' => auth()->id(),
+                'type' => 'quote',
+                'client_id' => $clientId,
+                'issue_date' => $issueDate,
+                'valid_until' => $validUntil,
+                'reference_number' => $referenceNumber,
+                'sub_total_amount' => $subTotal,
+                'grand_total_amount' => $grandTotal,
+                'created_at' => date('Y-m-d H:i:s'),
+                'updated_at' => date('Y-m-d H:i:s'),
+            ];
 
-                // Check if the invoice already has a hash_id
-                if (!empty($invoice->hash_id)) {
-                    $invoice->hash_id = $invoice->hash_id;
-                } else {
-                    // Generate a new hash_id
-                    $invoice->hash_id = $this->generateUniqueHashId();
-                }
+            $financialDocumentId = $financialDocumentModel->insert($financialDocumentData);
 
-                $invoice->updated_at = date('Y-m-d H:i:s');
-
-            } else {
-                $countTitle = $invoiceModel->checkDuplicate('title', $title);
-                $invoice->hash_id = $this->generateUniqueHashId();
-            }
-
-            if ($countTitle === 0) {
-
-                $invoiceModel->save($invoice);
-            } else {
-                echo alert('danger', lang('Invoices.titleAlreadyExists'));
-                exit();
-            }
-
+            // Process item data
+        $itemsData = [];
+        foreach ($this->request->getPost('items') as $item) {
+            $itemsData[] = [
+                'financial_document_id' => $financialDocumentId,
+                'item_id' => $item['item_id'],
+                'item_description' => $item['item_description'],
+                'quantity' => $item['item_quantity'],
+                'unit_price' => $item['item_unit_price'],
+                'line_amount' => $item['item_line_amount'],
+                // ... other item fields
+            ];
         }
 
-        if (!isset($invoice->id) || !is_numeric($invoice->id)) {
-            $invoice->id = $invoiceModel->getInsertID();
-        }
 
-        $invoice->syncMeta($this->request->getPost('meta') ?? []);
 
-        /* return redirect()->to($this->adminLink . $invoice->id)->with('message', lang('Bonfire.resourceSaved', [lang('Invoices.invoice')]) ); */
 
-        $getMessages = lang('Bonfire.resourceSaved', [lang('Invoices.invoice')]);
+        $financialDocumentItemModel->insertBatch($itemsData);
+
+         $getMessages = lang('Bonfire.resourceSaved', [lang('FinancialDocuments.quote')]);
 
         return alert('primary', $getMessages);
+            
 
-        //exit();
     }
 
     /**
@@ -424,7 +473,7 @@ class QuoteController extends AdminController
      *
      * @return \CodeIgniter\HTTP\RedirectResponse
      */
-    public function delete(int $invoiceId)
+    public function delete(int $financialDocumentId)
     {
         if (!auth()->user()->can('quotes.delete')) {
             return redirect()
@@ -432,9 +481,9 @@ class QuoteController extends AdminController
                 ->with('error', lang('Bonfire.notAuthorized'));
         }
 
-        $invoiceModel = model($this->modelPrefix . 'InvoiceModel');
+        $financialDocumentModel = model($this->modelPrefix . 'InvoiceModel');
         /** @var User|null $user */
-        $invoice = $invoiceModel->find($invoiceId);
+        $invoice = $financialDocumentModel->find($financialDocumentId);
 
         if ($invoice === null) {
             return redirect()
@@ -445,7 +494,7 @@ class QuoteController extends AdminController
                 );
         }
 
-        if (!$invoiceModel->delete($invoice->id)) {
+        if (!$financialDocumentModel->delete($invoice->id)) {
             return redirect()
                 ->back()
                 ->with('error', lang('Bonfire.unknownError'));
@@ -485,9 +534,9 @@ class QuoteController extends AdminController
         }
         $ids = array_keys($ids);
 
-        $invoiceModel = model($this->modelPrefix . 'InvoiceModel');
+        $financialDocumentModel = model($this->modelPrefix . 'InvoiceModel');
 
-        if (!$invoiceModel->delete($ids)) {
+        if (!$financialDocumentModel->delete($ids)) {
             return redirect()
                 ->back()
                 ->with('error', lang('Bonfire.unknownError'));
@@ -506,10 +555,10 @@ class QuoteController extends AdminController
      */
     public function validateField(string $fieldName): string
     {
-        $invoiceModel = model($this->modelPrefix . 'InvoiceModel');
+        $financialDocumentModel = model($this->modelPrefix . 'InvoiceModel');
         $validation = \Config\Services::validation();
         $validation->setRules(
-            $invoiceModel->getValidationRules(['only' => [$fieldName, 'id']]),
+            $financialDocumentModel->getValidationRules(['only' => [$fieldName, 'id']]),
         );
         $validation->withRequest($this->request)->run();
 
@@ -521,11 +570,11 @@ class QuoteController extends AdminController
     {
         $sep = '-';
         if (is_null($inputSlug) || empty(trim($inputSlug))) {
-            $invoiceModel = model($this->modelPrefix . 'InvoiceModel');
+            $financialDocumentModel = model($this->modelPrefix . 'InvoiceModel');
             $pgId = $inputId ?? 0;
             $i = 0;
             $slug = mb_url_title($inputTitle, $sep, true);
-            $list = $invoiceModel
+            $list = $financialDocumentModel
                 ->asArray()
                 ->select('slug')
                 ->like('slug', $slug, 'after')
@@ -544,6 +593,8 @@ class QuoteController extends AdminController
         }
         return $inputSlug;
     }
+
+
 
     private function flattenArray($array, $key)
     {
@@ -633,40 +684,6 @@ class QuoteController extends AdminController
     }
 
 
-        public function itemAutocompleteTwo()
-    {
-        
-        if ($this->request->isAJAX()) {
-            $searchTerm = $this->request->getGet('userid');
-            //$searchTerm = $this->request->getGet('term');
-           // $searchTerm = $this->request->getPost('company_name');
-            $itemModel = new ItemModel();
-            
-            // Search clients matching the term
-            $items = $itemModel->like('code', $searchTerm)
-                                    ->orLike('title', $searchTerm)
-                                    ->orLike('category_type', $searchTerm)
-                                    ->orderBy('title', 'ASC')
-                                    ->findAll(10); // Limit to 10 results
-            
-            // Prepare response data
-            $data = [];
-            foreach ($items as $i) {
-                $data[] = [
-                    'id' => $i->id,
-                    'value' => strtoupper(strtolower($i->code)),
-                    'title' => strtoupper(strtolower($i->title)),
-                    'price' => $i->price,
-                    
-                ];
-            }
-
-            return $this->response->setJSON($data);
-        }
-
-        throw new \CodeIgniter\Exceptions\PageNotFoundException();
-       
-    }
 
 
     private function getTinyMCE()
@@ -686,6 +703,7 @@ class QuoteController extends AdminController
         $viewMeta->addRawScript($script);
     }
 
+    // 
     public function generateUniqueHashId()
     {
         // Generate 16 random bytes of binary data
@@ -696,4 +714,83 @@ class QuoteController extends AdminController
 
         return $hashId;
     }
+
+
+    // Generate reference number
+    public function generateReferenceNumber($type = 'quote')
+    {
+       $db = \Config\Database::connect();
+        $currentYear = date('Y');
+        $invoiceNumber = '';
+
+        $db->transStart();
+
+        // Check if an entry exists for the type and year
+        $query = $db->table('financial_document_number_tracker')
+                    ->where(['type' => $type, 'year' => $currentYear])
+                    ->get();
+
+        if ($query->getNumRows() > 0) {
+            // Increment the last number
+            $row = $query->getRow();
+            $newNumber = $row->last_number + 1;
+
+            // Update the last number
+            $db->table('financial_document_number_tracker')
+               ->where(['type' => $type, 'year' => $currentYear])
+               ->update(['last_number' => $newNumber]);
+        } else {
+            // Create an entry for the new type and year
+            $newNumber = 1;
+            $db->table('financial_document_number_tracker')
+               ->insert(['type' => $type, 'year' => $currentYear, 'last_number' => $newNumber]);
+        }
+
+        $db->transComplete();
+
+        if ($db->transStatus() === false) {
+            throw new \RuntimeException('Failed to generate invoice number.');
+        }
+
+        // Format the invoice number (e.g., "PRO-2024-001" or "INV-2024-001")
+        $prefix = ($type === 'quote') ? 'PI' : 'SI';
+        $invoiceNumber = sprintf("%s-%d-%03d", $prefix, $currentYear, $newNumber);
+
+        return $invoiceNumber;
+    }
+
+
+    
+    // lastReference
+
+    private function generateNextReferenceNumber($lastReference)
+    {
+        $currentYear = date('Y');
+        $invoicePrefix = 'PI'; // Prefix for Quote invoices (e.g., "PI")
+
+        // If there is a last invoice, extract its number
+        if ($lastReference) {
+            $lastReferenceNumber = $lastReference->reference_number;
+            // Extract the numeric part after the year prefix
+            $lastParts = explode('-', $lastReferenceNumber);
+
+            // Check if last number is valid and in the same year
+            if (count($lastParts) === 3 && $lastParts[1] == $currentYear) {
+                $lastNumber = (int) $lastParts[2];
+            } else {
+                $lastNumber = 0; // If it's the first invoice of the year
+            }
+        } else {
+            $lastNumber = 0; // No invoices yet, start from 0
+        }
+
+        // Increment the last number by 1
+        $newNumber = $lastNumber + 1;
+
+        // Generate the new invoice number
+        return sprintf("%s-%d-%03d", $invoicePrefix, $currentYear, $newNumber);
+    }
+
+
+
 }

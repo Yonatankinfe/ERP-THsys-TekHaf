@@ -57,7 +57,6 @@ class InvoiceController extends AdminController
 
         $user = $users->find($userId);
 
-        $invoices = $invoiceModel->where('user_id', $userId)->findAll();
         $salesRepFirstName = esc($user->first_name);
         $salesRepLastName = esc($user->last_name);
 
@@ -69,12 +68,12 @@ class InvoiceController extends AdminController
 
         if ($user->inGroup('admin', 'superadmin')) {
             //$invoiceModel = model($this->modelPrefix . 'InvoiceModel');
-            $invoice = $invoiceModel->findAll();
+            $invoice = $invoiceModel->where('type','sales_invoice')->findAll();
             $result = $users->where('id', 1)->first();
             $salesRepFirstName = 0;
             $salesRepLastName = 0;
         } else {
-            $invoice = $invoiceModel->where('user_id', $userId)->findAll();
+            $invoice = $invoiceModel->where(['type' => 'sales_invoice','user_id' => $userId])->findAll();
             $salesRepFirstName = esc($user->first_name);
             $salesRepLastName = esc($user->last_name);
         }

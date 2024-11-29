@@ -146,12 +146,52 @@ value="<?= old('year', $qpmmetric->year ?? '') ?>">
 </x-admin-box>
 
 
+
 <?php if (auth()->user()->can('qpmmeasurements.list')): ?>
+
+<div class="row">
+<div class="col-md-8">
+
+<div class="card shadow-sm">
+<div class="card-body">
+<div class="d-md-flex">
+<div class="p-1 flex-fill" style="overflow: hidden">              
+<div id="department_average_performance_by_items_div" style="min-height: 450px; width: 100%;"></div>                        
+</div>
+</div>
+</div>
+</div>
+
+</div>
+<div class="col-md-4">
+
+<div class="card">
+<div class="card-body">
+<div class="d-md-flex">
+<div class="p-1 flex-fill" style="overflow: hidden">              
+<div id="total_average_score_by_department_div" style="min-height: 450px; width: 100%;"></div>                        
+</div>
+</div>
+</div>
+</div>
+
+</div>
+</div>
+
+<?php endif ?>
+
+  
+
+<br/> 
+<br/> 
+
+
+<?php if (auth()->user()->can('qpmmeasurements.list')): ?>
+
 
 
 <!-- Measurements -->
 <x-admin-box>
-
 
 <div class="table-responsive">
     <table data-order='[[ 5, "asc" ]]' id="measurementsDatatable" class="table table-sm table-hover table-bborderless" style="width:100%">
@@ -215,47 +255,10 @@ value="<?= old('year', $qpmmetric->year ?? '') ?>">
 <?php endif ?>
 
 
-<?php if (auth()->user()->can('qpmmeasurements.list')): ?>
-
-<div class="row">
-<div class="col-md-8">
-
-<div class="card shadow-sm">
-<div class="card-body">
-<div class="d-md-flex">
-<div class="p-1 flex-fill" style="overflow: hidden">              
-<div id="department_average_performance_by_items_div" style="min-height: 450px; width: 100%;"></div>                        
-</div>
-</div>
-</div>
-</div>
-
-</div>
-<div class="col-md-4">
-
-<div class="card">
-<div class="card-body">
-<div class="d-md-flex">
-<div class="p-1 flex-fill" style="overflow: hidden">              
-<div id="total_average_score_by_department_div" style="min-height: 450px; width: 100%;"></div>                        
-</div>
-</div>
-</div>
-</div>
-
-</div>
-</div>
-
-<?php endif ?>
-
-<br/>   
-
-
-
-
 <?php $this->endSection() ?>
 
 
+<br/> 
 <?php $this->section('scripts') ?>
 
 <script>
@@ -393,3 +396,6 @@ value="<?= old('year', $qpmmetric->year ?? '') ?>">
     </script>
 
 <?php $this->endSection() ?>
+
+
+<br/> 

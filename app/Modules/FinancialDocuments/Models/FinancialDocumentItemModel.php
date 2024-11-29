@@ -1,0 +1,67 @@
+<?php
+
+namespace App\Modules\FinancialDocuments\Models;
+
+use CodeIgniter\Model;
+
+
+class FinancialDocumentItemModel extends Model
+{
+    protected $table = 'financial_document_items';
+    protected $primaryKey = 'id';
+
+    protected $allowedFields = [
+        'financial_document_id',
+        'item_id',
+        'item_description',
+        'tax_rate_id',
+        'tax_amount',
+        'quantity',
+        'unit_price',
+        'line_amount',
+          
+    ];
+
+    public $validationRules = [];
+    
+
+
+    public function __construct()
+    {
+        parent::__construct();
+
+        $this->validationRules = [
+            'id' => [
+                'rules' => 'permit_empty|numeric',
+            ],
+            'financial_document_id' => [
+                'label' => 'invoice id',
+                'rules' => 'required|integer',
+            ],
+            'item_id' => [
+                'label' => 'item id',
+                'rules' => 'required|integer',
+            ],
+            'item_description' => [
+                'label' => 'item description',
+                'rules' => 'required',
+            ],
+            'quantity' => [
+                'label' => lang('FinancialDocuments.quantity'),
+                'rules' => 'required|integer',
+            ],
+            
+            'unit_price' => [
+                'label' => lang('FinancialDocuments.unit_price'),
+                'rules' => 'required|decimal',
+            ],
+             'line_amount' => [
+                'label' => lang('FinancialDocuments.line_amount'),
+                'rules' => 'required|decimal',
+            ],
+         
+        ];
+    }
+
+   
+}

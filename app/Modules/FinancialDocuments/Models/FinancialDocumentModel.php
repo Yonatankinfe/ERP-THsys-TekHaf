@@ -3,7 +3,6 @@
 namespace App\Modules\FinancialDocuments\Models;
 
 use CodeIgniter\Model;
-use App\Modules\Regions\Models\RegionsModel;
 
 class FinancialDocumentModel extends Model
 {
@@ -13,29 +12,37 @@ class FinancialDocumentModel extends Model
     protected $returnType = \App\Modules\FinancialDocuments\Entities\FinancialDocument::class;
     protected $useSoftDeletes = true;
 
-    public $regions = [];
-    public $regionsKeys = [];
-
     protected $allowedFields = [
         'hash_id',
         'user_id',
         'type',
         'issue_date',
         'due_date',
+        'valid_until',
         'reference_number',
         'client_po',
         'po_number',
         'client_id',
-        'total_amount',
+        'sub_total_amount',
         'tax_amount',
         'net_amount',
+        'grand_total_amount',
         'status',
+        'payment_method',
+        'payment_terms',
+        'approval_status',
+        'offer_validity',
+        'delivery_time',
+        'delivery_terms',
+        'warranty_period',
+        'after_sales_service_text',
+        'training_text',
         'footer_text',
         'terms',
         'notes',
-        'created_at',
-        'updated_at',
-        
+        'custom_field_1',
+        'custom_field_2',
+        'custom_field_3',
     ];
 
     public $validationRules = [];
@@ -53,17 +60,19 @@ class FinancialDocumentModel extends Model
             'id' => [
                 'rules' => 'permit_empty|numeric',
             ],
-            'invoice_number' => [
-                'label' => lang('Invoices.invoiceNumber'),
-                'rules' => 'required|min_length[10]|max_length[250]',
+            'reference_number' => [
+                'label' => lang('FinancialDocuments.reference_number'),
+                'rules' => 'required',
             ],
-            'content' => [
-                'label' => lang('Invoices.content'),
-                'rules' => 'required|min_length[100]',
+
+            'sub_total_amount' => [
+                'label' => lang('FinancialDocuments.sub_total_amount'),
+                'rules' => 'required|decimal',
             ],
-            'excerpt' => [
-                'label' => lang('Invoices.excerpt'),
-                'rules' => 'required|min_length[10]|max_length[250]',
+
+            'grand_total_amount' => [
+                'label' => lang('FinancialDocuments.grand_total_amount'),
+                'rules' => 'required|decimal',
             ],
         ];
     }
