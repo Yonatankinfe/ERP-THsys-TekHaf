@@ -40,7 +40,7 @@ class="back">&larr;
                 <div class="mb-3 row">
                     <label for="company_name" class="col-md-4 form-label"><?= lang('Clients.labelClientNameOrPerson') ?></label>
                     <div class="col-md-8">
-                    <input type="text" class="form-control" id="company_name" name="company_name" placeholder="<?= lang('Clients.labelClientNameOrPerson') ?>">
+                    <input type="text" class="form-control" id="company_name" name="company_name" placeholder="<?= lang('Clients.labelClientNameOrPerson') ?>" required>
                    
 
                     </div>
@@ -121,16 +121,16 @@ class="back">&larr;
           
         <div class="col-md-5 mb-3">
             <input type="hidden" class="itemid" name="itemid[]"  id='itemid_1'>
-            <input type="text" class="form-control itemdescription" name="itemdescription[]" id='itemdescription_1' placeholder="Description" re3quired>
+            <input type="text" class="form-control itemdescription" name="itemdescription[]" id='itemdescription_1' placeholder="Description" required>
             
         </div>
        
         <div class="col-md-2 mb-3">
-            <input type="text" class="form-control itemprice changesNo" name="itemprice[]" id='itemprice_1' placeholder="Unit price" re3quired>
+            <input type="text" class="form-control itemprice changesNo" name="itemprice[]" id='itemprice_1' placeholder="Unit price" required>
         </div>
 
          <div class="col-md-2 mb-3">
-            <input type="text" class="form-control itemquantity changesNo" name="itemquantity[]" id='itemquantity_1' placeholder="Quantity" value="1" min="1" re3quired>
+            <input type="text" class="form-control itemquantity changesNo" name="itemquantity[]" id='itemquantity_1' placeholder="Quantity" value="1" min="1" required>
         </div>
         <div class="col-md-2 mb-3">
             <input type="text" class="form-control amount" name="line_total[]" id='amount_1' placeholder="Line total" readonly>
@@ -448,11 +448,11 @@ flatpickr("#valid_until", {
       index +
       "'><div class='row tr_input mb-3'><div class='form-group col-md-5'><input type='hidden' placeholder='ITEM ID' class='form-control itemid' name='itemid[]'  id='itemid_" +
       index +
-      "' ><input re3quired type='text' placeholder='Description' class='form-control itemdescription' name='itemdescription[]' id='itemdescription_" +
+      "' ><input required type='text' placeholder='Description' class='form-control itemdescription' name='itemdescription[]' id='itemdescription_" +
       index +
-      "' ></div><div class='form-group col-md-2'><input re3quired type='text' min='0' placeholder='Unit price' class='form-control itemprice changesNo' name='itemprice[]' id='itemprice_" +
+      "' ></div><div class='form-group col-md-2'><input required type='text' min='0' placeholder='Unit price' class='form-control itemprice changesNo' name='itemprice[]' id='itemprice_" +
       index +
-      "' ></div><div class='form-group col-md-2'><input re3quired type='text' placeholder='Quantity' value='1' class='form-control itemquantity changesNo' name='itemquantity[]' id='itemquantity_" +
+      "' ></div><div class='form-group col-md-2'><input required type='text' placeholder='Quantity' value='1' class='form-control itemquantity changesNo' name='itemquantity[]' id='itemquantity_" +
       index +
       "' ></div><div class='form-group col-md-2'><input  type='text' placeholder='Line total' class='form-control amount' name='line_total[]' readonly id='amount_" +
       index +
@@ -523,6 +523,7 @@ flatpickr("#valid_until", {
         if (form.tagName === "FORM") {
             // Re-enable all inputs in the form
             form.querySelectorAll("input, button").forEach(el => el.disabled = false);
+            
         }
     });
 
@@ -536,26 +537,5 @@ flatpickr("#valid_until", {
         alert("An error occurred: " + event.detail.xhr.statusText);
     });
 </script>
-
-
-<script>
-    function formHandler() {
-        return {
-            formData: {
-                company_name: '',
-                email: '',
-                message: ''
-            },
-            clearForm() {
-                this.formData = {
-                    company_name: '',
-                    email: '',
-                    message: ''
-                };
-            }
-        };
-    }
-</script>
-
 
 <?php $this->endSection() ?>

@@ -25,7 +25,7 @@ $clientModel = new ClientModel();
 <x-admin-box>
 <div class="row">
 <div class="table-responsive">
-<table id="financialDocumentsDatatable" class="table table-sm table-hover" width="100%" style="width:100%;"></table>
+<table data-order='[[ 1, "desc" ]]' id="financialDocumentsDatatable" class="table table-sm table-hover" width="100%" style="width:100%;"></table>
 </div>
 </div>
 </x-admin-box>
@@ -41,57 +41,78 @@ $referenceNumber = $f->reference_number;
 $issueDate = $f->issue_date;
 $validUntil = $f->valid_until;
 $grandTotalAmount = $f->grand_total_amount;
+$grandTotalAmount = $f->grand_total_amount;
+$createdById = $f->user_id;
 
 if ($grandTotalAmount > 0) {
-    $grandTotalAmount = number_format($grandTotalAmount, 2);
+    $grandTotalAmount = formatDecimal($grandTotalAmount);
 }
 
 
 $client = $clientModel->find($f->client_id);
-if ($f->user_id > 0) {
-    $clientName = $client->title;
+$user = $userModel->find($createdById);
+
+
+if ($createdById > 0) {
+    $clientName = mb_strtoupper($client->title);
+    $clientPhone = $client->phone;
+    $createdByFullName = $user->first_name . ' ' . $user->last_name;
+    $createdByFullName = standardize_name($createdByFullName);
     
-    $clientName = standardize_name($clientName);
 } else {
     $clientName = 'Unassigned';
+    $clientPhone = 'Unassigned';
+    $createdByFullName = 'Undefined';
 }
+
+
+// Check if can view
+if (auth()->user()->can('quotes.view')) {
+    $displayShow = '';
+} else {
+    $displayShow = 'display:none;';
+}
+
+
+// Check if can edit
 if (auth()->user()->can('quotes.edit')) {
     $displayEdit = '';
 } else {
     $displayEdit = 'display:none;';
 }
-$id = $f->id; // Original ID
-$hashId = $f->hash_id; // Original ID
-$buttons =
-    "<div class='dropdown'><button class='btn btn-default btn-sm dropdown-toggle btn-3-dots' type='button' data-bs-toggle='dropdown' aria-expanded='false'></button><ul class='dropdown-menu'><li style='$displayEdit'><a class='dropdown-item' href='" .
-    url_to('quote-edit', $hashId) .
-    "'>" .
-    lang('Bonfire.edit') .
-    '</a></li></ul></div>';
 
+$id = $f->id; // Original ID
+$hashId = $f->hash_id; // Hash ID
+
+
+// Approval status
+$approvalStatus = getApprovalBadge($f->approval_status);
+
+
+$buttons =
+    "<div class='dropdown'><button class='btn btn-default btn-sm dropdown-toggle btn-3-dots' type='button' data-bs-toggle='dropdown' aria-expanded='false'></button><ul class='dropdown-menu'><li style=''><a class='dropdown-item' href='" . url_to('quote-show', $hashId) . "'>Show</a></li><li><hr class='dropdown-divider'></li><li style='$displayEdit'><a class='dropdown-item' href='" . url_to('quote-edit', $hashId) . "'>" . lang('Bonfire.edit') . '</a></li></ul></div>';
+
+$clientPhoneOption2 = "<div class='text-secondary' style='font-size: 15px;'>$clientPhone</div>";
 
 
 $link =
-    "<a href='" . url_to('quote-show', $hashId) . "'>" . $clientName . '</a>';
+    "<a href='" . url_to('quote-show', $hashId) . "'>" . shorten_title($clientName) . '</a>';
 ?>
-<?php echo ' [ "' .
-    $link .
-    '", 
-"' .
-    $referenceNumber .
-    ' ",
-"' .
-    $issueDate .
-    '",
-"' .
-    $grandTotalAmount .
-    ' ",
-"' .
-    $validUntil .
-    ' ", 
-"' .
-    $buttons .
-    '" ],'; ?>
+<?php
+echo 
+' 
+[ 
+"' . $link . $clientPhoneOption2 . '", 
+
+"' . $referenceNumber . '",
+"' . $issueDate . '",
+"' . $grandTotalAmount . '",
+"' . $validUntil . '", 
+"' . $createdByFullName . '", 
+"' . $approvalStatus . '", 
+"' . $buttons . '"],
+'; 
+?> 
 <?php endforeach; ?>
 <?php endif; ?>
 ];
@@ -103,6 +124,8 @@ columns: [
 { title: '<?= lang('FinancialDocuments.labelDate') ?>' },
 { title: '<?= lang('FinancialDocuments.labelAmount') ?>' },
 { title: '<?= lang('FinancialDocuments.labelValidUntil') ?>' },
+{ title: '<?= lang('FinancialDocuments.labelCreatedBy') ?>' },
+{ title: '<?= lang('FinancialDocuments.labelStatus') ?>' },
 { title: '<?= lang('FinancialDocuments.labelAction') ?>' }
 ],
 layout: {

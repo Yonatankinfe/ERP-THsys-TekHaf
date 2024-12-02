@@ -3,6 +3,7 @@
 namespace App\Modules\FinancialDocuments\Models;
 
 use CodeIgniter\Model;
+use Bonfire\Users\Models\UserModel;
 
 class FinancialDocumentModel extends Model
 {
@@ -77,6 +78,38 @@ class FinancialDocumentModel extends Model
         ];
     }
 
+
+    /**
+     * Get financial documents based on user role and status.
+     *
+     * @param object $user
+     * @return array
+     */
+    public function getQuotesByUser($userId)
+    {
+        $builder = $this->builder();
+
+        $userModel = new UserModel();
+        $user = $userModel->find($userId);
+
+        // Check if the user is in one of the specified groups
+        if ($user->inGroup('admin', 'superadmin', 'marketing')) {
+            // Admin, Superadmin, or Marketing: Get pending and approved quote
+            $builder->where('type', 'quote')
+                    ->groupStart()
+                    ->whereIn('approval_status', ['pending', 'approved'])
+                    ->orWhere('user_id', $userId)
+                    ->groupEnd();
+        } else {
+            // For other users: Get all quote for the logged-in user
+            $builder->where('type', 'quote')
+                    ->where('user_id', $userId);
+        }
+
+        return $builder->get()->getResult();
+    }
+
+    // Check duplication
     public function checkDuplicate($column, $value, int $id = 0)
     {
         $builder = $this->db->table($this->table);

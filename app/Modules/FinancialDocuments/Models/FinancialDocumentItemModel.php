@@ -63,5 +63,17 @@ class FinancialDocumentItemModel extends Model
         ];
     }
 
+
+    /**
+     * Get items by financial document ID.
+     *
+     * @param int $financialDocumentId
+     * @return array
+     */
+    public function getItemsByDocumentId(int $financialDocumentId): array
+    {
+        return $this->where('financial_document_id', $financialDocumentId)->findAll();
+    }
+
    
 }

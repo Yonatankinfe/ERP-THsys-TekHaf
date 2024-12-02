@@ -76,7 +76,7 @@ Not followed up
 <div class="row">
 <div class="col-12">
 <div class="table-responsive">    
-<table data-order='[[ 5, "desc" ]]' id="customersFollowedUpDatatable" class="table table-sm table-hover" width="100%" style="width:100%;"></table>
+<table data-order='[[ 4, "desc" ]]' id="customersFollowedUpDatatable" class="table table-sm table-hover" width="100%" style="width:100%;"></table>
 </div>
 </div>
 </div>
@@ -140,7 +140,7 @@ $buttons =
     "'>" .
     lang('Bonfire.edit') .
     '</a></li></ul></div>';
-$title = esc(standardize_name($c->title));
+$title = esc(standardize_name(shorten_title($c->title)));
 $titleLink = $title;
 $titleLink =
     "<a href='" . url_to('customer-show', $hashId) . "'>" . $title . '</a>';
@@ -206,7 +206,7 @@ $buttons =
     "'>" .
     lang('Bonfire.edit') .
     '</a></li></ul></div>';
-$title = esc(standardize_name($followed->title));
+$title = esc(standardize_name(shorten_title($followed->title)));
 $titleLink = $title;
 $titleLink =
     "<a href='" . url_to('customer-show', $hashId) . "'>" . $title . '</a>';
@@ -216,44 +216,28 @@ $createdAt = $statusTrackerModel->getLatestCreatedAt('client', $id);
 
 $nextFollowUpDate = $statusTrackerModel->getLatestNextFollowUpDate('client', $id, $createdAt);
 
-if ($nextFollowUpDate < date('Y-m-d')) {
 
-$Status = "<h6><span class='badge text-bg-danger'>Overdue</span></h6>";
-
-} elseif ($nextFollowUpDate <= date('Y-m-d', strtotime('+7 days'))) {
-
-$Status = "<h6><span class='badge text-bg-warning'>Due soon</span></h6>";
-
-} else {
-    $Status = "<h6><span class='badge text-bg-success'>Upcoming</span></h6>";
-}
-
-
+$status = getFollowUpStatus($nextFollowUpDate);
 
 ?>
 
-<?php echo ' [ "' .
-    $titleLink .
-    '", 
 
-"' .
-    $followed->phone .
-    '",
-"' .
-    $fullNameSalesRep .
-    '",
-"' .
-    $Status .
-    '", 
-"' .
-    $nextFollowUpDate .
-    '", 
-"' .
-    $createdAt .
-    '",     
-"' .
-    $buttons .
-    '" ],'; ?>
+<?php
+echo 
+' 
+[ 
+"' . $titleLink . '", 
+"' . $followed->phone . '",
+"' . $fullNameSalesRep . '",
+"' . $nextFollowUpDate . '", 
+"' . $createdAt . '", 
+"' . $status . '",
+"' . $buttons . '"],
+'; 
+?> 
+
+
+
 
 <?php endforeach; ?>
 <?php endif; ?>
@@ -293,7 +277,7 @@ $buttons =
     "'>" .
     lang('Bonfire.edit') .
     '</a></li></ul></div>';
-$title = esc(standardize_name($notFollowed['title']));
+$title = esc(standardize_name(shorten_title($notFollowed['title'])));
 $titleLink = $title;
 $titleLink =
     "<a href='" . url_to('customer-show', $hashId) . "'>" . $title . '</a>';
@@ -356,10 +340,10 @@ new DataTable('#customersFollowedUpDatatable', {
     columns: [
         { title: '<?= lang('Clients.labelClientNameOrPerson') ?>' },
         { title: '<?= lang('Clients.phone') ?>' },
-        { title: '<?= lang('Clients.labelClientSalesAgent') ?>' },
-        { title: '<?= lang('Clients.labelClientStatus') ?>' },
+        { title: '<?= lang('Clients.labelClientSalesAgent') ?>' },        
         { title: '<?= lang('Clients.labelClientNextFollowUpDate') ?>' },
         { title: '<?= lang('Clients.headingCreated') ?>' },
+        { title: '<?= lang('Clients.labelClientStatus') ?>' },
         { title: 'Action' }
     ],
     layout: {

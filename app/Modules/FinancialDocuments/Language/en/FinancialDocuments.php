@@ -12,6 +12,7 @@ return [
     'restoreInvoice'       => 'Restore sales invoice?',
 
     'quoteTitle'         => 'Proformas',
+    'quoteTitleOptional'         => 'Proforma invoice',
     'quoteName'         => 'Proformas',
     'quote'              => 'proforma',
     'quotes'             => 'proformas',
@@ -121,6 +122,10 @@ return [
     'labelMemo'         => 'Memo',
     'labelSalesAgent'         => 'Sales agent',
     'labelValidUntil'         => 'Valid until',
+    'labelPhone'         => 'Phone',
+    'labelCreatedBy'         => 'Created by',
+    'labelIssuedBy'         => 'Issued by',
+    'labelStatus'         => 'Status',
     'titleInvoiceAlreadyExists'         => 'This invoice name is already in use. Could belong to a current or a deleted invoice.',
 
     
