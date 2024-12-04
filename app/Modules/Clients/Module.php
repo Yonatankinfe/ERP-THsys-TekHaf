@@ -47,6 +47,7 @@ class Module extends BaseModule
         ]);
         $statsItem->addDataset('clients', 'region_id', 'id');
         $widgets->widget('charts')->collection('charts')->addItem($statsItem);
+        
       
     }
 }

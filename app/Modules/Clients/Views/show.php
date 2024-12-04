@@ -24,7 +24,6 @@ _="on htmx:afterOnLoad wait 10ms then add .show to #modal then add .show to #mod
 <?= lang('StatusTracker.newStatus') ?>
 </a>
 
-
 <a style="text-decoration: none;" class="btn btn-primary"
 hx-get="<?= url_to('customer-new-interest' , $client->hash_id); ?>"
 hx-target="#modals-container"
@@ -33,8 +32,6 @@ hx-swap="innerHTML"
 _="on htmx:afterOnLoad wait 10ms then add .show to #modal then add .show to #modal-backdrop">
 <?= lang('Clients.newClientInterest') ?>
 </a>
-
-
 
 <a style="text-decoration: none;" href="<?= url_to('customer-edit', $client->hash_id) ?>" class="btn btn-primary"><?= lang('Clients.editClient') ?></a>
 </div>

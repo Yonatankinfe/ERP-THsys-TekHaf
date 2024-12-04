@@ -1,5 +1,25 @@
-<?php $this->extend('master') ?>
+<?php 
+use App\Modules\FinancialDocuments\Models\FinancialDocumentModel;
+use Bonfire\Users\Models\UserModel;
+
+$financialDocumentModel = new FinancialDocumentModel();
+$userModel = new UserModel();
+
+$userId = auth()->id();
+$user = $userModel->find($userId);
+
+
+$offerLabel = $financialDocumentModel->getOfferValidityLabel($financialDocument->offer_validity);
+$deliveryTimeLabel = $financialDocumentModel->getDeliveryTimeLabel($financialDocument->delivery_time);
+$paymentMethodLabel = $financialDocumentModel->getPaymentMethodLabel($financialDocument->payment_method);
+$getWarrantyPeriodLabel = $financialDocumentModel->getWarrantyPeriodLabel($financialDocument->warranty_period);
+
+$this->extend('master') ?>
 <?php $this->section('main') ?>
+
+
+
+
 <x-page-head>
 <div class="row">
 <div class="col">
@@ -8,11 +28,33 @@ class="back">&larr;
 <?= lang('FinancialDocuments.quoteName') ?></a>
 
 </div>
-<?php if (auth()->user()->can('quotes.edit')): ?>
+
 <div class="col-auto">
-<a href="<?= url_to('quote-edit', $financialDocument->hash_id) ?>" class="btn btn-primary"><?= lang('FinancialDocuments.editQuote') ?></a>
-</div>
+
+<?php if ($financialDocument->approval_status === 'draft'): ?>
+<button 
+    class="btn btn-primary"
+    hx-get="<?= url_to('quote-show-approval-request-modal', $financialDocument->hash_id) ?>" 
+    hx-target='#modals-container' 
+    hx-trigger="click" 
+    hx-swap='innerHTML' 
+    _='on htmx:afterOnLoad wait 10ms then add .show to #modal then add .show to #modal-backdrop'>
+    Request approval
+</button>
 <?php endif ?>
+
+
+<?php if ($user->inGroup('superadmin', 'marketing') && auth()->user()->can('quotes.edit') && $financialDocument->approval_status === 'pending'): ?>
+<a class='btn btn-primary text-decoration-none mb-1' hx-get='<?= url_to('quote-show-modal', $financialDocument->hash_id) ?>' hx-target='#modals-container' hx-trigger='click' hx-swap='innerHTML' _='on htmx:afterOnLoad wait 10ms then add .show to #modal then add .show to #modal-backdrop'><?= lang('FinancialDocuments.labelApprove') ?></a>
+<?php endif ?>
+
+<?php if (auth()->user()->can('quotes.edit')): ?>
+<a class="btn btn-primary text-decoration-none mb-1" href="<?= url_to('quote-edit', $financialDocument->hash_id) ?>"><?= lang('FinancialDocuments.editQuote') ?></a>
+<?php endif ?>
+
+
+</div>
+
 </div>
 </x-page-head>
 
@@ -65,15 +107,17 @@ class="back">&larr;
         <?= view('App\Modules\FinancialDocuments\Views\_items_list', ['items' => $items, 'financialDocument' => $financialDocument]) ?>
     </div>
 
-    <!-- Footer Section -->
-    <p class="text-center mt-5">
-      <em>This is a Proforma invoice and not a tax invoice. Payment details will be provided upon acceptance.</em>
-    </p>
+<div class="mb-1"><strong>OFFER VALIDITY:</strong> <?= esc($offerLabel) ?></div>
+<div class="mb-1"><strong>DELIVERY TIME:</strong> <?= esc($deliveryTimeLabel) ?></div>
+<div class="mb-1"><strong>PAYMENT METHOD:</strong> <?= esc($paymentMethodLabel) ?></div>
+<div class="mb-1"><strong>WARRANTY PERIOD:</strong> <?= esc($getWarrantyPeriodLabel) ?></div>
+<div class="mb-1"><strong>AFTER SALES SERVICE:</strong> <?= $financialDocument->after_sales_service_text ?></div>
+<div class="mb-1"><strong>TRAINING:</strong> <?= $financialDocument->training_text ?></div>
   
 
 
 </x-admin-box>
-
+<div id="modals-container"></div>
 
 <br/>
 

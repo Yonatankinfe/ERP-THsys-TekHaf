@@ -7,77 +7,84 @@ use Bonfire\Users\Models\UserModel;
 
 class FinancialDocumentModel extends Model
 {
-    protected $table = 'financial_documents';
-    protected $primaryKey = 'id';
+    protected $table = "financial_documents";
+    protected $primaryKey = "id";
 
     protected $returnType = \App\Modules\FinancialDocuments\Entities\FinancialDocument::class;
     protected $useSoftDeletes = true;
 
     protected $allowedFields = [
-        'hash_id',
-        'user_id',
-        'type',
-        'issue_date',
-        'due_date',
-        'valid_until',
-        'reference_number',
-        'client_po',
-        'po_number',
-        'client_id',
-        'sub_total_amount',
-        'tax_amount',
-        'net_amount',
-        'grand_total_amount',
-        'status',
-        'payment_method',
-        'payment_terms',
-        'approval_status',
-        'offer_validity',
-        'delivery_time',
-        'delivery_terms',
-        'warranty_period',
-        'after_sales_service_text',
-        'training_text',
-        'footer_text',
-        'terms',
-        'notes',
-        'custom_field_1',
-        'custom_field_2',
-        'custom_field_3',
+        "hash_id",
+        "user_id",
+        "type",
+        "issue_date",
+        "due_date",
+        "valid_until",
+        "reference_number",
+        "client_po",
+        "po_number",
+        "client_id",
+        "sub_total_amount",
+        "tax_amount",
+        "net_amount",
+        "grand_total_amount",
+        "status",
+        "payment_method",
+        "payment_terms",
+        "approval_status",
+        "offer_validity",
+        "delivery_time",
+        "delivery_terms",
+        "warranty_period",
+        "after_sales_service_text",
+        "training_text",
+        "footer_text",
+        "terms",
+        "notes",
+        "custom_field_1",
+        "custom_field_2",
+        "custom_field_3",
+        "created_by",
+        "created_at",
+        "approved_by",
+        "approved_at",
+        "rejected_by",
+        "rejected_at",
+        "updated_at",
+        "deleted_at",
     ];
 
     public $validationRules = [];
 
     protected $useTimestamps = true;
-    protected $createdField = 'created_at';
-    protected $updatedField = 'updated_at';
-    protected $deleted_at = 'deleted_at';
+    protected $createdField = "created_at";
+    protected $updatedField = "updated_at";
+    protected $deleted_at = "deleted_at";
 
     public function __construct()
     {
         parent::__construct();
 
         $this->validationRules = [
-            'id' => [
-                'rules' => 'permit_empty|numeric',
+            "id" => [
+                "rules" => "permit_empty|numeric",
             ],
-            'reference_number' => [
-                'label' => lang('FinancialDocuments.reference_number'),
-                'rules' => 'required',
-            ],
-
-            'sub_total_amount' => [
-                'label' => lang('FinancialDocuments.sub_total_amount'),
-                'rules' => 'required|decimal',
+            "reference_number" => [
+                "label" => lang("FinancialDocuments.reference_number"),
+                "rules" => "required",
             ],
 
-            'grand_total_amount' => [
-                'label' => lang('FinancialDocuments.grand_total_amount'),
-                'rules' => 'required|decimal',
+            "sub_total_amount" => [
+                "label" => lang("FinancialDocuments.sub_total_amount"),
+                "rules" => "required|decimal",
+            ],
+
+            "grand_total_amount" => [
+                "label" => lang("FinancialDocuments.grand_total_amount"),
+                "rules" => "required|decimal",
             ],
         ];
     }
-
 
     /**
      * Get financial documents based on user role and status.
@@ -93,31 +100,192 @@ class FinancialDocumentModel extends Model
         $user = $userModel->find($userId);
 
         // Check if the user is in one of the specified groups
-        if ($user->inGroup('admin', 'superadmin', 'marketing')) {
+        if ($user->inGroup("admin", "superadmin", "marketing")) {
             // Admin, Superadmin, or Marketing: Get pending and approved quote
-            $builder->where('type', 'quote')
-                    ->groupStart()
-                    ->whereIn('approval_status', ['pending', 'approved'])
-                    ->orWhere('user_id', $userId)
-                    ->groupEnd();
+            $builder
+                ->where("type", "quote")
+                ->groupStart()
+                ->whereIn("approval_status", ["pending", "approved"])
+                ->orWhere("user_id", $userId)
+                ->groupEnd();
         } else {
             // For other users: Get all quote for the logged-in user
-            $builder->where('type', 'quote')
-                    ->where('user_id', $userId);
+            $builder->where("type", "quote")->where("user_id", $userId);
         }
 
         return $builder->get()->getResult();
     }
+
+
 
     // Check duplication
     public function checkDuplicate($column, $value, int $id = 0)
     {
         $builder = $this->db->table($this->table);
         if ($id > 0) {
-            $builder->where('id !=', $id);
+            $builder->where("id !=", $id);
         }
-        $builder->where($column, trim($value), 'like');
+        $builder->where($column, trim($value), "like");
         $result = $builder->countAllResults();
         return intval($result);
     }
+
+    // Get offer validity lable
+    public function getOfferValidityLabel($offerValidity)
+    {
+        switch ($offerValidity) {
+            case 7:
+                return "7 days";
+            case 15:
+                return "15 days";
+            case 30:
+                return "30 days";
+            case 60:
+                return "60 days";
+            case "from_stock":
+                return "From stock";
+            default:
+                return "Undefined";
+        }
+    }
+
+    // Get delivery time lable
+    public function getDeliveryTimeLabel($deliveryTime)
+    {
+        switch ($deliveryTime) {
+            case "1_2_days":
+                return "1-2 days";
+            case "2_3_days":
+                return "2-3 days";
+            case "3_5_days":
+                return "3-5 days";
+            case "5_7_days":
+                return "5-7 days";
+            case "7_10_days":
+                return "7-10 days";
+            case "10_14_days":
+                return "10-14 days";
+
+            case "2_4_weeks":
+                return "2-4 weeks";
+            default:
+                return "Undefined";
+        }
+    }
+
+    // Get payment method lable
+    public function getPaymentMethodLabel($paymentMethod)
+    {
+        switch ($paymentMethod) {
+            case "bank_transfer":
+                return "Bank transfer";
+            case "cash":
+                return "Cash";
+            case "cheque":
+                return "Cheque";
+            case "online_payment":
+                return "Online payment";
+            case "other":
+                return "Other";
+            default:
+                return "Undefined";
+        }
+    }
+
+    // Get warranty period lable
+    public function getWarrantyPeriodLabel($warrantyPeriod)
+    {
+        switch ($warrantyPeriod) {
+            case "none":
+                return "No warranty";
+            case "3_months":
+                return "3 months";
+            case "6_months":
+                return "6 months";
+            case "1_year":
+                return "1 year";
+            case "2_years_or_2000_hr":
+                return "2 years or 2000Hr (which comes first)";
+            default:
+                return "Undefined";
+        }
+    }
+
+
+    /**
+     * Sum Financial Document (today) by user_id.
+     *
+     * @param int $userId
+     * @return float
+     */
+    public function sumFinancialDocumentTodayByUser(int $userId, string $type = 'quote'): float
+    {
+        $today = date('Y-m-d');
+
+        $result = $this->where('type', $type)
+                    ->where('user_id', $userId)
+                    ->where('approval_status', 'approved')
+                    ->where('DATE(issue_date)', $today)
+                    ->selectSum('grand_total_amount') 
+                    ->get()
+                    ->getRow();                    
+
+    // Return the sum or 0.0 if no results found
+    return $result->grand_total_amount ?? 0.0;                    
+    }
+
+
+    /**
+     * Sum Financial Documents for the past 7 days by user_id.
+     *
+     * @param int $userId
+     * @return float
+     */
+    public function sumFinancialDocumentPast7DaysByUser(int $userId, string $type = 'quote'): float
+    {
+    // Define date range: past 7 days and today
+    $sevenDaysAgo = date('Y-m-d', strtotime('-7 days'));
+    $today = date('Y-m-d');
+
+    // Query the database for the sum
+    $result = $this->where('type', $type)
+                   ->where('user_id', $userId)
+                   ->where('approval_status', 'approved')
+                   ->where('DATE(issue_date) >=', $sevenDaysAgo)
+                   ->where('DATE(issue_date) <=', $today)
+                   ->selectSum('grand_total_amount')
+                   ->get()
+                   ->getRow();
+
+    // Return the sum or 0.0 if no results found
+    return $result->grand_total_amount ?? 0.0;
+    }
+
+
+    /**
+     * Sum FinancialDocuments for the past 30 days by user_id and type.
+     *
+     * @param int $userId The ID of the user.
+     * @param string $type The document type (e.g., 'quote').
+     * @return float
+     */
+    public function sumFinancialDocumentPast30DaysByUser(int $userId, string $type): float
+    {
+        $thirtyDaysAgo = date('Y-m-d', strtotime('-30 days'));
+        $today = date('Y-m-d');
+
+        // Query the database for the sum
+        $result = $this->where('type', $type)
+                    ->where('user_id', $userId)
+                    ->where('approval_status', 'approved')
+                    ->where('DATE(issue_date) >=', $thirtyDaysAgo)
+                    ->where('DATE(issue_date) <=', $today)
+                    ->selectSum('grand_total_amount')
+                    ->get()
+                    ->getRow();
+                    
+    // Return the sum or 0.0 if no results found
+    return $result->grand_total_amount ?? 0.0;
+    }
+
 }

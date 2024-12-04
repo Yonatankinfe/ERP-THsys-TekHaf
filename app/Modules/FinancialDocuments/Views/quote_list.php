@@ -8,6 +8,8 @@ $clientModel = new ClientModel();
 ?>
 <?php $this->section('main'); ?>
 
+
+
 <x-page-head>
 <div class="row">
 <div class="col">
@@ -22,13 +24,60 @@ $clientModel = new ClientModel();
 <?php endif; ?>
 </div>
 </x-page-head>
-<x-admin-box>
+
+
+
 <div class="row">
+<div class="col-12 col-md-6 col-xl d-none d-lg-block mb-3">
+<div class="card">
+<div class="card-body">
+<h6 class="card-title"><?= lang('FinancialDocuments.quoteName') ?>  <br><span class="card-subtitle font-weight-light text-sm"><?= lang('FinancialDocuments.labelToday') ?></span>  
+<br>
+<span class="h2"><?= short_number($todaySum) ?></span>
+</h6>
+</div>
+</div>
+</div>
+<div class="col-12 col-md-6 col-xl d-none d-lg-block mb-3">
+<div class="card  ">
+<div class="card-body">
+<h6 class="card-title"><?= lang('FinancialDocuments.quoteName') ?>  
+<br><span class="card-subtitle font-weight-light text-sm"><?= lang('FinancialDocuments.labelPast7Days') ?></span>  
+<br>
+<span class="h2"><?= short_number($past7DaysSum) ?></span>
+</h6>
+</div>
+</div>
+</div>
+<div class="col-12 col-md-6 col-xl d-none d-lg-block mb-3">
+<div class="card">
+<div class="card-body">
+<h6 class="card-title mb-1"><?= lang('FinancialDocuments.quoteName') ?> 
+<br>
+<span class="font-weight-light text-sm"><?= lang('FinancialDocuments.labelPast30Days') ?></span>
+<br>
+<span class="h2"><?= short_number($past30DaysSum) ?></span>
+</h6>
+</div>
+</div>
+</div>
+</div>
+
+
+
+
+<x-admin-box>
+
 <div class="table-responsive">
 <table data-order='[[ 1, "desc" ]]' id="financialDocumentsDatatable" class="table table-sm table-hover" width="100%" style="width:100%;"></table>
 </div>
-</div>
+
 </x-admin-box>
+
+<div id="modals-container"></div>
+
+
+
 <?php $this->endSection(); ?>
 <?php $this->section('scripts'); ?>
 <script>
@@ -89,8 +138,15 @@ $hashId = $f->hash_id; // Hash ID
 $approvalStatus = getApprovalBadge($f->approval_status);
 
 
+
+
+
+
+
+
+
 $buttons =
-    "<div class='dropdown'><button class='btn btn-default btn-sm dropdown-toggle btn-3-dots' type='button' data-bs-toggle='dropdown' aria-expanded='false'></button><ul class='dropdown-menu'><li style=''><a class='dropdown-item' href='" . url_to('quote-show', $hashId) . "'>Show</a></li><li><hr class='dropdown-divider'></li><li style='$displayEdit'><a class='dropdown-item' href='" . url_to('quote-edit', $hashId) . "'>" . lang('Bonfire.edit') . '</a></li></ul></div>';
+    "<div class='dropdown'><button class='btn btn-default btn-sm dropdown-toggle btn-3-dots' type='button' data-bs-toggle='dropdown' aria-expanded='false'></button><ul class='dropdown-menu'><li style=''><a class='dropdown-item' href='" . url_to('quote-show', $hashId) . "'>Show</a></li><li><hr class='dropdown-divider'></li><li style='$displayEdit'><a class='dropdown-item' href='" . url_to('quote-edit', $hashId) . "'>" . lang('Bonfire.edit') . "</a></li><hr class='dropdown-divider'></li><li><a class='dropdown-item' hx-get='".url_to('quote-show-modal' , $hashId)."' hx-target='#modals-container' hx-trigger='click' hx-swap='innerHTML' _='on htmx:afterOnLoad wait 10ms then add .show to #modal then add .show to #modal-backdrop'>Approve</a></li></ul></div>";
 
 $clientPhoneOption2 = "<div class='text-secondary' style='font-size: 15px;'>$clientPhone</div>";
 

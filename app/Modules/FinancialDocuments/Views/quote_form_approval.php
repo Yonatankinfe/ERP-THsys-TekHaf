@@ -1,0 +1,122 @@
+<?php 
+use App\Modules\FinancialDocuments\Models\FinancialDocumentModel;
+$financialDocumentModel = new FinancialDocumentModel();
+$offerLabel = $financialDocumentModel->getOfferValidityLabel($financialDocument->offer_validity);
+$deliveryTimeLabel = $financialDocumentModel->getDeliveryTimeLabel($financialDocument->delivery_time);
+$paymentMethodLabel = $financialDocumentModel->getPaymentMethodLabel($financialDocument->payment_method);
+$getWarrantyPeriodLabel = $financialDocumentModel->getWarrantyPeriodLabel($financialDocument->warranty_period);
+?>
+
+<div id="modal-backdrop" class="modal-backdrop fade" style="display:block;"></div>
+<div id="modal" class="modal fade" style="display:block;">
+<div class="modal-dialog modal-xl modal-dialog-centered">
+<div class="modal-content">
+
+<div id="indicator" class="htmx-indicator text-center">
+<span class="badge badge-warning">Processing...</span>
+</div>
+
+<div id="hx_response"></div>
+
+<div class="quote_approval_form" id="quote_approval_form">
+
+<form id="formApproveQuote" name="formApproveQuote" hx-boost="false" method="post" action="" autocomplete="off" hx-include="closest .quote_approval_form" hx-post="<?= $adminLink . 'approveQuote' ?>" hx-target="#hx_response" hx-swap="innerHTML">
+<?= csrf_field() ?> 
+
+
+<div class="modal-header border-0">
+<h5 class="modal-title">Approval form - Proforma number: <?= $financialDocument->reference_number ?></h5>
+<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" onclick="closeModal()"></button>
+</div>
+
+
+<div class="modal-body">
+
+
+    <div class="row mb-4">
+      <div class="col-md-6">
+        <h6>Bill to:</h6>
+        <p>
+          <?= mb_strtoupper($client->title) ?><br>
+          Phone: <?= $client->phone ?><br>
+          <?php if (!empty($client->primary_email)): ?>
+           Email: <?= $client->primary_email ?>
+          <?php endif ?>
+        </p>
+      </div>
+      <div class="col-md-6 text-end">
+        <p class="mb-1"><?= lang('FinancialDocuments.labelQuoteReferenceNumberPlaceholder') ?>: <?= $financialDocument->reference_number ?></p>
+        <p class="mb-1"><?= lang('FinancialDocuments.labelQuoteDate') ?>: <?= date('F d, Y', strtotime($financialDocument->issue_date)) ?></p>
+        <p class="mb-1"><?= lang('FinancialDocuments.labelValidUntil') ?>: <?= date('F d, Y', strtotime($financialDocument->valid_until)) ?></p>        
+        <p class="mb-1"><?= lang('FinancialDocuments.labelIssuedBy') ?>: <?= $agent->first_name ?> <?= $agent->last_name ?></p>
+        <p><?= lang('FinancialDocuments.labelStatus') ?>: <?= getApprovalBadge($financialDocument->approval_status) ?></p>
+      </div>
+    </div>
+
+
+     <!-- Invoice Table -->
+    <div class="table-responsive">
+        <?= view('App\Modules\FinancialDocuments\Views\_items_list', ['items' => $items, 'financialDocument' => $financialDocument]) ?>
+    </div>
+
+
+
+<div class="mb-1"><strong>OFFER VALIDITY:</strong> <?= esc($offerLabel) ?></div>
+<div class="mb-1"><strong>DELIVERY TIME:</strong> <?= esc($deliveryTimeLabel) ?></div>
+<div class="mb-1"><strong>PAYMENT METHOD:</strong> <?= esc($paymentMethodLabel) ?></div>
+<div class="mb-1"><strong>WARRANTY PERIOD:</strong> <?= esc($getWarrantyPeriodLabel) ?></div>
+<div class="mb-1"><strong>AFTER SALES SERVICE:</strong> <?= $financialDocument->after_sales_service_text ?></div>
+<div class="mb-1"><strong>TRAINING:</strong> <?= $financialDocument->training_text ?></div>
+  
+
+
+ </div>
+
+
+<div class="modal-footer border-top-0">
+  <input type="hidden" name="hash_id" id="hash_id" value="<?= $financialDocument->hash_id ?>">
+<input type="submit" class="btn btn-primary" id="btnApprove" name="btnApprove" value="Approve">
+<button type="button" class="btn btn-light" onclick="closeModal()">Cancel</button>
+
+</div>
+</form>
+</div>
+
+</div>
+</div>
+</div>
+
+
+<?php $this->section('scripts') ?>
+<script>
+    // Add event listener for `hx:beforeRequest`
+    document.addEventListener("htmx:beforeRequest", function (event) {
+        const form = event.target; // The form being submitted
+        if (form.tagName === "FORM") {
+            // Disable all inputs in the form
+            form.querySelectorAll("input, button").forEach(el => el.disabled = true);
+        }
+    });
+
+    // Add event listener for `hx:afterRequest`
+    document.addEventListener("htmx:afterRequest", function (event) {
+        const form = event.target; // The form being submitted
+        if (form.tagName === "FORM") {
+            // Re-enable all inputs in the form
+            form.querySelectorAll("input, button").forEach(el => el.disabled = false);
+            
+        }
+    });
+
+    // Optionally handle errors using `htmx:responseError`
+    document.addEventListener("htmx:responseError", function (event) {
+        const form = event.target; // The form being submitted
+        if (form.tagName === "FORM") {
+            // Re-enable all inputs if there's an error
+            form.querySelectorAll("input, button").forEach(el => el.disabled = false);
+        }
+        alert("An error occurred: " + event.detail.xhr.statusText);
+    });
+</script>
+
+<?php $this->endSection() ?>

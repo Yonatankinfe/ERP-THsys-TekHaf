@@ -24,5 +24,14 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\FinancialDocuments\Contr
     $routes->get('proformas/itemAutocomplete', 'QuoteController::itemAutocomplete');
     $routes->get('proformas/itemAutocompleteTwo', 'QuoteController::itemAutocompleteTwo');
 
+    // Approval request (Change from draft pendding)
+     $routes->get('proformas/showApprovalRequestModal/(:any)', 'QuoteController::showApprovalRequestModal/$1', ['as' => 'quote-show-approval-request-modal']);
+    $routes->post('proformas/approvalRequestQuote', 'QuoteController::approvalRequestQuote');
+
+    // Approval form (Change from pending to approved)
+     $routes->get('proformas/showApprovalModal/(:any)', 'QuoteController::showApprovalModal/$1', ['as' => 'quote-show-modal']);
+    $routes->post('proformas/approveQuote', 'QuoteController::approveQuote');
+
+
 
 });

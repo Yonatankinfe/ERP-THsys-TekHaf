@@ -208,14 +208,14 @@ class="back">&larr;
                     <label for="delivery_time" class="col-md-4 form-label">IV. DELIVERY TIME</label>
                     <div class="col-md-8">
                     <select class="form-select" id="delivery_time" name="delivery_time" r3equired>
-                    <option value="">Select delivery time</option>
-                    <option value="1-2 days">1-2 days</option>
-                    <option value="2-3 days">2-3 days</option>
-                    <option value="3-5 days">3-5 days</option>
-                    <option value="5-7 days">5-7 days</option>
-                    <option value="7-10 days">7-10 days</option>
-                    <option value="10-14 days">10-14 days</option>
-                    <option value="2-4 weeks">2-4 weeks</option>
+                    <option value="7_10_days">Select delivery time</option>
+                    <option value="1_2_days">1-2 days</option>
+                    <option value="2_3_days">2-3 days</option>
+                    <option value="3_5_days">3-5 days</option>
+                    <option value="5_7_days">5-7 days</option>
+                    <option value="7_10_days">7-10 days</option>
+                    <option value="10_14_days">10-14 days</option>
+                    <option value="2_4_weeks">2-4 weeks</option>
                     
                     </select>
                     </div>
@@ -227,7 +227,7 @@ class="back">&larr;
                         <select class="form-select" aria-label="Payment method" id="payment_method" name="payment_method">
                         <option value="bank_transfer">Bank transfer</option>
                         <option value="cash">Cash</option>
-                        <option value="check">Check</option>
+                        <option value="cheque">cheque</option>
                         <option value="online_payment">Online payment</option>
                         <option value="other">Other</option>
                         </select>

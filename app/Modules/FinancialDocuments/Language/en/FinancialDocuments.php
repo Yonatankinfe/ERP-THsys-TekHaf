@@ -109,6 +109,7 @@ return [
 
 
     //
+     'titleInvoiceAlreadyExists'         => 'This invoice name is already in use. Could belong to a current or a deleted invoice.',
     'labelQuoteReferenceNumber'         => 'Proforma no.',
     'labelQuoteReferenceNumberPlaceholder'         => 'Proforma number',
     'labelQuoteDate'         => 'Proforma date',
@@ -126,7 +127,10 @@ return [
     'labelCreatedBy'         => 'Created by',
     'labelIssuedBy'         => 'Issued by',
     'labelStatus'         => 'Status',
-    'titleInvoiceAlreadyExists'         => 'This invoice name is already in use. Could belong to a current or a deleted invoice.',
+    'labelApprove'         => 'Approve',
+    'labelToday'         => 'Today',
+    'labelPast7Days'         => 'Past 7 days',
+    'labelPast30Days'         => 'Past 30 days',   
 
     
 ];

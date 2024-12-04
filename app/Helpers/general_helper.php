@@ -118,3 +118,30 @@ if (!function_exists('shorten_title')) {
         return $title; // Return the title as is if within the limit
     }
 }
+
+
+
+if (!function_exists('short_number')) {
+    /**
+     * Converts a large number into a short format (e.g., 3M for 3 million).
+     *
+     * @param float|int $number The number to convert.
+     * @param int $precision The decimal precision for rounding.
+     * @return string
+     */
+    function short_number($number, $precision = 1): string
+    {
+        if ($number < 1000) {
+            return (string) $number; // Return the number as is if less than 1000.
+        }
+
+        $units = ['', 'K', 'M', 'B', 'T']; // Thousand, Million, Billion, Trillion.
+        $power = floor(log($number, 1000));
+        $unit = $units[$power] ?? '';
+
+        $shortNumber = $number / (1000 ** $power);
+
+        return round($shortNumber, $precision) . $unit;
+    }
+}
+
