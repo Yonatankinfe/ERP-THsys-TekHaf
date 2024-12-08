@@ -2,6 +2,8 @@
     <?= $this->setData(['headers' => [
         'code'            => lang('Items.itemCode'),
         'title'         => lang('Items.itemTitle'),
+        'category_type'         => lang('Items.category'),
+        'type'         => lang('Items.itemType'),
         'quantity'       => lang('Items.itemQuantity'),
         'price'    => lang('Items.itemPrice')
     ]])->include('_table_head') ?>

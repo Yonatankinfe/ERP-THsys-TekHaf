@@ -20,7 +20,7 @@ hx-get="<?= url_to('customer-new-status-followup' , $client->hash_id); ?>"
 hx-target="#modals-container"
 hx-trigger="click"
 hx-swap="innerHTML"
-_="on htmx:afterOnLoad wait 10ms then add .show to #modal then add .show to #modal-backdrop">
+_="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
 <?= lang('StatusTracker.newStatus') ?>
 </a>
 
@@ -29,7 +29,7 @@ hx-get="<?= url_to('customer-new-interest' , $client->hash_id); ?>"
 hx-target="#modals-container"
 hx-trigger="click"
 hx-swap="innerHTML"
-_="on htmx:afterOnLoad wait 10ms then add .show to #modal then add .show to #modal-backdrop">
+_="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
 <?= lang('Clients.newClientInterest') ?>
 </a>
 

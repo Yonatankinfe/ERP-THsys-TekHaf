@@ -208,43 +208,40 @@ class AuthGroups extends BonfireAuthGroups
             'Can manage sales representatives settings in admin area',
 
         // Regions module related permissions:
-        'regions.list'          => 'Can view list of regions',
-        'regions.view'          => 'Can view regions details',
-        'regions.create'        => 'Can create new regions',
-        'regions.edit'          => 'Can edit existing regions',
-        'regions.delete'        => 'Can delete existing regions',
-        'regions.settings'      => 'Can manage regions settings in admin area',
+        'regions.list' => 'Can view list of regions',
+        'regions.view' => 'Can view regions details',
+        'regions.create' => 'Can create new regions',
+        'regions.edit' => 'Can edit existing regions',
+        'regions.delete' => 'Can delete existing regions',
+        'regions.settings' => 'Can manage regions settings in admin area',
 
-
-         // Predefined feedback module related permissions:
+        // Predefined feedback module related permissions:
         'predefinedfeedback.list' => 'Can view list of predefined feedback',
         'predefinedfeedback.view' => 'Can view predefined feedback details',
         'predefinedfeedback.create' => 'Can create new predefined feedback',
-        'predefinedfeedback.edit' =>
-            'Can edit existing predefined feedback',
+        'predefinedfeedback.edit' => 'Can edit existing predefined feedback',
         'predefinedfeedback.delete' =>
             'Can delete existing predefined feedback',
         'predefinedfeedback.settings' =>
             'Can manage predefined feedback settings in admin area',
 
         // Regions module related permissions:
-        'statustracker.list'          => 'Can view list of status tracker',
-        'statustracker.view'          => 'Can view status tracker details',
-        'statustracker.create'        => 'Can create new status tracker',
-        'statustracker.edit'          => 'Can edit existing status tracker',
-        'statustracker.delete'        => 'Can delete existing status tracker',
-        'statustracker.settings'      => 'Can manage status tracker settings in admin area',
-
+        'statustracker.list' => 'Can view list of status tracker',
+        'statustracker.view' => 'Can view status tracker details',
+        'statustracker.create' => 'Can create new status tracker',
+        'statustracker.edit' => 'Can edit existing status tracker',
+        'statustracker.delete' => 'Can delete existing status tracker',
+        'statustracker.settings' =>
+            'Can manage status tracker settings in admin area',
 
         // Reports module related permissions:
         'reports.list' => 'Can view list of reports',
         'reports.settings' => 'Can manage reports settings in admin area',
 
-
         // Status reports module related permisions:
         'statusreports.list' => 'Can view list of status reports',
-        'statusreports.settings' => 'Can manage status reports settings in admin area',
-
+        'statusreports.settings' =>
+            'Can manage status reports settings in admin area',
 
         // Quotes module related permissions:
         'quotes.list' => 'Can view list of quotes',
@@ -254,8 +251,7 @@ class AuthGroups extends BonfireAuthGroups
         'quotes.delete' => 'Can delete existing quote',
         'quotes.settings' => 'Can manage quotes settings in admin area',
 
-
-         // Invoices module related permissions:
+        // Invoices module related permissions:
         'invoices.list' => 'Can view list of invoices',
         'invoices.view' => 'Can view invoice details',
         'invoices.create' => 'Can create new invoice',
@@ -263,6 +259,13 @@ class AuthGroups extends BonfireAuthGroups
         'invoices.delete' => 'Can delete existing invoice',
         'invoices.settings' => 'Can manage invoices settings in admin area',
 
+        // Banks module related permissions:
+        'banks.list' => 'Can view list of banks',
+        'banks.view' => 'Can view banks details',
+        'banks.create' => 'Can create new banks',
+        'banks.edit' => 'Can edit existing banks',
+        'banks.delete' => 'Can delete existing banks',
+        'banks.settings' => 'Can manage banks settings in admin area',
     ];
 
     /**
@@ -299,8 +302,7 @@ class AuthGroups extends BonfireAuthGroups
             'statustracker.*',
             'reports.*',
             'statusreports.*',
-
-
+            'banks.*',
         ],
         'admin' => [
             'admin.access',
@@ -329,6 +331,7 @@ class AuthGroups extends BonfireAuthGroups
             'statustracker.*',
             'reports.*',
             'statusreports.*',
+            'banks.*',
         ],
         'developer' => [
             'admin.access',
@@ -359,7 +362,8 @@ class AuthGroups extends BonfireAuthGroups
             'users.settings',
             'groups.settings',
             'beta.access',
-            'me.*',
+            'me.edit',
+            'me.security',
             'departments.list',
             'departments.create',
             'qpmitems.create',
@@ -379,11 +383,14 @@ class AuthGroups extends BonfireAuthGroups
             'clients.settings',
             'reports.*',
             'statusreports.*',
+            'banks.list',
+            'banks.settings',
         ],
         'marketing' => [
             'admin.access',
             'beta.access',
-            'me.*',
+            'me.edit',
+            'me.security',
             'items.list',
             'salesrepresentatives.list',
             'salesrepresentatives.settings',
@@ -393,6 +400,19 @@ class AuthGroups extends BonfireAuthGroups
             'clients.settings',
             'reports.*',
             'statusreports.*',
+        ],
+        'financemanager' => [
+            'admin.access',
+            'me.edit',
+            'me.security',
+            'clients.list',
+            'clients.create',
+            'clients.edit',
+            'clients.settings',
+            'items.list',
+            'items.create',
+            'items.edit',
+            'invoices.*',
         ],
         'finance' => [
             'admin.access',
@@ -407,12 +427,32 @@ class AuthGroups extends BonfireAuthGroups
             'items.edit',
             'invoices.*',
         ],
+        'procurementmanager' => [
+            'admin.access',
+            'me.edit',
+            'me.security',
+            'items.*',
+            'banks.list',
+            'banks.settings',
+        ],
         'procurement' => [
             'admin.access',
             'items.*',
+            'me.edit',
+            'me.security',
+            'banks.list',
+            'banks.settings',
         ],
-        'humanresources' => ['admin.access'],
-        'salesrepresentative' => ['admin.access', 'beta.access', 'me.*',],
+        'humanresourcesmanager' => ['admin.access', 'me.edit', 'me.security'],
+        'humanresourcesofficer' => ['admin.access', 'me.edit', 'me.security'],
+        'transportmanager' => ['admin.access', 'me.edit', 'me.security'],
+        'transportofficer' => ['admin.access', 'me.edit', 'me.security'],
+        'salesrepresentative' => [
+            'admin.access',
+            'beta.access',
+            'me.edit',
+            'me.security',
+        ],
         'customersupport' => ['admin.access'],
     ];
 }

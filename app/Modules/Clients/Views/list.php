@@ -117,6 +117,34 @@ var dataSet = [
 
 <?php
 $user = $userModel->find($c->user_id);
+
+
+$loggedInUserId = auth()->id();
+
+
+$salesRepId = $c->user_id;
+
+$fullNameSalesRep = ($loggedInUserId === $c->user_id) ? 'Me' : 'Unassigned';
+
+
+$fullNameSalesRep = 'Unassigned';
+
+ if ($salesRepId) {
+            if ($salesRepId == $loggedInUserId) {
+                $fullNameSalesRep = 'Me';
+            } else {
+                
+                $salesRep = $userModel->find($c->user_id);
+
+                if ($salesRep) {
+                    $fullNameSalesRep = $user->first_name . ' ' . $user->last_name;
+                    $fullNameSalesRep = standardize_name($fullNameSalesRep);
+                }
+            }
+        }
+
+/*
+
 if ($c->user_id > 0) {
     $salesRepFirstName = $user->first_name;
     $salesRepLastName = $user->last_name;
@@ -125,6 +153,8 @@ if ($c->user_id > 0) {
 } else {
     $fullNameSalesRep = 'Unassigned';
 }
+
+*/
 
 if (auth()->user()->can('clients.edit')) {
     $displayEdit = '';
@@ -140,7 +170,7 @@ $buttons =
     "'>" .
     lang('Bonfire.edit') .
     '</a></li></ul></div>';
-$title = esc(standardize_name(shorten_title($c->title)));
+$title = esc(mb_strtoupper(shorten_title($c->title)));
 $titleLink = $title;
 $titleLink =
     "<a href='" . url_to('customer-show', $hashId) . "'>" . $title . '</a>';
@@ -183,14 +213,30 @@ var dataSetCustomersFollowedUp = [
 
 <?php
 $user = $userModel->find($followed->user_id);
-if ($followed->user_id > 0) {
-    $salesRepFirstName = $user->first_name;
-    $salesRepLastName = $user->last_name;
-    $fullNameSalesRep = $salesRepFirstName . ' ' . $salesRepLastName;
-    $fullNameSalesRep = standardize_name($fullNameSalesRep);
-} else {
-    $fullNameSalesRep = 'Unassigned';
-}
+
+$loggedInUserId = auth()->id();
+
+$salesRepId = $followed->user_id;
+
+$fullNameSalesRep = ($loggedInUserId === $followed->user_id) ? 'Me' : 'Unassigned';
+
+
+$fullNameSalesRep = 'Unassigned';
+
+ if ($salesRepId) {
+            if ($salesRepId == $loggedInUserId) {
+                $fullNameSalesRep = 'Me';
+            } else {
+                
+                $salesRep = $userModel->find($followed->user_id);
+
+                if ($salesRep) {
+                    $fullNameSalesRep = $user->first_name . ' ' . $user->last_name;
+                    $fullNameSalesRep = standardize_name($fullNameSalesRep);
+                }
+            }
+        }
+
 
 if (auth()->user()->can('clients.edit')) {
     $displayEdit = '';
@@ -206,7 +252,7 @@ $buttons =
     "'>" .
     lang('Bonfire.edit') .
     '</a></li></ul></div>';
-$title = esc(standardize_name(shorten_title($followed->title)));
+$title = esc(mb_strtoupper(shorten_title($followed->title)));
 $titleLink = $title;
 $titleLink =
     "<a href='" . url_to('customer-show', $hashId) . "'>" . $title . '</a>';
@@ -228,8 +274,8 @@ echo
 [ 
 "' . $titleLink . '", 
 "' . $followed->phone . '",
-"' . $fullNameSalesRep . '",
 "' . $nextFollowUpDate . '", 
+"' . $fullNameSalesRep . '",
 "' . $createdAt . '", 
 "' . $status . '",
 "' . $buttons . '"],
@@ -254,14 +300,31 @@ var dataSetCustomersNotFollowedUp = [
 
 <?php
 $user = $userModel->find($notFollowed['user_id']);
-if ($c->user_id > 0) {
-    $salesRepFirstName = $user->first_name;
-    $salesRepLastName = $user->last_name;
-    $fullNameSalesRep = $salesRepFirstName . ' ' . $salesRepLastName;
-    $fullNameSalesRep = standardize_name($fullNameSalesRep);
-} else {
-    $fullNameSalesRep = 'Unassigned';
-}
+
+$loggedInUserId = auth()->id();
+
+$salesRepId = $notFollowed['user_id'];
+
+$fullNameSalesRep = ($loggedInUserId === $notFollowed['user_id']) ? 'Me' : 'Unassigned';
+
+
+$fullNameSalesRep = 'Unassigned';
+
+ if ($salesRepId) {
+            if ($salesRepId == $loggedInUserId) {
+                $fullNameSalesRep = 'Me';
+            } else {
+                
+                $salesRep = $userModel->find($notFollowed['user_id']);
+
+                if ($salesRep) {
+                    $fullNameSalesRep = $user->first_name . ' ' . $user->last_name;
+                    $fullNameSalesRep = standardize_name($fullNameSalesRep);
+                }
+            }
+        }
+
+
 
 if (auth()->user()->can('clients.edit')) {
     $displayEdit = '';
@@ -277,31 +340,24 @@ $buttons =
     "'>" .
     lang('Bonfire.edit') .
     '</a></li></ul></div>';
-$title = esc(standardize_name(shorten_title($notFollowed['title'])));
+$title = esc(mb_strtoupper(shorten_title($notFollowed['title'])));
 $titleLink = $title;
 $titleLink =
     "<a href='" . url_to('customer-show', $hashId) . "'>" . $title . '</a>';
 ?>
 
-<?php echo ' [ "' .
-    $titleLink .
-    '", 
-"' .
-    $notFollowed['tin'] .
-    '",
-"' .
-    standardize_name(esc($notFollowed['contact_person'])) .
-    '",
-"' .
-    $notFollowed['phone'] .
-    '",
-"' .
-    $fullNameSalesRep .
-    '",
-" ", 
-"' .
-    $buttons .
-    '" ],'; ?>
+<?php
+echo 
+' 
+[ 
+"' . $titleLink . '", 
+"' . $notFollowed['tin'] . '",
+"' . standardize_name(esc($notFollowed['contact_person'])) . '", 
+"' . $notFollowed['phone'] . '", 
+"' . $fullNameSalesRep . '",
+"' . $buttons . '"],
+'; 
+?> 
 
 <?php endforeach; ?>
 <?php endif; ?>
@@ -340,8 +396,9 @@ new DataTable('#customersFollowedUpDatatable', {
     columns: [
         { title: '<?= lang('Clients.labelClientNameOrPerson') ?>' },
         { title: '<?= lang('Clients.phone') ?>' },
-        { title: '<?= lang('Clients.labelClientSalesAgent') ?>' },        
+             
         { title: '<?= lang('Clients.labelClientNextFollowUpDate') ?>' },
+        { title: '<?= lang('Clients.labelClientSalesAgent') ?>' },   
         { title: '<?= lang('Clients.headingCreated') ?>' },
         { title: '<?= lang('Clients.labelClientStatus') ?>' },
         { title: 'Action' }
@@ -369,7 +426,6 @@ new DataTable('#customersNotFollowedUpDatatable', {
         { title: '<?= lang('Clients.labelClientContactPerson') ?>' },
         { title: '<?= lang('Clients.phone') ?>' },
         { title: '<?= lang('Clients.labelClientSalesAgent') ?>' },
-        { title: '<?= lang('Clients.headingCreated') ?>' },
         { title: 'Action' }
     ],
     layout: {

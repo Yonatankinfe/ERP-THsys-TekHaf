@@ -33,22 +33,22 @@ class="back">&larr;
 
 <?php if ($financialDocument->approval_status === 'draft'): ?>
 <button 
-    class="btn btn-primary"
+    class="btn btn-primary mb-1"
     hx-get="<?= url_to('quote-show-approval-request-modal', $financialDocument->hash_id) ?>" 
     hx-target='#modals-container' 
     hx-trigger="click" 
     hx-swap='innerHTML' 
-    _='on htmx:afterOnLoad wait 10ms then add .show to #modal then add .show to #modal-backdrop'>
+    _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop'>
     Request approval
 </button>
 <?php endif ?>
 
 
 <?php if ($user->inGroup('superadmin', 'marketing') && auth()->user()->can('quotes.edit') && $financialDocument->approval_status === 'pending'): ?>
-<a class='btn btn-primary text-decoration-none mb-1' hx-get='<?= url_to('quote-show-modal', $financialDocument->hash_id) ?>' hx-target='#modals-container' hx-trigger='click' hx-swap='innerHTML' _='on htmx:afterOnLoad wait 10ms then add .show to #modal then add .show to #modal-backdrop'><?= lang('FinancialDocuments.labelApprove') ?></a>
+<a class='btn btn-primary text-decoration-none mb-1' hx-get='<?= url_to('quote-show-modal', $financialDocument->hash_id) ?>' hx-target='#modals-container' hx-trigger='click' hx-swap='innerHTML' _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop'><?= lang('FinancialDocuments.labelApprove') ?></a>
 <?php endif ?>
 
-<?php if (auth()->user()->can('quotes.edit')): ?>
+<?php if (auth()->user()->can('quotes.edit') && $financialDocument->approval_status === 'draft'): ?>
 <a class="btn btn-primary text-decoration-none mb-1" href="<?= url_to('quote-edit', $financialDocument->hash_id) ?>"><?= lang('FinancialDocuments.editQuote') ?></a>
 <?php endif ?>
 

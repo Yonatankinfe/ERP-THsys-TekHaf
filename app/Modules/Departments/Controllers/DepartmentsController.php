@@ -55,12 +55,12 @@ class DepartmentsController extends AdminController
             'headers' => [
                 'id'            => lang('Departments.id'),
                 'title'         => lang('Departments.title'),
-                'head_of_department'       => lang('Departments.head_of_department'),
-                'number_of_employees'       => lang('Departments.number_of_employees'),
+                'head_of_department'       => lang('Departments.headOfDepartment'),
+                'number_of_employees'       => lang('Departments.numberOfStaff'),
                 'budget'       => lang('Departments.budget'),
                 'updated_at'    => lang('Departments.updated'),
             ],
-            'showSelectAll' => true,
+            'showSelectAll' => false,
             'departments'         => $this->pagesFilter->paginate(setting('Site.perPage')),
             'pager'         => $this->pagesFilter->pager,
         ]);

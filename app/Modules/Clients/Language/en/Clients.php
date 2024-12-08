@@ -73,7 +73,7 @@ return [
     'labelClientPosition'         => 'Position',
     'labelClientPlace'         => 'Place',
     'labelClientContactPerson'         => 'Contact person',
-    'labelClientSalesAgent'         => 'Sales agent',
+    'labelClientSalesAgent'         => 'Agent',
     'labelEach'         => 'Each',
     'labelAction'         => 'Action',
     'labelClientStatus'         => 'Status',

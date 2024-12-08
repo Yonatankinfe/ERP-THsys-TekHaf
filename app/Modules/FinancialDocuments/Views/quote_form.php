@@ -13,7 +13,7 @@ class="back">&larr;
 <?php if (is_null($financialDocument->id)) : ?>
 <div class="col-auto">
 
-<a href="<?= url_to('quote-new') ?>" class="btn btn-outline-secondary">New</a>
+<a href="<?= url_to('quote-new') ?>" class="btn btn-outline-dark text-decoration-none">New</a>
 </div>
 <?php endif ?>
 </div>
@@ -24,9 +24,21 @@ class="back">&larr;
 
 <div id="hx_response"></div>
 
-
 <form id="myForm" method="post" autocomplete="off" hx-post="<?= $adminLink . 'save' ?>" hx-target="#hx_response" hx-swap="innerHTML">
-<input type="hidden"  id="client_id" name="client_id" value="">
+
+<?= csrf_field() ?>
+
+  <?php if (isset($financialDocument) && $financialDocument !== null) : ?>
+                <input type="hidden" name="id" value="<?= $financialDocument->id ?>">
+                <input type="hidden" name="hash_id" value="<?= $financialDocument->hash_id ?>">
+                <input type="hidden" name="user_id" value="<?= $financialDocument->user_id ?>">
+  <?php endif ?>
+
+
+
+<input type="hidden"  id="client_id" name="client_id" value="<?= old('client_id', $financialDocument->client_id ?? '') ?>">
+
+
 
 
 
@@ -40,22 +52,21 @@ class="back">&larr;
                 <div class="mb-3 row">
                     <label for="company_name" class="col-md-4 form-label"><?= lang('Clients.labelClientNameOrPerson') ?></label>
                     <div class="col-md-8">
-                    <input type="text" class="form-control" id="company_name" name="company_name" placeholder="<?= lang('Clients.labelClientNameOrPerson') ?>" required>
                    
-
-                    </div>
+                    <input type="text" class="form-control" id="company_name" name="company_name" placeholder="<?= lang('Clients.labelClientNameOrPerson') ?>" value="<?= !is_null($financialDocument->client_id) ? mb_strtoupper($client->title) : '' ?>" required>              
+                        </div>
                 </div>
                 <div class="mb-3 row">
                     <label for="tin" class="col-md-4 form-label"><?= lang('Clients.labelClientTIN') ?></label>
                     <div class="col-md-8">
-                    <input type="text" class="form-control" id="tin" name="tin" placeholder="<?= lang('Clients.labelClientTIN') ?>">
+                    <input type="text" class="form-control" id="tin" name="tin" placeholder="<?= lang('Clients.labelClientTIN') ?>" value="<?= !is_null($financialDocument->client_id) ? $client->tin : '' ?>">
                     </div>
                 </div>
                 
                 <div class="mb-3 row">
                     <label for="phone" class="col-md-4 form-label"><?= lang('Clients.labelClientCellPhone') ?></label>
                     <div class="col-md-8">
-                    <input type="tel" class="form-control" id="phone" name="phone" placeholder="<?= lang('Clients.labelClientCellPhone') ?>">
+                    <input type="tel" class="form-control" id="phone" name="phone" placeholder="<?= lang('Clients.labelClientCellPhone') ?>" value="<?= !is_null($financialDocument->client_id) ? $client->phone : '' ?>">
                     </div>
                 </div>
             
@@ -66,21 +77,15 @@ class="back">&larr;
 
 
         <div class="form-floating mb-3">
-        <input type="text" class="form-control" id="issue_date" name="issue_date" placeholder="<?= lang('FinancialDocuments.labelQuoteDate') ?>" readonly>
+        <input type="text" class="form-control" id="issue_date" name="issue_date" placeholder="<?= lang('FinancialDocuments.labelQuoteDate') ?>" value="<?= old('issue_date', $financialDocument->issue_date ?? '') ?>" readonly>
         <label for="issue_date"><?= lang('FinancialDocuments.labelQuoteDate') ?></label>
         </div>
 
 
          <div class="form-floating mb-3">
-        <input type="text" class="form-control" id="valid_until" name="valid_until" placeholder="<?= lang('FinancialDocuments.labelQuoteValidUntil') ?>" readonly>
+        <input type="text" class="form-control" id="valid_until" name="valid_until" placeholder="<?= lang('FinancialDocuments.labelQuoteValidUntil') ?>" value="<?= old('valid_until', $financialDocument->valid_until ?? '') ?>" readonly>
         <label for="valid_until"><?= lang('FinancialDocuments.labelQuoteValidUntil') ?></label>
         </div>
-
-        <div class="form-floating d-none">
-        <input type="text" class="form-control" id="sales_agent_id" name="sales_agent_id" placeholder="<?= lang('FinancialDocuments.labelSalesAgent') ?>" readonly>
-        <label for="sales_agent_id"><?= lang('FinancialDocuments.labelSalesAgent') ?></label>
-        </div>              
-
 
                  
 
@@ -89,7 +94,7 @@ class="back">&larr;
         <div class="col-md-3">
 
         <div class="form-floating mb-3">
-        <input type="text" class="form-control" id="reference_number" name="reference_number" placeholder="<?= lang('FinancialDocuments.labelQuoteReferenceNumberPlaceholder') ?>" value="<?= $reference_number ?>" readonly>
+        <input type="text" class="form-control" id="reference_number" name="reference_number" placeholder="<?= lang('FinancialDocuments.labelQuoteReferenceNumberPlaceholder') ?>" value="<?= old('reference_number', $financialDocument->reference_number ?? $reference_number) ?>" readonly>
         <label for="reference_number"><?= lang('FinancialDocuments.labelQuoteReferenceNumberPlaceholder') ?></label>
         </div>
 
@@ -100,11 +105,8 @@ class="back">&larr;
 
     </x-admin-box>
 
-
     <x-admin-box>
         <!-- Quote Items -->
-
-
 <div id="invoice-items">
     <div class="row  pb-2 mb-2">
          
@@ -116,73 +118,91 @@ class="back">&larr;
         
     </div>
 
-    <!-- Initial Row -->
-    <div class="row tr_input">
-          
-        <div class="col-md-5 mb-3">
-            <input type="hidden" class="itemid" name="itemid[]"  id='itemid_1'>
-            <input type="text" class="form-control itemdescription" name="itemdescription[]" id='itemdescription_1' placeholder="Description" required>
-            
-        </div>
-       
-        <div class="col-md-2 mb-3">
-            <input type="text" class="form-control itemprice changesNo" name="itemprice[]" id='itemprice_1' placeholder="Unit price" required>
-        </div>
 
-         <div class="col-md-2 mb-3">
-            <input type="text" class="form-control itemquantity changesNo" name="itemquantity[]" id='itemquantity_1' placeholder="Quantity" value="1" min="1" required>
-        </div>
-        <div class="col-md-2 mb-3">
-            <input type="text" class="form-control amount" name="line_total[]" id='amount_1' placeholder="Line total" readonly>
-        </div>
-        <div class="col-md-1 mb-3">
-            
-             
 
+<?php if (!empty($items)): ?>
+        <?php foreach ($items as $index => $item): ?>
+            <span id="row<?= $index + 1 ?>">
+            <div class="row tr_input">
+                <div class="col-md-5 mb-3">
+                    <input type="hidden" class="itemid" name="itemid[]" id="itemid_<?= $index + 1 ?>" value="<?= esc($item['item_id'] ?? '') ?>">
+                    <input type="text" class="form-control itemdescription" name="itemdescription[]" id="itemdescription_<?= $index + 1 ?>" placeholder="<?= lang('FinancialDocuments.labelItemDescription') ?>" value="<?= esc($item['item_description'] ?? '') ?>" required>
+                </div>
+                <div class="col-md-2 mb-3">
+                    <input type="text" class="form-control itemprice changesNo" name="itemprice[]" id="itemprice_<?= $index + 1 ?>" placeholder="<?= lang('FinancialDocuments.labelItemUnitPrice') ?>" value="<?= esc($item['unit_price'] ?? '') ?>" required>
+                </div>
+                <div class="col-md-2 mb-3">
+                    <input type="text" class="form-control itemquantity changesNo" name="itemquantity[]" id="itemquantity_<?= $index + 1 ?>" placeholder="<?= lang('FinancialDocuments.labelItemQuantity') ?>" value="<?= esc(intval($item['quantity']) ?? '1') ?>" min="1" required>
+                </div>
+                <div class="col-md-2 mb-3">
+                    <input type="text" class="form-control amount" name="line_total[]" id="amount_<?= $index + 1 ?>" placeholder="<?= lang('FinancialDocuments.labelItemLineTotal') ?>" value="<?= esc($item['line_amount'] ?? '') ?>" readonly>
+                </div>
+                <div class="col-md-1 mb-3">
+                    <!-- Add buttons or icons for row actions, like delete -->
+                    <span name="remove" id="<?= $index + 1 ?>" class="text-danger remove"><span class="fas fa-trash-alt"></span></span>
+                </div>
+            </div>
+            </span>
+        <?php endforeach; ?>
+    <?php else: ?>
+        <!-- Default row if no items are available -->
+        <div class="row tr_input">
+            <div class="col-md-5 mb-3">
+                <input type="hidden" class="itemid" name="itemid[]" id="itemid_1">
+                <input type="text" class="form-control itemdescription" name="itemdescription[]" id="itemdescription_1" placeholder="<?= lang('FinancialDocuments.labelItemDescription') ?>" required>
+            </div>
+            <div class="col-md-2 mb-3">
+                <input type="text" class="form-control itemprice changesNo" name="itemprice[]" id="itemprice_1" placeholder="<?= lang('FinancialDocuments.labelItemUnitPrice') ?>" required>
+            </div>
+            <div class="col-md-2 mb-3">
+                <input type="text" class="form-control itemquantity changesNo" name="itemquantity[]" id="itemquantity_1" placeholder="<?= lang('FinancialDocuments.labelItemQuantity') ?>" value="1" min="1" required>
+            </div>
+            <div class="col-md-2 mb-3">
+                <input type="text" class="form-control amount" name="line_total[]" id="amount_1" placeholder="<?= lang('FinancialDocuments.labelItemLineTotal') ?>" readonly>
+            </div>
+            <div class="col-md-1 mb-3">
+                <!-- Add buttons or icons for row actions -->
+
+            </div>
         </div>
-    </div>
+    <?php endif; ?>
+
+
 </div>
 
 <span id="span_item_details"></span>
 
 <!-- Add New Item Button -->
 <div class="mt-3 text-center">
-    <button   name="addmore" id='addmore' class="btn btn-light" type="button"><span class="fas fa-plus me-2"></span>Add item</button>
-    
+    <button name="addmore" id='addmore' class="btn btn-light" type="button"><span class="fas fa-plus me-2"></span><?= lang('FinancialDocuments.labelAddItem') ?></button>  
 
 </div>
-
-
 
 <!-- Subtotal and Grand Total -->
 <div class="row mt-3 mb-3">
     <div class="col-md-7"></div>
-    <div class="col-md-2"><span>SUB TOTAL</span></div>
+    <div class="col-md-2"><span><?= mb_strtoupper(lang('FinancialDocuments.labelInvoiceSubTotal')) ?></span></div>
     <div class="col-md-2">
-    <input type="text" id="sub_total_amount" name="sub_total_amount" class="form-control" placeholder="SUB TOTAL" readonly>
+    <input type="text" id="sub_total_amount" name="sub_total_amount" value="<?= old('sub_total_amount', $financialDocument->sub_total_amount ?? '0.00') ?>" class="form-control" placeholder="<?= mb_strtoupper(lang('FinancialDocuments.labelInvoiceSubTotal')) ?>" readonly>
     </div>
 </div>
 <div class="row mb-3"> 
     <div class="col-md-7"></div>
-    <div class="col-md-2"><span>VAT - 15%</span></div>
+    <div class="col-md-2"><span><?= mb_strtoupper(lang('FinancialDocuments.labelInvoiceVATPercent')) ?></span></div>
     <div class="col-md-2">
-    <input type="text" class="form-control" name="tax_amount" id="tax_amount" placeholder="VAT - 15%" readonly></div>
+    <input type="text" class="form-control" name="tax_amount" id="tax_amount" value="<?= old('tax_amount', $financialDocument->tax_amount ?? '0.00') ?>" placeholder="<?= mb_strtoupper(lang('FinancialDocuments.labelInvoiceVATPercent')) ?>" readonly></div>
     <div class="col-md-4"></div>
     </div>
 
 <div class="row mt-2">
     <div class="col-md-7"></div>
-    <div class="col-md-2"><span>GRAND TOTAL</span></div>
+    <div class="col-md-2"><span><?= mb_strtoupper(lang('FinancialDocuments.labelInvoiceGrandTotal')) ?></span></div>
     <div class="col-md-2">
-    <input type="text" id="grand_total_amount" name="grand_total_amount" class="form-control" placeholder="GRAND TOTAL" readonly>
+    <input type="text" id="grand_total_amount" name="grand_total_amount" value="<?= old('grand_total_amount', $financialDocument->grand_total_amount ?? '0.00') ?>" class="form-control" placeholder="<?= mb_strtoupper(lang('FinancialDocuments.labelInvoiceGrandTotal')) ?>" readonly>
     </div>
 </div>
 
     </x-admin-box>
-
-
-
-
 
     <x-admin-box>
 
@@ -191,59 +211,64 @@ class="back">&larr;
       <div class="col-sm-8">
 
                   <div class="row mb-3">
-                    <label for="offer_validity" class="col-md-4 form-label">III. OFFER VALIDITY</label>
+                    <label for="offer_validity" class="col-md-4 form-label">III. <?= lang('FinancialDocuments.labelOfferValidity') ?></label>
                     <div class="col-md-8">
-                        <select class="form-select" aria-label="Payment method" id="offer_validity" name="offer_validity" r3equired>
-                    <option value="">Select offer validity</option>
-                    <option value="7">7 days</option>
-                    <option value="15">15 days</option>
-                    <option value="30">30 days</option>
-                    <option value="60">60 days</option>
-                    <option value="from_stock">From stock</option>
+                        <select class="form-select" aria-label="Payment method" id="offer_validity" name="offer_validity" required>
+                    <option value=""><?= lang('FinancialDocuments.labelSelectOfferValidity') ?></option>
+                    
+                    <?php foreach ($offerValidityOptions as $value => $label): ?>
+                    <option value="<?= esc($value) ?>" <?= old('offer_validity', $financialDocument->offer_validity ?? '') == $value ? 'selected' : '' ?>>
+                    <?= esc($label) ?>
+                    </option>
+                    <?php endforeach; ?>
+                    
                         </select>
 
                     </div>
                 </div>
                 <div class="row mb-3">
-                    <label for="delivery_time" class="col-md-4 form-label">IV. DELIVERY TIME</label>
+                    <label for="delivery_time" class="col-md-4 form-label">IV. <?= lang('FinancialDocuments.labelDeliveryTime') ?></label>
                     <div class="col-md-8">
-                    <select class="form-select" id="delivery_time" name="delivery_time" r3equired>
-                    <option value="7_10_days">Select delivery time</option>
-                    <option value="1_2_days">1-2 days</option>
-                    <option value="2_3_days">2-3 days</option>
-                    <option value="3_5_days">3-5 days</option>
-                    <option value="5_7_days">5-7 days</option>
-                    <option value="7_10_days">7-10 days</option>
-                    <option value="10_14_days">10-14 days</option>
-                    <option value="2_4_weeks">2-4 weeks</option>
+                    <select class="form-select" id="delivery_time" name="delivery_time" required>
+                    <option value="">Select delivery time</option>
+                    <option value="1_2_days" <?= old('delivery_time', $financialDocument->delivery_time ?? '') == '1_2_days' ? 'selected' : '' ?>>1-2 days</option>
+                    <option value="2_3_days" <?= old('delivery_time', $financialDocument->delivery_time ?? '') == '2_3_days' ? 'selected' : '' ?>>2-3 days</option>
+                    <option value="3_5_days" <?= old('delivery_time', $financialDocument->delivery_time ?? '') == '3_5_days' ? 'selected' : '' ?>>3-5 days</option>
+                    <option value="5_7_days" <?= old('delivery_time', $financialDocument->delivery_time ?? '') == '5_7_days' ? 'selected' : '' ?>>5-7 days</option>
+                    <option value="7_10_days" <?= old('delivery_time', $financialDocument->delivery_time ?? '') == '7_10_days' ? 'selected' : '' ?>>7-10 days</option>
+                    <option value="10_14_days" <?= old('delivery_time', $financialDocument->delivery_time ?? '') == '10_14_days' ? 'selected' : '' ?>>10-14 days</option>
+                    <option value="2_4_weeks" <?= old('delivery_time', $financialDocument->delivery_time ?? '') == '2_4_weeks' ? 'selected' : '' ?>>2-4 weeks</option>
+
+                     <option value="from_stock" <?= old('offer_validity', $financialDocument->offer_validity ?? '') == 'from_stock' ? 'selected' : '' ?>>From stock</option>
                     
                     </select>
                     </div>
                 </div>
 
                   <div class="row mb-3">
-                    <label for="payment_method" class="col-md-4 form-label">V. PAYMENT METHOD</label>
+                    <label for="payment_method" class="col-md-4 form-label">V. <?= lang('FinancialDocuments.labelPaymentMethod') ?></label>
                     <div class="col-md-8">
-                        <select class="form-select" aria-label="Payment method" id="payment_method" name="payment_method">
-                        <option value="bank_transfer">Bank transfer</option>
-                        <option value="cash">Cash</option>
-                        <option value="cheque">cheque</option>
-                        <option value="online_payment">Online payment</option>
-                        <option value="other">Other</option>
+                        <select class="form-select" aria-label="Payment method" id="payment_method" name="payment_method" required>
+                        <option value="">Select payment method</option>
+                        <option value="bank_transfer" <?= old('payment_method', $financialDocument->payment_method ?? '') == 'bank_transfer' ? 'selected' : '' ?>>Bank transfer</option>
+                        <option value="cash" <?= old('payment_method', $financialDocument->payment_method ?? '') == 'cash' ? 'selected' : '' ?>>Cash</option>
+                        <option value="cheque" <?= old('payment_method', $financialDocument->payment_method ?? '') == 'cheque' ? 'selected' : '' ?>>Cheque</option>
+                        <option value="online_payment" <?= old('payment_method', $financialDocument->payment_method ?? '') == 'online_payment' ? 'selected' : '' ?>>Online payment</option>
+                        <option value="other" <?= old('payment_method', $financialDocument->payment_method ?? '') == 'other' ? 'selected' : '' ?>>Other</option>
                         </select>
                     </div>
                 </div>
 
                 <div class="row mb-3">
-                    <label for="warranty_period" class="col-md-4 form-label">VI. WARRANTY PERIOD</label>
+                    <label for="warranty_period" class="col-md-4 form-label">VI. <?= lang('FinancialDocuments.labelWarrantyPeriod') ?></label>
                     <div class="col-md-8">
-                    <select class="form-select" id="warranty_period" name="warranty_period">
+                    <select class="form-select" id="warranty_period" name="warranty_period" required>
                     <option value="">Select warranty period</option>
-                    <option value="none">No warranty</option>
-                    <option value="3_months">3 months</option>
-                    <option value="6_months">6 months</option>
-                    <option value="1_year">1 year</option>
-                    <option value="2_years_or_2000_hr">2 years or 2000Hr (which comes first)</option>
+                    <option value="none" <?= old('warranty_period', $financialDocument->warranty_period ?? '') == 'none' ? 'selected' : '' ?>>No warranty</option>
+                    <option value="3_months" <?= old('warranty_period', $financialDocument->warranty_period ?? '') == '3_months' ? 'selected' : '' ?>>3 months</option>
+                    <option value="6_months" <?= old('warranty_period', $financialDocument->warranty_period ?? '') == '6_months' ? 'selected' : '' ?>>6 months</option>
+                    <option value="1_year" <?= old('warranty_period', $financialDocument->warranty_period ?? '') == '1_year' ? 'selected' : '' ?>>1 year</option>
+                    <option value="2_years_or_2000_hr" <?= old('warranty_period', $financialDocument->warranty_period ?? '') == '2_years_or_2000_hr' ? 'selected' : '' ?>>2 years or 2000Hr (which comes first)</option>
                     
                     </select>
                     </div>
@@ -251,17 +276,17 @@ class="back">&larr;
 
 
                  <div class="row mb-3">
-                    <label for="after_sales_service_text" class="col-md-4 form-label">VII. AFTER SALES SERVICE</label>
+                    <label for="after_sales_service_text" class="col-md-4 form-label">VII. <?= lang('FinancialDocuments.labelAfterSalesService') ?></label>
                     <div class="col-md-8">
-                    <textarea class="form-control" id="after_sales_service_text" name="after_sales_service_text" rows="2"></textarea>
+                    <textarea class="form-control" id="after_sales_service_text" name="after_sales_service_text" rows="2"><?= old('after_sales_service_text', $financialDocument->after_sales_service_text ?? '') ?></textarea>
                     </div>
                 </div>
 
 
                  <div class="row mb-3">
-                    <label for="training_text" class="col-md-4 form-label">VIII. TRAINING</label>
+                    <label for="training_text" class="col-md-4 form-label">VIII. <?= lang('FinancialDocuments.labelTraining') ?></label>
                     <div class="col-md-8">
-                      <textarea class="form-control" id="training_text" name="training_text" rows="2"></textarea>
+                      <textarea class="form-control" id="training_text" name="training_text" rows="2"><?= old('training_text', $financialDocument->training_text ?? '') ?></textarea>
                     </div>
                 </div>
 
@@ -269,18 +294,12 @@ class="back">&larr;
 </div>
 
 
-
-
-
-
-
-
 <x-button-container>
-<button type="submit" id="saveProformaBtn" class="btn btn-primary btn-lg">Save proforma</button>
+<button type="submit" id="saveProformaBtn" class="btn btn-primary btn-lg"><?= lang('FinancialDocuments.labelSaveQuote') ?></button>
 </x-button-container>
 
 </x-admin-box>
-
+<br>
 
 </form>
 
@@ -294,11 +313,6 @@ class="back">&larr;
 <?= asset_link('admin/jqueryui/jquery-ui.min.css', 'css') ?>
 <?= asset_link('admin/jqueryui/jquery-ui.min.js', 'js') ?>
  
-
-
-
-
-
 
 <script>
 
@@ -448,13 +462,13 @@ flatpickr("#valid_until", {
       index +
       "'><div class='row tr_input mb-3'><div class='form-group col-md-5'><input type='hidden' placeholder='ITEM ID' class='form-control itemid' name='itemid[]'  id='itemid_" +
       index +
-      "' ><input required type='text' placeholder='Description' class='form-control itemdescription' name='itemdescription[]' id='itemdescription_" +
+      "' ><input required type='text' placeholder='<?= lang('FinancialDocuments.labelItemDescription') ?>' class='form-control itemdescription' name='itemdescription[]' id='itemdescription_" +
       index +
-      "' ></div><div class='form-group col-md-2'><input required type='text' min='0' placeholder='Unit price' class='form-control itemprice changesNo' name='itemprice[]' id='itemprice_" +
+      "' ></div><div class='form-group col-md-2'><input required type='text' min='0' placeholder='<?= lang('FinancialDocuments.labelItemUnitPrice') ?>' class='form-control itemprice changesNo' name='itemprice[]' id='itemprice_" +
       index +
-      "' ></div><div class='form-group col-md-2'><input required type='text' placeholder='Quantity' value='1' class='form-control itemquantity changesNo' name='itemquantity[]' id='itemquantity_" +
+      "' ></div><div class='form-group col-md-2'><input required type='text' placeholder='<?= lang('FinancialDocuments.labelItemQuantity') ?>' value='1' class='form-control itemquantity changesNo' name='itemquantity[]' id='itemquantity_" +
       index +
-      "' ></div><div class='form-group col-md-2'><input  type='text' placeholder='Line total' class='form-control amount' name='line_total[]' readonly id='amount_" +
+      "' ></div><div class='form-group col-md-2'><input  type='text' placeholder='<?= lang('FinancialDocuments.labelItemLineTotal') ?>' class='form-control amount' name='line_total[]' readonly id='amount_" +
       index +
       "' ></div>";
     html +=
@@ -463,6 +477,8 @@ flatpickr("#valid_until", {
       " class='text-danger remove'><span class='fas fa-trash-alt'></span></span></div></div>";
     $("#span_item_details").append(html);
   });
+
+
   $(document).on("click", ".remove", function () {
     var row_no = $(this).attr("id");
     $("#row" + row_no).remove();
@@ -502,8 +518,6 @@ flatpickr("#valid_until", {
   }
 });
 
-
-
 </script>
 
 
@@ -513,7 +527,7 @@ flatpickr("#valid_until", {
         const form = event.target; // The form being submitted
         if (form.tagName === "FORM") {
             // Disable all inputs in the form
-            form.querySelectorAll("input, button").forEach(el => el.disabled = true);
+            form.querySelectorAll("input, textarea, select, button").forEach(el => el.disabled = true);
         }
     });
 
@@ -522,7 +536,7 @@ flatpickr("#valid_until", {
         const form = event.target; // The form being submitted
         if (form.tagName === "FORM") {
             // Re-enable all inputs in the form
-            form.querySelectorAll("input, button").forEach(el => el.disabled = false);
+            form.querySelectorAll("input, textarea, select, button").forEach(el => el.disabled = false);
             
         }
     });
@@ -532,7 +546,7 @@ flatpickr("#valid_until", {
         const form = event.target; // The form being submitted
         if (form.tagName === "FORM") {
             // Re-enable all inputs if there's an error
-            form.querySelectorAll("input, button").forEach(el => el.disabled = false);
+            form.querySelectorAll("input, textarea, select, button").forEach(el => el.disabled = false);
         }
         alert("An error occurred: " + event.detail.xhr.statusText);
     });

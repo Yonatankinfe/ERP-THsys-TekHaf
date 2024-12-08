@@ -61,6 +61,17 @@ class FinancialDocumentModel extends Model
     protected $updatedField = "updated_at";
     protected $deleted_at = "deleted_at";
 
+
+     // Define the valid options for offer_validity
+    protected $offerValidityOptions = [
+        '7' => '7 days',
+        '10' => '10 days',
+        '15' => '15 days',
+        '30' => '30 days',
+        '60' => '60 days',
+        
+    ];
+
     public function __construct()
     {
         parent::__construct();
@@ -136,6 +147,8 @@ class FinancialDocumentModel extends Model
         switch ($offerValidity) {
             case 7:
                 return "7 days";
+            case 10:
+                return "10 days";                
             case 15:
                 return "15 days";
             case 30:
@@ -143,7 +156,7 @@ class FinancialDocumentModel extends Model
             case 60:
                 return "60 days";
             case "from_stock":
-                return "From stock";
+                return "At stock";
             default:
                 return "Undefined";
         }
@@ -209,6 +222,30 @@ class FinancialDocumentModel extends Model
             default:
                 return "Undefined";
         }
+    }
+
+
+    /**
+     * Get the available options for offer validity.
+     *
+     * @return array
+     */
+    public function getOfferValidityOptions(): array
+    {
+        return $this->offerValidityOptions;
+    }
+
+
+
+    /**
+     * Validate offer validity input.
+     *
+     * @param string|null $value
+     * @return bool
+     */
+    public function validateOfferValidity(?string $value): bool
+    {
+        return array_key_exists($value, $this->offerValidityOptions);
     }
 
 

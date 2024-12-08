@@ -100,7 +100,7 @@ return [
     'labelItemDescription'         => 'Description',
     'labelItemUnitPrice'         => 'Unit cost',
     'labelItemQuantity'         => 'Quantity',
-    'labelItemLineTotal'         => 'Line Total',
+    'labelItemLineTotal'         => 'Line total',
 
     'labelInvoiceSubTotal'         => 'Sub total',
     'labelInvoiceVATPercent'         => 'VAT - 15%',
@@ -115,6 +115,7 @@ return [
     'labelQuoteDate'         => 'Proforma date',
     'labelQuoteTotal'         => 'Amount',
     'labelQuoteValidUntil'         => 'Valid until',
+    'labelSaveQuote'          => 'Save proforma',
 
     'labelDate'         => 'Date',
     'labelAmount'         => 'Amount',
@@ -130,7 +131,21 @@ return [
     'labelApprove'         => 'Approve',
     'labelToday'         => 'Today',
     'labelPast7Days'         => 'Past 7 days',
-    'labelPast30Days'         => 'Past 30 days',   
+    'labelPast30Days'         => 'Past 30 days',  
+    'labelSubmitForApproval'         => 'Submit for approval', 
+    'labelOfferValidity'         => 'OFFER VALIDITY',
+    'labelDeliveryTime'         => 'DELIVERY TIME',
+    'labelPaymentMethod'         => 'PAYMENT METHOD',
+    'labelWarrantyPeriod'         => 'WARRANTY PERIOD',
+    'labelAfterSalesService'         => 'AFTER SALES SERVICE',
+    'labelTraining'         => 'TRAINING',
+    'labelSelectOfferValidity'         => 'Select offer validity',
+    'labelAddItem'         => 'Add item',
+    'save'         => 'Save', 
+    'cancel'         => 'Cancel', 
+    'submit'         => 'Submit', 
+    'notAuthorizedToUpdatedAlreadyApprovedQuote'         => 'This proforma invoice has been approved and cannot be edited. Please contact your administrator if further changes are required.',
+
 
     
 ];

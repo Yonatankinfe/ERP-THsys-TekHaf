@@ -29,13 +29,16 @@ href="<?= url_to('recycler-restore', 'salesrep', $client->id) ?>"><?= lang('Clie
 <?php endif; ?>
 
 
-<div id="hx_response"></div>
 
+<div id="hx_response"></div>    
+
+<form id="myForm" method="post" autocomplete="off" hx-post="<?= $adminLink . 'save' ?>" hx-target="#hx_response" hx-swap="innerHTML">
 
 
 <x-admin-box>
 
-<form method="post" autocomplete="off" hx-post="<?= $adminLink . 'save' ?>" hx-target="#hx_response" hx-swap="innerHTML" hx-disabled-elt="find input[type='submit']">
+
+
 
 <?= csrf_field() ?>
 <?php if (! is_null($client->id)) : ?>
@@ -110,7 +113,7 @@ echo error('title');
 
 <div class="form-floating mb-3" style="display: none;">
   <input type="hidden" class="form-control" id="hash_id" name="hash_id" placeholder="Hash id" value="<?= old('hash_id', $client->hash_id ?? $hash_id) ?>">
-  <label for="hash_id">Hash ID</label>
+  <label>Hash ID</label>
 </div>
 
 </div>
@@ -130,14 +133,6 @@ echo error('tin');
 </div>
 </div>
 
-<div class="form-floating mb-3" style="display: none;">
-  <select class="form-select" id="gender" name="gender" >
-    <option value="">Select</option>
-    <option value="male">Male</option>
-    <option value="female">Female</option>
-    </select>
-  <label for="gender">Gender</label>
-</div>
 
 
 
@@ -277,19 +272,52 @@ echo error('primary_email');
         
 </fieldset>
 
-
-
-
 <x-button-container>
-
-<button type="submit" class="btn btn-primary btn-lg"><?= lang('Clients.saveClient') ?></button>
-
+<button type="submit" id="saveProformaBtn" class="btn btn-primary btn-lg"><?= lang('Clients.saveClient') ?></button>
 </x-button-container>
-</form>
+
+
 </x-admin-box>
-<br/>
+
+</form>
 
 
+<?php $this->endSection() ?>
+
+
+<?php $this->section('scripts') ?>
+
+
+<script>
+    // Add event listener for `hx:beforeRequest`
+    document.addEventListener("htmx:beforeRequest", function (event) {
+        const form = event.target; // The form being submitted
+        if (form.tagName === "FORM") {
+            // Disable all inputs in the form
+            form.querySelectorAll("input, textarea, select, button").forEach(el => el.disabled = true);
+        }
+    });
+
+    // Add event listener for `hx:afterRequest`
+    document.addEventListener("htmx:afterRequest", function (event) {
+        const form = event.target; // The form being submitted
+        if (form.tagName === "FORM") {
+            // Re-enable all inputs in the form
+            form.querySelectorAll("input, textarea, select, button").forEach(el => el.disabled = false);
+            
+        }
+    });
+
+    // Optionally handle errors using `htmx:responseError`
+    document.addEventListener("htmx:responseError", function (event) {
+        const form = event.target; // The form being submitted
+        if (form.tagName === "FORM") {
+            // Re-enable all inputs if there's an error
+            form.querySelectorAll("input, textarea, select, button").forEach(el => el.disabled = false);
+        }
+        alert("An error occurred: " + event.detail.xhr.statusText);
+    });
+</script>
 
 
 <?php $this->endSection() ?>

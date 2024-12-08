@@ -17,7 +17,7 @@ $clientModel = new ClientModel();
 </div>
 <?php if (auth()->user()->can('quotes.create')): ?>
 <div class="col-auto">
-<a href="<?= url_to('quote-new') ?>" class="btn btn-primary"><?= lang(
+<a href="<?= url_to('quote-new') ?>" class="btn btn-primary text-decoration-none"><?= lang(
     'FinancialDocuments.newQuote',
 ) ?></a>
 </div>
@@ -77,8 +77,8 @@ $clientModel = new ClientModel();
 <div id="modals-container"></div>
 
 
-
 <?php $this->endSection(); ?>
+
 <?php $this->section('scripts'); ?>
 <script>
 var dataSet = [
@@ -124,7 +124,7 @@ if (auth()->user()->can('quotes.view')) {
 
 
 // Check if can edit
-if (auth()->user()->can('quotes.edit')) {
+if (auth()->user()->can('quotes.edit') && $f->approval_status === 'draft') {
     $displayEdit = '';
 } else {
     $displayEdit = 'display:none;';
@@ -138,15 +138,8 @@ $hashId = $f->hash_id; // Hash ID
 $approvalStatus = getApprovalBadge($f->approval_status);
 
 
-
-
-
-
-
-
-
 $buttons =
-    "<div class='dropdown'><button class='btn btn-default btn-sm dropdown-toggle btn-3-dots' type='button' data-bs-toggle='dropdown' aria-expanded='false'></button><ul class='dropdown-menu'><li style=''><a class='dropdown-item' href='" . url_to('quote-show', $hashId) . "'>Show</a></li><li><hr class='dropdown-divider'></li><li style='$displayEdit'><a class='dropdown-item' href='" . url_to('quote-edit', $hashId) . "'>" . lang('Bonfire.edit') . "</a></li><hr class='dropdown-divider'></li><li><a class='dropdown-item' hx-get='".url_to('quote-show-modal' , $hashId)."' hx-target='#modals-container' hx-trigger='click' hx-swap='innerHTML' _='on htmx:afterOnLoad wait 10ms then add .show to #modal then add .show to #modal-backdrop'>Approve</a></li></ul></div>";
+    "<div class='dropdown'><button class='btn btn-default btn-sm dropdown-toggle btn-3-dots' type='button' data-bs-toggle='dropdown' aria-expanded='false'></button><ul class='dropdown-menu'><li style=''><a class='dropdown-item' href='" . url_to('quote-show', $hashId) . "'>Show</a></li><li style='$displayEdit'><a class='dropdown-item' href='" . url_to('quote-edit', $hashId) . "'>" . lang('Bonfire.edit') . "</a></li></ul></div>";
 
 $clientPhoneOption2 = "<div class='text-secondary' style='font-size: 15px;'>$clientPhone</div>";
 

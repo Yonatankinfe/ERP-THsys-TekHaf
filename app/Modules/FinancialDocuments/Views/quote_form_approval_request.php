@@ -20,7 +20,7 @@ $getWarrantyPeriodLabel = $financialDocumentModel->getWarrantyPeriodLabel($finan
 
 <div class="quote_approval_request_form" id="quote_approval_request_form">
 
-<form id="formApproveQuote" name="formApproveQuote" hx-boost="false" method="post" action="" autocomplete="off" hx-include="closest .quote_approval_request_form" hx-post="<?= $adminLink . 'approvalRequestQuote' ?>" hx-target="#hx_response" hx-swap="innerHTML">
+<form id="myForm" hx-boost="false" method="post" autocomplete="off" hx-include="closest .quote_approval_request_form" hx-post="<?= $adminLink . 'approvalRequestQuote' ?>" hx-target="#hx_response" hx-swap="innerHTML">
 <?= csrf_field() ?> 
 
 
@@ -73,8 +73,8 @@ $getWarrantyPeriodLabel = $financialDocumentModel->getWarrantyPeriodLabel($finan
 
 <div class="modal-footer border-top-0">
   <input type="hidden" name="hash_id" id="hash_id" value="<?= $financialDocument->hash_id ?>">
-<input type="submit" class="btn btn-primary" id="btnApprove" name="btnApprove" value="Request approval">
-<button type="button" class="btn btn-light" onclick="closeModal()">Cancel</button>
+<input type="submit" class="btn btn-primary" id="btnApprove" name="btnApprove" value="<?= lang('FinancialDocuments.labelSubmitForApproval') ?>">
+<button type="button" class="btn btn-light" onclick="closeModal()"><?= lang('FinancialDocuments.cancel') ?></button>
 
 </div>
 </form>

@@ -69,8 +69,8 @@
                 <!-- Title -->
                 <div class="form-group col-12 col-lg-4">
                     <label for="head_of_department"
-                        class="form-label"><?= lang('Departments.head_of_department') ?></label>
-                    <input placeholder="<?= lang('Departments.head_of_department') ?>" type="text" hx-target="#head_of_department_error"
+                        class="form-label"><?= lang('Departments.headOfDepartment') ?></label>
+                    <input placeholder="<?= lang('Departments.headOfDepartment') ?>" type="text" hx-target="#head_of_department_error"
                         hx-post="<?= $adminLink . 'validateField/head_of_department' ?>"
                         name="head_of_department" class="form-control" autocomplete="head_of_department"
                         value="<?= old('head_of_department', $department->head_of_department ?? '') ?>">
@@ -84,8 +84,8 @@
 
                   <div class="form-group col-12 col-lg-4">
                     <label for="number_of_employees"
-                        class="form-label"><?= lang('Departments.number_of_employees') ?></label>
-                    <input placeholder="<?= lang('Departments.number_of_employees') ?>" type="text" 
+                        class="form-label"><?= lang('Departments.numberOfStaff') ?></label>
+                    <input placeholder="<?= lang('Departments.numberOfStaff') ?>" type="text" 
                         name="number_of_employees" class="form-control" autocomplete="number_of_employees"
                         value="<?= old('number_of_employees', $department->number_of_employees ?? '') ?>">
                     <p id="number_of_employees_error" class="text-danger">

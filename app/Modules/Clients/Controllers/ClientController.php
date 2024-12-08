@@ -132,14 +132,11 @@ class ClientController extends AdminController
         $regionsModel = new RegionsModel();
         $regions = $regionsModel->orderBy('title', 'asc')->findAll();
 
-        //dd($client->id);
-        // TODO: transfer this to templates / views and make automatic
-        // $viewMeta = service('viewMeta');
-        // $viewMeta->setTitle('Sukurti puslapį' . ' | ' . setting('Site.siteName'));
+       
 
         $hash_id = $this->generateUniqueHashId();
 
-        $this->getTinyMCE();
+        //$this->getTinyMCE();
 
         return $this->render($this->viewPrefix . 'form', [
             'client' => $client,
@@ -204,8 +201,6 @@ class ClientController extends AdminController
             // Generate a new hash_id
             $hash_id = $this->generateUniqueHashId();
         }
-
-        //$this->getTinyMCE();
 
         
         $interests = $interestModel->getInterestsByClientId($client->id);
@@ -429,8 +424,6 @@ class ClientController extends AdminController
         }
 
         $client->syncMeta($this->request->getPost('meta') ?? []);
-
-        /* return redirect()->to($this->adminLink . $client->id)->with('message', lang('Bonfire.resourceSaved', [lang('Clients.client')]) ); */
 
         $getMessages = lang('Bonfire.resourceSaved', [lang('Clients.client')]);
 

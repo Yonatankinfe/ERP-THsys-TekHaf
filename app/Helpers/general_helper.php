@@ -42,9 +42,6 @@ if (!function_exists('getInterestLevelName')) {
     }
 }
 
-
-
-
 if (!function_exists('getFollowUpStatus')) {
     function getFollowUpStatus(string $nextFollowUpDate): string
     {
@@ -52,17 +49,14 @@ if (!function_exists('getFollowUpStatus')) {
         $oneWeekLater = date('Y-m-d', strtotime('+7 days'));
 
         if ($nextFollowUpDate < $currentDate) {
-            return "<h6><span class='badge text-bg-danger'>Overdue</span></h6>";
+            return "<span class='badge rounded-pill bg-danger'>Overdue</span>";
         } elseif ($nextFollowUpDate <= $oneWeekLater) {
-            return "<h6><span class='badge text-bg-warning'>Due soon</span></h6>";
+            return "<span class='badge rounded-pill bg-warning'>Due soon</span>";
         } else {
-            return "<h6><span class='badge text-bg-success'>Upcoming</span></h6>";
+            return "<span class='badge rounded-pill bg-success'>Upcoming</span>";
         }
     }
 }
-
-
-
 
 if (!function_exists('getApprovalBadge')) {
     function getApprovalBadge(string $approvalStatus): string
@@ -79,10 +73,13 @@ if (!function_exists('getApprovalBadge')) {
         $badgeClass = $badgeClasses[$approvalStatus] ?? 'bg-secondary';
 
         // Return the formatted badge HTML
-       return "<span class='badge " . $badgeClass . "'>" . ucfirst($approvalStatus) . "</span>";
+        return "<span class='badge badge rounded-pill " .
+            $badgeClass .
+            "'>" .
+            ucfirst($approvalStatus) .
+            '</span>';
     }
 }
-
 
 if (!function_exists('formatDecimal')) {
     /**
@@ -93,12 +90,9 @@ if (!function_exists('formatDecimal')) {
      */
     function formatDecimal($number): string
     {
-        return number_format((float)$number, 2, '.', ',');
+        return number_format((float) $number, 2, '.', ',');
     }
 }
-
-
-
 
 if (!function_exists('shorten_title')) {
     /**
@@ -119,8 +113,6 @@ if (!function_exists('shorten_title')) {
     }
 }
 
-
-
 if (!function_exists('short_number')) {
     /**
      * Converts a large number into a short format (e.g., 3M for 3 million).
@@ -139,9 +131,8 @@ if (!function_exists('short_number')) {
         $power = floor(log($number, 1000));
         $unit = $units[$power] ?? '';
 
-        $shortNumber = $number / (1000 ** $power);
+        $shortNumber = $number / 1000 ** $power;
 
         return round($shortNumber, $precision) . $unit;
     }
 }
-

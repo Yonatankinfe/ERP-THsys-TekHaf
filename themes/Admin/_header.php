@@ -8,7 +8,7 @@
  */
 ?>
     <!-- Search Form -->
-    <form action="<?= url_to('search') ?>" method="post" class="flex-grow-1">
+    <form action="<?= url_to('search') ?>" method="post" class="flex-grow-1" autocomplete="off">
         <?= csrf_field() ?>
 
         <input class="form-control form-control bg-light w-100" type="text" name="search_term" placeholder="<?= lang('Bonfire.search') ?>" aria-label="<?= lang('Bonfire.search'); ?>"
