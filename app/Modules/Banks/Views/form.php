@@ -44,6 +44,87 @@
                     </p>
                 </div>
 
+                 <!-- branch_name -->
+                <div class="form-group col-12 col-lg-4">
+                    <label for="branch_name"
+                        class="form-label"><?= lang('Banks.branch_name') ?></label>
+                    <input placeholder="<?= lang('Banks.branch_name') ?>" type="text" name="branch_name" class="form-control" autocomplete="branch_name"
+                        value="<?= old('branch_name', $bank->branch_name ?? '') ?>">
+                    <p id="branch_name_error" class="text-danger">
+                        <?php if (has_error('branch_name')) {
+                            echo error('branch_name');
+                        } ?>
+                    </p>
+                </div>
+
+                  <!-- swift_code -->
+                <div class="form-group col-12 col-lg-4">
+                    <label for="swift_code"
+                        class="form-label"><?= lang('Banks.swift_code') ?></label>
+                    <input placeholder="<?= lang('Banks.swift_code') ?>" type="text" name="swift_code" class="form-control" autocomplete="swift_code"
+                        value="<?= old('swift_code', $bank->swift_code ?? '') ?>">
+                    <p class="text-danger">
+                        <?php if (has_error('swift_code')) {
+                            echo error('swift_code');
+                        } ?>
+                    </p>
+                </div>
+
+
+                 <!-- contact_number -->
+                <div class="form-group col-12 col-lg-4">
+                    <label for="contact_number"
+                        class="form-label"><?= lang('Banks.contact_number') ?></label>
+                    <input placeholder="<?= lang('Banks.contact_number') ?>" type="text" name="contact_number" class="form-control" autocomplete="contact_number"
+                        value="<?= old('contact_number', $bank->contact_number ?? '') ?>">
+                    <p class="text-danger">
+                        <?php if (has_error('contact_number')) {
+                            echo error('contact_number');
+                        } ?>
+                    </p>
+                </div>
+
+
+                <!-- head_office_address -->
+                <div class="form-group col-12 col-lg-4">
+                    <label for="head_office_address"
+                        class="form-label"><?= lang('Banks.head_office_address') ?></label>
+                    <input placeholder="<?= lang('Banks.head_office_address') ?>" type="text" name="head_office_address" class="form-control" autocomplete="head_office_address"
+                        value="<?= old('head_office_address', $bank->head_office_address ?? '') ?>">
+                    <p class="text-danger">
+                        <?php if (has_error('head_office_address')) {
+                            echo error('head_office_address');
+                        } ?>
+                    </p>
+                </div>
+
+
+                <!-- website -->
+                <div class="form-group col-12 col-lg-4">
+                    <label for="website"
+                        class="form-label"><?= lang('Banks.website') ?></label>
+                    <input placeholder="<?= lang('Banks.website') ?>" type="text" name="website" class="form-control" autocomplete="website"
+                        value="<?= old('website', $bank->website ?? '') ?>">
+                    <p class="text-danger">
+                        <?php if (has_error('website')) {
+                            echo error('website');
+                        } ?>
+                    </p>
+                </div>
+
+                <!-- established_year -->
+                <div class="form-group col-12 col-lg-4">
+                    <label for="established_year"
+                        class="form-label"><?= lang('Banks.established_year') ?></label>
+                    <input placeholder="<?= lang('Banks.established_year') ?>" type="text" name="established_year" class="form-control" autocomplete="established_year"
+                        value="<?= old('established_year', $bank->established_year ?? '') ?>">
+                    <p class="text-danger">
+                        <?php if (has_error('established_year')) {
+                            echo error('established_year');
+                        } ?>
+                    </p>
+                </div>
+
                 <!-- URL slug -->
                 <?php if (! is_null($bank->id)) : ?>
                 <div class="form-group col-12 col-lg-12">

@@ -79,6 +79,9 @@ return [
     'labelClientStatus'         => 'Status',
     'labelClientNextFollowUpDate'         => 'Next follow-up',
     'titleAlreadyExists'         => 'This customer name / person is already in use. Could belong to a current or a deleted customer.',
+    'show'         => 'Show',
+    'labelCustomerItemInterestQuantity'         => 'Interest quantity',
+    'labelCustomerInterestLevel'         => 'Interest level',
 
     
 ];

@@ -66,5 +66,6 @@ return [
     'additional_info'  => 'Additional info',
     'number_of_employees'  => 'Number of employees',
     'budget'  => 'Budget',
+    'regionName'  => 'Region name',
     //''       => '',
 ];

@@ -24,7 +24,7 @@ class ReportModel extends Model
     public function getClientsByRegion()
     {
         return $this->select(
-            'regions.short_tile AS region_name, COUNT(clients.id) AS client_count',
+            'regions.short_title AS region_name, COUNT(clients.id) AS client_count',
         )
             ->join('regions', 'regions.id = clients.region_id')
             ->groupBy('regions.id')

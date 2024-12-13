@@ -86,6 +86,9 @@ class="back">&larr;
         <h6>Bill to:</h6>
         <p>
           <?= mb_strtoupper($client->title) ?><br>
+          <?php if (!empty($client->tin)): ?>
+           TIN: <?= $client->tin ?><br>
+          <?php endif ?>
           Phone: <?= $client->phone ?><br>
           <?php if (!empty($client->primary_email)): ?>
            Email: <?= $client->primary_email ?>

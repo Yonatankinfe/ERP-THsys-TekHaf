@@ -25,6 +25,8 @@ class SearchProvider extends BanksModel implements SearchProviderInterface
         ->orlike('branch_name', $term, 'right', true, true)
         ->orlike('website', $term, 'right', true, true)
         ->orLike('swift_code', $term, 'right', true, true)
+        ->orLike('contact_number', $term, 'right', true, true)
+        ->orLike('established_year', $term, 'right', true, true)
         ->orderBy('name', 'asc')
         ->findAll($limit);
     }

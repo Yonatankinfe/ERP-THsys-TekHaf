@@ -19,7 +19,6 @@ use App\Modules\Items\Models\ItemModel;
 use App\Modules\FinancialDocuments\Models\FinancialDocumentModel;
 use App\Modules\FinancialDocuments\Models\FinancialDocumentItemModel;
 
-
 class QuoteController extends AdminController
 {
     protected $invoiceFilter;
@@ -39,7 +38,7 @@ class QuoteController extends AdminController
         LoggerInterface $logger,
     ) {
         parent::initController($request, $response, $logger);
-        
+
         $this->invoiceFilter = model(
             $this->modelPrefix . 'FinancialDocumentFilter',
         );
@@ -72,18 +71,41 @@ class QuoteController extends AdminController
 
         // Fetch proforma invoices based on user role and status
         $financialDocuments = $financialDocumentModel->getQuotesByUser($userId);
+
         $todaySum = $financialDocumentModel->sumFinancialDocumentTodayByUser(
             $userId,
             'quote',
         );
-        $past7DaysSum = $financialDocumentModel->sumFinancialDocumentPast7DaysByUser(
-            $userId,
-            'quote',
-        );
-        $past30DaysSum = $financialDocumentModel->sumFinancialDocumentPast30DaysByUser(
-            $userId,
-            'quote',
-        );
+
+        if ($user->inGroup('admin', 'superadmin', 'marketing')) {
+
+            $todaySum = $financialDocumentModel->sumFinancialDocumentToday(
+                'quote',
+            );
+
+            $past7DaysSum = $financialDocumentModel->sumFinancialDocumentPast7Days(
+                'quote',
+            );
+
+            $past30DaysSum = $financialDocumentModel->sumFinancialDocumentPast30Days(
+                'quote',
+            );
+        } else {
+            $todaySum = $financialDocumentModel->sumFinancialDocumentTodayByUser(
+                $userId,
+                'quote',
+            );
+
+            $past7DaysSum = $financialDocumentModel->sumFinancialDocumentPast7DaysByUser(
+                $userId,
+                'quote',
+            );
+
+            $past30DaysSum = $financialDocumentModel->sumFinancialDocumentPast30DaysByUser(
+                $userId,
+                'quote',
+            );
+        }
 
         $salesRepFirstName = esc($user->first_name);
         $salesRepLastName = esc($user->last_name);
@@ -267,25 +289,32 @@ class QuoteController extends AdminController
                 );
         }
 
-
         $user = $userModel->find($currentUserId);
         $groups = setting('AuthGroups.groups');
         asort($groups);
 
         $itsMe =
-            auth()->user()->can('quotes.view')  &&
+            auth()->user()->can('quotes.view') &&
             intval($financialDocument->user_id) === $currentUserId;
 
-        if (!$user->inGroup('admin', 'superadmin', 'marketing')  && !$itsMe) {
+        if (!$user->inGroup('admin', 'superadmin', 'marketing') && !$itsMe) {
             return redirect()
                 ->to(ADMIN_AREA)
                 ->with('error', lang('Bonfire.notAuthorized'));
         }
 
-        if (!$user->inGroup('superadmin') && $financialDocument->approval_status === 'approved') {
+        if (
+            !$user->inGroup('superadmin') &&
+            $financialDocument->approval_status === 'approved'
+        ) {
             return redirect()
                 ->to(ADMIN_AREA)
-                ->with('error', lang('FinancialDocuments.notAuthorizedToUpdatedAlreadyApprovedQuote'));
+                ->with(
+                    'error',
+                    lang(
+                        'FinancialDocuments.notAuthorizedToUpdatedAlreadyApprovedQuote',
+                    ),
+                );
         }
 
         // Assigned HashId
@@ -300,26 +329,22 @@ class QuoteController extends AdminController
             $financialDocument->id,
         );
 
-        
-         // Assigned HashId
+        // Assigned HashId
         if (!empty($financialDocument->reference_number)) {
             $referenceNumber = $financialDocument->reference_number;
         } else {
-
             // Generate a new reference_number
             $lastReferenceNumber = $financialDocumentModel
-            ->select('reference_number')
-            ->where('type', 'quote')
-            ->orderBy('id', 'DESC') // Sort by id to get the latest
-            ->first();
+                ->select('reference_number')
+                ->where('type', 'quote')
+                ->orderBy('id', 'DESC') // Sort by id to get the latest
+                ->first();
 
-        // Extract the number part from the reference number
-        $referenceNumber = $this->generateNextReferenceNumber(
-            $lastReferenceNumber,
-        );
+            // Extract the number part from the reference number
+            $referenceNumber = $this->generateNextReferenceNumber(
+                $lastReferenceNumber,
+            );
         }
-
-
 
         // Get agent details
         $agent = $userModel->find($financialDocument->user_id);
@@ -337,7 +362,7 @@ class QuoteController extends AdminController
             'items' => $items,
             'agent' => $agent,
             'client' => $client,
-            'offerValidityOptions' => $offerValidityOptions,            
+            'offerValidityOptions' => $offerValidityOptions,
 
             'adminLink' => $this->adminLink,
         ]);
@@ -357,46 +382,45 @@ class QuoteController extends AdminController
         $currentUrl = $this->adminLink . ($financialDocumentId ?: 'new');
 
         if (!auth()->user()->can('quotes.edit')) {
-            return redirect()->to($currentUrl)->with('error', lang('Bonfire.notAuthorized'));
+            return redirect()
+                ->to($currentUrl)
+                ->with('error', lang('Bonfire.notAuthorized'));
         }
 
-         $financialDocumentModel = model($this->modelPrefix . 'FinancialDocumentModel');
-         $financialDocumentItemModel = new FinancialDocumentItemModel();
+        $financialDocumentModel = model(
+            $this->modelPrefix . 'FinancialDocumentModel',
+        );
+        $financialDocumentItemModel = new FinancialDocumentItemModel();
 
-        $financialDocument = $financialDocumentId !== null
-            ? $financialDocumentModel->find($financialDocumentId)
-            : new FinancialDocument();
+        $financialDocument =
+            $financialDocumentId !== null
+                ? $financialDocumentModel->find($financialDocumentId)
+                : new FinancialDocument();
 
-   
-        
+        // Load request data
+        $requestData = $this->request->getPost();
 
-            // Load request data
-            $requestData = $this->request->getPost();
-
-            $issueDate = $this->request->getPost('issue_date');
-            $validUntil = $this->request->getPost('valid_until');
-            $clientId = $this->request->getPost('client_id');
-            $subTotal = $this->request->getPost('sub_total_amount');
-            $grandTotal = $this->request->getPost('grand_total_amount');
-            $offerValidity = $this->request->getPost('offer_validity');
-            $deliveryTime = $this->request->getPost('delivery_time');
-            $paymentMethod = $this->request->getPost('payment_method');
-            $warrantyPeriod = $this->request->getPost('warranty_period');
-            $afterSalesServiceText = $this->request->getPost(
+        $issueDate = $this->request->getPost('issue_date');
+        $validUntil = $this->request->getPost('valid_until');
+        $clientId = $this->request->getPost('client_id');
+        $subTotal = $this->request->getPost('sub_total_amount');
+        $grandTotal = $this->request->getPost('grand_total_amount');
+        $offerValidity = $this->request->getPost('offer_validity');
+        $deliveryTime = $this->request->getPost('delivery_time');
+        $paymentMethod = $this->request->getPost('payment_method');
+        $warrantyPeriod = $this->request->getPost('warranty_period');
+        $afterSalesServiceText = $this->request->getPost(
             'after_sales_service_text',
-            );
-            $trainingText = $this->request->getPost('training_text');
+        );
+        $trainingText = $this->request->getPost('training_text');
 
-            $itemIdArray = $this->request->getPost('itemid');
+        $itemIdArray = $this->request->getPost('itemid');
 
-            // 'quote' or 'sales_invoice'
-            $type = 'quote';
-            $approvalStatus = 'draft';
+        // 'quote' or 'sales_invoice'
+        $type = 'quote';
+        $approvalStatus = 'draft';
 
-
-
-
-              $validation = \Config\Services::validation();
+        $validation = \Config\Services::validation();
 
         /** add validation rules of meta to the model */
 
@@ -421,7 +445,7 @@ class QuoteController extends AdminController
                 'label' => 'valid until',
                 'rules' => 'required',
             ],
-            
+
             'itemid.*' => [
                 'label' => 'item id',
                 'rules' => 'required|integer',
@@ -464,98 +488,98 @@ class QuoteController extends AdminController
             ],
         ];
 
-      
-
         if (!$this->validate($validationRules)) {
             foreach ($validation->getErrors() as $message) {
                 echo alert('danger', "$message");
             }
             exit();
-        }          
+        }
 
+        // Handle create and update
+        if (!empty($requestData['id'])) {
+            // Update existing invoice
+            $financialDocumentId = $requestData['id'];
+            $financialDocument->fill($this->request->getPost());
 
-
-
-             // Handle create and update
-    if (!empty($requestData['id'])) {
-        // Update existing invoice
-        $financialDocumentId = $requestData['id'];
-        $financialDocument->fill($this->request->getPost());
-                
-
-        if ($financialDocument->hasChanged('client_id') || $financialDocument->hasChanged('issue_date') || $financialDocument->hasChanged('valid_until') || $financialDocument->hasChanged('sub_total_amount') || $financialDocument->hasChanged('grand_total_amount') || $financialDocument->hasChanged('payment_method') || $financialDocument->hasChanged('offer_validity') || $financialDocument->hasChanged('delivery_time') || $financialDocument->hasChanged('warranty_period') || $financialDocument->hasChanged('after_sales_service_text') || $financialDocument->hasChanged('training_text')) {
-
-
-        $financialDocumentModel->save($financialDocument);
+            if (
+                $financialDocument->hasChanged('client_id') ||
+                $financialDocument->hasChanged('issue_date') ||
+                $financialDocument->hasChanged('valid_until') ||
+                $financialDocument->hasChanged('sub_total_amount') ||
+                $financialDocument->hasChanged('grand_total_amount') ||
+                $financialDocument->hasChanged('payment_method') ||
+                $financialDocument->hasChanged('offer_validity') ||
+                $financialDocument->hasChanged('delivery_time') ||
+                $financialDocument->hasChanged('warranty_period') ||
+                $financialDocument->hasChanged('after_sales_service_text') ||
+                $financialDocument->hasChanged('training_text')
+            ) {
+                $financialDocumentModel->save($financialDocument);
             }
-
-    } else {
-
-         $hash_id = $this->generateUniqueHashId();
-             $referenceNumber = $this->generateReferenceNumber($type);
+        } else {
+            $hash_id = $this->generateUniqueHashId();
+            $referenceNumber = $this->generateReferenceNumber($type);
 
             // Extract main invoice data
             $invoiceData = [
-            'hash_id' =>  $hash_id,
-            'user_id' => auth()->id(),
-            'type' => $type,
-            'approval_status' => $approvalStatus,
-            'client_id' => $clientId,
-            'issue_date' => $issueDate,
-            'valid_until' => $validUntil,
-            'reference_number' => $referenceNumber,
-            'sub_total_amount' => $subTotal,
-            'grand_total_amount' => $grandTotal,
-            'payment_method' => $paymentMethod,
-            'offer_validity' => $offerValidity,
-            'delivery_time' => $deliveryTime,
-            'warranty_period' => $warrantyPeriod,
-            'after_sales_service_text' => $afterSalesServiceText,
-            'training_text' => $trainingText,
-            'created_by' => auth()->id(),
-            'created_at' => date('Y-m-d H:i:s'),
-            'updated_at' => date('Y-m-d H:i:s'),
-               
-            ];      
-        // Create new invoice
-        $financialDocumentId = $financialDocumentModel->insert($invoiceData, true); // Returns insert ID
-
-             
-    }
-
-    // Handle item rows
-    if (!empty($requestData['itemdescription'])) {
-
-        $financialDocumentItemModel->where('financial_document_id', $financialDocumentId)->delete();
-
-        $itemData = [];
-        foreach ($requestData['itemdescription'] as $index => $description) {
-            $itemData = [
-                'financial_document_id' => $financialDocumentId,
-                'item_id' => $requestData['itemid'][$index],
-                'item_description' => $description,
-                'unit_price' => $requestData['itemprice'][$index],
-                'quantity' => $requestData['itemquantity'][$index],
-                'line_amount' => $requestData['line_total'][$index],
+                'hash_id' => $hash_id,
+                'user_id' => auth()->id(),
+                'type' => $type,
+                'approval_status' => $approvalStatus,
+                'client_id' => $clientId,
+                'issue_date' => $issueDate,
+                'valid_until' => $validUntil,
+                'reference_number' => $referenceNumber,
+                'sub_total_amount' => $subTotal,
+                'grand_total_amount' => $grandTotal,
+                'payment_method' => $paymentMethod,
+                'offer_validity' => $offerValidity,
+                'delivery_time' => $deliveryTime,
+                'warranty_period' => $warrantyPeriod,
+                'after_sales_service_text' => $afterSalesServiceText,
+                'training_text' => $trainingText,
+                'created_by' => auth()->id(),
+                'created_at' => date('Y-m-d H:i:s'),
+                'updated_at' => date('Y-m-d H:i:s'),
             ];
-
-           $financialDocumentItemModel->insert($itemData); 
+            // Create new invoice
+            $financialDocumentId = $financialDocumentModel->insert(
+                $invoiceData,
+                true,
+            ); // Returns insert ID
         }
 
-    }
+        // Handle item rows
+        if (!empty($requestData['itemdescription'])) {
+            $financialDocumentItemModel
+                ->where('financial_document_id', $financialDocumentId)
+                ->delete();
 
+            $itemData = [];
+            foreach (
+                $requestData['itemdescription']
+                as $index => $description
+            ) {
+                $itemData = [
+                    'financial_document_id' => $financialDocumentId,
+                    'item_id' => $requestData['itemid'][$index],
+                    'item_description' => $description,
+                    'unit_price' => $requestData['itemprice'][$index],
+                    'quantity' => $requestData['itemquantity'][$index],
+                    'line_amount' => $requestData['line_total'][$index],
+                ];
 
-    
+                $financialDocumentItemModel->insert($itemData);
+            }
+        }
 
-         $getMessages = lang('Bonfire.resourceSaved', [
+        $getMessages = lang('Bonfire.resourceSaved', [
             lang('FinancialDocuments.quote'),
         ]);
 
         return alert('primary', $getMessages);
 
         //exit();
-
-       
     }
 
     /**

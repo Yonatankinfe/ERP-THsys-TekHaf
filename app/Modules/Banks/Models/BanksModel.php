@@ -24,6 +24,7 @@ class BanksModel extends Model
         'website',
         'established_year',
         'country',
+        'excerpt',
         'slug',
     ];
 
@@ -44,16 +45,16 @@ class BanksModel extends Model
             ],
             'name' => [
                 'label' => lang('Banks.name'),
-                'rules' => 'required|min_length[10]|max_length[250]',
+                'rules' => 'required|min_length[5]|max_length[250]',
             ],
-            'branch_name' => [
-                'label' => lang('Banks.branchName'),
-                'rules' => 'required|min_length[100]',
+            /*'branch_name' => [
+                'label' => lang('Banks.branch_name'),
+                'rules' => 'permit_empty|min_length[100]',
             ],
             'swift_code' => [
-                'label' => lang('Banks.swiftCode'),
-                'rules' => 'required|min_length[10]|max_length[250]',
-            ],
+                'label' => lang('Banks.swift_code'),
+                'rules' => 'permit_empty|min_length[10]|max_length[250]',
+            ],*/
         ];
     }
 }

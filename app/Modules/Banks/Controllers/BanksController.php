@@ -52,12 +52,15 @@ class BanksController extends AdminController
 
         return $this->render($view, [
             'headers' => [
-                'id'            => lang('Banks.id'),
-                'name'         => lang('Banks.name'),
-                'swift_code'       => lang('Banks.swiftCode'),
-                'updated_at'    => lang('Banks.updated'),
+                
+                'name'         => lang('Banks.bank_name'),
+                'swift_code'       => lang('Banks.swift_code'),
+                'contact_number'       => lang('Banks.contact_number'),
+                'website'       => lang('Banks.website'),
+                'established_year'       => lang('Banks.established_year'),
+                
             ],
-            'showSelectAll' => false,
+            
             'banks'         => $this->banksFilter->paginate(setting('Site.perPage')),
             'pager'         => $this->banksFilter->pager,
         ]);
@@ -136,7 +139,7 @@ class BanksController extends AdminController
 
         $bank = $bankId !== null
             ? $banksModel->find($bankId)
-            : new Page();
+            : new Bank();
 
         /**
          * if there is a page id (so we run an update operation)
@@ -154,8 +157,8 @@ class BanksController extends AdminController
         $bank->fill($this->request->getPost());
 
         /** update slug if needed; should this go into entity? */
-        $bank->slug = $this->updateSlug($bank->slug, $bank->title, ($bank->id ?? null));
-        $bank->excerpt = mb_substr(strip_tags($bank->content), 0, 100) . '...';
+        $bank->slug = $this->updateSlug($bank->slug, $bank->name, ($bank->id ?? null));
+        $bank->excerpt = mb_substr(strip_tags($bank->name), 0, 100) . '...';
 
         $validation = \Config\Services::validation();
 
@@ -171,7 +174,7 @@ class BanksController extends AdminController
         }
 
         /** do the saving */
-        if ($bank->hasChanged('title') || $bank->hasChanged('slug') || $bank->hasChanged('content') || $bank->hasChanged('category')) {
+        if ($bank->hasChanged('name') || $bank->hasChanged('branch_name') || $bank->hasChanged('swift_code') || $bank->hasChanged('contact_number') || $bank->hasChanged('head_office_address') || $bank->hasChanged('website') || $bank->hasChanged('established_year')) {
             $banksModel->save($bank);
         }
 
@@ -181,7 +184,7 @@ class BanksController extends AdminController
 
         $bank->syncMeta($this->request->getPost('meta') ?? []);
 
-        return redirect()->to($this->adminLink . $bank->id)->with('message', lang('Bonfire.resourceSaved', [lang('Banks.page')]));
+        return redirect()->to($this->adminLink . $bank->id)->with('message', lang('Bonfire.resourceSaved', [lang('Banks.bank')]));
     }
 
     /**

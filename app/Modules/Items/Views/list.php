@@ -9,7 +9,7 @@
             </div>
             <?php if (auth()->user()->can('items.create')): ?>
                 <div class="col-auto">
-                    <a href="<?= url_to('item-new') ?>" class="btn btn-primary"><?= lang('Items.newItem') ?></a>
+                    <a href="<?= url_to('item-new') ?>" class="btn btn-primary text-decoration-none"><?= lang('Items.newItem') ?></a>
                 </div>
             <?php endif ?>
         </div>
@@ -114,7 +114,7 @@ new DataTable('#itemsDatatable2', {
     data: dataSet
 });
 
-} );
+});
 
 </script>
 

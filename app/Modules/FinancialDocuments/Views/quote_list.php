@@ -74,7 +74,10 @@ $clientModel = new ClientModel();
 
 </x-admin-box>
 
+
+
 <div id="modals-container"></div>
+
 
 
 <?php $this->endSection(); ?>
@@ -191,4 +194,6 @@ data: dataSet
 } );
 </script>
 <?php $this->endSection(); ?>
+
+
  

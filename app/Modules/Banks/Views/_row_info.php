@@ -1,7 +1,10 @@
-<td><?= esc($bank->id) ?></td>
+
 <td><?= esc($bank->name) ?></td>
 <td><?= esc($bank->swift_code) ?></td>
-<td><?= esc($bank->updated_at) ?></td>
+<td><?= esc($bank->contact_number) ?></td>
+<td><?= esc($bank->website) ?></td>
+<td><?= esc($bank->established_year) ?></td>
+
 <td class="justify-content-end">
     <?php if (auth()->user()->can('banks.edit') || auth()->user()->can('banks.delete')): ?>
         <!-- Action Menu -->

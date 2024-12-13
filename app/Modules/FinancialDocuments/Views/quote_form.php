@@ -239,7 +239,7 @@ class="back">&larr;
                     <option value="10_14_days" <?= old('delivery_time', $financialDocument->delivery_time ?? '') == '10_14_days' ? 'selected' : '' ?>>10-14 days</option>
                     <option value="2_4_weeks" <?= old('delivery_time', $financialDocument->delivery_time ?? '') == '2_4_weeks' ? 'selected' : '' ?>>2-4 weeks</option>
 
-                     <option value="from_stock" <?= old('offer_validity', $financialDocument->offer_validity ?? '') == 'from_stock' ? 'selected' : '' ?>>From stock</option>
+                     <option value="from_stock" <?= old('delivery_time', $financialDocument->delivery_time ?? '') == 'from_stock' ? 'selected' : '' ?>>From stock</option>
                     
                     </select>
                     </div>

@@ -11,7 +11,7 @@ $userModel = new UserModel();
 </div>
 <?php if (auth()->user()->can('invoices.create')): ?>
 <div class="col-auto">
-<a href="<?= url_to('invoice-new') ?>" class="btn btn-primary"><?= lang(
+<a href="<?= url_to('invoice-new') ?>" class="btn btn-primary text-decoration-none"><?= lang(
     'FinancialDocuments.newInvoice',
 ) ?></a>
 </div>

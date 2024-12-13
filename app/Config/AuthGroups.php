@@ -266,6 +266,14 @@ class AuthGroups extends BonfireAuthGroups
         'banks.edit' => 'Can edit existing banks',
         'banks.delete' => 'Can delete existing banks',
         'banks.settings' => 'Can manage banks settings in admin area',
+
+          // vehicleidentification module related permissions:
+        'vehicleidentification.list' => 'Can view list of vehicle identification',
+        'vehicleidentification.view' => 'Can view vehicle identification details',
+        'vehicleidentification.create' => 'Can create new vehicle identification',
+        'vehicleidentification.edit' => 'Can edit existing vehicle identification',
+        'vehicleidentification.delete' => 'Can delete existing vehicle identification',
+        'vehicleidentification.settings' => 'Can manage vehicle identification settings in admin area',
     ];
 
     /**
@@ -303,6 +311,7 @@ class AuthGroups extends BonfireAuthGroups
             'reports.*',
             'statusreports.*',
             'banks.*',
+            'vehicleidentification.*',
         ],
         'admin' => [
             'admin.access',

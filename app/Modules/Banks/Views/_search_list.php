@@ -1,9 +1,10 @@
 <table class="table table-hover">
     <?= $this->setData(['headers' => [
-        'id'            => lang('Banks.id'),
-        'name'         => lang('Banks.name'),
-        'swift_code'       => lang('Banks.swiftCode'),
-        'updated_at'    => lang('Banks.updated')
+          'name'         => lang('Banks.bank_name'),
+                'swift_code'       => lang('Banks.swift_code'),
+                'contact_number'       => lang('Banks.contact_number'),
+                'website'       => lang('Banks.website'),
+                'established_year'       => lang('Banks.established_year')
     ]])->include('_table_head') ?>
     <tbody>
         <?php foreach ($rows as $bank) : ?>

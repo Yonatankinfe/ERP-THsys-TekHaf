@@ -2,7 +2,7 @@
 
 return [
     'bankTitle'         => 'Banks',
-    'name'              => 'Bank',
+    'bank'              => 'bank',
     'banks'             => 'banks',
     'newBank'           => 'New bank',
     'editBank'          => 'Edit bank',
@@ -52,7 +52,15 @@ return [
     'author_name'       => 'Author name',
     'fb_bank'       => 'FB profile',
     'published'     => 'Published',
+    'bank_name'       => 'Bank name',
     'show_contacts' => 'Show contact block',
     'author_email'  => 'Author email',
-    //''       => '',
+    'branch_name'  => 'Branch name',
+    'swift_code'  => 'Swift code',
+    'head_office_address'  => 'Head office address',
+    'contact_number'  => 'Contact number',
+    'website'  => 'Website',
+    'established_year'  => 'Established year',
+    'country'  => 'Country',
+    
 ];

@@ -19,7 +19,7 @@ $this->extend('master'); ?>
                 <div class="col-auto">
                     <a href="<?= url_to(
                         'customer-new',
-                    ) ?>" class="btn btn-primary"><?= lang(
+                    ) ?>" class="btn btn-primary text-decoration-none"><?= lang(
     'Clients.newClient',
 ) ?></a>
                 </div>

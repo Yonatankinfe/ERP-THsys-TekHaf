@@ -157,6 +157,19 @@
 
 </div>
 
+<div class="col-md-12">
+  <x-admin-box>
+    <h5><i class="fas fa-table fa-fw mr-1"></i> Customer lead item interests</h5>
+
+
+    <div class="table-responsive">
+<table data-order='[[ 0, "asc" ]]' id="customerInterestsDatatable" class="table table-sm table-hover" width="100%" style="width:100%;"></table>
+</div>
+
+  </x-admin-box>
+
+</div>
+
 </div>    
 
 <?php $this->endSection(); ?>
@@ -468,6 +481,97 @@ google.charts.load("current", {packages:["corechart"]});
         google.charts.Bar.convertOptions(optionStackedColumn),
       );
     }
+
+
+
+var dataSetCustomerInterests = [
+<?php if (isset($customerInterests) && count($customerInterests)) : ?>
+<?php foreach ($customerInterests as $ci) : ?>
+
+<?php
+
+if (auth()->user()->can('clients.view')) {
+    $displayEdit = '';
+} else {
+    $displayEdit = 'display:none;';
+}
+
+$client_hash_id = $ci['client_hash_id'];
+
+$buttons =
+    "<div class='dropdown'><button class='btn btn-default btn-sm dropdown-toggle btn-3-dots' type='button' data-bs-toggle='dropdown' aria-expanded='false'></button><ul class='dropdown-menu'><li style='$displayEdit'><a class='dropdown-item' href='" .
+    url_to('customer-show', $client_hash_id) .
+    "'>" .
+    lang('Clients.show') .
+    '</a></li></ul></div>';
+
+$title = esc(standardize_name($ci['client_name']));
+$titleLink = $title;
+$titleLink =
+    "<a href='" . url_to('customer-show', $ci['client_hash_id']) . "'>" . $title . '</a>';
+?>
+
+<?php 
+
+
+$customerName = preg_replace('/[^A-Za-z0-9_~`\/@!$.%^#&*\\()+-=]/',' ', $ci['client_name']);
+
+echo ' [ "' .
+    esc(mb_strtoupper(trim($customerName))) .
+    '", 
+"' .
+    esc(mb_strtoupper(trim($ci['phone']))) .
+    '",
+"' .
+    esc(mb_strtoupper(mb_strtolower($ci['item_title']))) .
+    '",
+"' .
+    esc($ci['quantity']) .
+    '",
+"' .
+    esc(getInterestLevelName($ci['interest_level'])) .
+    '",
+"' .
+    esc($ci['region_short_title']) .
+    '", 
+"' .
+    $buttons .
+    '" ],'; ?>
+
+<?php endforeach; ?>
+<?php endif; ?>
+
+];
+
+
+
+$(document).ready(function() {
+
+
+new DataTable('#customerInterestsDatatable', {
+    columns: [
+        { title: '<?= lang('Clients.labelClientNameOrPerson') ?>' },
+        { title: '<?= lang('Clients.phone') ?>' },
+        { title: '<?= lang('Items.labelItemName') ?>' },
+        { title: '<?= lang('Items.itemQuantity') ?>' },
+        { title: '<?= lang('Clients.labelCustomerInterestLevel') ?>' },
+        { title: '<?= lang('Regions.regionName') ?>' },
+        { title: '<?= lang('Items.labelAction') ?>' }
+    ],
+    layout: {
+            topEnd: 'pageLength',
+        topStart: {
+            search: {
+                placeholder: 'Search'
+            }
+        },
+
+    },
+    autoWidth: false,
+    data: dataSetCustomerInterests
+});
+
+});
 
 
 

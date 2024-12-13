@@ -12,6 +12,7 @@ use Psr\Log\LoggerInterface;
 use Bonfire\Core\AdminController;
 use CodeIgniter\I18n\Time;
 use App\Modules\Reports\Models\ReportModel;
+use App\Modules\Clients\Models\ClientInterestModel;
 
 class ReportsController extends AdminController
 {
@@ -39,12 +40,16 @@ class ReportsController extends AdminController
         }
 
         $reportModel = new ReportModel();
+        $clientInterestModel = new ClientInterestModel();
+
         $clientsByRegion = $reportModel->getClientsByRegion();
         $clientsBySalesAgent = $reportModel->getClientsBySalesAgent();
         $topItemsInterestByTractors = $reportModel->getTopItemsByInterest('tractors');
         $topItemsInterestByImplements = $reportModel->getTopItemsByInterest('implements');
         $topItemsInterestBySpareparts = $reportModel->getTopItemsByInterest('spareparts');
         $statusFollowUpVsSalesAgentStackedColumnChart = $reportModel->getStatusFollowUpVsSalesAgentStackedColumnChart();
+
+        $customerInterests = $clientInterestModel->getCustomerLeadItemInterests();
 
 
         $view = $this->request->is('post')
@@ -58,6 +63,7 @@ class ReportsController extends AdminController
             'topItemsInterestByImplements' => $topItemsInterestByImplements,
             'topItemsInterestBySpareparts' => $topItemsInterestBySpareparts,
             'statusFollowUpVsSalesAgentStackedColumnChart' => $statusFollowUpVsSalesAgentStackedColumnChart,
+            'customerInterests' => $customerInterests,
         ]);
     }
 

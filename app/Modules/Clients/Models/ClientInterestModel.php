@@ -74,9 +74,48 @@ class ClientInterestModel extends Model
     public function getInterestsByClientId($clientId)
     {
         return $this->where('client_id', $clientId)
-                    ->join('items', 'items.id = client_item_interests.item_id', 'left')
-                    ->join('users', 'users.id = client_item_interests.user_id', 'left')
-                    ->select('client_item_interests.*, items.title AS item_title, items.code AS item_code, users.first_name AS user_first_name, users.last_name AS user_last_name')
-                    ->findAll();
+            ->join('items', 'items.id = client_item_interests.item_id', 'left')
+            ->join('users', 'users.id = client_item_interests.user_id', 'left')
+            ->select(
+                'client_item_interests.*, items.title AS item_title, items.code AS item_code, users.first_name AS user_first_name, users.last_name AS user_last_name',
+            )
+            ->findAll();
+    }
+
+    /**
+     * Get customer lead item interests with region details.
+     *
+     * @return array
+     */
+    public function getCustomerLeadItemInterests()
+    {
+      
+     
+
+          //  $builder = $this->db->table('clients');
+        $this->select([
+            'clients.id AS client_id',
+            'clients.hash_id AS client_hash_id',
+            'clients.title AS client_name',
+            'clients.tin',
+            'clients.phone',
+            'clients.contact_person',
+            'clients.position',
+            'clients.primary_email',
+            'client_item_interests.item_id',
+            'items.title AS item_title',
+            'client_item_interests.quantity',
+            'client_item_interests.interest_level',
+            'regions.title AS region_title',
+            'regions.short_title AS region_short_title',
+        ]);
+        $this->join('clients', 'client_item_interests.client_id = clients.id');
+        $this->join('regions', 'clients.region_id = regions.id');
+        $this->join('items', 'client_item_interests.item_id = items.id');
+        //$this->where('clients.region_id IS NOT NULL');
+
+        return $this->get()->getResultArray();
+
+       
     }
 }

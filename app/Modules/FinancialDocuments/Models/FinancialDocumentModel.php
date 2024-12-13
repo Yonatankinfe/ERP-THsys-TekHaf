@@ -181,6 +181,8 @@ class FinancialDocumentModel extends Model
 
             case "2_4_weeks":
                 return "2-4 weeks";
+            case "from_stock":
+                return "From stock";
             default:
                 return "Undefined";
         }
@@ -314,6 +316,82 @@ class FinancialDocumentModel extends Model
         // Query the database for the sum
         $result = $this->where('type', $type)
                     ->where('user_id', $userId)
+                    ->where('approval_status', 'approved')
+                    ->where('DATE(issue_date) >=', $thirtyDaysAgo)
+                    ->where('DATE(issue_date) <=', $today)
+                    ->selectSum('grand_total_amount')
+                    ->get()
+                    ->getRow();
+                    
+    // Return the sum or 0.0 if no results found
+    return $result->grand_total_amount ?? 0.0;
+    }
+
+
+
+    /**
+     * Sum Financial Documents for the past 7 days by type.
+     *
+     * @param int $userId
+     * @return float
+     */
+    public function sumFinancialDocumentPast7Days(string $type = 'quote'): float
+    {
+    // Define date range: past 7 days and today
+    $sevenDaysAgo = date('Y-m-d', strtotime('-7 days'));
+    $today = date('Y-m-d');
+
+    // Query the database for the sum
+    $result = $this->where('type', $type)
+                   ->where('approval_status', 'approved')
+                   ->where('DATE(issue_date) >=', $sevenDaysAgo)
+                   ->where('DATE(issue_date) <=', $today)
+                   ->selectSum('grand_total_amount')
+                   ->get()
+                   ->getRow();
+
+    // Return the sum or 0.0 if no results found
+    return $result->grand_total_amount ?? 0.0;
+    }
+
+
+    /**
+     * Sum Financial Document (today)
+     *
+     * @param int $userId
+     * @return float
+     */
+    public function sumFinancialDocumentToday(string $type = 'quote'): float
+    {
+        $today = date('Y-m-d');
+
+        $result = $this->where('type', $type)
+                    
+                    ->where('approval_status', 'approved')
+                    ->where('DATE(issue_date)', $today)
+                    ->selectSum('grand_total_amount') 
+                    ->get()
+                    ->getRow();                    
+
+    // Return the sum or 0.0 if no results found
+    return $result->grand_total_amount ?? 0.0;                    
+    }
+
+
+    /**
+     * Sum FinancialDocuments for the past 30 days by type.
+     *
+     * @param int $userId The ID of the user.
+     * @param string $type The document type (e.g., 'quote').
+     * @return float
+     */
+    public function sumFinancialDocumentPast30Days(string $type): float
+    {
+        $thirtyDaysAgo = date('Y-m-d', strtotime('-30 days'));
+        $today = date('Y-m-d');
+
+        // Query the database for the sum
+        $result = $this->where('type', $type)
                     ->where('approval_status', 'approved')
                     ->where('DATE(issue_date) >=', $thirtyDaysAgo)
                     ->where('DATE(issue_date) <=', $today)
