@@ -12,14 +12,7 @@ class VehicleModel extends Model
     protected $returnType = \App\Modules\Vehicles\Entities\Vehicle::class; // default array
     protected $useSoftDeletes = true;
 
-    // should match the categories rule in_list
-    public $itemCategories = [];
-    public $categoriesKeys = [];
-
-    public $itemCategoryTypes = [];
-    public $categoriesTypesKeys = [];
-
-    public $taxRates = [];
+    
 
     protected $allowedFields = [
         'hash_id',
@@ -37,6 +30,7 @@ class VehicleModel extends Model
         'registration_number',
         'color',
         'status',
+        'notes',
         'created_at',
         'updated_at',
         'deleted_at',
@@ -53,94 +47,51 @@ class VehicleModel extends Model
     {
         parent::__construct();
 
-        $this->itemCategoryTypes = [
-            'spareparts' => lang('Vehicles.labelSpareParts'),
-            'tractors' => lang('Vehicles.labelTractors'),
-            'implements' => lang('Vehicles.labelImplements'),
-            'transport' => lang('Vehicles.labelTransport'),
-            'thresher' => lang('Vehicles.labelThresher'),
-            'tyre' => lang('Vehicles.labelTyre'),
-            'export' => lang('Vehicles.labelExport'),
-            'other' => lang('Vehicles.labelOther'),
-        ];
 
-        $this->itemTypes = [
-            'Stock item' => lang('Vehicles.labelStockVehicle'),
-            'Service' => lang('Vehicles.labelService'),
-            'Non-stock item' => lang('Vehicles.labelNonStockVehicle'),
-        ];
-
-        $this->itemStockingUnitMeasurements = [
-            'Each' => lang('Vehicles.labelEach'),
-            'Bag' => lang('Vehicles.labelBag'),
-            'Bottle' => lang('Vehicles.labelBottle'),
-            'Hour' => lang('Vehicles.labelHour'),
-        ];
-
-        $this->categoriesTypesKeys = implode(
-            ',',
-            array_keys($this->itemCategoryTypes),
-        );
-
-        $this->stockingUnitMeasurementsKeys = implode(
-            ',',
-            array_keys($this->itemStockingUnitMeasurements),
-        );
-        $this->typesKeys = implode(',', array_keys($this->itemTypes));
-
-        $this->taxRates = [
-            '1' => 'VAT - 0%',
-            '2' => 'VAT - 15%',
-        ];
-
-        $this->taxRatesKeys = implode(',', array_keys($this->taxRates));
-
+        
         $this->validationRules = [
             'id' => [
                 'rules' => 'permit_empty|numeric',
             ],
 
-            'code' => [
-                'label' => lang('Vehicles.itemCode'),
-                'rules' => 'required|min_length[4]',
+             'item_id' => [
+                'label' => lang('Vehicles.item_id'),
+                'rules' => 'required',
             ],
-            'title' => [
-                'label' => lang('Vehicles.labelVehicleName'),
-                'rules' => 'required|min_length[4]|max_length[250]',
+
+            'under_merchandise' => [
+                'label' => lang('Vehicles.under_merchandise'),
+                'rules' => 'required',
             ],
-            'description' => [
-                'label' => lang('Vehicles.itemDescription'),
-                'rules' => 'permit_empty|min_length[4]|max_length[250]',
+            'chassis_number' => [
+                'label' => lang('Vehicles.chassis_number'),
+                'rules' => 'required|is_unique[vehicle_identification.chassis_number,id,{id}]',
             ],
-            'price' => [
-                'label' => lang('Vehicles.itemPrice'),
+            'engine_number' => [
+                'label' => lang('Vehicles.engine_number'),
+                'rules' => 'required|is_unique[vehicle_identification.engine_number,id,{id}]',
+            ],
+            'make' => [
+                'label' => lang('Vehicles.make'),
+                'rules' => 'permit_empty|min_length[4]',
+            ],
+            'model' => [
+                'label' => lang('Vehicles.model'),
+                'rules' => 'permit_empty|min_length[4]',
+            ],
+            'year_of_manufacture' => [
+                'label' => lang('Vehicles.year_of_manufacture'),
                 'rules' =>
-                    'required|numeric|greater_than_equal_to[0]|less_than[10000000]',
+                    'permit_empty|numeric',
             ],
 
-            'category_type' => [
-                'label' => lang('Vehicles.category'),
+            'purchase_date' => [
+                'label' => lang('Vehicles.purchase_date'),
                 'rules' =>
-                    'required|in_list[' . $this->categoriesTypesKeys . ']',
+                    'permit_empty',
             ],
 
-            'type' => [
-                'label' => lang('Vehicles.itemType'),
-                'rules' => 'required|in_list[' . $this->typesKeys . ']',
-            ],
-
-            'stocking_unit_measurement' => [
-                'label' => lang('Vehicles.itemStockingUnitMeasurement'),
-                'rules' =>
-                    'required|in_list[' .
-                    $this->stockingUnitMeasurementsKeys .
-                    ']',
-            ],
-
-            'default_tax_rate_id' => [
-                'label' => lang('Vehicles.itemTaxRate'),
-                'rules' => 'required|in_list[' . $this->taxRatesKeys . ']',
-            ],
+        
         ];
     }
 
@@ -185,4 +136,20 @@ class VehicleModel extends Model
         $result = $builder->countAllResults();
         return intval($result);
     }
+
+    // Get under merchandise lable
+    public function getUnderMerchandiseLabel($underMerchandise)
+    {
+        switch ($underMerchandise) {
+            case 0:
+                return "No";
+            case 1:
+                return "Yes";                
+            
+            default:
+                return "Undefined";
+        }
+    }
+
+
 }

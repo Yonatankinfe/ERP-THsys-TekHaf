@@ -53,6 +53,7 @@ return [
     'engine_number'         => 'Engine number',
     'under_merchandise'         => 'Under merchandise?',
     'merchandise_amount'         => 'Merchandise amount',
+    'bank_name'         => 'Bank name',
     'make'         => 'Make',
     'model'         => 'Model',
     'year_of_manufacture'         => 'Year of manufacture',
@@ -61,6 +62,8 @@ return [
     'color'         => 'Color',
     'status'         => 'Status',
     'notes'         => 'Notes',
+    'item_id'         => 'Item name',
+
     
 
     'codeAlreadyExists'         => 'This code is already in use. Could belong to a current or a deleted vehicle.',

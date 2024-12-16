@@ -1,4 +1,13 @@
-<?php $this->extend('master') ?>
+<?php
+use App\Modules\Vehicles\Models\VehicleModel;
+use App\Modules\Items\Models\ItemModel;
+use App\Modules\Banks\Models\BanksModel;
+
+$vehicleModel = new VehicleModel();
+$itemModel = new ItemModel();
+$bankModel = new BanksModel();
+
+$this->extend('master') ?>
 
 <?php $this->section('main') ?>
 
@@ -9,7 +18,7 @@
             </div>
             <?php if (auth()->user()->can('vehicleidentification.create')): ?>
                 <div class="col-auto">
-                    <a href="<?= url_to('vehicleidentification-new') ?>" class="btn btn-primary"><?= lang('Vehicles.newVehicle') ?></a>
+                    <a href="<?= url_to('vehicleidentification-new') ?>" class="btn btn-primary text-decoration-none"><?= lang('Vehicles.newVehicle') ?></a>
                 </div>
             <?php endif ?>
         </div>
@@ -19,7 +28,7 @@
 
 <x-admin-box>  
 <div class="table-responsive">
-<table data-order='[[ 1, "asc" ]]' id="vehiclesDatatable2" class="table table-sm table-hover" width="100%" style="width:100%;"></table>
+<table data-order='[[ 1, "asc" ]]' id="vehiclesDatatable" class="table table-sm table-hover" width="100%" style="width:100%;"></table>
 </div>
 </x-admin-box>
 
@@ -38,48 +47,76 @@ var dataSet = [
 
 <?php
 
-if (auth()->user()->can('items.edit')) {
+if (auth()->user()->can('vehicleidentification.edit')) {
     $displayEdit = '';
 } else {
     $displayEdit = 'display:none;';
 }
 
 $id = $vehicle->id;
+$hashId = $vehicle->hash_id;
+$itemId = $vehicle->item_id;
+$bankId = $vehicle->bank_id;
+
+$item = $itemModel->find($itemId);
+$bank = $bankModel->find($bankId);
+
 
 $buttons =
     "<div class='dropdown'><button class='btn btn-default btn-sm dropdown-toggle btn-3-dots' type='button' data-bs-toggle='dropdown' aria-expanded='false'></button><ul class='dropdown-menu'><li style='$displayEdit'><a class='dropdown-item' href='" .
-    url_to('vehicleidentification-edit', $id) .
+    url_to('vehicleidentification-edit', $hashId) .
     "'>" .
     lang('Bonfire.edit') .
     '</a></li></ul></div>';
 
-$title = esc(standardize_name($vehicle->title));
+$title = esc(standardize_name($vehicle->chassis_number));
 $titleLink = $title;
 $titleLink =
     "<a href='" . url_to('vehicleidentification-edit', $vehicle->id) . "'>" . $title . '</a>';
+
+$itemTitleLink =
+    "<a href='" . url_to('vehicleidentification-show', $hashId) . "'>" . esc(trim($item->title)) . '</a>';
+
+$chassisNumberLink =
+    "<a href='" . url_to('vehicleidentification-show', $hashId) . "'>" . esc($vehicle->chassis_number) . '</a>';
+
+$engineNumberLink =
+    "<a href='" . url_to('vehicleidentification-show', $hashId) . "'>" . esc($vehicle->engine_number) . '</a>';
+
+if ($bank === null) {
+    $bankName = NULL;
+} else {
+    
+    $bankName = esc(shorten_title($bank->name, 20));
+}
+
 ?>
 
-<?php echo ' [ "' .
-    esc(trim($vehicle->code)) .
+<?php 
+echo 
+' [ "' . $itemTitleLink . '", 
+"' .
+$chassisNumberLink .
+'",
+"' .
+$engineNumberLink .
+'",
+"' .
+$vehicleModel->getUnderMerchandiseLabel(esc($vehicle->under_merchandise)) .
+'",
+"' .
+$bankName .
+'",
+"' .
+esc(number_format($vehicle->merchandise_amount, 2)) .
+'", 
+"' .
+    esc(standardize_name($vehicle->status)) .
     '", 
 "' .
-    esc(mb_strtoupper(trim($vehicle->title))) .
-    '",
-"' .
-    esc(ucfirst(mb_strtolower($vehicle->category_type))) .
-    '",
-"' .
-    esc($vehicle->type) .
-    '",
-"' .
-    esc($vehicle->quantity) .
-    '",
-"' .
-    esc($vehicle->price) .
-    '", 
-"' .
-    $buttons .
-    '" ],'; ?>
+$buttons .
+'" ],'; 
+?> 
 
 <?php endforeach; ?>
 <?php endif; ?>
@@ -91,15 +128,15 @@ $titleLink =
 $(document).ready(function() {
 
 
-new DataTable('#vehiclesDatatable2', {
+new DataTable('#vehiclesDatatable', {
     columns: [
         { title: '<?= lang('Items.labelItemName') ?>' },
         { title: '<?= lang('Vehicles.chassis_number') ?>' },
         { title: '<?= lang('Vehicles.engine_number') ?>' },
-        { title: '<?= lang('Vehicles.make') ?>' },
         { title: '<?= lang('Vehicles.under_merchandise') ?>' },
         { title: '<?= lang('Banks.labelBankName') ?>' },
         { title: '<?= lang('Vehicles.merchandise_amount') ?>' },
+        { title: '<?= lang('Vehicles.status') ?>' },
         { title: '<?= lang('Vehicles.labelAction') ?>' }
     ],
     layout: {

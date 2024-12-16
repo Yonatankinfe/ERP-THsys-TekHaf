@@ -1059,6 +1059,7 @@ class QuoteController extends AdminController
         ];
 
         if ($financialDocumentModel->update($id, $data)) {
+            
             session()->setFlashdata(
                 'primary',
                 'Proforma number ' .

@@ -145,10 +145,10 @@ echo error('tin');
             <?php foreach ($regions as $region) : ?>
                 <option value="<?= $region->id ?>" <?php if (isset($client) && $client->region_id == $region->id) : ?>
                             selected <?php endif ?>>
-                            <?= ucwords(mb_strtolower($region->title)) ?>
+                            <?= mb_strtoupper(mb_strtolower($region->title)) ?>
                         </option>
             <?php endforeach; ?>
-        </select>
+</select>
 
 
 

@@ -143,19 +143,6 @@ $fullNameSalesRep = 'Unassigned';
             }
         }
 
-/*
-
-if ($c->user_id > 0) {
-    $salesRepFirstName = $user->first_name;
-    $salesRepLastName = $user->last_name;
-    $fullNameSalesRep = $salesRepFirstName . ' ' . $salesRepLastName;
-    $fullNameSalesRep = standardize_name($fullNameSalesRep);
-} else {
-    $fullNameSalesRep = 'Unassigned';
-}
-
-*/
-
 if (auth()->user()->can('clients.edit')) {
     $displayEdit = '';
 } else {

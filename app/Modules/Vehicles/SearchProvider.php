@@ -20,11 +20,13 @@ class SearchProvider extends VehicleModel implements SearchProviderInterface
     {
         // @phpstan-ignore-next-line
         return $this
-        ->select('items.*')
-        ->like('title', $term, 'right', true, true)
-        ->orlike('code', $term, 'right', true, true)
-        ->orLike('price', $term, 'right', true, true)
-        ->orderBy('title', 'asc')
+        ->select('vehicle_identification.*')
+        ->like('chassis_number', $term, 'right', true, true)
+        ->orlike('engine_number', $term, 'right', true, true)
+        ->orLike('model', $term, 'right', true, true)
+        ->orLike('registration_number', $term, 'right', true, true)
+        ->orLike('status', $term, 'right', true, true)
+        ->orderBy('chassis_number', 'asc')
         ->findAll($limit);
     }
 
@@ -35,7 +37,7 @@ class SearchProvider extends VehicleModel implements SearchProviderInterface
      */
     public function resourceName(): string
     {
-        return lang('Items.items');
+        return lang('Vehicles.vehicleTitle');
     }
 
     /**

@@ -12,6 +12,8 @@ use Psr\Log\LoggerInterface;
 use Bonfire\Core\AdminController;
 use CodeIgniter\I18n\Time;
 use App\Modules\Vehicles\Entities\Vehicle;
+use App\Modules\Items\Models\ItemModel;
+use App\Modules\Banks\Models\BanksModel;
 
 //use CodeIgniter\Database\Exceptions\DataException;
 
@@ -61,6 +63,53 @@ class VehicleController extends AdminController
         ]);
     }
 
+
+    /**
+     * Display the Edit form for a single vehicle.
+     *
+     * @return \CodeIgniter\HTTP\RedirectResponse|string
+     */
+    public function show($hashId)
+    {
+        if (!auth()->user()->can('vehicleidentification.view')) {
+            return redirect()
+                ->back()
+                ->with('error', lang('Bonfire.notAuthorized'));
+        }
+
+        $vehicleModel = model($this->modelPrefix . 'VehicleModel');
+        helper('form');
+
+        $banksModel = new BanksModel();
+        $itemsModel = new ItemModel();
+
+        $banks = $banksModel->orderBy('name', 'asc')->findAll();
+        $items = $itemsModel->where('category_type', 'tractors')->orderBy('title', 'asc')->findAll();
+
+        //$vehicle = $vehicleModel->withDeleted()->find($vehicleId);
+        $vehicle = $vehicleModel->where('hash_id', $hashId)->first();
+
+        if ($vehicle === null) {
+            return redirect()
+                ->back()
+                ->with(
+                    'error',
+                    lang('Bonfire.resourceNotFound', [lang('Vehicles.vehicle')]),
+                );
+        }
+
+        $this->getTinyMCE();
+
+        helper('form');
+        return $this->render($this->viewPrefix . 'show', [
+            'vehicle' => $vehicle,
+            'adminLink' => $this->adminLink,
+            'banks' => $banks,
+            'items' => $items,
+        ]);
+    }
+
+
     /**
      * Display the "new vehicle" form.
      */
@@ -74,22 +123,20 @@ class VehicleController extends AdminController
 
         $vehicleModel = model($this->modelPrefix . 'VehicleModel');
         $vehicle = new Vehicle();
-        //dd($vehicle->id);
-        // TODO: transfer this to templates / views and make automatic
-        // $viewMeta = service('viewMeta');
-        // $viewMeta->setTitle('Sukurti puslapį' . ' | ' . setting('Site.siteName'));
+        $banksModel = new BanksModel();
+        $itemsModel = new ItemModel();
 
-        //  $this->getTinyMCE();
+        $banks = $banksModel->orderBy('name', 'asc')->findAll();
+        $items = $itemsModel->where('category_type', 'tractors')->orderBy('title', 'asc')->findAll();
+
+        //helper('form');
+        
 
         return $this->render($this->viewPrefix . 'form', [
             'vehicle' => $vehicle,
             'adminLink' => $this->adminLink,
-            'vehicleCategories' => $vehicleModel->vehicleCategories,
-            'vehicleCategoryTypes' => $vehicleModel->vehicleCategoryTypes,
-            'vehicleStockingUnitMeasurements' =>
-                $vehicleModel->vehicleStockingUnitMeasurements,
-            'vehicleTypes' => $vehicleModel->vehicleTypes,
-            'taxRates' => $vehicleModel->taxRates,
+            'banks' => $banks,
+            'items' => $items,
         ]);
     }
 
@@ -98,7 +145,7 @@ class VehicleController extends AdminController
      *
      * @return \CodeIgniter\HTTP\RedirectResponse|string
      */
-    public function edit(int $vehicleId)
+    public function edit($hashId)
     {
         if (!auth()->user()->can('vehicleidentification.edit')) {
             return redirect()
@@ -107,8 +154,16 @@ class VehicleController extends AdminController
         }
 
         $vehicleModel = model($this->modelPrefix . 'VehicleModel');
+        helper('form');
 
-        $vehicle = $vehicleModel->withDeleted()->find($vehicleId);
+        $banksModel = new BanksModel();
+        $itemsModel = new ItemModel();
+
+        $banks = $banksModel->orderBy('name', 'asc')->findAll();
+        $items = $itemsModel->where('category_type', 'tractors')->orderBy('title', 'asc')->findAll();
+
+        
+        $vehicle = $vehicleModel->where('hash_id', $hashId)->first();
 
         if ($vehicle === null) {
             return redirect()
@@ -125,12 +180,8 @@ class VehicleController extends AdminController
         return $this->render($this->viewPrefix . 'form', [
             'vehicle' => $vehicle,
             'adminLink' => $this->adminLink,
-            'vehicleCategories' => $vehicleModel->vehicleCategories,
-            'vehicleCategoryTypes' => $vehicleModel->vehicleCategoryTypes,
-            'vehicleStockingUnitMeasurements' =>
-                $vehicleModel->vehicleStockingUnitMeasurements,
-            'vehicleTypes' => $vehicleModel->vehicleTypes,
-            'taxRates' => $vehicleModel->taxRates,
+            'banks' => $banks,
+            'items' => $items,
         ]);
     }
 
@@ -144,11 +195,12 @@ class VehicleController extends AdminController
     public function save()
     {
         $vehicleId = $this->request->getPost('id');
+        $vehicleHashId = $this->request->getPost('hash_id');
         //need this link to use in ->to instead of ->back
         //(because it is messed up by htmx validation calls)
         $currentUrl = $this->adminLink . ($vehicleId ?: 'new');
 
-        if (!auth()->user()->can('vehicles.edit')) {
+        if (!auth()->user()->can('vehicleidentification.edit')) {
             return redirect()
                 ->to($currentUrl)
                 ->with('error', lang('Bonfire.notAuthorized'));
@@ -179,15 +231,7 @@ class VehicleController extends AdminController
         // }
         $vehicle->fill($this->request->getPost());
 
-        /** update slug if needed; should this go into entity? */
-        $vehicle->slug = $this->updateSlug(
-            $vehicle->slug,
-            $vehicle->title,
-            $vehicle->id ?? null,
-        );
-        $vehicle->excerpt =
-            mb_substr(strip_tags($vehicle->description), 0, 100) . '...';
-
+        
         $validation = \Config\Services::validation();
 
         /** add validation rules of meta to the model */
@@ -203,41 +247,98 @@ class VehicleController extends AdminController
         /** attempt validate */
         if (!$validation->run($vehicle->toArray())) {
             //dd($validation->getErrors());
-            return redirect()
+           /* return redirect()
                 ->to($currentUrl)
                 ->withInput()
                 ->with('errors', $validation->getErrors());
+                */
+
+                foreach ($validation->getErrors() as $message) {
+                echo alert('danger', "$message");
+            }
+            exit();
+
+
         }
+
+        /** `item_id`, `bank_id`, `under_merchandise`, `merchandise_amount`, `chassis_number`, `engine_number`, `vehicle_type`, `make`, `model`, `year_of_manufacture`, `purchase_date`, `registration_number`, `color`, `status`, `notes` */
 
         /** do the saving */
         if (
-            $vehicle->hasChanged('code') ||
-            $vehicle->hasChanged('title') ||
-            $vehicle->hasChanged('description') ||
-            $vehicle->hasChanged('category_type') ||
-            $vehicle->hasChanged('price') ||
-            $vehicle->hasChanged('part_number') ||
-            $vehicle->hasChanged('type') ||
-            $vehicle->hasChanged('stocking_unit_measurement') ||
-            $vehicle->hasChanged('minimum_stock') ||
-            $vehicle->hasChanged('reorder_quantity') ||
-            $vehicle->hasChanged('location')
+            $vehicle->hasChanged('hash_id') ||
+            $vehicle->hasChanged('item_id') ||
+            $vehicle->hasChanged('bank_id') ||
+            $vehicle->hasChanged('under_merchandise') ||
+            $vehicle->hasChanged('merchandise_amount') ||
+            $vehicle->hasChanged('chassis_number') ||
+            $vehicle->hasChanged('engine_number') ||
+            $vehicle->hasChanged('vehicle_type') ||
+            $vehicle->hasChanged('make') ||
+            $vehicle->hasChanged('model') ||
+            $vehicle->hasChanged('year_of_manufacture') ||
+            $vehicle->hasChanged('purchase_date') ||
+            $vehicle->hasChanged('registration_number') ||
+            $vehicle->hasChanged('status') ||
+            $vehicle->hasChanged('notes')
         ) {
             $vehicleModel->save($vehicle);
         }
 
-        if (!isset($vehicle->id) || !is_numeric($vehicle->id)) {
+        if (!isset($vehicle->id)) {
             $vehicle->id = $vehicleModel->getInsertID();
+            $hashId = $this->generateUniqueHashId();
+
+            $vehicleModel->update($vehicle->id, ['hash_id' => $hashId]);
+        } else {
+            $hashId = $this->request->getPost('hash_id');
+
         }
 
-        $vehicle->syncMeta($this->request->getPost('meta') ?? []);
+       // $vehicle->syncMeta($this->request->getPost('meta') ?? []);
 
-        return redirect()
+      
+       /* session()->setFlashdata(
+                'primary',
+                alert(
+            'primary',
+            lang('Bonfire.resourceSaved', [lang('Vehicles.vehicle')]),
+        ) );
+        */
+
+
+
+        session()->setFlashdata(
+                'primary',
+                lang('Bonfire.resourceSaved', [lang('Vehicles.vehicle')] ));
+
+       /* return redirect()
             ->to($this->adminLink . $vehicle->id)
             ->with(
                 'message',
                 lang('Bonfire.resourceSaved', [lang('Vehicles.vehicle')]),
             );
+            */
+
+           /* if (! is_null($vehicle->id)) {               
+               
+               $hashId = $vehicle->hash_id;
+            } else {
+                $hashId = $this->generateUniqueHashId();
+            }
+            */
+
+
+              
+
+           return $this->response
+            ->setHeader('HX-Redirect', $this->adminLink . 'edit/' .$hashId)
+            ->setStatusCode(200);
+            
+            
+
+            
+
+
     }
 
     /**
@@ -390,100 +491,18 @@ class VehicleController extends AdminController
         $viewMeta->addRawScript($script);
     }
 
-    /**
-     * Validation for any field
-     */
-    public function saveAjax()
+    // Generate unique hash id
+    public function generateUniqueHashId()
     {
-        $vehicleId = $this->request->getPost('id');
-        $code = $this->request->getPost('code');
-        $title = $this->request->getPost('title');
-        //need this link to use in ->to instead of ->back
-        //(because it is messed up by htmx validation calls)
-        $currentUrl = $this->adminLink . ($vehicleId ?: 'new');
+        // Generate 16 random bytes of binary data
+        $randomBytes = random_bytes(9);
 
-        if (!auth()->user()->can('vehicles.edit')) {
-            return redirect()
-                ->to($currentUrl)
-                ->with('error', lang('Bonfire.notAuthorized'));
-        }
+        // Convert the binary data to a hexadecimal string
+        $hashId = bin2hex($randomBytes);
 
-        $vehicleModel = model($this->modelPrefix . 'VehicleModel');
-
-        $vehicle = $vehicleId !== null ? $vehicleModel->find($vehicleId) : new Vehicle();
-
-        /**
-         * if there is a vehicle id (so we run an update operation)
-         * but such vehicle is not in db:
-         */
-        /** @phpstan-ignore-next-line */
-        if ($vehicle === null) {
-            return redirect()
-                ->to($currentUrl)
-                ->withInput()
-                ->with(
-                    'error',
-                    lang('Bonfire.resourceNotFound', [lang('Vehicles.vehicle')]),
-                );
-        }
-
-        $vehicle->fill($this->request->getPost());
-
-        /** update slug if needed; should this go into entity? */
-        $vehicle->slug = $this->updateSlug(
-            $vehicle->slug,
-            $vehicle->title,
-            $vehicle->id ?? null,
-        );
-        $vehicle->excerpt =
-            mb_substr(strip_tags($vehicle->description), 0, 100) . '...';
-
-        $validation = \Config\Services::validation();
-
-        /** add validation rules of meta to the model */
-        $validation->setRules(
-            array_merge(
-                $vehicleModel->validationRules,
-                $vehicle->validationRules('meta'),
-            ),
-        );
-
-        if (!$validation->run($vehicle->toArray())) {
-            foreach ($validation->getErrors() as $message) {
-                echo alert('danger', "$message");
-            }
-            exit();
-        }
-
-        /** do the saving */
-
-        if ($vehicle->hasChanged()) {
-            
-            if ($vehicleId > 0) {
-                $countCode = $vehicleModel->checkDuplicate('code', $code, $vehicleId);
-            } else {
-                $countCode = $vehicleModel->checkDuplicate('code', $code);
-            }
-
-            if ($countCode === 0) {
-                $vehicleModel->save($vehicle);
-                //echo alert('primary', "Count code: $countCode");
-            } else {
-                echo alert('danger', lang('Vehicles.codeAlreadyExists'));
-                exit();
-            }
-        }
-
-        if (!isset($vehicle->id) || !is_numeric($vehicle->id)) {
-            $vehicle->id = $vehicleModel->getInsertID();
-        }
-
-        $vehicle->syncMeta($this->request->getPost('meta') ?? []);
-
-        echo alert(
-            'primary',
-            lang('Bonfire.resourceSaved', [lang('Vehicles.vehicle')]),
-        );
-        exit();
+        return $hashId;
     }
+
+    
+
 }
