@@ -38,7 +38,7 @@ $clientModel = new ClientModel();
 </div>
 </div>
 </div>
-<div class="col-12 col-md-6 col-xl d-none d-lg-block mb-3">
+<div class="col-12 col-md-6 col-xl d9-none d9-lg-block mb-3">
 <div class="card  ">
 <div class="card-body">
 <h6 class="card-title"><?= lang('FinancialDocuments.quoteName') ?>  
@@ -49,7 +49,7 @@ $clientModel = new ClientModel();
 </div>
 </div>
 </div>
-<div class="col-12 col-md-6 col-xl d-none d-lg-block mb-3">
+<div class="col-12 col-md-6 col-xl d9-none d9-lg-block mb-3">
 <div class="card">
 <div class="card-body">
 <h6 class="card-title mb-1"><?= lang('FinancialDocuments.quoteName') ?> 
@@ -141,8 +141,32 @@ $hashId = $f->hash_id; // Hash ID
 $approvalStatus = getApprovalBadge($f->approval_status);
 
 
+// Show link
+$showLink = "<li><a class='dropdown-item' href='".url_to('quote-show', $hashId)."'>Show</a></li>";
+
+// Edit link
+if (auth()->user()->can('quotes.edit') && $f->approval_status === 'draft') {
+
+$editLink = "<li><hr class='dropdown-divider'></li><li><a class='dropdown-item' href='".url_to('quote-edit', $hashId)."'>". lang('Bonfire.edit') ."</a></li>";
+} else {
+    $editLink = NULL;
+}
+
+
+// Print link
+if (auth()->user()->can('quotes.edit') && $f->approval_status === 'approved') {
+
+$printLink = "<li><hr class='dropdown-divider'></li><li><a target='_new' class='dropdown-item' href='".url_to('quote-print', $hashId)."'>Print</a></li>";
+} else {
+
+$printLink = NULL;
+}
+
+
+
+
 $buttons =
-    "<div class='dropdown'><button class='btn btn-default btn-sm dropdown-toggle btn-3-dots' type='button' data-bs-toggle='dropdown' aria-expanded='false'></button><ul class='dropdown-menu'><li style=''><a class='dropdown-item' href='" . url_to('quote-show', $hashId) . "'>Show</a></li><li style='$displayEdit'><a class='dropdown-item' href='" . url_to('quote-edit', $hashId) . "'>" . lang('Bonfire.edit') . "</a></li></ul></div>";
+    "<div class='dropdown'><button class='btn btn-default btn-sm dropdown-toggle btn-3-dots' type='button' data-bs-toggle='dropdown' aria-expanded='false'></button><ul class='dropdown-menu'>" . $showLink . $editLink . $printLink."</ul></div>";
 
 $clientPhoneOption2 = "<div class='text-secondary' style='font-size: 15px;'>$clientPhone</div>";
 

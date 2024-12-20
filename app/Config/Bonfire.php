@@ -61,7 +61,7 @@ class Bonfire extends BonfireBonfire
     public $menuWeights = [
         'customer-list' => 1,
         'quote-list' => 2,
-        'invoice-list' => 3,
+        'salesinvoices-list' => 3,
         'qpmmetrics-list' => 4,
         'items-list' => 5,
         'vehicleidentification-list' => 5,

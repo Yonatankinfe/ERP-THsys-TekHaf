@@ -19,13 +19,13 @@ class Module extends BaseModule
         // Add to the Content menu
         $sidebar = service('menus');       
 
-        $itemInvoice = new MenuItem([
-            'title' => lang('FinancialDocuments.invoiceName'),
-            'namedRoute' => 'invoice-list',
+        $itemSalesInvoice = new MenuItem([
+            'title' => lang('FinancialDocuments.salesInvoiceTitle'),
+            'namedRoute' => 'salesinvoices-list',
             'fontAwesomeIcon' => 'fas fa-file-invoice',
-            'permission' => 'invoices.list',
+            'permission' => 'salesinvoices.list',
         ]);
-        $sidebar->menu('sidebar')->collection('content')->addItem($itemInvoice);       
+        $sidebar->menu('sidebar')->collection('content')->addItem($itemSalesInvoice);       
 
         $itemQuote = new MenuItem([
             'title' => lang('FinancialDocuments.quoteName'),

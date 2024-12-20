@@ -65,10 +65,10 @@ $buttons =
     $feedbackText .
     '", 
 "' .
-    $event .
+    standardize_name($event) .
     ' ",
 "' .
-    $category .
+    standardize_name($category) .
     ' ",
 
 "' .

@@ -200,7 +200,7 @@ class QuoteController extends AdminController
                 ->with(
                     'error',
                     lang('Bonfire.resourceNotFound', [
-                        lang('Invoices.invoice'),
+                        lang('FinancialDocuments.quote'),
                     ]),
                 );
         }
@@ -236,6 +236,9 @@ class QuoteController extends AdminController
         // Get agent details
         $agent = $userModel->find($financialDocument->user_id);
 
+         // Get approved by information
+        $approver = $userModel->find($financialDocument->approved_by);
+
         //  Get client details
         $client = $clientModel->find($financialDocument->client_id);
 
@@ -246,6 +249,7 @@ class QuoteController extends AdminController
             'financialDocument' => $financialDocument,
             'items' => $items,
             'agent' => $agent,
+            'approver' => $approver,
             'client' => $client,
             'adminLink' => $this->adminLink,
         ]);
@@ -294,10 +298,11 @@ class QuoteController extends AdminController
         asort($groups);
 
         $itsMe =
-            auth()->user()->can('quotes.view') &&
-            intval($financialDocument->user_id) === $currentUserId;
+            auth()->user()->can('quotes.edit') &&
+            intval($financialDocument->user_id) === $currentUserId && $financialDocument->approval_status === 'draft';
 
-        if (!$user->inGroup('admin', 'superadmin', 'marketing') && !$itsMe) {
+        // Check if the status is on draft status and group level
+        if (!$user->inGroup('superadmin') && !$itsMe) {
             return redirect()
                 ->to(ADMIN_AREA)
                 ->with('error', lang('Bonfire.notAuthorized'));
@@ -579,8 +584,117 @@ class QuoteController extends AdminController
 
         return alert('primary', $getMessages);
 
-        //exit();
+        
     }
+
+
+     /**
+     * Display the "print invoice" form.
+     */
+    public function print($hashId)
+    {
+        $currentUserId = intval(auth()->id());
+
+        if (!auth()->user()->can('quotes.view')) {
+            return redirect()
+                ->back()
+                ->with('error', lang('Bonfire.notAuthorized'));
+        }
+
+        $financialDocumentModel = model(
+            $this->modelPrefix . 'FinancialDocumentModel',
+        );
+
+        $userModel = new UserModel();
+        $clientModel = new ClientModel();
+        $financialDocumentItemModel = new FinancialDocumentItemModel();
+
+        $financialDocument = $financialDocumentModel
+            ->where('hash_id', $hashId)
+            ->first();
+
+        if ($financialDocument === null) {
+            return redirect()
+                ->back()
+                ->with(
+                    'error',
+                    lang('Bonfire.resourceNotFound', [
+                        lang('FinancialDocuments.quote'),
+                    ]),
+                );
+        }
+
+        $user = $userModel->find($currentUserId);
+        $groups = setting('AuthGroups.groups');
+        asort($groups);
+
+        $itsMe =
+            auth()->user()->can('quotes.view') &&
+            intval($financialDocument->user_id) === $currentUserId;
+
+        if (!$user->inGroup('admin', 'superadmin', 'marketing') && !$itsMe) {
+            return redirect()
+                ->to(ADMIN_AREA)
+                ->with('error', lang('Bonfire.notAuthorized'));
+        }
+
+
+
+        // If not approved yet, print will not show
+        if ($financialDocument->approval_status !== 'approved') {
+
+            
+            return redirect()
+                ->back()
+                ->with(
+                    'error',
+                    lang(
+                        'FinancialDocuments.notAuthorizedToPrint',
+                    ),
+                );
+        }
+        
+
+       
+
+        // Assigned HashId
+        if (!empty($financialDocument->hash_id)) {
+            $hash_id = $financialDocument->hash_id;
+        } else {
+            // Generate a new hash_id
+            $hash_id = $this->generateUniqueHashId();
+        }
+
+        $items = $financialDocumentItemModel->getItemsByDocumentId(
+            $financialDocument->id,
+        );
+
+       
+        // Get agent details
+        $agent = $userModel->find($financialDocument->user_id);
+
+        $approvedBy = $financialDocument->approved_by ?? 0; // Using null coalescing operator
+
+        // Get approved by information
+        $approver = $userModel->find($approvedBy);
+
+        //  Get client details
+        $client = $clientModel->find($financialDocument->client_id);
+
+        helper('form');
+
+        return $this->render($this->viewPrefix . 'quote_print', [
+            'hash_id' => $hash_id,
+            'financialDocument' => $financialDocument,
+            'items' => $items,
+            'agent' => $agent,
+            'approver' => $approver,
+            'client' => $client,
+            'adminLink' => $this->adminLink,
+        ]);
+    }
+
+
 
     /**
      * Delete the specified user.

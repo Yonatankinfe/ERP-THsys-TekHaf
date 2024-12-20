@@ -15,12 +15,10 @@ use App\Modules\FinancialDocuments\Entities\FinancialDocument;
 use Bonfire\Users\Models\UserModel;
 use App\Modules\Regions\Models\RegionsModel;
 
-//use CodeIgniter\Database\Exceptions\DataException;
-
-class InvoiceController extends AdminController
+class SalesInvoicesController extends AdminController
 {
-    protected $invoiceFilter;
-    protected $invoiceModel;
+    protected $salesInvoiceFilter;
+    protected $salesInvoiceModel;
     protected $adminLink;
     protected $salesRepFirstName;
     protected $salesRepLastName;
@@ -36,18 +34,20 @@ class InvoiceController extends AdminController
     ) {
         parent::initController($request, $response, $logger);
         /** user code below */
-        $this->invoiceFilter = model($this->modelPrefix . 'FinancialDocumentFilter');
-        $this->adminLink = site_url(ADMIN_AREA . '/invoices/');
+        $this->salesInvoiceFilter = model(
+            $this->modelPrefix . 'FinancialDocumentFilter',
+        );
+        $this->adminLink = site_url(ADMIN_AREA . '/sales-invoices/');
         $this->salesRepFirstName = 0;
         $this->salesRepLastName = 0;
     }
 
     public function list()
     {
-        $itsMe = auth()->user()->can('invoices.list') && auth()->id() > 0;
+        $itsMe = auth()->user()->can('salesinvoices.list') && auth()->id() > 0;
         $userId = auth()->id();
 
-        $invoiceModel = model($this->modelPrefix . 'FinancialDocumentModel');
+        $salesInvoiceModel = model($this->modelPrefix . 'FinancialDocumentModel');
 
         $users = new UserModel();
 
@@ -66,27 +66,29 @@ class InvoiceController extends AdminController
                 ->with('error', lang('Bonfire.notAuthorized'));
         }
 
-        if ($user->inGroup('admin', 'superadmin')) {
-            //$invoiceModel = model($this->modelPrefix . 'InvoiceModel');
-            $invoice = $invoiceModel->where('type','sales_invoice')->findAll();
+        if ($user->inGroup('admin', 'superadmin', '')) {
+            //$salesInvoiceModel = model($this->modelPrefix . 'InvoiceModel');
+            $salesInvoice = $salesInvoiceModel->where('type', 'sales_invoice')->findAll();
             $result = $users->where('id', 1)->first();
             $salesRepFirstName = 0;
             $salesRepLastName = 0;
         } else {
-            $invoice = $invoiceModel->where(['type' => 'sales_invoice','user_id' => $userId])->findAll();
+            $salesInvoice = $salesInvoiceModel
+                ->where(['type' => 'sales_invoice', 'user_id' => $userId])
+                ->findAll();
             $salesRepFirstName = esc($user->first_name);
             $salesRepLastName = esc($user->last_name);
         }
 
         // will need to replace next with
-        $this->invoiceFilter->filter($this->request->getPost('filters'));
+        $this->salesInvoiceFilter->filter($this->request->getPost('filters'));
 
         $view = $this->request->is('post')
             ? $this->viewPrefix . '_table'
-            : $this->viewPrefix . 'list';
+            : $this->viewPrefix . 'sales_invoice_list';
 
         return $this->render($view, [
-            'invoice' => $invoice,
+            'salesInvoice' => $salesInvoice,
             'salesRepFirstName' => $salesRepFirstName,
             'salesRepLastName ' => $salesRepLastName,
             'groups' => $groups,
@@ -105,10 +107,10 @@ class InvoiceController extends AdminController
                 ->with('error', lang('Bonfire.notAuthorized'));
         }
 
-        $financialDocumentModel = model($this->modelPrefix . 'FinancialDocumentModel');
+        $financialDocumentModel = model(
+            $this->modelPrefix . 'FinancialDocumentModel',
+        );
         $financialDocument = new FinancialDocument();
-
-             
 
         $hash_id = $this->generateUniqueHashId();
 
@@ -118,7 +120,6 @@ class InvoiceController extends AdminController
             'adminLink' => $this->adminLink,
         ]);
     }
-
 
     /**
      * Display the Show form for a single customer.
@@ -135,19 +136,21 @@ class InvoiceController extends AdminController
                 ->with('error', lang('Bonfire.notAuthorized'));
         }
 
-        $invoiceModel = model($this->modelPrefix . 'InvoiceModel');
+        $salesInvoiceModel = model($this->modelPrefix . 'InvoiceModel');
 
         $users = new UserModel();
         $regions = new RegionsModel();
 
-        $invoice = $invoiceModel->where('hash_id', $hashId)->first();
+        $salesInvoice = $salesInvoiceModel->where('hash_id', $hashId)->first();
 
-        if ($invoice === null) {
+        if ($salesInvoice === null) {
             return redirect()
                 ->back()
                 ->with(
                     'error',
-                    lang('Bonfire.resourceNotFound', [lang('Invoices.invoice')]),
+                    lang('Bonfire.resourceNotFound', [
+                        lang('Invoices.invoice'),
+                    ]),
                 );
         }
 
@@ -157,7 +160,7 @@ class InvoiceController extends AdminController
 
         $itsMe =
             auth()->user()->can('invoices.edit') &&
-            intval($invoice->user_id) === $currentUserId;
+            intval($salesInvoice->user_id) === $currentUserId;
 
         if (!$user->inGroup('admin', 'superadmin') && !$itsMe) {
             return redirect()
@@ -166,8 +169,8 @@ class InvoiceController extends AdminController
         }
 
         // Assigned HashId
-        if (!empty($invoice->hash_id)) {
-            $hash_id = $invoice->hash_id;
+        if (!empty($salesInvoice->hash_id)) {
+            $hash_id = $salesInvoice->hash_id;
         } else {
             // Generate a new hash_id
             $hash_id = $this->generateUniqueHashId();
@@ -176,32 +179,25 @@ class InvoiceController extends AdminController
         $this->getTinyMCE();
 
         // Get added by full name
-        $agent = $users->find($invoice->user_id);
-        $region = $regions->find($invoice->region_id);
+        $agent = $users->find($salesInvoice->user_id);
+        $region = $regions->find($salesInvoice->region_id);
 
         if ($region === null) {
-
             $regionTitle = 'Not encoded';
-        
         } else {
-        
-        $regionTitle = $region->title;
-
+            $regionTitle = $region->title;
         }
-        
-
 
         helper('form');
 
         return $this->render($this->viewPrefix . 'show', [
             'hash_id' => $hash_id,
-            'invoice' => $invoice,            
+            'invoice' => $salesInvoice,
             'agent' => $agent,
             'regionTitle' => $regionTitle,
             'adminLink' => $this->adminLink,
         ]);
     }
-
 
     /**
      * Display the Edit form for a single item.
@@ -218,20 +214,22 @@ class InvoiceController extends AdminController
                 ->with('error', lang('Bonfire.notAuthorized'));
         }
 
-        $invoiceModel = model($this->modelPrefix . 'InvoiceModel');
+        $salesInvoiceModel = model($this->modelPrefix . 'InvoiceModel');
 
         $users = new UserModel();
         $regionsModel = new RegionsModel();
         $regions = $regionsModel->orderBy('title', 'asc')->findAll();
 
-        $invoice = $invoiceModel->where('hash_id', $hashId)->first();
+        $salesInvoice = $salesInvoiceModel->where('hash_id', $hashId)->first();
 
-        if ($invoice === null) {
+        if ($salesInvoice === null) {
             return redirect()
                 ->back()
                 ->with(
                     'error',
-                    lang('Bonfire.resourceNotFound', [lang('Invoices.invoice')]),
+                    lang('Bonfire.resourceNotFound', [
+                        lang('Invoices.invoice'),
+                    ]),
                 );
         }
 
@@ -241,7 +239,7 @@ class InvoiceController extends AdminController
 
         $itsMe =
             auth()->user()->can('invoices.edit') &&
-            intval($invoice->user_id) === $currentUserId;
+            intval($salesInvoice->user_id) === $currentUserId;
 
         if (!$user->inGroup('admin', 'superadmin') && !$itsMe) {
             return redirect()
@@ -250,8 +248,8 @@ class InvoiceController extends AdminController
         }
 
         // Assigned HashId
-        if (!empty($invoice->hash_id)) {
-            $hash_id = $invoice->hash_id;
+        if (!empty($salesInvoice->hash_id)) {
+            $hash_id = $salesInvoice->hash_id;
         } else {
             // Generate a new hash_id
             $hash_id = $this->generateUniqueHashId();
@@ -261,17 +259,13 @@ class InvoiceController extends AdminController
 
         helper('form');
         return $this->render($this->viewPrefix . 'form', [
-            'invoice' => $invoice,
+            'invoice' => $salesInvoice,
             'hash_id' => $hash_id,
             'regions' => $regions,
 
             'adminLink' => $this->adminLink,
         ]);
     }
-
-
-
-    
 
     /**
      * Creates new or saves an edited a invoice.
@@ -282,12 +276,12 @@ class InvoiceController extends AdminController
      */
     public function save()
     {
-        $invoiceId = $this->request->getPost('id');
+        $salesInvoiceId = $this->request->getPost('id');
         $title = $this->request->getPost('title');
         $title = trim($title);
         //need this link to use in ->to instead of ->back
         //(because it is messed up by htmx validation calls)
-        $currentUrl = $this->adminLink . ($invoiceId ?: 'new');
+        $currentUrl = $this->adminLink . ($salesInvoiceId ?: 'new');
 
         if (!auth()->user()->can('invoices.edit')) {
             return redirect()
@@ -295,121 +289,122 @@ class InvoiceController extends AdminController
                 ->with('error', lang('Bonfire.notAuthorized'));
         }
 
-        $invoiceModel = model($this->modelPrefix . 'InvoiceModel');
+        $salesInvoiceModel = model($this->modelPrefix . 'InvoiceModel');
 
-        $invoice =
-            $invoiceId !== null ? $invoiceModel->find($invoiceId) : new Invoice();
+        $salesInvoice =
+            $salesInvoiceId !== null
+                ? $salesInvoiceModel->find($salesInvoiceId)
+                : new Invoice();
 
         /**
          * if there is a salesrep id (so we run an update operation)
          * but such item is not in db:
          */
         /** @phpstan-ignore-next-line */
-        if ($invoice === null) {
+        if ($salesInvoice === null) {
             return redirect()
                 ->to($currentUrl)
                 ->withInput()
                 ->with(
                     'error',
-                    lang('Bonfire.resourceNotFound', [lang('Invoices.invoice')]),
+                    lang('Bonfire.resourceNotFound', [
+                        lang('Invoices.invoice'),
+                    ]),
                 );
         }
 
-        $invoice->fill($this->request->getPost());        
-
+        $salesInvoice->fill($this->request->getPost());
 
         $validation = \Config\Services::validation();
 
         /** add validation rules of meta to the model */
         $validation->setRules(
             array_merge(
-                $invoiceModel->validationRules,
-                $invoice->validationRules('meta'),
+                $salesInvoiceModel->validationRules,
+                $salesInvoice->validationRules('meta'),
             ),
         );
 
-        //$invoiceModel->checkRules();
+        //$salesInvoiceModel->checkRules();
 
         /** attempt validate */
-        if (!$validation->run($invoice->toArray())) {
+        if (!$validation->run($salesInvoice->toArray())) {
             //dd($validation->getErrors());
             // return redirect()->to($currentUrl)->withInput()->with('errors', $validation->getErrors());
             //$getErrorsMessages = $validation->getErrors();
 
             foreach ($validation->getErrors() as $message) {
-                echo  alert('danger', "$message");
+                echo alert('danger', "$message");
             }
             exit();
         }
 
         /** do the saving */
         if (
-            $invoice->hasChanged('hash_id') ||
-            $invoice->hasChanged('user_id') ||
-            $invoice->hasChanged('region_id') ||
-            $invoice->hasChanged('title') ||
-            $invoice->hasChanged('tin') ||
-            $invoice->hasChanged('vat') ||
-            $invoice->hasChanged('gender') ||
-            $invoice->hasChanged('address') ||
-            $invoice->hasChanged('city') ||
-            $invoice->hasChanged('sub_city') ||
-            $invoice->hasChanged('place') ||
-            $invoice->hasChanged('zone') ||
-            $invoice->hasChanged('wereda') ||
-            $invoice->hasChanged('kebele') ||
-            $invoice->hasChanged('house_number') ||
-            $invoice->hasChanged('web') ||
-            $invoice->hasChanged('contact_person') ||
-            $invoice->hasChanged('phone') ||
-            $invoice->hasChanged('position') ||
-            $invoice->hasChanged('primary_email') ||
-            $invoice->hasChanged('secondary_email') ||
-            $invoice->hasChanged('updated_at') ||
-            $invoice->hasChanged('notes')
+            $salesInvoice->hasChanged('hash_id') ||
+            $salesInvoice->hasChanged('user_id') ||
+            $salesInvoice->hasChanged('region_id') ||
+            $salesInvoice->hasChanged('title') ||
+            $salesInvoice->hasChanged('tin') ||
+            $salesInvoice->hasChanged('vat') ||
+            $salesInvoice->hasChanged('gender') ||
+            $salesInvoice->hasChanged('address') ||
+            $salesInvoice->hasChanged('city') ||
+            $salesInvoice->hasChanged('sub_city') ||
+            $salesInvoice->hasChanged('place') ||
+            $salesInvoice->hasChanged('zone') ||
+            $salesInvoice->hasChanged('wereda') ||
+            $salesInvoice->hasChanged('kebele') ||
+            $salesInvoice->hasChanged('house_number') ||
+            $salesInvoice->hasChanged('web') ||
+            $salesInvoice->hasChanged('contact_person') ||
+            $salesInvoice->hasChanged('phone') ||
+            $salesInvoice->hasChanged('position') ||
+            $salesInvoice->hasChanged('primary_email') ||
+            $salesInvoice->hasChanged('secondary_email') ||
+            $salesInvoice->hasChanged('updated_at') ||
+            $salesInvoice->hasChanged('notes')
         ) {
-            if ($invoiceId > 0) {
-
-                $countTitle = $invoiceModel->checkDuplicate(
+            if ($salesInvoiceId > 0) {
+                $countTitle = $salesInvoiceModel->checkDuplicate(
                     'title',
                     $title,
-                    $invoiceId,
+                    $salesInvoiceId,
                 );
 
                 // Check if the invoice already has a hash_id
-                if (!empty($invoice->hash_id)) {
-                    $invoice->hash_id = $invoice->hash_id;
+                if (!empty($salesInvoice->hash_id)) {
+                    $salesInvoice->hash_id = $salesInvoice->hash_id;
                 } else {
                     // Generate a new hash_id
-                    $invoice->hash_id = $this->generateUniqueHashId();
+                    $salesInvoice->hash_id = $this->generateUniqueHashId();
                 }
 
-                $invoice->updated_at = date('Y-m-d H:i:s');
-
+                $salesInvoice->updated_at = date('Y-m-d H:i:s');
             } else {
-                $countTitle = $invoiceModel->checkDuplicate('title', $title);
-                $invoice->hash_id = $this->generateUniqueHashId();
+                $countTitle = $salesInvoiceModel->checkDuplicate('title', $title);
+                $salesInvoice->hash_id = $this->generateUniqueHashId();
             }
 
             if ($countTitle === 0) {
-
-                $invoiceModel->save($invoice);
+                $salesInvoiceModel->save($salesInvoice);
             } else {
                 echo alert('danger', lang('Invoices.titleAlreadyExists'));
                 exit();
             }
-
         }
 
-        if (!isset($invoice->id) || !is_numeric($invoice->id)) {
-            $invoice->id = $invoiceModel->getInsertID();
+        if (!isset($salesInvoice->id) || !is_numeric($salesInvoice->id)) {
+            $salesInvoice->id = $salesInvoiceModel->getInsertID();
         }
 
-        $invoice->syncMeta($this->request->getPost('meta') ?? []);
+        $salesInvoice->syncMeta($this->request->getPost('meta') ?? []);
 
-        /* return redirect()->to($this->adminLink . $invoice->id)->with('message', lang('Bonfire.resourceSaved', [lang('Invoices.invoice')]) ); */
+        /* return redirect()->to($this->adminLink . $salesInvoice->id)->with('message', lang('Bonfire.resourceSaved', [lang('Invoices.invoice')]) ); */
 
-        $getMessages = lang('Bonfire.resourceSaved', [lang('Invoices.invoice')]);
+        $getMessages = lang('Bonfire.resourceSaved', [
+            lang('Invoices.invoice'),
+        ]);
 
         return alert('primary', $getMessages);
 
@@ -421,7 +416,7 @@ class InvoiceController extends AdminController
      *
      * @return \CodeIgniter\HTTP\RedirectResponse
      */
-    public function delete(int $invoiceId)
+    public function delete(int $salesInvoiceId)
     {
         if (!auth()->user()->can('invoices.delete')) {
             return redirect()
@@ -429,11 +424,11 @@ class InvoiceController extends AdminController
                 ->with('error', lang('Bonfire.notAuthorized'));
         }
 
-        $invoiceModel = model($this->modelPrefix . 'InvoiceModel');
+        $salesInvoiceModel = model($this->modelPrefix . 'InvoiceModel');
         /** @var User|null $user */
-        $invoice = $invoiceModel->find($invoiceId);
+        $salesInvoice = $salesInvoiceModel->find($salesInvoiceId);
 
-        if ($invoice === null) {
+        if ($salesInvoice === null) {
             return redirect()
                 ->back()
                 ->with(
@@ -442,7 +437,7 @@ class InvoiceController extends AdminController
                 );
         }
 
-        if (!$invoiceModel->delete($invoice->id)) {
+        if (!$salesInvoiceModel->delete($salesInvoice->id)) {
             return redirect()
                 ->back()
                 ->with('error', lang('Bonfire.unknownError'));
@@ -482,9 +477,9 @@ class InvoiceController extends AdminController
         }
         $ids = array_keys($ids);
 
-        $invoiceModel = model($this->modelPrefix . 'InvoiceModel');
+        $salesInvoiceModel = model($this->modelPrefix . 'InvoiceModel');
 
-        if (!$invoiceModel->delete($ids)) {
+        if (!$salesInvoiceModel->delete($ids)) {
             return redirect()
                 ->back()
                 ->with('error', lang('Bonfire.unknownError'));
@@ -503,10 +498,10 @@ class InvoiceController extends AdminController
      */
     public function validateField(string $fieldName): string
     {
-        $invoiceModel = model($this->modelPrefix . 'InvoiceModel');
+        $salesInvoiceModel = model($this->modelPrefix . 'InvoiceModel');
         $validation = \Config\Services::validation();
         $validation->setRules(
-            $invoiceModel->getValidationRules(['only' => [$fieldName, 'id']]),
+            $salesInvoiceModel->getValidationRules(['only' => [$fieldName, 'id']]),
         );
         $validation->withRequest($this->request)->run();
 
@@ -518,11 +513,11 @@ class InvoiceController extends AdminController
     {
         $sep = '-';
         if (is_null($inputSlug) || empty(trim($inputSlug))) {
-            $invoiceModel = model($this->modelPrefix . 'InvoiceModel');
+            $salesInvoiceModel = model($this->modelPrefix . 'InvoiceModel');
             $pgId = $inputId ?? 0;
             $i = 0;
             $slug = mb_url_title($inputTitle, $sep, true);
-            $list = $invoiceModel
+            $list = $salesInvoiceModel
                 ->asArray()
                 ->select('slug')
                 ->like('slug', $slug, 'after')

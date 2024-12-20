@@ -38,7 +38,7 @@ class="back">&larr;
 <div class="col-md-10"> 
 
 <div class="mb-3 row">
-<label for="chassis_number" class="col-sm-2 form-label">Item name</label>
+<label for="item_id" class="col-sm-2 form-label">Item name</label>
 <div class="col-sm-10">
 
 <select name="item_id" id="item_id" class="form-select select2_item_id" required="true" style="width: 100%">
@@ -146,7 +146,7 @@ selected <?php endif ?>>Yes</option>
             <div x-show="underMerchandise === '1'" x-cloak>
 
                 <div class="row">
-             <div class="col-md-6">
+             <div class="col-md-6 mb-3">
                 <label for="bank_id" class="form-label"><?= lang('Vehicles.bank_name') ?></label>
                 
                 <select name="bank_id" id="bank_id" class="form-control select2_bank_id" style="width: 100%;">
@@ -161,11 +161,22 @@ selected <?php endif ?>>Yes</option>
 
              </div>
 
-              <div class="col-md-6">
+              <div class="col-md-6 mb-3">
                <label for="merchandise_amount" class="form-label"><?= lang('Vehicles.merchandise_amount') ?></label>
                 <input type="number" step="0.01" class="form-control" id="merchandise_amount" name="merchandise_amount" value="<?= old('merchandise_amount', $vehicle->merchandise_amount ?? '') ?>">
 
              </div>
+
+             <div class="col-md-6 mb-3">
+                  <label for="merchandise_date" class="form-label"><?= lang('Vehicles.merchandise_date') ?></label>
+                <input type="text" class="form-control" id="merchandise_date" name="merchandise_date" value="<?= old('merchandise_date', $vehicle->merchandise_date ?? '') ?>">
+             </div>
+
+            <div class="col-md-6 mb-3">
+                  <label for="maturity_date" class="form-label"><?= lang('Vehicles.maturity_date') ?></label>
+                <input type="text" class="form-control" id="maturity_date" name="maturity_date" value="<?= old('maturity_date', $vehicle->maturity_date ?? '') ?>">
+             </div>
+
              </div>
 
              </div>
@@ -274,6 +285,7 @@ $today = date('Y-m-d', strtotime("today"));
 $startDate = date('Y-m-d', strtotime("-5 years"));
 $endDate = date('Y-m-d', strtotime("today"));
 $endDateForDueDate = date('Y-m-d', strtotime("+60 days"));
+$endDateForMaturityDate = date('Y-m-d', strtotime("+365 days"));
 
 ?>
 
@@ -287,6 +299,34 @@ flatpickr("#purchase_date", {
     "firstDayOfWeek": 1 
     },
   });
+
+
+
+flatpickr("#merchandise_date", {
+    enableTime: false,    // Disable time selection (date only)
+    dateFormat: "Y-m-d",  // Format as YYYY-MM-DD
+    minDate: "<?= $startDate ?>",
+    maxDate: "<?= $endDate ?>",
+    disableMobile: "true",
+    "locale": {
+    "firstDayOfWeek": 1 
+    },
+  });
+
+
+
+
+flatpickr("#maturity_date", {
+    enableTime: false,    // Disable time selection (date only)
+    dateFormat: "Y-m-d",  // Format as YYYY-MM-DD
+    minDate: "<?= $startDate ?>",
+    maxDate: "<?= $endDateForMaturityDate ?>",
+    disableMobile: "true",
+    "locale": {
+    "firstDayOfWeek": 1 
+    },
+  });
+
 
 
 

@@ -1,4 +1,6 @@
-<?php $this->extend('master') ?>
+<?php 
+use CodeIgniter\I18n\Time;
+$this->extend('master') ?>
 <?php $this->section('main') ?>
 
 
@@ -16,9 +18,12 @@
 <h2>Show tractor</h2>
 </div>
 
+<?php if (auth()->user()->can('vehicleidentification.edit')): ?>
 <div class="col-auto">
 <a href="<?= url_to('vehicleidentification-edit', $vehicle->hash_id) ?>" class="btn btn-primary text-decoration-none"><?= lang('Vehicles.editVehicle') ?></a>    
 </div>
+<?php endif ?>
+
 </div>    
 
 </x-page-head>
@@ -43,17 +48,9 @@
                         <div class="row mb-3">
                             <!-- Email Address -->
                             <div class="form-group col-12 col-sm-12">
-                                <label for="email" class="form-label">Item name</label>
-                            <select name="item_id" id="item_id" class="form-select" disabled>
-                            <option value="">Choose...</option>
-                            <?php foreach ($items as $item) : ?>
-                            <option value="<?= $item->id ?>" <?php if (isset($vehicle) && $vehicle->item_id == $item->id) : ?>
-                            selected <?php endif ?>>
-                            <?= mb_strtoupper(mb_strtolower($item->title)) ?>
-                            </option>
-                            <?php endforeach; ?>
-                            </select>
-
+                                <label for="item_id" class="form-label">Item name</label>
+                           
+                        <input type="text" name="item_id" class="form-control" value="<?= old('itemName', $itemName ?? '') ?>" disabled>
                             </div>
                          
 
@@ -90,7 +87,6 @@ General
 </a>
 </li>
 
-
 <li class="nav-item">
 <a href="#tabs-notes" class="nav-link" data-bs-toggle="tab">
 Notes
@@ -104,124 +100,90 @@ Notes
 <div class="tab-content">
 <div class="tab-pane active show" id="tabs-general">
 
- <div class="row g-3">
+ <div class="row">
 
 <span x-data="{underMerchandise: '<?= $vehicle->under_merchandise ?>'}">
 
 
-            <div class="col-md-12">
-            <!-- Under Merchandise -->
-            <div class="mb-3">
-                <label for="under_merchandise" class="form-label"><?= lang('Vehicles.under_merchandise') ?></label>
-                <select class="form-select" id="under_merchandise" name="under_merchandise" x-model="underMerchandise" disabled>
+<div class="col-md-12">
+<!-- Under Merchandise -->
+<div class="mb-3">
+<label for="under_merchandise" class="form-label"><?= lang('Vehicles.under_merchandise') ?></label>
+<select class="form-select" id="under_merchandise" name="under_merchandise" x-model="underMerchandise" disabled>
 
-                    
-                    <option value="0" <?php if (isset($vehicle) && $vehicle->under_merchandise == 0) : ?>
+<option value="0" <?php if (isset($vehicle) && $vehicle->under_merchandise == 0) : ?>
 selected <?php endif ?>>No</option>
-                    <option value="1" <?php if (isset($vehicle) && $vehicle->under_merchandise == 1) : ?>
+<option value="1" <?php if (isset($vehicle) && $vehicle->under_merchandise == 1) : ?>
 selected <?php endif ?>>Yes</option>
-                    
-                </select>
-            </div>
-            </div>
+
+</select>
+</div>
+</div>
 
 
             <div x-show="underMerchandise === '1'" x-cloak>
 
                 <div class="row">
-             <div class="col-md-6">
+
+             <div class="col-md-6 mb-3">
                 <label for="bank_id" class="form-label"><?= lang('Vehicles.bank_name') ?></label>
+                <input type="text" name="bank_id" class="form-control" value="<?= mb_strtoupper(mb_strtolower($bankName)) ?>" disabled>
                 
-                <select name="bank_id" id="bank_id" class="form-control select2_bank_id" style="width: 100%;" disabled>
-                <option value="">Choose...</option>
-                <?php foreach ($banks as $bank) : ?>
-                <option value="<?= $bank->id ?>" <?php if (isset($vehicle) && $vehicle->bank_id == $bank->id) : ?>
-                            selected <?php endif ?>>
-                            <?= mb_strtoupper(mb_strtolower($bank->name)) ?>
-                        </option>
-                <?php endforeach; ?>
-                </select>
+    
 
              </div>
 
                 <!-- Merchandise amount -->
                 <?php $merchandiseAmount = number_format($vehicle->merchandise_amount, 2); ?>
-              <div class="col-md-6">
+              <div class="col-md-6 mb-3">
                <label for="merchandise_amount" class="form-label"><?= lang('Vehicles.merchandise_amount') ?></label>
                 <input type="text" class="form-control" id="merchandise_amount" name="merchandise_amount" value="<?= old('merchandise_amount', $merchandiseAmount ?? '') ?>" disabled>
 
              </div>
-             </div>
 
-             </div>
-
-    </span>       
-
-           
-            <!-- Vehicle Type -->
-            <div class="mb-3 d-none">
-                <label for="vehicle_type" class="form-label"><?= lang('Vehicles.vehicle_type') ?></label>
-                <input type="text" class="form-control" id="vehicle_type" name="vehicle_type" value="tractor" disabled>
-            </div>
-
-           
-
-              <!-- Color -->
-            <div class="mb-3 d-none">
-                <label for="color" class="form-label"><?= lang('Vehicles.color') ?>Color</label>
-                <input type="text" class="form-control" id="color" name="color" value="<?= old('color', $vehicle->color ?? '') ?>" disabled>
+            <div class="col-md-6 mb-3">
+            <label for="merchandise_date" class="form-label"><?= lang('Vehicles.merchandise_date') ?></label>
+            <input type="text" class="form-control" id="merchandise_date" name="merchandise_date" value="<?= old('merchandise_date', $vehicle->merchandise_date ?? '') ?>" disabled>
             </div>
 
 
             <div class="col-md-6">
-              <label for="model" class="form-label"><?= lang('Vehicles.model') ?></label>
-              <input disabled type="text" class="form-control" id="model" name="model" value="<?= old('model', $vehicle->model ?? '') ?>">
+            <?php
+                $maturityDate = old('maturity_date', $vehicle->maturity_date ?? '');
+                $humanizedMaturityDate = old('maturity_date', custom_humanize($vehicle->maturity_date ?? ''));
+            ?>
+                
+            <label for="maturity_date" class="form-label"><?= lang('Vehicles.maturity_date') ?></label>
+            <input disabled type="text" class="form-control" id="maturity_date" name="maturity_date" value="<?php if (!empty($maturityDate)) : ?><?= $maturityDate ?> (<?= $humanizedMaturityDate ?>)<?php else : ?><?php endif; ?>">
             </div>
 
 
+            </div>
+
+         </div>
+
+    </span>       
+
+           
+
+            <div class="col-md-6">
+            <label for="model" class="form-label"><?= lang('Vehicles.model') ?></label>
+            <input disabled type="text" class="form-control" id="model" name="model" value="<?= old('model', $vehicle->model ?? '') ?>">
+            </div>
+
             <div class="col-md-3">
-            <?php 
-            // Generate years dynamically in descending order
-            $currentYear = date('Y'); // Get the current year
-            $startYear = 2020; // Define the starting year
-            ?>
+           
               <label for="year_of_manufacture" class="form-label"><?= lang('Vehicles.year_of_manufacture') ?></label>
-              <select disabled class="form-select" id="year_of_manufacture" name="year_of_manufacture" required>
-                    <option value="">Select year</option>
-                    <?php for ($year = $currentYear; $year >= $startYear; $year--): ?>
-                        <option value="<?= $year ?>" <?php if (isset($vehicle) && $vehicle->year_of_manufacture == $year) : ?>
-selected <?php endif ?>><?= $year ?></option>
-                    <?php endfor; ?>
-                </select>
+              
+                <input disabled type="text" class="form-control" id="year_of_manufacture" name="year_of_manufacture" value="<?= old('year_of_manufacture', $vehicle->year_of_manufacture ?? '') ?>">
               
             </div>
 
             <div class="col-md-3">
               <label for="purchase_date" class="form-label"><?= lang('Vehicles.purchase_date') ?></label>
-              <input disabled type="text" class="form-control" id="purchase_date" name="purchase_date" value="<?= old('purchase_date', $vehicle->purchase_date ?? '') ?>" readonly>
+              <input disabled type="text" class="form-control" id="purchase_date" name="purchase_date" value="<?= old('purchase_date', $vehicle->purchase_date ?? '') ?>">
             
             </div>
-
-
-            <div class="col-md-3 d-none">
-              <label for="make" class="form-label"><?= lang('Vehicles.make') ?></label>
-              <input disabled type="text" class="form-control" id="make" name="make" value="<?= old('make', $vehicle->make ?? '') ?>">
-            </div>
-
-
-
-
-
-            
-
-
-
-            <div class="col-md-3 d-none">
-              <label for="registration_number" class="form-label"><?= lang('Vehicles.registration_number') ?></label>
-              <input disabled type="text" class="form-control" id="registration_number" name="registration_number" value="<?= old('registration_number', $vehicle->registration_number ?? '') ?>">
-            
-            </div>         
-
 
     </div>      
 

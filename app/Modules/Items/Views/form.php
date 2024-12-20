@@ -21,7 +21,7 @@ href="<?= url_to('recycler-restore', 'items', $item->id) ?>"><?= lang('Items.res
 
 
 
-<form method="post" autocomplete="off" hx-post="<?= $adminLink . 'saveAjax' ?>" hx-target="#hx_response" hx-swap="innerHTML" novalidate hx-disabled-elt="find input[type='submit']">
+<form method="post" autocomplete="off" hx-post="<?= $adminLink . 'save' ?>" hx-target="#hx_response" hx-swap="innerHTML">
 
 
 <?= csrf_field() ?>

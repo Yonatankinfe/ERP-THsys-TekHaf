@@ -13,8 +13,6 @@ use Bonfire\Core\AdminController;
 use CodeIgniter\I18n\Time;
 use App\Modules\Items\Entities\Item;
 
-//use CodeIgniter\Database\Exceptions\DataException;
-
 class ItemController extends AdminController
 {
     protected $itemFilter;
@@ -202,12 +200,12 @@ class ItemController extends AdminController
 
         /** attempt validate */
         if (!$validation->run($item->toArray())) {
-            //dd($validation->getErrors());
-            return redirect()
-                ->to($currentUrl)
-                ->withInput()
-                ->with('errors', $validation->getErrors());
+            foreach ($validation->getErrors() as $message) {
+                echo alert('danger', "$message");
+            }
+            exit();
         }
+
 
         /** do the saving */
         if (
@@ -232,12 +230,19 @@ class ItemController extends AdminController
 
         $item->syncMeta($this->request->getPost('meta') ?? []);
 
-        return redirect()
-            ->to($this->adminLink . $item->id)
-            ->with(
-                'message',
-                lang('Bonfire.resourceSaved', [lang('Items.item')]),
-            );
+
+
+         session()->setFlashdata(
+                'primary',
+                lang('Bonfire.resourceSaved', [lang('Items.item')] ));
+
+                
+
+           return $this->response
+            ->setHeader('HX-Redirect', $this->adminLink . $item->id)
+            ->setStatusCode(200);
+
+
     }
 
     /**

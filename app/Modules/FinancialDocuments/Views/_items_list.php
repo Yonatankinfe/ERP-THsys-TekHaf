@@ -17,7 +17,7 @@
         <tr>
           <td><?= $serialNumber ?></td>
           <td><?= $item['item_description'] ?></td>
-          <td><?= $item['quantity'] ?></td>
+          <td><?= number_format($item['quantity'], 0) ?></td>
           <td><?= formatDecimal($item['unit_price']) ?></td>    
           <td><?= formatDecimal($item['line_amount']) ?></td>
         </tr>

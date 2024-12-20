@@ -20,6 +20,8 @@ class VehicleModel extends Model
         'bank_id',
         'under_merchandise',
         'merchandise_amount',
+        'merchandise_date',
+        'maturity_date',
         'chassis_number',
         'engine_number',
         'vehicle_type',
@@ -31,8 +33,6 @@ class VehicleModel extends Model
         'color',
         'status',
         'notes',
-        'created_at',
-        'updated_at',
         'deleted_at',
     ];
 
@@ -57,6 +57,9 @@ class VehicleModel extends Model
              'item_id' => [
                 'label' => lang('Vehicles.item_id'),
                 'rules' => 'required',
+                'errors' => [
+                'required' => 'The item name is required and cannot be empty.'
+            ]
             ],
 
             'under_merchandise' => [
@@ -66,10 +69,18 @@ class VehicleModel extends Model
             'chassis_number' => [
                 'label' => lang('Vehicles.chassis_number'),
                 'rules' => 'required|is_unique[vehicle_identification.chassis_number,id,{id}]',
+                'errors' => [
+                'is_unique' => 'The chassis number "{value}" already exists. Please use another.',
+                'required' => 'The chassis number is required and cannot be empty.'
+            ]
             ],
             'engine_number' => [
                 'label' => lang('Vehicles.engine_number'),
                 'rules' => 'required|is_unique[vehicle_identification.engine_number,id,{id}]',
+                'errors' => [
+                'is_unique' => 'The engine number "{value}" already exists. Please use another.',
+                'required' => 'The engine number is required and cannot be empty.'
+            ]
             ],
             'make' => [
                 'label' => lang('Vehicles.make'),

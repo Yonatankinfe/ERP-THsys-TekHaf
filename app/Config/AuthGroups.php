@@ -63,10 +63,15 @@ class AuthGroups extends BonfireAuthGroups
             'description' =>
                 'Have access to CRM tools, sales reports, and marketing resources. They can update and manage customer data, track lead generation efforts, and access analytics relevant to customer engagement. Their permissions focus on customer interaction data rather than internal operations.',
         ],
-        'finance' => [
-            'title' => 'Finance',
+        'financemanager' => [
+            'title' => 'Finance manager',
             'description' =>
                 'Manage financial records, budgets, billing information, and reporting. They have permissions to access and manage financial data, create invoices, process payments, and handle account-related tasks.',
+        ],
+        'finance' => [
+            'title' => 'Finance officer',
+            'description' =>
+                'Access to prepare and examine financial records, ensure accuracy and compliance with laws and regulations, manage budgets and financial forecasting, perform audits and analyze financial data, handle tax returns and tax planning, monitor accounts payable and receivable, reconcile bank statements, advise on cost reduction and profitability, prepare financial reports and statements, ensure timely financial transactions.',
         ],
         'procurement' => [
             'title' => 'Procurement manager',
@@ -251,13 +256,15 @@ class AuthGroups extends BonfireAuthGroups
         'quotes.delete' => 'Can delete existing quote',
         'quotes.settings' => 'Can manage quotes settings in admin area',
 
-        // Invoices module related permissions:
-        'invoices.list' => 'Can view list of invoices',
-        'invoices.view' => 'Can view invoice details',
-        'invoices.create' => 'Can create new invoice',
-        'invoices.edit' => 'Can edit existing invoice',
-        'invoices.delete' => 'Can delete existing invoice',
-        'invoices.settings' => 'Can manage invoices settings in admin area',
+        // Sales invoices module related permissions:
+        'salesinvoices.list' => 'Can view list of sales invoices',
+        'salesinvoices.view' => 'Can view sales invoice details',
+        'salesinvoices.create' => 'Can create new sales invoice',
+        'salesinvoices.edit' => 'Can edit existing sales invoice',
+        'salesinvoices.delete' => 'Can delete existing sales invoice',
+        'salesinvoices.settings' => 'Can manage sales invoices settings in admin area',
+
+
 
         // Banks module related permissions:
         'banks.list' => 'Can view list of banks',
@@ -420,8 +427,8 @@ class AuthGroups extends BonfireAuthGroups
             'clients.settings',
             'items.list',
             'items.create',
-            'items.edit',
-            'invoices.*',
+            'items.settings',
+            'salesinvoices.*',
         ],
         'finance' => [
             'admin.access',
@@ -433,8 +440,8 @@ class AuthGroups extends BonfireAuthGroups
             'clients.settings',
             'items.list',
             'items.create',
-            'items.edit',
-            'invoices.*',
+            'items.settings',
+            'salesinvoices.*',
         ],
         'procurementmanager' => [
             'admin.access',

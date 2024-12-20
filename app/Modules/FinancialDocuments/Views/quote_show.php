@@ -53,6 +53,11 @@ class="back">&larr;
 <?php endif ?>
 
 
+<?php if (auth()->user()->can('quotes.view') && $financialDocument->approval_status === 'approved'): ?>
+<a class="btn btn-secondary text-decoration-none mb-1" target="_new" href="<?= url_to('quote-print', $financialDocument->hash_id) ?>"><?= lang('FinancialDocuments.print') ?></a>
+<?php endif ?>
+
+
 </div>
 
 </div>
@@ -87,11 +92,11 @@ class="back">&larr;
         <p>
           <?= mb_strtoupper($client->title) ?><br>
           <?php if (!empty($client->tin)): ?>
-           TIN: <?= $client->tin ?><br>
+          TIN: <?= $client->tin ?><br>
           <?php endif ?>
           Phone: <?= $client->phone ?><br>
           <?php if (!empty($client->primary_email)): ?>
-           Email: <?= $client->primary_email ?>
+          Email: <?= $client->primary_email ?>
           <?php endif ?>
         </p>
       </div>
@@ -100,6 +105,12 @@ class="back">&larr;
         <p class="mb-1"><strong><?= lang('FinancialDocuments.labelQuoteDate') ?>:</strong> <?= date('F d, Y', strtotime($financialDocument->issue_date)) ?></p>
         <p class="mb-1"><strong><?= lang('FinancialDocuments.labelValidUntil') ?>:</strong> <?= date('F d, Y', strtotime($financialDocument->valid_until)) ?></p>        
         <p class="mb-1"><?= lang('FinancialDocuments.labelIssuedBy') ?>: <?= $agent->first_name ?> <?= $agent->last_name ?></p>
+
+        <?php if($financialDocument->approval_status === 'approved' &&  isset($approver)): ?>
+
+         <p class="mb-1"><?= lang('FinancialDocuments.labelApprovedBy') ?>: <?= $approver->first_name ?> <?= $approver->last_name ?></p>
+       <?php endif ?>
+
         <p><?= lang('FinancialDocuments.labelStatus') ?>: <?= getApprovalBadge($financialDocument->approval_status) ?></p>
       </div>
     </div>
@@ -114,8 +125,8 @@ class="back">&larr;
 <div class="mb-1"><strong>DELIVERY TIME:</strong> <?= esc($deliveryTimeLabel) ?></div>
 <div class="mb-1"><strong>PAYMENT METHOD:</strong> <?= esc($paymentMethodLabel) ?></div>
 <div class="mb-1"><strong>WARRANTY PERIOD:</strong> <?= esc($getWarrantyPeriodLabel) ?></div>
-<div class="mb-1"><strong>AFTER SALES SERVICE:</strong> <?= $financialDocument->after_sales_service_text ?></div>
-<div class="mb-1"><strong>TRAINING:</strong> <?= $financialDocument->training_text ?></div>
+<div class="mb-1"><strong>AFTER SALES SERVICE:</strong> <?= esc($financialDocument->after_sales_service_text) ?></div>
+<div class="mb-1"><strong>TRAINING:</strong> <?= esc($financialDocument->training_text) ?></div>
   
 
 

@@ -189,7 +189,11 @@ class ItemModel extends Model
 
             'code' => [
                 'label' => lang('Items.itemCode'),
-                'rules' => 'required|min_length[4]',
+                'rules' => 'required|min_length[4]|is_unique[items.code,id,{id}]',
+                'errors' => [
+                'is_unique' => 'The Code "{value}" already exists. Please use another code.',
+                'required' => 'The Code is required and cannot be empty.'
+            ]
             ],
             'title' => [
                 'label' => lang('Items.labelItemName'),

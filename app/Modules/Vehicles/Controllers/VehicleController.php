@@ -80,14 +80,31 @@ class VehicleController extends AdminController
         $vehicleModel = model($this->modelPrefix . 'VehicleModel');
         helper('form');
 
+        
+        $itemModel = new ItemModel();
         $banksModel = new BanksModel();
-        $itemsModel = new ItemModel();
 
-        $banks = $banksModel->orderBy('name', 'asc')->findAll();
-        $items = $itemsModel->where('category_type', 'tractors')->orderBy('title', 'asc')->findAll();
+       // $banks = $banksModel->orderBy('name', 'asc')->findAll();
+      //  $items = $itemsModel->where('category_type', 'tractors')->orderBy('title', 'asc')->findAll();
 
         //$vehicle = $vehicleModel->withDeleted()->find($vehicleId);
         $vehicle = $vehicleModel->where('hash_id', $hashId)->first();
+
+        $itemId = $vehicle->item_id;
+        $bankId = $vehicle->bank_id;
+
+        $item = $itemModel->find($itemId);
+        $bank = $banksModel->find($bankId);
+
+
+        $itemName = esc($item->title);
+
+        if ($bank === null) {
+            $bankName = NULL;
+        } else {
+
+            $bankName = esc($bank->name);
+        }
 
         if ($vehicle === null) {
             return redirect()
@@ -104,8 +121,8 @@ class VehicleController extends AdminController
         return $this->render($this->viewPrefix . 'show', [
             'vehicle' => $vehicle,
             'adminLink' => $this->adminLink,
-            'banks' => $banks,
-            'items' => $items,
+            'itemName' => $itemName,
+            'bankName' => $bankName,
         ]);
     }
 
@@ -231,6 +248,12 @@ class VehicleController extends AdminController
         // }
         $vehicle->fill($this->request->getPost());
 
+        $vehicle->year_of_manufacture = $this->request->getPost('year_of_manufacture') ?: NULL;
+        $vehicle->merchandise_amount = $this->request->getPost('merchandise_amount') ?: NULL;
+        $vehicle->merchandise_date = $this->request->getPost('merchandise_date') ?: NULL;
+        $vehicle->maturity_date = $this->request->getPost('maturity_date') ?: NULL;
+        $vehicle->purchase_date = $this->request->getPost('purchase_date') ?: NULL;
+
         
         $validation = \Config\Services::validation();
 
@@ -270,6 +293,8 @@ class VehicleController extends AdminController
             $vehicle->hasChanged('bank_id') ||
             $vehicle->hasChanged('under_merchandise') ||
             $vehicle->hasChanged('merchandise_amount') ||
+            $vehicle->hasChanged('merchandise_date') ||
+            $vehicle->hasChanged('maturity_date') ||
             $vehicle->hasChanged('chassis_number') ||
             $vehicle->hasChanged('engine_number') ||
             $vehicle->hasChanged('vehicle_type') ||
@@ -294,50 +319,18 @@ class VehicleController extends AdminController
 
         }
 
-       // $vehicle->syncMeta($this->request->getPost('meta') ?? []);
-
       
-       /* session()->setFlashdata(
-                'primary',
-                alert(
-            'primary',
-            lang('Bonfire.resourceSaved', [lang('Vehicles.vehicle')]),
-        ) );
-        */
-
-
-
         session()->setFlashdata(
                 'primary',
                 lang('Bonfire.resourceSaved', [lang('Vehicles.vehicle')] ));
 
-       /* return redirect()
-            ->to($this->adminLink . $vehicle->id)
-            ->with(
-                'message',
-                lang('Bonfire.resourceSaved', [lang('Vehicles.vehicle')]),
-            );
-            */
-
-           /* if (! is_null($vehicle->id)) {               
-               
-               $hashId = $vehicle->hash_id;
-            } else {
-                $hashId = $this->generateUniqueHashId();
-            }
-            */
-
-
-              
+                
 
            return $this->response
             ->setHeader('HX-Redirect', $this->adminLink . 'edit/' .$hashId)
             ->setStatusCode(200);
             
             
-
-            
-
 
     }
 

@@ -53,6 +53,8 @@ return [
     'engine_number'         => 'Engine number',
     'under_merchandise'         => 'Under merchandise?',
     'merchandise_amount'         => 'Merchandise amount',
+    'merchandise_date'         => 'Merchandise date',
+    'maturity_date'         => 'Maturity date',
     'bank_name'         => 'Bank name',
     'make'         => 'Make',
     'model'         => 'Model',

@@ -13,7 +13,7 @@ class="back">&larr;
 <?php if (is_null($client->id)) : ?>
 <div class="col-auto">
 
-<a href="<?= url_to('customer-new') ?>" class="btn btn-outline-secondary">New</a>
+<a href="<?= url_to('customer-new') ?>" class="btn btn-secondary text-decoration-none">New</a>
 </div>
 <?php endif ?>
 </div>
@@ -74,7 +74,7 @@ echo error('code');
 <div class="mb-3 row">
 <label for="title" class="col-sm-3 form-label"><?= lang('Clients.labelClientNameOrPerson') ?></label>
 <div class="col-sm-9">
-<input type="text" hx-target="#title_error" hx-trigger="keyup changed delay:500ms"
+<input type="text" onblur="this.value=this.value.toUpperCase()" hx-target="#title_error" hx-trigger="keyup changed delay:500ms"
 hx-post="<?= $adminLink . 'validateField/title' ?>"
 id="title" name="title" class="form-control" autocomplete="off"
 value="<?= old('title', trim($client->title) ?? '') ?>">
@@ -89,9 +89,7 @@ echo error('title');
 
 
 
-<div class="col-md-12">
 
-</div>
 </div>
 </x-admin-box>
 
@@ -280,7 +278,7 @@ echo error('primary_email');
 </x-admin-box>
 
 </form>
-
+<br>
 
 <?php $this->endSection() ?>
 

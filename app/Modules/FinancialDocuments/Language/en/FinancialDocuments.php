@@ -2,12 +2,12 @@
 
 return [
 
-    'invoiceTitle'         => 'Sales invoices',
-    'invoice'              => 'invoice',
-    'invoices'             => 'invoices',
-    'newInvoice'           => 'New sales invoice',
-    'viewInvoice'          => 'View sales invoice',
-    'editInvoice'          => 'Edit sales invoice',
+    'salesInvoiceTitle'         => 'Sales invoices',
+    'salesInvoice'              => 'invoice',
+    'salesInvoices'             => 'invoices',
+    'newSalesInvoice'           => 'New sales',
+    'viewSalesInvoice'          => 'View sales',
+    'editInvoice'          => 'Edit sales',
     'invoiceWasDeleted'    => 'This sales invoice was deleted',
     'restoreInvoice'       => 'Restore sales invoice?',
 
@@ -21,6 +21,7 @@ return [
     'editQuote'          => 'Edit proforma',
     'quoteWasDeleted'    => 'This proforma was deleted',
     'restoreQuote'       => 'Restore proforma?',
+    'printQuote'          => 'Print proforma',
 
 
 
@@ -70,7 +71,7 @@ return [
     'author_info'  => 'Author Info',
     
     //Invoice metadata:
-    'invoiceName' => 'Sales invoices',
+    'salesInvoiceName' => 'Sales invoices',
     'tin'       => 'TIN',
     'primaryEmail' => 'Primary email',
     'workPhone'       => 'Work phone',
@@ -127,6 +128,7 @@ return [
     'labelPhone'         => 'Phone',
     'labelCreatedBy'         => 'Created by',
     'labelIssuedBy'         => 'Issued by',
+    'labelApprovedBy'         => 'Approved by',
     'labelStatus'         => 'Status',
     'labelApprove'         => 'Approve',
     'labelToday'         => 'Today',
@@ -144,7 +146,11 @@ return [
     'save'         => 'Save', 
     'cancel'         => 'Cancel', 
     'submit'         => 'Submit', 
+    'print'          => 'Print',
     'notAuthorizedToUpdatedAlreadyApprovedQuote'         => 'This proforma invoice has been approved and cannot be edited. Please contact your administrator if further changes are required.',
+
+
+        'notAuthorizedToPrint'         => 'This proforma invoice requires approval before it can be printed. Please contact your administrator.',
 
 
     

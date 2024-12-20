@@ -3,14 +3,14 @@
  * @var CodeIgniter\Router\RouteCollection $routes
  */
 $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\FinancialDocuments\Controllers'], static function ($routes) {
-    //  Manage Invoices
-    $routes->match(['get', 'post'],'invoices', 'InvoiceController::list', ['as' => 'invoice-list']);
-    $routes->get('invoices/new', 'InvoiceController::create', ['as' => 'invoice-new']);
-    $routes->post('invoices/save', 'InvoiceController::save');
-    $routes->get('invoices/show/(:any)', 'InvoiceController::show/$1', ['as' => 'invoice-show']);
-    $routes->get('invoices/edit/(:any)', 'InvoiceController::edit/$1', ['as' => 'invoice-edit']);
-    $routes->get('invoices/(:num)/delete', 'InvoiceController::delete/$1', ['as' => 'invoice-delete']);
-    $routes->post('invoices/validateField/(:any)', 'InvoiceController::validateField/$1');
+    //  Manage Sales invoices
+    $routes->match(['get', 'post'],'sales-invoices', 'SalesInvoicesController::list', ['as' => 'salesinvoices-list']);
+    $routes->get('sales-invoices/new', 'SalesInvoicesController::create', ['as' => 'salesinvoice-new']);
+    $routes->post('sales-invoices/save', 'SalesInvoicesController::save');
+    $routes->get('sales-invoices/show/(:any)', 'SalesInvoicesController::show/$1', ['as' => 'salesinvoice-show']);
+    $routes->get('sales-invoices/edit/(:any)', 'SalesInvoicesController::edit/$1', ['as' => 'salesinvoice-edit']);
+    $routes->get('sales-invoices/(:num)/delete', 'SalesInvoicesController::delete/$1', ['as' => 'salesinvoice-delete']);
+    $routes->post('sales-invoices/validateField/(:any)', 'SalesInvoicesController::validateField/$1');
 
     //  Manage Quotes
     $routes->match(['get', 'post'],'proformas', 'QuoteController::list', ['as' => 'quote-list']);
@@ -23,6 +23,7 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\FinancialDocuments\Contr
     $routes->get('proformas/clientAutocomplete', 'QuoteController::clientAutocomplete');
     $routes->get('proformas/itemAutocomplete', 'QuoteController::itemAutocomplete');
     $routes->get('proformas/itemAutocompleteTwo', 'QuoteController::itemAutocompleteTwo');
+    $routes->get('proformas/print/(:any)', 'QuoteController::print/$1', ['as' => 'quote-print']);
 
     // Approval request (Change from draft pendding)
      $routes->get('proformas/showApprovalRequestModal/(:any)', 'QuoteController::showApprovalRequestModal/$1', ['as' => 'quote-show-approval-request-modal']);
@@ -31,7 +32,6 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\FinancialDocuments\Contr
     // Approval form (Change from pending to approved)
      $routes->get('proformas/showApprovalModal/(:any)', 'QuoteController::showApprovalModal/$1', ['as' => 'quote-show-modal']);
     $routes->post('proformas/approveQuote', 'QuoteController::approveQuote');
-
 
 
 });

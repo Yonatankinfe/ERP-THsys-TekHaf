@@ -1,4 +1,5 @@
 <?php
+use CodeIgniter\I18n\Time;
 
 if (!function_exists('standardize_name')) {
     function standardize_name($name)
@@ -136,3 +137,27 @@ if (!function_exists('short_number')) {
         return round($shortNumber, $precision) . $unit;
     }
 }
+
+
+
+
+if (!function_exists('custom_humanize')) {
+    function custom_humanize($date)
+    {
+        if (!$date) {
+            return '';
+        }
+
+        // Parse the date into a Time object
+        $time = Time::parse($date);
+        $humanized = $time->humanize();
+
+        // Replace "in" for future dates with "from now"
+        if (strpos($humanized, 'in ') === 0) {
+            $humanized = str_replace('in ', '', $humanized) . ' from now';
+        }
+
+        return $humanized;
+    }
+}
+

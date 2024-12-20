@@ -1,4 +1,8 @@
 <?php
 
-// override core en language system validation or define your own en language validation message
-return [];
+return [
+    // Custom validation messages
+    'is_unique' => 'This {field} already exists. Please use a different value.',
+
+    // Other messages...
+];

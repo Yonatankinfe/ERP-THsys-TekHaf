@@ -15,7 +15,7 @@ class="back">&larr;
 <?php if (auth()->user()->can('clients.edit')): ?>
 <div class="col-auto">
 
-<a style="text-decoration: none;" class="btn btn-primary"
+<a class="btn btn-primary text-decoration-none mb-1"
 hx-get="<?= url_to('customer-new-status-followup' , $client->hash_id); ?>"
 hx-target="#modals-container"
 hx-trigger="click"
@@ -24,7 +24,7 @@ _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #moda
 <?= lang('StatusTracker.newStatus') ?>
 </a>
 
-<a style="text-decoration: none;" class="btn btn-primary"
+<a class="btn btn-primary text-decoration-none mb-1"
 hx-get="<?= url_to('customer-new-interest' , $client->hash_id); ?>"
 hx-target="#modals-container"
 hx-trigger="click"
@@ -33,7 +33,7 @@ _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #moda
 <?= lang('Clients.newClientInterest') ?>
 </a>
 
-<a style="text-decoration: none;" href="<?= url_to('customer-edit', $client->hash_id) ?>" class="btn btn-primary"><?= lang('Clients.editClient') ?></a>
+<a class="btn btn-primary text-decoration-none mb-1" href="<?= url_to('customer-edit', $client->hash_id) ?>"><?= lang('Clients.editClient') ?></a>
 </div>
 <?php endif ?>
 </div>

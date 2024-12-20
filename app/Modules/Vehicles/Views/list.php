@@ -28,7 +28,7 @@ $this->extend('master') ?>
 
 <x-admin-box>  
 <div class="table-responsive">
-<table data-order='[[ 1, "asc" ]]' id="vehiclesDatatable" class="table table-sm table-hover" width="100%" style="width:100%;"></table>
+<table data-order='[[ 1, "asc" ]]' id="vehiclesDatatable" class="table table-sm table-hover nowrap" width="100%" style="width:100%;"></table>
 </div>
 </x-admin-box>
 
@@ -94,28 +94,19 @@ if ($bank === null) {
 
 <?php 
 echo 
-' [ "' . $itemTitleLink . '", 
-"' .
-$chassisNumberLink .
-'",
-"' .
-$engineNumberLink .
-'",
-"' .
-$vehicleModel->getUnderMerchandiseLabel(esc($vehicle->under_merchandise)) .
-'",
-"' .
-$bankName .
-'",
-"' .
-esc(number_format($vehicle->merchandise_amount, 2)) .
-'", 
-"' .
-    esc(standardize_name($vehicle->status)) .
-    '", 
-"' .
-$buttons .
-'" ],'; 
+' 
+[ 
+"' . $itemTitleLink . '", 
+"' . $chassisNumberLink . '",
+"' . $engineNumberLink . '",
+"' . $vehicleModel->getUnderMerchandiseLabel(esc($vehicle->under_merchandise)) . '",
+"' . $bankName . '",
+"' . esc(number_format($vehicle->merchandise_amount, 2)) . '", 
+"' . esc($vehicle->maturity_date) . '",
+"' . esc($vehicle->year_of_manufacture) . '", 
+"' . esc(standardize_name($vehicle->status)) . '", 
+"' . $buttons . '" ],
+'; 
 ?> 
 
 <?php endforeach; ?>
@@ -136,6 +127,8 @@ new DataTable('#vehiclesDatatable', {
         { title: '<?= lang('Vehicles.under_merchandise') ?>' },
         { title: '<?= lang('Banks.labelBankName') ?>' },
         { title: '<?= lang('Vehicles.merchandise_amount') ?>' },
+        { title: '<?= lang('Vehicles.maturity_date') ?>' },
+        { title: '<?= lang('Vehicles.year_of_manufacture') ?>' },
         { title: '<?= lang('Vehicles.status') ?>' },
         { title: '<?= lang('Vehicles.labelAction') ?>' }
     ],
