@@ -42,7 +42,7 @@ if ($si->user_id > 0) {
 } else {
     $fullNameSalesRep = 'Unassigned';
 }
-if (auth()->user()->can('invoices.edit')) {
+if (auth()->user()->can('salesinvoices.edit')) {
     $displayEdit = '';
 } else {
     $displayEdit = 'display:none;';
@@ -51,14 +51,14 @@ $id = $si->id; // Original ID
 $hashId = $si->hash_id; // Original ID
 $buttons =
     "<div class='dropdown'><button class='btn btn-default btn-sm dropdown-toggle btn-3-dots' type='button' data-bs-toggle='dropdown' aria-expanded='false'></button><ul class='dropdown-menu'><li style='$displayEdit'><a class='dropdown-item' href='" .
-    url_to('invoice-edit', $hashId) .
+    url_to('salesinvoice-edit', $hashId) .
     "'>" .
     lang('Bonfire.edit') .
     '</a></li></ul></div>';
-$title = esc(standardize_name($c->title));
+$title = esc(standardize_name($si->reference_number));
 $titleLink = $title;
 $titleLink =
-    "<a href='" . url_to('invoice-show', $hashId) . "'>" . $title . '</a>';
+    "<a href='" . url_to('salesinvoice-show', $hashId) . "'>" . $title . '</a>';
 ?>
 <?php echo ' [ "' .
     $titleLink .
@@ -85,17 +85,17 @@ $(document).ready(function() {
 new DataTable('#salesInvoicesDatatable', {
 columns: [
 { title: '<?= lang('Clients.labelClientNameOrPerson') ?>' },
-{ title: '<?= lang('FinancialDocuments.labelInvoiceReferenceNumber') ?>' },
+{ title: '<?= lang('FinancialDocuments.labelSalesInvoiceReferenceNumber') ?>' },
 { title: '<?= lang('FinancialDocuments.labelDate') ?>' },
-{ title: '<?= lang('FinancialDocuments.labelInvoiceTotal') ?>' },
-{ title: '<?= lang('FinancialDocuments.labelInvoiceNetDue') ?>' },
+{ title: '<?= lang('FinancialDocuments.labelSalesInvoiceTotal') ?>' },
+{ title: '<?= lang('FinancialDocuments.labelSalesInvoiceNetDue') ?>' },
 { title: '<?= lang('FinancialDocuments.labelAction') ?>' }
 ],
 layout: {
 topEnd: 'pageLength',
 topStart: {
 search: {
-placeholder: 'Search here...'
+placeholder: 'Search'
 }
 },
 },

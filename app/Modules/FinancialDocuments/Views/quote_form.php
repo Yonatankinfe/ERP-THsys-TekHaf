@@ -53,20 +53,20 @@ class="back">&larr;
                     <label for="company_name" class="col-md-4 form-label"><?= lang('Clients.labelClientNameOrPerson') ?></label>
                     <div class="col-md-8">
                    
-                    <input type="text" class="form-control" id="company_name" name="company_name" placeholder="<?= lang('Clients.labelClientNameOrPerson') ?>" value="<?= !is_null($financialDocument->client_id) ? mb_strtoupper($client->title) : '' ?>" required>              
+                    <input type="text" class="form-control" id="company_name" name="company_name" value="<?= !is_null($financialDocument->client_id) ? mb_strtoupper($client->title) : '' ?>" required>              
                         </div>
                 </div>
                 <div class="mb-3 row">
                     <label for="tin" class="col-md-4 form-label"><?= lang('Clients.labelClientTIN') ?></label>
                     <div class="col-md-8">
-                    <input type="text" class="form-control" id="tin" name="tin" placeholder="<?= lang('Clients.labelClientTIN') ?>" value="<?= !is_null($financialDocument->client_id) ? $client->tin : '' ?>">
+                    <input type="text" class="form-control" id="tin" name="tin" value="<?= !is_null($financialDocument->client_id) ? $client->tin : '' ?>">
                     </div>
                 </div>
                 
                 <div class="mb-3 row">
                     <label for="phone" class="col-md-4 form-label"><?= lang('Clients.labelClientCellPhone') ?></label>
                     <div class="col-md-8">
-                    <input type="tel" class="form-control" id="phone" name="phone" placeholder="<?= lang('Clients.labelClientCellPhone') ?>" value="<?= !is_null($financialDocument->client_id) ? $client->phone : '' ?>">
+                    <input type="tel" class="form-control" id="phone" name="phone" value="<?= !is_null($financialDocument->client_id) ? $client->phone : '' ?>">
                     </div>
                 </div>
             

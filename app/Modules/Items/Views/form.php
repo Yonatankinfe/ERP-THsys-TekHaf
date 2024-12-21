@@ -126,6 +126,7 @@ Notes
 
 <div class="tab-content">
 <div class="tab-pane active show" id="tabs-general">
+    
 <span x-data="{openTabTekhaf: '<?= old('category_type', $item->category_type ?? 'spareparts') ?>'}">
 <div class="row mt-3">
 <div class="col-12 col-sm-6">

@@ -11,6 +11,9 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\FinancialDocuments\Contr
     $routes->get('sales-invoices/edit/(:any)', 'SalesInvoicesController::edit/$1', ['as' => 'salesinvoice-edit']);
     $routes->get('sales-invoices/(:num)/delete', 'SalesInvoicesController::delete/$1', ['as' => 'salesinvoice-delete']);
     $routes->post('sales-invoices/validateField/(:any)', 'SalesInvoicesController::validateField/$1');
+    $routes->get('sales-invoices/clientAutocomplete', 'SalesInvoicesController::clientAutocomplete');
+    $routes->get('sales-invoices/itemAutocomplete', 'SalesInvoicesController::itemAutocomplete');
+    $routes->get('sales-invoices/itemAutocompleteTwo', 'SalesInvoicesController::itemAutocompleteTwo');
 
     //  Manage Quotes
     $routes->match(['get', 'post'],'proformas', 'QuoteController::list', ['as' => 'quote-list']);

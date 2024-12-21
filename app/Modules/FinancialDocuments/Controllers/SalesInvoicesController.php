@@ -14,6 +14,12 @@ use CodeIgniter\I18n\Time;
 use App\Modules\FinancialDocuments\Entities\FinancialDocument;
 use Bonfire\Users\Models\UserModel;
 use App\Modules\Regions\Models\RegionsModel;
+use App\Modules\Clients\Models\ClientModel;
+use App\Modules\Items\Models\ItemModel;
+use App\Modules\FinancialDocuments\Models\FinancialDocumentModel;
+use App\Modules\FinancialDocuments\Models\FinancialDocumentItemModel;
+
+
 
 class SalesInvoicesController extends AdminController
 {
@@ -42,6 +48,8 @@ class SalesInvoicesController extends AdminController
         $this->salesRepLastName = 0;
     }
 
+
+    // Sales invoices list
     public function list()
     {
         $itsMe = auth()->user()->can('salesinvoices.list') && auth()->id() > 0;
@@ -73,9 +81,7 @@ class SalesInvoicesController extends AdminController
             $salesRepFirstName = 0;
             $salesRepLastName = 0;
         } else {
-            $salesInvoice = $salesInvoiceModel
-                ->where(['type' => 'sales_invoice', 'user_id' => $userId])
-                ->findAll();
+            $salesInvoice = $salesInvoiceModel->where('type', 'sales_invoice')->findAll();
             $salesRepFirstName = esc($user->first_name);
             $salesRepLastName = esc($user->last_name);
         }
@@ -101,7 +107,7 @@ class SalesInvoicesController extends AdminController
      */
     public function create()
     {
-        if (!auth()->user()->can('invoices.create')) {
+        if (!auth()->user()->can('salesinvoices.create')) {
             return redirect()
                 ->to($this->adminLink)
                 ->with('error', lang('Bonfire.notAuthorized'));
@@ -114,7 +120,7 @@ class SalesInvoicesController extends AdminController
 
         $hash_id = $this->generateUniqueHashId();
 
-        return $this->render($this->viewPrefix . 'form_invoice', [
+        return $this->render($this->viewPrefix . 'sales_invoice_form', [
             'financialDocument' => $financialDocument,
             'hash_id' => $hash_id,
             'adminLink' => $this->adminLink,
@@ -289,7 +295,7 @@ class SalesInvoicesController extends AdminController
                 ->with('error', lang('Bonfire.notAuthorized'));
         }
 
-        $salesInvoiceModel = model($this->modelPrefix . 'InvoiceModel');
+        $salesInvoiceModel = model($this->modelPrefix . 'FinancialDocumentModel');
 
         $salesInvoice =
             $salesInvoiceId !== null
@@ -572,5 +578,137 @@ class SalesInvoicesController extends AdminController
         $hashId = bin2hex($randomBytes);
 
         return $hashId;
+    }
+
+
+    /**
+     *
+     */
+    public function clientAutocomplete()
+    {
+        if ($this->request->isAJAX()) {
+            // $itsMe = auth()->user()->can('quotes.create') && auth()->id() > 0;
+            $userId = auth()->id();
+
+            $users = new UserModel();
+
+            $user = $users->find($userId);
+
+            $groups = setting('AuthGroups.groups');
+            asort($groups);
+
+            $searchTerm = $this->request->getGet('term');
+            // $searchTerm = $this->request->getPost('company_name');
+            $clientModel = new ClientModel();
+
+            if ($user->inGroup('admin', 'superadmin', 'marketing', 'finance', 'financemanager')) {
+                // Search clients matching the term
+                $clients = $clientModel
+                    ->like('title', $searchTerm)
+                    ->orLike('tin', $searchTerm)
+                    ->orLike('phone', $searchTerm)
+                    ->orLike('primary_email', $searchTerm)
+                    ->orderBy('title', 'ASC')
+                    ->findAll(10); // Limit to 10 results
+            } else {
+                // Search clients matching the term
+                $clients = $clientModel
+                    ->where('user_id', $userId)
+                    ->groupStart()
+                    ->like('title', $searchTerm)
+                    ->orLike('tin', $searchTerm)
+                    ->orLike('phone', $searchTerm)
+                    ->groupEnd()
+                    ->orderBy('title', 'ASC')
+                    ->findAll(10); // Limit to 10 results
+            }
+
+            // Prepare response data
+            $data = [];
+            foreach ($clients as $client) {
+                $data[] = [
+                    'id' => $client->id,
+                    'value' => strtoupper(strtolower($client->title)),
+                    'tin' => $client->tin,
+                    'phone' => $client->phone,
+                ];
+            }
+
+            return $this->response->setJSON($data);
+        }
+
+        throw new \CodeIgniter\Exceptions\PageNotFoundException();
+    }
+
+
+     /**
+     *
+     */
+    public function itemAutocomplete()
+    {
+        if ($this->request->isAJAX()) {
+            $searchTerm = $this->request->getGet('term');
+
+            $itemModel = new ItemModel();
+
+            // Search clients matching the term
+            $items = $itemModel
+                ->like('code', $searchTerm)
+                ->orLike('title', $searchTerm)
+                ->orLike('category_type', $searchTerm)
+                ->orderBy('title', 'ASC')
+                ->findAll(10); // Limit to 10 results
+
+            // Prepare response data
+            $data = [];
+            foreach ($items as $i) {
+                $data[] = [
+                    'id' => $i->id,
+                    'value' => strtoupper(strtolower($i->title)),
+                    'title' => strtoupper(strtolower($i->title)),
+                    'code' => $i->code,
+                    'unit_price' => $i->price,
+                ];
+            }
+
+            return $this->response->setJSON($data);
+        }
+
+        throw new \CodeIgniter\Exceptions\PageNotFoundException();
+    }
+
+    // itemAutocompleteTwo must be used
+    public function itemAutocompleteTwo()
+    {
+        if ($this->request->isAJAX()) {
+            $searchTerm = $this->request->getGet('userid');
+
+            $itemModel = new ItemModel();
+
+            // Search clients matching the term
+            $items = $itemModel
+                ->like('code', $searchTerm)
+                ->orLike('title', $searchTerm)
+                ->orLike('category_type', $searchTerm)
+                ->orderBy('title', 'ASC')
+                ->findAll(10); // Limit to 10 results
+
+            // Prepare response data
+            $data = [];
+            foreach ($items as $i) {
+                $data[] = [
+                    'id' => $i->id,
+                    'value' => strtoupper(strtolower($i->title)),
+                    'title' => strtoupper(strtolower($i->title)),
+                    'itemid' => $i->id,
+                    'itemdescription' => $i->title,
+                    'itemprice' => $i->price,
+                ];
+            }
+
+            return $this->response->setJSON($data);
+        }
+
+        throw new \CodeIgniter\Exceptions\PageNotFoundException();
     }
 }
