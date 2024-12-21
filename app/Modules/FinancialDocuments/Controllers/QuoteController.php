@@ -384,7 +384,10 @@ class QuoteController extends AdminController
     {
         // Gather invoice data
         $financialDocumentId = $this->request->getPost('id');
+        $financialDocumentHashId = $this->request->getPost('hash_id');
+
         $currentUrl = $this->adminLink . ($financialDocumentId ?: 'new');
+        $currentEditUrl = $this->adminLink . ('edit/' . $financialDocumentHashId ?: 'new');
 
         if (!auth()->user()->can('quotes.edit')) {
             return redirect()
@@ -504,6 +507,7 @@ class QuoteController extends AdminController
         if (!empty($requestData['id'])) {
             // Update existing invoice
             $financialDocumentId = $requestData['id'];
+            $hash_id = $requestData['hash_id'];
             $financialDocument->fill($this->request->getPost());
 
             if (
@@ -522,6 +526,7 @@ class QuoteController extends AdminController
                 $financialDocumentModel->save($financialDocument);
             }
         } else {
+
             $hash_id = $this->generateUniqueHashId();
             $referenceNumber = $this->generateReferenceNumber($type);
 
@@ -578,11 +583,25 @@ class QuoteController extends AdminController
             }
         }
 
-        $getMessages = lang('Bonfire.resourceSaved', [
+      
+
+      /*  $getMessages = lang('Bonfire.resourceSaved', [
             lang('FinancialDocuments.quote'),
         ]);
 
         return alert('primary', $getMessages);
+
+*/
+
+          session()->setFlashdata(
+                'primary',
+                lang('Bonfire.resourceSaved', [lang('FinancialDocuments.quote')] ));
+
+                
+
+           return $this->response
+            ->setHeader('HX-Redirect', $this->adminLink . 'edit/' . $hash_id)
+            ->setStatusCode(200);
 
         
     }
