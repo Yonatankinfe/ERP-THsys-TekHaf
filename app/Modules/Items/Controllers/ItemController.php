@@ -54,7 +54,6 @@ class ItemController extends AdminController
             : $this->viewPrefix . 'list';
 
         return $this->render($view, [
-         
             'items' => $items,
         ]);
     }
@@ -72,12 +71,7 @@ class ItemController extends AdminController
 
         $itemModel = model($this->modelPrefix . 'ItemModel');
         $item = new Item();
-        //dd($item->id);
-        // TODO: transfer this to templates / views and make automatic
-        // $viewMeta = service('viewMeta');
-        // $viewMeta->setTitle('Sukurti puslapį' . ' | ' . setting('Site.siteName'));
-
-        //  $this->getTinyMCE();
+        
 
         return $this->render($this->viewPrefix . 'form', [
             'item' => $item,
@@ -206,20 +200,111 @@ class ItemController extends AdminController
             exit();
         }
 
-
         /** do the saving */
         if (
+            $item->hasChanged('account_id') ||
+            $item->hasChanged('user_id') ||
+            $item->hasChanged('category_id') ||
+            $item->hasChanged('category_type') ||
+            $item->hasChanged('brand_id') ||
+            $item->hasChanged('vendor_id') ||
+            $item->hasChanged('alternate_vendor_id') ||
+            $item->hasChanged('country_id') ||
             $item->hasChanged('code') ||
             $item->hasChanged('title') ||
             $item->hasChanged('description') ||
-            $item->hasChanged('category_type') ||
+            $item->hasChanged('current_quantity') ||
+            $item->hasChanged('opening_balance') ||
+            $item->hasChanged('quantity') ||
             $item->hasChanged('price') ||
-            $item->hasChanged('part_number') ||
-            $item->hasChanged('type') ||
-            $item->hasChanged('stocking_unit_measurement') ||
+            $item->hasChanged('image') ||
+            $item->hasChanged('item_condition') ||
+            $item->hasChanged('color') ||
+            $item->hasChanged('horse_power') ||
+            $item->hasChanged('is_in_active') ||
+            $item->hasChanged('default_tax_rate_id') ||
+            $item->hasChanged('expiry_at') ||
             $item->hasChanged('minimum_stock') ||
             $item->hasChanged('reorder_quantity') ||
-            $item->hasChanged('location')
+            $item->hasChanged('part_number') ||
+            $item->hasChanged('type') ||
+            $item->hasChanged('location') ||
+            $item->hasChanged('stocking_unit_measurement') ||
+            $item->hasChanged('substitution') ||
+            $item->hasChanged('notes') ||
+            $item->hasChanged('slug') ||
+            $item->hasChanged('manufacturer_id') ||
+            $item->hasChanged('manufacturer_name') ||
+            $item->hasChanged('model_year') ||
+            $item->hasChanged('model_number') ||
+            $item->hasChanged('engine_number') ||
+            $item->hasChanged('chassis_number') ||
+            $item->hasChanged('engine_type') ||
+            $item->hasChanged('engine_size') ||
+            $item->hasChanged('engine_hp_category') ||
+            $item->hasChanged('engine_number_of_cylinder') ||
+            $item->hasChanged('engine_aspiration') ||
+            $item->hasChanged('engine_bore_stroke_mm') ||
+            $item->hasChanged('engine_displacement_cc') ||
+            $item->hasChanged('engine_torgue_mm') ||
+            $item->hasChanged('engine_compresison_ratio') ||
+            $item->hasChanged('engine_rate_prm_mm') ||
+            $item->hasChanged('engine_air_cleaner') ||
+            $item->hasChanged('fuel_efficiency') ||
+            $item->hasChanged('fuel_type') ||
+            $item->hasChanged('transmission_drive') ||
+            $item->hasChanged('transmission_clutch') ||
+            $item->hasChanged('transmission_gear_box') ||
+            $item->hasChanged('transmission_details') ||
+            $item->hasChanged('speed_maximum') ||
+            $item->hasChanged('speed_minimum') ||
+            $item->hasChanged('brake_description') ||
+            $item->hasChanged('brake_type_of_actuation') ||
+            $item->hasChanged('brake_parking_brake') ||
+            $item->hasChanged('brake_type') ||
+            $item->hasChanged('power_take_off_rpm') ||
+            $item->hasChanged('power_take_off_actuation') ||
+            $item->hasChanged('power_take_off') ||
+            $item->hasChanged('electrical_battery') ||
+            $item->hasChanged('electrical_alternator') ||
+            $item->hasChanged('electrical_trailer_socket') ||
+            $item->hasChanged('electrical_starter_motor') ||
+            $item->hasChanged('steering_type') ||
+            $item->hasChanged('hydraulic_lifting_capacity') ||
+            $item->hasChanged('hydraulic_three_point_linkage') ||
+            $item->hasChanged('hydraulic_draft_control') ||
+            $item->hasChanged('hydraulic_auxiliary_circuit') ||
+            $item->hasChanged('hydraulic_number_of_spool_valve') ||
+            $item->hasChanged('neutral_safety_switch') ||
+            $item->hasChanged('pto_safety_switch') ||
+            $item->hasChanged('clutch_safety_switch') ||
+            $item->hasChanged('capacity_fuel_tank_liter') ||
+            $item->hasChanged('capacity_engine_oil') ||
+            $item->hasChanged('capacity_hydraulic_transmission') ||
+            $item->hasChanged('turning_circle_without_brake') ||
+            $item->hasChanged('turning_circle_with_brake') ||
+            $item->hasChanged('tyre_front') ||
+            $item->hasChanged('tyre_rear') ||
+            $item->hasChanged('gross_weight_kg') ||
+            $item->hasChanged('dimension_wheel_base_mm') ||
+            $item->hasChanged('dimension_total_length_mm') ||
+            $item->hasChanged('dimension_total_width_mm') ||
+            $item->hasChanged('dimension_ground_clear_mm') ||
+            $item->hasChanged('number_of_disk') ||
+            $item->hasChanged('disc_diameter') ||
+            $item->hasChanged('working_width') ||
+            $item->hasChanged('working_depth') ||
+            $item->hasChanged('frame') ||
+            $item->hasChanged('bearing_in_disc_and_furrow_roller') ||
+            $item->hasChanged('disc_adjustment') ||
+            $item->hasChanged('furrow_wheel') ||
+            $item->hasChanged('blade_type') ||
+            $item->hasChanged('scrapers') ||
+            $item->hasChanged('hitching_type') ||
+            $item->hasChanged('power_requirement') ||
+            $item->hasChanged('disc_distance') ||
+            $item->hasChanged('updated_by') ||
+            $item->hasChanged('deleted_at')
         ) {
             $itemModel->save($item);
         }
@@ -230,19 +315,14 @@ class ItemController extends AdminController
 
         $item->syncMeta($this->request->getPost('meta') ?? []);
 
+        session()->setFlashdata(
+            'primary',
+            lang('Bonfire.resourceSaved', [lang('Items.item')]),
+        );
 
-
-         session()->setFlashdata(
-                'primary',
-                lang('Bonfire.resourceSaved', [lang('Items.item')] ));
-
-                
-
-           return $this->response
+        return $this->response
             ->setHeader('HX-Redirect', $this->adminLink . $item->id)
             ->setStatusCode(200);
-
-
     }
 
     /**
@@ -463,7 +543,6 @@ class ItemController extends AdminController
         /** do the saving */
 
         if ($item->hasChanged()) {
-            
             if ($itemId > 0) {
                 $countCode = $itemModel->checkDuplicate('code', $code, $itemId);
             } else {

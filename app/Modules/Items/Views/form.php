@@ -177,7 +177,7 @@ value="<?= old('model_number', $item->model_number ?? '') ?>">
 <input type="text" id="model_year" name="model_year" class="form-control" minlength="4" maxlength="4" autocomplete="off"
 value="<?= old('model_year', $item->model_year ?? '') ?>">             
 </div>
-<div class="row">
+<div class="row d-none">
 <div class="form-group col-md-6 mb-3">
 <label for="engine_number">Engine number</label>
 <input type="text" id="engine_number" name="engine_number" class="form-control" autocomplete="off"
