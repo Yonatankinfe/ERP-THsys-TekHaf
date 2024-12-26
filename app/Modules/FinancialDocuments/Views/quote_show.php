@@ -101,9 +101,9 @@ class="back">&larr;
         </p>
       </div>
       <div class="col-md-6 text-end">
-        <p class="mb-1"><strong><?= lang('FinancialDocuments.labelQuoteReferenceNumberPlaceholder') ?>:</strong> <?= $financialDocument->reference_number ?></p>
-        <p class="mb-1"><strong><?= lang('FinancialDocuments.labelQuoteDate') ?>:</strong> <?= date('F d, Y', strtotime($financialDocument->issue_date)) ?></p>
-        <p class="mb-1"><strong><?= lang('FinancialDocuments.labelValidUntil') ?>:</strong> <?= date('F d, Y', strtotime($financialDocument->valid_until)) ?></p>        
+        <p class="mb-1"><?= lang('FinancialDocuments.labelQuoteReferenceNumberPlaceholder') ?>: <?= $financialDocument->reference_number ?></p>
+        <p class="mb-1"><?= lang('FinancialDocuments.labelQuoteDate') ?>: <?= date('F d, Y', strtotime($financialDocument->issue_date)) ?></p>
+        <p class="mb-1"><?= lang('FinancialDocuments.labelValidUntil') ?>: <?= date('F d, Y', strtotime($financialDocument->valid_until)) ?></p>        
         <p class="mb-1"><?= lang('FinancialDocuments.labelIssuedBy') ?>: <?= $agent->first_name ?> <?= $agent->last_name ?></p>
 
         <?php if($financialDocument->approval_status === 'approved' &&  isset($approver)): ?>

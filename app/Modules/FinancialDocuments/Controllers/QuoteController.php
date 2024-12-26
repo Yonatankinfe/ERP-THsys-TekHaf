@@ -63,7 +63,7 @@ class QuoteController extends AdminController
         $groups = setting('AuthGroups.groups');
         asort($groups);
 
-        if (!$user->inGroup('admin', 'superadmin', 'marketing') && !$itsMe) {
+        if (!$user->inGroup('admin', 'superadmin', 'marketing', 'manager') && !$itsMe) {
             return redirect()
                 ->to(ADMIN_AREA)
                 ->with('error', lang('Bonfire.notAuthorized'));
@@ -77,7 +77,7 @@ class QuoteController extends AdminController
             'quote',
         );
 
-        if ($user->inGroup('admin', 'superadmin', 'marketing')) {
+        if ($user->inGroup('admin', 'superadmin', 'marketing', 'manager')) {
 
             $todaySum = $financialDocumentModel->sumFinancialDocumentToday(
                 'quote',
@@ -213,11 +213,26 @@ class QuoteController extends AdminController
             auth()->user()->can('quotes.view') &&
             intval($financialDocument->user_id) === $currentUserId;
 
-        if (!$user->inGroup('admin', 'superadmin', 'marketing') && !$itsMe) {
+        if (!$user->inGroup('admin', 'superadmin', 'marketing', 'manager') && !$itsMe) {
             return redirect()
                 ->to(ADMIN_AREA)
                 ->with('error', lang('Bonfire.notAuthorized'));
         }
+
+
+        $quoteType = ['quote'];
+
+        // Check if the type is a quote
+        $itsQuote = in_array($financialDocument->type, $quoteType);
+
+
+        // Check if quote
+        if (!$itsQuote) {
+            return redirect()
+                ->to(ADMIN_AREA)
+                ->with('error', lang('FinancialDocuments.notQuote'));
+        }        
+
 
         // Assigned HashId
         if (!empty($financialDocument->hash_id)) {
@@ -368,7 +383,6 @@ class QuoteController extends AdminController
             'agent' => $agent,
             'client' => $client,
             'offerValidityOptions' => $offerValidityOptions,
-
             'adminLink' => $this->adminLink,
         ]);
     }

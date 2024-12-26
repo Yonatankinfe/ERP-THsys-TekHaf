@@ -12,8 +12,7 @@ class="back">&larr;
 </div>
 <?php if (is_null($financialDocument->id)) : ?>
 <div class="col-auto">
-
-<a href="<?= url_to('quote-new') ?>" class="btn btn-outline-dark text-decoration-none">New</a>
+<a href="<?= url_to('quote-new') ?>" class="btn btn-secondary text-decoration-none">New</a>
 </div>
 <?php endif ?>
 </div>
@@ -213,7 +212,7 @@ class="back">&larr;
                   <div class="row mb-3">
                     <label for="offer_validity" class="col-md-4 form-label">III. <?= lang('FinancialDocuments.labelOfferValidity') ?></label>
                     <div class="col-md-8">
-                        <select class="form-select" aria-label="Payment method" id="offer_validity" name="offer_validity" required>
+                        <select class="form-select" aria-label="Offer validity" id="offer_validity" name="offer_validity" required>
                     <option value=""><?= lang('FinancialDocuments.labelSelectOfferValidity') ?></option>
                     
                     <?php foreach ($offerValidityOptions as $value => $label): ?>

@@ -24,6 +24,7 @@ class SearchProvider extends ItemModel implements SearchProviderInterface
         ->like('title', $term, 'right', true, true)
         ->orlike('code', $term, 'right', true, true)
         ->orLike('price', $term, 'right', true, true)
+        ->orLike('category_type', $term, 'right', true, true)
         ->orderBy('title', 'asc')
         ->findAll($limit);
     }

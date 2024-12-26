@@ -250,6 +250,7 @@ selected <?php endif ?>><?= $year ?></option>
 
 
 <div class="tab-pane" id="tabs-notes">
+    
 <div class="row">
 <div class="form-group col-12 col-lg-12">
 <label for="notes"
@@ -257,6 +258,7 @@ class="form-label"><?= lang('Vehicles.notes') ?></label>
 <textarea id="notes" name="notes" class="form-control" rows="8" autocomplete="notes"><?= old('notes', $vehicle->notes ?? '') ?></textarea>
 </div>
 </div>
+
 </div>
 </div>
 </span>

@@ -26,6 +26,7 @@ class SearchProvider extends VehicleModel implements SearchProviderInterface
         ->orLike('model', $term, 'right', true, true)
         ->orLike('registration_number', $term, 'right', true, true)
         ->orLike('status', $term, 'right', true, true)
+        ->orLike('notes', $term, 'right', true, true)
         ->orderBy('chassis_number', 'asc')
         ->findAll($limit);
     }

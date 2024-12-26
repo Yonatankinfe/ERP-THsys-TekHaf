@@ -1,211 +1,126 @@
-<?php $this->extend('master') ?>
+<?php 
+use App\Modules\FinancialDocuments\Models\FinancialDocumentModel;
+use Bonfire\Users\Models\UserModel;
+
+$financialDocumentModel = new FinancialDocumentModel();
+$userModel = new UserModel();
+
+$userId = auth()->id();
+$user = $userModel->find($userId);
+
+
+$offerLabel = $financialDocumentModel->getOfferValidityLabel($financialDocument->offer_validity);
+$deliveryTimeLabel = $financialDocumentModel->getDeliveryTimeLabel($financialDocument->delivery_time);
+$paymentMethodLabel = $financialDocumentModel->getPaymentMethodLabel($financialDocument->payment_method);
+$getWarrantyPeriodLabel = $financialDocumentModel->getWarrantyPeriodLabel($financialDocument->warranty_period);
+
+$this->extend('master') ?>
 <?php $this->section('main') ?>
+
+
+
+
 <x-page-head>
 <div class="row">
 <div class="col">
-<a href="<?= site_url(ADMIN_AREA . '/customers') ?>"
+<a href="<?= site_url(ADMIN_AREA . '/sales-invoices') ?>"
 class="back">&larr;
-<?= lang('Clients.clientTitle') ?></a>
+<?= lang('FinancialDocuments.salesInvoiceName') ?></a>
 
 </div>
-<?php if (auth()->user()->can('clients.edit')): ?>
+
 <div class="col-auto">
-<a href="<?= url_to('customer-edit', $client->hash_id) ?>" class="btn btn-primary"><?= lang('Clients.editClient') ?></a>
-</div>
+
+
+<?php if ($user->inGroup('superadmin', 'finance') && auth()->user()->can('salesinvoices.edit') && $financialDocument->approval_status === 'approved'): ?>
+<a class="btn btn-primary text-decoration-none mb-1 me-1" href="<?= url_to('salesinvoice-edit', $financialDocument->hash_id) ?>"><?= lang('FinancialDocuments.editSalesInvoice') ?></a>
 <?php endif ?>
+
+
+<?php if (auth()->user()->can('salesinvoices.view') && $financialDocument->approval_status === 'approved'): ?>
+<a class="btn btn-secondary text-decoration-none mb-1" target="_new" href="<?= url_to('salesinvoice-print', $financialDocument->hash_id) ?>"><?= lang('FinancialDocuments.print') ?></a>
+<?php endif ?>
+
+
+</div>
+
 </div>
 </x-page-head>
 
 
 
-<span style="font-size: 1.75rem;"><?= mb_strtoupper($client->title) ?></span>
-<div class="row">
-<div class="col-12 col-sm-12 col-md-8 mb-3">
-<div class="card h-100">
-<div class="card-body" style="min-height: 200px;">
-<div class="row">
-<div class="col-md-7">
-<h5>Customer details</h5>
-
-<div class="mb-1">
-<?php if (!empty($client->tin)): ?>
-TIN: <?= $client->tin ?>
-<?php endif ?>
-</div>
-<div class="mb-1">
-<?php if (!empty($client->place)): ?>
-Place: <?= standardize_name($client->place) ?>
-<?php endif ?>
-</div>
-
-<div class="mb-1">
-<?php if (!empty($client->city)): ?>
-City: <?= standardize_name($client->city) ?>
-<?php endif ?>
-</div>
-
-<div class="mb-1">
-<?php if (!empty($client->zone)): ?>
-Zone: <?= standardize_name($client->zone) ?>
-<?php endif ?>
-
-<?php if (!empty($client->wereda)): ?>
-Wereda: <?= standardize_name($client->wereda) ?>
-<?php endif ?>
-
-<?php if (!empty($client->kebele)): ?>
-Kebele: <?= standardize_name($client->kebele) ?>
-<?php endif ?>
-</div>
-
-<div class="mb-1">
-<?php if (!empty($client->address)): ?>
-Address: <?= $client->address ?>
-<?php endif ?>
-</div>
-
-<div class="mb-1">
-<?php if ($client->region_id > 0): ?>
-Region: <?= standardize_name($regionTitle) ?>
-<?php endif ?>
-</div>
-
-<p class="mb-0 mt-3"><strong>History</strong></p>
-<div class="text-secondary">Added by <?= standardize_name($agent->first_name) ?> <?= standardize_name($agent->last_name) ?></div>
-<div class="text-secondary">Added to customers: 
-<?=  date('H:i - d-M-y', strtotime($client->created_at)) ?> 
-(<?= $client->created_at !== null ? $client->created_at->humanize() : '' ?>)
-</div> 
-
-<div class="text-secondary">Last edited: 
-<?=  date('H:i - d-M-y', strtotime($client->updated_at)) ?> 
-(<?= $client->updated_at !== null ? $client->updated_at->humanize() : '' ?>)
-</div> 
-
-
-</div>
-<div class="col-md-5">
-<h5>Contact details</h5>
-
-<div class="mb-1">
-<?php if (!empty($client->contact_person)): ?>
-<b><?= $client->contact_person ?></b>
-<?php endif ?>
-</div>
-
-<div class="mb-1">
-<?php if (!empty($client->position)): ?>
-<i class="fas fa-id-badge me-2"></i><a class="text-secondary" href="tel: <?= $client->position ?>"><?= $client->position ?></a>
-<?php endif ?>
-</div>
-
-<div class="mb-1">
-<?php if (!empty($client->phone)): ?>
-<i class="fas fa-phone me-2"></i><a class="text-secondary" href="tel: <?= $client->phone ?>"><?= $client->phone ?></a>
-<?php endif ?>
-</div>
-
-<div class="mb-1">
-<?php if (!empty($client->primary_email)): ?>
-<i class="fas fa-envelope me-2"></i><a class="text-secondary" href="mailto: <?= $client->primary_email ?>"><?= $client->primary_email ?></a>
-<?php endif ?>
-</div>
-
-<div class="mb-1">
-<?php if (!empty($client->web)): ?>
-<i class="fas fa-globe me-2"></i><a href="http://www.abctrading.com" target="_new"><?= $client->web ?></a>
-<br> 
-<?php endif ?>
-</div>
-
-
-</div>
-</div>
-</div>
-</div>
-</div>
-<div class="col-12 col-sm-12 col-md-4 mb-3">
-<div class="card h-100">
-<div class="card-body">
-<div class="col-md-12">
-</div>
-</div>
-</div>
-</div>
-</div>
-
-
-
-<div class="card mt-3 mb-5">
-<div class="card-body p-0">
-<div class="embed-responsive embed-responsive-4by3" style="max-height: 420px; min-height: 420px;">
-<iframe loading="lazy" class="embed-responsive-item" src="https://maps.google.it/maps?q=<?= urlencode(trim($client->place)) ?? "Kirkos" ?>&output=embed&z=14" width="100%" height="420" style="border:0;" allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
-</div>
-</div>
-</div>
-
-
-<ul class="nav nav-tabs nav-fill" data-bs-toggle="tabs" style="margin-bottom: -2px;">
-<li class="nav-item">
-<a href="#tabs-status" class="nav-link active" data-bs-toggle="tab">
-Status
-</a>
-</li>
-
-<li class="nav-item">
-<a href="#tabs-proforma" class="nav-link" data-bs-toggle="tab">
-Proforma
-</a>
-</li>
-
-<li class="nav-item">
-<a href="#tabs-sales" class="nav-link" data-bs-toggle="tab">
-Sales
-</a>
-</li>
-
-</ul>
 
 <x-admin-box>
 
-<div class="tab-content">
-  <div class="tab-pane active show" id="tabs-status">
-  	
 
-<div class="row">
-<div class="col-12">
-<div class="table-responsive">			
-<table id="followUpTable" class="table table-hover" width="100%" style="width:100%;"></table>
-</div>
-</div>
-</div>
+<!-- Header Section -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <div>
+    <?php if ($financialDocument->type === 'credit_sales_invoice'): ?>
+        <h2><?= lang('FinancialDocuments.creditSalesInvoiceAttachment') ?></h2>
+    <?php elseif ($financialDocument->type === 'cash_sales_invoice'): ?>
+        <h2><?= lang('FinancialDocuments.cashSalesInvoiceAttachment') ?></h2>
+    <?php else: ?>
+        <h2><?= lang('FinancialDocuments.unknownInvoiceType') ?></h2>
+    <?php endif; ?>
+
+        
+      </div>
+      <div class="text-end">
+        <h5>TEKHAF TRADING PLC</h5>
+        <p>
+          TIN: 0045170315<br>
+          Sub city: KIRKOS<br>
+          Tel: +251 91 123 8101<br>
+          Email: info@tekhaftrading.com          
+        </p>
+      </div>
+    </div>
+
+    <!-- Client and Invoice Info -->
+    <div class="row mb-4">
+      <div class="col-md-6">
+        <h6>Bill to:</h6>
+        <p>
+          <?= mb_strtoupper($client->title) ?><br>
+          <?php if (!empty($client->tin)): ?>
+          TIN: <?= $client->tin ?><br>
+          <?php endif ?>
+          Tel: <?= $client->phone ?><br>
+          <?php if (!empty($client->primary_email)): ?>
+          Email: <?= $client->primary_email ?>
+          <?php endif ?>
+        </p>
+      </div>
+      <div class="col-md-6 text-end">
+        <p class="mb-1"><?= lang('FinancialDocuments.labelSalesInvoiceReferenceNumberPlaceholder') ?>: <?= $financialDocument->reference_number ?></p>
+        <p class="mb-1"><?= lang('FinancialDocuments.labelSalesInvoiceDate') ?>: <?= date('M d, Y', strtotime($financialDocument->issue_date)) ?></p>
+        <p class="mb-1"><?= lang('FinancialDocuments.labelFSNumber') ?>: <?= $financialDocument->fs_number ?></p>        
+        <p class="mb-1"><?= lang('FinancialDocuments.labelPostedBy') ?>: <?= $agent->first_name ?> <?= $agent->last_name ?></p>
+        <p class="mb-1"><?= lang('FinancialDocuments.labelPostedAt') ?>: 
+
+          <?= date('H:i - d-M-y', strtotime($financialDocument->created_at)) ?> (<?= custom_humanize($financialDocument->created_at) ?>)</p>
+
+        <?php if($financialDocument->approval_status === 'approved' &&  isset($approver)): ?>
+
+         <p class="mb-1"><?= lang('FinancialDocuments.labelApprovedBy') ?>: <?= $approver->first_name ?> <?= $approver->last_name ?></p>
+       <?php endif ?>
+
+        <p><?= lang('FinancialDocuments.labelStatus') ?>: <?= getApprovalBadge($financialDocument->approval_status) ?></p>
+      </div>
+    </div>
+
+    <!-- Invoice Table -->
+    <div class="table-responsive">
+
+        <?= view('App\Modules\FinancialDocuments\Views\_items_list', ['items' => $items, 'financialDocument' => $financialDocument]) ?>
+    </div>
 
 
-  </div>
- <div class="tab-pane" id="tabs-proforma">
 
-	<div class="row">
-	<div class="col-12">
-	<div class="table-responsive">			
-	<table id="proformaTable" class="table table-hover" width="100%" style="width:100%;"></table>
-	</div>
-	</div>
-	</div>
-
-  </div>
-  <div class="tab-pane" id="tabs-sales">
-  	<div class="row">
-	<div class="col-12">
-	<div class="table-responsive">			
-	<table id="salesTable" class="table table-hover" width="100%" style="width:100%;"></table>
-	</div>
-	</div>
-	</div>
-  </div>
-</div>
 
 </x-admin-box>
-
+<div id="modals-container"></div>
 
 <br/>
 
@@ -213,73 +128,6 @@ Sales
 
 <?php $this->section('scripts') ?>
 
-<script>
-
-var dataSet = [ ];
-
-new DataTable('#followUpTable', {
-    columns: [
-        { title: 'Date' },
-        { title: 'Activity' },
-        { title: 'Agent' },
-        { title: 'Notes' }
-        
-    ],
-    data: dataSet,
-     layout: {
-            topEnd: 'pageLength',
-        topStart: {
-            search: {
-                placeholder: 'Search here...'
-            }
-        },
-
-    }
-});
-
-
-new DataTable('#proformaTable', {
-    columns: [
-        { title: 'Proforma number' },
-        { title: 'Date' },
-        { title: 'Total amount' },
-        { title: 'Actions' }
-        
-    ],
-    data: dataSet,
-     layout: {
-            topEnd: 'pageLength',
-        topStart: {
-            search: {
-                placeholder: 'Search here...'
-            }
-        },
-
-    }
-});
-
-
-new DataTable('#salesTable', {
-    columns: [
-        { title: 'Invoice number' },
-        { title: 'Date' },
-        { title: 'Total amount' },
-        { title: 'Actions' }
-        
-    ],
-    data: dataSet,
-     layout: {
-            topEnd: 'pageLength',
-        topStart: {
-            search: {
-                placeholder: 'Search here...'
-            }
-        },
-
-    }
-});
-
-</script>
 
 
 <?php $this->endSection() ?>

@@ -21,6 +21,7 @@ class FinancialDocumentModel extends Model
         "due_date",
         "valid_until",
         "reference_number",
+        "fs_number",
         "client_po",
         "po_number",
         "client_id",
@@ -40,17 +41,16 @@ class FinancialDocumentModel extends Model
         "training_text",
         "footer_text",
         "terms",
+        "memos",
         "notes",
         "custom_field_1",
         "custom_field_2",
         "custom_field_3",
         "created_by",
-        "created_at",
         "approved_by",
         "approved_at",
         "rejected_by",
         "rejected_at",
-        "updated_at",
         "deleted_at",
     ];
 
@@ -70,6 +70,14 @@ class FinancialDocumentModel extends Model
         '30' => '30 days',
         '60' => '60 days',
         
+    ];
+
+
+     // Define the valid options for type
+    protected $salesTypeOptions = [
+        'cash_sales_invoice' => 'Cash sales',
+        'credit_sales_invoice' => 'Credit sales',
+                
     ];
 
     public function __construct()
@@ -111,7 +119,7 @@ class FinancialDocumentModel extends Model
         $user = $userModel->find($userId);
 
         // Check if the user is in one of the specified groups
-        if ($user->inGroup("admin", "superadmin", "marketing")) {
+        if ($user->inGroup("admin", "superadmin", "marketing", "manager")) {
             // Admin, Superadmin, or Marketing: Get pending and approved quote
             $builder
                 ->where("type", "quote")
@@ -248,6 +256,46 @@ class FinancialDocumentModel extends Model
     public function validateOfferValidity(?string $value): bool
     {
         return array_key_exists($value, $this->offerValidityOptions);
+    }
+
+
+    // Get sales type lable
+    public function getSalesTypeLabel($type)
+    {
+        switch ($type) {
+            case "cash_sales_invoice":
+                return "Cash sales";
+
+            case "credit_sales_invoice":
+                return "Credit sales";    
+
+            default:
+                return "Undefined";
+        }
+    }
+
+
+     /**
+     * Get the available options for sales type.
+     *
+     * @return array
+     */
+    public function getSalesTypeOptions(): array
+    {
+        return $this->salesTypeOptions;
+    }
+
+
+
+     /**
+     * Validate sales type input.
+     *
+     * @param string|null $value
+     * @return bool
+     */
+    public function validateSalesType(?string $value): bool
+    {
+        return array_key_exists($value, $this->salesTypeOptions);
     }
 
 

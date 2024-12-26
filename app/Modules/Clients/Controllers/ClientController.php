@@ -270,7 +270,7 @@ class ClientController extends AdminController
             auth()->user()->can('clients.edit') &&
             intval($client->user_id) === $currentUserId;
 
-        if (!$user->inGroup('admin', 'superadmin', 'manager', 'marketing') && !$itsMe) {
+        if (!$user->inGroup('admin', 'superadmin') && !$itsMe) {
             return redirect()
                 ->to(ADMIN_AREA)
                 ->with('error', lang('Bonfire.notAuthorized'));

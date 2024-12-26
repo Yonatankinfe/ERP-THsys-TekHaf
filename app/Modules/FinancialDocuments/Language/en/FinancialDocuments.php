@@ -3,11 +3,12 @@
 return [
 
     'salesInvoiceTitle'         => 'Sales invoices',
-    'salesInvoice'              => 'invoice',
-    'salesInvoices'             => 'invoices',
+    'salesInvoice'              => 'sales invoice',
+    'salesInvoices'             => 'sales invoices',
+    'sales'             => 'Sales',
     'newSalesInvoice'           => 'New sales',
     'viewSalesInvoice'          => 'View sales',
-    'editInvoice'          => 'Edit sales',
+    'editSalesInvoice'          => 'Edit sales',
     'invoiceWasDeleted'    => 'This sales invoice was deleted',
     'restoreInvoice'       => 'Restore sales invoice?',
 
@@ -78,6 +79,7 @@ return [
     'phone'     => 'Phone',
     'email' => 'Email',
     'invoiceNotes'  => 'Notes',
+    'labelCustomerName'         => 'Customer name',
 
     'labelSalesInvoiceName'         => 'Name',
     'labelSalesInvoiceNameOrPerson'         => 'Company name / person',
@@ -119,6 +121,7 @@ return [
     'labelQuoteValidUntil'         => 'Valid until',
     'labelSaveQuote'          => 'Save proforma',
 
+    'labelFSNumber'         => 'FS number',
     'labelDate'         => 'Date',
     'labelAmount'         => 'Amount',
     'labelEach'         => 'Each',
@@ -144,14 +147,25 @@ return [
     'labelTraining'         => 'TRAINING',
     'labelSelectOfferValidity'         => 'Select offer validity',
     'labelAddItem'         => 'Add item',
+    'labelSalesType'          => 'Sales type',
+    'labelPostedBy'         => 'Posted by',
+    'labelPostedAt'         => 'Posted at',
+    'labelTractor'          => 'Tractor',
     'save'         => 'Save', 
     'cancel'         => 'Cancel', 
     'submit'         => 'Submit', 
     'print'          => 'Print',
+    'edit'          => 'Edit',
+    'notes'          => 'Notes',
+
     'notAuthorizedToUpdatedAlreadyApprovedQuote'         => 'This proforma invoice has been approved and cannot be edited. Please contact your administrator if further changes are required.',
 
 
-        'notAuthorizedToPrint'         => 'This proforma invoice requires approval before it can be printed. Please contact your administrator.',
+    'notSalesInvoice'         => 'Invalid invoice type. Only Cash Sales or Credit Sales invoices are allowed.',
+
+    'notQuote'         => 'Invalid proforma. Only proformas are allowed.',
+    'creditSalesInvoiceAttachment'          => 'Credit Sales Attachement',
+    'cashSalesInvoiceAttachment'          => 'Cash Sales Attachement',
 
 
     

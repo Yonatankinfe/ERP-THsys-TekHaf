@@ -140,7 +140,7 @@ if (!function_exists('short_number')) {
 
 
 
-
+// Nicetime / humanize
 if (!function_exists('custom_humanize')) {
     function custom_humanize($date)
     {

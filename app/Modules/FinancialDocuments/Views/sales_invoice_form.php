@@ -1,25 +1,49 @@
 <?php $this->extend('master') ?>
 <?php $this->section('main') ?>
+<?php $this->section('styles') ?>
+<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+<?php $this->endSection() ?>
+
 
 <x-page-head>
+<div class="row">
+<div class="col">
 <a href="<?= site_url(ADMIN_AREA . '/sales-invoices') ?>"
 class="back">&larr;
 <?= lang('FinancialDocuments.salesInvoiceTitle') ?></a>
 <h2><?= ! is_null($financialDocument->id) ? lang('FinancialDocuments.editSalesInvoice') : lang('FinancialDocuments.newSalesInvoice') ?>
 </h2>
+</div>
+<?php if (is_null($financialDocument->id)) : ?>
+<div class="col-auto">
+<a href="<?= url_to('salesinvoice-new') ?>" class="btn btn-secondary text-decoration-none">New</a>
+</div>
+<?php endif ?>
+</div>
 </x-page-head>
+
+
 
 <div id="hx_response"></div>
 
-<form id="myForm" method="post" autocomplete="off" hx-post="<?= $adminLink . 'save' ?>" hx-target="#hx_response" hx-swap="innerHTML">
+<form id="myForm" method="post" autocomplete="off" hx-post="<?= $adminLink . 'save' ?>" hx-target="#hx_response" hx-swap="innerHTML" novalidate>
 
 <?= csrf_field() ?>
 
-<?php if (isset($financialDocument) && $financialDocument !== null) : ?>
-    <input type="hidden" name="id" value="<?= $financialDocument->id ?>">
-    <input type="hidden" name="hash_id" value="<?= $financialDocument->hash_id ?>">
-    <input type="hidden" name="user_id" value="<?= $financialDocument->user_id ?>">
-<?php endif ?>
+
+    <?php if (! is_null($financialDocument->id)) : ?>
+        <input type="hidden" name="id" value="<?= $financialDocument->id ?>">
+    <?php endif; ?>
+
+
+    <?php if (! is_null($financialDocument->hash_id)) : ?>
+        <input type="hidden" name="hash_id" value="<?= $financialDocument->hash_id ?>">
+    <?php endif; ?>
+
+
+
+
+<input type="hidden"  id="client_id" name="client_id" value="<?= old('client_id', $financialDocument->client_id ?? '') ?>">
 
 
 
@@ -31,22 +55,22 @@ class="back">&larr;
 
                             
                 <div class="mb-3 row">
-                    <label for="company_name" class="col-md-4 form-label"><?= lang('Clients.labelClientNameOrPerson') ?></label>
+                    <label for="company_name" class="col-md-4 form-label"><?= lang('FinancialDocuments.labelCustomerName') ?></label>
                     <div class="col-md-8">
-                    <input type="text" class="form-control" id="company_name" name="company_name">
+                       <input type="text" class="form-control" id="company_name" name="company_name" value="<?= !is_null($financialDocument->client_id) ? mb_strtoupper($client->title) : '' ?>" required>  
                     </div>
                 </div>
                 <div class="mb-3 row">
                     <label for="tin" class="col-md-4 form-label"><?= lang('Clients.labelClientTIN') ?></label>
                     <div class="col-md-8">
-                    <input type="text" class="form-control" id="tin">
+                    <input type="text" class="form-control" id="tin" name="tin" value="<?= !is_null($financialDocument->client_id) ? $client->tin : '' ?>">
                     </div>
                 </div>
                 
                 <div class="mb-3 row">
-                    <label for="phone" class="col-md-4 form-label"><?= lang('Clients.labelClientCellPhone') ?></label>
+                    <label for="phone" class="col-md-4 form-label"><?= lang('Clients.phone') ?></label>
                     <div class="col-md-8">
-                    <input type="tel" class="form-control" id="phone" name="phone">
+                     <input type="tel" class="form-control" id="phone" name="phone" value="<?= !is_null($financialDocument->client_id) ? $client->phone : '' ?>">
                     </div>
                 </div>
             
@@ -57,26 +81,24 @@ class="back">&larr;
 
 
                     <div class="form-floating mb-3">
-                    <input type="text" class="form-control" id="issue_date" name="issue_date" placeholder="<?= lang('FinancialDocuments.labelInvoiceDate') ?>" readonly>
+                    <input type="text" class="form-control" id="issue_date" name="issue_date" placeholder="<?= lang('FinancialDocuments.labelInvoiceDate') ?>" value="<?= old('issue_date', $financialDocument->issue_date ?? '') ?>" readonly>
                     <label for="issue_date"><?= lang('FinancialDocuments.labelSalesInvoiceDate') ?></label>
                     </div>
 
 
-                     <div class="form-floating mb-3 d-none">
-                    <input type="text" class="form-control" id="due_date" name="due_date" placeholder="<?= lang('FinancialDocuments.labelInvoiceDueDate') ?>" readonly>
-                    <label for="due_date"><?= lang('FinancialDocuments.labelSalesInvoiceDueDate') ?></label>
-                    </div>
+                    
 
                     <div class="form-floating d-none">
                     <input type="text" class="form-control" id="sales_agent_id" name="sales_agent_id" placeholder="<?= lang('FinancialDocuments.labelSalesAgent') ?>" readonly>
                     <label for="sales_agent_id"><?= lang('FinancialDocuments.labelSalesAgent') ?></label>
                     </div>
 
-                 
 
-
-                 
-
+                    <div class="form-floating">
+                    <input type="text" class="form-control" id="memos" name="memos" placeholder="<?= lang('FinancialDocuments.labelMemo') ?>" value="<?= old('memos', $financialDocument->memos ?? '') ?>">
+                    <label for="memos"><?= lang('FinancialDocuments.labelMemo') ?></label>
+                    </div>
+               
         </div>
 
         <div class="col-md-3">
@@ -85,17 +107,33 @@ class="back">&larr;
             
 
                     <div class="form-floating mb-3">
-                    <input type="text" class="form-control" id="reference_number" placeholder="<?= lang('FinancialDocuments.labelInvoiceReferenceNumberPlaceholder') ?>">
+                    <input type="text" class="form-control" id="reference_number" name="reference_number" placeholder="<?= lang('FinancialDocuments.labelInvoiceReferenceNumberPlaceholder') ?>" value="<?= old('reference_number', $financialDocument->reference_number ?? $reference_number) ?>">
                     <label for="reference_number"><?= lang('FinancialDocuments.labelSalesInvoiceReferenceNumberPlaceholder') ?></label>
                     </div>
 
-
-
-                    <div class="form-floating">
-                    <input type="text" class="form-control" id="memo" name="memo" placeholder="<?= lang('FinancialDocuments.labelMemo') ?>">
-                    <label for="memo"><?= lang('FinancialDocuments.labelMemo') ?></label>
+                    <div class="form-floating mb-3">
+                    <input type="text" class="form-control" id="fs_number" name="fs_number" placeholder="<?= lang('FinancialDocuments.labelFSNumber') ?>" value="<?= old('fs_number', $financialDocument->fs_number ?? '') ?>" maxlength="10" minlength="10">
+                    <label for="fs_number"><?= lang('FinancialDocuments.labelFSNumber') ?></label>
                     </div>
-               
+
+
+     
+                    <div class="form-floating mb-3">
+                    <select class="form-select" id="type" name="type" aria-label="Floating label select example">
+                    
+                     <?php foreach ($salesTypeOptions as $value => $label): ?>
+                    <option value="<?= esc($value) ?>" <?= old('type', $financialDocument->type ?? '') == $value ? 'selected' : '' ?>>
+                    <?= esc(mb_strtoupper($label)) ?>
+                    </option>
+                    <?php endforeach; ?>
+                    </select>
+                    <label for="type">Sales type</label>
+                    </div>
+
+
+
+
+
                
 
 
@@ -136,11 +174,12 @@ Notes
 <div id="invoice-items">
     <div class="row  pb-2 mb-2 mt-5">
          
-        <div class="col-md-5"><label class="form-label"><?= mb_strtoupper(lang('FinancialDocuments.labelItemDescription')) ?></label></div>
+        <div class="col-md-3"><label class="form-label"><?= mb_strtoupper(lang('FinancialDocuments.labelItemDescription')) ?></label></div>
        
         <div class="col-md-2"><label class="form-label"><?= mb_strtoupper(lang('FinancialDocuments.labelItemUnitPrice')) ?></label></div>
          <div class="col-md-2"><label class="form-label"><?= mb_strtoupper(lang('FinancialDocuments.labelItemQuantity')) ?></label></div>
         <div class="col-md-2"><label class="form-label"><?= mb_strtoupper(lang('FinancialDocuments.labelItemLineTotal')) ?></label></div>
+        <div class="col-md-2"><label class="form-label"><?= mb_strtoupper(lang('FinancialDocuments.labelTractor')) ?></label></div>
         
     </div>
 
@@ -150,7 +189,7 @@ Notes
         <?php foreach ($items as $index => $item): ?>
             <span id="row<?= $index + 1 ?>">
             <div class="row tr_input">
-                <div class="col-md-5 mb-3">
+                <div class="col-md-3 mb-3">
                     <input type="hidden" class="itemid" name="itemid[]" id="itemid_<?= $index + 1 ?>" value="<?= esc($item['item_id'] ?? '') ?>">
                     <input type="text" class="form-control itemdescription" name="itemdescription[]" id="itemdescription_<?= $index + 1 ?>" placeholder="<?= lang('FinancialDocuments.labelItemDescription') ?>" value="<?= esc($item['item_description'] ?? '') ?>" required>
                 </div>
@@ -163,6 +202,9 @@ Notes
                 <div class="col-md-2 mb-3">
                     <input type="text" class="form-control amount" name="line_total[]" id="amount_<?= $index + 1 ?>" placeholder="<?= lang('FinancialDocuments.labelItemLineTotal') ?>" value="<?= esc($item['line_amount'] ?? '') ?>" readonly>
                 </div>
+                <div class="col-md-2 mb-3">
+                      <input type="text" class="form-control" name="vehicle_identification_id[]" id="vehicle_identification_id_<?= $index + 1 ?>" placeholder="<?= lang('FinancialDocuments.labelTractor') ?>" value="<?= esc($item['vehicle_identification_id'] ?? '') ?>">
+                </div>
                 <div class="col-md-1 mb-3">
                     <!-- Add buttons or icons for row actions, like delete -->
                     <span name="remove" id="<?= $index + 1 ?>" class="text-danger remove"><span class="fas fa-trash-alt"></span></span>
@@ -173,7 +215,7 @@ Notes
     <?php else: ?>
         <!-- Default row if no items are available -->
         <div class="row tr_input">
-            <div class="col-md-5 mb-3">
+            <div class="col-md-3 mb-3">
                 <input type="hidden" class="itemid" name="itemid[]" id="itemid_1">
                 <input type="text" class="form-control itemdescription" name="itemdescription[]" id="itemdescription_1" placeholder="<?= lang('FinancialDocuments.labelItemDescription') ?>" required>
             </div>
@@ -186,8 +228,19 @@ Notes
             <div class="col-md-2 mb-3">
                 <input type="text" class="form-control amount" name="line_total[]" id="amount_1" placeholder="<?= lang('FinancialDocuments.labelItemLineTotal') ?>" readonly>
             </div>
+            <div class="col-md-2 mb-3">
+                
+                <select name="vehicle_identification_id[]" id="vehicle_identification_id_1" class="form-control select2_vehicle_identification_id" style="width: 100%;">
+                <option value="">Choose...</option>
+                <?php foreach ($vehicles as $vehicle) : ?>
+                <option value="<?= $vehicle->id ?>">
+                            <?= $vehicle->chassis_number ?> - <?= $vehicle->engine_number ?>
+                        </option>
+                <?php endforeach; ?>
+                </select>
+            </div>
             <div class="col-md-1 mb-3">
-                <!-- Add buttons or icons for row actions -->
+        
 
             </div>
         </div>
@@ -216,7 +269,7 @@ Notes
     <div class="col-md-7"></div>
     <div class="col-md-2"><span><?= mb_strtoupper(lang('FinancialDocuments.labelInvoiceVATPercent')) ?></span></div>
     <div class="col-md-2">
-    <input type="text" class="form-control" name="tax_amount" id="tax_amount" value="<?= old('tax_amount', $financialDocument->tax_amount ?? '0.00') ?>" placeholder="<?= mb_strtoupper(lang('FinancialDocuments.labelInvoiceVATPercent')) ?>" readonly></div>
+    <input type="text" class="form-control" name="tax_amount" id="tax_amount" value="<?= old('tax_amount', $financialDocument->tax_amount ?? '0.00') ?>" placeholder="<?= mb_strtoupper(lang('FinancialDocuments.labelInvoiceVATPercent')) ?>"></div>
     <div class="col-md-4"></div>
     </div>
 
@@ -231,19 +284,23 @@ Notes
 </div>
 
 <div class="tab-pane" id="tabs-notes">
+    <div class="row">
+<div class="form-group col-12 col-lg-12">
+<label for="notes"
+class="form-label"><?= lang('FinancialDocuments.notes') ?></label>
+<textarea id="notes" name="notes" class="form-control" rows="8" autocomplete="notes"><?= old('notes', $financialDocument->notes ?? '') ?></textarea>
+</div>
+</div>
 </div>    
 
 </div>
 
 
-
-
-
 <x-button-container>
-<button type="submit" id="saveProformaBtn" class="btn btn-primary btn-lg"><?= lang('FinancialDocuments.saveSalesInvoice') ?></button>
+<button type="submit" id="saveSalesInvoiceBtn" class="btn btn-primary btn-lg"><?= lang('FinancialDocuments.saveSalesInvoice') ?></button>
 </x-button-container>
 
-    </x-admin-box>
+</x-admin-box>
 
 
 <br>
@@ -256,6 +313,7 @@ Notes
 <?= asset_link('admin/jqueryui/jquery-ui.min.css', 'css') ?>
 <?= asset_link('admin/jqueryui/jquery-ui.min.js', 'js') ?>
  
+<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
 
 <script>
 
@@ -403,7 +461,7 @@ flatpickr("#valid_until", {
     var html =
       "<span id='row" +
       index +
-      "'><div class='row tr_input mb-3'><div class='form-group col-md-5'><input type='hidden' placeholder='ITEM ID' class='form-control itemid' name='itemid[]'  id='itemid_" +
+      "'><div class='row tr_input mb-3'><div class='form-group col-md-3'><input type='hidden' placeholder='ITEM ID' class='form-control itemid' name='itemid[]' id='itemid_" +
       index +
       "' ><input required type='text' placeholder='<?= lang('FinancialDocuments.labelItemDescription') ?>' class='form-control itemdescription' name='itemdescription[]' id='itemdescription_" +
       index +
@@ -411,9 +469,9 @@ flatpickr("#valid_until", {
       index +
       "' ></div><div class='form-group col-md-2'><input required type='text' placeholder='<?= lang('FinancialDocuments.labelItemQuantity') ?>' value='1' class='form-control itemquantity changesNo' name='itemquantity[]' id='itemquantity_" +
       index +
-      "' ></div><div class='form-group col-md-2'><input  type='text' placeholder='<?= lang('FinancialDocuments.labelItemLineTotal') ?>' class='form-control amount' name='line_total[]' readonly id='amount_" +
-      index +
-      "' ></div>";
+      "' ></div><div class='form-group col-md-2'><input type='text' placeholder='<?= lang('FinancialDocuments.labelItemLineTotal') ?>' class='form-control amount' name='line_total[]' readonly id='amount_" +
+       index +
+      "' ></div><div class='form-group col-md-2'><input type='text' placeholder='<?= lang('FinancialDocuments.labelTractor') ?>' class='form-control' name='vehicle_identification_id[]'  id='vehicle_identification_id_" + index + "'></div>";
     html +=
       "   <div class='form-group col-md-1'><span name='remove' id=" +
       index +
@@ -422,11 +480,13 @@ flatpickr("#valid_until", {
   });
 
 
+  // Remove button
   $(document).on("click", ".remove", function () {
     var row_no = $(this).attr("id");
     $("#row" + row_no).remove();
     calculateTotal();
   });
+
   //price change
   $(document).on("change keyup blur", ".changesNo", function () {
     id_arr = $(this).attr("id");
@@ -440,6 +500,7 @@ flatpickr("#valid_until", {
     calculateTotal();
   });
 
+  // Calculate total
   function calculateTotal() {
     x_total_amount = 0;
     amount = 0;
@@ -493,6 +554,15 @@ flatpickr("#valid_until", {
         }
         alert("An error occurred: " + event.detail.xhr.statusText);
     });
+</script>
+
+
+<script>
+    
+$(document).ready(function() {
+    
+    $('.select2_vehicle_identification_id').select2();
+});
 </script>
 
 <?php $this->endSection() ?>

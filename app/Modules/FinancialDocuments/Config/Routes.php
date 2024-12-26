@@ -14,6 +14,7 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\FinancialDocuments\Contr
     $routes->get('sales-invoices/clientAutocomplete', 'SalesInvoicesController::clientAutocomplete');
     $routes->get('sales-invoices/itemAutocomplete', 'SalesInvoicesController::itemAutocomplete');
     $routes->get('sales-invoices/itemAutocompleteTwo', 'SalesInvoicesController::itemAutocompleteTwo');
+    $routes->get('sales-invoices/print/(:any)', 'SalesInvoicesController::print/$1', ['as' => 'salesinvoice-print']);
 
     //  Manage Quotes
     $routes->match(['get', 'post'],'proformas', 'QuoteController::list', ['as' => 'quote-list']);
