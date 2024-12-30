@@ -590,6 +590,7 @@ class SalesInvoicesController extends AdminController
 
         // Handle item rows
         if (!empty($requestData['itemdescription'])) {
+
             $financialDocumentItemModel
                 ->where('financial_document_id', $financialDocumentId)
                 ->delete();
@@ -604,7 +605,30 @@ class SalesInvoicesController extends AdminController
             foreach (
                 $requestData['itemdescription']
                 as $index => $description
-            ) {
+            ) {          
+            
+                $vehicleId = $requestData['vehicle_identification_id'][$index];
+
+                // Check if the vehicle_identification_id is already assigned to another document
+        $existingVehicle = $financialDocumentItemModel
+            ->where('vehicle_identification_id', $vehicleId)
+            ->where('financial_document_id !=', $financialDocumentId)
+            ->first();
+
+        if ($existingVehicle) {
+            // Vehicle already assigned to another document, set vehicle_identification_id to null
+            $vehicleId = null;
+        }
+
+           
+
+
+
+
+
+              
+
+
                 $itemData = [
                     'financial_document_id' => $financialDocumentId,
                     'item_id' => $requestData['itemid'][$index],
@@ -612,9 +636,15 @@ class SalesInvoicesController extends AdminController
                     'unit_price' => $requestData['itemprice'][$index],
                     'quantity' => $requestData['itemquantity'][$index],
                     'line_amount' => $requestData['line_total'][$index],
+                    'vehicle_identification_id' => $vehicleId,
                 ];
 
                 $financialDocumentItemModel->insert($itemData);
+
+
+
+
+
 
                 // for inventory transactions table
                 // Deduct stock from the inventory

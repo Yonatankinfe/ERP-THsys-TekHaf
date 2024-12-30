@@ -131,14 +131,8 @@ class="back">&larr;
 
 
 </x-admin-box>
+
 <div id="modals-container"></div>
 
-<br/>
-
 <?php $this->endSection() ?>
 
-<?php $this->section('scripts') ?>
-
-
-
-<?php $this->endSection() ?>

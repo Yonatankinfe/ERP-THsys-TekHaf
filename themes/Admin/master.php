@@ -86,7 +86,7 @@
     </style>
 
     <script src="https://unpkg.com/htmx.org@1.5.0"></script>
-    <!-- <script src="https://unpkg.com/idiomorph/dist/idiomorph-ext.min.js" crossorigin="anonymous"></script> -->
+    <script src="https://unpkg.com/idiomorph/dist/idiomorph-ext.min.js" crossorigin="anonymous"></script>
     <script src="https://unpkg.com/hyperscript.org@0.9.7" crossorigin="anonymous"></script>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/alpinejs/3.10.4/cdn.min.js" defer></script>
@@ -94,28 +94,40 @@
 
     <script>
         // general config
-        htmx.config.useTemplateFragments = true;
+        htmx.config.useTemplateFragments = false;
 
+       
         htmx.onLoad(function(content) {
 
                        
             document.body.addEventListener('closeModal', function (ev) {
                 closeModal();
             });
-        });
+        });    
 
-        function closeModal() {
-            const container = document.getElementById('modals-container');
-            const backdrop = document.getElementById('modal-backdrop');
-            const modal = document.getElementById('modal');
 
-            modal.classList.remove('show');
-            backdrop.classList.remove('show');
+function closeModal() {
+    const container = document.getElementById('modals-container');
+    const backdrop = document.getElementById('modal-backdrop');
+    const modal = document.getElementById('modal');
 
-            setTimeout(function() {
-                container.innerHTML = '';
-            }, 200);
+    if (modal) {
+        modal.classList.remove('show');
+    }
+    if (backdrop) {
+        backdrop.classList.remove('show');
+    }
+
+    setTimeout(function () {
+        if (container) {
+            container.innerHTML = '';
         }
+    }, 200);
+}
+
+
+
+
     </script>
    
 

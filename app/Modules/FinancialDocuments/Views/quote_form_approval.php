@@ -16,12 +16,21 @@ $getWarrantyPeriodLabel = $financialDocumentModel->getWarrantyPeriodLabel($finan
 <span class="badge badge-warning">Processing...</span>
 </div>
 
-<div id="hx_response"></div>
+
 
 <div class="quote_approval_form" id="quote_approval_form">
 
-<form id="formApproveQuote" name="formApproveQuote" hx-boost="false" method="post" action="" autocomplete="off" hx-include="closest .quote_approval_form" hx-post="<?= $adminLink . 'approveQuote' ?>" hx-target="#hx_response" hx-swap="innerHTML">
-<?= csrf_field() ?> 
+<form 
+    id="formApproveQuote" 
+    name="formApproveQuote" 
+    method="post" 
+    autocomplete="off" 
+    hx-post="<?= $adminLink . 'approveQuote' ?>" 
+    hx-target="#hx_response" 
+    hx-swap="innerHTML"
+>
+
+
 
 
 <div class="modal-header border-0">
@@ -80,43 +89,13 @@ $getWarrantyPeriodLabel = $financialDocumentModel->getWarrantyPeriodLabel($finan
 
 </div>
 </form>
+
+
 </div>
 
+<div id="hx_response"></div>
+
 </div>
 </div>
 </div>
 
-
-<?php $this->section('scripts') ?>
-<script>
-    // Add event listener for `hx:beforeRequest`
-    document.addEventListener("htmx:beforeRequest", function (event) {
-        const form = event.target; // The form being submitted
-        if (form.tagName === "FORM") {
-            // Disable all inputs in the form
-            form.querySelectorAll("input, button").forEach(el => el.disabled = true);
-        }
-    });
-
-    // Add event listener for `hx:afterRequest`
-    document.addEventListener("htmx:afterRequest", function (event) {
-        const form = event.target; // The form being submitted
-        if (form.tagName === "FORM") {
-            // Re-enable all inputs in the form
-            form.querySelectorAll("input, button").forEach(el => el.disabled = false);
-            
-        }
-    });
-
-    // Optionally handle errors using `htmx:responseError`
-    document.addEventListener("htmx:responseError", function (event) {
-        const form = event.target; // The form being submitted
-        if (form.tagName === "FORM") {
-            // Re-enable all inputs if there's an error
-            form.querySelectorAll("input, button").forEach(el => el.disabled = false);
-        }
-        alert("An error occurred: " + event.detail.xhr.statusText);
-    });
-</script>
-
-<?php $this->endSection() ?>

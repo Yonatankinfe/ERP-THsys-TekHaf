@@ -4,7 +4,6 @@ namespace App\Modules\FinancialDocuments\Models;
 
 use CodeIgniter\Model;
 
-
 class FinancialDocumentItemModel extends Model
 {
     protected $table = 'financial_document_items';
@@ -20,12 +19,9 @@ class FinancialDocumentItemModel extends Model
         'unit_price',
         'line_amount',
         'vehicle_identification_id',
-          
     ];
 
     public $validationRules = [];
-    
-
 
     public function __construct()
     {
@@ -51,19 +47,17 @@ class FinancialDocumentItemModel extends Model
                 'label' => lang('FinancialDocuments.quantity'),
                 'rules' => 'required|integer',
             ],
-            
+
             'unit_price' => [
                 'label' => lang('FinancialDocuments.unit_price'),
                 'rules' => 'required|decimal',
             ],
-             'line_amount' => [
+            'line_amount' => [
                 'label' => lang('FinancialDocuments.line_amount'),
                 'rules' => 'required|decimal',
             ],
-         
         ];
     }
-
 
     /**
      * Get items by financial document ID.
@@ -73,8 +67,27 @@ class FinancialDocumentItemModel extends Model
      */
     public function getItemsByDocumentId(int $financialDocumentId): array
     {
-        return $this->where('financial_document_id', $financialDocumentId)->findAll();
+        return $this->where(
+            'financial_document_id',
+            $financialDocumentId,
+        )->findAll();
     }
 
-   
+/**
+     * Check if the vehicle is already assigned to a document.
+     */
+    public function isDuplicate($financialDocumentId, $vehicleId, $excludeId = null)
+    {
+        $builder = $this->db->table($this->table);
+        $builder->where('financial_document_id', $financialDocumentId)
+                ->where('vehicle_identification_id', $vehicleId);
+
+        if ($excludeId) {
+            $builder->where('id !=', $excludeId); // Exclude current record in case of update
+        }
+
+        return $builder->countAllResults() > 0;
+    }
+
+    
 }

@@ -49,6 +49,17 @@ class ClientController extends AdminController
         $this->salesRepLastName = 0;
     }
 
+    protected function initialize()
+    {
+
+// Disable Debug Toolbar for HTMX requests
+    if ($this->request->hasHeader('HX-Request')) {
+        service('toolbar')->disable();
+    }
+
+
+    }
+
     public function list()
     {
         $itsMe = auth()->user()->can('clients.list') && auth()->id() > 0;
@@ -770,6 +781,10 @@ class ClientController extends AdminController
      */
     public function newStatusFollowUp($hashId)
     {
+
+
+
+
         $currentUserId = intval(auth()->id());
 
         if (!auth()->user()->can('clients.edit')) {
