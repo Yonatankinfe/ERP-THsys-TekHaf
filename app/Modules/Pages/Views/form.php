@@ -30,10 +30,10 @@
             <!-- <legend>Main Info</legend> todo: lang -->
             <div class="row">
                 <!-- Title -->
-                <div class="form-group col-12 col-lg-12">
+                <div class="form-group col-12 col-lg-6">
                     <label for="title"
                         class="form-label"><?= lang('Pages.title') ?></label>
-                    <input placeholder="<?= lang('Pages.title') ?>" type="text" hx-target="#title_error"
+                    <input type="text" hx-target="#title_error"
                         hx-post="<?= $adminLink . 'validateField/title' ?>"
                         name="title" class="form-control" autocomplete="title"
                         value="<?= old('title', $page->title ?? '') ?>">
@@ -46,7 +46,7 @@
 
                 <!-- URL slug -->
                 <?php if (! is_null($page->id)) : ?>
-                <div class="form-group col-12 col-lg-12">
+                <div class="form-group col-12 col-lg-6">
                     <label for="slug"
                         class="form-label"><?= lang('Pages.urlSlug') ?></label>
                     <input type="text" hx-target="#slug_error" hx-trigger="keyup changed delay:500ms"
@@ -111,12 +111,6 @@
 
     </form>
 
-
-
 </x-admin-box>
 
- 
-    
-            
-    
 <?php $this->endSection() ?>

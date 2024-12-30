@@ -81,7 +81,7 @@ echo error('title');
 </div>
 </div>
 <!-- Item type (stock_item, service) -->
-<div class="mb-3 row d-none">
+<div class="mb-3 row d-nnone">
 <label for="type" class="col-sm-2 form-label">Item class</label>
 <div class="col-sm-10">
 <select id="type" name="type" class="form-select">
@@ -97,7 +97,7 @@ selected <?php endif ?>>
 </div>
 </div>
 <div class="col-md-2">
-<div class="checkbox mb-3">
+<div class="checkbox mb-3 d-none">
 <label class="be-checkbox custom-control custom-checkbox">
 <table class="phpmakerlist"><tbody><tr><td><input class="control-input" type="checkbox" name="x_IsInactive[]" value="1"> <span class="control-label">Inactive</span></td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr></tbody></table>
 </label>

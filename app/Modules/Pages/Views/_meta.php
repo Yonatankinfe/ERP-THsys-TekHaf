@@ -14,7 +14,7 @@
                 <input type="checkbox" class="form-check-input"
                     name="meta[<?= strtolower($field) ?>]"
                     value="true"
-                    <?= ($page->meta(strtolower($field)) === 'true') ?>>
+                    <?= set_checkbox('meta.' . strtolower($field), 'true', ($page->meta(strtolower($field))) === 'true') ?>>
                 <label for="meta[<?= $field ?>]" class="form-check-label"><?= esc($info['label']) ?></label>
             </div>
             <?php elseif ($info['type'] === 'textarea') : ?>

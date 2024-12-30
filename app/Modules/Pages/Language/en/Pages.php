@@ -4,21 +4,22 @@ return [
     'pageTitle'         => 'Pages',
     'page'              => 'page',
     'pages'             => 'pages',
-    'newPage'           => 'New page',
-    'editPage'          => 'Edit page',
+    'pagesAccusative'   => 'pages',
+    'newPage'           => 'New Page',
+    'editPage'          => 'Edit Page',
     'pageWasDeleted'    => 'This page was deleted',
     'restorePage'       => 'Restore page?',
     'title'             => 'Title',
-    'urlSlug'           => 'URL slug',
+    'urlSlug'           => 'URL Slug',
     'content'           => 'Content',
     'category'          => 'Category',
-    'savePage'          => 'Save page',
-    'deleteSelected'    => 'Delete selected',
+    'savePage'          => 'Save Page',
+    'deleteSelected'    => 'Delete Selected',
     'id'                => 'ID',
     'excerpt'           => 'Excerpt',
     'updated'           => 'Updated',
     'pagesClassByCat'   => 'Pages classified by category',
-    // filter           
+    // filter
     'headingCategory'   => 'Category',
     'headingCreated'    => 'Created',
     'labelDay'          => 'day',
@@ -46,7 +47,7 @@ return [
     ],
 
     // Meta input groups
-    'entry_status' => 'Entry status',
+    'entry_status' => 'Entry Status',
     'author_info'  => 'Author Info',
     //Pages metadata:
     'author_name'       => 'Author name',

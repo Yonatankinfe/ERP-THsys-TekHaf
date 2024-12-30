@@ -24,7 +24,7 @@ class Module extends BaseModule
             'fontAwesomeIcon' => 'fas fa-file',
             'permission'      => 'pages.view',
         ]);
-        $sidebar->menu('sidebar')->collection('settings')->addItem($item);
+        $sidebar->menu('sidebar')->collection('content')->addItem($item);
 
         $widgets = service('widgets');
         $pages = new PagesModel();
@@ -35,7 +35,6 @@ class Module extends BaseModule
             'url' => ADMIN_AREA . '/pages',
             'faIcon' => 'fas fa-file',
         ]);
-        
         $widgets->widget("stats")->collection('stats')->addItem($statsItem);
 
         $statsItem = new ChartsItem([

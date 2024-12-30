@@ -78,6 +78,7 @@ return [
     'labelStockItem'         => 'Stock item',
     'labelService'         => 'Service',
     'labelNonStockItem'         => 'Non-stock item',
+    'labelDescriptionOnly'         => 'Description only',
     'labelItemName'         => 'Item name',
     'labelModelYear'         => 'Model year',
     'labelModelNumber'         => 'Model number',

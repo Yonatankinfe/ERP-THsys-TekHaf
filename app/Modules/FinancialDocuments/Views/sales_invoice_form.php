@@ -130,19 +130,10 @@ class="back">&larr;
                     <label for="type">Sales type</label>
                     </div>
 
+</div>
+</div>
 
-
-
-
-               
-
-
-                 
-            
-        </div>
-    </div>
-
-    </x-admin-box>
+</x-admin-box>
 
 
 
@@ -162,15 +153,13 @@ Notes
 </ul>
 
 
-
-
  <x-admin-box>
 
 <div class="tab-content">
 <div class="tab-pane active show" id="tabs-general">
 
 
-        <!-- Quote Items -->
+<!-- Sales Items -->
 <div id="invoice-items">
     <div class="row  pb-2 mb-2 mt-5">
          
@@ -203,7 +192,17 @@ Notes
                     <input type="text" class="form-control amount" name="line_total[]" id="amount_<?= $index + 1 ?>" placeholder="<?= lang('FinancialDocuments.labelItemLineTotal') ?>" value="<?= esc($item['line_amount'] ?? '') ?>" readonly>
                 </div>
                 <div class="col-md-2 mb-3">
-                      <input type="text" class="form-control" name="vehicle_identification_id[]" id="vehicle_identification_id_<?= $index + 1 ?>" placeholder="<?= lang('FinancialDocuments.labelTractor') ?>" value="<?= esc($item['vehicle_identification_id'] ?? '') ?>">
+                      
+
+                <select name="vehicle_identification_id[]" id="vehicle_identification_id_<?= $index + 1 ?>" class="form-control select2" style="width: 100%;">
+                <option value="">Choose...</option>
+                <?php foreach ($vehicles as $vehicle) : ?>
+                <option value="<?= $vehicle->id ?>" <?= old('vehicle_identification_id', $item['vehicle_identification_id'] ?? '') == $vehicle->id ? 'selected' : '' ?>>
+                            <?= $vehicle->chassis_number ?> - <?= $vehicle->engine_number ?>
+                        </option>
+                <?php endforeach; ?>
+                </select>
+
                 </div>
                 <div class="col-md-1 mb-3">
                     <!-- Add buttons or icons for row actions, like delete -->
@@ -230,12 +229,12 @@ Notes
             </div>
             <div class="col-md-2 mb-3">
                 
-                <select name="vehicle_identification_id[]" id="vehicle_identification_id_1" class="form-control select2_vehicle_identification_id" style="width: 100%;">
-                <option value="">Choose...</option>
-                <?php foreach ($vehicles as $vehicle) : ?>
-                <option value="<?= $vehicle->id ?>">
-                            <?= $vehicle->chassis_number ?> - <?= $vehicle->engine_number ?>
-                        </option>
+                <select name="vehicle_identification_id[]" id="vehicle_identification_id_1" class="form-control select2" style="width: 100%;">
+                    <option value="">Choose...</option>
+                    <?php foreach ($vehicles as $vehicle) : ?>
+                    <option value="<?= $vehicle->id ?>">
+                        <?= $vehicle->chassis_number ?> - <?= $vehicle->engine_number ?>
+                    </option>
                 <?php endforeach; ?>
                 </select>
             </div>
@@ -249,7 +248,7 @@ Notes
 
 </div>
 
-<span id="span_item_details"></span>
+<span id="add_more_item"></span>
 
 <!-- Add New Item Button -->
 <div class="mt-3 text-center">
@@ -471,12 +470,17 @@ flatpickr("#valid_until", {
       index +
       "' ></div><div class='form-group col-md-2'><input type='text' placeholder='<?= lang('FinancialDocuments.labelItemLineTotal') ?>' class='form-control amount' name='line_total[]' readonly id='amount_" +
        index +
-      "' ></div><div class='form-group col-md-2'><input type='text' placeholder='<?= lang('FinancialDocuments.labelTractor') ?>' class='form-control' name='vehicle_identification_id[]'  id='vehicle_identification_id_" + index + "'></div>";
+      "' ></div><div class='form-group col-md-2'><select name='vehicle_identification_id[]' id='vehicle_identification_id_" +
+       index +
+      "' class='form-control select2' style='width: 100%;'><option value=''>Choose...</option><?php foreach ($vehicles as $vehicle) : ?><option value='<?= $vehicle->id ?>'><?= $vehicle->chassis_number ?> - <?= $vehicle->engine_number ?></option><?php endforeach; ?></select></div>";
     html +=
       "   <div class='form-group col-md-1'><span name='remove' id=" +
       index +
       " class='text-danger remove'><span class='fas fa-trash-alt'></span></span></div></div>";
-    $("#span_item_details").append(html);
+    $("#add_more_item").append(html);
+
+    $('.select2').select2(); // Trigger Select2 initialization
+
   });
 
 
@@ -488,11 +492,13 @@ flatpickr("#valid_until", {
   });
 
   //price change
-  $(document).on("change keyup blur", ".changesNo", function () {
+  $(document).on("change keyup blur", ".changesNo", ".select2", function () {
     id_arr = $(this).attr("id");
     id = id_arr.split("_");
     quantity = $("#itemquantity_" + id[1]).val();
     price = $("#itemprice_" + id[1]).val();
+    
+    
     if (quantity != "" && price != "")
       $("#amount_" + id[1]).val(
         (parseFloat(price) * parseFloat(quantity)).toFixed(2),
@@ -520,6 +526,7 @@ flatpickr("#valid_until", {
     $("#grand_total_amount").val(total.toFixed(2));
     //calculateAmountDue();
   }
+
 });
 
 </script>
@@ -561,7 +568,7 @@ flatpickr("#valid_until", {
     
 $(document).ready(function() {
     
-    $('.select2_vehicle_identification_id').select2();
+    $('.select2').select2();
 });
 </script>
 

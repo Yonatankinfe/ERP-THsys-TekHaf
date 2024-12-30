@@ -149,10 +149,11 @@ class ItemModel extends Model
             'other' => lang('Items.labelOther'),
         ];
 
+        
         $this->itemTypes = [
-            'Stock item' => lang('Items.labelStockItem'),
-            'Service' => lang('Items.labelService'),
-            'Non-stock item' => lang('Items.labelNonStockItem'),
+            'stock_item' => lang('Items.labelStockItem'),
+            'non_stock_item' => lang('Items.labelNonStockItem'),
+            'description_only' => lang('Items.labelDescriptionOnly'),
         ];
 
         $this->itemStockingUnitMeasurements = [
@@ -253,6 +254,7 @@ class ItemModel extends Model
         return $query->getResultArray();
     }
 
+    // Count code
     public function countCode(string $value, int $id = 0)
     {
         $builder = $this->db->table($this->table);
@@ -266,6 +268,7 @@ class ItemModel extends Model
         return $builder->countAllResults();
     }
 
+    //  Check the duplicate base on give value
     public function checkDuplicate($column, $value, int $id = 0)
     {
         $builder = $this->db->table($this->table);
@@ -275,5 +278,21 @@ class ItemModel extends Model
         $builder->where($column, trim($value), 'like');
         $result = $builder->countAllResults();
         return intval($result);
+    }
+
+
+    // Get sales type lable
+    public function getTypeLabel($type)
+    {
+        switch ($type) {
+            case "cash_sales_invoice":
+                return "Cash sales";
+
+            case "credit_sales_invoice":
+                return "Credit sales";    
+
+            default:
+                return "Undefined";
+        }
     }
 }

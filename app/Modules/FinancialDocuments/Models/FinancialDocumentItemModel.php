@@ -19,6 +19,7 @@ class FinancialDocumentItemModel extends Model
         'quantity',
         'unit_price',
         'line_amount',
+        'vehicle_identification_id',
           
     ];
 

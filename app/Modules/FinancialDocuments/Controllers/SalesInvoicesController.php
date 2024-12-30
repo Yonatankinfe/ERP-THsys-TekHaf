@@ -381,6 +381,9 @@ class SalesInvoicesController extends AdminController
             );
         }
 
+        // Get Tractors from 
+        $vehicles = $this->vehicleModel->where('status', 'active')->orderBy('chassis_number', 'asc')->findAll();
+
         // Get agent details
         $agent = $userModel->find($financialDocument->user_id);
 
@@ -395,6 +398,7 @@ class SalesInvoicesController extends AdminController
             'items' => $items,
             'client' => $client,
             'salesTypeOptions' => $salesTypeOptions,
+            'vehicles' => $vehicles,
             'adminLink' => $this->adminLink,
         ]);
     }
@@ -871,7 +875,6 @@ class SalesInvoicesController extends AdminController
     }
 
     // lastReference
-
     private function generateNextReferenceNumber($lastReference)
     {
         $currentYear = date('Y');
