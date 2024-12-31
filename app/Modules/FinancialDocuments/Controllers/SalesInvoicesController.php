@@ -22,6 +22,8 @@ use App\Modules\FinancialDocuments\Models\FinancialDocumentItemModel;
 use App\Modules\InventoryTransactions\Models\InventoryTransactionsModel;
 use App\Modules\Vehicles\Models\VehicleModel;
 
+
+
 class SalesInvoicesController extends AdminController
 {
     protected $salesInvoiceFilter;
@@ -166,7 +168,10 @@ class SalesInvoicesController extends AdminController
             ->orderBy('id', 'DESC') // Sort by id to get the latest
             ->first();
 
-        $vehicles = $this->vehicleModel->where('status', 'active')->orderBy('chassis_number', 'asc')->findAll();
+        $vehicles = $this->vehicleModel
+            ->where('status', 'active')
+            ->orderBy('chassis_number', 'asc')
+            ->findAll();
 
         // Extract the number part from the reference number
         $referenceNumber = $this->generateNextReferenceNumber(
@@ -201,7 +206,7 @@ class SalesInvoicesController extends AdminController
                 ->with('error', lang('Bonfire.notAuthorized'));
         }
 
-         $financialDocumentModel = model(
+        $financialDocumentModel = model(
             $this->modelPrefix . 'FinancialDocumentModel',
         );
 
@@ -212,9 +217,6 @@ class SalesInvoicesController extends AdminController
         $financialDocument = $financialDocumentModel
             ->where('hash_id', $hashId)
             ->first();
-        
-
-        
 
         if ($financialDocument === null) {
             return redirect()
@@ -235,13 +237,10 @@ class SalesInvoicesController extends AdminController
             auth()->user()->can('salesinvoices.edit') &&
             intval($financialDocument->user_id) === $currentUserId;
 
-           $salesInvoiceTypes = ['cash_sales_invoice', 'credit_sales_invoice'];
+        $salesInvoiceTypes = ['cash_sales_invoice', 'credit_sales_invoice'];
 
         // Check if the type is a sales invoice
         $itsSales = in_array($financialDocument->type, $salesInvoiceTypes);
-
-
-
 
         if (!$user->inGroup('admin', 'superadmin') && !$itsMe) {
             return redirect()
@@ -249,15 +248,12 @@ class SalesInvoicesController extends AdminController
                 ->with('error', lang('Bonfire.notAuthorized'));
         }
 
-
         // If not sales (Credit or Cash Sales Invoice)
         if (!$itsSales) {
             return redirect()
                 ->to(ADMIN_AREA)
                 ->with('error', lang('FinancialDocuments.notSalesInvoice'));
         }
-
-
 
         // Assigned HashId
         if (!empty($financialDocument->hash_id)) {
@@ -267,18 +263,17 @@ class SalesInvoicesController extends AdminController
             $hash_id = $this->generateUniqueHashId();
         }
 
-      
-
         // Get added by full name
         $agent = $userModel->find($financialDocument->user_id);
-         //  Get client details
+        //  Get client details
         $client = $clientModel->find($financialDocument->client_id);
 
         // Get items details
-         $items = $financialDocumentItemModel->getItemsByDocumentId(
+        $financialDocumentItems = $financialDocumentItemModel->getItemsByDocumentId(
             $financialDocument->id,
         );
-       
+
+        
 
         helper('form');
 
@@ -287,7 +282,7 @@ class SalesInvoicesController extends AdminController
             'financialDocument' => $financialDocument,
             'client' => $client,
             'agent' => $agent,
-            'items' => $items,
+            'items' => $financialDocumentItems,
             'adminLink' => $this->adminLink,
         ]);
     }
@@ -381,8 +376,10 @@ class SalesInvoicesController extends AdminController
             );
         }
 
-        // Get Tractors from 
-        $vehicles = $this->vehicleModel->where('status', 'active')->orderBy('chassis_number', 'asc')->findAll();
+        // Get Tractors from
+        $vehicles = $this->vehicleModel
+            ->orderBy('chassis_number', 'asc')
+            ->findAll();
 
         // Get agent details
         $agent = $userModel->find($financialDocument->user_id);
@@ -590,7 +587,6 @@ class SalesInvoicesController extends AdminController
 
         // Handle item rows
         if (!empty($requestData['itemdescription'])) {
-
             $financialDocumentItemModel
                 ->where('financial_document_id', $financialDocumentId)
                 ->delete();
@@ -605,29 +601,19 @@ class SalesInvoicesController extends AdminController
             foreach (
                 $requestData['itemdescription']
                 as $index => $description
-            ) {          
-            
+            ) {
                 $vehicleId = $requestData['vehicle_identification_id'][$index];
 
                 // Check if the vehicle_identification_id is already assigned to another document
-        $existingVehicle = $financialDocumentItemModel
-            ->where('vehicle_identification_id', $vehicleId)
-            ->where('financial_document_id !=', $financialDocumentId)
-            ->first();
+                $existingVehicle = $financialDocumentItemModel
+                    ->where('vehicle_identification_id', $vehicleId)
+                    ->where('financial_document_id !=', $financialDocumentId)
+                    ->first();
 
-        if ($existingVehicle) {
-            // Vehicle already assigned to another document, set vehicle_identification_id to null
-            $vehicleId = null;
-        }
-
-           
-
-
-
-
-
-              
-
+                if ($existingVehicle) {
+                    // Vehicle already assigned to another document, set vehicle_identification_id to null
+                    $vehicleId = null;
+                }
 
                 $itemData = [
                     'financial_document_id' => $financialDocumentId,
@@ -641,10 +627,10 @@ class SalesInvoicesController extends AdminController
 
                 $financialDocumentItemModel->insert($itemData);
 
-
-
-
-
+                // Update the vehicle status to 'sold' if it is not null
+        if (!empty($vehicleId)) {
+            $this->vehicleModel->updateVehicleStatusToSold($vehicleId);
+        }
 
                 // for inventory transactions table
                 // Deduct stock from the inventory
@@ -1027,6 +1013,7 @@ class SalesInvoicesController extends AdminController
                     'title' => strtoupper(strtolower($i->title)),
                     'code' => $i->code,
                     'unit_price' => $i->price,
+                    'default_tax_rate_id' => $i->default_tax_rate_id,
                 ];
             }
 
@@ -1062,6 +1049,7 @@ class SalesInvoicesController extends AdminController
                     'itemid' => $i->id,
                     'itemdescription' => $i->title,
                     'itemprice' => $i->price,
+                    'itemdefaulttaxrateid' => $i->default_tax_rate_id,
                 ];
             }
 

@@ -12,8 +12,6 @@ class VehicleModel extends Model
     protected $returnType = \App\Modules\Vehicles\Entities\Vehicle::class; // default array
     protected $useSoftDeletes = true;
 
-    
-
     protected $allowedFields = [
         'hash_id',
         'item_id',
@@ -47,19 +45,18 @@ class VehicleModel extends Model
     {
         parent::__construct();
 
-
-        
         $this->validationRules = [
             'id' => [
                 'rules' => 'permit_empty|numeric',
             ],
 
-             'item_id' => [
+            'item_id' => [
                 'label' => lang('Vehicles.item_id'),
                 'rules' => 'required',
                 'errors' => [
-                'required' => 'The item name is required and cannot be empty.'
-            ]
+                    'required' =>
+                        'The item name is required and cannot be empty.',
+                ],
             ],
 
             'under_merchandise' => [
@@ -68,19 +65,25 @@ class VehicleModel extends Model
             ],
             'chassis_number' => [
                 'label' => lang('Vehicles.chassis_number'),
-                'rules' => 'required|is_unique[vehicle_identification.chassis_number,id,{id}]',
+                'rules' =>
+                    'required|is_unique[vehicle_identification.chassis_number,id,{id}]',
                 'errors' => [
-                'is_unique' => 'The chassis number "{value}" already exists. Please use another.',
-                'required' => 'The chassis number is required and cannot be empty.'
-            ]
+                    'is_unique' =>
+                        'The chassis number "{value}" already exists. Please use another.',
+                    'required' =>
+                        'The chassis number is required and cannot be empty.',
+                ],
             ],
             'engine_number' => [
                 'label' => lang('Vehicles.engine_number'),
-                'rules' => 'required|is_unique[vehicle_identification.engine_number,id,{id}]',
+                'rules' =>
+                    'required|is_unique[vehicle_identification.engine_number,id,{id}]',
                 'errors' => [
-                'is_unique' => 'The engine number "{value}" already exists. Please use another.',
-                'required' => 'The engine number is required and cannot be empty.'
-            ]
+                    'is_unique' =>
+                        'The engine number "{value}" already exists. Please use another.',
+                    'required' =>
+                        'The engine number is required and cannot be empty.',
+                ],
             ],
             'make' => [
                 'label' => lang('Vehicles.make'),
@@ -92,17 +95,13 @@ class VehicleModel extends Model
             ],
             'year_of_manufacture' => [
                 'label' => lang('Vehicles.year_of_manufacture'),
-                'rules' =>
-                    'permit_empty|numeric',
+                'rules' => 'permit_empty|numeric',
             ],
 
             'purchase_date' => [
                 'label' => lang('Vehicles.purchase_date'),
-                'rules' =>
-                    'permit_empty',
+                'rules' => 'permit_empty',
             ],
-
-        
         ];
     }
 
@@ -153,14 +152,54 @@ class VehicleModel extends Model
     {
         switch ($underMerchandise) {
             case 0:
-                return "No";
+                return 'No';
             case 1:
-                return "Yes";                
-            
+                return 'Yes';
+
             default:
-                return "Undefined";
+                return 'Undefined';
         }
     }
 
+    /**
+     * Updates the status of a vehicle identification to 'sold'.
+     *
+     * @param int $vehicleId
+     * @return bool
+     */
+    public function updateVehicleStatusToSold(int $vehicleId): bool
+    {
+        // Find the vehicle
+        $vehicle = $this->find($vehicleId);
 
+        // Check if the vehicle exists and is in 'active' status
+        if ($vehicle === null || $vehicle->status !== 'active') {
+            return false; // Vehicle not found or not in 'active' status
+        }
+
+        // Update the status to 'sold'
+        $vehicle->status = 'sold';
+
+        // Save the updated vehicle record
+        return $this->save($vehicle);
+    }
+
+
+    /**
+     * Get a vehicle by its ID.
+     *
+     * @param int $id The ID of the vehicle
+     * @return object|null Returns the vehicle object or null if not found
+     */
+    public function getVehicleById($id)
+    {
+        // Ensure the ID is valid and not empty
+        if (empty($id)) {
+            return null;
+        }
+
+        // Perform the query to retrieve the vehicle by its ID
+        return $this->where('id', $id)->first();
+    }
+    
 }

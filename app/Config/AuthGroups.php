@@ -281,6 +281,15 @@ class AuthGroups extends BonfireAuthGroups
         'vehicleidentification.edit' => 'Can edit existing vehicle identification',
         'vehicleidentification.delete' => 'Can delete existing vehicle identification',
         'vehicleidentification.settings' => 'Can manage vehicle identification settings in admin area',
+
+        // Tax rates module related permissions:
+        'taxrates.list' => 'Can view list of tax rates',
+        'taxrates.view' => 'Can view tax rates details',
+        'taxrates.create' => 'Can create new tax rates',
+        'taxrates.edit' => 'Can edit existing tax rates',
+        'taxrates.delete' => 'Can delete existing tax rates',
+        'taxrates.settings' => 'Can manage tax rates settings in admin area',
+
     ];
 
     /**
@@ -319,6 +328,7 @@ class AuthGroups extends BonfireAuthGroups
             'statusreports.*',
             'banks.*',
             'vehicleidentification.*',
+            'taxrates.*',
         ],
         'admin' => [
             'admin.access',

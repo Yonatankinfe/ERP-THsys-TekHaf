@@ -11,12 +11,29 @@
       <tbody>
     <?php if (isset($items) && count($items)) : ?>
     <?php $serialNumber = 1; // Start the serial number from 1 ?>
-    <?php foreach ($items as $item) : ?>
+    <?php foreach ($items as $item) :
+
+
+     // Fetch vehicle details based on vehicle_identification_id
+    $vehicle = $vehicleModel->getVehicleById($item['vehicle_identification_id']); 
+     ?>
      
 
         <tr>
           <td><?= $serialNumber ?></td>
-          <td><?= $item['item_description'] ?></td>
+          <td><?= $item['item_description'] ?>
+            <?php if (!empty($vehicle)) : ?>
+            <br>
+            <!-- Echo specific vehicle details -->
+            Chassis number: <?= $vehicle->chassis_number ?><br>
+            Engine number: <?= $vehicle->engine_number ?><br>
+            
+        <?php else : ?>
+            <br>
+            
+        <?php endif; ?>
+
+          </td>
           <td><?= number_format($item['quantity'], 0) ?></td>
           <td><?= formatDecimal($item['unit_price']) ?></td>    
           <td><?= formatDecimal($item['line_amount']) ?></td>

@@ -1,12 +1,21 @@
 <?php 
 use App\Modules\FinancialDocuments\Models\FinancialDocumentModel;
 use Bonfire\Users\Models\UserModel;
+use App\Modules\Vehicles\Models\VehicleModel;
 
 $financialDocumentModel = new FinancialDocumentModel();
 $userModel = new UserModel();
+$vehicleModel = new VehicleModel();
 
 $userId = auth()->id();
 $user = $userModel->find($userId);
+
+if (!empty($item['vehicle_identification_id'])) {
+            $vehicle = $vehicleModel->getVehicleById($item['vehicle_identification_id']);
+            if ($vehicle) {
+                $vehicles[] = $vehicle; // Add vehicle to the list
+            }
+        }
 
 
 $offerLabel = $financialDocumentModel->getOfferValidityLabel($financialDocument->offer_validity);
@@ -113,7 +122,7 @@ class="back">&larr;
     <!-- Invoice Table -->
     <div class="table-responsive">
 
-        <?= view('App\Modules\FinancialDocuments\Views\_items_list', ['items' => $items, 'financialDocument' => $financialDocument]) ?>
+        <?= view('App\Modules\FinancialDocuments\Views\_items_list', ['items' => $items, 'financialDocument' => $financialDocument, 'vehicleModel' => $vehicleModel]) ?>
     </div>
 
 
@@ -123,11 +132,5 @@ class="back">&larr;
 <div id="modals-container"></div>
 
 <br/>
-
-<?php $this->endSection() ?>
-
-<?php $this->section('scripts') ?>
-
-
 
 <?php $this->endSection() ?>

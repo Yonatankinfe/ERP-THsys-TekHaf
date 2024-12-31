@@ -198,7 +198,7 @@ Notes
                 <option value="">Choose...</option>
                 <?php foreach ($vehicles as $vehicle) : ?>
                 <option value="<?= $vehicle->id ?>" <?= old('vehicle_identification_id', $item['vehicle_identification_id'] ?? '') == $vehicle->id ? 'selected' : '' ?>>
-                            <?= $vehicle->chassis_number ?> - <?= $vehicle->engine_number ?>
+                            <?= $vehicle->chassis_number ?> - <?= $vehicle->engine_number ?> - <?= standardize_name($vehicle->status) ?>
                         </option>
                 <?php endforeach; ?>
                 </select>
@@ -226,6 +226,10 @@ Notes
             </div>
             <div class="col-md-2 mb-3">
                 <input type="text" class="form-control amount" name="line_total[]" id="amount_1" placeholder="<?= lang('FinancialDocuments.labelItemLineTotal') ?>" readonly>
+
+                <input type="text" class="itemdefaulttaxrateid" name="itemdefaulttaxrateid[]" id="itemdefaulttaxrateid_1" placeholder="Tax rate id">
+
+                <input type="text" class="itemdefaulttaxrateamount" name="itemdefaulttaxrateamount[]" id="itemdefaulttaxrateamount_1" placeholder="Tax rate amount">
             </div>
             <div class="col-md-2 mb-3">
                 
@@ -233,7 +237,7 @@ Notes
                     <option value="">Choose...</option>
                     <?php foreach ($vehicles as $vehicle) : ?>
                     <option value="<?= $vehicle->id ?>">
-                        <?= $vehicle->chassis_number ?> - <?= $vehicle->engine_number ?>
+                         <?= $vehicle->chassis_number ?> - <?= $vehicle->engine_number ?> - <?= standardize_name($vehicle->status) ?>
                     </option>
                 <?php endforeach; ?>
                 </select>
@@ -428,13 +432,19 @@ flatpickr("#valid_until", {
               var itemid = response[0]["itemid"];
               var itemdescription = response[0]["itemdescription"];
               var itemprice = response[0]["itemprice"];
+              var itemdefaulttaxrateid = response[0]["itemdefaulttaxrateid"];
+
               //var itemquantity = response[0]["itemquantity"];
               var itemquantity = 1;
               var amount = itemprice * itemquantity;
               document.getElementById("itemid_" + index).value = itemid;
               document.getElementById("itemdescription_" + index).value =
                 itemdescription;
+                
               document.getElementById("itemprice_" + index).value = itemprice;
+
+              document.getElementById("itemdefaulttaxrateid_" + index).value = itemdefaulttaxrateid;
+
               document.getElementById("itemquantity_" + index).value =
                 itemquantity;
               document.getElementById("amount_" + index).value = amount;
@@ -472,7 +482,7 @@ flatpickr("#valid_until", {
        index +
       "' ></div><div class='form-group col-md-2'><select name='vehicle_identification_id[]' id='vehicle_identification_id_" +
        index +
-      "' class='form-control select2' style='width: 100%;'><option value=''>Choose...</option><?php foreach ($vehicles as $vehicle) : ?><option value='<?= $vehicle->id ?>'><?= $vehicle->chassis_number ?> - <?= $vehicle->engine_number ?></option><?php endforeach; ?></select></div>";
+      "' class='form-control select2' style='width: 100%;'><option value=''>Choose...</option><?php foreach ($vehicles as $vehicle) : ?><option value='<?= $vehicle->id ?>'> <?= $vehicle->chassis_number ?> - <?= $vehicle->engine_number ?> - <?= standardize_name($vehicle->status) ?></option><?php endforeach; ?></select></div>";
     html +=
       "   <div class='form-group col-md-1'><span name='remove' id=" +
       index +
