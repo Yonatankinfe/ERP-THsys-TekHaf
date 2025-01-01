@@ -13,11 +13,14 @@ class FinancialDocumentItemModel extends Model
         'financial_document_id',
         'item_id',
         'item_description',
-        'tax_rate_id',
-        'tax_amount',
         'quantity',
         'unit_price',
         'line_amount',
+        'tax_rate_id',
+        'tax_rate',
+        'tax_amount',
+        'line_tax_amount',
+        'line_total_amount',
         'vehicle_identification_id',
     ];
 
@@ -73,14 +76,18 @@ class FinancialDocumentItemModel extends Model
         )->findAll();
     }
 
-/**
+    /**
      * Check if the vehicle is already assigned to a document.
      */
-    public function isDuplicate($financialDocumentId, $vehicleId, $excludeId = null)
-    {
+    public function isDuplicate(
+        $financialDocumentId,
+        $vehicleId,
+        $excludeId = null,
+    ) {
         $builder = $this->db->table($this->table);
-        $builder->where('financial_document_id', $financialDocumentId)
-                ->where('vehicle_identification_id', $vehicleId);
+        $builder
+            ->where('financial_document_id', $financialDocumentId)
+            ->where('vehicle_identification_id', $vehicleId);
 
         if ($excludeId) {
             $builder->where('id !=', $excludeId); // Exclude current record in case of update
@@ -88,6 +95,4 @@ class FinancialDocumentItemModel extends Model
 
         return $builder->countAllResults() > 0;
     }
-
-    
 }

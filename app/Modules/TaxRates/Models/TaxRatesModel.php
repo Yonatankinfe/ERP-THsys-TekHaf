@@ -29,11 +29,11 @@ class TaxRatesModel extends Model
             ],
             'title'    => [
                 'label' => lang('TaxRates.title'),
-                'rules' => 'required|min_length[10]|max_length[100]'
+                'rules' => 'required|min_length[5]|max_length[100]'
             ],
             'rate'  => [
                 'label' => lang('TaxRates.rate'),
-                'rules' => 'required'
+                'rules' => 'required|decimal|greater_than[0]'
             ],
             'notes' => [
                 'label' => lang('TaxRates.notes'),

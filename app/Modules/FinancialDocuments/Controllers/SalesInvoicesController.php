@@ -21,6 +21,7 @@ use App\Modules\FinancialDocuments\Models\FinancialDocumentModel;
 use App\Modules\FinancialDocuments\Models\FinancialDocumentItemModel;
 use App\Modules\InventoryTransactions\Models\InventoryTransactionsModel;
 use App\Modules\Vehicles\Models\VehicleModel;
+use App\Modules\TaxRates\Models\TaxRatesModel;
 
 
 
@@ -551,6 +552,7 @@ class SalesInvoicesController extends AdminController
                 $financialDocument->hasChanged('fs_number') ||
                 $financialDocument->hasChanged('type') ||
                 $financialDocument->hasChanged('sub_total_amount') ||
+                $financialDocument->hasChanged('tax_amount') ||
                 $financialDocument->hasChanged('grand_total_amount') ||
                 $financialDocument->hasChanged('memos')
             ) {
@@ -572,6 +574,7 @@ class SalesInvoicesController extends AdminController
                 'reference_number' => $referenceNumber,
                 'fs_number' => $fsNumber,
                 'sub_total_amount' => $subTotal,
+                'tax_amount' => $taxAmount,
                 'grand_total_amount' => $grandTotal,
                 'created_by' => auth()->id(),
                 'created_at' => date('Y-m-d H:i:s'),
@@ -598,11 +601,28 @@ class SalesInvoicesController extends AdminController
                 ->delete();
 
             $itemData = [];
+
+          //  echo alert('danger', print_r($requestData, true));
+          //  exit();
+
             foreach (
                 $requestData['itemdescription']
                 as $index => $description
             ) {
-                $vehicleId = $requestData['vehicle_identification_id'][$index];
+
+                // Validate if all required keys exist
+
+                
+       // log_message('debug', print_r($requestData, true));
+
+            //print_r($requestData, true);
+           // echo alert('danger', print_r($requestData, true));
+            //exit();
+
+
+
+
+                $vehicleId = $requestData['vehicleidentificationid'][$index];
 
                 // Check if the vehicle_identification_id is already assigned to another document
                 $existingVehicle = $financialDocumentItemModel
@@ -622,6 +642,9 @@ class SalesInvoicesController extends AdminController
                     'unit_price' => $requestData['itemprice'][$index],
                     'quantity' => $requestData['itemquantity'][$index],
                     'line_amount' => $requestData['line_total'][$index],
+                    'tax_rate_id' => $requestData['itemdefaulttaxrateid'][$index],
+                    'tax_rate' => $requestData['itemdefaulttaxrateamount'][$index],
+                    'line_tax_amount' => $requestData['line_tax_amount'][$index],                    
                     'vehicle_identification_id' => $vehicleId,
                 ];
 
@@ -995,6 +1018,7 @@ class SalesInvoicesController extends AdminController
             $searchTerm = $this->request->getGet('term');
 
             $itemModel = new ItemModel();
+            $taxRateModel = new TaxRatesModel();
 
             // Search clients matching the term
             $items = $itemModel
@@ -1007,6 +1031,12 @@ class SalesInvoicesController extends AdminController
             // Prepare response data
             $data = [];
             foreach ($items as $i) {
+                $taxRate = null;
+                // Retrieve the tax rate from the tax_rates table
+            if (!empty($i->default_tax_rate_id)) {
+                $taxRate = $taxRateModel->find($i->default_tax_rate_id);
+            }
+
                 $data[] = [
                     'id' => $i->id,
                     'value' => strtoupper(strtolower($i->title)),
@@ -1014,6 +1044,7 @@ class SalesInvoicesController extends AdminController
                     'code' => $i->code,
                     'unit_price' => $i->price,
                     'default_tax_rate_id' => $i->default_tax_rate_id,
+                    //'default_tax_rate_id' => $taxRate ? ($taxRate->rate / 100) : 0, // Use tax rate or default 
                 ];
             }
 
@@ -1030,6 +1061,7 @@ class SalesInvoicesController extends AdminController
             $searchTerm = $this->request->getGet('userid');
 
             $itemModel = new ItemModel();
+            $taxRateModel = new TaxRatesModel();
 
             // Search clients matching the term
             $items = $itemModel
@@ -1042,6 +1074,13 @@ class SalesInvoicesController extends AdminController
             // Prepare response data
             $data = [];
             foreach ($items as $i) {
+                $taxRate = null;
+                // Retrieve the tax rate from the tax_rates table
+            if (!empty($i->default_tax_rate_id)) {
+                $taxRate = $taxRateModel->find($i->default_tax_rate_id);
+            }
+
+
                 $data[] = [
                     'id' => $i->id,
                     'value' => strtoupper(strtolower($i->title)),
@@ -1050,6 +1089,7 @@ class SalesInvoicesController extends AdminController
                     'itemdescription' => $i->title,
                     'itemprice' => $i->price,
                     'itemdefaulttaxrateid' => $i->default_tax_rate_id,
+                    'itemdefaulttaxrateamount' => $taxRate ? ($taxRate->rate / 100) : 0, // Use tax rate or default to 0
                 ];
             }
 
@@ -1058,4 +1098,6 @@ class SalesInvoicesController extends AdminController
 
         throw new \CodeIgniter\Exceptions\PageNotFoundException();
     }
+
+
 }

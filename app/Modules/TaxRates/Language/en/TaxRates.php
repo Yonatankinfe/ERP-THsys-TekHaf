@@ -11,6 +11,7 @@ return [
     'restoreTaxRate'       => 'Restore tax rate?',
     'title'             => 'Title',
     'urlSlug'           => 'URL Slug',
+    'rate'           => 'Rate',
     'content'           => 'Content',
     'category'          => 'Category',
     'saveTaxRate'          => 'Save tax rate',

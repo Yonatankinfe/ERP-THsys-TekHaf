@@ -23,7 +23,7 @@ class SearchProvider extends TaxRatesModel implements SearchProviderInterface
         ->select('tax_rates.*')
         ->like('title', $term, 'right', true, true)
         ->orlike('rate', $term, 'right', true, true)
-        ->orLike('note', $term, 'right', true, true)
+        ->orLike('notes', $term, 'right', true, true)
         ->orderBy('title', 'asc')
         ->findAll($limit);
     }
