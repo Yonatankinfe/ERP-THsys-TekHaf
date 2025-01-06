@@ -4,7 +4,9 @@
  */
 $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Reports\Controllers'], static function ($routes) {
     //  Manage Reports
-    $routes->match(['get', 'post'],'reports', 'ReportsController::list', ['as' => 'reports-list']); // Dashboard view for reports
+    $routes->match(['get', 'post'],'reports', 'ReportsController::list', ['as' => 'reports-list']); 
+    $routes->match(['get', 'post'],'reports-snapshot', 'ReportsController::snapshot', ['as' => 'reports-snapshot']); 
+    $routes->match(['get', 'post'],'reports/sales-snapshot', 'ReportsController::salesSnapshot', ['as' => 'sales-snapshot-reports']); 
     
    
 });

@@ -13,6 +13,8 @@ use Bonfire\Core\AdminController;
 use CodeIgniter\I18n\Time;
 use App\Modules\Reports\Models\ReportModel;
 use App\Modules\Clients\Models\ClientInterestModel;
+use App\Modules\FinancialDocuments\Models\FinancialDocumentModel;
+
 
 class ReportsController extends AdminController
 {
@@ -41,6 +43,68 @@ class ReportsController extends AdminController
 
         $reportModel = new ReportModel();
         $clientInterestModel = new ClientInterestModel();
+        $financialDocumentModel = new FinancialDocumentModel();
+
+        $clientsByRegion = $reportModel->getClientsByRegion();
+        $clientsBySalesAgent = $reportModel->getClientsBySalesAgent();
+        $topItemsInterestByTractors = $reportModel->getTopItemsByInterest('tractors');
+        $topItemsInterestByImplements = $reportModel->getTopItemsByInterest('implements');
+        $topItemsInterestBySpareparts = $reportModel->getTopItemsByInterest('spareparts');
+        $statusFollowUpVsSalesAgentStackedColumnChart = $reportModel->getStatusFollowUpVsSalesAgentStackedColumnChart();
+
+        $customerInterests = $clientInterestModel->getCustomerLeadItemInterests();
+
+         $todaySum = $financialDocumentModel->sumFinancialDocumentToday(
+                'quote',
+            );
+
+            $past7DaysSum = $financialDocumentModel->sumFinancialDocumentPast7Days(
+                'quote',
+            );
+
+            $past30DaysSum = $financialDocumentModel->sumFinancialDocumentPast30Days(
+                'quote',
+            );
+
+
+            $past90DaysSum = $financialDocumentModel->sumFinancialDocumentPast90Days(
+                'quote',
+            );
+
+
+
+        $view = $this->request->is('post')
+            ? $this->viewPrefix . '_table'
+            : $this->viewPrefix . 'snapshot';
+
+        return $this->render($view, [
+            'clientsByRegion' => $clientsByRegion,
+            'clientsBySalesAgent' => $clientsBySalesAgent,
+            'topItemsInterestByTractors' => $topItemsInterestByTractors,
+            'topItemsInterestByImplements' => $topItemsInterestByImplements,
+            'topItemsInterestBySpareparts' => $topItemsInterestBySpareparts,
+            'statusFollowUpVsSalesAgentStackedColumnChart' => $statusFollowUpVsSalesAgentStackedColumnChart,
+            'customerInterests' => $customerInterests,
+            'todaySum' => $todaySum,
+            'past7DaysSum' => $past7DaysSum,
+            'past30DaysSum' => $past30DaysSum,
+            'past90DaysSum' => $past90DaysSum,
+        ]);
+    }
+
+
+    // Reports snapshot
+    public function snapshot()
+    {
+        if (!auth()->user()->can('reports.list')) {
+            return redirect()
+                ->to(ADMIN_AREA)
+                ->with('error', lang('Bonfire.notAuthorized'));
+        }
+
+        $reportModel = new ReportModel();
+        $clientInterestModel = new ClientInterestModel();
+        $financialDocumentModel = new FinancialDocumentModel();
 
         $clientsByRegion = $reportModel->getClientsByRegion();
         $clientsBySalesAgent = $reportModel->getClientsBySalesAgent();
@@ -52,9 +116,26 @@ class ReportsController extends AdminController
         $customerInterests = $clientInterestModel->getCustomerLeadItemInterests();
 
 
+            $todaySum = $financialDocumentModel->sumFinancialDocumentToday(
+                'quote',
+            );
+
+            $past7DaysSum = $financialDocumentModel->sumFinancialDocumentPast7Days(
+                'quote',
+            );
+
+            $past30DaysSum = $financialDocumentModel->sumFinancialDocumentPast30Days(
+                'quote',
+            );
+
+             $past90DaysSum = $financialDocumentModel->sumFinancialDocumentPast90Days(
+                'quote',
+            );
+
+
         $view = $this->request->is('post')
             ? $this->viewPrefix . '_table'
-            : $this->viewPrefix . 'dashboard';
+            : $this->viewPrefix . 'snapshot';
 
         return $this->render($view, [
             'clientsByRegion' => $clientsByRegion,
@@ -64,8 +145,13 @@ class ReportsController extends AdminController
             'topItemsInterestBySpareparts' => $topItemsInterestBySpareparts,
             'statusFollowUpVsSalesAgentStackedColumnChart' => $statusFollowUpVsSalesAgentStackedColumnChart,
             'customerInterests' => $customerInterests,
+            'todaySum' => $todaySum,
+            'past7DaysSum' => $past7DaysSum,
+            'past30DaysSum' => $past30DaysSum,
+            'past90DaysSum' => $past90DaysSum,
         ]);
     }
+
 
     public function widget()
     {

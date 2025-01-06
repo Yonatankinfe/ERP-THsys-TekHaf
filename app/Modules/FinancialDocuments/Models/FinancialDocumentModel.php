@@ -451,4 +451,31 @@ class FinancialDocumentModel extends Model
     return $result->grand_total_amount ?? 0.0;
     }
 
+
+
+     /**
+     * Sum FinancialDocuments for the past 90 days by type.
+     *
+     * @param int $userId The ID of the user.
+     * @param string $type The document type (e.g., 'quote').
+     * @return float
+     */
+    public function sumFinancialDocumentPast90Days(string $type): float
+    {
+        $thirtyDaysAgo = date('Y-m-d', strtotime('-90 days'));
+        $today = date('Y-m-d');
+
+        // Query the database for the sum
+        $result = $this->where('type', $type)
+                    ->where('approval_status', 'approved')
+                    ->where('DATE(issue_date) >=', $thirtyDaysAgo)
+                    ->where('DATE(issue_date) <=', $today)
+                    ->selectSum('grand_total_amount')
+                    ->get()
+                    ->getRow();
+                    
+    // Return the sum or 0.0 if no results found
+    return $result->grand_total_amount ?? 0.0;
+    }
+
 }

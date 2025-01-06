@@ -23,8 +23,6 @@ use App\Modules\InventoryTransactions\Models\InventoryTransactionsModel;
 use App\Modules\Vehicles\Models\VehicleModel;
 use App\Modules\TaxRates\Models\TaxRatesModel;
 
-
-
 class SalesInvoicesController extends AdminController
 {
     protected $salesInvoiceFilter;
@@ -274,8 +272,6 @@ class SalesInvoicesController extends AdminController
             $financialDocument->id,
         );
 
-        
-
         helper('form');
 
         return $this->render($this->viewPrefix . 'sales_invoice_show', [
@@ -402,7 +398,7 @@ class SalesInvoicesController extends AdminController
     }
 
     /**
-     * Creates new or saves an edited a invoice.
+     * Creates new or saves an edited invoice with atomicity.
      *
      * @return \CodeIgniter\HTTP\RedirectResponse|void
      *
@@ -410,282 +406,278 @@ class SalesInvoicesController extends AdminController
      */
     public function save()
     {
-        $financialDocumentId = $this->request->getPost('id');
-        $financialDocumentHashId = $this->request->getPost('hash_id');
+        $db = \Config\Database::connect(); // Get the database connection
+        $db->transStart(); // Start transaction
 
-        //need this link to use in ->to instead of ->back
-        //(because it is messed up by htmx validation calls)
-        $currentUrl = $this->adminLink . ($financialDocumentId ?: 'new');
-        $currentEditUrl =
-            $this->adminLink . ('edit/' . $financialDocumentHashId ?: 'new');
+        $itemModel = new ItemModel();
 
-        if (!auth()->user()->can('salesinvoices.edit')) {
-            return redirect()
-                ->to($currentUrl)
-                ->with('error', lang('Bonfire.notAuthorized'));
-        }
+        try {
+            $financialDocumentId = $this->request->getPost('id');
+            $financialDocumentHashId = $this->request->getPost('hash_id');
 
-        $financialDocumentModel = model(
-            $this->modelPrefix . 'FinancialDocumentModel',
-        );
+            // Need this link to use in ->to instead of ->back
+            $currentUrl = $this->adminLink . ($financialDocumentId ?: 'new');
+            $currentEditUrl =
+                $this->adminLink .
+                ('edit/' . $financialDocumentHashId ?: 'new');
 
-        $financialDocumentItemModel = new FinancialDocumentItemModel();
-
-        $financialDocument =
-            $financialDocumentId !== null
-                ? $financialDocumentModel->find($financialDocumentId)
-                : new FinancialDocument();
-
-        /**
-         * if there is a salesrep id (so we run an update operation)
-         * but such item is not in db:
-         */
-        /** @phpstan-ignore-next-line */
-        if ($financialDocument === null) {
-            return redirect()
-                ->to($currentUrl)
-                ->withInput()
-                ->with(
-                    'error',
-                    lang('Bonfire.resourceNotFound', [
-                        lang('FinancialDocuments.salesInvoice'),
-                    ]),
-                );
-        }
-
-        $financialDocument->fill($this->request->getPost());
-
-        // Load request data
-        $requestData = $this->request->getPost();
-
-        $issueDate = $this->request->getPost('issue_date');
-        $dueDate = $this->request->getPost('due_date');
-        $fsNumber = $this->request->getPost('fs_number');
-        $clientId = $this->request->getPost('client_id');
-        $subTotal = $this->request->getPost('sub_total_amount');
-        $taxAmount = $this->request->getPost('tax_amount');
-        $grandTotal = $subTotal + $taxAmount;
-        $type = $this->request->getPost('type');
-
-        $itemIdArray = $this->request->getPost('itemid');
-
-        $status = 'paid';
-        $approvalStatus = 'approved';
-
-        $validation = \Config\Services::validation();
-
-        $validationRules = [
-            'client_id' => [
-                'label' => 'company id',
-                'rules' => 'required|integer',
-            ],
-            'company_name' => [
-                'label' => 'company name',
-                'rules' => 'required',
-            ],
-            'issue_date' => [
-                'label' => 'invoice date',
-                'rules' => 'required',
-            ],
-            'reference_number' => [
-                'label' => 'proforma number',
-                'rules' => 'required',
-            ],
-            'fs_number' => [
-                'label' => 'FS number',
-                'rules' => 'required|max_length[10]|min_length[8]',
-            ],
-            'type' => [
-                'label' => 'Sales type',
-                'rules' => 'required',
-            ],
-
-            'itemid.*' => [
-                'label' => 'item id',
-                'rules' => 'required|integer',
-            ],
-            'itemdescription.*' => [
-                'label' => 'item description',
-                'rules' => 'required',
-            ],
-            'itemquantity.*' => [
-                'label' => 'item quantity',
-                'rules' => 'required|integer|greater_than[0]',
-            ],
-            'itemprice.*' => [
-                'label' => 'item unit cost',
-                'rules' => 'required|decimal|',
-            ],
-            'sub_total_amount' => [
-                'label' => 'sub total',
-                'rules' => 'required|decimal',
-            ],
-            'grand_total_amount' => [
-                'label' => 'grand total amount',
-                'rules' => 'required|decimal',
-            ],
-        ];
-
-        if (!$this->validate($validationRules)) {
-            foreach ($validation->getErrors() as $message) {
-                echo alert('danger', "$message");
+            if (!auth()->user()->can('salesinvoices.edit')) {
+                return redirect()
+                    ->to($currentUrl)
+                    ->with('error', lang('Bonfire.notAuthorized'));
             }
-            exit();
-        }
 
-        /** do the saving */
+            $financialDocumentModel = model(
+                $this->modelPrefix . 'FinancialDocumentModel',
+            );
 
-        // Handle create and update
-        if (!empty($requestData['id'])) {
-            // Update existing invoice
-            $financialDocumentId = $requestData['id'];
-            $hash_id = $requestData['hash_id'];
-            $referenceNumber = $requestData['reference_number'];
+            $financialDocumentItemModel = new FinancialDocumentItemModel();
+
+            $financialDocument =
+                $financialDocumentId !== null
+                    ? $financialDocumentModel->find($financialDocumentId)
+                    : new FinancialDocument();
+
+            if ($financialDocument === null) {
+                $db->transRollback(); // Rollback transaction
+                return redirect()
+                    ->to($currentUrl)
+                    ->withInput()
+                    ->with(
+                        'error',
+                        lang('Bonfire.resourceNotFound', [
+                            lang('FinancialDocuments.salesInvoice'),
+                        ]),
+                    );
+            }
 
             $financialDocument->fill($this->request->getPost());
 
-            $financialDocument->grand_total_amount = $subTotal + $taxAmount;
+            // Load request data
+            $requestData = $this->request->getPost();
 
-            if (
-                $financialDocument->hasChanged('client_id') ||
-                $financialDocument->hasChanged('issue_date') ||
-                $financialDocument->hasChanged('fs_number') ||
-                $financialDocument->hasChanged('type') ||
-                $financialDocument->hasChanged('sub_total_amount') ||
-                $financialDocument->hasChanged('tax_amount') ||
-                $financialDocument->hasChanged('grand_total_amount') ||
-                $financialDocument->hasChanged('memos')
-            ) {
-                $financialDocumentModel->save($financialDocument);
-            }
-        } else {
-            $hash_id = $this->generateUniqueHashId();
-            $referenceNumber = $this->generateReferenceNumber($type);
+            $issueDate = $this->request->getPost('issue_date');
+            $dueDate = $this->request->getPost('due_date');
+            $fsNumber = $this->request->getPost('fs_number');
+            $clientId = $this->request->getPost('client_id');
+            $subTotal = $this->request->getPost('sub_total_amount');
+            $taxAmount = $this->request->getPost('tax_amount');
+            $grandTotal = $subTotal + $taxAmount;
+            $type = $this->request->getPost('type');
 
-            // Extract main invoice data
-            $invoiceData = [
-                'hash_id' => $hash_id,
-                'user_id' => auth()->id(),
-                'type' => $type,
-                'status' => 'paid',
-                'approval_status' => $approvalStatus,
-                'client_id' => $clientId,
-                'issue_date' => $issueDate,
-                'reference_number' => $referenceNumber,
-                'fs_number' => $fsNumber,
-                'sub_total_amount' => $subTotal,
-                'tax_amount' => $taxAmount,
-                'grand_total_amount' => $grandTotal,
-                'created_by' => auth()->id(),
-                'created_at' => date('Y-m-d H:i:s'),
-                'updated_at' => date('Y-m-d H:i:s'),
+            $itemIdArray = $this->request->getPost('itemid');
+
+            $status = 'paid';
+            $approvalStatus = 'approved';
+
+            $validation = \Config\Services::validation();
+
+            $validationRules = [
+                'client_id' => [
+                    'label' => 'company id',
+                    'rules' => 'required|integer',
+                ],
+                'company_name' => [
+                    'label' => 'company name',
+                    'rules' => 'required',
+                ],
+                'issue_date' => [
+                    'label' => 'invoice date',
+                    'rules' => 'required',
+                ],
+                'reference_number' => [
+                    'label' => 'proforma number',
+                    'rules' => 'required',
+                ],
+                'fs_number' => [
+                    'label' => 'FS number',
+                    'rules' => 'required|max_length[10]|min_length[8]',
+                ],
+                'type' => [
+                    'label' => 'Sales type',
+                    'rules' => 'required',
+                ],
+                'itemid.*' => [
+                    'label' => 'item id',
+                    'rules' => 'required|integer',
+                ],
+                'itemdescription.*' => [
+                    'label' => 'item description',
+                    'rules' => 'required',
+                ],
+                'itemquantity.*' => [
+                    'label' => 'item quantity',
+                    'rules' => 'required|integer|greater_than[0]',
+                ],
+                'itemprice.*' => [
+                    'label' => 'item unit cost',
+                    'rules' => 'required|decimal|',
+                ],
+                'sub_total_amount' => [
+                    'label' => 'sub total',
+                    'rules' => 'required|decimal',
+                ],
+                'grand_total_amount' => [
+                    'label' => 'grand total amount',
+                    'rules' => 'required|decimal',
+                ],
             ];
 
-            // Create new invoice
-            $financialDocumentId = $financialDocumentModel->insert(
-                $invoiceData,
-                true,
-            ); // Returns insert ID
-        }
-
-        // Handle item rows
-        if (!empty($requestData['itemdescription'])) {
-            $financialDocumentItemModel
-                ->where('financial_document_id', $financialDocumentId)
-                ->delete();
-
-            // Delete from inventory_transactions based on sale type and specific reference_id
-            $this->inventoryTransactionsModel
-                ->where('transaction_type', 'sale')
-                ->where('reference_id', $financialDocumentId)
-                ->delete();
-
-            $itemData = [];
-
-          //  echo alert('danger', print_r($requestData, true));
-          //  exit();
-
-            foreach (
-                $requestData['itemdescription']
-                as $index => $description
-            ) {
-
-                // Validate if all required keys exist
-
-                
-       // log_message('debug', print_r($requestData, true));
-
-            //print_r($requestData, true);
-           // echo alert('danger', print_r($requestData, true));
-            //exit();
-
-
-
-
-                $vehicleId = $requestData['vehicleidentificationid'][$index];
-
-                // Check if the vehicle_identification_id is already assigned to another document
-                $existingVehicle = $financialDocumentItemModel
-                    ->where('vehicle_identification_id', $vehicleId)
-                    ->where('financial_document_id !=', $financialDocumentId)
-                    ->first();
-
-                if ($existingVehicle) {
-                    // Vehicle already assigned to another document, set vehicle_identification_id to null
-                    $vehicleId = null;
+            if (!$this->validate($validationRules)) {
+                foreach ($validation->getErrors() as $message) {
+                    echo alert('danger', "$message");
                 }
+                $db->transRollback(); // Rollback transaction
+                exit();
+            }
 
-                $itemData = [
-                    'financial_document_id' => $financialDocumentId,
-                    'item_id' => $requestData['itemid'][$index],
-                    'item_description' => $description,
-                    'unit_price' => $requestData['itemprice'][$index],
-                    'quantity' => $requestData['itemquantity'][$index],
-                    'line_amount' => $requestData['line_total'][$index],
-                    'tax_rate_id' => $requestData['itemdefaulttaxrateid'][$index],
-                    'tax_rate' => $requestData['itemdefaulttaxrateamount'][$index],
-                    'line_tax_amount' => $requestData['line_tax_amount'][$index],                    
-                    'vehicle_identification_id' => $vehicleId,
+            // Handle create and update
+            if (!empty($requestData['id'])) {
+                // Update existing invoice
+                $financialDocumentId = $requestData['id'];
+                $hash_id = $requestData['hash_id'];
+                $referenceNumber = $requestData['reference_number'];
+
+                $financialDocument->fill($this->request->getPost());
+                $financialDocument->grand_total_amount = $subTotal + $taxAmount;
+
+                if ($financialDocument->hasChanged()) {
+                    $financialDocumentModel->save($financialDocument);
+                }
+            } else {
+                $hash_id = $this->generateUniqueHashId();
+                $referenceNumber = $this->generateReferenceNumber($type);
+
+                $invoiceData = [
+                    'hash_id' => $hash_id,
+                    'user_id' => auth()->id(),
+                    'type' => $type,
+                    'status' => $status,
+                    'approval_status' => $approvalStatus,
+                    'client_id' => $clientId,
+                    'issue_date' => $issueDate,
+                    'reference_number' => $referenceNumber,
+                    'fs_number' => $fsNumber,
+                    'sub_total_amount' => $subTotal,
+                    'tax_amount' => $taxAmount,
+                    'grand_total_amount' => $grandTotal,
+                    'created_by' => auth()->id(),
+                    'created_at' => date('Y-m-d H:i:s'),
+                    'updated_at' => date('Y-m-d H:i:s'),
                 ];
 
-                $financialDocumentItemModel->insert($itemData);
-
-                // Update the vehicle status to 'sold' if it is not null
-        if (!empty($vehicleId)) {
-            $this->vehicleModel->updateVehicleStatusToSold($vehicleId);
-        }
-
-                // for inventory transactions table
-                // Deduct stock from the inventory
-                $this->inventoryTransactionsModel->save([
-                    'item_id' => $requestData['itemid'][$index],
-                    'transaction_type' => 'sale',
-                    'reference_id' => $financialDocumentId,
-                    'quantity' => -$requestData['itemquantity'][$index], // Negative quantity for deduction
-                    'transaction_date' => $issueDate,
-                    'reference' => $referenceNumber,
-                    'remarks' => 'Sale via Invoice # ' . $referenceNumber,
-                ]);
+                $financialDocumentId = $financialDocumentModel->insert(
+                    $invoiceData,
+                    true,
+                );
             }
+
+            // Handle item rows
+            if (!empty($requestData['itemdescription'])) {
+                $financialDocumentItemModel
+                    ->where('financial_document_id', $financialDocumentId)
+                    ->delete();
+
+                $this->inventoryTransactionsModel
+                    ->where('transaction_type', 'sale')
+                    ->where('reference_id', $financialDocumentId)
+                    ->delete();
+
+                foreach (
+                    $requestData['itemdescription']
+                    as $index => $description
+                ) {
+                    $vehicleId =
+                        $requestData['vehicleidentificationid'][$index];
+
+                    $existingVehicle = $financialDocumentItemModel
+                        ->where('vehicle_identification_id', $vehicleId)
+                        ->where(
+                            'financial_document_id !=',
+                            $financialDocumentId,
+                        )
+                        ->first();
+
+                    if ($existingVehicle) {
+                        $vehicleId = null;
+                    }
+
+                    $itemData = [
+                        'financial_document_id' => $financialDocumentId,
+                        'item_id' => $requestData['itemid'][$index],
+                        'item_description' => $description,
+                        'unit_price' => $requestData['itemprice'][$index],
+                        'quantity' => $requestData['itemquantity'][$index],
+                        'line_amount' => $requestData['line_total'][$index],
+                        'tax_rate_id' =>
+                            $requestData['itemdefaulttaxrateid'][$index],
+                        'tax_rate' =>
+                            $requestData['itemdefaulttaxrateamount'][$index],
+                        'line_tax_amount' =>
+                            $requestData['line_tax_amount'][$index],
+                        'vehicle_identification_id' => $vehicleId,
+                    ];
+
+                    $financialDocumentItemModel->insert($itemData);
+
+                    if (!empty($vehicleId)) {
+                        $this->vehicleModel->updateVehicleStatusToSold(
+                            $vehicleId,
+                        );
+                    }
+
+                    try {
+                        $itemModel->reduceStock(
+                            $requestData['itemid'][$index],
+                            $requestData['itemquantity'][$index],
+                            $financialDocumentId,
+                            $issueDate,
+                            $referenceNumber,
+                            "Sale via Invoice # $referenceNumber",
+                        );
+                    } catch (\Exception $e) {
+                        //return redirect()->back()->with('error', $e->getMessage());
+                        echo alert('danger', $e->getMessage());
+
+                        exit();
+                    }
+                }
+            }
+
+            $db->transComplete(); // Complete the transaction
+
+            if ($db->transStatus() === false) {
+                throw new \Exception('Transaction failed.');
+            }
+
+            session()->setFlashdata(
+                'primary',
+                lang('Bonfire.resourceSaved', [
+                    lang('FinancialDocuments.salesInvoice'),
+                ]),
+            );
+
+            //  echo alert('danger', $e->getMessage());
+            // exit();
+
+            return $this->response
+                ->setHeader(
+                    'HX-Redirect',
+                    $this->adminLink . 'edit/' . $hash_id,
+                )
+                ->setStatusCode(200);
+        } catch (\Exception $e) {
+            $db->transRollback(); // Rollback transaction on error
+            log_message(
+                'error',
+                'Error saving financial document: ' . $e->getMessage(),
+            );
+
+            return redirect()
+                ->to($currentUrl)
+                ->withInput()
+                ->with('error', lang('Bonfire.unexpectedError'));
         }
-
-        if (
-            !isset($financialDocument->id) ||
-            !is_numeric($financialDocument->id)
-        ) {
-            $financialDocument->id = $financialDocumentModel->getInsertID();
-        }
-
-        session()->setFlashdata(
-            'primary',
-            lang('Bonfire.resourceSaved', [
-                lang('FinancialDocuments.salesInvoice'),
-            ]),
-        );
-
-        return $this->response
-            ->setHeader('HX-Redirect', $this->adminLink . 'edit/' . $hash_id)
-            ->setStatusCode(200);
     }
 
     /**
@@ -1033,9 +1025,9 @@ class SalesInvoicesController extends AdminController
             foreach ($items as $i) {
                 $taxRate = null;
                 // Retrieve the tax rate from the tax_rates table
-            if (!empty($i->default_tax_rate_id)) {
-                $taxRate = $taxRateModel->find($i->default_tax_rate_id);
-            }
+                if (!empty($i->default_tax_rate_id)) {
+                    $taxRate = $taxRateModel->find($i->default_tax_rate_id);
+                }
 
                 $data[] = [
                     'id' => $i->id,
@@ -1044,7 +1036,7 @@ class SalesInvoicesController extends AdminController
                     'code' => $i->code,
                     'unit_price' => $i->price,
                     'default_tax_rate_id' => $i->default_tax_rate_id,
-                    //'default_tax_rate_id' => $taxRate ? ($taxRate->rate / 100) : 0, // Use tax rate or default 
+                    //'default_tax_rate_id' => $taxRate ? ($taxRate->rate / 100) : 0, // Use tax rate or default
                 ];
             }
 
@@ -1076,10 +1068,9 @@ class SalesInvoicesController extends AdminController
             foreach ($items as $i) {
                 $taxRate = null;
                 // Retrieve the tax rate from the tax_rates table
-            if (!empty($i->default_tax_rate_id)) {
-                $taxRate = $taxRateModel->find($i->default_tax_rate_id);
-            }
-
+                if (!empty($i->default_tax_rate_id)) {
+                    $taxRate = $taxRateModel->find($i->default_tax_rate_id);
+                }
 
                 $data[] = [
                     'id' => $i->id,
@@ -1089,7 +1080,9 @@ class SalesInvoicesController extends AdminController
                     'itemdescription' => $i->title,
                     'itemprice' => $i->price,
                     'itemdefaulttaxrateid' => $i->default_tax_rate_id,
-                    'itemdefaulttaxrateamount' => $taxRate ? ($taxRate->rate / 100) : 0, // Use tax rate or default to 0
+                    'itemdefaulttaxrateamount' => $taxRate
+                        ? $taxRate->rate / 100
+                        : 0, // Use tax rate or default to 0
                 ];
             }
 
@@ -1099,5 +1092,40 @@ class SalesInvoicesController extends AdminController
         throw new \CodeIgniter\Exceptions\PageNotFoundException();
     }
 
+    //
+    protected function getInvoiceItems($financialDocumentId)
+    {
+        // Load the FinancialDocumentModel
+        $financialDocumentModel = new FinancialDocumentModel();
 
+        // Fetch the financial document to check its type
+        $financialDocument = $financialDocumentModel->find(
+            $financialDocumentId,
+        );
+
+        if (!$financialDocument) {
+            throw new \Exception('Invoice not found.');
+        }
+
+        // Ensure the type is a valid sales-related type
+        if (
+            !in_array($financialDocument->type, [
+                'sales_invoice',
+                'cash_sales_invoice',
+                'credit_sales_invoice',
+            ])
+        ) {
+            throw new \Exception('Invalid document type for sales invoice.');
+        }
+
+        // Load the FinancialDocumentItemModel
+        $financialDocumentItemModel = new FinancialDocumentItemModel();
+
+        // Fetch items related to the specific invoice
+        $items = $financialDocumentItemModel
+            ->where('financial_document_id', $financialDocumentId)
+            ->findAll();
+
+        return $items;
+    }
 }

@@ -3,6 +3,7 @@
 namespace App\Modules\Items\Models;
 
 use CodeIgniter\Model;
+use Config\Inventory;
 
 class ItemModel extends Model
 {
@@ -33,6 +34,8 @@ class ItemModel extends Model
         'code',
         'title',
         'description',
+        'current_quantity',
+        'opening_balance',
         'quantity',
         'price',
         'image',
@@ -136,8 +139,6 @@ class ItemModel extends Model
     {
         parent::__construct();
 
-
-
         $this->itemCategoryTypes = [
             'spareparts' => lang('Items.labelSpareParts'),
             'tractors' => lang('Items.labelTractors'),
@@ -149,7 +150,6 @@ class ItemModel extends Model
             'other' => lang('Items.labelOther'),
         ];
 
-        
         $this->itemTypes = [
             'stock_item' => lang('Items.labelStockItem'),
             'non_stock_item' => lang('Items.labelNonStockItem'),
@@ -174,14 +174,12 @@ class ItemModel extends Model
         );
         $this->typesKeys = implode(',', array_keys($this->itemTypes));
 
-
         $this->taxRates = [
-            '1'    => 'VAT - 0%',
-            '2'    => 'VAT - 15%'];
+            '1' => 'VAT - 0%',
+            '2' => 'VAT - 15%',
+        ];
 
         $this->taxRatesKeys = implode(',', array_keys($this->taxRates));
-
-
 
         $this->validationRules = [
             'id' => [
@@ -190,11 +188,13 @@ class ItemModel extends Model
 
             'code' => [
                 'label' => lang('Items.itemCode'),
-                'rules' => 'required|min_length[4]|is_unique[items.code,id,{id}]',
+                'rules' =>
+                    'required|min_length[4]|is_unique[items.code,id,{id}]',
                 'errors' => [
-                'is_unique' => 'The Code "{value}" already exists. Please use another code.',
-                'required' => 'The Code is required and cannot be empty.'
-            ]
+                    'is_unique' =>
+                        'The Code "{value}" already exists. Please use another code.',
+                    'required' => 'The Code is required and cannot be empty.',
+                ],
             ],
             'title' => [
                 'label' => lang('Items.labelItemName'),
@@ -231,7 +231,7 @@ class ItemModel extends Model
 
             'default_tax_rate_id' => [
                 'label' => lang('Items.itemTaxRate'),
-                'rules' => 'required|in_list[' . $this->taxRatesKeys . ']'
+                'rules' => 'required|in_list[' . $this->taxRatesKeys . ']',
             ],
         ];
     }
@@ -280,19 +280,220 @@ class ItemModel extends Model
         return intval($result);
     }
 
-
     // Get sales type lable
     public function getTypeLabel($type)
     {
         switch ($type) {
-            case "cash_sales_invoice":
-                return "Cash sales";
+            case 'cash_sales_invoice':
+                return 'Cash sales';
 
-            case "credit_sales_invoice":
-                return "Credit sales";    
+            case 'credit_sales_invoice':
+                return 'Credit sales';
 
             default:
-                return "Undefined";
+                return 'Undefined';
         }
+    }
+
+
+
+
+public function recalculateCurrentQuantity($itemId)
+{
+    $db = \Config\Database::connect();
+
+    // Step 1: Get opening balance for the item
+    $item = $this->select('opening_balance')->find($itemId);
+    if (!$item) {
+        throw new \Exception("Item with ID $itemId does not exist.");
+    }
+
+    $openingBalance = $item->opening_balance ?? 0;
+
+    // Step 2: Calculate the sum of all transactions for the item
+    $transactionSum = $db->table('inventory_transactions')
+        ->selectSum('quantity')
+        ->where('item_id', $itemId)
+        ->get()
+        ->getRow()
+        ->quantity ?? 0;
+
+    // Step 3: Calculate new current quantity
+    $newCurrentQuantity = $openingBalance + $transactionSum;
+
+    // Step 4: Update the `current_quantity` in the items table
+    $this->set('current_quantity', $newCurrentQuantity)
+         ->where('id', $itemId)
+         ->update();
+
+    return $newCurrentQuantity; // Return the new stock level
+}
+
+
+
+
+
+public function updateOpeningBalance($itemId, $openingBalance)
+{
+    $db = \Config\Database::connect();
+    $db->transStart();
+
+    // Update the opening balance
+    $this->set('opening_balance', $openingBalance)
+         ->where('id', $itemId)
+         ->update();
+
+    if ($this->db->affectedRows() === 0) {
+        throw new \Exception("Failed to update opening balance for Item ID: $itemId.");
+    }
+
+    // Recalculate and update the current quantity
+    $this->recalculateCurrentQuantity($itemId);
+
+    $db->transComplete();
+
+    if ($db->transStatus() === false) {
+        throw new \Exception("Failed to update opening balance and recalculate current quantity for Item ID: $itemId.");
+    }
+}
+
+
+
+public function recalculateAllCurrentQuantities()
+{
+    $items = $this->select('id')->findAll();
+
+    foreach ($items as $item) {
+        try {
+            $this->recalculateCurrentQuantity($item['id']);
+        } catch (\Exception $e) {
+            log_message('error', "Failed to recalculate current quantity for Item ID: {$item['id']}. Error: {$e->getMessage()}");
+        }
+    }
+}
+
+
+
+
+
+
+
+    // Reduce stock for an item
+    public function reduceStock(
+        $itemId,
+        $quantity,
+        $referenceId,
+        $transactionDate,
+        $reference,
+        $remarks,
+    ) {
+        // Start a database transaction
+        $db = \Config\Database::connect();
+        $db->transStart();
+
+        $config = new Inventory();
+
+
+        // Step 1: Recalculate current quantity dynamically
+    $currentQuantity = $this->recalculateCurrentQuantity($itemId);
+
+      // Step 2: Log the transaction (negative quantity for stock reduction)
+
+        $this->logTransaction(
+            $itemId,
+            -$quantity,
+            'sale',
+            $referenceId,
+            $transactionDate,
+            $reference,
+            $remarks,
+        );
+
+         // Step 3: Recalculate and update `current_quantity`
+    $newCurrentQuantity = $this->recalculateCurrentQuantity($itemId);
+
+
+// Commit the transaction
+    $db->transComplete();
+
+    if ($db->transStatus() === false) {
+        throw new \Exception("Failed to reduce stock for Item ID: $itemId. Transaction error.");
+    }
+
+    return $newCurrentQuantity; // Return the new stock level
+
+    }
+
+    // Increase stock for an item
+    public function increaseStock(
+        $itemId,
+        $quantity,
+        $referenceId,
+        $transactionDate,
+        $reference,
+        $remarks,
+    ) {
+        $db = \Config\Database::connect();
+        $db->transStart();
+
+        // Update current_quantity
+        $this->set(
+            'current_quantity',
+            'current_quantity + ' . (int) $quantity,
+            false,
+        )
+            ->where('id', $itemId)
+            ->update();
+
+        // Log the transaction
+        $this->logTransaction(
+            $itemId,
+            $quantity,
+            'return',
+            $referenceId,
+            $transactionDate,
+            $reference,
+            $remarks,
+        );
+
+        $db->transComplete();
+
+        if ($db->transStatus() === false) {
+            throw new \Exception(
+                "Failed to increase stock for Item ID: $itemId",
+            );
+        }
+    }
+
+    // Get current quantity for an item
+    public function getCurrentQuantity($itemId)
+    {
+        $item = $this->select('current_quantity')->find($itemId);
+        return $item ? $item->current_quantity : 0;
+    }
+
+    // Log inventory transactions
+    public function logTransaction(
+        $itemId,
+        $quantity,
+        $transactionType,
+        $referenceId,
+        $transactionDate,
+        $reference,
+        $remarks,
+    ) {
+        $transactionData = [
+            'item_id' => $itemId,
+            'quantity' => $quantity,
+            'transaction_type' => $transactionType,
+            'reference_id' => $referenceId,
+            'transaction_date' => $transactionDate,
+            'reference' => $reference,
+            'remarks' => $remarks,
+            'created_at' => date('Y-m-d H:i:s'),
+        ];
+
+        $db = \Config\Database::connect();
+        $db->table('inventory_transactions')->insert($transactionData);
     }
 }

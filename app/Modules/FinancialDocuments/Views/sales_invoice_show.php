@@ -122,7 +122,7 @@ class="back">&larr;
     <!-- Invoice Table -->
     <div class="table-responsive">
 
-        <?= view('App\Modules\FinancialDocuments\Views\_items_list', ['items' => $items, 'financialDocument' => $financialDocument, 'vehicleModel' => $vehicleModel]) ?>
+        <?= view('App\Modules\FinancialDocuments\Views\_sale_items_list', ['items' => $items, 'financialDocument' => $financialDocument, 'vehicleModel' => $vehicleModel]) ?>
     </div>
 
 

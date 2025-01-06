@@ -1,15 +1,34 @@
 <?php $this->extend('master'); ?>
 
 <?php $this->section('main'); ?>
+
+<?php $this->section('scripts') ?>
 <script type="text/javascript" src="https://www.gstatic.com/charts/loader.js"></script>
+<?php $this->endSection() ?>
+
+
+
+
+
 <x-page-head>
 <div class="row">
 <div class="col">
-<h2>Reports</h2>
+<h2>Reports snapshot</h2>
 </div>
 
 </div>
 </x-page-head>
+
+
+
+<?= view('App\Modules\Reports\Views\_tabs', ['tab' => 'quote', 'clientsByRegion' => $clientsByRegion ?? null]) ?>
+
+<div class="bg-white p-2 p-sm-4 mb-5 border rounded-3 shadow-sm">
+
+</div>
+
+
+
 
 
 

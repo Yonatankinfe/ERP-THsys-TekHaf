@@ -56,7 +56,7 @@ $getWarrantyPeriodLabel = $financialDocumentModel->getWarrantyPeriodLabel($finan
 
      <!-- Invoice Table -->
     <div class="table-responsive">
-        <?= view('App\Modules\FinancialDocuments\Views\_items_list', ['items' => $items, 'financialDocument' => $financialDocument]) ?>
+        <?= view('App\Modules\FinancialDocuments\Views\_quote_items_list', ['items' => $items, 'financialDocument' => $financialDocument]) ?>
     </div>
 
 
