@@ -27,11 +27,22 @@ class="back">&larr;
 
 <?= csrf_field() ?>
 
-  <?php if (isset($financialDocument) && $financialDocument !== null) : ?>
-                <input type="hidden" name="id" value="<?= $financialDocument->id ?>">
-                <input type="hidden" name="hash_id" value="<?= $financialDocument->hash_id ?>">
-                <input type="hidden" name="user_id" value="<?= $financialDocument->user_id ?>">
-  <?php endif ?>
+
+
+<?php if (! is_null($financialDocument->id)) : ?>
+    <input type="hidden" name="id" value="<?= $financialDocument->id ?>">
+<?php endif; ?>
+
+
+<?php if (! is_null($financialDocument->hash_id)) : ?>
+    <input type="hidden" name="hash_id" value="<?= $financialDocument->hash_id ?>">
+<?php endif; ?>
+
+
+<?php if (! is_null($financialDocument->user_id)) : ?>
+    <input type="hidden" name="user_id" value="<?= $financialDocument->user_id ?>">
+<?php endif; ?>
+
 
 
 
@@ -229,7 +240,7 @@ class="back">&larr;
                     <label for="delivery_time" class="col-md-4 form-label">IV. <?= lang('FinancialDocuments.labelDeliveryTime') ?></label>
                     <div class="col-md-8">
                     <select class="form-select" id="delivery_time" name="delivery_time" required>
-                    <option value="">Select delivery time</option>
+                    <option value="">Select delivery</option>
                     <option value="1_2_days" <?= old('delivery_time', $financialDocument->delivery_time ?? '') == '1_2_days' ? 'selected' : '' ?>>1-2 days</option>
                     <option value="2_3_days" <?= old('delivery_time', $financialDocument->delivery_time ?? '') == '2_3_days' ? 'selected' : '' ?>>2-3 days</option>
                     <option value="3_5_days" <?= old('delivery_time', $financialDocument->delivery_time ?? '') == '3_5_days' ? 'selected' : '' ?>>3-5 days</option>
@@ -518,6 +529,45 @@ flatpickr("#valid_until", {
 });
 
 </script>
+
+
+<script>
+    $(document).ready(function () {
+        // Check if the issue_date input is empty
+        const issueDateInput = $('#issue_date');
+        if (!issueDateInput.val()) {
+            // Set today's date as the default value in YYYY-MM-DD format
+            const today = new Date();
+            const formattedDate = today.toISOString().split('T')[0]; // Format as YYYY-MM-DD
+            issueDateInput.val(formattedDate);
+        }
+    });
+</script>
+
+
+
+<script>
+    $(document).ready(function () {
+        $('#offer_validity').change(function () {
+            const issueDate = $('#issue_date').val(); // Get the issue date
+            const validityDays = parseInt($(this).val()); // Get the selected validity days
+
+            if (issueDate && validityDays) {
+                // Calculate valid until date
+                const issueDateObj = new Date(issueDate);
+                issueDateObj.setDate(issueDateObj.getDate() + validityDays);
+
+                const validUntil = issueDateObj.toISOString().split('T')[0]; // Format as YYYY-MM-DD
+                $('#valid_until').val(validUntil); // Set the valid until date
+            } else {
+                $('#valid_until').val(''); // Clear the valid until field if inputs are invalid
+            }
+        });
+    });
+</script>
+
+
+
 
 
 <script>

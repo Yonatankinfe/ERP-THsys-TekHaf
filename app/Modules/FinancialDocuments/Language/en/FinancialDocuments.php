@@ -142,7 +142,7 @@ return [
     'labelPast90Days'         => 'Past 90 days',
     'labelSubmitForApproval'         => 'Submit for approval', 
     'labelOfferValidity'         => 'OFFER VALIDITY',
-    'labelDeliveryTime'         => 'DELIVERY TIME',
+    'labelDeliveryTime'         => 'DELIVERY',
     'labelPaymentMethod'         => 'PAYMENT METHOD',
     'labelWarrantyPeriod'         => 'WARRANTY PERIOD',
     'labelAfterSalesService'         => 'AFTER SALES SERVICE',

@@ -15,7 +15,6 @@ use App\Modules\Reports\Models\ReportModel;
 use App\Modules\Clients\Models\ClientInterestModel;
 use App\Modules\FinancialDocuments\Models\FinancialDocumentModel;
 
-
 class ReportsController extends AdminController
 {
     protected $reportModel;
@@ -47,31 +46,32 @@ class ReportsController extends AdminController
 
         $clientsByRegion = $reportModel->getClientsByRegion();
         $clientsBySalesAgent = $reportModel->getClientsBySalesAgent();
-        $topItemsInterestByTractors = $reportModel->getTopItemsByInterest('tractors');
-        $topItemsInterestByImplements = $reportModel->getTopItemsByInterest('implements');
-        $topItemsInterestBySpareparts = $reportModel->getTopItemsByInterest('spareparts');
+        $topItemsInterestByTractors = $reportModel->getTopItemsByInterest(
+            'tractors',
+        );
+        $topItemsInterestByImplements = $reportModel->getTopItemsByInterest(
+            'implements',
+        );
+        $topItemsInterestBySpareparts = $reportModel->getTopItemsByInterest(
+            'spareparts',
+        );
         $statusFollowUpVsSalesAgentStackedColumnChart = $reportModel->getStatusFollowUpVsSalesAgentStackedColumnChart();
 
         $customerInterests = $clientInterestModel->getCustomerLeadItemInterests();
 
-         $todaySum = $financialDocumentModel->sumFinancialDocumentToday(
-                'quote',
-            );
+        $todaySum = $financialDocumentModel->sumFinancialDocumentToday('quote');
 
-            $past7DaysSum = $financialDocumentModel->sumFinancialDocumentPast7Days(
-                'quote',
-            );
+        $past7DaysSum = $financialDocumentModel->sumFinancialDocumentPast7Days(
+            'quote',
+        );
 
-            $past30DaysSum = $financialDocumentModel->sumFinancialDocumentPast30Days(
-                'quote',
-            );
+        $past30DaysSum = $financialDocumentModel->sumFinancialDocumentPast30Days(
+            'quote',
+        );
 
-
-            $past90DaysSum = $financialDocumentModel->sumFinancialDocumentPast90Days(
-                'quote',
-            );
-
-
+        $past90DaysSum = $financialDocumentModel->sumFinancialDocumentPast90Days(
+            'quote',
+        );
 
         $view = $this->request->is('post')
             ? $this->viewPrefix . '_table'
@@ -89,9 +89,9 @@ class ReportsController extends AdminController
             'past7DaysSum' => $past7DaysSum,
             'past30DaysSum' => $past30DaysSum,
             'past90DaysSum' => $past90DaysSum,
+            'adminLink' => $this->adminLink,
         ]);
     }
-
 
     // Reports snapshot
     public function snapshot()
@@ -108,30 +108,32 @@ class ReportsController extends AdminController
 
         $clientsByRegion = $reportModel->getClientsByRegion();
         $clientsBySalesAgent = $reportModel->getClientsBySalesAgent();
-        $topItemsInterestByTractors = $reportModel->getTopItemsByInterest('tractors');
-        $topItemsInterestByImplements = $reportModel->getTopItemsByInterest('implements');
-        $topItemsInterestBySpareparts = $reportModel->getTopItemsByInterest('spareparts');
+        $topItemsInterestByTractors = $reportModel->getTopItemsByInterest(
+            'tractors',
+        );
+        $topItemsInterestByImplements = $reportModel->getTopItemsByInterest(
+            'implements',
+        );
+        $topItemsInterestBySpareparts = $reportModel->getTopItemsByInterest(
+            'spareparts',
+        );
         $statusFollowUpVsSalesAgentStackedColumnChart = $reportModel->getStatusFollowUpVsSalesAgentStackedColumnChart();
 
         $customerInterests = $clientInterestModel->getCustomerLeadItemInterests();
 
+        $todaySum = $financialDocumentModel->sumFinancialDocumentToday('quote');
 
-            $todaySum = $financialDocumentModel->sumFinancialDocumentToday(
-                'quote',
-            );
+        $past7DaysSum = $financialDocumentModel->sumFinancialDocumentPast7Days(
+            'quote',
+        );
 
-            $past7DaysSum = $financialDocumentModel->sumFinancialDocumentPast7Days(
-                'quote',
-            );
+        $past30DaysSum = $financialDocumentModel->sumFinancialDocumentPast30Days(
+            'quote',
+        );
 
-            $past30DaysSum = $financialDocumentModel->sumFinancialDocumentPast30Days(
-                'quote',
-            );
-
-             $past90DaysSum = $financialDocumentModel->sumFinancialDocumentPast90Days(
-                'quote',
-            );
-
+        $past90DaysSum = $financialDocumentModel->sumFinancialDocumentPast90Days(
+            'quote',
+        );
 
         $view = $this->request->is('post')
             ? $this->viewPrefix . '_table'
@@ -149,9 +151,112 @@ class ReportsController extends AdminController
             'past7DaysSum' => $past7DaysSum,
             'past30DaysSum' => $past30DaysSum,
             'past90DaysSum' => $past90DaysSum,
+            'adminLink' => $this->adminLink,
         ]);
     }
 
+    // Reports proformaReport
+    public function proformaReport()
+    {
+        if (!auth()->user()->can('reports.list')) {
+            return redirect()
+                ->to(ADMIN_AREA)
+                ->with('error', lang('Bonfire.notAuthorized'));
+        }
+
+        $reportModel = new ReportModel();
+        $clientInterestModel = new ClientInterestModel();
+        $financialDocumentModel = new FinancialDocumentModel();
+
+
+
+        $todaySum = $financialDocumentModel->sumFinancialDocumentToday('quote');
+
+        $past7DaysSum = $financialDocumentModel->sumFinancialDocumentPast7Days(
+            'quote',
+        );
+
+        $past30DaysSum = $financialDocumentModel->sumFinancialDocumentPast30Days(
+            'quote',
+        );
+
+        $past90DaysSum = $financialDocumentModel->sumFinancialDocumentPast90Days(
+            'quote',
+        );
+
+        
+     // Fetch chart data for quotes (last 90 days)      
+     $financialDocumentData = $financialDocumentModel->getChartDataByType(['quote']);
+    $financialDocumentChartData = [['Date', 'Proforma amount']];
+    foreach ($financialDocumentData as $q) {
+        $financialDocumentChartData[] = [$q->date, (float) $q->grand_total_amount];
+    }
+
+
+
+        $view = $this->request->is('post')
+            ? $this->viewPrefix . '_table'
+            : $this->viewPrefix . 'proforma';
+
+        return $this->render($view, [
+            'todaySum' => $todaySum,
+            'past7DaysSum' => $past7DaysSum,
+            'past30DaysSum' => $past30DaysSum,
+            'past90DaysSum' => $past90DaysSum,
+            'financialDocumentLineChartData' => json_encode($financialDocumentChartData),
+            'adminLink' => $this->adminLink,
+        ]);
+    }
+
+    // Reports salesSnapshot
+    public function salesSnapshot()
+    {
+        if (!auth()->user()->can('reports.list')) {
+            return redirect()
+                ->to(ADMIN_AREA)
+                ->with('error', lang('Bonfire.notAuthorized'));
+        }
+
+        $reportModel = new ReportModel();
+        $clientInterestModel = new ClientInterestModel();
+        $financialDocumentModel = new FinancialDocumentModel();
+
+        $todaySum = $financialDocumentModel->sumFinancialDocumentToday(['cash_sales_invoice', 'credit_sales_invoice']);
+
+        $past7DaysSum = $financialDocumentModel->sumFinancialDocumentPast7Days([
+            'cash_sales_invoice',
+            'credit_sales_invoice',
+        ]);
+
+        $past30DaysSum = $financialDocumentModel->sumFinancialDocumentPast30Days(
+            ['cash_sales_invoice', 'credit_sales_invoice'],
+        );
+
+        $past90DaysSum = $financialDocumentModel->sumFinancialDocumentPast90Days(
+            ['cash_sales_invoice', 'credit_sales_invoice'],
+        );
+
+
+         // Fetch chart data for credit and cash sales invoices (last 90 days)      
+     $financialDocumentData = $financialDocumentModel->getChartDataByType(['cash_sales_invoice', 'credit_sales_invoice']);
+    $financialDocumentChartData = [['Date', 'Sales amount']];
+    foreach ($financialDocumentData as $q) {
+        $financialDocumentChartData[] = [$q->date, (float) $q->grand_total_amount];
+    }
+
+        $view = $this->request->is('post')
+            ? $this->viewPrefix . '_table'
+            : $this->viewPrefix . 'sales';
+
+        return $this->render($view, [
+            'todaySum' => $todaySum,
+            'past7DaysSum' => $past7DaysSum,
+            'past30DaysSum' => $past30DaysSum,
+            'past90DaysSum' => $past90DaysSum,
+            'financialDocumentLineChartData' => json_encode($financialDocumentChartData),
+            'adminLink' => $this->adminLink,
+        ]);
+    }
 
     public function widget()
     {

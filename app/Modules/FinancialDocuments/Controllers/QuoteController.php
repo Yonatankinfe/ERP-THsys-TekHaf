@@ -422,18 +422,33 @@ class QuoteController extends AdminController
         // Load request data
         $requestData = $this->request->getPost();
 
-        $issueDate = $this->request->getPost('issue_date');
+        
         $validUntil = $this->request->getPost('valid_until');
         $clientId = $this->request->getPost('client_id');
         $subTotal = $this->request->getPost('sub_total_amount');
         $grandTotal = $this->request->getPost('grand_total_amount');
-        $offerValidity = $this->request->getPost('offer_validity');
         $deliveryTime = $this->request->getPost('delivery_time');
         $paymentMethod = $this->request->getPost('payment_method');
         $warrantyPeriod = $this->request->getPost('warranty_period');
         $afterSalesServiceText = $this->request->getPost(
             'after_sales_service_text',
         );
+
+        // Load input from the request
+        $offerValidity = $this->request->getPost('offer_validity'); // e.g., 10
+        $issueDate = $this->request->getPost('issue_date'); // e.g., "2025-01-08"
+
+        // Calculate "Valid Until" date
+        if (!empty($offerValidity) && !empty($issueDate)) {
+            $validUntilDate = date('Y-m-d', strtotime("+$offerValidity days", strtotime($issueDate)));
+        } else {
+            $validUntilDate = null; // Fallback in case input is missing
+        }
+
+
+
+
+
         $trainingText = $this->request->getPost('training_text');
 
         $itemIdArray = $this->request->getPost('itemid');
@@ -465,7 +480,7 @@ class QuoteController extends AdminController
             ],
             'valid_until' => [
                 'label' => 'valid until',
-                'rules' => 'required',
+                'rules' => 'permit_empty',
             ],
 
             'itemid.*' => [
@@ -552,7 +567,7 @@ class QuoteController extends AdminController
                 'approval_status' => $approvalStatus,
                 'client_id' => $clientId,
                 'issue_date' => $issueDate,
-                'valid_until' => $validUntil,
+                'valid_until' => $validUntilDate,
                 'reference_number' => $referenceNumber,
                 'sub_total_amount' => $subTotal,
                 'grand_total_amount' => $grandTotal,

@@ -4,10 +4,11 @@
 
 <?php $this->section('scripts') ?>
 <script type="text/javascript" src="https://www.gstatic.com/charts/loader.js"></script>
+  
+
 <?php $this->endSection() ?>
 
-
-
+ 
 
 
 <x-page-head>
@@ -21,54 +22,38 @@
 
 
 
-<?= view('App\Modules\Reports\Views\_tabs', ['tab' => 'quote', 'clientsByRegion' => $clientsByRegion ?? null]) ?>
+
+
+ <!-- Tabs -->
+        <ul class="nav nav-tabs nav-fill" id="reportTabs" role="tablist" style="margin-bottom: -2px;">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active" id="proforma-tab" data-bs-toggle="tab" data-bs-target="#proforma" type="button" role="tab" aria-controls="proforma" aria-selected="true"
+                        hx-get="<?= $adminLink . 'proforma' ?>" hx-trigger="load" hx-target="#proforma" hx-swap="innerHTML">
+                    Proformas
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="sales-tab" data-bs-toggle="tab" data-bs-target="#sales" type="button" role="tab" aria-controls="sales" aria-selected="false"
+                        hx-get="<?= $adminLink . 'sales' ?>" hx-trigger="click once" hx-target="#sales" hx-swap="innerHTML">
+                    Sales invoices
+                </button>
+            </li>
+           
+        </ul>
+
 
 <div class="bg-white p-2 p-sm-4 mb-5 border rounded-3 shadow-sm">
-
-
-<div class="row">
-<div class="col-12 col-md-6 col-xl mb-3">
-<div class="card border-0">
-<div class="card-body">
-<h6 class="card-title">
-<span class="card-subtitle font-weight-light text-sm"><?= lang('FinancialDocuments.labelPast7Days') ?></span>  
-<br>
-<span class="h2"><?= short_number($past7DaysSum) ?></span>
-</h6>
+        <!-- Tab Content -->
+        <div class="tab-content mt-4" id="reportTabsContent">
+            <div class="tab-pane fade show active" id="proforma" role="tabpanel" aria-labelledby="proforma-tab">
+                <div class="tab-pane-loading">Loading...</div>
+            </div>
+            <div class="tab-pane fade" id="sales" role="tabpanel" aria-labelledby="sales-tab">
+                <div class="tab-pane-loading">Loading</div>
+            </div>
+         
+        </div>
 </div>
-</div>
-</div>
-<div class="col-12 col-md-6 col-xl mb-3">
-<div class="card border-0">
-<div class="card-body">
-<h6 class="card-title">
-<span class="card-subtitle font-weight-light text-sm"><?= lang('FinancialDocuments.labelPast30Days') ?></span>  
-<br>
-<span class="h2"><?= short_number($past30DaysSum) ?></span>
-</h6>
-</div>
-</div>
-</div>
-<div class="col-12 col-md-6 col-xl mb-3">
-<div class="card border-0">
-<div class="card-body">
-<h6 class="card-title mb-1">
-<span class="font-weight-light text-sm"><?= lang('FinancialDocuments.labelPast90Days') ?></span>
-<br>
-<span class="h2"><?= short_number($past90DaysSum) ?></span>
-</h6>
-</div>
-</div>
-</div>
-</div>
-
-
-</div>
-
-
-
-
-
 
 <div class="row">
 
@@ -150,9 +135,6 @@
 
 <div class="col-12 col-md-6">
 <x-admin-box>
-<?php
-//print_r($statusFollowUpVsSalesAgentStackedColumnChart);
-?>
 
 <h5><i class="fas fa-chart-column fa-fw mr-1"></i> Customer status follow-up by sales agent <small class="text-secondary">(Past 3 months)</small></h5>    
 <div id="customer_status_follow_up_by_sales_agent_stacked_column_chart" style="width: 100%; height: 450px;"></div>
@@ -633,5 +615,6 @@ new DataTable('#customerInterestsDatatable', {
 
 
     </script>
+
 
 <?php $this->endSection() ?>

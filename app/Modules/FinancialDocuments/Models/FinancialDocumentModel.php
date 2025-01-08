@@ -377,105 +377,177 @@ class FinancialDocumentModel extends Model
 
 
 
-    /**
-     * Sum Financial Documents for the past 7 days by type.
-     *
-     * @param int $userId
-     * @return float
-     */
-    public function sumFinancialDocumentPast7Days(string $type = 'quote'): float
-    {
+    
+
+
+   /**
+ * Sum Financial Documents for today by type(s).
+ *
+ * @param array|string $types The document type(s) (e.g., 'quote', or ['quote', 'cash_sales_invoice']).
+ * @return float
+ */
+public function sumFinancialDocumentToday($types): float
+{
+    $today = date('Y-m-d');
+
+    // Prepare the query
+    $builder = $this->where('approval_status', 'approved')
+                    ->where('DATE(issue_date)', $today);
+
+    // Check if $types is an array or a single string
+    if (is_array($types)) {
+        $builder->whereIn('type', $types); // Use whereIn for multiple types
+    } else {
+        $builder->where('type', $types); // Single type
+    }
+
+    // Query the database for the sum
+    $result = $builder->selectSum('grand_total_amount')
+                      ->get()
+                      ->getRow();
+
+    // Return the sum or 0.0 if no results found
+    return $result->grand_total_amount ?? 0.0;
+}
+
+
+
+/**
+ * Sum Financial Documents for the past 7 days by type(s).
+ *
+ * @param array|string $types The document type(s) (e.g., 'quote', or ['quote', 'cash_sales_invoice']).
+ * @return float
+ */
+public function sumFinancialDocumentPast7Days($types): float
+{
     // Define date range: past 7 days and today
     $sevenDaysAgo = date('Y-m-d', strtotime('-7 days'));
     $today = date('Y-m-d');
 
+    // Prepare the query
+    $builder = $this->where('approval_status', 'approved')
+                    ->where('DATE(issue_date) >=', $sevenDaysAgo)
+                    ->where('DATE(issue_date) <=', $today);
+
+    // Check if $types is an array or a single string
+    if (is_array($types)) {
+        $builder->whereIn('type', $types); // Use whereIn for multiple types
+    } else {
+        $builder->where('type', $types); // Single type
+    }
+
     // Query the database for the sum
-    $result = $this->where('type', $type)
-                   ->where('approval_status', 'approved')
-                   ->where('DATE(issue_date) >=', $sevenDaysAgo)
-                   ->where('DATE(issue_date) <=', $today)
-                   ->selectSum('grand_total_amount')
-                   ->get()
-                   ->getRow();
+    $result = $builder->selectSum('grand_total_amount')
+                      ->get()
+                      ->getRow();
 
     // Return the sum or 0.0 if no results found
     return $result->grand_total_amount ?? 0.0;
-    }
+}
+
 
 
     /**
-     * Sum Financial Document (today)
-     *
-     * @param int $userId
-     * @return float
-     */
-    public function sumFinancialDocumentToday(string $type = 'quote'): float
-    {
-        $today = date('Y-m-d');
+ * Sum FinancialDocuments for the past 30 days by type(s).
+ *
+ * @param array|string $types The document type(s) (e.g., 'quote', or ['quote', 'cash_sales_invoice']).
+ * @return float
+ */
+public function sumFinancialDocumentPast30Days($types): float
+{
+    $thirtyDaysAgo = date('Y-m-d', strtotime('-30 days'));
+    $today = date('Y-m-d');
 
-        $result = $this->where('type', $type)
-                    
-                    ->where('approval_status', 'approved')
-                    ->where('DATE(issue_date)', $today)
-                    ->selectSum('grand_total_amount') 
-                    ->get()
-                    ->getRow();                    
+    // Prepare the query
+    $builder = $this->where('approval_status', 'approved')
+                    ->where('DATE(issue_date) >=', $thirtyDaysAgo)
+                    ->where('DATE(issue_date) <=', $today);
 
-    // Return the sum or 0.0 if no results found
-    return $result->grand_total_amount ?? 0.0;                    
+    // Check if $types is an array or a single string
+    if (is_array($types)) {
+        $builder->whereIn('type', $types); // Use whereIn for multiple types
+    } else {
+        $builder->where('type', $types); // Single type
     }
 
+    // Query the database for the sum
+    $result = $builder->selectSum('grand_total_amount')
+                      ->get()
+                      ->getRow();
 
-    /**
-     * Sum FinancialDocuments for the past 30 days by type.
-     *
-     * @param int $userId The ID of the user.
-     * @param string $type The document type (e.g., 'quote').
-     * @return float
-     */
-    public function sumFinancialDocumentPast30Days(string $type): float
-    {
-        $thirtyDaysAgo = date('Y-m-d', strtotime('-30 days'));
-        $today = date('Y-m-d');
-
-        // Query the database for the sum
-        $result = $this->where('type', $type)
-                    ->where('approval_status', 'approved')
-                    ->where('DATE(issue_date) >=', $thirtyDaysAgo)
-                    ->where('DATE(issue_date) <=', $today)
-                    ->selectSum('grand_total_amount')
-                    ->get()
-                    ->getRow();
-                    
     // Return the sum or 0.0 if no results found
     return $result->grand_total_amount ?? 0.0;
+}
+
+
+
+/**
+ * Sum FinancialDocuments for the past 90 days by type(s).
+ *
+ * @param array|string $types The document type(s) (e.g., 'quote', or ['quote', 'cash_sales_invoice']).
+ * @return float
+ */
+public function sumFinancialDocumentPast90Days($types): float
+{
+    $ninetyDaysAgo = date('Y-m-d', strtotime('-90 days'));
+    $today = date('Y-m-d');
+
+    // Prepare the query
+    $builder = $this->where('approval_status', 'approved')
+                    ->where('DATE(issue_date) >=', $ninetyDaysAgo)
+                    ->where('DATE(issue_date) <=', $today);
+
+    // Check if $types is an array or a single string
+    if (is_array($types)) {
+        $builder->whereIn('type', $types); // Use whereIn for multiple types
+    } else {
+        $builder->where('type', $types); // Single type
     }
 
+    // Query the database for the sum
+    $result = $builder->selectSum('grand_total_amount')
+                      ->get()
+                      ->getRow();
 
-
-     /**
-     * Sum FinancialDocuments for the past 90 days by type.
-     *
-     * @param int $userId The ID of the user.
-     * @param string $type The document type (e.g., 'quote').
-     * @return float
-     */
-    public function sumFinancialDocumentPast90Days(string $type): float
-    {
-        $thirtyDaysAgo = date('Y-m-d', strtotime('-90 days'));
-        $today = date('Y-m-d');
-
-        // Query the database for the sum
-        $result = $this->where('type', $type)
-                    ->where('approval_status', 'approved')
-                    ->where('DATE(issue_date) >=', $thirtyDaysAgo)
-                    ->where('DATE(issue_date) <=', $today)
-                    ->selectSum('grand_total_amount')
-                    ->get()
-                    ->getRow();
-                    
     // Return the sum or 0.0 if no results found
     return $result->grand_total_amount ?? 0.0;
+}
+
+
+
+/**
+ * Get chart data grouped by date for specified financial document types.
+ *
+ * This method retrieves the total `grand_total_amount` grouped by date for specific financial
+ * document types (e.g., 'quote', 'credit_sales_invoice', 'cash_sales_invoice'). It supports an
+ * optional date range for filtering the data, with a default range of the last 90 days.
+ *
+ * @param array $types       The financial document types to include (e.g., ['quote']).
+ * @param string $start_date Optional start date for the date range (format: 'Y-m-d').
+ * @param string $end_date   Optional end date for the date range (format: 'Y-m-d').
+ * @return array             An array of grouped data (date and grand_total_amount).
+ */
+public function getChartDataByType($types = ['quote'], $start_date = null, $end_date = null)
+{
+    // Default date range: Last 90 days
+    if (is_null($start_date)) {
+        $start_date = date('Y-m-d', strtotime('-90 days'));
     }
+    if (is_null($end_date)) {
+        $end_date = date('Y-m-d'); // Current date
+    }
+
+    // Query to fetch data grouped by date within the specified range
+    return $this->select("DATE(issue_date) as date, SUM(grand_total_amount) as grand_total_amount")
+                ->whereIn('type', $types)  // Filter by document types
+                ->where("DATE(issue_date) >=", $start_date)  // Start date filter
+                ->where("DATE(issue_date) <=", $end_date)    // End date filter
+                ->groupBy('DATE(issue_date)')               // Group by issue date
+                ->orderBy('DATE(issue_date)', 'ASC')        // Sort by issue date (ascending)
+                ->findAll();
+}
+
+
+
 
 }
