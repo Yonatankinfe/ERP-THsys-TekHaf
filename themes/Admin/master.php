@@ -13,63 +13,63 @@
     <?= $viewMeta->render('style') ?>
     <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
 
-    <script src="https://cdn.jsdelivr.net/npm/libphonenumber-js@1.9.48/bundle/libphonenumber-js.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/libphonenumber-js@1.10.10/bundle/libphonenumber-js.min.js"></script>
 
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
     <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
 
 
-<style type="text/css">
-.ui-autocomplete {
-    position: absolute;
-    z-index: 1000;
-    cursor: default;
-    padding: 0;
-    margin-top: 2px;
-    list-style: none;
-    background-color: #ffffff;
-    border: 1px solid #ccc;
-    -webkit-border-radius: 5px;
-    -moz-border-radius: 5px;
-    border-radius: 5px;
-    -webkit-box-shadow: 0 5px 10px rgba(0, 0, 0, 0.2);
-    -moz-box-shadow: 0 5px 10px rgba(0, 0, 0, 0.2);
-    box-shadow: 0 5px 10px rgba(0, 0, 0, 0.2);
+    <style type="text/css">
+    .ui-autocomplete {
+        position: absolute;
+        z-index: 1000;
+        cursor: default;
+        padding: 0;
+        margin-top: 2px;
+        list-style: none;
+        background-color: #ffffff;
+        border: 1px solid #ccc;
+        -webkit-border-radius: 5px;
+        -moz-border-radius: 5px;
+        border-radius: 5px;
+        -webkit-box-shadow: 0 5px 10px rgba(0, 0, 0, 0.2);
+        -moz-box-shadow: 0 5px 10px rgba(0, 0, 0, 0.2);
+        box-shadow: 0 5px 10px rgba(0, 0, 0, 0.2);
 
-}
+    }
 
-.ui-autocomplete>li>div {
+    .ui-autocomplete>li>div {
 
-    display: block;
-    padding: 10px 20px;
-    clear: both;
-    font-weight: normal;
-    line-height: 1.92857143;
-    color: #333333;
-    font-size: 14px;
-    white-space: wrap !important;
-    overflow-wrap: break-word;
-    word-break: break-all;
-    /*white-space: normal !important;*/
-    font-family: Helvetica, sans-serif, Verdana, Arial;
-    list-style-position: outside;
+        display: block;
+        padding: 10px 20px;
+        clear: both;
+        font-weight: normal;
+        line-height: 1.92857143;
+        color: #333333;
+        font-size: 14px;
+        white-space: wrap !important;
+        overflow-wrap: break-word;
+        word-break: break-all;
+        /*white-space: normal !important;*/
+        font-family: Helvetica, sans-serif, Verdana, Arial;
+        list-style-position: outside;
 
-}
+    }
 
-.ui-state-hover,
-.ui-state-active,
-.ui-state-focus {
-    text-decoration: none;
-    color: #262626;
-    background-color: #f5f5f5;
-    cursor: pointer;
-}
+    .ui-state-hover,
+    .ui-state-active,
+    .ui-state-focus {
+        text-decoration: none;
+        color: #262626;
+        background-color: #f5f5f5;
+        cursor: pointer;
+    }
 
-.ui-helper-hidden-accessible {
-    display: none;
-}
+    .ui-helper-hidden-accessible {
+        display: none;
+    }
 
-</style>
+    </style>
 
 
     <style>
@@ -89,43 +89,37 @@
     <script src="https://unpkg.com/idiomorph/dist/idiomorph-ext.min.js" crossorigin="anonymous"></script>
     <script src="https://unpkg.com/hyperscript.org@0.9.7" crossorigin="anonymous"></script>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/alpinejs/3.10.4/cdn.min.js" defer></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/alpinejs/3.10.4/cdn.min.js" defer></script>
 
 
     <script>
-        // general config
-        htmx.config.useTemplateFragments = false;
+    // general config
+    htmx.config.useTemplateFragments = false;
 
-       
-        htmx.onLoad(function(content) {
+    htmx.onLoad(function (content) {
+      document.body.addEventListener("closeModal", function (ev) {
+        closeModal();
+      });
+    });
 
-                       
-            document.body.addEventListener('closeModal', function (ev) {
-                closeModal();
-            });
-        });    
+    function closeModal() {
+      const container = document.getElementById("modals-container");
+      const backdrop = document.getElementById("modal-backdrop");
+      const modal = document.getElementById("modal");
 
+      if (modal) {
+        modal.classList.remove("show");
+      }
+      if (backdrop) {
+        backdrop.classList.remove("show");
+      }
 
-function closeModal() {
-    const container = document.getElementById('modals-container');
-    const backdrop = document.getElementById('modal-backdrop');
-    const modal = document.getElementById('modal');
-
-    if (modal) {
-        modal.classList.remove('show');
-    }
-    if (backdrop) {
-        backdrop.classList.remove('show');
-    }
-
-    setTimeout(function () {
+      setTimeout(function () {
         if (container) {
-            container.innerHTML = '';
+          container.innerHTML = "";
         }
-    }, 200);
-}
-
-
+      }, 200);
+    }
 
 
     </script>
@@ -172,9 +166,6 @@ function closeModal() {
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
-<!--<script src="https://unpkg.com/@alpinejs/collapse@3.x.x/dist/cdn.min.js"></script>-->
-<!-- <script src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script> -->
-
 
 <script src="https://cdn.datatables.net/2.1.8/js/dataTables.min.js"></script> 
 <script src="https://cdn.datatables.net/2.1.8/js/dataTables.bootstrap5.min.js"></script>

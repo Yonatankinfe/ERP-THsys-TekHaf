@@ -169,31 +169,31 @@ echo error('tin');
 
 
 
-            <div class="row">
-            <div class="col-md-5">
-             <!-- Zone -->
-            <div class="form-floating mb-3">
-            <input type="text" class="form-control" id="zone" name="zone" placeholder="" value="<?= old('zone', trim($client->zone) ?? '') ?>">
-            <label for="zone">Zone</label>
-            </div>
-            </div>
+<div class="row">
+<div class="col-md-5">
+<!-- Zone -->
+<div class="form-floating mb-3">
+<input type="text" class="form-control" id="zone" name="zone" placeholder="" value="<?= old('zone', trim($client->zone) ?? '') ?>">
+<label for="zone">Zone</label>
+</div>
+</div>
 
-            <div class="col-md-4">
-             <!-- Wereda  -->
-            <div class="form-floating mb-3">
-            <input type="text" class="form-control" id="wereda" name="wereda" placeholder="" value="<?= old('wereda', trim($client->wereda) ?? '') ?>">
-            <label for="wereda">Wereda</label>
-            </div>
-            </div>
+<div class="col-md-4">
+<!-- Wereda  -->
+<div class="form-floating mb-3">
+<input type="text" class="form-control" id="wereda" name="wereda" placeholder="" value="<?= old('wereda', trim($client->wereda) ?? '') ?>">
+<label for="wereda">Wereda</label>
+</div>
+</div>
 
-            <div class="col-md-3">
-              
-            <!-- Kebele -->
-            <div class="form-floating mb-3">
-            <input type="text" class="form-control" id="kebele" name="kebele" placeholder="" value="<?= old('kebele', trim($client->kebele) ?? '') ?>">
-            <label for="place">Kebele</label>
-            </div>
-            </div>
+<div class="col-md-3">
+
+<!-- Kebele -->
+<div class="form-floating mb-3">
+<input type="text" class="form-control" id="kebele" name="kebele" placeholder="" value="<?= old('kebele', trim($client->kebele) ?? '') ?>">
+<label for="place">Kebele</label>
+</div>
+</div>
 
 </div>
 
@@ -213,18 +213,12 @@ echo error('tin');
 <h5>Contact information</h5>
 
 <div class="form-floating mb-3">
-<input type="text" id="position" name="position" class="form-control" placeholder="" autocomplete="off"
-value="<?= old('position', trim($client->position) ?? '') ?>">
+<input type="text" class="form-control" id="position" name="position" placeholder="<?= lang('Clients.labelClientPosition') ?>" autocomplete="off" value="<?= old('position', esc($client->position) ?? '') ?>">
 <label for="position"><?= lang('Clients.labelClientPosition') ?></label>
-<div id="position_error" class="text-danger">
-<?php if (has_error('position')) {
-echo error('position');
-} ?>
-</div>
 </div>
 
 <div class="form-floating mb-3">
-<input type="text" id="contact_person" name="contact_person" class="form-control" placeholder="" autocomplete="off" 
+<input type="text" id="contact_person" name="contact_person" class="form-control" placeholder="<?= lang('Clients.labelClientContactPerson') ?>" autocomplete="off" 
 value="<?= old('contact_person', trim($client->contact_person) ?? '') ?>">
 <label for="contact_person"><?= lang('Clients.labelClientContactPerson') ?></label>
 </div>
