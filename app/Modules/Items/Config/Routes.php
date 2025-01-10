@@ -4,7 +4,7 @@
  */
 $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Items\Controllers'], static function ($routes) {
     //  Manage Items
-    $routes->match(['get', 'post'],'items', 'ItemController::list', ['as' => 'items-list']);
+    $routes->match(['GET', 'POST'],'items', 'ItemController::list', ['as' => 'items-list']);
     $routes->get('items/new', 'ItemController::create', ['as' => 'item-new']);
     $routes->post('items/save', 'ItemController::save');
     $routes->get('items/(:num)', 'ItemController::edit/$1', ['as' => 'item-edit']);

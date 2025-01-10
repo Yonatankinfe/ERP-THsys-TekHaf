@@ -4,7 +4,7 @@
  */
 $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Qpmmetrics\Controllers'], static function ($routes) {
     //  Manage Qpmmetrics
-    $routes->match(['get', 'post'],'qpmmetrics', 'QpmmetricsController::list', ['as' => 'qpmmetrics-list']);
+    $routes->match(['GET', 'POST'],'qpmmetrics', 'QpmmetricsController::list', ['as' => 'qpmmetrics-list']);
     $routes->get('qpmmetrics/new', 'QpmmetricsController::create', ['as' => 'qpmmetric-new']);
     $routes->post('qpmmetrics/save', 'QpmmetricsController::save');
     $routes->get('qpmmetrics/(:num)', 'QpmmetricsController::edit/$1', ['as' => 'qpmmetric-edit']);

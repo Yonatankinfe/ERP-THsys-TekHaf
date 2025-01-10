@@ -6,7 +6,7 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\StatusReports\Controller
     //  Manage Reports
     
     // Dashboard view for reports
-    $routes->match(['get', 'post'],'status-reports', 'StatusReportsController::list', ['as' => 'statusreports-list']); 
+    $routes->match(['GET', 'POST'],'status-reports', 'StatusReportsController::list', ['as' => 'statusreports-list']); 
 
    
 });

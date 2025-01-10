@@ -7,77 +7,73 @@ use Bonfire\Users\Models\UserModel;
 
 class FinancialDocumentModel extends Model
 {
-    protected $table = "financial_documents";
-    protected $primaryKey = "id";
+    protected $table = 'financial_documents';
+    protected $primaryKey = 'id';
 
     protected $returnType = \App\Modules\FinancialDocuments\Entities\FinancialDocument::class;
     protected $useSoftDeletes = true;
 
     protected $allowedFields = [
-        "hash_id",
-        "user_id",
-        "type",
-        "issue_date",
-        "due_date",
-        "valid_until",
-        "reference_number",
-        "fs_number",
-        "client_po",
-        "po_number",
-        "client_id",
-        "sub_total_amount",
-        "tax_amount",
-        "net_amount",
-        "grand_total_amount",
-        "status",
-        "payment_method",
-        "payment_terms",
-        "approval_status",
-        "offer_validity",
-        "delivery_time",
-        "delivery_terms",
-        "warranty_period",
-        "after_sales_service_text",
-        "training_text",
-        "footer_text",
-        "terms",
-        "memos",
-        "notes",
-        "custom_field_1",
-        "custom_field_2",
-        "custom_field_3",
-        "created_by",
-        "approved_by",
-        "approved_at",
-        "rejected_by",
-        "rejected_at",
-        "deleted_at",
+        'hash_id',
+        'user_id',
+        'type',
+        'issue_date',
+        'due_date',
+        'valid_until',
+        'reference_number',
+        'fs_number',
+        'client_po',
+        'po_number',
+        'client_id',
+        'sub_total_amount',
+        'tax_amount',
+        'net_amount',
+        'grand_total_amount',
+        'status',
+        'payment_method',
+        'payment_terms',
+        'approval_status',
+        'offer_validity',
+        'delivery_time',
+        'delivery_terms',
+        'warranty_period',
+        'after_sales_service_text',
+        'training_text',
+        'footer_text',
+        'terms',
+        'memos',
+        'notes',
+        'custom_field_1',
+        'custom_field_2',
+        'custom_field_3',
+        'created_by',
+        'approved_by',
+        'approved_at',
+        'rejected_by',
+        'rejected_at',
+        'deleted_at',
     ];
 
     public $validationRules = [];
 
     protected $useTimestamps = true;
-    protected $createdField = "created_at";
-    protected $updatedField = "updated_at";
-    protected $deleted_at = "deleted_at";
+    protected $createdField = 'created_at';
+    protected $updatedField = 'updated_at';
+    protected $deleted_at = 'deleted_at';
 
-
-     // Define the valid options for offer_validity
+    // Define the valid options for offer_validity
     protected $offerValidityOptions = [
         '7' => '7 days',
         '10' => '10 days',
         '15' => '15 days',
         '30' => '30 days',
         '60' => '60 days',
-        
     ];
 
-
-     // Define the valid options for type
+    // Define the valid options for type
     protected $salesTypeOptions = [
         'cash_sales_invoice' => 'Cash sales',
         'credit_sales_invoice' => 'Credit sales',
-                
     ];
 
     public function __construct()
@@ -85,22 +81,22 @@ class FinancialDocumentModel extends Model
         parent::__construct();
 
         $this->validationRules = [
-            "id" => [
-                "rules" => "permit_empty|numeric",
+            'id' => [
+                'rules' => 'permit_empty|numeric',
             ],
-            "reference_number" => [
-                "label" => lang("FinancialDocuments.reference_number"),
-                "rules" => "required",
-            ],
-
-            "sub_total_amount" => [
-                "label" => lang("FinancialDocuments.sub_total_amount"),
-                "rules" => "required|decimal",
+            'reference_number' => [
+                'label' => lang('FinancialDocuments.reference_number'),
+                'rules' => 'required',
             ],
 
-            "grand_total_amount" => [
-                "label" => lang("FinancialDocuments.grand_total_amount"),
-                "rules" => "required|decimal",
+            'sub_total_amount' => [
+                'label' => lang('FinancialDocuments.sub_total_amount'),
+                'rules' => 'required|decimal',
+            ],
+
+            'grand_total_amount' => [
+                'label' => lang('FinancialDocuments.grand_total_amount'),
+                'rules' => 'required|decimal',
             ],
         ];
     }
@@ -119,32 +115,30 @@ class FinancialDocumentModel extends Model
         $user = $userModel->find($userId);
 
         // Check if the user is in one of the specified groups
-        if ($user->inGroup("admin", "superadmin", "marketing", "manager")) {
+        if ($user->inGroup('admin', 'superadmin', 'marketing', 'manager')) {
             // Admin, Superadmin, or Marketing: Get pending and approved quote
             $builder
-                ->where("type", "quote")
+                ->where('type', 'quote')
                 ->groupStart()
-                ->whereIn("approval_status", ["pending", "approved"])
-                ->orWhere("user_id", $userId)
+                ->whereIn('approval_status', ['pending', 'approved'])
+                ->orWhere('user_id', $userId)
                 ->groupEnd();
         } else {
             // For other users: Get all quote for the logged-in user
-            $builder->where("type", "quote")->where("user_id", $userId);
+            $builder->where('type', 'quote')->where('user_id', $userId);
         }
 
         return $builder->get()->getResult();
     }
-
-
 
     // Check duplication
     public function checkDuplicate($column, $value, int $id = 0)
     {
         $builder = $this->db->table($this->table);
         if ($id > 0) {
-            $builder->where("id !=", $id);
+            $builder->where('id !=', $id);
         }
-        $builder->where($column, trim($value), "like");
+        $builder->where($column, trim($value), 'like');
         $result = $builder->countAllResults();
         return intval($result);
     }
@@ -154,19 +148,19 @@ class FinancialDocumentModel extends Model
     {
         switch ($offerValidity) {
             case 7:
-                return "7 days";
+                return '7 days';
             case 10:
-                return "10 days";                
+                return '10 days';
             case 15:
-                return "15 days";
+                return '15 days';
             case 30:
-                return "30 days";
+                return '30 days';
             case 60:
-                return "60 days";
-            case "from_stock":
-                return "At stock";
+                return '60 days';
+            case 'from_stock':
+                return 'At stock';
             default:
-                return "Undefined";
+                return 'Undefined';
         }
     }
 
@@ -174,25 +168,25 @@ class FinancialDocumentModel extends Model
     public function getDeliveryTimeLabel($deliveryTime)
     {
         switch ($deliveryTime) {
-            case "1_2_days":
-                return "1-2 days";
-            case "2_3_days":
-                return "2-3 days";
-            case "3_5_days":
-                return "3-5 days";
-            case "5_7_days":
-                return "5-7 days";
-            case "7_10_days":
-                return "7-10 days";
-            case "10_14_days":
-                return "10-14 days";
+            case '1_2_days':
+                return '1-2 days';
+            case '2_3_days':
+                return '2-3 days';
+            case '3_5_days':
+                return '3-5 days';
+            case '5_7_days':
+                return '5-7 days';
+            case '7_10_days':
+                return '7-10 days';
+            case '10_14_days':
+                return '10-14 days';
 
-            case "2_4_weeks":
-                return "2-4 weeks";
-            case "from_stock":
-                return "From stock";
+            case '2_4_weeks':
+                return '2-4 weeks';
+            case 'from_stock':
+                return 'From stock';
             default:
-                return "Undefined";
+                return 'Undefined';
         }
     }
 
@@ -200,18 +194,18 @@ class FinancialDocumentModel extends Model
     public function getPaymentMethodLabel($paymentMethod)
     {
         switch ($paymentMethod) {
-            case "bank_transfer":
-                return "Bank transfer";
-            case "cash":
-                return "Cash";
-            case "cheque":
-                return "Cheque";
-            case "online_payment":
-                return "Online payment";
-            case "other":
-                return "Other";
+            case 'bank_transfer':
+                return 'Bank transfer';
+            case 'cash':
+                return 'Cash';
+            case 'cheque':
+                return 'Cheque';
+            case 'online_payment':
+                return 'Online payment';
+            case 'other':
+                return 'Other';
             default:
-                return "Undefined";
+                return 'Undefined';
         }
     }
 
@@ -219,21 +213,20 @@ class FinancialDocumentModel extends Model
     public function getWarrantyPeriodLabel($warrantyPeriod)
     {
         switch ($warrantyPeriod) {
-            case "none":
-                return "No warranty";
-            case "3_months":
-                return "3 months";
-            case "6_months":
-                return "6 months";
-            case "1_year":
-                return "1 year";
-            case "2_years_or_2000_hr":
-                return "2 years or 2000Hr (which comes first)";
+            case 'none':
+                return 'No warranty';
+            case '3_months':
+                return '3 months';
+            case '6_months':
+                return '6 months';
+            case '1_year':
+                return '1 year';
+            case '2_years_or_2000_hr':
+                return '2 years or 2000Hr (which comes first)';
             default:
-                return "Undefined";
+                return 'Undefined';
         }
     }
-
 
     /**
      * Get the available options for offer validity.
@@ -244,8 +237,6 @@ class FinancialDocumentModel extends Model
     {
         return $this->offerValidityOptions;
     }
-
-
 
     /**
      * Validate offer validity input.
@@ -258,24 +249,22 @@ class FinancialDocumentModel extends Model
         return array_key_exists($value, $this->offerValidityOptions);
     }
 
-
     // Get sales type lable
     public function getSalesTypeLabel($type)
     {
         switch ($type) {
-            case "cash_sales_invoice":
-                return "Cash sales";
+            case 'cash_sales_invoice':
+                return 'Cash sales';
 
-            case "credit_sales_invoice":
-                return "Credit sales";    
+            case 'credit_sales_invoice':
+                return 'Credit sales';
 
             default:
-                return "Undefined";
+                return 'Undefined';
         }
     }
 
-
-     /**
+    /**
      * Get the available options for sales type.
      *
      * @return array
@@ -285,9 +274,7 @@ class FinancialDocumentModel extends Model
         return $this->salesTypeOptions;
     }
 
-
-
-     /**
+    /**
      * Validate sales type input.
      *
      * @param string|null $value
@@ -298,29 +285,29 @@ class FinancialDocumentModel extends Model
         return array_key_exists($value, $this->salesTypeOptions);
     }
 
-
     /**
      * Sum Financial Document (today) by user_id.
      *
      * @param int $userId
      * @return float
      */
-    public function sumFinancialDocumentTodayByUser(int $userId, string $type = 'quote'): float
-    {
+    public function sumFinancialDocumentTodayByUser(
+        int $userId,
+        string $type = 'quote',
+    ): float {
         $today = date('Y-m-d');
 
         $result = $this->where('type', $type)
-                    ->where('user_id', $userId)
-                    ->where('approval_status', 'approved')
-                    ->where('DATE(issue_date)', $today)
-                    ->selectSum('grand_total_amount') 
-                    ->get()
-                    ->getRow();                    
+            ->where('user_id', $userId)
+            ->where('approval_status', 'approved')
+            ->where('DATE(issue_date)', $today)
+            ->selectSum('grand_total_amount')
+            ->get()
+            ->getRow();
 
-    // Return the sum or 0.0 if no results found
-    return $result->grand_total_amount ?? 0.0;                    
+        // Return the sum or 0.0 if no results found
+        return $result->grand_total_amount ?? 0.0;
     }
-
 
     /**
      * Sum Financial Documents for the past 7 days by user_id.
@@ -328,26 +315,27 @@ class FinancialDocumentModel extends Model
      * @param int $userId
      * @return float
      */
-    public function sumFinancialDocumentPast7DaysByUser(int $userId, string $type = 'quote'): float
-    {
-    // Define date range: past 7 days and today
-    $sevenDaysAgo = date('Y-m-d', strtotime('-7 days'));
-    $today = date('Y-m-d');
+    public function sumFinancialDocumentPast7DaysByUser(
+        int $userId,
+        string $type = 'quote',
+    ): float {
+        // Define date range: past 7 days and today
+        $sevenDaysAgo = date('Y-m-d', strtotime('-7 days'));
+        $today = date('Y-m-d');
 
-    // Query the database for the sum
-    $result = $this->where('type', $type)
-                   ->where('user_id', $userId)
-                   ->where('approval_status', 'approved')
-                   ->where('DATE(issue_date) >=', $sevenDaysAgo)
-                   ->where('DATE(issue_date) <=', $today)
-                   ->selectSum('grand_total_amount')
-                   ->get()
-                   ->getRow();
+        // Query the database for the sum
+        $result = $this->where('type', $type)
+            ->where('user_id', $userId)
+            ->where('approval_status', 'approved')
+            ->where('DATE(issue_date) >=', $sevenDaysAgo)
+            ->where('DATE(issue_date) <=', $today)
+            ->selectSum('grand_total_amount')
+            ->get()
+            ->getRow();
 
-    // Return the sum or 0.0 if no results found
-    return $result->grand_total_amount ?? 0.0;
+        // Return the sum or 0.0 if no results found
+        return $result->grand_total_amount ?? 0.0;
     }
-
 
     /**
      * Sum FinancialDocuments for the past 30 days by user_id and type.
@@ -356,198 +344,206 @@ class FinancialDocumentModel extends Model
      * @param string $type The document type (e.g., 'quote').
      * @return float
      */
-    public function sumFinancialDocumentPast30DaysByUser(int $userId, string $type): float
-    {
+    public function sumFinancialDocumentPast30DaysByUser(
+        int $userId,
+        string $type,
+    ): float {
         $thirtyDaysAgo = date('Y-m-d', strtotime('-30 days'));
         $today = date('Y-m-d');
 
         // Query the database for the sum
         $result = $this->where('type', $type)
-                    ->where('user_id', $userId)
-                    ->where('approval_status', 'approved')
-                    ->where('DATE(issue_date) >=', $thirtyDaysAgo)
-                    ->where('DATE(issue_date) <=', $today)
-                    ->selectSum('grand_total_amount')
-                    ->get()
-                    ->getRow();
-                    
-    // Return the sum or 0.0 if no results found
-    return $result->grand_total_amount ?? 0.0;
+            ->where('user_id', $userId)
+            ->where('approval_status', 'approved')
+            ->where('DATE(issue_date) >=', $thirtyDaysAgo)
+            ->where('DATE(issue_date) <=', $today)
+            ->selectSum('grand_total_amount')
+            ->get()
+            ->getRow();
+
+        // Return the sum or 0.0 if no results found
+        return $result->grand_total_amount ?? 0.0;
     }
-
-
-
-    
-
-
-   /**
- * Sum Financial Documents for today by type(s).
- *
- * @param array|string $types The document type(s) (e.g., 'quote', or ['quote', 'cash_sales_invoice']).
- * @return float
- */
-public function sumFinancialDocumentToday($types): float
-{
-    $today = date('Y-m-d');
-
-    // Prepare the query
-    $builder = $this->where('approval_status', 'approved')
-                    ->where('DATE(issue_date)', $today);
-
-    // Check if $types is an array or a single string
-    if (is_array($types)) {
-        $builder->whereIn('type', $types); // Use whereIn for multiple types
-    } else {
-        $builder->where('type', $types); // Single type
-    }
-
-    // Query the database for the sum
-    $result = $builder->selectSum('grand_total_amount')
-                      ->get()
-                      ->getRow();
-
-    // Return the sum or 0.0 if no results found
-    return $result->grand_total_amount ?? 0.0;
-}
-
-
-
-/**
- * Sum Financial Documents for the past 7 days by type(s).
- *
- * @param array|string $types The document type(s) (e.g., 'quote', or ['quote', 'cash_sales_invoice']).
- * @return float
- */
-public function sumFinancialDocumentPast7Days($types): float
-{
-    // Define date range: past 7 days and today
-    $sevenDaysAgo = date('Y-m-d', strtotime('-7 days'));
-    $today = date('Y-m-d');
-
-    // Prepare the query
-    $builder = $this->where('approval_status', 'approved')
-                    ->where('DATE(issue_date) >=', $sevenDaysAgo)
-                    ->where('DATE(issue_date) <=', $today);
-
-    // Check if $types is an array or a single string
-    if (is_array($types)) {
-        $builder->whereIn('type', $types); // Use whereIn for multiple types
-    } else {
-        $builder->where('type', $types); // Single type
-    }
-
-    // Query the database for the sum
-    $result = $builder->selectSum('grand_total_amount')
-                      ->get()
-                      ->getRow();
-
-    // Return the sum or 0.0 if no results found
-    return $result->grand_total_amount ?? 0.0;
-}
-
-
 
     /**
- * Sum FinancialDocuments for the past 30 days by type(s).
- *
- * @param array|string $types The document type(s) (e.g., 'quote', or ['quote', 'cash_sales_invoice']).
- * @return float
- */
-public function sumFinancialDocumentPast30Days($types): float
-{
-    $thirtyDaysAgo = date('Y-m-d', strtotime('-30 days'));
-    $today = date('Y-m-d');
+     * Sum Financial Documents for today by type(s).
+     *
+     * @param array|string $types The document type(s) (e.g., 'quote', or ['quote', 'cash_sales_invoice']).
+     * @return float
+     */
+    public function sumFinancialDocumentToday($types): float
+    {
+        $today = date('Y-m-d');
 
-    // Prepare the query
-    $builder = $this->where('approval_status', 'approved')
-                    ->where('DATE(issue_date) >=', $thirtyDaysAgo)
-                    ->where('DATE(issue_date) <=', $today);
+        // Prepare the query
+        $builder = $this->where('approval_status', 'approved')->where(
+            'DATE(issue_date)',
+            $today,
+        );
 
-    // Check if $types is an array or a single string
-    if (is_array($types)) {
-        $builder->whereIn('type', $types); // Use whereIn for multiple types
-    } else {
-        $builder->where('type', $types); // Single type
+        // Check if $types is an array or a single string
+        if (is_array($types)) {
+            $builder->whereIn('type', $types); // Use whereIn for multiple types
+        } else {
+            $builder->where('type', $types); // Single type
+        }
+
+        // Query the database for the sum
+        $result = $builder->selectSum('grand_total_amount')->get()->getRow();
+
+        // Return the sum or 0.0 if no results found
+        return $result->grand_total_amount ?? 0.0;
     }
 
-    // Query the database for the sum
-    $result = $builder->selectSum('grand_total_amount')
-                      ->get()
-                      ->getRow();
+    /**
+     * Sum Financial Documents for the past 7 days by type(s).
+     *
+     * @param array|string $types The document type(s) (e.g., 'quote', or ['quote', 'cash_sales_invoice']).
+     * @return float
+     */
+    public function sumFinancialDocumentPast7Days($types): float
+    {
+        // Define date range: past 7 days and today
+        $sevenDaysAgo = date('Y-m-d', strtotime('-7 days'));
+        $today = date('Y-m-d');
 
-    // Return the sum or 0.0 if no results found
-    return $result->grand_total_amount ?? 0.0;
-}
+        // Prepare the query
+        $builder = $this->where('approval_status', 'approved')
+            ->where('DATE(issue_date) >=', $sevenDaysAgo)
+            ->where('DATE(issue_date) <=', $today);
 
+        // Check if $types is an array or a single string
+        if (is_array($types)) {
+            $builder->whereIn('type', $types); // Use whereIn for multiple types
+        } else {
+            $builder->where('type', $types); // Single type
+        }
 
+        // Query the database for the sum
+        $result = $builder->selectSum('grand_total_amount')->get()->getRow();
 
-/**
- * Sum FinancialDocuments for the past 90 days by type(s).
- *
- * @param array|string $types The document type(s) (e.g., 'quote', or ['quote', 'cash_sales_invoice']).
- * @return float
- */
-public function sumFinancialDocumentPast90Days($types): float
-{
-    $ninetyDaysAgo = date('Y-m-d', strtotime('-90 days'));
-    $today = date('Y-m-d');
-
-    // Prepare the query
-    $builder = $this->where('approval_status', 'approved')
-                    ->where('DATE(issue_date) >=', $ninetyDaysAgo)
-                    ->where('DATE(issue_date) <=', $today);
-
-    // Check if $types is an array or a single string
-    if (is_array($types)) {
-        $builder->whereIn('type', $types); // Use whereIn for multiple types
-    } else {
-        $builder->where('type', $types); // Single type
+        // Return the sum or 0.0 if no results found
+        return $result->grand_total_amount ?? 0.0;
     }
 
-    // Query the database for the sum
-    $result = $builder->selectSum('grand_total_amount')
-                      ->get()
-                      ->getRow();
+    /**
+     * Sum FinancialDocuments for the past 30 days by type(s).
+     *
+     * @param array|string $types The document type(s) (e.g., 'quote', or ['quote', 'cash_sales_invoice']).
+     * @return float
+     */
+    public function sumFinancialDocumentPast30Days($types): float
+    {
+        $thirtyDaysAgo = date('Y-m-d', strtotime('-30 days'));
+        $today = date('Y-m-d');
 
-    // Return the sum or 0.0 if no results found
-    return $result->grand_total_amount ?? 0.0;
-}
+        // Prepare the query
+        $builder = $this->where('approval_status', 'approved')
+            ->where('DATE(issue_date) >=', $thirtyDaysAgo)
+            ->where('DATE(issue_date) <=', $today);
 
+        // Check if $types is an array or a single string
+        if (is_array($types)) {
+            $builder->whereIn('type', $types); // Use whereIn for multiple types
+        } else {
+            $builder->where('type', $types); // Single type
+        }
 
+        // Query the database for the sum
+        $result = $builder->selectSum('grand_total_amount')->get()->getRow();
 
-/**
- * Get chart data grouped by date for specified financial document types.
- *
- * This method retrieves the total `grand_total_amount` grouped by date for specific financial
- * document types (e.g., 'quote', 'credit_sales_invoice', 'cash_sales_invoice'). It supports an
- * optional date range for filtering the data, with a default range of the last 90 days.
- *
- * @param array $types       The financial document types to include (e.g., ['quote']).
- * @param string $start_date Optional start date for the date range (format: 'Y-m-d').
- * @param string $end_date   Optional end date for the date range (format: 'Y-m-d').
- * @return array             An array of grouped data (date and grand_total_amount).
- */
-public function getChartDataByType($types = ['quote'], $start_date = null, $end_date = null)
-{
-    // Default date range: Last 90 days
-    if (is_null($start_date)) {
-        $start_date = date('Y-m-d', strtotime('-90 days'));
-    }
-    if (is_null($end_date)) {
-        $end_date = date('Y-m-d'); // Current date
+        // Return the sum or 0.0 if no results found
+        return $result->grand_total_amount ?? 0.0;
     }
 
-    // Query to fetch data grouped by date within the specified range
-    return $this->select("DATE(issue_date) as date, SUM(grand_total_amount) as grand_total_amount")
-                ->whereIn('type', $types)  // Filter by document types
-                ->where("DATE(issue_date) >=", $start_date)  // Start date filter
-                ->where("DATE(issue_date) <=", $end_date)    // End date filter
-                ->groupBy('DATE(issue_date)')               // Group by issue date
-                ->orderBy('DATE(issue_date)', 'ASC')        // Sort by issue date (ascending)
-                ->findAll();
-}
+    /**
+     * Sum FinancialDocuments for the past 90 days by type(s).
+     *
+     * @param array|string $types The document type(s) (e.g., 'quote', or ['quote', 'cash_sales_invoice']).
+     * @return float
+     */
+    public function sumFinancialDocumentPast90Days($types): float
+    {
+        $ninetyDaysAgo = date('Y-m-d', strtotime('-90 days'));
+        $today = date('Y-m-d');
 
+        // Prepare the query
+        $builder = $this->where('approval_status', 'approved')
+            ->where('DATE(issue_date) >=', $ninetyDaysAgo)
+            ->where('DATE(issue_date) <=', $today);
 
+        // Check if $types is an array or a single string
+        if (is_array($types)) {
+            $builder->whereIn('type', $types); // Use whereIn for multiple types
+        } else {
+            $builder->where('type', $types); // Single type
+        }
 
+        // Query the database for the sum
+        $result = $builder->selectSum('grand_total_amount')->get()->getRow();
 
+        // Return the sum or 0.0 if no results found
+        return $result->grand_total_amount ?? 0.0;
+    }
+
+    /**
+     * Get chart data grouped by date for specified financial document types.
+     *
+     * This method retrieves the total `grand_total_amount` grouped by date for specific financial
+     * document types (e.g., 'quote', 'credit_sales_invoice', 'cash_sales_invoice'). It supports an
+     * optional date range for filtering the data, with a default range of the last 90 days.
+     *
+     * @param array $types       The financial document types to include (e.g., ['quote']).
+     * @param string $start_date Optional start date for the date range (format: 'Y-m-d').
+     * @param string $end_date   Optional end date for the date range (format: 'Y-m-d').
+     * @return array             An array of grouped data (date and grand_total_amount).
+     */
+    public function getChartDataByType(
+        $types = ['quote'],
+        $start_date = null,
+        $end_date = null,
+    ) {
+        // Default date range: Last 90 days
+        if (is_null($start_date)) {
+            $start_date = date('Y-m-d', strtotime('-90 days'));
+        }
+        if (is_null($end_date)) {
+            $end_date = date('Y-m-d'); // Current date
+        }
+
+        // Query to fetch data grouped by date within the specified range
+        return $this->select(
+            'DATE(issue_date) as date, SUM(grand_total_amount) as grand_total_amount',
+        )
+            ->whereIn('type', $types) // Filter by document types
+            ->where('DATE(issue_date) >=', $start_date) // Start date filter
+            ->where('DATE(issue_date) <=', $end_date) // End date filter
+            ->groupBy('DATE(issue_date)') // Group by issue date
+            ->orderBy('DATE(issue_date)', 'ASC') // Sort by issue date (ascending)
+            ->findAll();
+    }
+
+    /**
+     * Retrieves financial documents based on their type and the associated client ID.
+     *
+     * This method fetches financial documents from the `financial_documents` table that match
+     * the specified type(s) and client ID. It allows filtering by one or more document types
+     * (e.g., 'quote', 'sales_invoice') and a specific client.
+     *
+     * @param array $type An array of document types to filter by (e.g., ['quote', 'sales_invoice']).
+     * @param int $clientId The ID of the client whose financial documents need to be retrieved.
+     * @return array|null Returns an array of financial documents if found, or null if no matching records exist.
+     */
+    public function getFinancialDocumentByClientId(
+        array $type = ['quote'],
+        int $clientId = 0,
+    ) {
+        if (empty($clientId)) {
+            return null; // Ensure a valid client ID is provided
+        }
+
+        return $this->whereIn('type', $type) // Filter by the specified document types
+                    ->where('client_id', $clientId) // Filter by the provided client ID
+                    ->findAll(); // Retrieve all matching records
+    }
 }

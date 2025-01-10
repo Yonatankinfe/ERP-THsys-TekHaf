@@ -4,7 +4,7 @@
  */
 $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Departments\Controllers'], static function ($routes) {
     //  Manage Departments
-    $routes->match(['get', 'post'],'settings/departments', 'DepartmentsController::list', ['as' => 'departments-list']);
+    $routes->match(['GET', 'POST'],'settings/departments', 'DepartmentsController::list', ['as' => 'departments-list']);
     $routes->get('settings/departments/new', 'DepartmentsController::create', ['as' => 'department-new']);
     $routes->post('settings/departments/save', 'DepartmentsController::save');
     $routes->get('settings/departments/(:num)', 'DepartmentsController::edit/$1', ['as' => 'department-edit']);

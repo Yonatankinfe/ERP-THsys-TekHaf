@@ -3,8 +3,9 @@
  * @var CodeIgniter\Router\RouteCollection $routes
  */
 $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\FinancialDocuments\Controllers'], static function ($routes) {
+    
     //  Manage Sales invoices
-    $routes->match(['get', 'post'],'sales-invoices', 'SalesInvoicesController::list', ['as' => 'salesinvoices-list']);
+    $routes->match(['GET', 'POST'],'sales-invoices', 'SalesInvoicesController::list', ['as' => 'salesinvoices-list']);
     $routes->get('sales-invoices/new', 'SalesInvoicesController::create', ['as' => 'salesinvoice-new']);
     $routes->post('sales-invoices/save', 'SalesInvoicesController::save');
     $routes->get('sales-invoices/show/(:any)', 'SalesInvoicesController::show/$1', ['as' => 'salesinvoice-show']);
@@ -17,7 +18,7 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\FinancialDocuments\Contr
     $routes->get('sales-invoices/print/(:any)', 'SalesInvoicesController::print/$1', ['as' => 'salesinvoice-print']);
 
     //  Manage Quotes
-    $routes->match(['get', 'post'],'proformas', 'QuoteController::list', ['as' => 'quote-list']);
+    $routes->match(['GET', 'POST'],'proformas', 'QuoteController::list', ['as' => 'quote-list']);
     $routes->get('proformas/new', 'QuoteController::create', ['as' => 'quote-new']);
     $routes->post('proformas/save', 'QuoteController::save');
     $routes->get('proformas/show/(:any)', 'QuoteController::show/$1', ['as' => 'quote-show']);

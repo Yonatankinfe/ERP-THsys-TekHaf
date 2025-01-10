@@ -238,7 +238,8 @@ Sales
 <div class="row">
 <div class="col-12">
 <div class="table-responsive">			
-<table id="proformaTable" class="table table-sm table-hover" width="100%" style="width:100%;"></table>
+<table data-order='[[ 1, "desc" ]]' id="proformaTable" class="table table-sm table-hover" width="100%" style="width:100%;"></table>
+
 </div>
 </div>
 </div>
@@ -247,15 +248,16 @@ Sales
 
 
 
-  <div class="tab-pane" id="tabs-sales">
-  	<div class="row">
-	<div class="col-12">
-	<div class="table-responsive">			
-	<table id="salesTable" class="table table-sm table-hover" width="100%" style="width:100%;"></table>
-	</div>
-	</div>
-	</div>
-  </div>
+<div class="tab-pane" id="tabs-sales">
+<div class="row">
+<div class="col-12">
+<div class="table-responsive">			
+<table id="salesTable" class="table table-sm table-hover" width="100%" style="width:100%;"></table>
+
+</div>
+</div>
+</div>
+</div>
 
 </div>
 
@@ -281,9 +283,13 @@ var dataSetStatusFollowUp = [
 $userFullName = esc($status->user_first_name) . ' ' . esc($status->user_last_name);
 $userFullName = standardize_name($userFullName);
 
-$notes = esc($status->notes);
+$feedbackText = esc($status->feedback_text);
+//$feedbackText = str_replace(["'", '"', '.'], '', $feedbackText);
 
-$feedbackAndNotes = esc($status->feedback_text) . "<br><small class='text-body-secondary'>$notes</small>";
+$notes = esc($status->notes);
+$notes = str_replace(["'", '"', '.', "\r", "\n"], '', $notes);
+
+$feedbackAndNotes = $feedbackText . "<br><small class='text-body-secondary'>$notes</small>";
 
 
 $buttons = "<div class='dropdown'><button class='btn btn-default btn-sm dropdown-toggle btn-3-dots' type='button' data-bs-toggle='dropdown' aria-expanded='false'></button><ul class='dropdown-menu'></ul></div>";
@@ -316,6 +322,7 @@ var dataSetItemInterests = [
 $userFullName = esc($interest['user_first_name']) . ' ' . esc($interest['user_last_name']);
 $userFullName = standardize_name($userFullName);
 $interestLevelName = getInterestLevelName(esc($interest['interest_level']));
+$interestNotes = str_replace(["'", '"', '.', "\r", "\n"], '', esc($interest['notes']));
 
 $buttons = "<div class='dropdown'><button class='btn btn-default btn-sm dropdown-toggle btn-3-dots' type='button' data-bs-toggle='dropdown' aria-expanded='false'></button><ul class='dropdown-menu'></ul></div>";
 
@@ -325,7 +332,7 @@ echo  ' [ "'.esc($interest['item_code']).'",
 "' . esc($interest['quantity']) . '",
 "' . $interestLevelName . '",
 "' . $userFullName . '",
-"' . esc($interest['notes']) . '", 
+"' . $interestNotes . '", 
 "' . date('H:i - d-M-y', strtotime($interest['created_at'])) . '", 
 "' . $buttons . '" ],';
 
@@ -334,6 +341,52 @@ echo  ' [ "'.esc($interest['item_code']).'",
 <?php endforeach ?>
 <?php endif ?>
 ];
+
+
+
+var dataSetProformas = [ 
+<?php if (isset($quotes) && count($quotes)) : ?>
+<?php foreach ($quotes as $quote) : ?>
+
+<?php
+$quoteApprovalStatus = getApprovalBadge(esc($quote->approval_status));
+$quoteHashId = $quote->hash_id; // Hash ID
+
+// Show link
+$quoteShowLink = "<li><a class='dropdown-item' href='".url_to('quote-show', $quoteHashId)."'>Show</a></li>";
+
+
+// Print link
+if (auth()->user()->can('quotes.edit') && $quote->approval_status === 'approved') {
+
+$quotePrintLink = "<li><hr class='dropdown-divider'></li><li><a target='_new' class='dropdown-item' href='".url_to('quote-print', $quoteHashId)."'>Print</a></li>";
+} else {
+
+$quotePrintLink = NULL;
+}
+
+
+$buttons =
+    "<div class='dropdown'><button class='btn btn-default btn-sm dropdown-toggle btn-3-dots' type='button' data-bs-toggle='dropdown' aria-expanded='false'></button><ul class='dropdown-menu'>" . $quoteShowLink . $quotePrintLink . "</ul></div>";
+
+
+echo  
+' 
+[ 
+"'.esc($quote->reference_number).'", 
+"'.esc($quote->issue_date).'", 
+"'.number_format(esc($quote->grand_total_amount), 2).'", 
+"'.esc($quote->valid_until).'", 
+"'.$quoteApprovalStatus.'", 
+"' . $buttons . '" ],';
+
+?>
+
+<?php endforeach ?>
+<?php endif ?>
+];
+
+
 
 new DataTable('#followUpTable', {
     columns: [
@@ -388,13 +441,15 @@ new DataTable('#itemsInterestTable', {
 
 new DataTable('#proformaTable', {
     columns: [
-        { title: 'Proforma number' },
-        { title: 'Date' },
-        { title: 'Total amount' },
-        { title: 'Actions' }
+        { title: '<?= lang('FinancialDocuments.labelQuoteReferenceNumber') ?>' },
+        { title: '<?= lang('FinancialDocuments.labelDate') ?>' },
+        { title: '<?= lang('FinancialDocuments.labelAmount') ?>' },
+        { title: '<?= lang('FinancialDocuments.labelValidUntil') ?>' },
+        { title: '<?= lang('FinancialDocuments.labelStatus') ?>' },
+        { title: '<?= lang('FinancialDocuments.labelAction') ?>' }
         
     ],
-    data: dataSet,
+    data: dataSetProformas,
      layout: {
             topEnd: 'pageLength',
         topStart: {

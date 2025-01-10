@@ -4,7 +4,7 @@
  */
 $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Banks\Controllers'], static function ($routes) {
     //  Manage Banks
-    $routes->match(['get', 'post'],'settings/banks', 'BanksController::list', ['as' => 'banks-list']);
+    $routes->match(['GET', 'POST'],'settings/banks', 'BanksController::list', ['as' => 'banks-list']);
     $routes->get('settings/banks/new', 'BanksController::create', ['as' => 'bank-new']);
     $routes->post('settings/banks/save', 'BanksController::save');
     $routes->get('settings/banks/(:num)', 'BanksController::edit/$1', ['as' => 'bank-edit']);

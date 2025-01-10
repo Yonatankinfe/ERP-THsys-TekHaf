@@ -21,7 +21,9 @@ use App\Modules\Clients\Models\ClientInterestModel;
 use App\Modules\PredefinedFeedback\Models\PredefinedFeedbackModel;
 use App\Modules\StatusTracker\Models\StatusTrackerModel;
 
-//use CodeIgniter\Database\Exceptions\DataException;
+use App\Modules\FinancialDocuments\Models\FinancialDocumentModel;
+
+
 
 class ClientController extends AdminController
 {
@@ -178,6 +180,7 @@ class ClientController extends AdminController
         $regions = new RegionsModel();
         $interestModel = new ClientInterestModel();
         $statusTrackerModel = new StatusTrackerModel();
+        $financialDocumentModel = new FinancialDocumentModel();
 
         $client = $clientModel->where('hash_id', $hashId)->first();
 
@@ -216,6 +219,10 @@ class ClientController extends AdminController
         
         $interests = $interestModel->getInterestsByClientId($client->id);
         $statuses = $statusTrackerModel->getStatusFollowUpByEntityId("client", $client->id);
+        $quotes = $financialDocumentModel->getFinancialDocumentByClientId(['quote'], $client->id);
+        $sales = $financialDocumentModel->getFinancialDocumentByClientId(['cash_sales_invoice', 'credit_sales_invoice'], $client->id);
+
+
 
 
         // Get added by full name
@@ -237,6 +244,8 @@ class ClientController extends AdminController
             'regionTitle' => $regionTitle,
             'interests' => $interests,
             'statuses' => $statuses,
+            'quotes' => $quotes,
+            'sales' => $sales,
             'adminLink' => $this->adminLink,
         ]);
     }

@@ -4,7 +4,7 @@
  */
 $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Clients\Controllers'], static function ($routes) {
     //  Manage Items
-    $routes->match(['get', 'post'],'customers', 'ClientController::list', ['as' => 'customer-list']);
+    $routes->match(['GET', 'POST'],'customers', 'ClientController::list', ['as' => 'customer-list']);
     $routes->get('customers/new', 'ClientController::create', ['as' => 'customer-new']);
     $routes->post('customers/save', 'ClientController::save');
     $routes->get('customers/show/(:any)', 'ClientController::show/$1', ['as' => 'customer-show']);

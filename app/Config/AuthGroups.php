@@ -242,6 +242,15 @@ class AuthGroups extends BonfireAuthGroups
         // Reports module related permissions:
         'reports.list' => 'Can view list of reports',
         'reports.settings' => 'Can manage reports settings in admin area',
+        'reports.proformas_over_time' => 'Can view reports of Proformas over time in admin area',
+        'reports.sales_over_time' => 'Can view reports of Sales over time in admin area',
+
+        'reports.leads_by_region' => 'Can view reports of Customer lead by regions in admin area',
+        'reports.lead_interests_tractors' => 'Can view reports of Top customer lead interests by tractors in admin area',
+        'reports.lead_interests_implements' => 'Can view reports of Top customer lead interests by implements in admin area',
+        'reports.sales_agent_status' => 'Can view reports of Customer lead by sales agent in admin area',
+        'reports.lead_item_interests' => 'Can view reports of Customer lead item interests in admin area',
+
 
         // Status reports module related permisions:
         'statusreports.list' => 'Can view list of status reports',

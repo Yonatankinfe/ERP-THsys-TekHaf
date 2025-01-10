@@ -76,7 +76,7 @@ class SalesInvoicesController extends AdminController
         $salesRepFirstName = esc($user->first_name);
         $salesRepLastName = esc($user->last_name);
 
-        if (!$user->inGroup('admin', 'superadmin') && !$itsMe) {
+        if (!$user->inGroup('admin', 'superadmin', 'finance') && !$itsMe) {
             return redirect()
                 ->to(ADMIN_AREA)
                 ->with('error', lang('Bonfire.notAuthorized'));
@@ -106,7 +106,7 @@ class SalesInvoicesController extends AdminController
                 'credit_sales_invoice',
             );
 
-        if ($user->inGroup('admin', 'superadmin', '')) {
+        if ($user->inGroup('admin', 'superadmin', 'finance')) {
             //$salesInvoiceModel = model($this->modelPrefix . 'InvoiceModel');
             $salesInvoice = $financialDocumentModel
                 ->where('type', 'sales_invoice')
@@ -241,7 +241,7 @@ class SalesInvoicesController extends AdminController
         // Check if the type is a sales invoice
         $itsSales = in_array($financialDocument->type, $salesInvoiceTypes);
 
-        if (!$user->inGroup('admin', 'superadmin') && !$itsMe) {
+        if (!$user->inGroup('admin', 'superadmin', 'finance') && !$itsMe) {
             return redirect()
                 ->to(ADMIN_AREA)
                 ->with('error', lang('Bonfire.notAuthorized'));
@@ -678,6 +678,103 @@ class SalesInvoicesController extends AdminController
                 ->withInput()
                 ->with('error', lang('Bonfire.unexpectedError'));
         }
+    }
+
+
+
+
+     /**
+     * Display the Print form for a single sales invoice.
+     *
+     * @return \CodeIgniter\HTTP\RedirectResponse|string
+     */
+    public function print($hashId)
+    {
+        $currentUserId = intval(auth()->id());
+
+        if (!auth()->user()->can('salesinvoices.view')) {
+            return redirect()
+                ->back()
+                ->with('error', lang('Bonfire.notAuthorized'));
+        }
+
+        $financialDocumentModel = model(
+            $this->modelPrefix . 'FinancialDocumentModel',
+        );
+
+        $userModel = new UserModel();
+        $clientModel = new ClientModel();
+        $financialDocumentItemModel = new FinancialDocumentItemModel();
+
+        $financialDocument = $financialDocumentModel
+            ->where('hash_id', $hashId)
+            ->first();
+
+        if ($financialDocument === null) {
+            return redirect()
+                ->back()
+                ->with(
+                    'error',
+                    lang('Bonfire.resourceNotFound', [
+                        lang('FinancialDocuments.salesInvoice'),
+                    ]),
+                );
+        }
+
+        $user = $userModel->find($currentUserId);
+        $groups = setting('AuthGroups.groups');
+        asort($groups);
+
+        $itsMe =
+            auth()->user()->can('salesinvoices.edit') &&
+            intval($financialDocument->user_id) === $currentUserId;
+
+        $salesInvoiceTypes = ['cash_sales_invoice', 'credit_sales_invoice'];
+
+        // Check if the type is a sales invoice
+        $itsSales = in_array($financialDocument->type, $salesInvoiceTypes);
+
+        if (!$user->inGroup('admin', 'superadmin', 'finance') && !$itsMe) {
+            return redirect()
+                ->to(ADMIN_AREA)
+                ->with('error', lang('Bonfire.notAuthorized'));
+        }
+
+        // If not sales (Credit or Cash Sales Invoice)
+        if (!$itsSales) {
+            return redirect()
+                ->to(ADMIN_AREA)
+                ->with('error', lang('FinancialDocuments.notSalesInvoice'));
+        }
+
+        // Assigned HashId
+        if (!empty($financialDocument->hash_id)) {
+            $hash_id = $financialDocument->hash_id;
+        } else {
+            // Generate a new hash_id
+            $hash_id = $this->generateUniqueHashId();
+        }
+
+        // Get added by full name
+        $agent = $userModel->find($financialDocument->user_id);
+        //  Get client details
+        $client = $clientModel->find($financialDocument->client_id);
+
+        // Get items details
+        $financialDocumentItems = $financialDocumentItemModel->getItemsByDocumentId(
+            $financialDocument->id,
+        );
+
+        helper('form');
+
+        return $this->render($this->viewPrefix . 'sales_invoice_print', [
+            'hash_id' => $hash_id,
+            'financialDocument' => $financialDocument,
+            'client' => $client,
+            'agent' => $agent,
+            'items' => $financialDocumentItems,
+            'adminLink' => $this->adminLink,
+        ]);
     }
 
     /**

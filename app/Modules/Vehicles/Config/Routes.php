@@ -4,7 +4,7 @@
  */
 $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Vehicles\Controllers'], static function ($routes) {
     //  Manage Vehicles
-    $routes->match(['get', 'post'],'tractors', 'VehicleController::list', ['as' => 'vehicleidentification-list']);
+    $routes->match(['GET', 'POST'],'tractors', 'VehicleController::list', ['as' => 'vehicleidentification-list']);
 
     $routes->get('tractors/show/(:any)', 'VehicleController::show/$1', ['as' => 'vehicleidentification-show']);
     $routes->get('tractors/new', 'VehicleController::create', ['as' => 'vehicleidentification-new']);

@@ -72,7 +72,7 @@ $titleLink =
     esc($item->type) .
     '",
 "' .
-    esc($item->quantity) .
+    esc($item->current_quantity) .
     '",
 "' .
     esc($item->price) .
