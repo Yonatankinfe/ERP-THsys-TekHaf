@@ -38,12 +38,16 @@ href="<?= url_to('recycler-restore', 'salesrep', $client->id) ?>"><?= lang('Clie
 <x-admin-box>
 
 
-
-
 <?= csrf_field() ?>
 <?php if (! is_null($client->id)) : ?>
 <input type="hidden" name="id" value="<?= $client->id ?>">
 <?php endif; ?>
+
+<?php if (! is_null($client->hash_id)) : ?>
+<input type="hidden" name="hash_id" value="<?= $client->hash_id ?>">
+<?php endif; ?>
+
+
 
 <input type="hidden" id="user_id" name="user_id" value="<?= old('user_id', $client->user_id ?? auth()->id()) ?>">
 
@@ -105,18 +109,6 @@ echo error('title');
 <div class="col-12 col-sm-6">
 
 <h5>General</h5>
-
-
-<div class="col-md-12">
-
-<div class="form-floating mb-3" style="display: none;">
-  <input type="hidden" class="form-control" id="hash_id" name="hash_id" placeholder="Hash id" value="<?= old('hash_id', $client->hash_id ?? $hash_id) ?>">
-  <label>Hash ID</label>
-</div>
-
-</div>
-
-
 
 
 <div class="form-floating mb-3">

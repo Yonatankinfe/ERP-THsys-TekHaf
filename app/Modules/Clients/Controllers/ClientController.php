@@ -72,9 +72,7 @@ class ClientController extends AdminController
         $users = new UserModel();
         $statusTrackerModel = new StatusTrackerModel();
         
-        //$customersNotFollowedUp = $statusTrackerModel->getCustomersWithoutFollowUp('client', $userId);
-       // $customersNotFollowedUp = $statusTrackerModel->getCustomersNotFollowedUpByAgent($userId);
-
+       
         $user = $users->find($userId);
         $groups = setting('AuthGroups.groups');
         asort($groups);
@@ -324,133 +322,105 @@ class ClientController extends AdminController
      * @throws ReflectionException
      */
     public function save()
-    {
-        $clientId = $this->request->getPost('id');
-        $title = $this->request->getPost('title');
-        $title = trim($title);
+{
+    $clientId = $this->request->getPost('id');
+    $clientHashId = $this->request->getPost('hash_id');
+    $title = trim($this->request->getPost('title'));
 
-        //need this link to use in ->to instead of ->back
-        //(because it is messed up by htmx validation calls)
-        $currentUrl = $this->adminLink . ($clientId ?: 'new');
+    $currentUrl = $this->adminLink . ($clientId ?: 'new');
 
-        if (!auth()->user()->can('clients.edit')) {
-            return redirect()
-                ->to($currentUrl)
-                ->with('error', lang('Bonfire.notAuthorized'));
+    if (!auth()->user()->can('clients.edit')) {
+        return redirect()
+            ->to($currentUrl)
+            ->with('error', lang('Bonfire.notAuthorized'));
+    }
+
+    $clientModel = model($this->modelPrefix . 'ClientModel');
+    $db = \Config\Database::connect();
+
+    $db->transStart(); // Start the transaction
+
+    $client = $clientId !== null ? $clientModel->find($clientId) : new Client();
+
+    if ($client === null) {
+        $db->transRollback(); // Rollback the transaction
+        return redirect()
+            ->to($currentUrl)
+            ->withInput()
+            ->with('error', lang('Bonfire.resourceNotFound', [lang('Clients.client')]));
+    }
+
+    $client->fill($this->request->getPost());
+
+    $validation = \Config\Services::validation();
+    $validation->setRules(array_merge(
+        $clientModel->validationRules,
+        $client->validationRules('meta')
+    ));
+
+    if (!$validation->run($client->toArray())) {
+        $db->transRollback(); // Rollback the transaction
+
+        foreach ($validation->getErrors() as $message) {
+            echo alert('danger', "$message");
         }
-
-        $clientModel = model($this->modelPrefix . 'ClientModel');
-
-        $client =
-            $clientId !== null ? $clientModel->find($clientId) : new Client();
-
-        /**
-         * if there is a salesrep id (so we run an update operation)
-         * but such item is not in db:
-         */
-        /** @phpstan-ignore-next-line */
-        if ($client === null) {
-            return redirect()
-                ->to($currentUrl)
-                ->withInput()
-                ->with(
-                    'error',
-                    lang('Bonfire.resourceNotFound', [lang('Clients.client')]),
-                );
-        }
-
-        $client->fill($this->request->getPost());
-
-        $validation = \Config\Services::validation();
-
-        /** add validation rules of meta to the model */
-        $validation->setRules(
-            array_merge(
-                $clientModel->validationRules,
-                $client->validationRules('meta'),
-            ),
-        );
-
-      
-
-        /** attempt validate */
-        if (!$validation->run($client->toArray())) {
-            
-
-            foreach ($validation->getErrors() as $message) {
-                echo alert('danger', "$message");
-            }
-
-            exit();
-        }
-
-        /** do the saving */
-        if (
-            $client->hasChanged('hash_id') ||
-            $client->hasChanged('user_id') ||
-            $client->hasChanged('region_id') ||
-            $client->hasChanged('title') ||
-            $client->hasChanged('tin') ||
-            $client->hasChanged('vat') ||
-            $client->hasChanged('gender') ||
-            $client->hasChanged('address') ||
-            $client->hasChanged('city') ||
-            $client->hasChanged('sub_city') ||
-            $client->hasChanged('place') ||
-            $client->hasChanged('zone') ||
-            $client->hasChanged('wereda') ||
-            $client->hasChanged('kebele') ||
-            $client->hasChanged('house_number') ||
-            $client->hasChanged('web') ||
-            $client->hasChanged('contact_person') ||
-            $client->hasChanged('phone') ||
-            $client->hasChanged('position') ||
-            $client->hasChanged('primary_email') ||
-            $client->hasChanged('secondary_email') ||
-            $client->hasChanged('updated_at') ||
-            $client->hasChanged('notes')
-        ) {
-            if ($clientId > 0) {
-                $countTitle = $clientModel->checkDuplicate(
-                    'title',
-                    $title,
-                    $clientId,
-                );
-
-                // Check if the client already has a hash_id
-                if (!empty($client->hash_id)) {
-                    $client->hash_id = $client->hash_id;
-                } else {
-                    // Generate a new hash_id
-                    $client->hash_id = $this->generateUniqueHashId();
-                }
-
-                $client->updated_at = date('Y-m-d H:i:s');
-            } else {
-                $countTitle = $clientModel->checkDuplicate('title', $title);
-                $client->hash_id = $this->generateUniqueHashId();
-            }
-
-            if ($countTitle === 0) {
-                $clientModel->save($client);
-            } else {
-                echo alert('danger', lang('Clients.titleAlreadyExists'));
-                exit();
-            }
-        }
-
-        if (!isset($client->id) || !is_numeric($client->id)) {
-            $client->id = $clientModel->getInsertID();
-        }
-
-        $client->syncMeta($this->request->getPost('meta') ?? []);
-
-        $getMessages = lang('Bonfire.resourceSaved', [lang('Clients.client')]);
-
-        echo alert('primary', $getMessages);
 
         exit();
     }
+
+    if ($client->hasChanged()) {
+        if ($clientId > 0) {
+            $countTitle = $clientModel->checkDuplicate('title', $title, $clientId);
+
+            $client->hash_id = $client->hash_id ?: $this->generateUniqueHashId();
+            $client->updated_at = date('Y-m-d H:i:s');
+        } else {
+            $countTitle = $clientModel->checkDuplicate('title', $title);
+            $client->hash_id = $this->generateUniqueHashId();
+        }
+
+        if ($countTitle === 0) {
+            $clientModel->save($client);
+        } else {
+            $db->transRollback(); // Rollback the transaction
+            echo alert('danger', lang('Clients.titleAlreadyExists'));
+            exit();
+        }
+    }
+
+    if (!isset($client->id) || !is_numeric($client->id)) {
+        $client->id = $clientModel->getInsertID();
+    }
+
+    $client->syncMeta($this->request->getPost('meta') ?? []);
+
+    $db->transComplete(); // Complete the transaction
+
+    if ($db->transStatus() === false) {
+        // Transaction failed
+        return redirect()
+            ->to($currentUrl)
+            ->with('error', lang('Bonfire.resourceSaveFailed'));
+    }
+
+   
+     session()->setFlashdata(
+                'primary',
+                lang('Bonfire.resourceSaved', [
+                    lang('Clients.client'),
+                ]),
+            );
+
+      return $this->response
+                ->setHeader(
+                    'HX-Redirect',
+                    $this->adminLink . 'edit/' . $client->hash_id,
+                )
+                ->setStatusCode(200);
+
+   
+}
+
 
     /**
      * Delete the specified user.
