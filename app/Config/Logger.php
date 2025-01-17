@@ -38,7 +38,7 @@ class Logger extends BaseConfig
      *
      * @var int|list<int>
      */
-    public $threshold = (ENVIRONMENT === 'production') ? 0 : 2;
+    public $threshold = (ENVIRONMENT === 'production') ? 3 : 4;
 
     /**
      * --------------------------------------------------------------------------

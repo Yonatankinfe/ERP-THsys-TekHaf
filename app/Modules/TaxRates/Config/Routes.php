@@ -4,7 +4,7 @@
  */
 $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\TaxRates\Controllers'], static function ($routes) {
     //  Manage TaxRates
-    $routes->match(['get', 'post'],'settings/tax-rates', 'TaxRatesController::list', ['as' => 'taxrates-list']);
+    $routes->match(['GET', 'POST'],'settings/tax-rates', 'TaxRatesController::list', ['as' => 'taxrates-list']);
     $routes->get('settings/tax-rates/new', 'TaxRatesController::create', ['as' => 'taxrate-new']);
     $routes->post('settings/tax-rates/save', 'TaxRatesController::save');
     $routes->get('settings/tax-rates/(:num)', 'TaxRatesController::edit/$1', ['as' => 'taxrate-edit']);

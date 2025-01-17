@@ -4,7 +4,7 @@
  */
 $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Regions\Controllers'], static function ($routes) {
     //  Manage Regions
-    $routes->match(['get', 'post'],'settings/regions', 'RegionsController::list', ['as' => 'regions-list']);
+    $routes->match(['GET', 'POST'],'settings/regions', 'RegionsController::list', ['as' => 'regions-list']);
     $routes->get('settings/regions/new', 'RegionsController::create', ['as' => 'region-new']);
     $routes->post('settings/regions/save', 'RegionsController::save');
     $routes->get('settings/regions/(:num)', 'RegionsController::edit/$1', ['as' => 'region-edit']);

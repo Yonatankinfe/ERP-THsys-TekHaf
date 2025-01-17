@@ -17,7 +17,7 @@ class Module extends BaseModule
         // Add to the Content menu <i class="fa-solid fa-chart-column"></i>
         $sidebar = service('menus');
         $item    = new MenuItem([
-            'title'           => 'Reports snapshot',
+            'title'           => lang('Reports.reportTitle'),
             'namedRoute'      => 'reports-list',
             'fontAwesomeIcon' => 'fas fa-chart-column',
             'permission'      => 'reports.list',

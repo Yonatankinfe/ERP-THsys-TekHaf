@@ -4,17 +4,12 @@
 
 <?php $this->section('scripts') ?>
 <script type="text/javascript" src="https://www.gstatic.com/charts/loader.js"></script>
-  
-
 <?php $this->endSection() ?>
-
- 
-
 
 <x-page-head>
 <div class="row">
 <div class="col">
-<h2>Reports snapshot</h2>
+<h2><?= lang('Reports.reportTitle') ?></h2>
 </div>
 
 </div>
@@ -22,37 +17,35 @@
 
 
 
-
-
  <!-- Tabs -->
-        <ul class="nav nav-tabs nav-fill" id="reportTabs" role="tablist" style="margin-bottom: -2px;">
-            <li class="nav-item" role="presentation">
-                <button class="nav-link active" id="proforma-tab" data-bs-toggle="tab" data-bs-target="#proforma" type="button" role="tab" aria-controls="proforma" aria-selected="true"
-                        hx-get="<?= $adminLink . 'proforma' ?>" hx-trigger="load" hx-target="#proforma" hx-swap="innerHTML">
-                    Proformas
-                </button>
-            </li>
-            <li class="nav-item" role="presentation">
-                <button class="nav-link" id="sales-tab" data-bs-toggle="tab" data-bs-target="#sales" type="button" role="tab" aria-controls="sales" aria-selected="false"
-                        hx-get="<?= $adminLink . 'sales' ?>" hx-trigger="click once" hx-target="#sales" hx-swap="innerHTML">
-                    Sales invoices
-                </button>
-            </li>
-           
-        </ul>
+<ul class="nav nav-tabs nav-fill" id="reportTabs" role="tablist" style="margin-bottom: -2px;">
+    <li class="nav-item" role="presentation">
+        <button class="nav-link active" id="proforma-tab" data-bs-toggle="tab" data-bs-target="#proforma" type="button" role="tab" aria-controls="proforma" aria-selected="true"
+                hx-get="<?= $adminLink . 'proforma' ?>" hx-trigger="load" hx-target="#proforma" hx-swap="innerHTML">
+            <?= lang('FinancialDocuments.quoteName') ?>
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link" id="sales-tab" data-bs-toggle="tab" data-bs-target="#sales" type="button" role="tab" aria-controls="sales" aria-selected="false"
+                hx-get="<?= $adminLink . 'sales' ?>" hx-trigger="click once" hx-target="#sales" hx-swap="innerHTML">
+            <?= lang('FinancialDocuments.salesInvoiceTitle') ?>
+        </button>
+    </li>
+   
+</ul>
 
 
 <div class="bg-white p-2 p-sm-4 mb-5 border rounded-3 shadow-sm">
-        <!-- Tab Content -->
-        <div class="tab-content mt-4" id="reportTabsContent">
-            <div class="tab-pane fade show active" id="proforma" role="tabpanel" aria-labelledby="proforma-tab">
-                <div class="tab-pane-loading">Loading...</div>
-            </div>
-            <div class="tab-pane fade" id="sales" role="tabpanel" aria-labelledby="sales-tab">
-                <div class="tab-pane-loading">Loading</div>
-            </div>
-         
+    <!-- Tab Content -->
+    <div class="tab-content mt-4" id="reportTabsContent">
+        <div class="tab-pane fade show active" id="proforma" role="tabpanel" aria-labelledby="proforma-tab">
+            <div class="tab-pane-loading"><?= lang('Reports.loading') ?></div>
         </div>
+        <div class="tab-pane fade" id="sales" role="tabpanel" aria-labelledby="sales-tab">
+            <div class="tab-pane-loading"><?= lang('Reports.loading') ?></div>
+        </div>
+     
+    </div>
 </div>
 
 <div class="row">
@@ -61,7 +54,7 @@
 <div class="col-md-6">
 
 <x-admin-box>
-<h5><i class="fas fa-chart-pie fa-fw mr-1"></i> Customer lead by regions</h5>
+<h5><i class="fas fa-chart-pie fa-fw mr-1"></i> <?= lang('Reports.customer_lead_by_regions') ?></h5>
 <div class="d-md-flex">
 <div class="p-1 flex-fill" style="overflow: hidden">              
 <div id="lead_customers_by_regions_donut_chart" style="min-height: 450px; width: 100%;"></div>                        
@@ -74,7 +67,7 @@
 
 <div class="col-md-6">
 <x-admin-box>
-<h5><i class="fas fa-chart-column fa-fw mr-1"></i> Customer lead by regions</h5>
+<h5><i class="fas fa-chart-column fa-fw mr-1"></i> <?= lang('Reports.customer_lead_by_regions') ?></h5>
 <div class="d-md-flex">
 <div class="p-1 flex-fill" style="overflow: hidden">              
 <div id="lead_customers_by_regions_column_chart" style="min-height: 450px; width: 100%;"></div>                        
@@ -88,14 +81,14 @@
 
 <div class="col-md-6">
 <x-admin-box>
-<h5><i class="fas fa-chart-column fa-fw mr-1"></i> Top customer lead interests by tractors</h5>
+<h5><i class="fas fa-chart-column fa-fw mr-1"></i> <?= lang('Reports.top_customer_lead_interests_by_tractors') ?></h5>
 <div id="top_customer_lead_interest_by_tractors_div" style="width: 100%; height: 450px;"></div>
 </x-admin-box>
 </div>
 
 <div class="col-md-6">
 <x-admin-box>
-<h5><i class="fas fa-chart-column fa-fw mr-1"></i> Top customer lead interests by implements</h5>
+<h5><i class="fas fa-chart-column fa-fw mr-1"></i> <?= lang('Reports.top_customer_lead_interests_by_implements') ?></h5>
 <div id="top_customer_lead_interest_by_implements_div" style="width: 100%; height: 450px;"></div>
 </x-admin-box>
 </div>
@@ -103,7 +96,7 @@
 
 <div class="col-12 col-md-6">
     <x-admin-box>
-<h5><i class="fas fa-chart-pie fa-fw mr-1"></i> Top customer lead interests by tractors</h5>
+<h5><i class="fas fa-chart-pie fa-fw mr-1"></i> <?= lang('Reports.top_customer_lead_interests_by_tractors') ?></h5>
 <div class="d-md-flex">
 <div class="p-1 flex-fill" style="overflow: hidden">              
 <div id="top_customer_lead_interest_by_tractors_donut_chart" style="min-height: 450px; width: 100%;"></div>                        
@@ -115,7 +108,7 @@
 <!--  -->
 <div class="col-12 col-md-6">
     <x-admin-box>
-<h5><i class="fas fa-chart-pie fa-fw mr-1"></i> Top customer lead interests by implements</h5>
+<h5><i class="fas fa-chart-pie fa-fw mr-1"></i> <?= lang('Reports.top_customer_lead_interests_by_implements') ?></h5>
 <div class="d-md-flex">
 <div class="p-1 flex-fill" style="overflow: hidden">              
 <div id="top_customer_lead_interest_by_implements_donut_chart" style="min-height: 450px; width: 100%;"></div>                        
@@ -124,11 +117,9 @@
 </x-admin-box>
 </div>
 
-
-
 <div class="col-12 col-md-6">
 <x-admin-box>
-<h5><i class="fas fa-chart-pie fa-fw mr-1"></i> Customer lead by sales agent</h5>
+<h5><i class="fas fa-chart-pie fa-fw mr-1"></i> <?= lang('Reports.customer_lead_by_sales_agent') ?></h5>
 <div id="clients_by_sales_agent_div" style="width: 100%; min-height: 450px; "></div>                        
 </x-admin-box>
 </div>
@@ -136,7 +127,7 @@
 <div class="col-12 col-md-6">
 <x-admin-box>
 
-<h5><i class="fas fa-chart-column fa-fw mr-1"></i> Customer status follow-up by sales agent <small class="text-secondary">(Past 3 months)</small></h5>    
+<h5><i class="fas fa-chart-column fa-fw mr-1"></i> <?= lang('Reports.customer_status_follow_up_by_sales_agent') ?> <small class="text-secondary">(<?= lang('Reports.labelPast3Months') ?>)</small></h5>    
 <div id="customer_status_follow_up_by_sales_agent_stacked_column_chart" style="width: 100%; height: 450px;"></div>
 </x-admin-box>
 </div> 
@@ -146,13 +137,13 @@
 <div class="col-md-6">
 
 <x-admin-box>
-<h5><i class="fas fa-table fa-fw mr-1"></i> Customer lead by regions</h5>
+<h5><i class="fas fa-table fa-fw mr-1"></i> <?= lang('Reports.customer_lead_by_regions') ?></h5>
 <div class="table-responsive">
 <table class="table table-hover">
     <thead class="table-light">
         <tr>
-            <th>Regions</th>
-            <th>Number of customers</th>
+            <th><?= lang('Regions.regionTitle') ?></th>
+            <th><?= lang('Reports.number_of_customers') ?></th>
         </tr>
     </thead>
     <tbody>
@@ -173,13 +164,13 @@
 <div class="col-md-6">
 
 <x-admin-box>
-<h5><i class="fas fa-table fa-fw mr-1"></i> Customer lead by sales agent</h5>
+<h5><i class="fas fa-table fa-fw mr-1"></i> <?= lang('Reports.customer_lead_by_sales_agent') ?></h5>
 <div class="table-responsive">
 <table class="table table-hover">
     <thead class="table-light">
         <tr>
-            <th>Sales agent</th>
-            <th>Number of customers</th>
+            <th><?= lang('Reports.sales_agent') ?></th>
+            <th><?= lang('Reports.number_of_customers') ?></th>
         </tr>
     </thead>
     <tbody>
@@ -198,7 +189,7 @@
 
 <div class="col-md-12">
   <x-admin-box>
-    <h5><i class="fas fa-table fa-fw mr-1"></i> Customer lead item interests</h5>
+    <h5><i class="fas fa-table fa-fw mr-1"></i> <?= lang('Reports.customer_lead_item_interests') ?></h5>
 
 
     <div class="table-responsive">
@@ -235,7 +226,7 @@
         ]);
 
         var options = {
-          title: 'Customer lead by regions',
+          title: '<?= lang('Reports.customer_lead_by_regions') ?>',
           width: 'auto',
           legend: { position: 'none' },
          
@@ -614,7 +605,7 @@ new DataTable('#customerInterestsDatatable', {
 
 
 
-    </script>
+</script>
 
 
 <?php $this->endSection() ?>
