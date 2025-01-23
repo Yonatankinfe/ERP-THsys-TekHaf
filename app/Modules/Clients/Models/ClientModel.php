@@ -44,7 +44,8 @@ class ClientModel extends Model
         'client_id',
         'item_id',
         'interest_level',
-        ];
+        'customer_status',
+    ];
 
     public $validationRules = [];
 
@@ -64,11 +65,13 @@ class ClientModel extends Model
 
             'title' => [
                 'label' => lang('Clients.labelClientNameOrPerson'),
-                'rules' => 'trim|required|min_length[4]|max_length[250]|is_unique[clients.phone,id,{id}]',
+                'rules' =>
+                    'trim|required|min_length[4]|max_length[250]|is_unique[clients.title,id,{id}]',
             ],
             'tin' => [
                 'label' => lang('Clients.tin'),
-                'rules' => 'permit_empty|exact_length[10]|regex_match[/^[0-9]{10}$/]',
+                'rules' =>
+                    'permit_empty|exact_length[10]|regex_match[/^[0-9]{10}$/]',
             ],
             'primary_email' => [
                 'label' => lang('Clients.primaryEmail'),
@@ -84,10 +87,9 @@ class ClientModel extends Model
             ],
             'phone' => [
                 'label' => lang('Clients.phone'),
-                'rules' => 'trim|required|min_length[16]|max_length[16]|is_unique[clients.phone,id,{id}]',
-                ],
-
-
+                'rules' =>
+                    'trim|required|min_length[16]|max_length[16]|is_unique[clients.phone,id,{id}]',
+            ],
         ];
     }
 
@@ -114,7 +116,7 @@ class ClientModel extends Model
         // code...
     }
 
-     public function checkDuplicate($column, $value, int $id = 0)
+    public function checkDuplicate($column, $value, int $id = 0)
     {
         $builder = $this->db->table($this->table);
         if ($id > 0) {
@@ -123,5 +125,69 @@ class ClientModel extends Model
         $builder->where($column, trim($value), 'like');
         $result = $builder->countAllResults();
         return intval($result);
+    }
+
+    // Update client
+    public function updateClient($id, $data)
+    {
+        $customer = $this->find($id);
+        if ($customer->customer_status == 'customer') {
+            // Only allow updates to non-core fields
+            $allowedFields = [
+                'region_id',
+                'tin',
+                'vat',
+                'gender',
+                'address',
+                'city',
+                'sub_city',
+                'place',
+                'zone',
+                'wereda',
+                'kebele',
+                'house_number',
+                'web',
+                'contact_person',
+                'position',
+                'primary_email',
+                'secondary_email',
+                'notes',
+            ];
+            $data = array_intersect_key($data, array_flip($allowedFields)); // Filter out disallowed fields
+        }
+        return $this->update($id, $data);
+    }
+
+
+
+    // Update lead customer
+    public function updateLeadClient($id, $data)
+    {
+        $customer = $this->find($id);
+        if ($customer->customer_status == 'lead') {
+            // Only allow updates to non-core fields
+            $allowedFields = [
+                'region_id',
+                'tin',
+                'vat',
+                'gender',
+                'address',
+                'city',
+                'sub_city',
+                'place',
+                'zone',
+                'wereda',
+                'kebele',
+                'house_number',
+                'web',
+                'contact_person',
+                'position',
+                'primary_email',
+                'secondary_email',
+                'notes',
+            ];
+            $data = array_intersect_key($data, array_flip($allowedFields)); // Filter out disallowed fields
+        }
+        return $this->update($id, $data);
     }
 }

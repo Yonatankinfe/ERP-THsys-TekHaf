@@ -197,7 +197,7 @@ class ClientController extends AdminController
         asort($groups);
 
         $itsMe =
-            auth()->user()->can('clients.edit') &&
+            auth()->user()->can('clients.view') &&
             intval($client->user_id) === $currentUserId;
 
         if (!$user->inGroup('admin', 'superadmin', 'manager', 'marketing') && !$itsMe) {
@@ -369,6 +369,7 @@ class ClientController extends AdminController
     }
 
     if ($client->hasChanged()) {
+
         if ($clientId > 0) {
             $countTitle = $clientModel->checkDuplicate('title', $title, $clientId);
 
@@ -380,7 +381,11 @@ class ClientController extends AdminController
         }
 
         if ($countTitle === 0) {
+
+             //$data = $this->request->getPost();
             $clientModel->save($client);
+                 
+
         } else {
             $db->transRollback(); // Rollback the transaction
             echo alert('danger', lang('Clients.titleAlreadyExists'));

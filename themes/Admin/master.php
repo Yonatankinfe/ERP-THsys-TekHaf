@@ -88,7 +88,6 @@
     <script src="https://unpkg.com/htmx.org@1.5.0"></script>
     <script src="https://unpkg.com/idiomorph/dist/idiomorph-ext.min.js" crossorigin="anonymous"></script>
     <script src="https://unpkg.com/hyperscript.org@0.9.7" crossorigin="anonymous"></script>
-
     <script src="https://cdnjs.cloudflare.com/ajax/libs/alpinejs/3.10.4/cdn.min.js" defer></script>
 
 

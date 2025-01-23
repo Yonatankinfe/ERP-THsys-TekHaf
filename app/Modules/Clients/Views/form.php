@@ -50,13 +50,10 @@ href="<?= url_to('recycler-restore', 'salesrep', $client->id) ?>"><?= lang('Clie
 
 
 <input type="hidden" id="user_id" name="user_id" value="<?= old('user_id', $client->user_id ?? auth()->id()) ?>">
-
-
+<input type="hidden" id="customer_status" name="customer_status" value="<?= old('customer_status', $client->customer_status ?? 'lead') ?>">
 
 
 <div class="mb-3 row">
-
-
              
 <div class="col-md-11"> 
 <div class="mb-3 row d-none">
@@ -78,10 +75,22 @@ echo error('code');
 <div class="mb-3 row">
 <label for="title" class="col-sm-3 form-label"><?= lang('Clients.labelClientNameOrPerson') ?></label>
 <div class="col-sm-9">
+
+
+<?php if (! is_null($client->id)) : ?>
+<input type="text" id="title" name="title" class="form-control" value="<?= old('title', esc($client->title) ?? '') ?>" readonly>
+
+<?php else: ?>
+
 <input type="text" onblur="this.value=this.value.toUpperCase()" hx-target="#title_error" hx-trigger="keyup changed delay:500ms"
 hx-post="<?= $adminLink . 'validateField/title' ?>"
 id="title" name="title" class="form-control" autocomplete="off"
 value="<?= old('title', trim($client->title) ?? '') ?>">
+
+<?php endif; ?>
+
+
+
 <div id="title_error" class="text-danger">
 <?php if (has_error('title')) {
 echo error('title');
@@ -217,10 +226,22 @@ value="<?= old('contact_person', trim($client->contact_person) ?? '') ?>">
 
 
 <div class="form-floating mb-3">
+
+<?php if (! is_null($client->id)) : ?>
+<input type="tel" id="phone" name="phone" class="form-control" placeholder="+251 00 000 0000" value="<?= old('phone', trim($client->phone) ?? '') ?>" readonly>
+
+<?php else: ?>
+
 <input type="tel" id="phone" name="phone" class="form-control" placeholder="+251 00 000 0000" autocomplete="off"
 hx-target="#cell_phone_error" hx-trigger="keyup changed delay:500ms" 
 hx-post="<?= $adminLink . 'validateField/phone' ?>"
 value="<?= old('phone', trim($client->phone) ?? '') ?>">
+
+<?php endif; ?>
+
+
+
+
 
 
 <label for="phone"><?= lang('Clients.labelClientCellPhone') ?></label>
