@@ -905,7 +905,7 @@ class QuoteController extends AdminController
             // $searchTerm = $this->request->getPost('company_name');
             $clientModel = new ClientModel();
 
-            if ($user->inGroup('admin', 'superadmin', 'marketing')) {
+            if ($user->inGroup('admin', 'superadmin', 'marketing', 'customersupport')) {
                 // Search clients matching the term
                 $clients = $clientModel
                     ->like('title', $searchTerm)
