@@ -146,6 +146,12 @@ class="back">&larr;
                 </div>
                 <div class="col-md-2 mb-3">
                     <input type="text" class="form-control amount" name="line_total[]" id="amount_<?= $index + 1 ?>" placeholder="<?= lang('FinancialDocuments.labelItemLineTotal') ?>" value="<?= esc($item['line_amount'] ?? '') ?>" readonly>
+                      
+                <input readonly type="hidden" class="form-control linetaxamount" name="line_tax_amount[]" id="line_tax_amount_<?= $index + 1 ?>" placeholder="Line tax amount" value="<?= esc($item['line_tax_amount'] ?? '') ?>" readonly>
+
+                <input readonly type="hidden" class="form-control itemdefaulttaxrateid" name="itemdefaulttaxrateid[]" id="itemdefaulttaxrateid_<?= $index + 1 ?>" placeholder="Tax rate id" value="<?= esc($item['tax_rate_id'] ?? '') ?>" readonly>
+
+                <input readonly type="hidden" class="form-control itemdefaulttaxrateamount" name="itemdefaulttaxrateamount[]" id="itemdefaulttaxrateamount_<?= $index + 1 ?>" value="<?= esc($item['tax_rate'] ?? '0.15') ?>" placeholder="Tax rate amount" readonly>
                 </div>
                 <div class="col-md-1 mb-3">
                     <!-- Add buttons or icons for row actions, like delete -->
@@ -169,6 +175,13 @@ class="back">&larr;
             </div>
             <div class="col-md-2 mb-3">
                 <input type="text" class="form-control amount" name="line_total[]" id="amount_1" placeholder="<?= lang('FinancialDocuments.labelItemLineTotal') ?>" readonly>
+
+                 <input readonly type="hidden" class="form-control linetaxamount" name="line_tax_amount[]" id="line_tax_amount_1" placeholder="Line tax amount" readonly>
+
+                <input readonly type="hidden" class="form-control itemdefaulttaxrateid" name="itemdefaulttaxrateid[]" id="itemdefaulttaxrateid_1" placeholder="Tax rate id" readonly>
+
+                  <input readonly type="hidden" class="form-control itemdefaulttaxrateamount" name="itemdefaulttaxrateamount[]" id="itemdefaulttaxrateamount_1" value="0.15" placeholder="Tax rate amount" readonly>
+
             </div>
             <div class="col-md-1 mb-3">
                 <!-- Add buttons or icons for row actions -->
@@ -438,15 +451,19 @@ flatpickr("#valid_until", {
               var itemid = response[0]["itemid"];
               var itemdescription = response[0]["itemdescription"];
               var itemprice = response[0]["itemprice"];
-              //var itemquantity = response[0]["itemquantity"];
+              var itemdefaulttaxrateid = response[0]["itemdefaulttaxrateid"];
+              var itemdefaulttaxrateamount = response[0]["itemdefaulttaxrateamount"];
+              
               var itemquantity = 1;
               var amount = itemprice * itemquantity;
               document.getElementById("itemid_" + index).value = itemid;
               document.getElementById("itemdescription_" + index).value =
                 itemdescription;
               document.getElementById("itemprice_" + index).value = itemprice;
-              document.getElementById("itemquantity_" + index).value =
-                itemquantity;
+               document.getElementById("itemdefaulttaxrateid_" + index).value = itemdefaulttaxrateid;
+
+              document.getElementById("itemdefaulttaxrateamount_" + index).value = itemdefaulttaxrateamount;
+              document.getElementById("itemquantity_" + index).value = itemquantity;
               document.getElementById("amount_" + index).value = amount;
               calculateTotal();
             }
@@ -480,7 +497,9 @@ flatpickr("#valid_until", {
       index +
       "' ></div><div class='form-group col-md-2'><input  type='text' placeholder='<?= lang('FinancialDocuments.labelItemLineTotal') ?>' class='form-control amount' name='line_total[]' readonly id='amount_" +
       index +
-      "' ></div>";
+      "' ><input readonly type='hidden' class='form-control linetaxamount' name='line_tax_amount[]' id='line_tax_amount_" +
+       index +
+      "' placeholder='Line tax amount'><input type='hidden' placeholder='Tax rate id' class='form-control itemdefaulttaxrateid' name='itemdefaulttaxrateid[]' id='itemdefaulttaxrateid_" + index + "' readonly><input readonly type='hidden' placeholder='Tax rate amount' value='0.15' class='form-control itemdefaulttaxrateamount' name='itemdefaulttaxrateamount[]' id='itemdefaulttaxrateamount_" + index + "'></div>";
     html +=
       "   <div class='form-group col-md-1'><span name='remove' id=" +
       index +
@@ -494,38 +513,72 @@ flatpickr("#valid_until", {
     $("#row" + row_no).remove();
     calculateTotal();
   });
-  //price change
-  $(document).on("change keyup blur", ".changesNo", function () {
-    id_arr = $(this).attr("id");
-    id = id_arr.split("_");
-    quantity = $("#itemquantity_" + id[1]).val();
-    price = $("#itemprice_" + id[1]).val();
-    if (quantity != "" && price != "")
-      $("#amount_" + id[1]).val(
-        (parseFloat(price) * parseFloat(quantity)).toFixed(2),
-      );
-    calculateTotal();
+
+
+
+//price change
+$(document).on("change keyup blur", ".changesNo", ".select2", function () {
+  id_arr = $(this).attr("id");
+  id = id_arr.split("_");
+  quantity = $("#itemquantity_" + id[1]).val();
+  price = $("#itemprice_" + id[1]).val();
+  tax_rate_amount = $("#itemdefaulttaxrateamount_" + id[1]).val();
+
+  if (quantity != "" && price != "" && tax_rate_amount != "")
+    $("#amount_" + id[1]).val(
+      (
+        parseFloat(price) *
+        parseFloat(quantity)
+        
+      ).toFixed(2),
+    );
+
+  $("#line_tax_amount_" + id[1]).val(
+    (
+      parseFloat(price) *
+      parseFloat(quantity) *
+      parseFloat(tax_rate_amount)
+    ).toFixed(2),
+  );
+
+  calculateTotal();
+});
+
+
+
+// Calculate total
+function calculateTotal() {
+  let x_total_amount = 0, 
+      x_total_tax_amount = 0, 
+      grand_total = 0;
+
+  // Calculate total amount (subtotal)
+  $(".amount").each(function () {
+    let amount = parseFloat($(this).val());
+    if (!isNaN(amount)) x_total_amount += amount;
   });
 
-  function calculateTotal() {
-    x_total_amount = 0;
-    amount = 0;
-    $(".amount").each(function () {
-      if ($(this).val() != "") x_total_amount += parseFloat($(this).val());
-    });
-    $("#sub_total_amount").val(x_total_amount.toFixed(2));
-    SubTotal_Amount = $("#x_total_amount").val();
-    if (SubTotal_Amount != "" && typeof SubTotal_Amount != "undefined") {
-      vat_amount = SubTotal_Amount * (15 / 100);
-      $("#tax_amount").val(vat_amount.toFixed(2));
-      total = x_total_amount + vat_amount;
-    } else {
-      $("#tax_amount").val(0);
-      total = x_total_amount;
-    }
-    $("#grand_total_amount").val(total.toFixed(2));
-    //calculateAmountDue();
-  }
+  // Calculate total tax amount
+  $(".linetaxamount").each(function () {
+    let taxAmount = parseFloat($(this).val());
+    if (!isNaN(taxAmount)) x_total_tax_amount += taxAmount;
+  });
+
+  // Update the sub_total_amount field
+  $("#sub_total_amount").val(x_total_amount.toFixed(2));
+
+  // Update the tax_total_amount field
+  $("#tax_amount").val(x_total_tax_amount.toFixed(2));
+
+  // Calculate grand total (subtotal + tax)
+  grand_total = x_total_amount + x_total_tax_amount;
+
+  // Update the grand_total_amount field
+  $("#grand_total_amount").val(grand_total.toFixed(2));
+}
+
+
+
 });
 
 </script>

@@ -18,6 +18,7 @@ use App\Modules\Clients\Models\ClientModel;
 use App\Modules\Items\Models\ItemModel;
 use App\Modules\FinancialDocuments\Models\FinancialDocumentModel;
 use App\Modules\FinancialDocuments\Models\FinancialDocumentItemModel;
+use App\Modules\TaxRates\Models\TaxRatesModel;
 
 class QuoteController extends AdminController
 {
@@ -426,6 +427,7 @@ class QuoteController extends AdminController
         $validUntil = $this->request->getPost('valid_until');
         $clientId = $this->request->getPost('client_id');
         $subTotal = $this->request->getPost('sub_total_amount');
+        $taxAmount = $this->request->getPost('tax_amount');
         $grandTotal = $this->request->getPost('grand_total_amount');
         $deliveryTime = $this->request->getPost('delivery_time');
         $paymentMethod = $this->request->getPost('payment_method');
@@ -538,6 +540,7 @@ class QuoteController extends AdminController
             $financialDocumentId = $requestData['id'];
             $hash_id = $requestData['hash_id'];
             $financialDocument->fill($this->request->getPost());
+            $financialDocument->grand_total_amount = $subTotal + $taxAmount;
 
             if (
                 $financialDocument->hasChanged('client_id') ||
@@ -570,6 +573,7 @@ class QuoteController extends AdminController
                 'valid_until' => $validUntilDate,
                 'reference_number' => $referenceNumber,
                 'sub_total_amount' => $subTotal,
+                'tax_amount' => $taxAmount,
                 'grand_total_amount' => $grandTotal,
                 'payment_method' => $paymentMethod,
                 'offer_validity' => $offerValidity,
@@ -606,6 +610,9 @@ class QuoteController extends AdminController
                     'unit_price' => $requestData['itemprice'][$index],
                     'quantity' => $requestData['itemquantity'][$index],
                     'line_amount' => $requestData['line_total'][$index],
+                    'tax_rate_id' => $requestData['itemdefaulttaxrateid'][$index],
+                    'tax_rate' =>    $requestData['itemdefaulttaxrateamount'][$index],
+                    'line_tax_amount' => $requestData['line_tax_amount'][$index],
                 ];
 
                 $financialDocumentItemModel->insert($itemData);
@@ -614,13 +621,6 @@ class QuoteController extends AdminController
 
       
 
-      /*  $getMessages = lang('Bonfire.resourceSaved', [
-            lang('FinancialDocuments.quote'),
-        ]);
-
-        return alert('primary', $getMessages);
-
-*/
 
           session()->setFlashdata(
                 'primary',
@@ -952,6 +952,7 @@ class QuoteController extends AdminController
             $searchTerm = $this->request->getGet('term');
 
             $itemModel = new ItemModel();
+            $taxRateModel = new TaxRatesModel();
 
             // Search clients matching the term
             $items = $itemModel
@@ -964,12 +965,20 @@ class QuoteController extends AdminController
             // Prepare response data
             $data = [];
             foreach ($items as $i) {
+                $taxRate = null;
+                // Retrieve the tax rate from the tax_rates table
+                if (!empty($i->default_tax_rate_id)) {
+                    $taxRate = $taxRateModel->find($i->default_tax_rate_id);
+                }
+
                 $data[] = [
                     'id' => $i->id,
                     'value' => strtoupper(strtolower($i->title)),
                     'title' => strtoupper(strtolower($i->title)),
                     'code' => $i->code,
                     'unit_price' => $i->price,
+                    'default_tax_rate_id' => $i->default_tax_rate_id,
+                    //'default_tax_rate_id' => $taxRate ? ($taxRate->rate / 100) : 0, // Use tax rate or default
                 ];
             }
 
@@ -986,6 +995,7 @@ class QuoteController extends AdminController
             $searchTerm = $this->request->getGet('userid');
 
             $itemModel = new ItemModel();
+            $taxRateModel = new TaxRatesModel();
 
             // Search clients matching the term
             $items = $itemModel
@@ -997,7 +1007,13 @@ class QuoteController extends AdminController
 
             // Prepare response data
             $data = [];
-            foreach ($items as $i) {
+             foreach ($items as $i) {
+                $taxRate = null;
+                // Retrieve the tax rate from the tax_rates table
+                if (!empty($i->default_tax_rate_id)) {
+                    $taxRate = $taxRateModel->find($i->default_tax_rate_id);
+                }
+
                 $data[] = [
                     'id' => $i->id,
                     'value' => strtoupper(strtolower($i->title)),
@@ -1005,6 +1021,10 @@ class QuoteController extends AdminController
                     'itemid' => $i->id,
                     'itemdescription' => $i->title,
                     'itemprice' => $i->price,
+                    'itemdefaulttaxrateid' => $i->default_tax_rate_id,
+                    'itemdefaulttaxrateamount' => $taxRate
+                        ? $taxRate->rate / 100
+                        : 0, // Use tax rate or default to 0
                 ];
             }
 
