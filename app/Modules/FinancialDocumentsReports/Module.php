@@ -17,7 +17,7 @@ class Module extends BaseModule
         // Add to the Content menu
         $sidebar = service('menus');
 
-        $itemSalesInvoicesReport = new MenuItem([
+        $itemSalesReports = new MenuItem([
             'title' => lang('FinancialDocumentsReports.salesReportsTitle'),
             'namedRoute' => 'salesreports-list',
             'fontAwesomeIcon' => 'fas fa-chart-column',
@@ -26,15 +26,15 @@ class Module extends BaseModule
         $sidebar
             ->menu('sidebar')
             ->collection('content')
-            ->addItem($itemSalesInvoicesReport);
+            ->addItem($itemSalesReports);
 
-        $itemQuoteReport = new MenuItem([
+        $itemQuoteReports = new MenuItem([
             'title' => lang('FinancialDocumentsReports.quoteName'),
             'namedRoute' => 'quotereports-list',
             'fontAwesomeIcon' => 'fas fa-chart-column',
             'permission' => 'quotereports.list',
         ]);
 
-        $sidebar->menu('sidebar')->collection('content')->addItem($itemQuoteReport);
+        $sidebar->menu('sidebar')->collection('content')->addItem($itemQuoteReports);
     }
 }

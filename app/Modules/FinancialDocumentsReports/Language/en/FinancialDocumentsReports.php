@@ -14,7 +14,7 @@ return [
 
     'quoteTitle'         => 'Proformas',
     'quoteTitleOptional'         => 'Proforma invoice',
-    'quoteName'         => 'Proformas',
+    'quoteName'         => 'Proformas reports',
     'quote'              => 'proforma',
     'quotes'             => 'proformas',
     'newQuote'           => 'New proforma',
