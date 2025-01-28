@@ -375,38 +375,40 @@ flatpickr("#valid_until", {
 
 
  <script>
-    $(document).ready(function () {
-        $("#company_name").autocomplete({
-            source: function (request, response) {
-                $.ajax({
-                    url: "<?= $adminLink . 'clientAutocomplete/' ?>",
-                    type: "GET",
-                    dataType: "json",
-                    data: {
-                        term: request.term // Send the search term
-                    },
-                    success: function (data) {
-                        response($.map(data, function (item) {
-                            return {
-                                label: item.value, // Display name
-                                value: item.value, // Input value
-                                id: item.id,       // Client ID
-                                tin: item.tin, 
-                                phone: item.phone 
-                            };
-                        }));
-                    }
-                });
-            },
-            minLength: 2, // Minimum characters to start search
-            select: function (event, ui) {
-                $("#client_name").val(ui.item.value); // Set selected value
-                $("#client_id").val(ui.item.id);     // Set hidden client ID
-                $("#tin").val(ui.item.tin);
-                $("#phone").val(ui.item.phone);
-            }
-        });
-    });
+$(document).ready(function () {
+  $("#company_name").autocomplete({
+    source: function (request, response) {
+      $.ajax({
+        url: "<?= $adminLink . 'clientAutocomplete/' ?>",
+        type: "GET",
+        dataType: "json",
+        data: {
+          term: request.term, // Send the search term
+        },
+        success: function (data) {
+          response(
+            $.map(data, function (item) {
+              return {
+                label: item.value, // Display name
+                value: item.value, // Input value
+                id: item.id, // Client ID
+                tin: item.tin,
+                phone: item.phone,
+              };
+            }),
+          );
+        },
+      });
+    },
+    minLength: 2, // Minimum characters to start search
+    select: function (event, ui) {
+      $("#client_name").val(ui.item.value); // Set selected value
+      $("#client_id").val(ui.item.id); // Set hidden client ID
+      $("#tin").val(ui.item.tin);
+      $("#phone").val(ui.item.phone);
+    },
+  });
+});
 </script>
 
 
@@ -508,15 +510,14 @@ flatpickr("#valid_until", {
   });
 
 
-  $(document).on("click", ".remove", function () {
-    var row_no = $(this).attr("id");
-    $("#row" + row_no).remove();
-    calculateTotal();
-  });
+$(document).on("click", ".remove", function () {
+  var row_no = $(this).attr("id");
+  $("#row" + row_no).remove();
+  calculateTotal();
+});
 
 
 
-//price change
 $(document).on("change keyup blur", ".changesNo", ".select2", function () {
   id_arr = $(this).attr("id");
   id = id_arr.split("_");
@@ -526,11 +527,7 @@ $(document).on("change keyup blur", ".changesNo", ".select2", function () {
 
   if (quantity != "" && price != "" && tax_rate_amount != "")
     $("#amount_" + id[1]).val(
-      (
-        parseFloat(price) *
-        parseFloat(quantity)
-        
-      ).toFixed(2),
+      (parseFloat(price) * parseFloat(quantity)).toFixed(2),
     );
 
   $("#line_tax_amount_" + id[1]).val(
@@ -548,9 +545,9 @@ $(document).on("change keyup blur", ".changesNo", ".select2", function () {
 
 // Calculate total
 function calculateTotal() {
-  let x_total_amount = 0, 
-      x_total_tax_amount = 0, 
-      grand_total = 0;
+  let x_total_amount = 0,
+    x_total_tax_amount = 0,
+    grand_total = 0;
 
   // Calculate total amount (subtotal)
   $(".amount").each(function () {
@@ -582,7 +579,6 @@ function calculateTotal() {
 });
 
 </script>
-
 
 <script>
     $(document).ready(function () {
@@ -620,9 +616,6 @@ function calculateTotal() {
 </script>
 
 
-
-
-
 <script>
     // Add event listener for `hx:beforeRequest`
     document.addEventListener("htmx:beforeRequest", function (event) {
@@ -652,6 +645,7 @@ function calculateTotal() {
         }
         alert("An error occurred: " + event.detail.xhr.statusText);
     });
+
 </script>
 
 <?php $this->endSection() ?>

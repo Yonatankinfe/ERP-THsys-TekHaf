@@ -606,7 +606,7 @@ class ClientController extends AdminController
             auth()->user()->can('clients.edit') &&
             intval($client->user_id) === $currentUserId;
 
-        if (!$user->inGroup('admin', 'superadmin', 'manager', 'marketing') && !$itsMe) {
+        if (!$user->inGroup('admin', 'superadmin', 'manager', 'marketing', 'customersupport') && !$itsMe) {
             return redirect()
                 ->to(ADMIN_AREA)
                 ->with('error', lang('Bonfire.notAuthorized'));
@@ -765,10 +765,6 @@ class ClientController extends AdminController
      */
     public function newStatusFollowUp($hashId)
     {
-
-
-
-
         $currentUserId = intval(auth()->id());
 
         if (!auth()->user()->can('clients.edit')) {
@@ -811,7 +807,7 @@ class ClientController extends AdminController
             auth()->user()->can('clients.edit') &&
             intval($client->user_id) === $currentUserId;
 
-        if (!$user->inGroup('admin', 'superadmin', 'manager', 'marketing') && !$itsMe) {
+        if (!$user->inGroup('admin', 'superadmin', 'manager', 'marketing', 'customersupport') && !$itsMe) {
             return redirect()
                 ->to(ADMIN_AREA)
                 ->with('error', lang('Bonfire.notAuthorized'));
