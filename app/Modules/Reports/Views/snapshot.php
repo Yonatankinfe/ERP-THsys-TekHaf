@@ -247,6 +247,8 @@
           drawStuff();
         });
 
+      
+
 // Customer lead by Regions Pie chart
 google.charts.load("current", {packages:["corechart"]});
       google.charts.setOnLoadCallback(drawChartLeadCustomersByRegions);

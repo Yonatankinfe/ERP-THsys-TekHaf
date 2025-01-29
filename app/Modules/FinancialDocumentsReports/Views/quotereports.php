@@ -19,11 +19,9 @@
 <div class="col-12 col-lg-6 col-xl mb-3">
 <div class="card" >
 <div class="card-body">
-<h6 class="card-title"><?= lang('FinancialDocumentsReports.quoteTitle') ?><br/>
-<span class="card-subtitle font-weight-light text-xs"><?= lang('FinancialDocumentsReports.labelPast7Days') ?></span>
-<br/>
+<h6 class="card-title"><?= lang('FinancialDocumentsReports.labelPast7Days') ?><br/><br/>
 <span class="h2">
-55 | 42M
+<?= short_number($past7DaysCount) ?> <?= lang('FinancialDocumentsReports.verticalBar') ?> <?= short_number($past7DaysSum) ?>
 </span>
 </h6>
 </div>
@@ -33,11 +31,9 @@
 <div class="col-12 col-lg-6 col-xl mb-3">
 <div class="card" >
 <div class="card-body">
-<h6 class="card-title"><?= lang('FinancialDocumentsReports.quoteTitle') ?><br/>
-<span class="card-subtitle font-weight-light text-xs"><?= lang('FinancialDocumentsReports.labelPast30Days') ?></span> 
-<br/>
+<h6 class="card-title"><?= lang('FinancialDocumentsReports.labelPast30Days') ?><br/><br/>
 <span class="h2">
-70 | 65M
+<?= short_number($past30DaysCount) ?> <?= lang('FinancialDocumentsReports.verticalBar') ?> <?= short_number($past30DaysSum) ?>
 </span>
 </h6>
 </div>
@@ -47,11 +43,9 @@
 <div class="col-12 col-lg-6 col-xl mb-3">
 <div class="card" >
 <div class="card-body">
-<h6 class="card-title"><?= lang('FinancialDocumentsReports.quoteTitle') ?><br/>
-<span class="card-subtitle font-weight-light text-xs"><?= lang('FinancialDocumentsReports.labelPast90Days') ?></span> 
-<br/>
+<h6 class="card-title"><?= lang('FinancialDocumentsReports.labelPast90Days') ?><br/><br/>
 <span class="h2">
-90 | 125M
+<?= short_number($past90DaysCount) ?> <?= lang('FinancialDocumentsReports.verticalBar') ?> <?= short_number($past90DaysSum) ?>
 </span>
 </h6>
 </div>
@@ -62,7 +56,7 @@
 
 <div class="row">
 
-<div class="col-md-12">
+<div class="col-md-7">
 <x-admin-box>
 <h5><i class="fas fa-chart-line fa-fw mr-1"></i> <?= lang('FinancialDocumentsReports.proformaInvoicesByAmountOverTime') ?> (<?= lang('FinancialDocumentsReports.labelPast3Months') ?>)</h5>
 <div class="d-md-flex">
@@ -73,9 +67,21 @@
 </x-admin-box>
 </div>
 
+
+<div class="col-md-5">
+<x-admin-box>
+<h5><i class="fas fa-chart-line fa-fw mr-1"></i> <?= lang('FinancialDocumentsReports.proformaInvoicesByQuantityOverTime') ?> (<?= lang('FinancialDocumentsReports.labelPast3Months') ?>)</h5>
+<div class="d-md-flex">
+<div class="p-1 flex-fill" style="overflow: hidden">              
+<div id="proforma_invoices_by_quantity_overtime_line_chart" style="min-height: 450px; width: 100%;"></div>
+</div>
+</div>
+</x-admin-box>
+</div>
+
 <div class="col-md-6">
 <x-admin-box>
-<h5><i class="fas fa-chart-column fa-fw mr-1"></i> <?= lang('FinancialDocumentsReports.topPerformingProductsByRevenuePotential') ?></h5>
+<h5><i class="fas fa-chart-column fa-fw mr-1"></i> <?= lang('FinancialDocumentsReports.topPerformingProductsByRevenuePotential') ?> (<?= lang('FinancialDocumentsReports.labelPast3Months') ?>)</h5>
 <div class="d-md-flex">
 <div class="p-1 flex-fill" style="overflow: hidden">              
 <div id="top_performing_products_by_revenue_potential_column_chart" style="min-height: 450px; width: 100%;"></div>
@@ -86,7 +92,7 @@
 
 <div class="col-md-6">
 <x-admin-box>
-<h5><i class="fas fa-chart-column fa-fw mr-1"></i> <?= lang('FinancialDocumentsReports.proformaInvoicesGeneratedInEachRegion') ?></h5>
+<h5><i class="fas fa-chart-column fa-fw mr-1"></i> <?= lang('FinancialDocumentsReports.proformaInvoicesGeneratedInEachRegion') ?> (<?= lang('FinancialDocumentsReports.labelPast3Months') ?>)</h5>
 <div class="d-md-flex">
 <div class="p-1 flex-fill" style="overflow: hidden">              
 <div id="proforma_invoices_generated_in_each_region_column_chart" style="min-height: 450px; width: 100%;"></div>
@@ -111,5 +117,169 @@
 
 
 </div>   
+
+<?php $this->endSection() ?>
+
+
+<?php $this->section('scripts') ?>
+
+<script>
+
+        google.charts.load('current', {'packages': ['line']});
+        google.charts.setOnLoadCallback(drawQuoteChart);
+
+        function drawQuoteChart() {
+            var data = google.visualization.arrayToDataTable(<?= $financialDocumentLineChartData ?>);
+
+            var options = {
+                chart: {
+                    title: 'Proforma invoices by amount over time',
+                    subtitle: 'Total amount by date'
+                },
+                width: '100%',
+                height: 430,
+                legend: { position: "none" },
+                hAxis: {
+                    title: ''
+                },
+                vAxis: {
+                    title: 'Amount'
+                }
+            };
+
+            var chart = new google.charts.Line(document.getElementById('proforma_invoices_by_amount_overtime_line_chart'));
+
+            chart.draw(data, google.charts.Line.convertOptions(options));
+        }
+
+          $(window).resize(function(){
+          drawQuoteChart();
+        });
+
+</script>
+
+
+
+<script>
+
+        google.charts.load('current', {'packages': ['line']});
+        google.charts.setOnLoadCallback(drawQuoteTrendByQuantityChart);
+
+        function drawQuoteTrendByQuantityChart() {
+            var data = google.visualization.arrayToDataTable(<?= $financialDocumentTrendByQuantityChartData ?>);
+
+            var options = {
+                chart: {
+                    title: 'Proforma invoices by quantity over time',
+                    subtitle: 'Total quantity by date'
+                },
+                width: '100%',
+                height: 430,
+                legend: { position: "none" },
+                hAxis: {
+                    title: ''
+                },
+                vAxis: {
+                    title: 'Quantity'
+                }
+            };
+
+            var chart = new google.charts.Line(document.getElementById('proforma_invoices_by_quantity_overtime_line_chart'));
+
+            chart.draw(data, google.charts.Line.convertOptions(options));
+        }
+
+          $(window).resize(function(){
+          drawQuoteTrendByQuantityChart();
+        });
+
+
+
+    // Top-performing products/services by revenue potential (start)
+      google.charts.load('current', {'packages':['bar']});
+      google.charts.setOnLoadCallback(drawTopPerformingProductsStuff);
+
+      function drawTopPerformingProductsStuff() {
+        var data = new google.visualization.arrayToDataTable([
+          ['<?= lang('FinancialDocumentsReports.item') ?>', '<?= lang('FinancialDocumentsReports.revenuePotential') ?>'],
+          <?php foreach ($topPerformingProducts as $top) {
+              echo "['" .
+                  esc($top['title']) .
+                  "', " .
+                  esc($top['revenue_potential']) .
+                  '],';
+          } ?>
+      
+        ]);
+
+        var options = {
+          title: '<?= lang('FinancialDocumentsReports.topPerformingProductsByRevenuePotential') ?>',
+          width: 'auto',
+          legend: { position: 'none' },
+         
+          bars: 'horizontal',  
+          axes: {
+            x: {
+              0: { side: 'top', label: '<?= lang('FinancialDocumentsReports.revenuePotential') ?>'}  
+            }
+          },
+          bar: { groupWidth: "90%" }
+        };
+
+        var chart = new google.charts.Bar(document.getElementById('top_performing_products_by_revenue_potential_column_chart'));
+        chart.draw(data, options);
+      };
+
+      $(window).resize(function(){
+          drawTopPerformingProductsStuff();
+        });
+      // Top-performing products/services by revenue potential (end)
+
+
+
+      // Proforma invoices amount generated per region (Past 3 months) (start)
+      google.charts.load('current', {'packages':['bar']});
+      google.charts.setOnLoadCallback(drawQuotesAmountGeneratedPerRegion);
+
+      function drawQuotesAmountGeneratedPerRegion() {
+        var data = new google.visualization.arrayToDataTable([
+          ['<?= lang('FinancialDocumentsReports.region') ?>', '<?= lang('FinancialDocumentsReports.revenuePotential') ?>'],
+          <?php foreach ($quoteAmountsPerRegion as $perRegion) {
+              echo "['" .
+                  esc($perRegion['region_name']) .
+                  "', " .
+                  esc($perRegion['total_amount']) .
+                  '],';
+          } ?>
+      
+        ]);
+
+        var options = {
+          title: '<?= lang('FinancialDocumentsReports.topPerformingProductsByRevenuePotential') ?>',
+          width: 'auto',
+          legend: { position: 'none' },
+         
+          bars: 'horizontal',  
+          axes: {
+            x: {
+              0: { side: 'top', label: '<?= lang('FinancialDocumentsReports.revenuePotential') ?>'}  
+            }
+          },
+          bar: { groupWidth: "90%" }
+        };
+
+        var chart = new google.charts.Bar(document.getElementById('proforma_invoices_generated_in_each_region_column_chart'));
+        chart.draw(data, options);
+      };
+
+      $(window).resize(function(){
+          drawQuotesAmountGeneratedPerRegion();
+        });
+      // Top-performing products/services by revenue potential (end)
+
+
+
+
+</script>
 
 <?php $this->endSection() ?>
