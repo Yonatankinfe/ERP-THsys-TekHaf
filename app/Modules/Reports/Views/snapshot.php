@@ -217,7 +217,7 @@
           ['Regions', 'CUSTOMERS'],
           <?php foreach ($clientsByRegion as $r) {
               echo "['" .
-                  esc($r['region_name']) .
+                  esc(mb_strtoupper($r['region_name'])) .
                   "', " .
                   esc($r['client_count']) .
                   '],';
@@ -257,7 +257,7 @@ google.charts.load("current", {packages:["corechart"]});
           ['Regions', 'Customer lead'],
           <?php foreach ($clientsByRegion as $r) {
               echo "['" .
-                  esc($r['region_name']) .
+                  esc(mb_strtoupper($r['region_name'])) .
                   "', " .
                   esc($r['client_count']) .
                   '],';
@@ -316,7 +316,6 @@ google.charts.load("current", {packages:["corechart"]});
 
 
         // Top customer lead interests by tractors (start here)
-
         google.charts.load('current', {'packages':['bar']});
         google.charts.setOnLoadCallback(drawTendersByIndustry);
         function drawTendersByIndustry() {
@@ -462,11 +461,11 @@ google.charts.load("current", {packages:["corechart"]});
       }
       // Top customer lead interests by tractors (ends here)
 
-
+    // Customer status follow-up by sales agent
     google.setOnLoadCallback(drawStackedChartCustomerStatusFollowupBySalesAgent);
     function drawStackedChartCustomerStatusFollowupBySalesAgent() {
       var dataCustomerStatusFollowupStackedColumnChart = google.visualization.arrayToDataTable([
-        ["Month", "Brhane Gonfa", "Dagim  Melese", "Feven Mulualem", "Netsanet Manasbot", "Others"],
+        ["Month", "Yenesaw Teshome", "Dagim  Melese", "Feven Mulualem", "Netsanet Manasbot", "Others"],
 
         <?php
 
@@ -564,7 +563,7 @@ echo ' [ "' .
     esc(getInterestLevelName($ci['interest_level'])) .
     '",
 "' .
-    esc($ci['region_short_title']) .
+    esc(mb_strtoupper($ci['region_short_title'])) .
     '", 
 "' .
     $buttons .

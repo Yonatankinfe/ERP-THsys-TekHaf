@@ -473,11 +473,11 @@ google.charts.load("current", {packages:["corechart"]});
         });
 
 
-
+    // Customer status follow-up by sales agent
     google.setOnLoadCallback(drawStackedChartCustomerStatusFollowupBySalesAgent);
     function drawStackedChartCustomerStatusFollowupBySalesAgent() {
       var dataCustomerStatusFollowupStackedColumnChart = google.visualization.arrayToDataTable([
-        ["Month", "Brhane Gonfa", "Dagim  Melese", "Feven Mulualem", "Netsanet Manasbot", "Meron Tesfay", "Others"],
+        ["Month", "Yenesaw Teshome", "Dagim  Melese", "Feven Mulualem", "Netsanet Manasbot", "Meron Tesfay", "Others"],
 
         <?php 
     foreach ($statusFollowUpVsSalesAgentStackedColumnChart as $sf) {
@@ -505,9 +505,9 @@ google.charts.load("current", {packages:["corechart"]});
          ', ' .
          $others .
          '  ],';
- }
+             }
 
-?>
+            ?>
 
         
       ]);
@@ -530,6 +530,7 @@ google.charts.load("current", {packages:["corechart"]});
         },
         height: 450,
         legend: { position: "none" },
+         bar: { groupWidth: '100%' },
       };
       var chart = new google.charts.Bar(
         document.getElementById("customer_status_follow_up_by_sales_agent_stacked_column_chart"),
