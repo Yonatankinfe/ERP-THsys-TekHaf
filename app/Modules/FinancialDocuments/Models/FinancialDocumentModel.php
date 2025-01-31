@@ -1058,7 +1058,38 @@ public function getMonthlyFinancialDocumentsComparison(array $documentTypes, $st
         return $topPerformingByCategory;
     }
 
-// 
+
+
+/**
+ * Get Customer Segmentation for Quotes.
+ * 
+ * This method fetches the customer segmentation report based on the quotes they have been issued.
+ * It includes the total number of quotes, total value of quotes, average quote value,
+ * total sales made, and the quote conversion rate (percentage of quotes converted to sales) 
+ * for each customer.
+ *
+ * @param string|null $startDate - The start date for the date range filter (optional). Defaults to 90 days ago if not provided.
+ * @param string|null $endDate - The end date for the date range filter (optional). Defaults to today's date if not provided.
+ * @param int $limit - The number of results to return (optional). Defaults to 10 if not provided.
+ * 
+ * @return array - An associative array with the following columns:
+ *      - customer_name (string): Name of the customer.
+ *      - total_quotes (int): Total number of quotes issued to the customer.
+ *      - total_quote_value (float): The total value of the customer's quotes.
+ *      - avg_quote_value (float): The average value of the quotes for the customer.
+ *      - total_sales (int): The total number of sales made for this customer.
+ *      - quote_conversion_rate (float): The percentage of quotes that have been converted to sales.
+ * 
+ * The method calculates the quote conversion rate using the formula:
+ *      (Total Sales / Total Quotes) * 100
+ *
+ * It filters quotes by the "approved" status and calculates metrics for customers with quotes
+ * within the specified date range.
+ * 
+ * Example Usage:
+ *      $report = getCustomerSegmentationForQuotes('2024-01-01', '2024-01-31', 10);
+ *      // This fetches data for quotes issued between 2024-01-01 and 2024-01-31, limiting to 10 results.
+ */
 
 public function getCustomerSegmentationForQuotes($startDate = null, $endDate = null, $limit = 10)
 {
@@ -1110,11 +1141,5 @@ public function getCustomerSegmentationForQuotes($startDate = null, $endDate = n
 
     return $builder->get()->getResultArray();
 }
-
-
-
-
-
-
 
 }

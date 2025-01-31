@@ -190,12 +190,12 @@
 <table class="table table-hover">
     <thead class="table-light">
         <tr>
-            <th>Customer Name</th>
-            <th>Total Quotes</th>
-            <th>Total Quote Value</th>
-            <th>Avg Quote Value</th>
-            <th>Total Sales</th>
-            <th>Quote Conversion (%)</th>
+            <th>Customer name</th>
+            <th>Total proformas</th>
+            <th>Total proformas value</th>
+            <th>Avg proforma value</th>
+            <th>Total sales</th>
+            <th>Proforma conversion (%)</th>
         </tr>
     </thead>
     <tbody>
