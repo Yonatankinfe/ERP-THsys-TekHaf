@@ -1090,7 +1090,6 @@ public function getMonthlyFinancialDocumentsComparison(array $documentTypes, $st
  *      $report = getCustomerSegmentationForQuotes('2024-01-01', '2024-01-31', 10);
  *      // This fetches data for quotes issued between 2024-01-01 and 2024-01-31, limiting to 10 results.
  */
-
 public function getCustomerSegmentationForQuotes($startDate = null, $endDate = null, $limit = 10)
 {
     $db = \Config\Database::connect();
@@ -1103,15 +1102,16 @@ public function getCustomerSegmentationForQuotes($startDate = null, $endDate = n
         COALESCE(SUM(CASE WHEN financial_documents.type = "quote" THEN financial_documents.sub_total_amount END), 0) AS total_quote_value,
         COALESCE(AVG(CASE WHEN financial_documents.type = "quote" THEN financial_documents.sub_total_amount END), 0) AS avg_quote_value,
         COUNT(CASE WHEN financial_documents.type IN ("sales_invoice", "cash_sales_invoice", "credit_sales_invoice") THEN financial_documents.id END) AS total_sales,
+        COALESCE(SUM(CASE WHEN financial_documents.type IN ("sales_invoice", "cash_sales_invoice", "credit_sales_invoice") THEN financial_documents.sub_total_amount END), 0) AS total_sales_value,
         (
             CASE 
-                WHEN COUNT(CASE WHEN financial_documents.type = "quote" THEN financial_documents.id END) > 0 
+                WHEN COALESCE(SUM(CASE WHEN financial_documents.type = "quote" THEN financial_documents.sub_total_amount END), 0) > 0
                 THEN 
                     LEAST(
                         ROUND(
                             (
-                                COUNT(CASE WHEN financial_documents.type IN ("sales_invoice", "cash_sales_invoice", "credit_sales_invoice") THEN financial_documents.id END) 
-                                / COUNT(CASE WHEN financial_documents.type = "quote" THEN financial_documents.id END)
+                                COALESCE(SUM(CASE WHEN financial_documents.type IN ("sales_invoice", "cash_sales_invoice", "credit_sales_invoice") THEN financial_documents.sub_total_amount END), 0)
+                                / COALESCE(SUM(CASE WHEN financial_documents.type = "quote" THEN financial_documents.sub_total_amount END), 0)
                             ) * 100, 2
                         ), 
                         100
