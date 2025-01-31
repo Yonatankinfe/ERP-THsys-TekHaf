@@ -856,5 +856,207 @@ public function getProformaInvoicesByUser(string $startDate = null, string $endD
 
 
 
+/**
+ * Get the monthly comparison of financial document generation.
+ *
+ * This method calculates the total revenue of financial documents (quotes, cash sales invoices, credit sales invoices, etc.)
+ * grouped by month and compares them over time.
+ *
+ * If no date range is provided, it defaults to the last 90 days.
+ *
+ * @param array $documentTypes An array of financial document types to include (e.g., ['quote', 'cash_sales_invoice', 'credit_sales_invoice']).
+ * @param string|null $startDate The start date for filtering financial documents (format: 'Y-m-d').
+ * @param string|null $endDate   The end date for filtering financial documents (format: 'Y-m-d').
+ * @return array An array containing the total revenue of financial documents grouped by month.
+ */
+public function getMonthlyFinancialDocumentsComparison(array $documentTypes, $startDate = null, $endDate = null)
+{
+    $db = \Config\Database::connect();
+    $builder = $db->table('financial_document_items');
+
+    // Ensure we join with financial_documents to filter by the specified types
+    $builder->select("DATE_FORMAT(financial_documents.issue_date, '%Y-%m') AS month, SUM(financial_document_items.quantity * financial_document_items.unit_price) AS total_amount")
+            ->join('financial_documents', 'financial_documents.id = financial_document_items.financial_document_id')
+            ->whereIn('financial_documents.type', $documentTypes);
+
+    // If no date range is provided, default to the last 90 days
+    if (!$startDate || !$endDate) {
+        $startDate = date('Y-m-d', strtotime('-90 days'));
+        $endDate = date('Y-m-d');
+    }
+
+    // Apply date filter
+    $builder->where('financial_documents.issue_date >=', $startDate);
+    $builder->where('financial_documents.issue_date <=', $endDate);
+
+    // Group by month and sort in ascending order
+    $builder->groupBy('month')
+            ->orderBy('month', 'ASC');
+
+    return $builder->get()->getResultArray();
+}
+
+
+
+/**
+     * Get the total amount of financial documents (quotes, cash sales invoices and credit sales invoices) generated per region within a date range.
+     *
+     * This method joins the financial_documents table with clients and regions 
+     * and calculates the total amount of financial documents per region.
+     *
+     * If no date range is provided, it defaults to the last 90 days.
+     *
+     * @param string|null $startDate The start date for filtering financial documents (format: 'Y-m-d').
+     * @param string|null $endDate   The end date for filtering financial documents (format: 'Y-m-d').
+     * @return array An array containing the regions and the total amount of financial documents generated.
+     */
+    public function getFinancialDocumentsAmountsPerRegion(array $documentTypes, $startDate = null, $endDate = null)
+    {
+        $db = \Config\Database::connect();
+        $builder = $db->table('financial_document_items');
+
+        // Ensure we join with financial_documents, clients, and regions
+        $builder->select('regions.short_title AS region_name, SUM(financial_document_items.quantity * financial_document_items.unit_price) AS total_amount')
+                ->join('financial_documents', 'financial_documents.id = financial_document_items.financial_document_id')
+                ->join('clients', 'clients.id = financial_documents.client_id')
+                ->join('regions', 'regions.id = clients.region_id')
+                ->whereIn('financial_documents.type', $documentTypes)
+                ->where('financial_documents.approval_status', 'approved');
+
+        // If no date range is provided, default to the last 90 days
+        if (!$startDate || !$endDate) {
+            $startDate = date('Y-m-d', strtotime('-90 days'));
+            $endDate = date('Y-m-d');
+        }
+
+        // Apply date filter
+        $builder->where('financial_documents.issue_date >=', $startDate);
+        $builder->where('financial_documents.issue_date <=', $endDate);
+
+        // Group by region and order by total amount
+        $builder->groupBy('regions.short_title')
+                ->orderBy('total_amount', 'DESC');
+
+        return $builder->get()->getResultArray();
+    }
+
+
+
+    /**
+     * Get the top-performing products or services
+     * from financial documents of type within a specified date range.
+     *
+     * This method calculates the total financial documents for each product/service
+     * by multiplying the quantity with the unit price, then sorts them in descending order.
+     *
+     * If no date range is provided, it defaults to the last 90 days.
+     *
+     * @param string|null $startDate The start date for filtering financial documents (format: 'Y-m-d').
+     * @param string|null $endDate   The end date for filtering financial documents (format: 'Y-m-d').
+     * @param int $limit The number of top-performing products/services to return (default: 10).
+     * @return array An array containing the top-performing products/services.
+     */
+    public function getTopFinancialDocumentsPerformingProducts(array $documentTypes, $startDate = null, $endDate = null, $limit = 10)
+    {
+        $db = \Config\Database::connect();
+        $builder = $db->table('financial_document_items');
+        
+        // Ensure we join with financial_documents to filter by type 'quote' and date range
+        $builder->select('financial_document_items.item_id, items.title, SUM(financial_document_items.quantity * financial_document_items.unit_price) AS revenue_potential')
+                ->join('financial_documents', 'financial_documents.id = financial_document_items.financial_document_id')
+                ->join('items', 'items.id = financial_document_items.item_id') 
+                ->whereIn('financial_documents.type', $documentTypes)
+                ->where('financial_documents.approval_status', 'approved');
+
+        // If no date range is provided, default to the last 90 days
+        if (!$startDate || !$endDate) {
+            $startDate = date('Y-m-d', strtotime('-90 days'));
+            $endDate = date('Y-m-d');
+        }
+
+        // Apply date filter
+        $builder->where('financial_documents.issue_date >=', $startDate);
+        $builder->where('financial_documents.issue_date <=', $endDate);
+
+        // Group by item and sort by revenue potential
+        $builder->groupBy('financial_document_items.item_id')
+                ->orderBy('revenue_potential', 'DESC')
+                ->limit($limit);
+
+        return $builder->get()->getResultArray();
+    }
+
+
+
+        /**
+     * Get the top-performing products or services by user-selected categories
+     * from financial documents within a specified date range.
+     *
+     * @param array $documentTypes The financial document types to filter (e.g., 'quote', 'sales_invoice').
+     * @param array $categories The categories to filter (e.g., ['spareparts', 'tractors']).
+     * @param string|null $startDate The start date for filtering financial documents (format: 'Y-m-d').
+     * @param string|null $endDate The end date for filtering financial documents (format: 'Y-m-d').
+     * @param int $limit The number of top-performing products/services per category to return (default: 10).
+     * @return array An array containing the top-performing products/services grouped by category.
+     */
+    public function getTopPerformingProductsByCategory(array $documentTypes, array $categories, $startDate = null, $endDate = null, $limit = 10)
+    {
+        $db = \Config\Database::connect();
+        $builder = $db->table('financial_document_items');
+
+        $builder->select('
+                items.category_type, 
+                financial_document_items.item_id, 
+                items.title, 
+                SUM(financial_document_items.quantity) AS total_quantity,
+                SUM(financial_document_items.quantity * financial_document_items.unit_price) AS revenue_potential')
+            ->join('financial_documents', 'financial_documents.id = financial_document_items.financial_document_id')
+            ->join('items', 'items.id = financial_document_items.item_id') 
+            ->whereIn('financial_documents.type', $documentTypes)
+            ->where('financial_documents.approval_status', 'approved');
+
+        // Apply user-selected categories filter
+        if (!empty($categories)) {
+            $builder->whereIn('items.category_type', $categories);
+        }
+
+        // If no date range is provided, default to the last 90 days
+        if (!$startDate || !$endDate) {
+            $startDate = date('Y-m-d', strtotime('-90 days'));
+            $endDate = date('Y-m-d');
+        }
+
+        // Apply date filter
+        $builder->where('financial_documents.issue_date >=', $startDate);
+        $builder->where('financial_documents.issue_date <=', $endDate);
+
+        // Group by category and item
+        $builder->groupBy('items.category_type, financial_document_items.item_id')
+                ->orderBy('items.category_type', 'ASC') // Ensures categories are grouped
+                ->orderBy('revenue_potential', 'DESC');
+
+        $results = $builder->get()->getResultArray();
+
+        // Organize results by category with a limit per category
+        $topPerformingByCategory = [];
+        foreach ($results as $row) {
+            $category = $row['category_type'];
+            if (!isset($topPerformingByCategory[$category])) {
+                $topPerformingByCategory[$category] = [];
+            }
+
+            // Add item to the category if it hasn't reached the limit
+            if (count($topPerformingByCategory[$category]) < $limit) {
+                $topPerformingByCategory[$category][] = $row;
+            }
+        }
+
+        return $topPerformingByCategory;
+    }
+
+
+
+
+
 
 }

@@ -117,6 +117,81 @@
 </div>
 
 
+
+
+
+
+<div class="col-md-8">
+<x-admin-box>
+<h5><i class="fas fa-table fa-fw mr-1"></i> <?= lang('FinancialDocumentsReports.topPerformingProductsByCategory') ?></h5>
+
+<p><?= lang('FinancialDocumentsReports.labelPast3Months') ?> (<?= $startDateDefault ?> to <?= $today ?>)</p>
+<div class="table-responsive">
+<table class="table table-hover">
+<thead class="table-light">
+<tr>
+<th><?= lang('FinancialDocumentsReports.category') ?></th>
+ <th><?= lang('FinancialDocumentsReports.itemName') ?></th>
+ <th><?= lang('FinancialDocumentsReports.totalQuantity') ?></th>
+ <th><?= lang('FinancialDocumentsReports.revenuePotential') ?></th>
+</tr>
+</thead>
+ <tbody>
+        <?php if (!empty($topPerformingProductsByCategory)): ?>
+            <?php foreach ($topPerformingProductsByCategory as $category => $items): ?>
+                <?php if (!empty($items)): ?>
+                    <?php foreach ($items as $index => $item): ?>
+                        <tr>
+                            <?php if ($index === 0): // Merge category cells for the first row ?>
+                                <td rowspan="<?= count($items) ?>"><?= ucfirst($category) ?></td>
+                            <?php endif; ?>
+                            <td><?= htmlspecialchars($item['title']) ?></td>
+                            <td><?= number_format($item['total_quantity']) ?></td>
+                            <td><?= number_format($item['revenue_potential'], 2) ?> </td>
+                        </tr>
+                    <?php endforeach; ?>
+                <?php endif; ?>
+            <?php endforeach; ?>
+        <?php else: ?>
+            <tr>
+                <td colspan="3" style="text-align: center;">No data available</td>
+            </tr>
+        <?php endif; ?>
+    </tbody>
+</table>
+</div>
+
+</x-admin-box>
+</div>
+
+
+<div class="col-md-4 d-none">
+<x-admin-box>
+<h5><i class="fas fa-table fa-fw mr-1"></i> <?= lang('FinancialDocumentsReports.topPerformingProducts') ?></h5>
+
+<p><?= lang('FinancialDocumentsReports.labelPast3Months') ?> (<?= $startDateDefault ?> to <?= $today ?>)</p>
+<div class="table-responsive">
+<table class="table table-hover">
+<thead class="table-light">
+<tr>
+<th><?= lang('FinancialDocumentsReports.itemName') ?></th>
+<th><?= lang('FinancialDocumentsReports.quantity') ?></th>
+<th><?= lang('FinancialDocumentsReports.revenuePotential') ?></th>
+</tr>
+</thead>
+<tbody>
+
+
+
+</tbody>
+</table>
+</div>
+
+</x-admin-box>
+</div>
+
+
+
 </div>   
 
 <?php $this->endSection() ?>
@@ -323,7 +398,7 @@
 
       function drawTopPerformingProductsStuff() {
         var data = new google.visualization.arrayToDataTable([
-          ['<?= lang('FinancialDocumentsReports.item') ?>', '<?= lang('FinancialDocumentsReports.revenuePotential') ?>'],
+          ['<?= lang('FinancialDocumentsReports.user') ?>', '<?= lang('FinancialDocumentsReports.revenuePotential') ?>'],
           <?php foreach ($proformaInvoicesByUser as $PIByUser) {
               echo "['" .
                   esc($PIByUser['full_name']) .
