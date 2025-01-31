@@ -41,16 +41,15 @@ class QuoteReportsController extends AdminController
 
         
         $financialDocumentsReportModel = new FinancialDocumentsReportModel();
-        $financialDocumentModel = new FinancialDocumentModel();
+        $financialDocumentModel = new FinancialDocumentModel();       
+       
 
-        $startDateDefault = date('Y-m-d', strtotime('-90 days'));
-         // Get start and end dates from request (if provided)
-        $startDate = $this->request->getGet('start_date') ?? $startDateDefault; // Default starting date
-        $endDate = $this->request->getGet('end_date');
+        $startDate = $this->request->getGet('start_date') ?? date('Y-m-d', strtotime('-90 days'));
+        $endDate = $this->request->getGet('end_date') ?? date('Y-m-d');
+
         $startDatePast90Days = date('Y-m-d', strtotime('-90 days'));
         $today = date('Y-m-d');
-
-            
+    
         
 
         $documentTypes = ['quote'];  // Document types
@@ -105,6 +104,11 @@ class QuoteReportsController extends AdminController
         // Top-performing products/services by category (Past 3 months) 
         $topPerformingProductsByCategory = $financialDocumentModel->getTopPerformingProductsByCategory($documentTypes, $userSelectedCategories, $startDate, $endDate, $limitItemsPerCategory);
 
+        
+        // Customer Segmentation Report (Past 3 months) 
+        $customerSegmentationForQuotes = $financialDocumentModel->getCustomerSegmentationForQuotes($startDate, $endDate);
+
+
 
         $financialDocumentChartData = [['Date', 'Proforma amount']];
         $financialDocumentTrendByQuantityChartData = [['Date', 'Proforma quantity']];
@@ -137,8 +141,9 @@ class QuoteReportsController extends AdminController
             'monthlyProformaComparison' => $monthlyProformaComparison,
             'proformaInvoicesByUser' => $proformaInvoicesByUser,
             'topPerformingProductsByCategory' => $topPerformingProductsByCategory,
-            'startDateDefault' => $startDateDefault,
-            'startDatePast90Days' => $startDatePast90Days,
+            'customerSegmentationForQuotes' => $customerSegmentationForQuotes,
+            'startDateDefault' => $startDate,
+            'startDatePast90Days' => $startDate,
             'today' => $today,
             'adminLink' => $this->adminLink,
         ]);

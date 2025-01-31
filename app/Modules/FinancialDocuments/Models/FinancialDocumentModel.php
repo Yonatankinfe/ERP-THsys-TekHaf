@@ -1004,12 +1004,16 @@ public function getMonthlyFinancialDocumentsComparison(array $documentTypes, $st
         $db = \Config\Database::connect();
         $builder = $db->table('financial_document_items');
 
+      
+
         $builder->select('
                 items.category_type, 
                 financial_document_items.item_id, 
                 items.title, 
+                SUM(financial_document_items.quantity * financial_document_items.unit_price) / SUM(financial_document_items.quantity) AS avg_selling_price,
                 SUM(financial_document_items.quantity) AS total_quantity,
                 SUM(financial_document_items.quantity * financial_document_items.unit_price) AS revenue_potential')
+
             ->join('financial_documents', 'financial_documents.id = financial_document_items.financial_document_id')
             ->join('items', 'items.id = financial_document_items.item_id') 
             ->whereIn('financial_documents.type', $documentTypes)
@@ -1053,6 +1057,60 @@ public function getMonthlyFinancialDocumentsComparison(array $documentTypes, $st
 
         return $topPerformingByCategory;
     }
+
+// 
+
+public function getCustomerSegmentationForQuotes($startDate = null, $endDate = null, $limit = 10)
+{
+    $db = \Config\Database::connect();
+    $builder = $db->table('financial_documents');
+
+    $builder->select('
+        clients.customer_status AS customer_category,
+        clients.title AS customer_name,
+        COUNT(CASE WHEN financial_documents.type = "quote" THEN financial_documents.id END) AS total_quotes,
+        COALESCE(SUM(CASE WHEN financial_documents.type = "quote" THEN financial_documents.sub_total_amount END), 0) AS total_quote_value,
+        COALESCE(AVG(CASE WHEN financial_documents.type = "quote" THEN financial_documents.sub_total_amount END), 0) AS avg_quote_value,
+        COUNT(CASE WHEN financial_documents.type IN ("sales_invoice", "cash_sales_invoice", "credit_sales_invoice") THEN financial_documents.id END) AS total_sales,
+        (
+            CASE 
+                WHEN COUNT(CASE WHEN financial_documents.type = "quote" THEN financial_documents.id END) > 0 
+                THEN 
+                    LEAST(
+                        ROUND(
+                            (
+                                COUNT(CASE WHEN financial_documents.type IN ("sales_invoice", "cash_sales_invoice", "credit_sales_invoice") THEN financial_documents.id END) 
+                                / COUNT(CASE WHEN financial_documents.type = "quote" THEN financial_documents.id END)
+                            ) * 100, 2
+                        ), 
+                        100
+                    )
+                ELSE 0
+            END
+        ) AS quote_conversion_rate
+    ')
+    ->join('clients', 'clients.id = financial_documents.client_id')
+    ->where('financial_documents.approval_status', 'approved');
+
+    // Default date range: last 90 days if not provided
+    if (!$startDate || !$endDate) {
+        $startDate = date('Y-m-d', strtotime('-90 days'));
+        $endDate = date('Y-m-d');
+    }
+
+    // Apply date filter
+    $builder->where('financial_documents.issue_date >=', $startDate);
+    $builder->where('financial_documents.issue_date <=', $endDate);
+
+    // Group by customer and order by quote value
+    $builder->groupBy('clients.id')
+            ->having('total_quotes >', 0)  // Exclude customers with no quotes
+            ->orderBy('total_quote_value', 'DESC')
+            ->limit($limit);
+
+    return $builder->get()->getResultArray();
+}
+
 
 
 

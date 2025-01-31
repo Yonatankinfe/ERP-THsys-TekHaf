@@ -121,7 +121,7 @@
 
 
 
-<div class="col-md-8">
+<div class="col-md-6">
 <x-admin-box>
 <h5><i class="fas fa-table fa-fw mr-1"></i> <?= lang('FinancialDocumentsReports.topPerformingProductsByCategory') ?></h5>
 
@@ -134,6 +134,7 @@
  <th><?= lang('FinancialDocumentsReports.itemName') ?></th>
  <th><?= lang('FinancialDocumentsReports.totalQuantity') ?></th>
  <th><?= lang('FinancialDocumentsReports.revenuePotential') ?></th>
+ <th><?= lang('FinancialDocumentsReports.averagePrice') ?></th>
 </tr>
 </thead>
  <tbody>
@@ -145,9 +146,10 @@
                             <?php if ($index === 0): // Merge category cells for the first row ?>
                                 <td rowspan="<?= count($items) ?>"><?= ucfirst($category) ?></td>
                             <?php endif; ?>
-                            <td><?= htmlspecialchars($item['title']) ?></td>
+                            <td><?= htmlspecialchars(mb_strtoupper($item['title'])) ?></td>
                             <td><?= number_format($item['total_quantity']) ?></td>
                             <td><?= number_format($item['revenue_potential'], 2) ?> </td>
+                            <td><?= number_format($item['avg_selling_price'], 2) ?> </td>
                         </tr>
                     <?php endforeach; ?>
                 <?php endif; ?>
@@ -165,13 +167,13 @@
 </div>
 
 
-<div class="col-md-4 d-none">
+<div class="col-md-6 d-nnone">
 <x-admin-box>
-<h5><i class="fas fa-table fa-fw mr-1"></i> <?= lang('FinancialDocumentsReports.topPerformingProducts') ?></h5>
+<h5><i class="fas fa-table fa-fw mr-1"></i> <?= lang('FinancialDocumentsReports.customerSegmentationReport') ?></h5>
 
 <p><?= lang('FinancialDocumentsReports.labelPast3Months') ?> (<?= $startDateDefault ?> to <?= $today ?>)</p>
 <div class="table-responsive">
-<table class="table table-hover">
+<table class="table table-hover d-none">
 <thead class="table-light">
 <tr>
 <th><?= lang('FinancialDocumentsReports.itemName') ?></th>
@@ -182,9 +184,43 @@
 <tbody>
 
 
-
 </tbody>
 </table>
+
+<table class="table table-hover">
+    <thead class="table-light">
+        <tr>
+            <th>Customer Name</th>
+            <th>Total Quotes</th>
+            <th>Total Quote Value</th>
+            <th>Avg Quote Value</th>
+            <th>Total Sales</th>
+            <th>Quote Conversion (%)</th>
+        </tr>
+    </thead>
+    <tbody>
+        <?php if (!empty($customerSegmentationForQuotes)) : ?>
+            <?php foreach ($customerSegmentationForQuotes as $row) : ?>
+                <tr>
+            <td><?= esc(mb_strtoupper($row['customer_name'])) ?></td>
+            <td><?= esc($row['total_quotes']) ?></td>
+            <td>$<?= number_format($row['total_quote_value'], 2) ?></td>
+            <td>$<?= number_format($row['avg_quote_value'], 2) ?></td>
+            <td><?= esc($row['total_sales']) ?></td> 
+            <td><?= number_format($row['quote_conversion_rate'], 2) ?>%</td>
+        </tr>
+            <?php endforeach; ?>
+        <?php else : ?>
+            <tr>
+                <td colspan="6">No data available for the selected period.</td>
+            </tr>
+        <?php endif; ?>
+    </tbody>
+</table>
+
+
+
+
 </div>
 
 </x-admin-box>
