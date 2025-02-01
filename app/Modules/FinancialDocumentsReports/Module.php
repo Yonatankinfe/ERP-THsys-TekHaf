@@ -18,7 +18,7 @@ class Module extends BaseModule
         $sidebar = service('menus');
 
         $itemSalesReports = new MenuItem([
-            'title' => lang('FinancialDocumentsReports.salesReportsTitle'),
+            'title' => lang('FinancialDocumentsReports.salesReportTitle'),
             'namedRoute' => 'salesreports-list',
             'fontAwesomeIcon' => 'fas fa-chart-column',
             'permission' => 'salesreports.list',

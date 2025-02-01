@@ -11,6 +11,7 @@ return [
     'editSalesInvoice'          => 'Edit sales',
     'invoiceWasDeleted'    => 'This sales invoice was deleted',
     'restoreInvoice'       => 'Restore sales invoice?',
+    'salesReportTitle'             => 'Sales reports',
 
     'quoteTitle'         => 'Proformas',
     'quoteTitleOptional'         => 'Proforma invoice',

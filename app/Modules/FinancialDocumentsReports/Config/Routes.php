@@ -5,7 +5,7 @@
 $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\FinancialDocumentsReports\Controllers'], static function ($routes) {
     
     //  Manage Sales reports
-    $routes->match(['GET', 'POST'],'sales-reports', 'SalesReportsController::list', ['as' => 'salesinvoices-list']);
+    $routes->match(['GET', 'POST'],'sales-reports', 'SalesReportsController::list', ['as' => 'salesreports-list']);
 
 
     //  Manage Quotes reports
