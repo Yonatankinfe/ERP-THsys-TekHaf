@@ -117,17 +117,13 @@
 </div>
 
 
-
-
-
-
 <div class="col-md-6">
 <x-admin-box>
 <h5><i class="fas fa-table fa-fw mr-1"></i> <?= lang('FinancialDocumentsReports.topPerformingProductsByCategory') ?></h5>
 
 <p><?= lang('FinancialDocumentsReports.labelPast3Months') ?> (<?= $startDateDefault ?> to <?= $today ?>)</p>
 <div class="table-responsive">
-<table class="table table-hover">
+<table class="table table-hover table-sm">
 <thead class="table-light">
 <tr>
 <th><?= lang('FinancialDocumentsReports.category') ?></th>
@@ -156,7 +152,7 @@
             <?php endforeach; ?>
         <?php else: ?>
             <tr>
-                <td colspan="3" style="text-align: center;">No data available</td>
+                <td colspan="3" style="text-align: center;"><?= lang('FinancialDocumentsReports.noDataAvailableForTheSelectedPeriod') ?></td>
             </tr>
         <?php endif; ?>
     </tbody>
@@ -167,35 +163,22 @@
 </div>
 
 
-<div class="col-md-6 d-nnone">
+<div class="col-md-6">
 <x-admin-box>
 <h5><i class="fas fa-table fa-fw mr-1"></i> <?= lang('FinancialDocumentsReports.customerSegmentationReport') ?></h5>
 
 <p><?= lang('FinancialDocumentsReports.labelPast3Months') ?> (<?= $startDateDefault ?> to <?= $today ?>)</p>
 <div class="table-responsive">
-<table class="table table-hover d-none">
-<thead class="table-light">
-<tr>
-<th><?= lang('FinancialDocumentsReports.itemName') ?></th>
-<th><?= lang('FinancialDocumentsReports.quantity') ?></th>
-<th><?= lang('FinancialDocumentsReports.revenuePotential') ?></th>
-</tr>
-</thead>
-<tbody>
 
-
-</tbody>
-</table>
-
-<table class="table table-hover">
+<table class="table table-hover table-sm">
     <thead class="table-light">
         <tr>
-            <th>Customer name</th>
-            <th>Total proformas</th>
-            <th>Total proformas value</th>
-            <th>Avg proforma value</th>
-            <th>Total sales</th>
-            <th>Proforma conversion (%)</th>
+            <th><?= lang('FinancialDocumentsReports.customerName') ?></th>
+            <th><?= lang('FinancialDocumentsReports.totalQuantity') ?></th>
+            <th><?= lang('FinancialDocumentsReports.totalProformasValue') ?></th>
+            <th><?= lang('FinancialDocumentsReports.averageProformaValue') ?></th>
+            <th><?= lang('FinancialDocumentsReports.totalSales') ?></th>
+            <th><?= lang('FinancialDocumentsReports.proformaConversion') ?></th>
         </tr>
     </thead>
     <tbody>
@@ -212,20 +195,16 @@
             <?php endforeach; ?>
         <?php else : ?>
             <tr>
-                <td colspan="6">No data available for the selected period.</td>
+                <td colspan="6"><?= lang('FinancialDocumentsReports.noDataAvailableForTheSelectedPeriod') ?></td>
             </tr>
         <?php endif; ?>
     </tbody>
 </table>
 
-
-
-
 </div>
 
 </x-admin-box>
 </div>
-
 
 
 </div>   
@@ -245,8 +224,8 @@
 
             var options = {
                 chart: {
-                    title: 'Proforma invoices by amount over time',
-                    subtitle: 'Total amount by date'
+                    title: '<?= lang('FinancialDocumentsReports.proformaInvoicesByAmountOverTime') ?>',
+                    subtitle: '<?= lang('FinancialDocumentsReports.totalAmountByDate') ?>'
                 },
                 width: '100%',
                 height: 430,
@@ -255,7 +234,7 @@
                     title: ''
                 },
                 vAxis: {
-                    title: 'Amount'
+                    title: '<?= lang('FinancialDocumentsReports.labelAmount') ?>'
                 }
             };
 
@@ -282,8 +261,8 @@
 
             var options = {
                 chart: {
-                    title: 'Proforma invoices by quantity over time',
-                    subtitle: 'Total quantity by date'
+                    title: '<?= lang('FinancialDocumentsReports.proformaInvoicesByQuantityOverTime') ?>',
+                    subtitle: '<?= lang('FinancialDocumentsReports.totalQuantityByDate') ?>'
                 },
                 width: '100%',
                 height: 430,
@@ -292,7 +271,7 @@
                     title: ''
                 },
                 vAxis: {
-                    title: 'Quantity'
+                    title: '<?= lang('FinancialDocumentsReports.quantity') ?>'
                 }
             };
 
