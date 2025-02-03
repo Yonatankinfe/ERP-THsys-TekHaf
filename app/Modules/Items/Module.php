@@ -22,6 +22,10 @@ class Module extends BaseModule
             'permission'      => 'items.view',
         ]);
         $sidebar->menu('sidebar')->collection('content')->addItem($item);
+
+
+        // Call the centralized menu configuration
+      //  Menus::adminSidebar();
         
 
        

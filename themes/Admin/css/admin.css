@@ -538,3 +538,19 @@ input[type="checkbox"]:indeterminate {
 [x-cloak] {
     display: none !important;
 }
+
+
+/* Collapsible parent items */
+.nav-group .collapsible-toggle {
+    cursor: pointer;
+}
+
+/* Child item indentation */
+.nav-group .subnav {
+    margin-left: 0rem;
+}
+
+/* Active state */
+.nav-link.active {
+    background-color: rgba(255, 255, 255, 0.1);
+}

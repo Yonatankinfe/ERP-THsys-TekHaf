@@ -2,6 +2,7 @@
 
 namespace App\Modules\Reports\Controllers;
 
+
 use CodeIgniter\Controller;
 use CodeIgniter\HTTP\CLIRequest;
 use CodeIgniter\HTTP\IncomingRequest;
@@ -39,6 +40,10 @@ class ReportsController extends AdminController
                 ->to(ADMIN_AREA)
                 ->with('error', lang('Bonfire.notAuthorized'));
         }
+
+       
+
+
 
         $reportModel = new ReportModel();
         $clientInterestModel = new ClientInterestModel();

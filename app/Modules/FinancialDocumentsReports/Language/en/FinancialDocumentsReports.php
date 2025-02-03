@@ -198,5 +198,15 @@ return [
     'monthlyComparisonsOfProformaInvoiceGeneration'          => 'Monthly comparisons of proforma invoice generation',
     'customerSegmentationReport'          => 'Customer Segmentation Report',
     'noDataAvailableForTheSelectedPeriod'          => 'No data available for the selected period.',
+
+    // Sales report module
+    'salesInvoicesByAmountOverTime'          => 'Sales invoices by amount over time',
+    'salesInvoicesByQuantityOverTime'          => 'Sales invoices by quantity over time',
+    'topPerformingProductsByAmount'          => 'Top-performing products/services by sales amount',
+    'salesInvoicesInEachRegion'          => 'Sales invoice distribution by region',
+    'monthlySalesInvoiceGenerationComparison'          => 'Monthly sales invoice generation comparison',
+    'revenue'          => 'Revenue',
+    
+
     
 ];

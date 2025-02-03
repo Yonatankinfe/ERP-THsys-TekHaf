@@ -23,10 +23,8 @@ class Module extends BaseModule
             'fontAwesomeIcon' => 'fas fa-chart-column',
             'permission' => 'salesreports.list',
         ]);
-        $sidebar
-            ->menu('sidebar')
-            ->collection('content')
-            ->addItem($itemSalesReports);
+
+       $sidebar->menu('sidebar')->collection('content')->addItem($itemSalesReports);
 
         $itemQuoteReports = new MenuItem([
             'title' => lang('FinancialDocumentsReports.quoteName'),

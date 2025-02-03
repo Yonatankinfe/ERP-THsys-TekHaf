@@ -56,6 +56,8 @@ abstract class BaseController extends Controller
         // E.g.: $this->session = \Config\Services::session();
 
         // Call the initialize method to handle additional setups
+
+        
         
 
     }

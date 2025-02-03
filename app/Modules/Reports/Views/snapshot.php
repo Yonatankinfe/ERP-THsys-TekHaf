@@ -21,13 +21,13 @@
 <ul class="nav nav-tabs nav-fill" id="reportTabs" role="tablist" style="margin-bottom: -2px;">
     <li class="nav-item" role="presentation">
         <button class="nav-link active" id="proforma-tab" data-bs-toggle="tab" data-bs-target="#proforma" type="button" role="tab" aria-controls="proforma" aria-selected="true"
-                hx-get="<?= $adminLink . 'proforma' ?>" hx-trigger="load" hx-target="#proforma" hx-swap="innerHTML">
+                hx-get="<?= $adminLink . 'proformasnapshot' ?>" hx-trigger="load" hx-target="#proforma" hx-swap="innerHTML">
             <?= lang('FinancialDocuments.quoteName') ?>
         </button>
     </li>
     <li class="nav-item" role="presentation">
         <button class="nav-link" id="sales-tab" data-bs-toggle="tab" data-bs-target="#sales" type="button" role="tab" aria-controls="sales" aria-selected="false"
-                hx-get="<?= $adminLink . 'sales' ?>" hx-trigger="click once" hx-target="#sales" hx-swap="innerHTML">
+                hx-get="<?= $adminLink . 'salessnapshot' ?>" hx-trigger="click once" hx-target="#sales" hx-swap="innerHTML">
             <?= lang('FinancialDocuments.salesInvoiceTitle') ?>
         </button>
     </li>

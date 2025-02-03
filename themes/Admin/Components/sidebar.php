@@ -4,6 +4,12 @@
     </div>
     <span class="site-name"><?= setting('Site.siteName') ?? 'bonfire' ?></span>
 </a>
+
+
+
+
+
+
 <div class="pt-3">
 
     <!-- Dashboard -->
@@ -15,6 +21,21 @@
             </a>
         </li>
     </ul>
+
+
+
+<!-- My code start -->
+
+
+
+                
+
+   
+
+<!-- My code end -->
+
+
+
 
     <?php if (isset($menu)) : ?>
         <?php foreach ($menu->collections() as $collection) : ?>
@@ -57,3 +78,24 @@
         <?php endforeach ?>
     <?php endif ?>
 </div>
+
+<script>
+  // Optional: You can add some JavaScript to handle initial collapse state if needed.
+  // For instance, if you want the CRM group to be open by default on certain pages.
+  document.addEventListener('DOMContentLoaded', function() {
+    const crmGroup = document.getElementById('crmGroup');
+    const transactionsGroup = document.getElementById('transactionsGroup');
+    // Example: Open the group if the current URL contains '/admin/customers'
+    if (window.location.href.includes('/admin/customers')) {
+      crmGroup.classList.add('show'); // Use Bootstrap's show class for visibility
+    }
+
+    if (window.location.href.includes('/admin/proformas')) {
+      transactionsGroup.classList.add('show'); // Use Bootstrap's show class for visibility
+    }
+
+    if (window.location.href.includes('/admin/sales-invoices')) {
+      transactionsGroup.classList.add('show'); // Use Bootstrap's show class for visibility
+    }
+  });
+</script>

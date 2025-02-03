@@ -58,10 +58,10 @@
 
 <div class="col-md-7">
 <x-admin-box>
-<h5><i class="fas fa-chart-line fa-fw mr-1"></i> <?= lang('FinancialDocumentsReports.proformaInvoicesByAmountOverTime') ?> (<?= lang('FinancialDocumentsReports.labelPast3Months') ?>)</h5>
+<h5><i class="fas fa-chart-line fa-fw mr-1"></i> <?= lang('FinancialDocumentsReports.salesInvoicesByAmountOverTime') ?> (<?= lang('FinancialDocumentsReports.labelPast3Months') ?>)</h5>
 <div class="d-md-flex">
 <div class="p-1 flex-fill" style="overflow: hidden">              
-<div id="proforma_invoices_by_amount_overtime_line_chart" style="min-height: 450px; width: 100%;"></div>
+<div id="sales_invoices_by_amount_overtime_line_chart" style="min-height: 450px; width: 100%;"></div>
 </div>
 </div>
 </x-admin-box>
@@ -70,10 +70,10 @@
 
 <div class="col-md-5">
 <x-admin-box>
-<h5><i class="fas fa-chart-line fa-fw mr-1"></i> <?= lang('FinancialDocumentsReports.proformaInvoicesByQuantityOverTime') ?> (<?= lang('FinancialDocumentsReports.labelPast3Months') ?>)</h5>
+<h5><i class="fas fa-chart-line fa-fw mr-1"></i> <?= lang('FinancialDocumentsReports.salesInvoicesByQuantityOverTime') ?> (<?= lang('FinancialDocumentsReports.labelPast3Months') ?>)</h5>
 <div class="d-md-flex">
 <div class="p-1 flex-fill" style="overflow: hidden">              
-<div id="proforma_invoices_by_quantity_overtime_line_chart" style="min-height: 450px; width: 100%;"></div>
+<div id="sales_invoices_by_quantity_overtime_line_chart" style="min-height: 450px; width: 100%;"></div>
 </div>
 </div>
 </x-admin-box>
@@ -81,7 +81,7 @@
 
 <div class="col-md-6">
 <x-admin-box>
-<h5><i class="fas fa-chart-column fa-fw mr-1"></i> <?= lang('FinancialDocumentsReports.topPerformingProductsByRevenuePotential') ?> (<?= lang('FinancialDocumentsReports.labelPast3Months') ?>)</h5>
+<h5><i class="fas fa-chart-column fa-fw mr-1"></i> <?= lang('FinancialDocumentsReports.topPerformingProductsByAmount') ?> (<?= lang('FinancialDocumentsReports.labelPast3Months') ?>)</h5>
 <div class="d-md-flex">
 <div class="p-1 flex-fill" style="overflow: hidden">              
 <div id="top_performing_products_by_revenue_potential_column_chart" style="min-height: 450px; width: 100%;"></div>
@@ -92,30 +92,14 @@
 
 <div class="col-md-6">
 <x-admin-box>
-<h5><i class="fas fa-chart-column fa-fw mr-1"></i> <?= lang('FinancialDocumentsReports.proformaInvoicesGeneratedInEachRegion') ?> (<?= lang('FinancialDocumentsReports.labelPast3Months') ?>)</h5>
+<h5><i class="fas fa-chart-column fa-fw mr-1"></i> <?= lang('FinancialDocumentsReports.salesInvoicesInEachRegion') ?> (<?= lang('FinancialDocumentsReports.labelPast3Months') ?>)</h5>
 <div class="d-md-flex">
 <div class="p-1 flex-fill" style="overflow: hidden">              
-<div id="proforma_invoices_generated_in_each_region_column_chart" style="min-height: 450px; width: 100%;"></div>
+<div id="sales_invoices_generated_in_each_region_column_chart" style="min-height: 450px; width: 100%;"></div>
 </div>
 </div>
 </x-admin-box>
 </div>
-
-<div class="col-md-6">
-<x-admin-box>
-<h5><i class="fas fa-chart-column fa-fw mr-1"></i> <?= lang('FinancialDocumentsReports.proformaInvoicesGeneratedPerUser') ?> (<?= lang('FinancialDocumentsReports.labelPast3Months') ?>)</h5>
-<div id="proforma_invoices_generated_per_user_column_chart" style="width: 100%; height: 450px;"></div>
-</x-admin-box>
-</div>
-
-<div class="col-md-6">
-<x-admin-box>
-<h5><i class="fas fa-chart-column fa-fw mr-1"></i> <?= lang('FinancialDocumentsReports.monthlyComparisonsOfProformaInvoiceGeneration') ?> (<?= lang('FinancialDocumentsReports.labelPast3Months') ?>)</h5>
-<div id="monthly_comparisons_of_proforma_invoice_generation_column_chart" style="width: 100%; height: 450px;"></div>
-
-</x-admin-box>
-</div>
-
 
 <div class="col-md-6">
 <x-admin-box>
@@ -129,7 +113,7 @@
 <th><?= lang('FinancialDocumentsReports.category') ?></th>
  <th><?= lang('FinancialDocumentsReports.itemName') ?></th>
  <th><?= lang('FinancialDocumentsReports.totalQuantity') ?></th>
- <th><?= lang('FinancialDocumentsReports.revenuePotential') ?></th>
+ <th><?= lang('FinancialDocumentsReports.sales') ?></th>
  <th><?= lang('FinancialDocumentsReports.averagePrice') ?></th>
 </tr>
 </thead>
@@ -162,50 +146,13 @@
 </x-admin-box>
 </div>
 
-
 <div class="col-md-6">
 <x-admin-box>
-<h5><i class="fas fa-table fa-fw mr-1"></i> <?= lang('FinancialDocumentsReports.customerSegmentationReport') ?></h5>
-
-<p><?= lang('FinancialDocumentsReports.labelPast3Months') ?> (<?= $startDateDefault ?> to <?= $today ?>)</p>
-<div class="table-responsive">
-
-<table class="table table-hover table-sm">
-    <thead class="table-light">
-        <tr>
-            <th><?= lang('FinancialDocumentsReports.customerName') ?></th>
-            <th><?= lang('FinancialDocumentsReports.totalQuantity') ?></th>
-            <th><?= lang('FinancialDocumentsReports.totalProformasValue') ?></th>
-            <th><?= lang('FinancialDocumentsReports.averageProformaValue') ?></th>
-            <th><?= lang('FinancialDocumentsReports.totalSales') ?></th>
-            <th><?= lang('FinancialDocumentsReports.proformaConversion') ?></th>
-        </tr>
-    </thead>
-    <tbody>
-        <?php if (!empty($customerSegmentationForQuotes)) : ?>
-            <?php foreach ($customerSegmentationForQuotes as $row) : ?>
-                <tr>
-            <td><?= esc(mb_strtoupper($row['customer_name'])) ?></td>
-            <td><?= esc($row['total_quotes']) ?></td>
-            <td>$<?= number_format($row['total_quote_value'], 2) ?></td>
-            <td>$<?= number_format($row['avg_quote_value'], 2) ?></td>
-            <td><?= esc($row['total_sales']) ?></td> 
-            <td><?= number_format($row['quote_conversion_rate'], 2) ?>%</td>
-        </tr>
-            <?php endforeach; ?>
-        <?php else : ?>
-            <tr>
-                <td colspan="6"><?= lang('FinancialDocumentsReports.noDataAvailableForTheSelectedPeriod') ?></td>
-            </tr>
-        <?php endif; ?>
-    </tbody>
-</table>
-
-</div>
+<h5><i class="fas fa-chart-column fa-fw mr-1"></i> <?= lang('FinancialDocumentsReports.monthlySalesInvoiceGenerationComparison') ?> (<?= lang('FinancialDocumentsReports.labelPast3Months') ?>)</h5>
+<div id="monthly_comparisons_of_sales_invoice_generation_column_chart" style="width: 100%; height: 450px;"></div>
 
 </x-admin-box>
 </div>
-
 
 </div>   
 
@@ -224,7 +171,7 @@
 
             var options = {
                 chart: {
-                    title: '<?= lang('FinancialDocumentsReports.proformaInvoicesByAmountOverTime') ?>',
+                    title: '<?= lang('FinancialDocumentsReports.salesInvoicesByAmountOverTime') ?>',
                     subtitle: '<?= lang('FinancialDocumentsReports.totalAmountByDate') ?>'
                 },
                 width: '100%',
@@ -238,7 +185,7 @@
                 }
             };
 
-            var chart = new google.charts.Line(document.getElementById('proforma_invoices_by_amount_overtime_line_chart'));
+            var chart = new google.charts.Line(document.getElementById('sales_invoices_by_amount_overtime_line_chart'));
 
             chart.draw(data, google.charts.Line.convertOptions(options));
         }
@@ -248,8 +195,6 @@
         });
 
 </script>
-
-
 
 <script>
 
@@ -261,7 +206,7 @@
 
             var options = {
                 chart: {
-                    title: '<?= lang('FinancialDocumentsReports.proformaInvoicesByQuantityOverTime') ?>',
+                    title: '<?= lang('FinancialDocumentsReports.salesInvoicesByQuantityOverTime') ?>',
                     subtitle: '<?= lang('FinancialDocumentsReports.totalQuantityByDate') ?>'
                 },
                 width: '100%',
@@ -275,7 +220,7 @@
                 }
             };
 
-            var chart = new google.charts.Line(document.getElementById('proforma_invoices_by_quantity_overtime_line_chart'));
+            var chart = new google.charts.Line(document.getElementById('sales_invoices_by_quantity_overtime_line_chart'));
 
             chart.draw(data, google.charts.Line.convertOptions(options));
         }
@@ -286,13 +231,13 @@
 
 
 
-    // Top-performing products/services by revenue potential (start)
+    // Top-performing products/services by revenue (start)
       google.charts.load('current', {'packages':['bar']});
       google.charts.setOnLoadCallback(drawTopPerformingProductsStuff);
 
       function drawTopPerformingProductsStuff() {
         var data = new google.visualization.arrayToDataTable([
-          ['<?= lang('FinancialDocumentsReports.item') ?>', '<?= lang('FinancialDocumentsReports.revenuePotential') ?>'],
+          ['<?= lang('FinancialDocumentsReports.item') ?>', '<?= lang('FinancialDocumentsReports.sales') ?>'],
           <?php foreach ($topPerformingProducts as $top) {
               echo "['" .
                   esc($top['title']) .
@@ -311,7 +256,7 @@
           bars: 'horizontal',  
           axes: {
             x: {
-              0: { side: 'top', label: '<?= lang('FinancialDocumentsReports.revenuePotential') ?>'}  
+              0: { side: 'top', label: '<?= lang('FinancialDocumentsReports.sales') ?>'}  
             }
           },
           bar: { groupWidth: "90%" }
@@ -328,13 +273,13 @@
 
 
 
-      // Proforma invoices amount generated per region (Past 3 months) (start)
+      // Sales invoices amount generated per region (Past 3 months) (start)
       google.charts.load('current', {'packages':['bar']});
       google.charts.setOnLoadCallback(drawQuotesAmountGeneratedPerRegion);
 
       function drawQuotesAmountGeneratedPerRegion() {
         var data = new google.visualization.arrayToDataTable([
-          ['<?= lang('FinancialDocumentsReports.region') ?>', '<?= lang('FinancialDocumentsReports.revenuePotential') ?>'],
+          ['<?= lang('FinancialDocumentsReports.region') ?>', '<?= lang('FinancialDocumentsReports.sales') ?>'],
           <?php foreach ($quoteAmountsPerRegion as $perRegion) {
               echo "['" .
                   esc(mb_strtoupper($perRegion['region_name'])) .
@@ -346,30 +291,27 @@
         ]);
 
         var options = {
-          title: '<?= lang('FinancialDocumentsReports.topPerformingProductsByRevenuePotential') ?>',
+          title: '<?= lang('FinancialDocumentsReports.topPerformingProductsByAmount') ?>',
           width: 'auto',
           legend: { position: 'none' },
          
           bars: 'horizontal',  
           axes: {
             x: {
-              0: { side: 'top', label: '<?= lang('FinancialDocumentsReports.revenuePotential') ?>'}  
+              0: { side: 'top', label: '<?= lang('FinancialDocumentsReports.sales') ?>'}  
             }
           },
           bar: { groupWidth: "90%" }
         };
 
-        var chart = new google.charts.Bar(document.getElementById('proforma_invoices_generated_in_each_region_column_chart'));
+        var chart = new google.charts.Bar(document.getElementById('sales_invoices_generated_in_each_region_column_chart'));
         chart.draw(data, options);
       };
 
       $(window).resize(function(){
           drawQuotesAmountGeneratedPerRegion();
         });
-      // Top-performing products/services by revenue potential (end)
-
-
-
+      // Top-performing products/services by sales (end)
 
 </script>
 
@@ -380,12 +322,12 @@
 
       function drawChart() {
         var data = google.visualization.arrayToDataTable([
-          ['Month', 'Proformas'],
-          <?php foreach ($monthlyProformaComparison as $monthlyProformaComparisonRow) {
+          ['Month', 'Sales'],
+          <?php foreach ($monthlySalesComparison as $monthlySalesComparisonRow) {
               echo "['" .
-                  esc($monthlyProformaComparisonRow['month']) .
+                  esc($monthlySalesComparisonRow['month']) .
                   "', " .
-                  esc($monthlyProformaComparisonRow['total_amount']) .
+                  esc($monthlySalesComparisonRow['total_amount']) .
                   '],';
           } ?>
         ]);
@@ -398,57 +340,12 @@
           legend: { position: 'none' }
         };
 
-        var chart = new google.charts.Bar(document.getElementById('monthly_comparisons_of_proforma_invoice_generation_column_chart'));
+        var chart = new google.charts.Bar(document.getElementById('monthly_comparisons_of_sales_invoice_generation_column_chart'));
 
         chart.draw(data, google.charts.Bar.convertOptions(options));
       }
     </script>
 
 
-    <script>
-        
-        // TProforma invoices generated by each user (start)
-      google.charts.load('current', {'packages':['bar']});
-      google.charts.setOnLoadCallback(drawTopPerformingProductsStuff);
-
-      function drawTopPerformingProductsStuff() {
-        var data = new google.visualization.arrayToDataTable([
-          ['<?= lang('FinancialDocumentsReports.user') ?>', '<?= lang('FinancialDocumentsReports.revenuePotential') ?>'],
-          <?php foreach ($proformaInvoicesByUser as $PIByUser) {
-              echo "['" .
-                  esc($PIByUser['full_name']) .
-                  "', " .
-                  esc($PIByUser['total_proforma_amount']) .
-                  '],';
-          } ?>
-      
-        ]);
-
-        var options = {
-          title: '<?= lang('FinancialDocumentsReports.topPerformingProductsByRevenuePotential') ?>',
-          width: 'auto',
-          legend: { position: 'none' },
-         
-          bars: 'horizontal',  
-          axes: {
-            x: {
-              0: { side: 'top', label: '<?= lang('FinancialDocumentsReports.revenuePotential') ?>'}  
-            }
-          },
-          bar: { groupWidth: "90%" }
-        };
-
-        var chart = new google.charts.Bar(document.getElementById('proforma_invoices_generated_per_user_column_chart'));
-        chart.draw(data, options);
-      };
-
-      $(window).resize(function(){
-          drawTopPerformingProductsStuff();
-        });
-      // Proforma invoices generated by each user (end)
-    </script>
-
-
-
-
+    
 <?php $this->endSection() ?>

@@ -64,7 +64,7 @@ class Bonfire extends BonfireBonfire
         'salesinvoices-list' => 3,
         'qpmmetrics-list' => 4,
         'items-list' => 5,
-        'pages-list' => 5,
+        'pages-list' => 6,
         'vehicleidentification-list' => 5,
         'user-list' => 6,
         'reports-list' => 7,

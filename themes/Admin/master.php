@@ -5,7 +5,8 @@
 
     <?= $viewMeta->render('title') ?>
 
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+    <!-- Bootstrap CSS -->
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.datatables.net/2.1.8/css/dataTables.bootstrap5.min.css">
     <?= asset_link('admin/css/admin.css', 'css') ?>
     <?= asset_link('other/components/font-awesome/css/all.css', 'css') ?>
@@ -122,6 +123,23 @@
 
 
     </script>
+
+    <script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Toggle angle icons for collapsible groups
+    document.querySelectorAll('[data-bs-toggle="collapse"]').forEach(link => {
+        link.addEventListener('click', function() {
+            const icon = this.querySelector('.float-end');
+            if (icon) {
+                icon.classList.toggle('fa-angle-down');
+                icon.classList.toggle('fa-angle-up');
+            }
+        });
+    });
+});
+</script>
+
+
    
 
 
@@ -159,12 +177,14 @@
 
             <div class="px-2 px-md-4 vh-100" style="margin-top: -48px; padding-top: 48px;">
                 <?= $this->renderSection('main') ?>
+
             </div>
         </main>
     </div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
+<!-- Bootstrap JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 
 <script src="https://cdn.datatables.net/2.1.8/js/dataTables.min.js"></script> 
 <script src="https://cdn.datatables.net/2.1.8/js/dataTables.bootstrap5.min.js"></script>
