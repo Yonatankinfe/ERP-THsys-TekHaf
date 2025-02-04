@@ -48,59 +48,59 @@ _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #moda
 <div class="card-body" style="min-height: 200px;">
 <div class="row">
 <div class="col-md-7">
-<h5>Customer details</h5>
+<h5><?= lang('Clients.labelClientDetails') ?></h5>
 
 <div class="mb-1">
 <?php if (!empty($client->tin)): ?>
-TIN: <?= $client->tin ?>
+<?= lang('Clients.labelClientTIN') ?>: <?= $client->tin ?>
 <?php endif ?>
 </div>
 <div class="mb-1">
 <?php if (!empty($client->place)): ?>
-Place: <?= standardize_name($client->place) ?>
+<?= lang('Clients.labelClientPlace') ?>: <?= standardize_name($client->place) ?>
 <?php endif ?>
 </div>
 
 <div class="mb-1">
 <?php if (!empty($client->city)): ?>
-City: <?= standardize_name($client->city) ?>
+<?= lang('Clients.labelClientCity') ?>: <?= standardize_name($client->city) ?>
 <?php endif ?>
 </div>
 
 <div class="mb-1">
 <?php if (!empty($client->zone)): ?>
-Zone: <?= standardize_name($client->zone) ?>
+<?= lang('Clients.labelClientZone') ?>: <?= standardize_name($client->zone) ?>
 <?php endif ?>
 
 <?php if (!empty($client->wereda)): ?>
-Wereda: <?= standardize_name($client->wereda) ?>
+<?= lang('Clients.labelClientWereda') ?>: <?= standardize_name($client->wereda) ?>
 <?php endif ?>
 
 <?php if (!empty($client->kebele)): ?>
-Kebele: <?= standardize_name($client->kebele) ?>
+<?= lang('Clients.labelClientKebele') ?>: <?= standardize_name($client->kebele) ?>
 <?php endif ?>
 </div>
 
 <div class="mb-1">
 <?php if (!empty($client->address)): ?>
-Address: <?= $client->address ?>
+<?= lang('Clients.labelClientAddress') ?>: <?= $client->address ?>
 <?php endif ?>
 </div>
 
 <div class="mb-1">
 <?php if ($client->region_id > 0): ?>
-Region: <?= standardize_name($regionTitle) ?>
+<?= lang('Clients.labelClientRegion') ?>: <?= standardize_name($regionTitle) ?>
 <?php endif ?>
 </div>
 
-<p class="mb-0 mt-3"><strong>History</strong></p>
-<div class="text-secondary">Added by <?= standardize_name($agent->first_name) ?> <?= standardize_name($agent->last_name) ?></div>
-<div class="text-secondary">Added to customers: 
+<p class="mb-0 mt-3"><strong><?= lang('Clients.labelHistory') ?></strong></p>
+<div class="text-secondary"><?= lang('Clients.labelAddedBy') ?> <?= standardize_name($agent->first_name) ?> <?= standardize_name($agent->last_name) ?></div>
+<div class="text-secondary"><?= lang('Clients.labelAddedToClients') ?>: 
 <?=  date('H:i - d-M-y', strtotime($client->created_at)) ?> 
 (<?= $client->created_at !== null ? $client->created_at->humanize() : '' ?>)
 </div> 
 
-<div class="text-secondary">Last edited: 
+<div class="text-secondary"><?= lang('Clients.labelLastEdited') ?>: 
 <?=  date('H:i - d-M-y', strtotime($client->updated_at)) ?> 
 (<?= $client->updated_at !== null ? $client->updated_at->humanize() : '' ?>)
 </div> 
@@ -108,7 +108,7 @@ Region: <?= standardize_name($regionTitle) ?>
 
 </div>
 <div class="col-md-5">
-<h5>Contact details</h5>
+<h5><?= lang('Clients.labelContactDetails') ?></h5>
 
 <div class="mb-1">
 <?php if (!empty($client->contact_person)): ?>
@@ -157,8 +157,6 @@ Region: <?= standardize_name($regionTitle) ?>
 </div>
 </div>
 
-
-
 <div class="card mt-3 mb-5">
 <div class="card-body p-0">
 <div class="embed-responsive embed-responsive-4by3" style="max-height: 420px; min-height: 420px;">
@@ -167,30 +165,28 @@ Region: <?= standardize_name($regionTitle) ?>
 </div>
 </div>
 
-
 <ul class="nav nav-tabs nav-fill" data-bs-toggle="tabs" style="margin-bottom: -2px;">
 <li class="nav-item">
 <a href="#tabs-status" class="nav-link active" data-bs-toggle="tab">
-Status
+<?= lang('Clients.labelClientStatus') ?>
 </a>
 </li>
 
-
 <li class="nav-item">
 <a href="#tabs-item-interest" class="nav-link" data-bs-toggle="tab">
-Interest
+<?= lang('Clients.labelInterest') ?>
 </a>
 </li>
 
 <li class="nav-item">
 <a href="#tabs-proforma" class="nav-link" data-bs-toggle="tab">
-Proforma
+<?= lang('Clients.labelProformas') ?>
 </a>
 </li>
 
 <li class="nav-item">
 <a href="#tabs-sales" class="nav-link" data-bs-toggle="tab">
-Sales
+<?= lang('Clients.labelSales') ?>
 </a>
 </li>
 
@@ -199,25 +195,16 @@ Sales
 <x-admin-box>
 
 <div class="tab-content">
-
-    
 <div class="tab-pane active show" id="tabs-status">
-  	
-
 <div class="row">
 <div class="col-12">
 <div class="table-responsive">
-
 
 <table data-order='[[ 6, "desc" ]]' id="followUpTable" class="table table-sm table-hover" width="100%" style="width:100%;"></table>
 </div>
 </div>
 </div>
-
-
-  </div>
-
-
+</div>
 
 <div class="tab-pane" id="tabs-item-interest">
 
@@ -232,23 +219,20 @@ Sales
 </div>
 
 
-
 <div class="tab-pane" id="tabs-proforma">
 
 <div class="row">
 <div class="col-12">
 <div class="table-responsive">			
 <table data-order='[[ 1, "desc" ]]' id="proformaTable" class="table table-sm table-hover" width="100%" style="width:100%;"></table>
-
 </div>
 </div>
 </div>
 
 </div>
-
-
 
 <div class="tab-pane" id="tabs-sales">
+
 <div class="row">
 <div class="col-12">
 <div class="table-responsive">			
@@ -257,6 +241,7 @@ Sales
 </div>
 </div>
 </div>
+
 </div>
 
 </div>
@@ -284,7 +269,7 @@ $userFullName = esc($status->user_first_name) . ' ' . esc($status->user_last_nam
 $userFullName = standardize_name($userFullName);
 
 $feedbackText = esc($status->feedback_text);
-//$feedbackText = str_replace(["'", '"', '.'], '', $feedbackText);
+
 
 $notes = esc($status->notes);
 $notes = str_replace(["'", '"', '.', "\r", "\n"], '', $notes);
@@ -310,9 +295,7 @@ echo  ' [ "'.esc($status->follow_up_date).'",
 <?php endforeach ?>
 <?php endif ?>
 
-
-
-    ];
+];
 
 var dataSetItemInterests = [ 
 <?php if (isset($interests) && count($interests)) : ?>
@@ -386,18 +369,15 @@ echo
 <?php endif ?>
 ];
 
-
-
 new DataTable('#followUpTable', {
     columns: [
-        { title: 'Date' },
-        { title: 'Feedback & Remarks' },
-        { title: 'Priority' },
-        { title: 'Status' },
-        { title: 'Next follow-up' },
-        { title: 'Agent' },
-        
-        { title: 'Created' }
+        { title: '<?= lang('Clients.labelDate') ?>' },
+        { title: '<?= lang('Clients.labelFeedBackAndRemarks') ?>' },
+        { title: '<?= lang('Clients.labelPriority') ?>' },
+        { title: '<?= lang('Clients.labelStatus') ?>' },
+        { title: '<?= lang('Clients.labelClientNextFollowUpDate') ?>' },
+        { title: '<?= lang('Clients.labelAgent') ?>' },        
+        { title: '<?= lang('Clients.labelCreated') ?>' }
         
     ],
     data: dataSetStatusFollowUp,
@@ -405,7 +385,7 @@ new DataTable('#followUpTable', {
             topEnd: 'pageLength',
         topStart: {
             search: {
-                placeholder: 'Search'
+                placeholder: '<?= lang('Clients.labelSearch') ?>'
             }
         },
 
@@ -415,14 +395,14 @@ new DataTable('#followUpTable', {
 
 new DataTable('#itemsInterestTable', {
     columns: [
-        { title: 'Code' },
-        { title: 'Title' },
-        { title: 'Quantity' },
-        { title: 'Interest level' },
-        { title: 'Agent' },
-        { title: 'Remarks' },
-        { title: 'Created' },
-        { title: 'Actions' }
+        { title: '<?= lang('Clients.labelCode') ?>' },
+        { title: '<?= lang('Clients.labelTitle') ?>' },
+        { title: '<?= lang('Clients.labelQuantity') ?>' },
+        { title: '<?= lang('Clients.labelInterestLevel') ?>' },
+        { title: '<?= lang('Clients.labelAgent') ?>' },
+        { title: '<?= lang('Clients.labelRemarks') ?>' },
+        { title: '<?= lang('Clients.labelCreated') ?>' },
+        { title: '<?= lang('Clients.labelAction') ?>' }
         
         
     ],
@@ -431,7 +411,7 @@ new DataTable('#itemsInterestTable', {
             topEnd: 'pageLength',
         topStart: {
             search: {
-                placeholder: 'Search'
+                placeholder: '<?= lang('Clients.labelSearch') ?>'
             }
         },
 
@@ -441,12 +421,12 @@ new DataTable('#itemsInterestTable', {
 
 new DataTable('#proformaTable', {
     columns: [
-        { title: '<?= lang('FinancialDocuments.labelQuoteReferenceNumber') ?>' },
-        { title: '<?= lang('FinancialDocuments.labelDate') ?>' },
-        { title: '<?= lang('FinancialDocuments.labelAmount') ?>' },
-        { title: '<?= lang('FinancialDocuments.labelValidUntil') ?>' },
-        { title: '<?= lang('FinancialDocuments.labelStatus') ?>' },
-        { title: '<?= lang('FinancialDocuments.labelAction') ?>' }
+        { title: '<?= lang('Clients.labelQuoteReferenceNumber') ?>' },
+        { title: '<?= lang('Clients.labelDate') ?>' },
+        { title: '<?= lang('Clients.labelAmount') ?>' },
+        { title: '<?= lang('Clients.labelValidUntil') ?>' },
+        { title: '<?= lang('Clients.labelStatus') ?>' },
+        { title: '<?= lang('Clients.labelAction') ?>' }
         
     ],
     data: dataSetProformas,
@@ -454,7 +434,7 @@ new DataTable('#proformaTable', {
             topEnd: 'pageLength',
         topStart: {
             search: {
-                placeholder: 'Search'
+                placeholder: '<?= lang('Clients.labelSearch') ?>'
             }
         },
 
@@ -462,13 +442,12 @@ new DataTable('#proformaTable', {
 });
 
 
-
 new DataTable('#salesTable', {
     columns: [
         { title: 'Invoice number' },
-        { title: 'Date' },
-        { title: 'Total amount' },
-        { title: 'Actions' }
+        { title: '<?= lang('Clients.labelDate') ?>' },
+        { title: '<?= lang('Clients.labelAmount') ?>' },
+        { title: '<?= lang('Clients.labelAction') ?>' }
         
     ],
     data: dataSet,
@@ -476,7 +455,7 @@ new DataTable('#salesTable', {
             topEnd: 'pageLength',
         topStart: {
             search: {
-                placeholder: 'Search'
+                placeholder: '<?= lang('Clients.labelSearch') ?>'
             }
         },
 
