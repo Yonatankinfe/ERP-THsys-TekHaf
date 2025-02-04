@@ -6,8 +6,8 @@ use Bonfire\Core\BaseModule;
 use Bonfire\Menus\MenuItem;
 
 use App\Modules\Qpmitems\Models\QpmitemsModel;
-use Bonfire\Widgets\Types\Charts\ChartsItem;
-use Bonfire\Widgets\Types\Stats\StatsItem;
+//use Bonfire\Widgets\Types\Charts\ChartsItem;
+//use Bonfire\Widgets\Types\Stats\StatsItem;
 
 class Module extends BaseModule
 {
@@ -26,7 +26,7 @@ class Module extends BaseModule
         ]);
         $sidebar->menu('sidebar')->collection('settings')->addItem($item);
 
-        $widgets = service('widgets');
+       /* $widgets = service('widgets');
         $qpmitems = new QpmitemsModel();
         $statsItem = new StatsItem([
             'bgColor' => 'bg-blue',
@@ -44,5 +44,6 @@ class Module extends BaseModule
         ]);
         $statsItem->addDataset('qpm_items', 'target_value', 'id');
         $widgets->widget('charts')->collection('charts')->addItem($statsItem);
+        */
     }
 }

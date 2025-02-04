@@ -23,11 +23,6 @@ class Module extends BaseModule
         ]);
         $sidebar->menu('sidebar')->collection('content')->addItem($item);
 
-
-        // Call the centralized menu configuration
-      //  Menus::adminSidebar();
-        
-
        
     }
 }

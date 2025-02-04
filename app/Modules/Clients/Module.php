@@ -28,12 +28,16 @@ class Module extends BaseModule
         ]);
         $sidebar->menu('sidebar')->collection('content')->addItem($item);
 
+
         $widgets = service('widgets');
         $client = new ClientModel();
+        $clientQty = $client->where('deleted_at', null)->countAllResults();
+        $clientQty = number_format($clientQty, 0);
+        
         $statsItem = new StatsItem([
             'bgColor' => 'bg-blue',
             'title' => lang('Clients.clientTitle'),
-            'value' => $client->where('deleted_at', null)->countAllResults(),
+            'value' => $clientQty,
             'url' => ADMIN_AREA . '/customers',
             'faIcon' => 'fas fa-users',
         ]);

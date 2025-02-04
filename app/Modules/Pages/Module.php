@@ -27,7 +27,7 @@ class Module extends BaseModule
         
         //$sidebar->menu('sidebar')->collection('content')->addItem($item);
 
-        $widgets = service('widgets');
+        /*$widgets = service('widgets');
         $pages = new PagesModel();
         $statsItem = new StatsItem([
             'bgColor' => 'bg-blue',
@@ -45,5 +45,6 @@ class Module extends BaseModule
         ]);
         $statsItem->addDataset('pages', 'category', 'id');
         $widgets->widget('charts')->collection('charts')->addItem($statsItem);
+        */
     }
 }
