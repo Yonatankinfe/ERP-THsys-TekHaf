@@ -113,6 +113,7 @@ return [
     'labelQuoteReferenceNumber'         => 'Proforma number',
     'labelAmount'         => 'Amount',
     'labelValidUntil'         => 'Valid until',
+    'labelProcessing'         => 'Processing...',
 
     
 ];

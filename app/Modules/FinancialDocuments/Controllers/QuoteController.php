@@ -191,6 +191,7 @@ class QuoteController extends AdminController
         $clientModel = new ClientModel();
         $financialDocumentItemModel = new FinancialDocumentItemModel();
 
+
         $financialDocument = $financialDocumentModel
             ->where('hash_id', $hashId)
             ->first();
@@ -247,8 +248,7 @@ class QuoteController extends AdminController
             $financialDocument->id,
         );
 
-        // $financialDocumentItems = $financialDocumentItemModel->find($financialDocument->id);
-
+        
         // Get agent details
         $agent = $userModel->find($financialDocument->user_id);
 
@@ -257,6 +257,8 @@ class QuoteController extends AdminController
 
         //  Get client details
         $client = $clientModel->find($financialDocument->client_id);
+
+       
 
         helper('form');
 

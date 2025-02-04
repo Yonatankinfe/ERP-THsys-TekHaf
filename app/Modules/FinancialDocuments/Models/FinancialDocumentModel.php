@@ -1142,4 +1142,35 @@ public function getCustomerSegmentationForQuotes($startDate = null, $endDate = n
     return $builder->get()->getResultArray();
 }
 
+
+
+    /**
+     * Sums the total amount of financial documents based on their type and the associated client ID.
+     *
+     * This method calculates the total sum of financial documents from the `financial_documents` table 
+     * that match the specified type(s) and client ID. It allows filtering by one or more document types 
+     * (e.g., 'quote', 'cash_sales_invoice', 'credit_sales_invoice') and a specific client.
+     *
+     * @param array $type An array of document types to filter by (e.g., ['quote', 'sales_invoice']).
+     * @param int $clientId The ID of the client whose financial document sum needs to be calculated.
+     * @return float Returns the total sum of financial documents if found, or 0 if no matching records exist.
+     */
+    public function sumFinancialDocumentByClientId(
+        array $type = ['quote'],
+        int $clientId = 0
+    ) {
+        if (empty($clientId)) {
+            return 0; // Ensure a valid client ID is provided
+        }
+
+        return $this->whereIn('type', $type) // Filter by the specified document types
+                    ->where('client_id', $clientId) // Filter by the provided client ID
+                    ->selectSum('grand_total_amount') // Sum the grand_total_amount column
+                    ->get()
+                    ->getRow()
+                    ->grand_total_amount ?? 0; // Return the sum or 0 if no records exist
+    }
+
+
+
 }

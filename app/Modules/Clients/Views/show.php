@@ -150,7 +150,12 @@ _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #moda
 <div class="col-12 col-sm-12 col-md-4 mb-3">
 <div class="card h-100">
 <div class="card-body">
+<h3>Transactions</h4>
 <div class="col-md-12">
+
+<li>Proformas amount to date: ETB <?= number_format($proformasTotalAmountToDate, 2) ?></li>
+<li>Sales amount to date: ETB <?= number_format($salesTotalAmountToDate, 2) ?></li>
+
 </div>
 </div>
 </div>
@@ -282,8 +287,8 @@ $buttons = "<div class='dropdown'><button class='btn btn-default btn-sm dropdown
 
 echo  ' [ "'.esc($status->follow_up_date).'", 
 "' . $feedbackAndNotes . '",
-"' . esc($status->priority) . '",
-"' . esc($status->status) . '",
+"' . standardize_name(esc($status->priority)) . '",
+"' . getStatusTypeName(esc($status->status)) . '",
 "' . esc($status->next_follow_up_date) . '",
 "' . $userFullName . '",
 

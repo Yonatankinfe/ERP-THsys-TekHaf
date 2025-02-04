@@ -183,6 +183,13 @@ class ClientController extends AdminController
         $client = $clientModel->where('hash_id', $hashId)->first();
 
 
+        // Define the document types for quote to sum
+        $quoteDocumentTypes = ['quote'];
+
+        // Define the document types for sales to sum
+        $salesDocumentTypes = ['cash_sales_invoice', 'credit_sales_invoice'];
+
+
         if ($client === null) {
             return redirect()
                 ->back()
@@ -217,8 +224,8 @@ class ClientController extends AdminController
         
         $interests = $interestModel->getInterestsByClientId($client->id);
         $statuses = $statusTrackerModel->getStatusFollowUpByEntityId("client", $client->id);
-        $quotes = $financialDocumentModel->getFinancialDocumentByClientId(['quote'], $client->id);
-        $sales = $financialDocumentModel->getFinancialDocumentByClientId(['cash_sales_invoice', 'credit_sales_invoice'], $client->id);
+        $quotes = $financialDocumentModel->getFinancialDocumentByClientId($quoteDocumentTypes, $client->id);
+        $sales = $financialDocumentModel->getFinancialDocumentByClientId($salesDocumentTypes, $client->id);
 
 
 
@@ -233,6 +240,10 @@ class ClientController extends AdminController
             $regionTitle = $region->title;
         }
 
+         // Get the total sum of financial documents for the client
+        $proformasTotalAmountToDate = $financialDocumentModel->sumFinancialDocumentByClientId($quoteDocumentTypes, $client->id);
+        $salesTotalAmountToDate = $financialDocumentModel->sumFinancialDocumentByClientId($salesDocumentTypes, $client->id);
+
         helper('form');
 
         return $this->render($this->viewPrefix . 'show', [
@@ -244,6 +255,8 @@ class ClientController extends AdminController
             'statuses' => $statuses,
             'quotes' => $quotes,
             'sales' => $sales,
+            'proformasTotalAmountToDate' => $proformasTotalAmountToDate,
+            'salesTotalAmountToDate' => $salesTotalAmountToDate,
             'adminLink' => $this->adminLink,
         ]);
     }

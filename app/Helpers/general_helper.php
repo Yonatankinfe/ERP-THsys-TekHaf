@@ -161,3 +161,40 @@ if (!function_exists('custom_humanize')) {
     }
 }
 
+
+
+// 'pending','in_progress','completed','on_hold','failed'
+if (!function_exists('getStatusType')) {
+    /**
+     * Returns an array of predefined interest levels.
+     *
+     * @return array
+     */
+    function getStatusType()
+    {
+        return [
+            'pending' => 'Pending',
+            'in_progress' => 'In progress',
+            'completed' => 'Completed',
+            'on_hold' => 'On hold',
+            'failed' => 'Failed',
+        ];
+    }
+}
+
+// 'pending','in_progress','completed','on_hold','failed'
+if (!function_exists('getStatusTypeName')) {
+    /**
+     * Returns the name of a specific interest level by its code.
+     *
+     * @param string $levelCode
+     * @return string|null
+     */
+    function getStatusTypeName($name)
+    {
+        $types = getStatusType();
+
+        return $types[$name] ?? null;
+    }
+}
+
