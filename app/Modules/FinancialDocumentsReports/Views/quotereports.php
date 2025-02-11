@@ -7,11 +7,23 @@
 <?php $this->endSection() ?>
 
 <x-page-head>
-<div class="row">
-<div class="col">
-<h2><?= lang('FinancialDocumentsReports.quoteName') ?></h2>
+<div class="row align-items-center mb-4">
+    <div class="col">
+        <h2><?= lang('FinancialDocumentsReports.quoteName') ?></h2>
+    </div>
+    <div class="col-auto">
+        <form action="<?= site_url(ADMIN_AREA . '/reports/proformas') ?>" method="post">
+            <div class="input-group">
+                <span class="input-group-text"><i class="fa-solid fa-calendar"></i></span>
+                <input type="text" class="form-control" name="start_date" id="start_date" placeholder="Start date" required>
+                <span class="input-group-text">to</span>
+                <input type="text" class="form-control" name="end_date" id="end_date" placeholder="End date" required>
+                <button type="submit" class="btn btn-primary" disabled><i class="fa-solid fa-chart-line"></i> Generate report</button>
+            </div>
+        </form>
+    </div>
 </div>
-</div>
+
 </x-page-head>
 
 <div class="row mb-3">
@@ -449,6 +461,33 @@
     </script>
 
 
+
+
+<script>
+
+flatpickr("#start_date", {
+    enableTime: false,    // Disable time selection (date only)
+    dateFormat: "Y-m-d",  // Format as YYYY-MM-DD
+    minDate: "",
+    maxDate: "<?= $today ?>",
+    disableMobile: "true",
+    "locale": {
+    "firstDayOfWeek": 1 
+    },
+  });
+
+flatpickr("#end_date", {
+    enableTime: false,    // Disable time selection (date only)
+    dateFormat: "Y-m-d",  // Format as YYYY-MM-DD
+    minDate: "",
+    maxDate: "<?= $today ?>",
+    disableMobile: "true",
+    "locale": {
+    "firstDayOfWeek": 1 
+    },
+  });
+
+</script>
 
 
 <?php $this->endSection() ?>

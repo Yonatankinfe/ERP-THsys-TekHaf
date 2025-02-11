@@ -10,7 +10,7 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\FinancialDocumentsReport
 
     //  Manage Quotes reports
     $routes->match(['GET', 'POST'],'proforma-reports', 'QuoteReportsController::list', ['as' => 'quotereports-list']);
-    $routes->get('reports/proformas', 'QuoteReportsController::list', ['as' => 'quote-reports-list']);
+    $routes->match(['GET', 'POST'],'reports/proformas', 'QuoteReportsController::list', ['as' => 'quote-reports-list']);
     
 
 });

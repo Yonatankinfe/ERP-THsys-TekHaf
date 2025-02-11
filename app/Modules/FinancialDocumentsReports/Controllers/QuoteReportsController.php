@@ -156,9 +156,9 @@ class QuoteReportsController extends AdminController
             ];
         }
 
-        $view = $this->request->is('post')
-            ? $this->viewPrefix . '_table'
-            : $this->viewPrefix . 'quotereports';
+      
+
+        $view = $this->viewPrefix . 'quotereports';
 
         return $this->render($view, [
             'past7DaysCount' => $past7DaysCount,
