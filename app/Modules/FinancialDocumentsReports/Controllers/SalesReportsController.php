@@ -54,7 +54,7 @@ class SalesReportsController extends AdminController
         $startDatePast90Days = date('Y-m-d', strtotime('-90 days'));
         $today = date('Y-m-d');
 
-        $documentTypes = ['cash_sales_invoice', 'credit_sales_invoice']; // Document types
+        $documentTypes = ['cash_sales_invoice', 'credit_sales_invoice', 'sales_invoice']; // Document types
         $userSelectedCategories = [
             'tractors',
             'implements',
@@ -65,13 +65,13 @@ class SalesReportsController extends AdminController
         ]; // User-selected categories
 
         // Get top 5 items per category
-        $limitItemsPerCategory = 5; 
+        $limitItemsPerCategory = 15; 
 
         $past7DaysSum = $financialDocumentModel->sumFinancialDocumentPast7Days('cash_sales_invoice', 'credit_sales_invoice');
 
         $past30DaysSum = $financialDocumentModel->sumFinancialDocumentPast30Days('cash_sales_invoice', 'credit_sales_invoice');
 
-        $past90DaysSum = $financialDocumentModel->sumFinancialDocumentPast90Days('cash_sales_invoice', 'credit_sales_invoice');
+        $past90DaysSum = $financialDocumentModel->sumFinancialDocuments($documentTypes, $startDate, $endDate);
 
         $past7DaysCount = $financialDocumentModel->countFinancialDocumentPast7Days('cash_sales_invoice', 'credit_sales_invoice');
 
@@ -81,8 +81,7 @@ class SalesReportsController extends AdminController
 
         // Fetch the top-performing products/services
         
-        $topPerformingProducts = $financialDocumentModel->getTopFinancialDocumentsPerformingProducts(
-            ['cash_sales_invoice', 'credit_sales_invoice'],
+        $topPerformingProducts = $financialDocumentModel->getTopFinancialDocumentsPerformingProducts($documentTypes,
             $startDate,
             $endDate,
         );
@@ -94,8 +93,7 @@ class SalesReportsController extends AdminController
             $endDate,
         );
 
-        // Monthly comparisons of sales invoice generation (Past 3 months)
-       
+        // Monthly comparisons of sales invoice generation (Past 3 months)       
         $monthlySalesComparison = $financialDocumentModel->getMonthlyFinancialDocumentsComparison(
             ['cash_sales_invoice', 'credit_sales_invoice'],
             $startDate,

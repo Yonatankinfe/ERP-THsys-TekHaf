@@ -1173,4 +1173,44 @@ public function getCustomerSegmentationForQuotes($startDate = null, $endDate = n
 
 
 
+
+    /**
+ * Sum FinancialDocuments within a given date range by type(s).
+ * Defaults to the past 90 days if no date range is provided.
+ *
+ * @param array|string $types The document type(s) (e.g., 'quote', or ['cash_sales_invoice', 'credit_sales_invoice']).
+ * @param string|null $startDate The start date (optional).
+ * @param string|null $endDate The end date (optional).
+ * @return float
+ */
+public function sumFinancialDocuments($types, $startDate = null, $endDate = null): float
+{
+    // Set default date range (past 90 days) if no date range is provided
+    $startDate = $startDate ?? date('Y-m-d', strtotime('-90 days'));
+    $endDate = $endDate ?? date('Y-m-d');
+
+    // Prepare the query
+    $builder = $this->db->table('financial_documents')
+        ->select('SUM(financial_document_items.quantity * financial_document_items.unit_price) AS sales')
+        ->join('financial_document_items', 'financial_document_items.financial_document_id = financial_documents.id')
+        ->where('financial_documents.approval_status', 'approved')
+        ->where('DATE(financial_documents.issue_date) >=', $startDate)
+        ->where('DATE(financial_documents.issue_date) <=', $endDate);
+
+    // Check if $types is an array or a single string
+    if (is_array($types)) {
+        $builder->whereIn('financial_documents.type', $types);
+    } else {
+        $builder->where('financial_documents.type', $types);
+    }
+
+    // Query the database for the sum
+    $result = $builder->get()->getRow();
+
+    // Return the sum or 0.0 if no results found
+    return $result->sales ?? 0.0;
+}
+
+
+
 }

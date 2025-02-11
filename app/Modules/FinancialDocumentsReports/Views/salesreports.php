@@ -7,22 +7,22 @@
 <?php $this->endSection() ?>
 
 <x-page-head>
-<div class="row">
-<div class="col">
-<h2><?= lang('FinancialDocumentsReports.salesReportTitle') ?></h2>
-</div>
-<div class="col-auto">
-    <!--  -->
-<form action="<?= site_url(ADMIN_AREA . '/reports/sales') ?>" method="post">
-    <label for="start_date">Start date:</label>
-    <input type="text" name="start_date" id="start_date" required>
 
-    <label for="end_date">End date:</label>
-    <input type="text" name="end_date" id="end_date" required>
-
-    <button type="submit" class="btn btn-primary">Generate report</button>
-</form>
-</div>
+<div class="row align-items-center mb-4">
+    <div class="col">
+        <h2><?= lang('FinancialDocumentsReports.salesReportTitle') ?></h2>
+    </div>
+    <div class="col-auto">
+        <form action="<?= site_url(ADMIN_AREA . '/reports/sales') ?>" method="post">
+            <div class="input-group">
+                <span class="input-group-text"><i class="fa-solid fa-calendar"></i></span>
+                <input type="text" class="form-control" name="start_date" id="start_date" placeholder="Start date" required>
+                <span class="input-group-text">to</span>
+                <input type="text" class="form-control" name="end_date" id="end_date" placeholder="End date" required>
+                <button type="submit" class="btn btn-primary"><i class="fa-solid fa-chart-line"></i> Generate report</button>
+            </div>
+        </form>
+    </div>
 </div>
 
 
@@ -134,22 +134,38 @@
 </tr>
 </thead>
  <tbody>
-        <?php if (!empty($topPerformingProductsByCategory)): ?>
+        <?php
+
+        $totalSales = 0; // Initialize total sales
+         if (!empty($topPerformingProductsByCategory)): ?>
             <?php foreach ($topPerformingProductsByCategory as $category => $items): ?>
                 <?php if (!empty($items)): ?>
                     <?php foreach ($items as $index => $item): ?>
+                         <?php $totalSales += $item['revenue_potential']; // Accumulate total sales ?>
                         <tr>
                             <?php if ($index === 0): // Merge category cells for the first row ?>
-                                <td rowspan="<?= count($items) ?>"><?= ucfirst($category) ?></td>
+                                <td rowspan="<?= count($items) ?>" class="fw-bold"><?= ucfirst($category) ?></td>
                             <?php endif; ?>
                             <td><?= htmlspecialchars(mb_strtoupper($item['title'])) ?></td>
-                            <td><?= number_format($item['total_quantity']) ?></td>
-                            <td><?= number_format($item['revenue_potential'], 2) ?> </td>
-                            <td><?= number_format($item['avg_selling_price'], 2) ?> </td>
+                             <td class="text-end"><?= number_format($item['total_quantity']) ?></td>
+                             <td class="text-end"><?= number_format($item['revenue_potential'], 2) ?> </td>
+                             <td class="text-end"><?= number_format($item['avg_selling_price'], 2) ?> </td>
                         </tr>
                     <?php endforeach; ?>
                 <?php endif; ?>
+
+                 <!-- Total Sales Row -->
+            <tr class="fw-bold">
+                <td colspan="3" class="text-end"><?= lang('FinancialDocumentsReports.totalSales') ?></td>
+                <td class="text-end"><?= number_format($totalSales, 2) ?></td>
+                <td></td> <!-- Empty cell for alignment -->
+            </tr>
+
+
             <?php endforeach; ?>
+
+           
+
         <?php else: ?>
             <tr>
                 <td colspan="3" style="text-align: center;"><?= lang('FinancialDocumentsReports.noDataAvailableForTheSelectedPeriod') ?></td>
