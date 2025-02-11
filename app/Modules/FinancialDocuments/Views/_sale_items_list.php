@@ -1,4 +1,4 @@
-<table class="table table-bordered table-hover">
+<table class="table table-bordered table-hover table-sm">
       <thead class="table-light">
         <tr>
           <th>#</th>
@@ -21,7 +21,7 @@
 
         <tr>
           <td><?= $serialNumber ?></td>
-          <td><?= $item['item_description'] ?>
+          <td><?= esc(mb_strtoupper($item['item_description'])) ?>
             <?php if (!empty($vehicle)) : ?>
             <br>
             <!-- Echo specific vehicle details -->

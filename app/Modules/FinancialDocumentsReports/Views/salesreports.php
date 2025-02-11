@@ -11,8 +11,24 @@
 <div class="col">
 <h2><?= lang('FinancialDocumentsReports.salesReportTitle') ?></h2>
 </div>
+<div class="col-auto">
+    <!--  -->
+<form action="<?= site_url(ADMIN_AREA . '/reports/sales') ?>" method="post">
+    <label for="start_date">Start date:</label>
+    <input type="text" name="start_date" id="start_date" required>
+
+    <label for="end_date">End date:</label>
+    <input type="text" name="end_date" id="end_date" required>
+
+    <button type="submit" class="btn btn-primary">Generate report</button>
+</form>
 </div>
+</div>
+
+
 </x-page-head>
+
+
 
 <div class="row mb-3">
 
@@ -105,7 +121,7 @@
 <x-admin-box>
 <h5><i class="fas fa-table fa-fw mr-1"></i> <?= lang('FinancialDocumentsReports.topPerformingProductsByCategory') ?></h5>
 
-<p><?= lang('FinancialDocumentsReports.labelPast3Months') ?> (<?= $startDateDefault ?> to <?= $today ?>)</p>
+<p><?= lang('FinancialDocumentsReports.labelPast3Months') ?> (<?= $startDate ?> to <?= $endDate ?>)</p>
 <div class="table-responsive">
 <table class="table table-hover table-sm">
 <thead class="table-light">
@@ -345,6 +361,36 @@
         chart.draw(data, google.charts.Bar.convertOptions(options));
       }
     </script>
+
+
+
+
+<script>
+
+flatpickr("#start_date", {
+    enableTime: false,    // Disable time selection (date only)
+    dateFormat: "Y-m-d",  // Format as YYYY-MM-DD
+    minDate: "",
+    maxDate: "<?= $today ?>",
+    disableMobile: "true",
+    "locale": {
+    "firstDayOfWeek": 1 
+    },
+  });
+
+flatpickr("#end_date", {
+    enableTime: false,    // Disable time selection (date only)
+    dateFormat: "Y-m-d",  // Format as YYYY-MM-DD
+    minDate: "",
+    maxDate: "<?= $today ?>",
+    disableMobile: "true",
+    "locale": {
+    "firstDayOfWeek": 1 
+    },
+  });
+
+</script>
+
 
 
     

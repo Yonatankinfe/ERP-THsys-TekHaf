@@ -43,9 +43,13 @@ class SalesReportsController extends AdminController
         $financialDocumentModel = new FinancialDocumentModel();
 
         $startDate =
-            $this->request->getGet('start_date') ??
+            $this->request->getPost('start_date') ??
             date('Y-m-d', strtotime('-90 days'));
-        $endDate = $this->request->getGet('end_date') ?? date('Y-m-d');
+        $endDate = $this->request->getPost('end_date') ?? date('Y-m-d');
+
+
+         // Debugging output
+        //dd(['Start Date' => $startDate, 'End Date' => $endDate]);
 
         $startDatePast90Days = date('Y-m-d', strtotime('-90 days'));
         $today = date('Y-m-d');
@@ -134,9 +138,7 @@ class SalesReportsController extends AdminController
             ];
         }
 
-        $view = $this->request->is('post')
-            ? $this->viewPrefix . '_table'
-            : $this->viewPrefix . 'salesreports';
+        $view = $this->viewPrefix . 'salesreports';
 
         return $this->render($view, [
             'past7DaysCount' => $past7DaysCount,
@@ -158,6 +160,8 @@ class SalesReportsController extends AdminController
             
             'startDateDefault' => $startDate,
             'startDatePast90Days' => $startDate,
+            'startDate' => $startDate,
+            'endDate' => $endDate,
             'today' => $today,
             'adminLink' => $this->adminLink,
         ]);

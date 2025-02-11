@@ -94,9 +94,11 @@ class="back">&larr;
                     </div>
 
 
-                    <div class="form-floating">
-                    <input type="text" class="form-control" id="memos" name="memos" placeholder="<?= lang('FinancialDocuments.labelMemo') ?>" value="<?= old('memos', $financialDocument->memos ?? '') ?>">
-                    <label for="memos"><?= lang('FinancialDocuments.labelMemo') ?></label>
+                    
+
+                    <div class="form-floating mb-3">
+                    <input type="text" class="form-control" id="fs_number" name="fs_number" placeholder="<?= lang('FinancialDocuments.labelFSNumber') ?>" value="<?= old('fs_number', $financialDocument->fs_number ?? '') ?>" maxlength="10" minlength="10">
+                    <label for="fs_number"><?= lang('FinancialDocuments.labelFSNumber') ?></label>
                     </div>
                
         </div>
@@ -112,9 +114,11 @@ class="back">&larr;
                     </div>
 
                     <div class="form-floating mb-3">
-                    <input type="text" class="form-control" id="fs_number" name="fs_number" placeholder="<?= lang('FinancialDocuments.labelFSNumber') ?>" value="<?= old('fs_number', $financialDocument->fs_number ?? '') ?>" maxlength="10" minlength="10">
-                    <label for="fs_number"><?= lang('FinancialDocuments.labelFSNumber') ?></label>
+                    <input type="text" class="form-control" id="memos" name="memos" placeholder="<?= lang('FinancialDocuments.labelMemo') ?>" value="<?= old('memos', $financialDocument->memos ?? '') ?>">
+                    <label for="memos"><?= lang('FinancialDocuments.labelMemo') ?></label>
                     </div>
+
+                    
 
 
      

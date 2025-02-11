@@ -150,13 +150,11 @@ _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #moda
 <div class="col-12 col-sm-12 col-md-4 mb-3">
 <div class="card h-100">
 <div class="card-body">
-<h3>Transactions</h4>
-<div class="col-md-12">
+<h3 class="card-title">Transactions</h3>
 
 <li>Proformas amount to date: ETB <?= number_format($proformasTotalAmountToDate, 2) ?></li>
 <li>Sales amount to date: ETB <?= number_format($salesTotalAmountToDate, 2) ?></li>
 
-</div>
 </div>
 </div>
 </div>

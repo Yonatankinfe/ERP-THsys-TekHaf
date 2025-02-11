@@ -1,4 +1,4 @@
-<table class="table table-bordered table-hover">
+<table class="table table-bordered table-hover table-sm">
       <thead class="table-light">
         <tr>
           <th>#</th>
@@ -10,13 +10,13 @@
       </thead>
       <tbody>
     <?php if (isset($items) && count($items)) : ?>
-    <?php $serialNumber = 1; // Start the serial number from 1 ?>
+    <?php $serialNumber = 1; ?>
     <?php foreach ($items as $item) : ?>
      
 
         <tr>
           <td><?= $serialNumber ?></td>
-          <td><?= $item['item_description'] ?></td>
+          <td><?= esc(mb_strtoupper($item['item_description'])) ?></td>
           <td><?= number_format($item['quantity'], 0) ?></td>
           <td><?= formatDecimal($item['unit_price']) ?></td>    
           <td><?= formatDecimal($item['line_amount']) ?></td>

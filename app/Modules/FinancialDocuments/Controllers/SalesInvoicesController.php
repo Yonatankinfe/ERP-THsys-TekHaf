@@ -459,6 +459,7 @@ class SalesInvoicesController extends AdminController
             $issueDate = $this->request->getPost('issue_date');
             $dueDate = $this->request->getPost('due_date');
             $fsNumber = $this->request->getPost('fs_number');
+            $memos = $this->request->getPost('memos');
             $clientId = $this->request->getPost('client_id');
             $subTotal = $this->request->getPost('sub_total_amount');
             $taxAmount = $this->request->getPost('tax_amount');
@@ -558,6 +559,7 @@ class SalesInvoicesController extends AdminController
                     'issue_date' => $issueDate,
                     'reference_number' => $referenceNumber,
                     'fs_number' => $fsNumber,
+                    'memos' => $memos,
                     'sub_total_amount' => $subTotal,
                     'tax_amount' => $taxAmount,
                     'grand_total_amount' => $grandTotal,

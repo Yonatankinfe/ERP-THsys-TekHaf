@@ -63,28 +63,28 @@ class="back">&larr;
 
 
 <!-- Header Section -->
-    <div class="d-flex justify-content-between align-items-center mb-4">
-      <div>
-    <?php if ($financialDocument->type === 'credit_sales_invoice'): ?>
-        <h2><?= lang('FinancialDocuments.creditSalesInvoiceAttachment') ?></h2>
-    <?php elseif ($financialDocument->type === 'cash_sales_invoice'): ?>
-        <h2><?= lang('FinancialDocuments.cashSalesInvoiceAttachment') ?></h2>
-    <?php else: ?>
-        <h2><?= lang('FinancialDocuments.unknownInvoiceType') ?></h2>
-    <?php endif; ?>
+  <div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+  <?php if ($financialDocument->type === 'credit_sales_invoice'): ?>
+  <h2><?= lang('FinancialDocuments.creditSalesInvoiceAttachment') ?></h2>
+  <?php elseif ($financialDocument->type === 'cash_sales_invoice'): ?>
+  <h2><?= lang('FinancialDocuments.cashSalesInvoiceAttachment') ?></h2>
+  <?php else: ?>
+  <h2><?= lang('FinancialDocuments.unknownInvoiceType') ?></h2>
+  <?php endif; ?>
 
-        
-      </div>
-      <div class="text-end">
-        <h5>TEKHAF TRADING PLC</h5>
-        <p>
-          TIN: 0045170315<br>
-          Sub city: KIRKOS<br>
-          Tel: +251 91 123 8101<br>
-          Email: info@tekhaftrading.com          
-        </p>
-      </div>
-    </div>
+
+  </div>
+  <div class="text-end">
+  <h5>TEKHAF TRADING PLC</h5>
+  <p>
+  TIN: 0045170315<br>
+  Sub city: KIRKOS<br>
+  Tel: +251 91 123 8101<br>
+  Email: info@tekhaftrading.com          
+  </p>
+  </div>
+  </div>
 
     <!-- Client and Invoice Info -->
     <div class="row mb-4">
