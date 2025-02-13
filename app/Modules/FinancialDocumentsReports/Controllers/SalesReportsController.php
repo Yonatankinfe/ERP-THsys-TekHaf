@@ -67,17 +67,18 @@ class SalesReportsController extends AdminController
         // Get top 5 items per category
         $limitItemsPerCategory = 15; 
 
-        $past7DaysSum = $financialDocumentModel->sumFinancialDocumentPast7Days('cash_sales_invoice', 'credit_sales_invoice');
+        $past7DaysSum = $financialDocumentModel->sumFinancialDocumentPast7Days($documentTypes);
 
-        $past30DaysSum = $financialDocumentModel->sumFinancialDocumentPast30Days('cash_sales_invoice', 'credit_sales_invoice');
+        $past30DaysSum = $financialDocumentModel->sumFinancialDocumentPast30Days($documentTypes);
 
         $past90DaysSum = $financialDocumentModel->sumFinancialDocuments($documentTypes, $startDate, $endDate);
 
-        $past7DaysCount = $financialDocumentModel->countFinancialDocumentPast7Days('cash_sales_invoice', 'credit_sales_invoice');
+        $past7DaysCount = $financialDocumentModel->countFinancialDocumentPast7Days($documentTypes);
 
-        $past30DaysCount = $financialDocumentModel->countFinancialDocumentPast30Days('cash_sales_invoice', 'credit_sales_invoice');
+        $past30DaysCount = $financialDocumentModel->countFinancialDocumentPast30Days($documentTypes);
 
-        $past90DaysCount = $financialDocumentModel->countFinancialDocumentPast90Days('cash_sales_invoice', 'credit_sales_invoice');
+        //$past90DaysCount = $financialDocumentModel->countFinancialDocumentPast90Days('cash_sales_invoice', 'credit_sales_invoice');
+        $past90DaysCount = $financialDocumentModel->countFinancialDocuments($documentTypes, $startDate, $endDate);
 
         // Fetch the top-performing products/services
         
@@ -94,17 +95,16 @@ class SalesReportsController extends AdminController
         );
 
         // Monthly comparisons of sales invoice generation (Past 3 months)       
-        $monthlySalesComparison = $financialDocumentModel->getMonthlyFinancialDocumentsComparison(
-            ['cash_sales_invoice', 'credit_sales_invoice'],
+        $monthlySalesComparison = $financialDocumentModel->getMonthlyFinancialDocumentsComparison($documentTypes,
             $startDate,
             $endDate,
         );
 
-        // Fetch chart data for quotes (last 90 days)
-        $financialDocumentData = $financialDocumentModel->getChartDataByType(['cash_sales_invoice', 'credit_sales_invoice']);
+        // Fetch chart data for sales (last 90 days)
+        $financialDocumentData = $financialDocumentModel->getChartDataByType($documentTypes, $startDate, $endDate);
 
-        // Fetch chart data for quotes  (last 90 days)
-        $financialDocumentTrendByQuantity = $financialDocumentModel->getFinancialDocumentTrendByQuantityAndType(['cash_sales_invoice', 'credit_sales_invoice']);
+        // Fetch chart data for sales  (last 90 days)
+        $financialDocumentTrendByQuantity = $financialDocumentModel->getFinancialDocumentTrendByQuantityAndType($documentTypes, $startDate, $endDate);
 
         // Top-performing products/services by category (Past 3 months)
         $topPerformingProductsByCategory = $financialDocumentModel->getTopPerformingProductsByCategory(

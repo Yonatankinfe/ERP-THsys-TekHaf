@@ -23,8 +23,6 @@ use App\Modules\StatusTracker\Models\StatusTrackerModel;
 
 use App\Modules\FinancialDocuments\Models\FinancialDocumentModel;
 
-
-
 class ClientController extends AdminController
 {
     protected $clientFilter;
@@ -53,13 +51,10 @@ class ClientController extends AdminController
 
     protected function initialize()
     {
-
-// Disable Debug Toolbar for HTMX requests
-    if ($this->request->hasHeader('HX-Request')) {
-        service('toolbar')->disable();
-    }
-
-
+        // Disable Debug Toolbar for HTMX requests
+        if ($this->request->hasHeader('HX-Request')) {
+            service('toolbar')->disable();
+        }
     }
 
     public function list()
@@ -71,8 +66,7 @@ class ClientController extends AdminController
 
         $users = new UserModel();
         $statusTrackerModel = new StatusTrackerModel();
-        
-       
+
         $user = $users->find($userId);
         $groups = setting('AuthGroups.groups');
         asort($groups);
@@ -83,26 +77,51 @@ class ClientController extends AdminController
         $salesRepFirstName = esc($user->first_name);
         $salesRepLastName = esc($user->last_name);
 
-        if (!$user->inGroup('admin', 'superadmin', 'manager', 'marketing', 'customersupport') && !$itsMe) {
+        if (
+            !$user->inGroup(
+                'admin',
+                'superadmin',
+                'manager',
+                'marketing',
+                'customersupport',
+            ) &&
+            !$itsMe
+        ) {
             return redirect()
                 ->to(ADMIN_AREA)
                 ->with('error', lang('Bonfire.notAuthorized'));
         }
 
-        if ($user->inGroup('admin', 'superadmin', 'manager', 'marketing', 'customersupport')) {
-            
+        if (
+            $user->inGroup(
+                'admin',
+                'superadmin',
+                'manager',
+                'marketing',
+                'customersupport',
+            )
+        ) {
             $client = $clientModel->findAll();
-            $customersFollowedUp = $statusTrackerModel->getFollowedUp('client', $userId);
-            $customersNotFollowedUp = $statusTrackerModel->getCustomersWithoutFollowUp($userId);
+            $customersFollowedUp = $statusTrackerModel->getFollowedUp(
+                'client',
+                $userId,
+            );
+            $customersNotFollowedUp = $statusTrackerModel->getCustomersWithoutFollowUp(
+                $userId,
+            );
 
             $result = $users->where('id', 1)->first();
             $salesRepFirstName = 0;
             $salesRepLastName = 0;
         } else {
-
             $client = $clientModel->where('user_id', $userId)->findAll();
-            $customersFollowedUp = $statusTrackerModel->getFollowedUpByAgent('client', $userId);
-            $customersNotFollowedUp = $statusTrackerModel->getCustomersNotFollowedUpByAgent($userId);
+            $customersFollowedUp = $statusTrackerModel->getFollowedUpByAgent(
+                'client',
+                $userId,
+            );
+            $customersNotFollowedUp = $statusTrackerModel->getCustomersNotFollowedUpByAgent(
+                $userId,
+            );
 
             $salesRepFirstName = esc($user->first_name);
             $salesRepLastName = esc($user->last_name);
@@ -137,22 +156,27 @@ class ClientController extends AdminController
                 ->with('error', lang('Bonfire.notAuthorized'));
         }
 
+        $currentUserId = intval(auth()->id());
+
+        $users = new UserModel();
+        $user = $users->find($currentUserId);
+
         $clientModel = model($this->modelPrefix . 'ClientModel');
         $client = new Client();
 
         $regionsModel = new RegionsModel();
         $regions = $regionsModel->orderBy('title', 'asc')->findAll();
 
-       
-
         $hash_id = $this->generateUniqueHashId();
 
-        //$this->getTinyMCE();
+        // Check if the user is a super admin
+        $isSuperAdmin = $user->inGroup('superadmin'); // Bonfire way to check super admin
 
         return $this->render($this->viewPrefix . 'form', [
             'client' => $client,
             'hash_id' => $hash_id,
             'regions' => $regions,
+            'isSuperAdmin' => $isSuperAdmin,
             'adminLink' => $this->adminLink,
         ]);
     }
@@ -182,13 +206,11 @@ class ClientController extends AdminController
 
         $client = $clientModel->where('hash_id', $hashId)->first();
 
-
         // Define the document types for quote to sum
         $quoteDocumentTypes = ['quote'];
 
         // Define the document types for sales to sum
         $salesDocumentTypes = ['cash_sales_invoice', 'credit_sales_invoice'];
-
 
         if ($client === null) {
             return redirect()
@@ -207,7 +229,16 @@ class ClientController extends AdminController
             auth()->user()->can('clients.view') &&
             intval($client->user_id) === $currentUserId;
 
-        if (!$user->inGroup('admin', 'superadmin', 'manager', 'marketing', 'customersupport') && !$itsMe) {
+        if (
+            !$user->inGroup(
+                'admin',
+                'superadmin',
+                'manager',
+                'marketing',
+                'customersupport',
+            ) &&
+            !$itsMe
+        ) {
             return redirect()
                 ->to(ADMIN_AREA)
                 ->with('error', lang('Bonfire.notAuthorized'));
@@ -221,14 +252,19 @@ class ClientController extends AdminController
             $hash_id = $this->generateUniqueHashId();
         }
 
-        
         $interests = $interestModel->getInterestsByClientId($client->id);
-        $statuses = $statusTrackerModel->getStatusFollowUpByEntityId("client", $client->id);
-        $quotes = $financialDocumentModel->getFinancialDocumentByClientId($quoteDocumentTypes, $client->id);
-        $sales = $financialDocumentModel->getFinancialDocumentByClientId($salesDocumentTypes, $client->id);
-
-
-
+        $statuses = $statusTrackerModel->getStatusFollowUpByEntityId(
+            'client',
+            $client->id,
+        );
+        $quotes = $financialDocumentModel->getFinancialDocumentByClientId(
+            $quoteDocumentTypes,
+            $client->id,
+        );
+        $sales = $financialDocumentModel->getFinancialDocumentByClientId(
+            $salesDocumentTypes,
+            $client->id,
+        );
 
         // Get added by full name
         $agent = $users->find($client->user_id);
@@ -240,9 +276,15 @@ class ClientController extends AdminController
             $regionTitle = $region->title;
         }
 
-         // Get the total sum of financial documents for the client
-        $proformasTotalAmountToDate = $financialDocumentModel->sumFinancialDocumentByClientId($quoteDocumentTypes, $client->id);
-        $salesTotalAmountToDate = $financialDocumentModel->sumFinancialDocumentByClientId($salesDocumentTypes, $client->id);
+        // Get the total sum of financial documents for the client
+        $proformasTotalAmountToDate = $financialDocumentModel->sumFinancialDocumentByClientId(
+            $quoteDocumentTypes,
+            $client->id,
+        );
+        $salesTotalAmountToDate = $financialDocumentModel->sumFinancialDocumentByClientId(
+            $salesDocumentTypes,
+            $client->id,
+        );
 
         helper('form');
 
@@ -307,6 +349,9 @@ class ClientController extends AdminController
                 ->with('error', lang('Bonfire.notAuthorized'));
         }
 
+        // Check if the user is a super admin
+        $isSuperAdmin = $user->inGroup('superadmin'); // Bonfire way to check super admin
+
         // Assigned HashId
         if (!empty($client->hash_id)) {
             $hash_id = $client->hash_id;
@@ -315,14 +360,12 @@ class ClientController extends AdminController
             $hash_id = $this->generateUniqueHashId();
         }
 
-        //$this->getTinyMCE();
-
         helper('form');
         return $this->render($this->viewPrefix . 'form', [
             'client' => $client,
             'hash_id' => $hash_id,
             'regions' => $regions,
-
+            'isSuperAdmin' => $isSuperAdmin,
             'adminLink' => $this->adminLink,
         ]);
     }
@@ -335,110 +378,111 @@ class ClientController extends AdminController
      * @throws ReflectionException
      */
     public function save()
-{
-    $clientId = $this->request->getPost('id');
-    $clientHashId = $this->request->getPost('hash_id');
-    $title = trim($this->request->getPost('title'));
+    {
+        $clientId = $this->request->getPost('id');
+        $clientHashId = $this->request->getPost('hash_id');
+        $title = trim($this->request->getPost('title'));
 
-    $currentUrl = $this->adminLink . ($clientId ?: 'new');
+        $currentUrl = $this->adminLink . ($clientId ?: 'new');
 
-    if (!auth()->user()->can('clients.edit')) {
-        return redirect()
-            ->to($currentUrl)
-            ->with('error', lang('Bonfire.notAuthorized'));
-    }
-
-    $clientModel = model($this->modelPrefix . 'ClientModel');
-    $db = \Config\Database::connect();
-
-    $db->transStart(); // Start the transaction
-
-    $client = $clientId !== null ? $clientModel->find($clientId) : new Client();
-
-    if ($client === null) {
-        $db->transRollback(); // Rollback the transaction
-        return redirect()
-            ->to($currentUrl)
-            ->withInput()
-            ->with('error', lang('Bonfire.resourceNotFound', [lang('Clients.client')]));
-    }
-
-    $client->fill($this->request->getPost());
-
-    $validation = \Config\Services::validation();
-    $validation->setRules(array_merge(
-        $clientModel->validationRules,
-        $client->validationRules('meta')
-    ));
-
-    if (!$validation->run($client->toArray())) {
-        $db->transRollback(); // Rollback the transaction
-
-        foreach ($validation->getErrors() as $message) {
-            echo alert('danger', "$message");
+        if (!auth()->user()->can('clients.edit')) {
+            return redirect()
+                ->to($currentUrl)
+                ->with('error', lang('Bonfire.notAuthorized'));
         }
 
-        exit();
-    }
+        $clientModel = model($this->modelPrefix . 'ClientModel');
+        $db = \Config\Database::connect();
 
-    if ($client->hasChanged()) {
+        $db->transStart(); // Start the transaction
 
-        if ($clientId > 0) {
-            $countTitle = $clientModel->checkDuplicate('title', $title, $clientId);
+        $client =
+            $clientId !== null ? $clientModel->find($clientId) : new Client();
 
-            $client->hash_id = $client->hash_id ?: $this->generateUniqueHashId();
-            $client->updated_at = date('Y-m-d H:i:s');
-        } else {
-            $countTitle = $clientModel->checkDuplicate('title', $title);
-            $client->hash_id = $this->generateUniqueHashId();
-        }
-
-        if ($countTitle === 0) {
-
-             //$data = $this->request->getPost();
-            $clientModel->save($client);
-                 
-
-        } else {
+        if ($client === null) {
             $db->transRollback(); // Rollback the transaction
-            echo alert('danger', lang('Clients.titleAlreadyExists'));
+            return redirect()
+                ->to($currentUrl)
+                ->withInput()
+                ->with(
+                    'error',
+                    lang('Bonfire.resourceNotFound', [lang('Clients.client')]),
+                );
+        }
+
+        $client->fill($this->request->getPost());
+
+        $validation = \Config\Services::validation();
+        $validation->setRules(
+            array_merge(
+                $clientModel->validationRules,
+                $client->validationRules('meta'),
+            ),
+        );
+
+        if (!$validation->run($client->toArray())) {
+            $db->transRollback(); // Rollback the transaction
+
+            foreach ($validation->getErrors() as $message) {
+                echo alert('danger', "$message");
+            }
+
             exit();
         }
+
+        if ($client->hasChanged()) {
+            if ($clientId > 0) {
+                $countTitle = $clientModel->checkDuplicate(
+                    'title',
+                    $title,
+                    $clientId,
+                );
+
+                $client->hash_id =
+                    $client->hash_id ?: $this->generateUniqueHashId();
+                $client->updated_at = date('Y-m-d H:i:s');
+            } else {
+                $countTitle = $clientModel->checkDuplicate('title', $title);
+                $client->hash_id = $this->generateUniqueHashId();
+            }
+
+            if ($countTitle === 0) {
+                //$data = $this->request->getPost();
+                $clientModel->save($client);
+            } else {
+                $db->transRollback(); // Rollback the transaction
+                echo alert('danger', lang('Clients.titleAlreadyExists'));
+                exit();
+            }
+        }
+
+        if (!isset($client->id) || !is_numeric($client->id)) {
+            $client->id = $clientModel->getInsertID();
+        }
+
+        $client->syncMeta($this->request->getPost('meta') ?? []);
+
+        $db->transComplete(); // Complete the transaction
+
+        if ($db->transStatus() === false) {
+            // Transaction failed
+            return redirect()
+                ->to($currentUrl)
+                ->with('error', lang('Bonfire.resourceSaveFailed'));
+        }
+
+        session()->setFlashdata(
+            'primary',
+            lang('Bonfire.resourceSaved', [lang('Clients.client')]),
+        );
+
+        return $this->response
+            ->setHeader(
+                'HX-Redirect',
+                $this->adminLink . 'edit/' . $client->hash_id,
+            )
+            ->setStatusCode(200);
     }
-
-    if (!isset($client->id) || !is_numeric($client->id)) {
-        $client->id = $clientModel->getInsertID();
-    }
-
-    $client->syncMeta($this->request->getPost('meta') ?? []);
-
-    $db->transComplete(); // Complete the transaction
-
-    if ($db->transStatus() === false) {
-        // Transaction failed
-        return redirect()
-            ->to($currentUrl)
-            ->with('error', lang('Bonfire.resourceSaveFailed'));
-    }
-
-   
-     session()->setFlashdata(
-                'primary',
-                lang('Bonfire.resourceSaved', [
-                    lang('Clients.client'),
-                ]),
-            );
-
-      return $this->response
-                ->setHeader(
-                    'HX-Redirect',
-                    $this->adminLink . 'edit/' . $client->hash_id,
-                )
-                ->setStatusCode(200);
-
-   
-}
-
 
     /**
      * Delete the specified user.
@@ -619,7 +663,16 @@ class ClientController extends AdminController
             auth()->user()->can('clients.edit') &&
             intval($client->user_id) === $currentUserId;
 
-        if (!$user->inGroup('admin', 'superadmin', 'manager', 'marketing', 'customersupport') && !$itsMe) {
+        if (
+            !$user->inGroup(
+                'admin',
+                'superadmin',
+                'manager',
+                'marketing',
+                'customersupport',
+            ) &&
+            !$itsMe
+        ) {
             return redirect()
                 ->to(ADMIN_AREA)
                 ->with('error', lang('Bonfire.notAuthorized'));
@@ -661,7 +714,6 @@ class ClientController extends AdminController
             exit();
         }
 
-
         $clientInterestModel = model(
             $this->modelPrefix . 'ClientInterestModel',
         );
@@ -669,7 +721,7 @@ class ClientController extends AdminController
         $validation = \Config\Services::validation();
 
         $rules = [
-                'item_id' => [
+            'item_id' => [
                 'label' => 'Item code',
                 'rules' => 'required',
             ],
@@ -686,8 +738,7 @@ class ClientController extends AdminController
                 'label' => 'Remark',
                 'rules' => 'permit_empty|min_length[3]',
             ],
-            
-            ];
+        ];
 
         // If validation fails, redisplay the form with error messages
         if (!$this->validate($rules)) {
@@ -707,14 +758,20 @@ class ClientController extends AdminController
         $interestLevel = $this->request->getPost('interest_level');
         $notes = $this->request->getPost('notes');
 
-         // Count the current interests for the user, client, and item
-        $existingInterests = $clientInterestModel->countInterestsForUser($userId, $clientId, $itemId);
+        // Count the current interests for the user, client, and item
+        $existingInterests = $clientInterestModel->countInterestsForUser(
+            $userId,
+            $clientId,
+            $itemId,
+        );
 
         if ($existingInterests > 0) {
-          
             // Interest already exists - handle this case as needed
-                      
-            echo alert('danger', 'This client is already interested in this item for the given agent.');
+
+            echo alert(
+                'danger',
+                'This client is already interested in this item for the given agent.',
+            );
             exit();
         }
 
@@ -725,8 +782,7 @@ class ClientController extends AdminController
             'client_id' => $this->request->getPost('client_id'),
             'quantity' => $this->request->getPost('quantity'),
             'interest_level' => $this->request->getPost('interest_level'),
-            'notes' => $this->request->getPost('notes'),         
-            
+            'notes' => $this->request->getPost('notes'),
         ];
 
         // Insert data into the database
@@ -734,7 +790,6 @@ class ClientController extends AdminController
 
         $clientInterestModel->insert($clientInterestData);
 
-       
         echo alert(
             'primary',
             lang('Bonfire.resourceSaved', ['customer item interest']),
@@ -756,7 +811,7 @@ class ClientController extends AdminController
             <option value="10">10</option>
             </select>';
 
-            echo '<select hx-swap-oob="true" class="form-select" id="interest_level" name="interest_level" required>
+        echo '<select hx-swap-oob="true" class="form-select" id="interest_level" name="interest_level" required>
             <option value="">Select interest</option>
             <option value="0">No interest</option>
             <option value="1">Low interest</option>
@@ -764,14 +819,12 @@ class ClientController extends AdminController
             <option value="3">High interest</option>
             </select>';
 
-
         echo '<input type="submit" hx-swap-oob="true" class="btn btn-primary" id="btnSave" name="btnSave" value="Save interest">';
 
         exit();
     }
 
-
- /**
+    /**
      * Display the Show form for a single customer.
      *
      * @return \CodeIgniter\HTTP\RedirectResponse|string
@@ -795,13 +848,15 @@ class ClientController extends AdminController
 
         $predefinedFeedbackModel = new PredefinedFeedbackModel();
 
-
         // $regions = $regionsModel->orderBy('title', 'asc')->findAll();
         //$items = $itemsModel->orderBy('title', 'asc')->findAll();
 
         $client = $clientModel->where('hash_id', $hashId)->first();
 
-        $predefinedFeedbacks = $predefinedFeedbackModel->where('event', 'postsales')->orderBy('feedback_text', 'asc')->findAll();
+        $predefinedFeedbacks = $predefinedFeedbackModel
+            ->where('event', 'postsales')
+            ->orderBy('feedback_text', 'asc')
+            ->findAll();
 
         if ($client === null) {
             return redirect()
@@ -820,7 +875,16 @@ class ClientController extends AdminController
             auth()->user()->can('clients.edit') &&
             intval($client->user_id) === $currentUserId;
 
-        if (!$user->inGroup('admin', 'superadmin', 'manager', 'marketing', 'customersupport') && !$itsMe) {
+        if (
+            !$user->inGroup(
+                'admin',
+                'superadmin',
+                'manager',
+                'marketing',
+                'customersupport',
+            ) &&
+            !$itsMe
+        ) {
             return redirect()
                 ->to(ADMIN_AREA)
                 ->with('error', lang('Bonfire.notAuthorized'));
@@ -838,12 +902,10 @@ class ClientController extends AdminController
         return $this->render($this->viewPrefix . 'form_status_follow_up', [
             'client' => $client,
             'hash_id' => $hash_id,
-            'predefinedFeedbacks' => $predefinedFeedbacks,      
+            'predefinedFeedbacks' => $predefinedFeedbacks,
             'adminLink' => $this->adminLink,
         ]);
     }
-
-
 
     /**
      * Creates new or saves an edited a client.
@@ -860,7 +922,6 @@ class ClientController extends AdminController
             exit();
         }
 
-
         $clientInterestModel = model(
             $this->modelPrefix . 'ClientInterestModel',
         );
@@ -868,7 +929,7 @@ class ClientController extends AdminController
         $validation = \Config\Services::validation();
 
         $rules = [
-                'feedback_id' => [
+            'feedback_id' => [
                 'label' => 'Predefined feedback',
                 'rules' => 'required',
             ],
@@ -889,8 +950,7 @@ class ClientController extends AdminController
                 'label' => 'Remarks',
                 'rules' => 'permit_empty|min_length[3]',
             ],
-            
-            ];
+        ];
 
         // If validation fails, redisplay the form with error messages
         if (!$this->validate($rules)) {
@@ -914,8 +974,8 @@ class ClientController extends AdminController
         $followUpDate = $this->request->getPost('follow_up_date');
         $nextFollowUpDate = $this->request->getPost('next_follow_up_date');
 
-         // Count the current interests for the user, client, and item
-       /* $existingInterests = $clientInterestModel->countInterestsForUser($userId, $clientId, $itemId);
+        // Count the current interests for the user, client, and item
+        /* $existingInterests = $clientInterestModel->countInterestsForUser($userId, $clientId, $itemId);
 
         if ($existingInterests > 0) {
           
@@ -937,10 +997,11 @@ class ClientController extends AdminController
             'entity_id' => $this->request->getPost('entity_id'),
             'status' => $this->request->getPost('status'),
             'follow_up_date' => $this->request->getPost('follow_up_date'),
-            'next_follow_up_date' => $this->request->getPost('next_follow_up_date'),
+            'next_follow_up_date' => $this->request->getPost(
+                'next_follow_up_date',
+            ),
             'created_by' => auth()->id(),
             'updated_by' => auth()->id(),
-            
         ];
 
         // Insert data into the database
@@ -948,18 +1009,15 @@ class ClientController extends AdminController
 
         $statusTrackerModel->insert($clientStatusFollowUpData);
 
-       
         echo alert(
             'primary',
             lang('Bonfire.resourceSaved', ['customer status follow-up']),
         );
 
-
         echo '<input type="submit" hx-swap-oob="true" class="btn btn-primary" id="btnSave" name="btnSave" value="Save status">';
 
         exit();
     }
-
 
     private function getTinyMCE()
     {
