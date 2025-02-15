@@ -178,6 +178,7 @@ return [
     'proformaConversion'          => 'Proforma conversion (%)',
     'region'          => 'Region',
     'verticalBar'          => '|',
+    'revenue'          => 'Revenue',
 
     'notAuthorizedToUpdatedAlreadyApprovedQuote'         => 'This proforma invoice has been approved and cannot be edited. Please contact your administrator if further changes are required.',
 
@@ -205,7 +206,8 @@ return [
     'topPerformingProductsByAmount'          => 'Top-performing products/services by sales amount',
     'salesInvoicesInEachRegion'          => 'Sales invoice distribution by region',
     'monthlySalesInvoiceGenerationComparison'          => 'Monthly sales invoice generation comparison',
-    'revenue'          => 'Revenue',
+    'salesDistributionByCategory'          => 'Sales invoice distribution by category',
+    
     
 
     

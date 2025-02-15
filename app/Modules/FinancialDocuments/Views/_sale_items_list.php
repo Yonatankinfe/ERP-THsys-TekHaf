@@ -2,10 +2,10 @@
       <thead class="table-light">
         <tr>
           <th>#</th>
-          <th>DESCRIPTION</th>
-          <th>QUANTITY</th>
-          <th>UNIT COST</th>
-          <th>LINE TOTAL</th>
+          <th><?= mb_strtoupper(lang('FinancialDocuments.labelItemDescription')) ?></th>
+          <th><?= mb_strtoupper(lang('FinancialDocuments.labelItemQuantity')) ?></th>
+          <th><?= mb_strtoupper(lang('FinancialDocuments.labelItemUnitPrice2')) ?></th>
+          <th><?= mb_strtoupper(lang('FinancialDocuments.labelItemLineTotal')) ?></th>
         </tr>
       </thead>
       <tbody>

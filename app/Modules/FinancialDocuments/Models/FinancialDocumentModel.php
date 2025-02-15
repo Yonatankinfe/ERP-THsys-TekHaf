@@ -89,6 +89,7 @@ class FinancialDocumentModel extends Model
                 'rules' => 'required',
             ],
 
+
             'sub_total_amount' => [
                 'label' => lang('FinancialDocuments.sub_total_amount'),
                 'rules' => 'required|decimal',
@@ -1243,6 +1244,46 @@ public function getCustomerSegmentationForQuotes($startDate = null, $endDate = n
         // Return the sum or 0.0 if no results found
         return $result->sales ?? 0.0;
     }
+
+
+
+
+        /**
+     * Get top sales by category within a specified date range and document types.
+     *
+     * This method calculates the total sales amount by category, optionally filtered
+     * by document types and a custom date range. If no date range is provided, defaults to the past 3 months.
+     *
+     * @param array|string $types The document type(s) to filter (e.g., 'sales_invoice', ['cash_sales_invoice', 'credit_sales_invoice'])
+     * @param string|null $startDate The start date for the report (optional, defaults to 3 months ago)
+     * @param string|null $endDate The end date for the report (optional, defaults to today)
+     * @return array An array of objects containing category types and their total sales
+     */
+    public function getTopSalesByCategory($types, $startDate = null, $endDate = null)
+    {
+        $startDate = $startDate ?? date('Y-m-d', strtotime('-3 months'));
+        $endDate = $endDate ?? date('Y-m-d');
+
+        $builder = $this->db->table('financial_documents')
+            ->select('items.category_type, SUM(financial_document_items.quantity * financial_document_items.unit_price) AS total_sales')
+            ->join('financial_document_items', 'financial_document_items.financial_document_id = financial_documents.id')
+            ->join('items', 'items.id = financial_document_items.item_id')
+            ->where('financial_documents.approval_status', 'approved')
+            ->where('DATE(financial_documents.issue_date) >=', $startDate)
+            ->where('DATE(financial_documents.issue_date) <=', $endDate);
+
+        if (is_array($types)) {
+            $builder->whereIn('financial_documents.type', $types);
+        } else {
+            $builder->where('financial_documents.type', $types);
+        }
+
+        $builder->groupBy('items.category_type')
+                ->orderBy('total_sales', 'DESC');
+
+        return $builder->get()->getResult();
+    }
+
 
 
 

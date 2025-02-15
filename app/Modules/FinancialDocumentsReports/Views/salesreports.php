@@ -117,6 +117,32 @@
 </x-admin-box>
 </div>
 
+
+<div class="col-md-6">
+<x-admin-box>
+<h5><i class="fas fa-chart-pie fa-fw mr-1"></i> <?= lang('FinancialDocumentsReports.salesDistributionByCategory') ?> (<?= lang('FinancialDocumentsReports.labelPast3Months') ?>)</h5>
+<!-- salesDistributionByCategory  -->
+<div class="d-md-flex">
+<div class="p-1 flex-fill" style="overflow: hidden">              
+<div id="sales_by_category_donut_chart" style="min-height: 420px; width: 100%;"></div>                        
+</div>
+</div>
+
+</x-admin-box>
+
+</div>
+
+
+<div class="col-md-6">
+<x-admin-box>
+
+</x-admin-box>
+
+</div>
+
+
+
+
 <div class="col-md-6">
 <x-admin-box>
 <h5><i class="fas fa-table fa-fw mr-1"></i> <?= lang('FinancialDocumentsReports.topPerformingProductsByCategory') ?></h5>
@@ -376,6 +402,41 @@
 
         chart.draw(data, google.charts.Bar.convertOptions(options));
       }
+    </script>
+
+
+
+    <script>
+        
+        // Sales distribution by category Pie chart
+        google.charts.load("current", {packages:["corechart"]});
+      google.charts.setOnLoadCallback(drawChartSalesDistributionByCategory);
+      function drawChartSalesDistributionByCategory() {
+        var data = google.visualization.arrayToDataTable([
+          ['Category', 'Sales'],
+          <?php foreach ($salesAmountsPerCategory as $r) {
+              echo "['" .
+                  esc(mb_strtoupper($r->category_type)) .
+                  "', " .
+                  esc($r->total_sales) .
+                  '],';
+          } ?> 
+        ]);
+
+        var options = {
+          title: '',
+          pieHole: 0.4,
+          chartArea: {width: '80%', height: '70%'},
+        };
+
+        var chart = new google.visualization.PieChart(document.getElementById('sales_by_category_donut_chart'));
+        chart.draw(data, options);
+      }
+
+            $(window).resize(function(){
+          drawChartSalesDistributionByCategory();
+        });
+
     </script>
 
 

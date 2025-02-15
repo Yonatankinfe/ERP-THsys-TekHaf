@@ -475,51 +475,51 @@ class SalesInvoicesController extends AdminController
 
             $validationRules = [
                 'client_id' => [
-                    'label' => 'company id',
+                    'label' => lang('FinancialDocuments.labelCustomerId'),
                     'rules' => 'required|integer',
                 ],
                 'company_name' => [
-                    'label' => 'company name',
+                    'label' => lang('FinancialDocuments.labelCustomerName'),
                     'rules' => 'required',
                 ],
                 'issue_date' => [
-                    'label' => 'invoice date',
+                    'label' => lang('FinancialDocuments.labelSalesInvoiceDate'),
                     'rules' => 'required',
                 ],
                 'reference_number' => [
-                    'label' => 'proforma number',
+                    'label' => lang('FinancialDocuments.labelSalesInvoiceReferenceNumberPlaceholder'),
                     'rules' => 'required',
                 ],
                 'fs_number' => [
-                    'label' => 'FS number',
-                    'rules' => 'required|max_length[10]|min_length[8]',
+                    'label' => lang('FinancialDocuments.labelFSNumber'),
+                    'rules' => 'required|exact_length[10]',
                 ],
                 'type' => [
-                    'label' => 'Sales type',
+                    'label' => lang('FinancialDocuments.labelSalesType'),
                     'rules' => 'required',
                 ],
                 'itemid.*' => [
-                    'label' => 'item id',
+                    'label' => lang('FinancialDocuments.labelItemId'),
                     'rules' => 'required|integer',
                 ],
                 'itemdescription.*' => [
-                    'label' => 'item description',
+                    'label' => lang('FinancialDocuments.labelItemDescriptionOption2'),
                     'rules' => 'required',
                 ],
                 'itemquantity.*' => [
-                    'label' => 'item quantity',
+                    'label' => lang('FinancialDocuments.labelItemQuantity2'),
                     'rules' => 'required|integer|greater_than[0]',
                 ],
                 'itemprice.*' => [
-                    'label' => 'item unit cost',
-                    'rules' => 'required|decimal|',
+                    'label' => lang('FinancialDocuments.labelItemUnitPrice2'),
+                    'rules' => 'required|decimal',
                 ],
                 'sub_total_amount' => [
-                    'label' => 'sub total',
+                    'label' => lang('FinancialDocuments.labelInvoiceSubTotal'),
                     'rules' => 'required|decimal',
                 ],
                 'grand_total_amount' => [
-                    'label' => 'grand total amount',
+                    'label' => lang('FinancialDocuments.labelInvoiceGrandTotal'),
                     'rules' => 'required|decimal',
                 ],
             ];
@@ -866,7 +866,7 @@ class SalesInvoicesController extends AdminController
      */
     public function validateField(string $fieldName): string
     {
-        $salesInvoiceModel = model($this->modelPrefix . 'InvoiceModel');
+        $salesInvoiceModel = model($this->modelPrefix . 'FinancialDocumentModel');
         $validation = \Config\Services::validation();
         $validation->setRules(
             $salesInvoiceModel->getValidationRules([

@@ -109,6 +109,9 @@ $salesType = standardize_name($salesType);
 
 $client = $clientModel->find($si->client_id);
 $clientName = esc(mb_strtoupper($client->title));
+$clientTIN = esc($client->tin);
+
+$clientTINOption1 = "<div class='text-secondary'>$clientTIN</div>";
 
 // Show link
 $showLink = "<li><a class='dropdown-item' href='" . url_to('salesinvoice-show', $hashId) . "'>Show</a></li>";
@@ -123,13 +126,13 @@ $buttons =
 
 $titleLink = $clientName;
 $titleLink =
-    "<a href='" . url_to('salesinvoice-show', $hashId) . "'>" . $clientName . '</a>';
+    "<a href='" . url_to('salesinvoice-show', $hashId) . "'>" . shorten_title($clientName) . '</a>';
 ?>
 <?php 
 echo 
 ' 
 [ 
-"' . $titleLink . '", 
+"' . $titleLink . $clientTINOption1 . '", 
 "' . esc($si->reference_number) . '",
 "' . esc($si->fs_number) . '",
 "' . $salesType . '", 

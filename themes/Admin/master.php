@@ -18,6 +18,11 @@
 
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
     <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+    
+
+    <script src="https://unpkg.com/htmx.org@1.5.0"></script>
+    <script src="https://unpkg.com/idiomorph/dist/idiomorph-ext.min.js"></script>
+    <script src="https://unpkg.com/hyperscript.org@0.9.7"></script>
 
 
     <style type="text/css">
@@ -86,10 +91,7 @@
         }
     </style>
 
-    <script src="https://unpkg.com/htmx.org@1.5.0"></script>
-    <script src="https://unpkg.com/idiomorph/dist/idiomorph-ext.min.js" crossorigin="anonymous"></script>
-    <script src="https://unpkg.com/hyperscript.org@0.9.7" crossorigin="anonymous"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/alpinejs/3.10.4/cdn.min.js" defer></script>
+
 
 
     <script>
@@ -188,6 +190,10 @@ document.addEventListener('DOMContentLoaded', function() {
 
 <script src="https://cdn.datatables.net/2.1.8/js/dataTables.min.js"></script> 
 <script src="https://cdn.datatables.net/2.1.8/js/dataTables.bootstrap5.min.js"></script>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/alpinejs/3.10.4/cdn.min.js"></script>
+
+
 
 <?= asset_link('admin/js/admin.js', 'js') ?>
 

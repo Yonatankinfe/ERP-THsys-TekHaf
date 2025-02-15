@@ -71,7 +71,7 @@ class ClientModel extends Model
             'tin' => [
                 'label' => lang('Clients.tin'),
                 'rules' =>
-                    'permit_empty|exact_length[10]|regex_match[/^[0-9]{10}$/]',
+                    'permit_empty|exact_length[10]|regex_match[/^[0-9]{10}$/]|is_unique[clients.tin,id,{id}]',
             ],
             'primary_email' => [
                 'label' => lang('Clients.primaryEmail'),

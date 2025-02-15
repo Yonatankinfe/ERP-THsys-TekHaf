@@ -115,6 +115,15 @@ class SalesReportsController extends AdminController
             $limitItemsPerCategory,
         );
 
+
+
+        // Sales amounts distribution by category (Past 3 months)
+        $salesAmountsPerCategory = $financialDocumentModel->getTopSalesByCategory(
+            $documentTypes,
+            $startDate,
+            $endDate,            
+        );
+
         
 
         $financialDocumentChartData = [['Date', 'Sales amount']];
@@ -155,6 +164,7 @@ class SalesReportsController extends AdminController
             'quoteAmountsPerRegion' => $quoteAmountsPerRegion,
             'monthlySalesComparison' => $monthlySalesComparison,
             'topPerformingProductsByCategory' => $topPerformingProductsByCategory,
+            'salesAmountsPerCategory' => $salesAmountsPerCategory,
             
             'startDateDefault' => $startDate,
             'startDatePast90Days' => $startDate,

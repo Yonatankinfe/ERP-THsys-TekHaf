@@ -80,6 +80,7 @@ return [
     'email' => 'Email',
     'invoiceNotes'  => 'Notes',
     'labelCustomerName'         => 'Customer name',
+    'labelCustomerId'         => 'Customer id',
 
     'labelSalesInvoiceName'         => 'Name',
     'labelSalesInvoiceNameOrPerson'         => 'Company name / person',
@@ -99,10 +100,14 @@ return [
     'labelSalesInvoiceReferenceNumber'         => 'Invoice no.',
     'labelSalesInvoiceReferenceNumberOption2'         => 'Invoice no',
     'labelSalesInvoiceReferenceNumberPlaceholder'         => 'Invoice number',
+    'labelItemId'         => 'Item id',
     'labelItemCode'         => 'Item code',
     'labelItemDescription'         => 'Description',
+    'labelItemDescriptionOption2'         => 'Item description',
     'labelItemUnitPrice'         => 'Unit cost',
+    'labelItemUnitPrice2'         => 'Unit price',
     'labelItemQuantity'         => 'Quantity',
+    'labelItemQuantity2'         => 'Item quantity',
     'labelItemLineTotal'         => 'Line total',
 
     //  Common for Quote and Sales invoice

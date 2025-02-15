@@ -399,6 +399,9 @@ class QuoteController extends AdminController
      */
     public function save()
     {
+
+        
+
         // Gather invoice data
         $financialDocumentId = $this->request->getPost('id');
         $financialDocumentHashId = $this->request->getPost('hash_id');
@@ -536,6 +539,12 @@ class QuoteController extends AdminController
             exit();
         }
 
+        $db = \Config\Database::connect();
+    $db->transStart();
+
+    try {
+        // Existing code remains the same until the database operations start
+
         // Handle create and update
         if (!empty($requestData['id'])) {
             // Update existing invoice
@@ -621,18 +630,20 @@ class QuoteController extends AdminController
             }
         }
 
+         $db->transComplete();
+
       
 
+if ($db->transStatus() === false) {
+            throw new \RuntimeException('Transaction failed.');
+        }
 
-          session()->setFlashdata(
-                'primary',
-                lang('Bonfire.resourceSaved', [lang('FinancialDocuments.quote')] ));
-
-                
-
-           return $this->response
-            ->setHeader('HX-Redirect', $this->adminLink . 'edit/' . $hash_id)
-            ->setStatusCode(200);
+        session()->setFlashdata('primary', lang('Bonfire.resourceSaved', [lang('FinancialDocuments.quote')]));
+        return $this->response->setHeader('HX-Redirect', $this->adminLink . 'edit/' . $hash_id)->setStatusCode(200);
+    } catch (\Exception $e) {
+        $db->transRollback();
+        return redirect()->to($currentUrl)->with('error', $e->getMessage());
+    }
 
         
     }

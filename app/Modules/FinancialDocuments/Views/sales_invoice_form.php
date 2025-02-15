@@ -99,6 +99,7 @@ class="back">&larr;
                     <div class="form-floating mb-3">
                     <input type="text" class="form-control" id="fs_number" name="fs_number" placeholder="<?= lang('FinancialDocuments.labelFSNumber') ?>" value="<?= old('fs_number', $financialDocument->fs_number ?? '') ?>" maxlength="10" minlength="10">
                     <label for="fs_number"><?= lang('FinancialDocuments.labelFSNumber') ?></label>
+                
                     </div>
                
         </div>
@@ -109,7 +110,7 @@ class="back">&larr;
             
 
                     <div class="form-floating mb-3">
-                    <input type="text" class="form-control" id="reference_number" name="reference_number" placeholder="<?= lang('FinancialDocuments.labelInvoiceReferenceNumberPlaceholder') ?>" value="<?= old('reference_number', $financialDocument->reference_number ?? $reference_number) ?>">
+                    <input type="text" class="form-control" id="reference_number" name="reference_number" placeholder="<?= lang('FinancialDocuments.labelInvoiceReferenceNumberPlaceholder') ?>" value="<?= old('reference_number', $financialDocument->reference_number ?? $reference_number) ?>" readonly>
                     <label for="reference_number"><?= lang('FinancialDocuments.labelSalesInvoiceReferenceNumberPlaceholder') ?></label>
                     </div>
 
@@ -168,9 +169,8 @@ Notes
     <div class="row  pb-2 mb-2 mt-5">
          
         <div class="col-md-3"><label class="form-label"><?= mb_strtoupper(lang('FinancialDocuments.labelItemDescription')) ?></label></div>
-       
-        <div class="col-md-2"><label class="form-label"><?= mb_strtoupper(lang('FinancialDocuments.labelItemUnitPrice')) ?></label></div>
          <div class="col-md-2"><label class="form-label"><?= mb_strtoupper(lang('FinancialDocuments.labelItemQuantity')) ?></label></div>
+         <div class="col-md-2"><label class="form-label"><?= mb_strtoupper(lang('FinancialDocuments.labelItemUnitPrice2')) ?></label></div>
         <div class="col-md-2"><label class="form-label"><?= mb_strtoupper(lang('FinancialDocuments.labelItemLineTotal')) ?></label></div>
         <div class="col-md-2"><label class="form-label"><?= mb_strtoupper(lang('FinancialDocuments.labelTractor')) ?></label></div>
         
@@ -186,11 +186,13 @@ Notes
                     <input type="hidden" class="itemid" name="itemid[]" id="itemid_<?= $index + 1 ?>" value="<?= esc($item['item_id'] ?? '') ?>">
                     <input type="text" class="form-control itemdescription" name="itemdescription[]" id="itemdescription_<?= $index + 1 ?>" placeholder="<?= lang('FinancialDocuments.labelItemDescription') ?>" value="<?= esc($item['item_description'] ?? '') ?>" required>
                 </div>
-                <div class="col-md-2 mb-3">
-                    <input type="text" class="form-control itemprice changesNo" name="itemprice[]" id="itemprice_<?= $index + 1 ?>" placeholder="<?= lang('FinancialDocuments.labelItemUnitPrice') ?>" value="<?= esc($item['unit_price'] ?? '') ?>" required>
-                </div>
+               
                 <div class="col-md-2 mb-3">
                     <input type="text" class="form-control itemquantity changesNo" name="itemquantity[]" id="itemquantity_<?= $index + 1 ?>" placeholder="<?= lang('FinancialDocuments.labelItemQuantity') ?>" value="<?= esc(intval($item['quantity']) ?? '1') ?>" min="1" required>
+                </div>
+
+                 <div class="col-md-2 mb-3">
+                    <input type="text" class="form-control itemprice changesNo" name="itemprice[]" id="itemprice_<?= $index + 1 ?>" placeholder="<?= lang('FinancialDocuments.labelItemUnitPrice') ?>" value="<?= esc($item['unit_price'] ?? '') ?>" required>
                 </div>
                 <div class="col-md-2 mb-3">
                     <input type="text" class="form-control amount" name="line_total[]" id="amount_<?= $index + 1 ?>" placeholder="<?= lang('FinancialDocuments.labelItemLineTotal') ?>" value="<?= esc($item['line_amount'] ?? '') ?>" readonly>
@@ -230,11 +232,13 @@ Notes
                 <input type="hidden" class="itemid" name="itemid[]" id="itemid_1">
                 <input type="text" class="form-control itemdescription" name="itemdescription[]" id="itemdescription_1" placeholder="<?= lang('FinancialDocuments.labelItemDescription') ?>" required>
             </div>
-            <div class="col-md-2 mb-3">
-                <input type="text" class="form-control itemprice changesNo" name="itemprice[]" id="itemprice_1" placeholder="<?= lang('FinancialDocuments.labelItemUnitPrice') ?>" required>
-            </div>
+           
             <div class="col-md-2 mb-3">
                 <input type="text" class="form-control itemquantity changesNo" name="itemquantity[]" id="itemquantity_1" placeholder="<?= lang('FinancialDocuments.labelItemQuantity') ?>" value="1" min="1" required>
+            </div>
+
+             <div class="col-md-2 mb-3">
+                <input type="text" class="form-control itemprice changesNo" name="itemprice[]" id="itemprice_1" placeholder="<?= lang('FinancialDocuments.labelItemUnitPrice') ?>" required>
             </div>
             <div class="col-md-2 mb-3">
                 <!-- line_total exclude tax -->
@@ -490,11 +494,11 @@ flatpickr("#valid_until", {
       index +
       "'><div class='row tr_input mb-3'><div class='form-group col-md-3'><input type='hidden' placeholder='ITEM ID' class='form-control itemid' name='itemid[]' id='itemid_" +
       index +
-      "' ><input required type='text' placeholder='<?= lang('FinancialDocuments.labelItemDescription') ?>' class='form-control itemdescription' name='itemdescription[]' id='itemdescription_" +
-      index +
-      "' ></div><div class='form-group col-md-2'><input required type='text' min='0' placeholder='<?= lang('FinancialDocuments.labelItemUnitPrice') ?>' class='form-control itemprice changesNo' name='itemprice[]' id='itemprice_" +
+      "' ><input required type='text' placeholder='<?= lang('FinancialDocuments.labelItemDescription') ?>' class='form-control itemdescription' name='itemdescription[]' id='itemdescription_" +     
       index +
       "' ></div><div class='form-group col-md-2'><input required type='text' placeholder='<?= lang('FinancialDocuments.labelItemQuantity') ?>' value='1' class='form-control itemquantity changesNo' name='itemquantity[]' id='itemquantity_" +
+       index +
+      "' ></div><div class='form-group col-md-2'><input required type='text' min='0' placeholder='<?= lang('FinancialDocuments.labelItemUnitPrice') ?>' class='form-control itemprice changesNo' name='itemprice[]' id='itemprice_" +
       index +
       "' ></div><div class='form-group col-md-2'><input type='text' placeholder='<?= lang('FinancialDocuments.labelItemLineTotal') ?>' class='form-control amount' name='line_total[]' readonly id='amount_" +
        index +
