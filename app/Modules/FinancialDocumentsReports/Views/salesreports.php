@@ -121,6 +121,7 @@
 <div class="col-md-6">
 <x-admin-box>
 <h5><i class="fas fa-chart-pie fa-fw mr-1"></i> <?= lang('FinancialDocumentsReports.salesDistributionByCategory') ?> (<?= lang('FinancialDocumentsReports.labelPast3Months') ?>)</h5>
+<p><?= lang('FinancialDocumentsReports.labelPast3Months') ?> (<?= $startDate ?> to <?= $endDate ?>)</p>
 <!-- salesDistributionByCategory  -->
 <div class="d-md-flex">
 <div class="p-1 flex-fill" style="overflow: hidden">              
@@ -135,6 +136,14 @@
 
 <div class="col-md-6">
 <x-admin-box>
+    <h5><i class="fas fa-chart-pie fa-fw mr-1"></i> <?= lang('FinancialDocumentsReports.salesDistributionByCustomer') ?> (<?= lang('FinancialDocumentsReports.labelPast3Months') ?>)</h5>
+<p><?= lang('FinancialDocumentsReports.labelPast3Months') ?> (<?= $startDate ?> to <?= $endDate ?>)</p>
+<!-- salesDistributionByCategory  -->
+<div class="d-md-flex">
+<div class="p-1 flex-fill" style="overflow: hidden">              
+<div id="sales_by_customer_donut_chart" style="min-height: 420px; width: 100%;"></div>                        
+</div>
+</div>
 
 </x-admin-box>
 
@@ -146,7 +155,6 @@
 <div class="col-md-6">
 <x-admin-box>
 <h5><i class="fas fa-table fa-fw mr-1"></i> <?= lang('FinancialDocumentsReports.topPerformingProductsByCategory') ?></h5>
-
 <p><?= lang('FinancialDocumentsReports.labelPast3Months') ?> (<?= $startDate ?> to <?= $endDate ?>)</p>
 <div class="table-responsive">
 <table class="table table-hover table-sm">
@@ -410,7 +418,7 @@
         
         // Sales distribution by category Pie chart
         google.charts.load("current", {packages:["corechart"]});
-      google.charts.setOnLoadCallback(drawChartSalesDistributionByCategory);
+        google.charts.setOnLoadCallback(drawChartSalesDistributionByCategory);
       function drawChartSalesDistributionByCategory() {
         var data = google.visualization.arrayToDataTable([
           ['Category', 'Sales'],
@@ -418,7 +426,7 @@
               echo "['" .
                   esc(mb_strtoupper($r->category_type)) .
                   "', " .
-                  esc($r->total_sales) .
+                  esc($r->total_amount) .
                   '],';
           } ?> 
         ]);
@@ -438,6 +446,42 @@
         });
 
     </script>
+
+
+
+        <script>
+        
+        // Sales distribution by category Pie chart
+        google.charts.load("current", {packages:["corechart"]});
+        google.charts.setOnLoadCallback(drawChartSalesDistributionByCustomer);
+      function drawChartSalesDistributionByCustomer() {
+        var data = google.visualization.arrayToDataTable([
+          ['Customer', 'Sales'],
+          <?php foreach ($salesAmountsPerCustomer as $sapc) {
+              echo "['" .
+                  esc(mb_strtoupper($sapc->customer_name)) .
+                  "', " .
+                  esc($sapc->total_amount) .
+                  '],';
+          } ?> 
+        ]);
+
+        var options = {
+          title: '',
+          pieHole: 0.4,
+          chartArea: {width: '80%', height: '70%'},
+        };
+
+        var chart = new google.visualization.PieChart(document.getElementById('sales_by_customer_donut_chart'));
+        chart.draw(data, options);
+      }
+
+            $(window).resize(function(){
+          drawChartSalesDistributionByCustomer();
+        });
+
+    </script>
+
 
 
 

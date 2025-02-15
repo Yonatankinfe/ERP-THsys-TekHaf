@@ -204,10 +204,10 @@ return [
     'salesInvoicesByAmountOverTime'          => 'Sales invoices by amount over time',
     'salesInvoicesByQuantityOverTime'          => 'Sales invoices by quantity over time',
     'topPerformingProductsByAmount'          => 'Top-performing products/services by sales amount',
-    'salesInvoicesInEachRegion'          => 'Sales invoice distribution by region',
+    'salesInvoicesInEachRegion'          => 'Sales distribution by region',
     'monthlySalesInvoiceGenerationComparison'          => 'Monthly sales invoice generation comparison',
-    'salesDistributionByCategory'          => 'Sales invoice distribution by category',
-    
+    'salesDistributionByCategory'          => 'Sales distribution by category',
+    'salesDistributionByCustomer'          => 'Sales distribution by customer',   
     
 
     

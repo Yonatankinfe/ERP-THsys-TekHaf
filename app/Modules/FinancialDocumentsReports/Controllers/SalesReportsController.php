@@ -118,7 +118,15 @@ class SalesReportsController extends AdminController
 
 
         // Sales amounts distribution by category (Past 3 months)
-        $salesAmountsPerCategory = $financialDocumentModel->getTopSalesByCategory(
+        $salesAmountsPerCategory = $financialDocumentModel->getTopFinancialDocumentsByCategory(
+            $documentTypes,
+            $startDate,
+            $endDate,            
+        );
+
+
+        // Sales amounts distribution by customer (Past 3 months)
+        $salesAmountsPerCustomer = $financialDocumentModel->getFinancialDocumentsDistributionByCustomer(
             $documentTypes,
             $startDate,
             $endDate,            
@@ -165,6 +173,7 @@ class SalesReportsController extends AdminController
             'monthlySalesComparison' => $monthlySalesComparison,
             'topPerformingProductsByCategory' => $topPerformingProductsByCategory,
             'salesAmountsPerCategory' => $salesAmountsPerCategory,
+            'salesAmountsPerCustomer' => $salesAmountsPerCustomer,
             
             'startDateDefault' => $startDate,
             'startDatePast90Days' => $startDate,

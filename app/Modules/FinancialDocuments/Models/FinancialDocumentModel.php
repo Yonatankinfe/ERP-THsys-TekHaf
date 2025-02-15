@@ -1248,7 +1248,7 @@ public function getCustomerSegmentationForQuotes($startDate = null, $endDate = n
 
 
 
-        /**
+    /**
      * Get top sales by category within a specified date range and document types.
      *
      * This method calculates the total sales amount by category, optionally filtered
@@ -1259,13 +1259,13 @@ public function getCustomerSegmentationForQuotes($startDate = null, $endDate = n
      * @param string|null $endDate The end date for the report (optional, defaults to today)
      * @return array An array of objects containing category types and their total sales
      */
-    public function getTopSalesByCategory($types, $startDate = null, $endDate = null)
+    public function getTopFinancialDocumentsByCategory($types, $startDate = null, $endDate = null)
     {
         $startDate = $startDate ?? date('Y-m-d', strtotime('-3 months'));
         $endDate = $endDate ?? date('Y-m-d');
 
         $builder = $this->db->table('financial_documents')
-            ->select('items.category_type, SUM(financial_document_items.quantity * financial_document_items.unit_price) AS total_sales')
+            ->select('items.category_type, SUM(financial_document_items.quantity * financial_document_items.unit_price) AS total_amount')
             ->join('financial_document_items', 'financial_document_items.financial_document_id = financial_documents.id')
             ->join('items', 'items.id = financial_document_items.item_id')
             ->where('financial_documents.approval_status', 'approved')
@@ -1279,11 +1279,49 @@ public function getCustomerSegmentationForQuotes($startDate = null, $endDate = n
         }
 
         $builder->groupBy('items.category_type')
-                ->orderBy('total_sales', 'DESC');
+                ->orderBy('total_amount', 'DESC');
 
         return $builder->get()->getResult();
     }
 
+
+
+    /**
+     * Get sales distribution by customer within a specified date range and document types.
+     *
+     * This method calculates the total sales amount per customer, optionally filtered
+     * by document types and a custom date range. Defaults to the past 3 months if no date range is provided.
+     *
+     * @param array|string $types The document type(s) to filter (e.g., 'sales_invoice', ['cash_sales_invoice', 'credit_sales_invoice'])
+     * @param string|null $startDate The start date for the report (optional, defaults to 3 months ago)
+     * @param string|null $endDate The end date for the report (optional, defaults to today)
+     * @return array An array of objects containing customer names and their total sales
+     */
+    public function getFinancialDocumentsDistributionByCustomer($types, $startDate = null, $endDate = null)
+    {
+        $startDate = $startDate ?? date('Y-m-d', strtotime('-3 months'));
+        $endDate = $endDate ?? date('Y-m-d');
+
+        $builder = $this->db->table('financial_documents')
+            ->select('clients.title AS customer_name, SUM(financial_document_items.quantity * financial_document_items.unit_price) AS total_amount')
+            ->join('financial_document_items', 'financial_document_items.financial_document_id = financial_documents.id')
+            ->join('clients', 'clients.id = financial_documents.client_id')
+            ->where('financial_documents.approval_status', 'approved')
+            ->where('DATE(financial_documents.issue_date) >=', $startDate)
+            ->where('DATE(financial_documents.issue_date) <=', $endDate);
+
+        if (is_array($types)) {
+            $builder->whereIn('financial_documents.type', $types);
+        } else {
+            $builder->where('financial_documents.type', $types);
+        }
+
+        $builder->groupBy('clients.id')
+                ->orderBy('total_amount', 'DESC')
+                ->limit(10);
+
+        return $builder->get()->getResult();
+    }
 
 
 
