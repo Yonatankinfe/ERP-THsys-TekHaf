@@ -94,23 +94,31 @@ class StatusTrackerModel extends Model
     }
 
     // Method to get item interests by customer ID
-    public function getStatusFollowUpByEntityId($entity_type = 'client', $entityId = 0)
-    {
+    public function getStatusFollowUpByEntityId(
+        $entity_type = 'client',
+        $entityId = 0,
+    ) {
         return $this->where('entity_type', "$entity_type")
-                    ->where('entity_id', $entityId)
-                    ->join('predefined_feedback', 'predefined_feedback.id = status_follow_up.feedback_id', 'left')
-                    ->join('users', 'users.id = status_follow_up.user_id', 'left')
-                    ->select('status_follow_up.*, predefined_feedback.feedback_text AS feedback_text, users.first_name AS user_first_name, users.last_name AS user_last_name')
-                    ->findAll();
+            ->where('entity_id', $entityId)
+            ->join(
+                'predefined_feedback',
+                'predefined_feedback.id = status_follow_up.feedback_id',
+                'left',
+            )
+            ->join('users', 'users.id = status_follow_up.user_id', 'left')
+            ->select(
+                'status_follow_up.*, predefined_feedback.feedback_text AS feedback_text, users.first_name AS user_first_name, users.last_name AS user_last_name',
+            )
+            ->findAll();
     }
 
-
-
-     /**
+    /**
      * Get customers who have been followed up
      *
      * @return array List of customers with follow-up records
      */
+    /*  
+
     public function getFollowedUp($entity_type = 'client', $userId = 0)
     {
         
@@ -126,6 +134,31 @@ class StatusTrackerModel extends Model
         
     }
 
+    */
+
+    public function getFollowedUp($entity_type = 'client', $userId = 0)
+    {
+        return $this->select(
+            '
+                clients.id, clients.hash_id, clients.title, clients.tin, clients.contact_person, clients.phone, clients.user_id, 
+                MAX(status_follow_up.follow_up_date) AS follow_up_date, 
+                MAX(status_follow_up.next_follow_up_date) AS next_follow_up_date, 
+                MAX(status_follow_up.status) AS status, 
+                MAX(status_follow_up.created_at) AS created_at, 
+                GROUP_CONCAT(predefined_feedback.feedback_text SEPARATOR ", ") AS feedback_text
+            ',
+        )
+            ->where('status_follow_up.entity_type', $entity_type)
+            ->join('clients', 'clients.id = status_follow_up.entity_id')
+            ->join(
+                'predefined_feedback',
+                'predefined_feedback.id = status_follow_up.feedback_id',
+                'left',
+            )
+            ->groupBy('clients.id') // Groups by unique client ID
+            ->orderBy('clients.title', 'ASC')
+            ->findAll();
+    }
 
     /**
      * Get customers who have been followed up
@@ -134,43 +167,49 @@ class StatusTrackerModel extends Model
      */
     public function getFollowedUpByAgent($entity_type = 'client', $agentId = 0)
     {
-        
-
-        return $this->select('clients.id, clients.hash_id, clients.title, clients.tin, clients.contact_person, clients.phone,clients.user_id, status_follow_up.follow_up_date, status_follow_up.next_follow_up_date, status_follow_up.status,status_follow_up.created_at, predefined_feedback.feedback_text')
-        ->where('status_follow_up.entity_type', "$entity_type")
-        ->where('status_follow_up.user_id', $agentId)
-        ->join('clients', 'clients.id = status_follow_up.entity_id')
-        ->join('predefined_feedback', 'predefined_feedback.id = status_follow_up.feedback_id', 'left')
-        ->groupBy('clients.id') // Avoid duplicate rows if multiple follow-ups exist
-        ->orderBy('clients.title', 'ASC')
-        ->findAll();      
-
-        
+        return $this->select(
+            'clients.id, clients.hash_id, clients.title, clients.tin, clients.contact_person, clients.phone,clients.user_id, status_follow_up.follow_up_date, status_follow_up.next_follow_up_date, status_follow_up.status,status_follow_up.created_at, predefined_feedback.feedback_text',
+        )
+            ->where('status_follow_up.entity_type', "$entity_type")
+            ->where('status_follow_up.user_id', $agentId)
+            ->join('clients', 'clients.id = status_follow_up.entity_id')
+            ->join(
+                'predefined_feedback',
+                'predefined_feedback.id = status_follow_up.feedback_id',
+                'left',
+            )
+            ->groupBy('clients.id') // Avoid duplicate rows if multiple follow-ups exist
+            ->orderBy('clients.title', 'ASC')
+            ->findAll();
     }
-
 
     /**
      * Get customers who have not been followed up.
      *
      * @return array
      */
-    public function getCustomersWithoutFollowUp($entity_type = 'client', $userId = 0)
-    {
+    public function getCustomersWithoutFollowUp(
+        $entity_type = 'client',
+        $userId = 0,
+    ) {
         $db = db_connect();
 
         // Build the query
         $builder = $this->db->table('clients');
-        $builder->select('clients.id,clients.hash_id, clients.title, clients.tin, clients.contact_person,clients.phone, clients.user_id, status_follow_up.follow_up_date, status_follow_up.next_follow_up_date, status_follow_up.status,status_follow_up.created_at');
-        $builder->join('status_follow_up', 'clients.id = status_follow_up.entity_id AND status_follow_up.entity_type = "client"', 'left');
+        $builder->select(
+            'clients.id,clients.hash_id, clients.title, clients.tin, clients.contact_person,clients.phone, clients.user_id, status_follow_up.follow_up_date, status_follow_up.next_follow_up_date, status_follow_up.status,status_follow_up.created_at',
+        );
+        $builder->join(
+            'status_follow_up',
+            'clients.id = status_follow_up.entity_id AND status_follow_up.entity_type = "client"',
+            'left',
+        );
         $builder->where('status_follow_up.id IS NULL'); // No follow-up records exist
-       
 
         // Execute the query
         $query = $builder->get();
         return $query->getResultArray();
     }
-
-
 
     /**
      * Get customers not followed up by a specific sales agent.
@@ -180,7 +219,7 @@ class StatusTrackerModel extends Model
      */
     public function getCustomersNotFollowedUpByAgent($agentId)
     {
-       // $db = db_connect();
+        // $db = db_connect();
 
         // Build the SQL query
         $sql = "
@@ -201,7 +240,6 @@ class StatusTrackerModel extends Model
         return $query->getResultArray();
     }
 
-
     /**
      * Get the latest created_at for a given client_id.
      *
@@ -214,7 +252,7 @@ class StatusTrackerModel extends Model
 
         // Build the query
         $builder = $this->db->table($this->table);
-        $builder->select('created_at');        
+        $builder->select('created_at');
         $builder->where('entity_type', "$entityType");
         $builder->where('entity_id', $clientId);
         $builder->orderBy('created_at', 'DESC');
@@ -227,21 +265,22 @@ class StatusTrackerModel extends Model
         return $result ? $result->created_at : null;
     }
 
-
-
     /**
      * Get the latest created_at for a given client_id.
      *
      * @param int $clientId
      * @return string|null Latest created_at timestamp or null if no record exists.
      */
-    public function getLatestNextFollowUpDate($entityType = 'client', $clientId = 0, $createdAt = '')
-    {
+    public function getLatestNextFollowUpDate(
+        $entityType = 'client',
+        $clientId = 0,
+        $createdAt = '',
+    ) {
         $db = db_connect();
 
         // Build the query
         $builder = $this->db->table($this->table);
-        $builder->select('next_follow_up_date');        
+        $builder->select('next_follow_up_date');
         $builder->where('entity_type', "$entityType");
         $builder->where('entity_id', $clientId);
         $builder->where('created_at', "$createdAt");
@@ -255,8 +294,6 @@ class StatusTrackerModel extends Model
         return $result ? $result->next_follow_up_date : null;
     }
 
-
-
     /**
      * Get counts for follow-up statuses.
      *
@@ -267,21 +304,24 @@ class StatusTrackerModel extends Model
         $today = date('Y-m-d');
 
         $counts = [
-            'pending' => $this->where('next_follow_up_date >', $today)
-                              ->countAllResults(),
-            'due' => $this->where('next_follow_up_date', $today)
-                          ->countAllResults(),
+            'pending' => $this->where(
+                'next_follow_up_date >',
+                $today,
+            )->countAllResults(),
+            'due' => $this->where(
+                'next_follow_up_date',
+                $today,
+            )->countAllResults(),
             'overdue' => $this->where('next_follow_up_date <', $today)
-                               ->where('status !=', 'completed')
-                               ->countAllResults(),
-            'completed' => $this->where('status', 'completed')
-                                ->countAllResults(),
-            'failed' => $this->where('status', 'failed')
-                                ->countAllResults(),
+                ->where('status !=', 'completed')
+                ->countAllResults(),
+            'completed' => $this->where(
+                'status',
+                'completed',
+            )->countAllResults(),
+            'failed' => $this->where('status', 'failed')->countAllResults(),
         ];
 
         return $counts;
     }
-
-
 }
