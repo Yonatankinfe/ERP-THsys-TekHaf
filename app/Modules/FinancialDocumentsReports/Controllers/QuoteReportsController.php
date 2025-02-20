@@ -181,6 +181,8 @@ class QuoteReportsController extends AdminController
             'customerSegmentationForQuotes' => $customerSegmentationForQuotes,
             'startDateDefault' => $startDate,
             'startDatePast90Days' => $startDate,
+            'startDate' => $startDate,
+            'endDate' => $endDate,
             'today' => $today,
             'adminLink' => $this->adminLink,
         ]);

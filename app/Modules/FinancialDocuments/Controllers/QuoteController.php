@@ -458,8 +458,6 @@ class QuoteController extends AdminController
         $countryOfOrigin = $this->request->getPost('country_of_origin');
         $yearOfManufacture = $this->request->getPost('year_of_manufacture');
 
-
-
         $trainingText = $this->request->getPost('training_text');
 
         $itemIdArray = $this->request->getPost('itemid');

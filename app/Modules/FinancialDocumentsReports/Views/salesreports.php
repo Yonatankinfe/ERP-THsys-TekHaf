@@ -14,12 +14,13 @@
     </div>
     <div class="col-auto">
         <form action="<?= site_url(ADMIN_AREA . '/reports/sales') ?>" method="post">
+            <?= csrf_field() ?>
             <div class="input-group">
                 <span class="input-group-text"><i class="fa-solid fa-calendar"></i></span>
-                <input type="text" class="form-control" name="start_date" id="start_date" placeholder="Start date" readonly required>
+                <input type="text" class="form-control" name="start_date" id="start_date" placeholder="Start date" readonly required value="<?= old('start_date', $startDate ?? '') ?>">
                 <span class="input-group-text">to</span>
-                <input type="text" class="form-control" name="end_date" id="end_date" placeholder="End date" readonly required>
-                <button type="submit" class="btn btn-primary"><i class="fa-solid fa-chart-line"></i> Generate report</button>
+                <input type="text" class="form-control" name="end_date" id="end_date" placeholder="End date" readonly required value="<?= old('end_date', $endDate ?? '') ?>">
+                <button type="submit" class="btn btn-primary"><i class="fa-solid fa-chart-line"></i> <?= lang('FinancialDocumentsReports.generateReport') ?></button>
             </div>
         </form>
     </div>
