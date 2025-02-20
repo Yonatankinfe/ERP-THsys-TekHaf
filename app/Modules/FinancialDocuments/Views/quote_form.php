@@ -12,7 +12,7 @@ class="back">&larr;
 </div>
 <?php if (is_null($financialDocument->id)) : ?>
 <div class="col-auto">
-<a href="<?= url_to('quote-new') ?>" class="btn btn-secondary text-decoration-none">New</a>
+<a href="<?= url_to('quote-new') ?>" class="btn btn-secondary text-decoration-none"><?= lang('FinancialDocuments.new') ?></a>
 </div>
 <?php endif ?>
 </div>
@@ -48,14 +48,11 @@ class="back">&larr;
 
 <input type="hidden"  id="client_id" name="client_id" value="<?= old('client_id', $financialDocument->client_id ?? '') ?>">
 
-
-
-
-
-<x-admin-box>
+<div class="card bg-white p-2 p-sm-2 mb-4 border rounded-3 shadow-sm">
+  <div class="card-body"> 
 
     <!-- Billing and Quote Information -->
-    <div class="row mb-3">
+    <div class="row">
         <div class="col-md-6">
 
                             
@@ -73,7 +70,7 @@ class="back">&larr;
                     </div>
                 </div>
                 
-                <div class="mb-3 row">
+                <div class="mb-2 row">
                     <label for="phone" class="col-md-4 form-label"><?= lang('Clients.labelClientCellPhone') ?></label>
                     <div class="col-md-8">
                     <input type="tel" class="form-control" id="phone" name="phone" value="<?= !is_null($financialDocument->client_id) ? $client->phone : '' ?>">
@@ -113,12 +110,51 @@ class="back">&larr;
 
     </div>
 
-    </x-admin-box>
+    
+</div>
+</div>
+
+
+
+<div class="row mb-3">
+<div class="col-md-5">
+<label for="price_condition" class="form-label"><?= lang('FinancialDocuments.priceCondition') ?></label>
+<input type="text" name="price_condition" id="price_condition" class="form-control" value="<?= old('price_condition', $financialDocument->price_condition ?? 'DELIVERY DUTY UNPAID (DDU) PRICE OF TRACTOR AT TEKHAF ADDIS ABABA KALTIY WAREHOUSE') ?>">
+</div>
+
+<div class="col-md-3">
+<label for="manufacturer" class="form-label"><?= lang('FinancialDocuments.manufacturer') ?></label>
+ <input type="text" name="manufacturer" id="manufacturer" class="form-control" value="<?= old('manufacturer', $financialDocument->manufacturer ?? 'ITL') ?>">
+</div>
+
+<div class="col-md-2">
+<label for="country_of_origin" class="form-label"><?= lang('FinancialDocuments.countryOfOrigin') ?></label>
+ <input type="text" name="country_of_origin" id="country_of_origin" class="form-control" value="<?= old('country_of_origin', $financialDocument->country_of_origin ?? 'INDIA') ?>">
+</div>
+
+
+
+<div class="col-md-2">
+<label for="year_of_manufacture" class="form-label"><?= lang('FinancialDocuments.yearOfManufacture') ?></label>
+ <input type="number" max="<?= date('Y') ?>" min="2000" name="year_of_manufacture" id="year_of_manufacture" class="form-control" value="<?= old('year_of_manufacture', $financialDocument->year_of_manufacture ?? '2024') ?>" oninput="limitLength(this)">
+
+</div>
+
+</div>
+
+
+
+
+
 
     <x-admin-box>
+
+
+
+
         <!-- Quote Items -->
 <div id="invoice-items">
-    <div class="row  pb-2 mb-2">
+    <div class="row pb-2 mb-2">
          
         <div class="col-md-5"><label class="form-label"><?= mb_strtoupper(lang('FinancialDocuments.labelItemDescription')) ?></label></div>
        
@@ -301,7 +337,7 @@ class="back">&larr;
                  <div class="row mb-3">
                     <label for="after_sales_service_text" class="col-md-4 form-label">VII. <?= lang('FinancialDocuments.labelAfterSalesService') ?></label>
                     <div class="col-md-8">
-                    <textarea class="form-control" id="after_sales_service_text" name="after_sales_service_text" rows="2"><?= old('after_sales_service_text', $financialDocument->after_sales_service_text ?? '') ?></textarea>
+                    <textarea class="form-control" id="after_sales_service_text" name="after_sales_service_text"><?= old('after_sales_service_text', $financialDocument->after_sales_service_text ?? '') ?></textarea>
                     </div>
                 </div>
 
@@ -309,9 +345,12 @@ class="back">&larr;
                  <div class="row mb-3">
                     <label for="training_text" class="col-md-4 form-label">VIII. <?= lang('FinancialDocuments.labelTraining') ?></label>
                     <div class="col-md-8">
-                      <textarea class="form-control" id="training_text" name="training_text" rows="2"><?= old('training_text', $financialDocument->training_text ?? '') ?></textarea>
+                      <textarea class="form-control" id="training_text" name="training_text"><?= old('training_text', $financialDocument->training_text ?? '') ?></textarea>
                     </div>
                 </div>
+
+
+           
 
 </div>
 </div>
@@ -646,6 +685,15 @@ function calculateTotal() {
         alert("An error occurred: " + event.detail.xhr.statusText);
     });
 
+</script>
+
+
+<script>
+function limitLength(element) {
+    if (element.value.length > 4) {
+        element.value = element.value.slice(0, 4); // Trim input to 4 digits
+    }
+}
 </script>
 
 <?php $this->endSection() ?>

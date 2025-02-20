@@ -453,6 +453,10 @@ class QuoteController extends AdminController
         }
 
 
+        $priceCondition   = $this->request->getPost('price_condition');
+        $manufacturer     = $this->request->getPost('manufacturer');
+        $countryOfOrigin = $this->request->getPost('country_of_origin');
+        $yearOfManufacture = $this->request->getPost('year_of_manufacture');
 
 
 
@@ -564,7 +568,11 @@ class QuoteController extends AdminController
                 $financialDocument->hasChanged('delivery_time') ||
                 $financialDocument->hasChanged('warranty_period') ||
                 $financialDocument->hasChanged('after_sales_service_text') ||
-                $financialDocument->hasChanged('training_text')
+                $financialDocument->hasChanged('training_text') ||
+                $financialDocument->hasChanged('price_condition') ||
+                $financialDocument->hasChanged('manufacturer') ||
+                $financialDocument->hasChanged('country_of_origin') ||
+                $financialDocument->hasChanged('year_of_manufacture')
             ) {
                 $financialDocumentModel->save($financialDocument);
             }
@@ -592,6 +600,10 @@ class QuoteController extends AdminController
                 'warranty_period' => $warrantyPeriod,
                 'after_sales_service_text' => $afterSalesServiceText,
                 'training_text' => $trainingText,
+                'price_condition' => $priceCondition,
+                'manufacturer' => $manufacturer,
+                'country_of_origin' => $countryOfOrigin,
+                'year_of_manufacture' => $yearOfManufacture,
                 'created_by' => auth()->id(),
                 'created_at' => date('Y-m-d H:i:s'),
                 'updated_at' => date('Y-m-d H:i:s'),

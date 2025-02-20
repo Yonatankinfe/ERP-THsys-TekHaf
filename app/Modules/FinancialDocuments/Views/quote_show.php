@@ -33,7 +33,7 @@ class="back">&larr;
 
 <?php if ($financialDocument->approval_status === 'draft'): ?>
 <button 
-    class="btn btn-primary mb-1"
+  class="btn btn-primary mb-1"
     hx-get="<?= url_to('quote-show-approval-request-modal', $financialDocument->hash_id) ?>" 
     hx-target='#modals-container' 
     hx-trigger="click" 

@@ -52,6 +52,10 @@ class FinancialDocumentModel extends Model
         'rejected_by',
         'rejected_at',
         'deleted_at',
+        'price_condition',
+        'manufacturer',
+        'country_of_origin',
+        'year_of_manufacture',
     ];
 
     public $validationRules = [];
@@ -88,7 +92,6 @@ class FinancialDocumentModel extends Model
                 'label' => lang('FinancialDocuments.reference_number'),
                 'rules' => 'required',
             ],
-
 
             'sub_total_amount' => [
                 'label' => lang('FinancialDocuments.sub_total_amount'),
@@ -427,7 +430,6 @@ class FinancialDocumentModel extends Model
         return $result->grand_total_amount ?? 0.0;
     }
 
-
     /**
      * Sum FinancialDocuments for the past 30 days by type(s).
      *
@@ -457,7 +459,6 @@ class FinancialDocumentModel extends Model
         // Return the sum or 0.0 if no results found
         return $result->grand_total_amount ?? 0.0;
     }
-
 
     /**
      * Sum FinancialDocuments for the past 90 days by type(s).
@@ -527,8 +528,7 @@ class FinancialDocumentModel extends Model
             ->findAll();
     }
 
-
-        /**
+    /**
      * Get chart data grouped by date for specified financial document types.
      *
      * This method retrieves the count of financial documents grouped by date for specific financial
@@ -556,7 +556,7 @@ class FinancialDocumentModel extends Model
 
         // Query to fetch data grouped by date within the specified range
         return $this->select(
-            'DATE(issue_date) as date, COUNT(id) as document_count'
+            'DATE(issue_date) as date, COUNT(id) as document_count',
         )
             ->whereIn('type', $types) // Filter by document types
             ->where('DATE(issue_date) >=', $start_date) // Start date filter
@@ -566,8 +566,6 @@ class FinancialDocumentModel extends Model
             ->orderBy('DATE(issue_date)', 'ASC') // Sort by issue date (ascending)
             ->findAll();
     }
-
-
 
     /**
      * Retrieves financial documents based on their type and the associated client ID.
@@ -589,10 +587,9 @@ class FinancialDocumentModel extends Model
         }
 
         return $this->whereIn('type', $type) // Filter by the specified document types
-                    ->where('client_id', $clientId) // Filter by the provided client ID
-                    ->findAll(); // Retrieve all matching records
+            ->where('client_id', $clientId) // Filter by the provided client ID
+            ->findAll(); // Retrieve all matching records
     }
-
 
     /**
      * Count Financial Documents for the past 7 days by type(s).
@@ -610,21 +607,17 @@ class FinancialDocumentModel extends Model
             ->where('DATE(issue_date) >=', $sevenDaysAgo)
             ->where('DATE(issue_date) <=', $today);
 
-        
         if (is_array($types)) {
-            $builder->whereIn('type', $types); 
+            $builder->whereIn('type', $types);
         } else {
-            $builder->where('type', $types); 
+            $builder->where('type', $types);
         }
 
-        
         $result = $builder->selectCount('id')->get()->getRow();
 
         // Return the count or 0 if no results found
         return $result->id ?? 0;
     }
-
-
 
     /**
      * Count FinancialDocuments for the past 30 days by type(s).
@@ -637,24 +630,22 @@ class FinancialDocumentModel extends Model
         // Define date range: past 30 days and today
         $thirtyDaysAgo = date('Y-m-d', strtotime('-30 days'));
         $today = date('Y-m-d');
-        
+
         $builder = $this->where('approval_status', 'approved')
             ->where('DATE(issue_date) >=', $thirtyDaysAgo)
             ->where('DATE(issue_date) <=', $today);
-        
+
         if (is_array($types)) {
             $builder->whereIn('type', $types);
         } else {
             $builder->where('type', $types);
         }
 
-        
         $result = $builder->selectCount('id')->get()->getRow();
 
         // Return the count or 0 if no results found
         return $result->id ?? 0;
     }
-
 
     /**
      * Count FinancialDocuments for the past 90 days by type(s).
@@ -672,7 +663,6 @@ class FinancialDocumentModel extends Model
             ->where('DATE(issue_date) >=', $ninetyDaysAgo)
             ->where('DATE(issue_date) <=', $today);
 
-        
         if (is_array($types)) {
             $builder->whereIn('type', $types);
         } else {
@@ -684,8 +674,6 @@ class FinancialDocumentModel extends Model
         // Return the count or 0 if no results found
         return $result->id ?? 0;
     }
-
-
 
     /**
      * Get the top-performing products or services based on revenue potential
@@ -701,17 +689,26 @@ class FinancialDocumentModel extends Model
      * @param int $limit The number of top-performing products/services to return (default: 10).
      * @return array An array containing the top-performing products/services with revenue potential.
      */
-    public function getTopQuotePerformingProducts($startDate = null, $endDate = null, $limit = 10)
-    {
+    public function getTopQuotePerformingProducts(
+        $startDate = null,
+        $endDate = null,
+        $limit = 10,
+    ) {
         $db = \Config\Database::connect();
         $builder = $db->table('financial_document_items');
-        
+
         // Ensure we join with financial_documents to filter by type 'quote' and date range
-        $builder->select('financial_document_items.item_id, items.title, SUM(financial_document_items.quantity * financial_document_items.unit_price) AS revenue_potential')
-                ->join('financial_documents', 'financial_documents.id = financial_document_items.financial_document_id')
-                ->join('items', 'items.id = financial_document_items.item_id') 
-                ->where('financial_documents.type', 'quote')
-                ->where('financial_documents.approval_status', 'approved');
+        $builder
+            ->select(
+                'financial_document_items.item_id, items.title, SUM(financial_document_items.quantity * financial_document_items.unit_price) AS revenue_potential',
+            )
+            ->join(
+                'financial_documents',
+                'financial_documents.id = financial_document_items.financial_document_id',
+            )
+            ->join('items', 'items.id = financial_document_items.item_id')
+            ->where('financial_documents.type', 'quote')
+            ->where('financial_documents.approval_status', 'approved');
 
         // If no date range is provided, default to the last 90 days
         if (!$startDate || !$endDate) {
@@ -724,18 +721,18 @@ class FinancialDocumentModel extends Model
         $builder->where('financial_documents.issue_date <=', $endDate);
 
         // Group by item and sort by revenue potential
-        $builder->groupBy('financial_document_items.item_id')
-                ->orderBy('revenue_potential', 'DESC')
-                ->limit($limit);
+        $builder
+            ->groupBy('financial_document_items.item_id')
+            ->orderBy('revenue_potential', 'DESC')
+            ->limit($limit);
 
         return $builder->get()->getResultArray();
     }
 
-
     /**
      * Get the total amount of proforma invoices (quotes) generated per region within a date range.
      *
-     * This method joins the financial_documents table with clients and regions 
+     * This method joins the financial_documents table with clients and regions
      * and calculates the total amount of proforma invoices per region.
      *
      * If no date range is provided, it defaults to the last 90 days.
@@ -750,12 +747,18 @@ class FinancialDocumentModel extends Model
         $builder = $db->table('financial_document_items');
 
         // Ensure we join with financial_documents, clients, and regions
-        $builder->select('regions.short_title AS region_name, SUM(financial_document_items.quantity * financial_document_items.unit_price) AS total_amount')
-                ->join('financial_documents', 'financial_documents.id = financial_document_items.financial_document_id')
-                ->join('clients', 'clients.id = financial_documents.client_id')
-                ->join('regions', 'regions.id = clients.region_id')
-                ->where('financial_documents.type', 'quote')
-                ->where('financial_documents.approval_status', 'approved');
+        $builder
+            ->select(
+                'regions.short_title AS region_name, SUM(financial_document_items.quantity * financial_document_items.unit_price) AS total_amount',
+            )
+            ->join(
+                'financial_documents',
+                'financial_documents.id = financial_document_items.financial_document_id',
+            )
+            ->join('clients', 'clients.id = financial_documents.client_id')
+            ->join('regions', 'regions.id = clients.region_id')
+            ->where('financial_documents.type', 'quote')
+            ->where('financial_documents.approval_status', 'approved');
 
         // If no date range is provided, default to the last 90 days
         if (!$startDate || !$endDate) {
@@ -768,17 +771,17 @@ class FinancialDocumentModel extends Model
         $builder->where('financial_documents.issue_date <=', $endDate);
 
         // Group by region and order by total amount
-        $builder->groupBy('regions.short_title')
-                ->orderBy('total_amount', 'DESC');
+        $builder
+            ->groupBy('regions.short_title')
+            ->orderBy('total_amount', 'DESC');
 
         return $builder->get()->getResultArray();
     }
 
-
     /**
      * Get the monthly comparison of proforma invoice generation.
      *
-     * This method calculates the total revenue of proforma invoices (quotes) 
+     * This method calculates the total revenue of proforma invoices (quotes)
      * grouped by month and compares them over time.
      *
      * If no date range is provided, it defaults to the last 90 days.
@@ -787,15 +790,23 @@ class FinancialDocumentModel extends Model
      * @param string|null $endDate   The end date for filtering financial documents (format: 'Y-m-d').
      * @return array An array containing the total revenue of proforma invoices grouped by month.
      */
-    public function getMonthlyProformaComparison($startDate = null, $endDate = null)
-    {
+    public function getMonthlyProformaComparison(
+        $startDate = null,
+        $endDate = null,
+    ) {
         $db = \Config\Database::connect();
         $builder = $db->table('financial_document_items');
 
         // Ensure we join with financial_documents to filter by type 'quote'
-        $builder->select("DATE_FORMAT(financial_documents.issue_date, '%Y-%m') AS month, SUM(financial_document_items.quantity * financial_document_items.unit_price) AS total_amount")
-                ->join('financial_documents', 'financial_documents.id = financial_document_items.financial_document_id')
-                ->where('financial_documents.type', 'quote');
+        $builder
+            ->select(
+                "DATE_FORMAT(financial_documents.issue_date, '%Y-%m') AS month, SUM(financial_document_items.quantity * financial_document_items.unit_price) AS total_amount",
+            )
+            ->join(
+                'financial_documents',
+                'financial_documents.id = financial_document_items.financial_document_id',
+            )
+            ->where('financial_documents.type', 'quote');
 
         // If no date range is provided, default to the last 90 days
         if (!$startDate || !$endDate) {
@@ -808,36 +819,36 @@ class FinancialDocumentModel extends Model
         $builder->where('financial_documents.issue_date <=', $endDate);
 
         // Group by month and sort in ascending order
-        $builder->groupBy('month')
-                ->orderBy('month', 'ASC');
+        $builder->groupBy('month')->orderBy('month', 'ASC');
 
         return $builder->get()->getResultArray();
     }
 
-
-
     /**
- * Get the proforma invoices generated by each user.
- *
- * This method calculates the total revenue of proforma invoices (quotes) 
- * grouped by user and retrieves the number of proforma invoices generated by each user.
- *
- * If no date range is provided, it defaults to the last 90 days.
- *
- * @param string|null $startDate The start date for filtering financial documents (format: 'Y-m-d').
- * @param string|null $endDate   The end date for filtering financial documents (format: 'Y-m-d').
- * @return \CodeIgniter\HTTP\Response JSON response containing the total revenue of proforma invoices grouped by user.
- */
-public function getProformaInvoicesByUser(string $startDate = null, string $endDate = null): array
-{
-    // Default to last 90 days if no dates are provided
-    if (empty($startDate) || empty($endDate)) {
-        $startDate = date('Y-m-d', strtotime('-90 days'));
-        $endDate = date('Y-m-d'); // Today
-    }
+     * Get the proforma invoices generated by each user.
+     *
+     * This method calculates the total revenue of proforma invoices (quotes)
+     * grouped by user and retrieves the number of proforma invoices generated by each user.
+     *
+     * If no date range is provided, it defaults to the last 90 days.
+     *
+     * @param string|null $startDate The start date for filtering financial documents (format: 'Y-m-d').
+     * @param string|null $endDate   The end date for filtering financial documents (format: 'Y-m-d').
+     * @return \CodeIgniter\HTTP\Response JSON response containing the total revenue of proforma invoices grouped by user.
+     */
+    public function getProformaInvoicesByUser(
+        string $startDate = null,
+        string $endDate = null,
+    ): array {
+        // Default to last 90 days if no dates are provided
+        if (empty($startDate) || empty($endDate)) {
+            $startDate = date('Y-m-d', strtotime('-90 days'));
+            $endDate = date('Y-m-d'); // Today
+        }
 
-    // Query to fetch proforma invoice count and amount per user
-    $query = $this->db->query("
+        // Query to fetch proforma invoice count and amount per user
+        $query = $this->db->query(
+            "
         SELECT 
             u.id AS user_id,
             CONCAT(u.first_name, ' ', u.last_name) AS full_name,
@@ -850,59 +861,65 @@ public function getProformaInvoicesByUser(string $startDate = null, string $endD
         AND fd.issue_date BETWEEN ? AND ?
         GROUP BY u.id, u.first_name
         ORDER BY total_proforma_amount DESC
-    ", [$startDate, $endDate]);
+    ",
+            [$startDate, $endDate],
+        );
 
-    return $query->getResultArray();  
-}
-
-
-
-/**
- * Get the monthly comparison of financial document generation.
- *
- * This method calculates the total revenue of financial documents (quotes, cash sales invoices, credit sales invoices, etc.)
- * grouped by month and compares them over time.
- *
- * If no date range is provided, it defaults to the last 90 days.
- *
- * @param array $documentTypes An array of financial document types to include (e.g., ['quote', 'cash_sales_invoice', 'credit_sales_invoice']).
- * @param string|null $startDate The start date for filtering financial documents (format: 'Y-m-d').
- * @param string|null $endDate   The end date for filtering financial documents (format: 'Y-m-d').
- * @return array An array containing the total revenue of financial documents grouped by month.
- */
-public function getMonthlyFinancialDocumentsComparison(array $documentTypes, $startDate = null, $endDate = null)
-{
-    $db = \Config\Database::connect();
-    $builder = $db->table('financial_document_items');
-
-    // Ensure we join with financial_documents to filter by the specified types
-    $builder->select("DATE_FORMAT(financial_documents.issue_date, '%Y-%m') AS month, SUM(financial_document_items.quantity * financial_document_items.unit_price) AS total_amount")
-            ->join('financial_documents', 'financial_documents.id = financial_document_items.financial_document_id')
-            ->whereIn('financial_documents.type', $documentTypes);
-
-    // If no date range is provided, default to the last 90 days
-    if (!$startDate || !$endDate) {
-        $startDate = date('Y-m-d', strtotime('-90 days'));
-        $endDate = date('Y-m-d');
+        return $query->getResultArray();
     }
 
-    // Apply date filter
-    $builder->where('financial_documents.issue_date >=', $startDate);
-    $builder->where('financial_documents.issue_date <=', $endDate);
+    /**
+     * Get the monthly comparison of financial document generation.
+     *
+     * This method calculates the total revenue of financial documents (quotes, cash sales invoices, credit sales invoices, etc.)
+     * grouped by month and compares them over time.
+     *
+     * If no date range is provided, it defaults to the last 90 days.
+     *
+     * @param array $documentTypes An array of financial document types to include (e.g., ['quote', 'cash_sales_invoice', 'credit_sales_invoice']).
+     * @param string|null $startDate The start date for filtering financial documents (format: 'Y-m-d').
+     * @param string|null $endDate   The end date for filtering financial documents (format: 'Y-m-d').
+     * @return array An array containing the total revenue of financial documents grouped by month.
+     */
+    public function getMonthlyFinancialDocumentsComparison(
+        array $documentTypes,
+        $startDate = null,
+        $endDate = null,
+    ) {
+        $db = \Config\Database::connect();
+        $builder = $db->table('financial_document_items');
 
-    // Group by month and sort in ascending order
-    $builder->groupBy('month')
-            ->orderBy('month', 'ASC');
+        // Ensure we join with financial_documents to filter by the specified types
+        $builder
+            ->select(
+                "DATE_FORMAT(financial_documents.issue_date, '%Y-%m') AS month, SUM(financial_document_items.quantity * financial_document_items.unit_price) AS total_amount",
+            )
+            ->join(
+                'financial_documents',
+                'financial_documents.id = financial_document_items.financial_document_id',
+            )
+            ->whereIn('financial_documents.type', $documentTypes);
 
-    return $builder->get()->getResultArray();
-}
+        // If no date range is provided, default to the last 90 days
+        if (!$startDate || !$endDate) {
+            $startDate = date('Y-m-d', strtotime('-90 days'));
+            $endDate = date('Y-m-d');
+        }
 
+        // Apply date filter
+        $builder->where('financial_documents.issue_date >=', $startDate);
+        $builder->where('financial_documents.issue_date <=', $endDate);
 
+        // Group by month and sort in ascending order
+        $builder->groupBy('month')->orderBy('month', 'ASC');
 
-/**
+        return $builder->get()->getResultArray();
+    }
+
+    /**
      * Get the total amount of financial documents (quotes, cash sales invoices and credit sales invoices) generated per region within a date range.
      *
-     * This method joins the financial_documents table with clients and regions 
+     * This method joins the financial_documents table with clients and regions
      * and calculates the total amount of financial documents per region.
      *
      * If no date range is provided, it defaults to the last 90 days.
@@ -911,18 +928,27 @@ public function getMonthlyFinancialDocumentsComparison(array $documentTypes, $st
      * @param string|null $endDate   The end date for filtering financial documents (format: 'Y-m-d').
      * @return array An array containing the regions and the total amount of financial documents generated.
      */
-    public function getFinancialDocumentsAmountsPerRegion(array $documentTypes, $startDate = null, $endDate = null)
-    {
+    public function getFinancialDocumentsAmountsPerRegion(
+        array $documentTypes,
+        $startDate = null,
+        $endDate = null,
+    ) {
         $db = \Config\Database::connect();
         $builder = $db->table('financial_document_items');
 
         // Ensure we join with financial_documents, clients, and regions
-        $builder->select('regions.short_title AS region_name, SUM(financial_document_items.quantity * financial_document_items.unit_price) AS total_amount')
-                ->join('financial_documents', 'financial_documents.id = financial_document_items.financial_document_id')
-                ->join('clients', 'clients.id = financial_documents.client_id')
-                ->join('regions', 'regions.id = clients.region_id')
-                ->whereIn('financial_documents.type', $documentTypes)
-                ->where('financial_documents.approval_status', 'approved');
+        $builder
+            ->select(
+                'regions.short_title AS region_name, SUM(financial_document_items.quantity * financial_document_items.unit_price) AS total_amount',
+            )
+            ->join(
+                'financial_documents',
+                'financial_documents.id = financial_document_items.financial_document_id',
+            )
+            ->join('clients', 'clients.id = financial_documents.client_id')
+            ->join('regions', 'regions.id = clients.region_id')
+            ->whereIn('financial_documents.type', $documentTypes)
+            ->where('financial_documents.approval_status', 'approved');
 
         // If no date range is provided, default to the last 90 days
         if (!$startDate || !$endDate) {
@@ -935,13 +961,12 @@ public function getMonthlyFinancialDocumentsComparison(array $documentTypes, $st
         $builder->where('financial_documents.issue_date <=', $endDate);
 
         // Group by region and order by total amount
-        $builder->groupBy('regions.short_title')
-                ->orderBy('total_amount', 'DESC');
+        $builder
+            ->groupBy('regions.short_title')
+            ->orderBy('total_amount', 'DESC');
 
         return $builder->get()->getResultArray();
     }
-
-
 
     /**
      * Get the top-performing products or services
@@ -957,17 +982,27 @@ public function getMonthlyFinancialDocumentsComparison(array $documentTypes, $st
      * @param int $limit The number of top-performing products/services to return (default: 10).
      * @return array An array containing the top-performing products/services.
      */
-    public function getTopFinancialDocumentsPerformingProducts(array $documentTypes, $startDate = null, $endDate = null, $limit = 10)
-    {
+    public function getTopFinancialDocumentsPerformingProducts(
+        array $documentTypes,
+        $startDate = null,
+        $endDate = null,
+        $limit = 10,
+    ) {
         $db = \Config\Database::connect();
         $builder = $db->table('financial_document_items');
-        
+
         // Ensure we join with financial_documents to filter by type 'quote' and date range
-        $builder->select('financial_document_items.item_id, items.title, SUM(financial_document_items.quantity * financial_document_items.unit_price) AS revenue_potential')
-                ->join('financial_documents', 'financial_documents.id = financial_document_items.financial_document_id')
-                ->join('items', 'items.id = financial_document_items.item_id') 
-                ->whereIn('financial_documents.type', $documentTypes)
-                ->where('financial_documents.approval_status', 'approved');
+        $builder
+            ->select(
+                'financial_document_items.item_id, items.title, SUM(financial_document_items.quantity * financial_document_items.unit_price) AS revenue_potential',
+            )
+            ->join(
+                'financial_documents',
+                'financial_documents.id = financial_document_items.financial_document_id',
+            )
+            ->join('items', 'items.id = financial_document_items.item_id')
+            ->whereIn('financial_documents.type', $documentTypes)
+            ->where('financial_documents.approval_status', 'approved');
 
         // If no date range is provided, default to the last 90 days
         if (!$startDate || !$endDate) {
@@ -980,16 +1015,15 @@ public function getMonthlyFinancialDocumentsComparison(array $documentTypes, $st
         $builder->where('financial_documents.issue_date <=', $endDate);
 
         // Group by item and sort by revenue potential
-        $builder->groupBy('financial_document_items.item_id')
-                ->orderBy('revenue_potential', 'DESC')
-                ->limit($limit);
+        $builder
+            ->groupBy('financial_document_items.item_id')
+            ->orderBy('revenue_potential', 'DESC')
+            ->limit($limit);
 
         return $builder->get()->getResultArray();
     }
 
-
-
-        /**
+    /**
      * Get the top-performing products or services by user-selected categories
      * from financial documents within a specified date range.
      *
@@ -1000,23 +1034,32 @@ public function getMonthlyFinancialDocumentsComparison(array $documentTypes, $st
      * @param int $limit The number of top-performing products/services per category to return (default: 10).
      * @return array An array containing the top-performing products/services grouped by category.
      */
-    public function getTopPerformingProductsByCategory(array $documentTypes, array $categories, $startDate = null, $endDate = null, $limit = 10)
-    {
+    public function getTopPerformingProductsByCategory(
+        array $documentTypes,
+        array $categories,
+        $startDate = null,
+        $endDate = null,
+        $limit = 10,
+    ) {
         $db = \Config\Database::connect();
         $builder = $db->table('financial_document_items');
 
-      
-
-        $builder->select('
+        $builder
+            ->select(
+                '
                 items.category_type, 
                 financial_document_items.item_id, 
                 items.title, 
                 SUM(financial_document_items.quantity * financial_document_items.unit_price) / SUM(financial_document_items.quantity) AS avg_selling_price,
                 SUM(financial_document_items.quantity) AS total_quantity,
-                SUM(financial_document_items.quantity * financial_document_items.unit_price) AS revenue_potential')
+                SUM(financial_document_items.quantity * financial_document_items.unit_price) AS revenue_potential',
+            )
 
-            ->join('financial_documents', 'financial_documents.id = financial_document_items.financial_document_id')
-            ->join('items', 'items.id = financial_document_items.item_id') 
+            ->join(
+                'financial_documents',
+                'financial_documents.id = financial_document_items.financial_document_id',
+            )
+            ->join('items', 'items.id = financial_document_items.item_id')
             ->whereIn('financial_documents.type', $documentTypes)
             ->where('financial_documents.approval_status', 'approved');
 
@@ -1036,9 +1079,10 @@ public function getMonthlyFinancialDocumentsComparison(array $documentTypes, $st
         $builder->where('financial_documents.issue_date <=', $endDate);
 
         // Group by category and item
-        $builder->groupBy('items.category_type, financial_document_items.item_id')
-                ->orderBy('items.category_type', 'ASC') // Ensures categories are grouped
-                ->orderBy('revenue_potential', 'DESC');
+        $builder
+            ->groupBy('items.category_type, financial_document_items.item_id')
+            ->orderBy('items.category_type', 'ASC') // Ensures categories are grouped
+            ->orderBy('revenue_potential', 'DESC');
 
         $results = $builder->get()->getResultArray();
 
@@ -1059,44 +1103,47 @@ public function getMonthlyFinancialDocumentsComparison(array $documentTypes, $st
         return $topPerformingByCategory;
     }
 
+    /**
+     * Get Customer Segmentation for Quotes.
+     *
+     * This method fetches the customer segmentation report based on the quotes they have been issued.
+     * It includes the total number of quotes, total value of quotes, average quote value,
+     * total sales made, and the quote conversion rate (percentage of quotes converted to sales)
+     * for each customer.
+     *
+     * @param string|null $startDate - The start date for the date range filter (optional). Defaults to 90 days ago if not provided.
+     * @param string|null $endDate - The end date for the date range filter (optional). Defaults to today's date if not provided.
+     * @param int $limit - The number of results to return (optional). Defaults to 10 if not provided.
+     *
+     * @return array - An associative array with the following columns:
+     *      - customer_name (string): Name of the customer.
+     *      - total_quotes (int): Total number of quotes issued to the customer.
+     *      - total_quote_value (float): The total value of the customer's quotes.
+     *      - avg_quote_value (float): The average value of the quotes for the customer.
+     *      - total_sales (int): The total number of sales made for this customer.
+     *      - quote_conversion_rate (float): The percentage of quotes that have been converted to sales.
+     *
+     * The method calculates the quote conversion rate using the formula:
+     *      (Total Sales / Total Quotes) * 100
+     *
+     * It filters quotes by the "approved" status and calculates metrics for customers with quotes
+     * within the specified date range.
+     *
+     * Example Usage:
+     *      $report = getCustomerSegmentationForQuotes('2024-01-01', '2024-01-31', 10);
+     *      // This fetches data for quotes issued between 2024-01-01 and 2024-01-31, limiting to 10 results.
+     */
+    public function getCustomerSegmentationForQuotes(
+        $startDate = null,
+        $endDate = null,
+        $limit = 10,
+    ) {
+        $db = \Config\Database::connect();
+        $builder = $db->table('financial_documents');
 
-
-/**
- * Get Customer Segmentation for Quotes.
- * 
- * This method fetches the customer segmentation report based on the quotes they have been issued.
- * It includes the total number of quotes, total value of quotes, average quote value,
- * total sales made, and the quote conversion rate (percentage of quotes converted to sales) 
- * for each customer.
- *
- * @param string|null $startDate - The start date for the date range filter (optional). Defaults to 90 days ago if not provided.
- * @param string|null $endDate - The end date for the date range filter (optional). Defaults to today's date if not provided.
- * @param int $limit - The number of results to return (optional). Defaults to 10 if not provided.
- * 
- * @return array - An associative array with the following columns:
- *      - customer_name (string): Name of the customer.
- *      - total_quotes (int): Total number of quotes issued to the customer.
- *      - total_quote_value (float): The total value of the customer's quotes.
- *      - avg_quote_value (float): The average value of the quotes for the customer.
- *      - total_sales (int): The total number of sales made for this customer.
- *      - quote_conversion_rate (float): The percentage of quotes that have been converted to sales.
- * 
- * The method calculates the quote conversion rate using the formula:
- *      (Total Sales / Total Quotes) * 100
- *
- * It filters quotes by the "approved" status and calculates metrics for customers with quotes
- * within the specified date range.
- * 
- * Example Usage:
- *      $report = getCustomerSegmentationForQuotes('2024-01-01', '2024-01-31', 10);
- *      // This fetches data for quotes issued between 2024-01-01 and 2024-01-31, limiting to 10 results.
- */
-public function getCustomerSegmentationForQuotes($startDate = null, $endDate = null, $limit = 10)
-{
-    $db = \Config\Database::connect();
-    $builder = $db->table('financial_documents');
-
-    $builder->select('
+        $builder
+            ->select(
+                '
         clients.customer_status AS customer_category,
         clients.title AS customer_name,
         COUNT(CASE WHEN financial_documents.type = "quote" THEN financial_documents.id END) AS total_quotes,
@@ -1120,36 +1167,36 @@ public function getCustomerSegmentationForQuotes($startDate = null, $endDate = n
                 ELSE 0
             END
         ) AS quote_conversion_rate
-    ')
-    ->join('clients', 'clients.id = financial_documents.client_id')
-    ->where('financial_documents.approval_status', 'approved');
+    ',
+            )
+            ->join('clients', 'clients.id = financial_documents.client_id')
+            ->where('financial_documents.approval_status', 'approved');
 
-    // Default date range: last 90 days if not provided
-    if (!$startDate || !$endDate) {
-        $startDate = date('Y-m-d', strtotime('-90 days'));
-        $endDate = date('Y-m-d');
-    }
+        // Default date range: last 90 days if not provided
+        if (!$startDate || !$endDate) {
+            $startDate = date('Y-m-d', strtotime('-90 days'));
+            $endDate = date('Y-m-d');
+        }
 
-    // Apply date filter
-    $builder->where('financial_documents.issue_date >=', $startDate);
-    $builder->where('financial_documents.issue_date <=', $endDate);
+        // Apply date filter
+        $builder->where('financial_documents.issue_date >=', $startDate);
+        $builder->where('financial_documents.issue_date <=', $endDate);
 
-    // Group by customer and order by quote value
-    $builder->groupBy('clients.id')
-            ->having('total_quotes >', 0)  // Exclude customers with no quotes
+        // Group by customer and order by quote value
+        $builder
+            ->groupBy('clients.id')
+            ->having('total_quotes >', 0) // Exclude customers with no quotes
             ->orderBy('total_quote_value', 'DESC')
             ->limit($limit);
 
-    return $builder->get()->getResultArray();
-}
-
-
+        return $builder->get()->getResultArray();
+    }
 
     /**
      * Sums the total amount of financial documents based on their type and the associated client ID.
      *
-     * This method calculates the total sum of financial documents from the `financial_documents` table 
-     * that match the specified type(s) and client ID. It allows filtering by one or more document types 
+     * This method calculates the total sum of financial documents from the `financial_documents` table
+     * that match the specified type(s) and client ID. It allows filtering by one or more document types
      * (e.g., 'quote', 'cash_sales_invoice', 'credit_sales_invoice') and a specific client.
      *
      * @param array $type An array of document types to filter by (e.g., ['quote', 'sales_invoice']).
@@ -1158,23 +1205,20 @@ public function getCustomerSegmentationForQuotes($startDate = null, $endDate = n
      */
     public function sumFinancialDocumentByClientId(
         array $type = ['quote'],
-        int $clientId = 0
+        int $clientId = 0,
     ) {
         if (empty($clientId)) {
             return 0; // Ensure a valid client ID is provided
         }
 
         return $this->whereIn('type', $type) // Filter by the specified document types
-                    ->where('client_id', $clientId) // Filter by the provided client ID
-                    ->selectSum('grand_total_amount') // Sum the grand_total_amount column
-                    ->get()
-                    ->getRow()
-                    ->grand_total_amount ?? 0; // Return the sum or 0 if no records exist
+            ->where('client_id', $clientId) // Filter by the provided client ID
+            ->selectSum('grand_total_amount') // Sum the grand_total_amount column
+            ->get()
+            ->getRow()->grand_total_amount ?? 0; // Return the sum or 0 if no records exist
     }
 
-
-
-        /**
+    /**
      * Count FinancialDocuments within a given date range by type(s).
      * If no start and end dates are provided, defaults to the past 90 days.
      *
@@ -1183,8 +1227,11 @@ public function getCustomerSegmentationForQuotes($startDate = null, $endDate = n
      * @param string|null $endDate The end date (Y-m-d) or null to default to today.
      * @return int
      */
-    public function countFinancialDocuments($types, ?string $startDate = null, ?string $endDate = null): int
-    {
+    public function countFinancialDocuments(
+        $types,
+        ?string $startDate = null,
+        ?string $endDate = null,
+    ): int {
         // Set default date range if not provided
         $startDate = $startDate ?: date('Y-m-d', strtotime('-90 days'));
         $endDate = $endDate ?: date('Y-m-d');
@@ -1205,9 +1252,6 @@ public function getCustomerSegmentationForQuotes($startDate = null, $endDate = n
         return $result->id ?? 0;
     }
 
-    
-
-
     /**
      * Sum FinancialDocuments within a given date range by type(s).
      * Defaults to the past 90 days if no date range is provided.
@@ -1217,16 +1261,25 @@ public function getCustomerSegmentationForQuotes($startDate = null, $endDate = n
      * @param string|null $endDate The end date (optional).
      * @return float
      */
-    public function sumFinancialDocuments($types, $startDate = null, $endDate = null): float
-    {
+    public function sumFinancialDocuments(
+        $types,
+        $startDate = null,
+        $endDate = null,
+    ): float {
         // Set default date range (past 90 days) if no date range is provided
         $startDate = $startDate ?? date('Y-m-d', strtotime('-90 days'));
         $endDate = $endDate ?? date('Y-m-d');
 
         // Prepare the query
-        $builder = $this->db->table('financial_documents')
-            ->select('SUM(financial_document_items.quantity * financial_document_items.unit_price) AS sales')
-            ->join('financial_document_items', 'financial_document_items.financial_document_id = financial_documents.id')
+        $builder = $this->db
+            ->table('financial_documents')
+            ->select(
+                'SUM(financial_document_items.quantity * financial_document_items.unit_price) AS sales',
+            )
+            ->join(
+                'financial_document_items',
+                'financial_document_items.financial_document_id = financial_documents.id',
+            )
             ->where('financial_documents.approval_status', 'approved')
             ->where('DATE(financial_documents.issue_date) >=', $startDate)
             ->where('DATE(financial_documents.issue_date) <=', $endDate);
@@ -1245,9 +1298,6 @@ public function getCustomerSegmentationForQuotes($startDate = null, $endDate = n
         return $result->sales ?? 0.0;
     }
 
-
-
-
     /**
      * Get top sales by category within a specified date range and document types.
      *
@@ -1259,14 +1309,23 @@ public function getCustomerSegmentationForQuotes($startDate = null, $endDate = n
      * @param string|null $endDate The end date for the report (optional, defaults to today)
      * @return array An array of objects containing category types and their total sales
      */
-    public function getTopFinancialDocumentsByCategory($types, $startDate = null, $endDate = null)
-    {
+    public function getTopFinancialDocumentsByCategory(
+        $types,
+        $startDate = null,
+        $endDate = null,
+    ) {
         $startDate = $startDate ?? date('Y-m-d', strtotime('-3 months'));
         $endDate = $endDate ?? date('Y-m-d');
 
-        $builder = $this->db->table('financial_documents')
-            ->select('items.category_type, SUM(financial_document_items.quantity * financial_document_items.unit_price) AS total_amount')
-            ->join('financial_document_items', 'financial_document_items.financial_document_id = financial_documents.id')
+        $builder = $this->db
+            ->table('financial_documents')
+            ->select(
+                'items.category_type, SUM(financial_document_items.quantity * financial_document_items.unit_price) AS total_amount',
+            )
+            ->join(
+                'financial_document_items',
+                'financial_document_items.financial_document_id = financial_documents.id',
+            )
             ->join('items', 'items.id = financial_document_items.item_id')
             ->where('financial_documents.approval_status', 'approved')
             ->where('DATE(financial_documents.issue_date) >=', $startDate)
@@ -1278,13 +1337,12 @@ public function getCustomerSegmentationForQuotes($startDate = null, $endDate = n
             $builder->where('financial_documents.type', $types);
         }
 
-        $builder->groupBy('items.category_type')
-                ->orderBy('total_amount', 'DESC');
+        $builder
+            ->groupBy('items.category_type')
+            ->orderBy('total_amount', 'DESC');
 
         return $builder->get()->getResult();
     }
-
-
 
     /**
      * Get sales distribution by customer within a specified date range and document types.
@@ -1297,14 +1355,23 @@ public function getCustomerSegmentationForQuotes($startDate = null, $endDate = n
      * @param string|null $endDate The end date for the report (optional, defaults to today)
      * @return array An array of objects containing customer names and their total sales
      */
-    public function getFinancialDocumentsDistributionByCustomer($types, $startDate = null, $endDate = null)
-    {
+    public function getFinancialDocumentsDistributionByCustomer(
+        $types,
+        $startDate = null,
+        $endDate = null,
+    ) {
         $startDate = $startDate ?? date('Y-m-d', strtotime('-3 months'));
         $endDate = $endDate ?? date('Y-m-d');
 
-        $builder = $this->db->table('financial_documents')
-            ->select('clients.title AS customer_name, SUM(financial_document_items.quantity * financial_document_items.unit_price) AS total_amount')
-            ->join('financial_document_items', 'financial_document_items.financial_document_id = financial_documents.id')
+        $builder = $this->db
+            ->table('financial_documents')
+            ->select(
+                'clients.title AS customer_name, SUM(financial_document_items.quantity * financial_document_items.unit_price) AS total_amount',
+            )
+            ->join(
+                'financial_document_items',
+                'financial_document_items.financial_document_id = financial_documents.id',
+            )
             ->join('clients', 'clients.id = financial_documents.client_id')
             ->where('financial_documents.approval_status', 'approved')
             ->where('DATE(financial_documents.issue_date) >=', $startDate)
@@ -1316,13 +1383,11 @@ public function getCustomerSegmentationForQuotes($startDate = null, $endDate = n
             $builder->where('financial_documents.type', $types);
         }
 
-        $builder->groupBy('clients.id')
-                ->orderBy('total_amount', 'DESC')
-                ->limit(10);
+        $builder
+            ->groupBy('clients.id')
+            ->orderBy('total_amount', 'DESC')
+            ->limit(10);
 
         return $builder->get()->getResult();
     }
-
-
-
 }
