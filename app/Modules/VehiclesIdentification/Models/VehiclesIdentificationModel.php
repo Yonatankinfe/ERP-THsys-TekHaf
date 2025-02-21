@@ -51,7 +51,7 @@ class VehiclesIdentificationModel extends Model
             ],
 
             'item_id' => [
-                'label' => lang('Vehicles.item_id'),
+                'label' => lang('VehiclesIdentification.item_id'),
                 'rules' => 'required',
                 'errors' => [
                     'required' =>
@@ -60,11 +60,11 @@ class VehiclesIdentificationModel extends Model
             ],
 
             'under_merchandise' => [
-                'label' => lang('Vehicles.under_merchandise'),
+                'label' => lang('VehiclesIdentification.under_merchandise'),
                 'rules' => 'required',
             ],
             'chassis_number' => [
-                'label' => lang('Vehicles.chassis_number'),
+                'label' => lang('VehiclesIdentification.chassis_number'),
                 'rules' =>
                     'required|is_unique[vehicle_identification.chassis_number,id,{id}]',
                 'errors' => [
@@ -75,7 +75,7 @@ class VehiclesIdentificationModel extends Model
                 ],
             ],
             'engine_number' => [
-                'label' => lang('Vehicles.engine_number'),
+                'label' => lang('VehiclesIdentification.engine_number'),
                 'rules' =>
                     'required|is_unique[vehicle_identification.engine_number,id,{id}]',
                 'errors' => [
@@ -86,20 +86,20 @@ class VehiclesIdentificationModel extends Model
                 ],
             ],
             'make' => [
-                'label' => lang('Vehicles.make'),
+                'label' => lang('VehiclesIdentification.make'),
                 'rules' => 'permit_empty|min_length[4]',
             ],
             'model' => [
-                'label' => lang('Vehicles.model'),
+                'label' => lang('VehiclesIdentification.model'),
                 'rules' => 'permit_empty|min_length[4]',
             ],
             'year_of_manufacture' => [
-                'label' => lang('Vehicles.year_of_manufacture'),
+                'label' => lang('VehiclesIdentification.year_of_manufacture'),
                 'rules' => 'permit_empty|numeric',
             ],
 
             'purchase_date' => [
-                'label' => lang('Vehicles.purchase_date'),
+                'label' => lang('VehiclesIdentification.purchase_date'),
                 'rules' => 'permit_empty',
             ],
         ];

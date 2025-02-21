@@ -1,9 +1,9 @@
 <?php
-use App\Modules\Vehicles\Models\VehicleModel;
+use App\Modules\VehiclesIdentification\Models\VehiclesIdentificationModel;
 use App\Modules\Items\Models\ItemModel;
 use App\Modules\Banks\Models\BanksModel;
 
-$vehicleModel = new VehicleModel();
+$vehicleModel = new VehiclesIdentificationModel();
 $itemModel = new ItemModel();
 $bankModel = new BanksModel();
 
@@ -14,11 +14,11 @@ $this->extend('master') ?>
     <x-page-head>
         <div class="row">
             <div class="col">
-                <h2><?= lang('Vehicles.vehicleTitle') ?></h2>
+                <h2><?= lang('VehiclesIdentification.vehicleTitle') ?></h2>
             </div>
             <?php if (auth()->user()->can('vehicleidentification.create')): ?>
                 <div class="col-auto">
-                    <a href="<?= url_to('vehicleidentification-new') ?>" class="btn btn-primary text-decoration-none"><?= lang('Vehicles.newVehicle') ?></a>
+                    <a href="<?= url_to('vehicleidentification-new') ?>" class="btn btn-primary text-decoration-none"><?= lang('VehiclesIdentification.newVehicle') ?></a>
                 </div>
             <?php endif ?>
         </div>
@@ -122,15 +122,15 @@ $(document).ready(function() {
 new DataTable('#vehiclesDatatable', {
     columns: [
         { title: '<?= lang('Items.labelItemName') ?>' },
-        { title: '<?= lang('Vehicles.chassis_number') ?>' },
-        { title: '<?= lang('Vehicles.engine_number') ?>' },
-        { title: '<?= lang('Vehicles.under_merchandise') ?>' },
+        { title: '<?= lang('VehiclesIdentification.chassis_number') ?>' },
+        { title: '<?= lang('VehiclesIdentification.engine_number') ?>' },
+        { title: '<?= lang('VehiclesIdentification.under_merchandise') ?>' },
         { title: '<?= lang('Banks.labelBankName') ?>' },
-        { title: '<?= lang('Vehicles.merchandise_amount') ?>' },
-        { title: '<?= lang('Vehicles.maturity_date') ?>' },
-        { title: '<?= lang('Vehicles.year_of_manufacture') ?>' },
-        { title: '<?= lang('Vehicles.status') ?>' },
-        { title: '<?= lang('Vehicles.labelAction') ?>' }
+        { title: '<?= lang('VehiclesIdentification.merchandise_amount') ?>' },
+        { title: '<?= lang('VehiclesIdentification.maturity_date') ?>' },
+        { title: '<?= lang('VehiclesIdentification.year_of_manufacture') ?>' },
+        { title: '<?= lang('VehiclesIdentification.status') ?>' },
+        { title: '<?= lang('VehiclesIdentification.labelAction') ?>' }
     ],
     layout: {
             topEnd: 'pageLength',

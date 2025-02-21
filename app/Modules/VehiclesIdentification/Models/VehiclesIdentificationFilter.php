@@ -23,24 +23,24 @@ class VehiclesIdentificationFilter extends VehiclesIdentificationModel
 
         $this->filters = [
             'category' => [
-                'title'   => lang('Vehicles.headingCategory'),
+                'title'   => lang('VehiclesIdentification.headingCategory'),
                 'type'    => 'checkbox',
-                'options' => ['Article' => lang('Vehicles.labelArticles'), 'Inventoryitem' => lang('Vehicles.labelVehicles'), 'News' => lang('Vehicles.labelNews')],
+                'options' => ['Article' => lang('VehiclesIdentification.labelArticles'), 'Inventoryitem' => lang('VehiclesIdentification.labelVehicles'), 'News' => lang('VehiclesIdentification.labelNews')],
             ],
             'created_at' => [
-                'title'   => lang('Vehicles.headingCreated'),
+                'title'   => lang('VehiclesIdentification.headingCreated'),
                 'type'    => 'radio', //or 'checkbox'
                 'options' => [
-                    1   => '1 ' . lang('Vehicles.labelDay'),
-                    2   => '2 ' . lang('Vehicles.labelDays'),
-                    3   => '3 ' . lang('Vehicles.labelDays'),
-                    7   => '1 ' . lang('Vehicles.labelWeek'),
-                    14  => '2 ' . lang('Vehicles.labelWeeks'),
-                    30  => '1 ' . lang('Vehicles.labelMonth'),
-                    90  => '3 ' . lang('Vehicles.labelMonths'),
-                    180 => '6 ' . lang('Vehicles.labelMonths'),
-                    365 => '1 ' . lang('Vehicles.labelYear'),
-                    'all' => lang('Vehicles.labelAnyTime'),
+                    1   => '1 ' . lang('VehiclesIdentification.labelDay'),
+                    2   => '2 ' . lang('VehiclesIdentification.labelDays'),
+                    3   => '3 ' . lang('VehiclesIdentification.labelDays'),
+                    7   => '1 ' . lang('VehiclesIdentification.labelWeek'),
+                    14  => '2 ' . lang('VehiclesIdentification.labelWeeks'),
+                    30  => '1 ' . lang('VehiclesIdentification.labelMonth'),
+                    90  => '3 ' . lang('VehiclesIdentification.labelMonths'),
+                    180 => '6 ' . lang('VehiclesIdentification.labelMonths'),
+                    365 => '1 ' . lang('VehiclesIdentification.labelYear'),
+                    'all' => lang('VehiclesIdentification.labelAnyTime'),
                 ],
             ],
         ];

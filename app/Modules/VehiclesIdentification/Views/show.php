@@ -20,7 +20,7 @@ $this->extend('master') ?>
 
 <?php if (auth()->user()->can('vehicleidentification.edit')): ?>
 <div class="col-auto">
-<a href="<?= url_to('vehicleidentification-edit', $vehicle->hash_id) ?>" class="btn btn-primary text-decoration-none"><?= lang('Vehicles.editVehicle') ?></a>    
+<a href="<?= url_to('vehicleidentification-edit', $vehicle->hash_id) ?>" class="btn btn-primary text-decoration-none"><?= lang('VehiclesIdentification.editVehicle') ?></a>    
 </div>
 <?php endif ?>
 
@@ -42,7 +42,7 @@ $this->extend('master') ?>
                 <div class="row">
                     <div id="avatar-place" class="col-12 col-sm-3 d-flex align-items-top pt-3">
                         <!-- Avatar preview and edit links -->
-                        <?= $this->include('App\Modules\Vehicles\Views\_avatar') ?>
+                        <?= $this->include('App\Modules\VehiclesIdentification\Views\_avatar') ?>
                     </div>
                     <div class="col">
                         <div class="row mb-3">
@@ -59,13 +59,13 @@ $this->extend('master') ?>
                         <div class="row">
                             <!-- First Name -->
                             <div class="form-group col-12 col-sm-6">
-                                <label for="chassis_number" class="form-label"><?= lang('Vehicles.chassis_number') ?></label>
+                                <label for="chassis_number" class="form-label"><?= lang('VehiclesIdentification.chassis_number') ?></label>
                                 <input type="text" name="chassis_number" class="form-control" autocomplete="chassis_number" value="<?= old('chassis_number', $vehicle->chassis_number ?? '') ?>" readonly>
                                
                             </div>
                             <!-- Last Name -->
                             <div class="form-group col-12 col-sm-6">
-                                <label for="engine_number" class="form-label"><?= lang('Vehicles.engine_number') ?></label>
+                                <label for="engine_number" class="form-label"><?= lang('VehiclesIdentification.engine_number') ?></label>
                                 <input type="text" name="engine_number" class="form-control" autocomplete="engine_number" value="<?= old('engine_number', $vehicle->engine_number ?? '') ?>" readonly>
                                 
                             </div>
@@ -108,7 +108,7 @@ Notes
 <div class="col-md-12">
 <!-- Under Merchandise -->
 <div class="mb-3">
-<label for="under_merchandise" class="form-label"><?= lang('Vehicles.under_merchandise') ?></label>
+<label for="under_merchandise" class="form-label"><?= lang('VehiclesIdentification.under_merchandise') ?></label>
 <select class="form-select" id="under_merchandise" name="under_merchandise" x-model="underMerchandise" disabled>
 
 <option value="0" <?php if (isset($vehicle) && $vehicle->under_merchandise == 0) : ?>
@@ -126,7 +126,7 @@ selected <?php endif ?>>Yes</option>
                 <div class="row">
 
              <div class="col-md-6 mb-3">
-                <label for="bank_id" class="form-label"><?= lang('Vehicles.bank_name') ?></label>
+                <label for="bank_id" class="form-label"><?= lang('VehiclesIdentification.bank_name') ?></label>
                 <input type="text" name="bank_id" class="form-control" value="<?= mb_strtoupper(mb_strtolower($bankName)) ?>" disabled>
                 
     
@@ -136,13 +136,13 @@ selected <?php endif ?>>Yes</option>
                 <!-- Merchandise amount -->
                 <?php $merchandiseAmount = number_format($vehicle->merchandise_amount, 2); ?>
               <div class="col-md-6 mb-3">
-               <label for="merchandise_amount" class="form-label"><?= lang('Vehicles.merchandise_amount') ?></label>
+               <label for="merchandise_amount" class="form-label"><?= lang('VehiclesIdentification.merchandise_amount') ?></label>
                 <input type="text" class="form-control" id="merchandise_amount" name="merchandise_amount" value="<?= old('merchandise_amount', $merchandiseAmount ?? '') ?>" disabled>
 
              </div>
 
             <div class="col-md-6 mb-3">
-            <label for="merchandise_date" class="form-label"><?= lang('Vehicles.merchandise_date') ?></label>
+            <label for="merchandise_date" class="form-label"><?= lang('VehiclesIdentification.merchandise_date') ?></label>
             <input type="text" class="form-control" id="merchandise_date" name="merchandise_date" value="<?= old('merchandise_date', $vehicle->merchandise_date ?? '') ?>" disabled>
             </div>
 
@@ -153,7 +153,7 @@ selected <?php endif ?>>Yes</option>
                 $humanizedMaturityDate = old('maturity_date', custom_humanize($vehicle->maturity_date ?? ''));
             ?>
                 
-            <label for="maturity_date" class="form-label"><?= lang('Vehicles.maturity_date') ?></label>
+            <label for="maturity_date" class="form-label"><?= lang('VehiclesIdentification.maturity_date') ?></label>
             <input disabled type="text" class="form-control" id="maturity_date" name="maturity_date" value="<?php if (!empty($maturityDate)) : ?><?= $maturityDate ?> (<?= $humanizedMaturityDate ?>)<?php else : ?><?php endif; ?>">
             </div>
 
@@ -167,20 +167,20 @@ selected <?php endif ?>>Yes</option>
            
 
             <div class="col-md-6">
-            <label for="model" class="form-label"><?= lang('Vehicles.model') ?></label>
+            <label for="model" class="form-label"><?= lang('VehiclesIdentification.model') ?></label>
             <input disabled type="text" class="form-control" id="model" name="model" value="<?= old('model', $vehicle->model ?? '') ?>">
             </div>
 
             <div class="col-md-3">
            
-              <label for="year_of_manufacture" class="form-label"><?= lang('Vehicles.year_of_manufacture') ?></label>
+              <label for="year_of_manufacture" class="form-label"><?= lang('VehiclesIdentification.year_of_manufacture') ?></label>
               
                 <input disabled type="text" class="form-control" id="year_of_manufacture" name="year_of_manufacture" value="<?= old('year_of_manufacture', $vehicle->year_of_manufacture ?? '') ?>">
               
             </div>
 
             <div class="col-md-3">
-              <label for="purchase_date" class="form-label"><?= lang('Vehicles.purchase_date') ?></label>
+              <label for="purchase_date" class="form-label"><?= lang('VehiclesIdentification.purchase_date') ?></label>
               <input disabled type="text" class="form-control" id="purchase_date" name="purchase_date" value="<?= old('purchase_date', $vehicle->purchase_date ?? '') ?>">
             
             </div>
@@ -197,7 +197,7 @@ selected <?php endif ?>>Yes</option>
 <div class="row">
 <div class="form-group col-12 col-lg-12">
 <label for="notes"
-class="form-label"><?= lang('Vehicles.notes') ?></label>
+class="form-label"><?= lang('VehiclesIdentification.notes') ?></label>
 <textarea disabled id="notes" name="notes" class="form-control" rows="8" autocomplete="notes"><?= old('notes', $vehicle->notes ?? '') ?></textarea>
 </div>
 </div>

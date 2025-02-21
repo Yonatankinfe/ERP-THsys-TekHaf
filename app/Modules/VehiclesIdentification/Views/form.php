@@ -11,8 +11,8 @@
 <x-page-head>
 <a href="<?= site_url(ADMIN_AREA . '/tractors') ?>"
 class="back">&larr;
-<?= lang('Vehicles.vehicleTitle') ?></a>
-<h2><?= ! is_null($vehicle->id) ? lang('Vehicles.editVehicle') : lang('Vehicles.newVehicle') ?>
+<?= lang('VehiclesIdentification.vehicleTitle') ?></a>
+<h2><?= ! is_null($vehicle->id) ? lang('VehiclesIdentification.editVehicle') : lang('VehiclesIdentification.newVehicle') ?>
 </h2>
 </x-page-head>
 
@@ -58,7 +58,7 @@ class="back">&larr;
 
 
 <div class="mb-3 row">
-<label for="chassis_number" class="col-sm-2 form-label"><?= lang('Vehicles.chassis_number') ?></label>
+<label for="chassis_number" class="col-sm-2 form-label"><?= lang('VehiclesIdentification.chassis_number') ?></label>
 <div class="col-sm-10">
 <input type="text" hx-target="#chassis_number_error" hx-trigger="keyup changed delay:500ms"
 hx-post="<?= $adminLink . 'validateField/chassis_number' ?>"
@@ -75,7 +75,7 @@ echo error('chassis_number');
 
 
 <div class="mb-3 row">
-<label for="engine_number" class="col-sm-2 form-label"><?= lang('Vehicles.engine_number') ?></label>
+<label for="engine_number" class="col-sm-2 form-label"><?= lang('VehiclesIdentification.engine_number') ?></label>
 <div class="col-sm-10">
 <input  type="text" hx-target="#engine_number_error" hx-trigger="keyup changed delay:500ms"
 hx-post="<?= $adminLink . 'validateField/engine_number' ?>"
@@ -128,7 +128,7 @@ Notes
             <div class="col-md-12">
             <!-- Under Merchandise -->
             <div class="mb-3">
-                <label for="under_merchandise" class="form-label"><?= lang('Vehicles.under_merchandise') ?></label>
+                <label for="under_merchandise" class="form-label"><?= lang('VehiclesIdentification.under_merchandise') ?></label>
                 <select class="form-select" id="under_merchandise" name="under_merchandise" x-model="underMerchandise">
 
                     
@@ -146,7 +146,7 @@ selected <?php endif ?>>Yes</option>
 
                 <div class="row">
              <div class="col-md-6 mb-3">
-                <label for="bank_id" class="form-label"><?= lang('Vehicles.bank_name') ?></label>
+                <label for="bank_id" class="form-label"><?= lang('VehiclesIdentification.bank_name') ?></label>
                 
                 <select name="bank_id" id="bank_id" class="form-control select2_bank_id" style="width: 100%;">
                 <option value="">Choose...</option>
@@ -161,18 +161,18 @@ selected <?php endif ?>>Yes</option>
              </div>
 
               <div class="col-md-6 mb-3">
-               <label for="merchandise_amount" class="form-label"><?= lang('Vehicles.merchandise_amount') ?></label>
+               <label for="merchandise_amount" class="form-label"><?= lang('VehiclesIdentification.merchandise_amount') ?></label>
                 <input type="number" step="0.01" class="form-control" id="merchandise_amount" name="merchandise_amount" value="<?= old('merchandise_amount', $vehicle->merchandise_amount ?? '') ?>">
 
              </div>
 
              <div class="col-md-6 mb-3">
-                  <label for="merchandise_date" class="form-label"><?= lang('Vehicles.merchandise_date') ?></label>
+                  <label for="merchandise_date" class="form-label"><?= lang('VehiclesIdentification.merchandise_date') ?></label>
                 <input type="text" class="form-control" id="merchandise_date" name="merchandise_date" value="<?= old('merchandise_date', $vehicle->merchandise_date ?? '') ?>">
              </div>
 
             <div class="col-md-6 mb-3">
-                  <label for="maturity_date" class="form-label"><?= lang('Vehicles.maturity_date') ?></label>
+                  <label for="maturity_date" class="form-label"><?= lang('VehiclesIdentification.maturity_date') ?></label>
                 <input type="text" class="form-control" id="maturity_date" name="maturity_date" value="<?= old('maturity_date', $vehicle->maturity_date ?? '') ?>">
              </div>
 
@@ -185,7 +185,7 @@ selected <?php endif ?>>Yes</option>
            
             <!-- Vehicle Type -->
             <div class="mb-3 d-none">
-                <label for="vehicle_type" class="form-label"><?= lang('Vehicles.vehicle_type') ?></label>
+                <label for="vehicle_type" class="form-label"><?= lang('VehiclesIdentification.vehicle_type') ?></label>
                 <input type="text" class="form-control" id="vehicle_type" name="vehicle_type" value="tractor">
             </div>
 
@@ -193,12 +193,12 @@ selected <?php endif ?>>Yes</option>
 
               <!-- Color -->
             <div class="mb-3 d-none">
-                <label for="color" class="form-label"><?= lang('Vehicles.color') ?>Color</label>
+                <label for="color" class="form-label"><?= lang('VehiclesIdentification.color') ?>Color</label>
                 <input type="text" class="form-control" id="color" name="color" value="<?= old('model', $vehicle->model ?? '') ?>">
             </div>
 
              <div class="col-md-6">
-              <label for="model" class="form-label"><?= lang('Vehicles.model') ?></label>
+              <label for="model" class="form-label"><?= lang('VehiclesIdentification.model') ?></label>
               <input type="text" class="form-control" id="model" name="model" value="<?= old('model', $vehicle->model ?? '') ?>">
             </div>
 
@@ -213,7 +213,7 @@ selected <?php endif ?>>Yes</option>
             $currentYear = date('Y'); // Get the current year
             $startYear = 2020; // Define the starting year
             ?>
-              <label for="year_of_manufacture" class="form-label"><?= lang('Vehicles.year_of_manufacture') ?></label>
+              <label for="year_of_manufacture" class="form-label"><?= lang('VehiclesIdentification.year_of_manufacture') ?></label>
               <select class="form-select" id="year_of_manufacture" name="year_of_manufacture" required>
                     <option value="">Select year</option>
                     <?php for ($year = $currentYear; $year >= $startYear; $year--): ?>
@@ -226,7 +226,7 @@ selected <?php endif ?>><?= $year ?></option>
 
              <div class="col-md-3">
               <input type="hidden" class="form-control" id="make" name="make" value="<?= old('make', $vehicle->make ?? '') ?>">
-              <label for="purchase_date" class="form-label"><?= lang('Vehicles.purchase_date') ?></label>
+              <label for="purchase_date" class="form-label"><?= lang('VehiclesIdentification.purchase_date') ?></label>
               <input type="text" class="form-control" id="purchase_date" name="purchase_date" value="<?= old('purchase_date', $vehicle->purchase_date ?? '') ?>" readonly>
             </div>
             
@@ -234,7 +234,7 @@ selected <?php endif ?>><?= $year ?></option>
           
 
             <div class="col-md-3 d-none">
-              <label for="registration_number" class="form-label"><?= lang('Vehicles.registration_number') ?></label>
+              <label for="registration_number" class="form-label"><?= lang('VehiclesIdentification.registration_number') ?></label>
               <input type="text" class="form-control" id="registration_number" name="registration_number" value="<?= old('registration_number', $vehicle->registration_number ?? '') ?>">
             
             </div>         
@@ -253,7 +253,7 @@ selected <?php endif ?>><?= $year ?></option>
 <div class="row">
 <div class="form-group col-12 col-lg-12">
 <label for="notes"
-class="form-label"><?= lang('Vehicles.notes') ?></label>
+class="form-label"><?= lang('VehiclesIdentification.notes') ?></label>
 <textarea id="notes" name="notes" class="form-control" rows="8" autocomplete="notes"><?= old('notes', $vehicle->notes ?? '') ?></textarea>
 </div>
 </div>
@@ -264,7 +264,7 @@ class="form-label"><?= lang('Vehicles.notes') ?></label>
 
 
 <x-button-container>
-<x-button><?= lang('Vehicles.saveVehicle') ?></x-button>
+<x-button><?= lang('VehiclesIdentification.saveVehicle') ?></x-button>
 </x-button-container>
 
 </x-admin-box>

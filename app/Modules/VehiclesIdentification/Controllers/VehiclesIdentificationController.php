@@ -84,10 +84,7 @@ class VehiclesIdentificationController extends AdminController
         $itemModel = new ItemModel();
         $banksModel = new BanksModel();
 
-       // $banks = $banksModel->orderBy('name', 'asc')->findAll();
-      //  $items = $itemsModel->where('category_type', 'tractors')->orderBy('title', 'asc')->findAll();
-
-        //$vehicle = $vehicleModel->withDeleted()->find($vehicleId);
+        $vehicleModel = model($this->modelPrefix . 'VehiclesIdentificationModel');
         $vehicle = $vehicleModel->where('hash_id', $hashId)->first();
 
         $itemId = $vehicle->item_id;
