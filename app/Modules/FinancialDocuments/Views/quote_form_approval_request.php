@@ -37,7 +37,7 @@ $getWarrantyPeriodLabel = $financialDocumentModel->getWarrantyPeriodLabel($finan
       <div class="col-md-6">
         <h6>Bill to:</h6>
         <p>
-          <?= mb_strtoupper($client->title) ?><br>
+          <?= mb_strtoupper($financialDocument->client_with_bank) ?><br>
           Phone: <?= $client->phone ?><br>
           <?php if (!empty($client->primary_email)): ?>
            Email: <?= $client->primary_email ?>

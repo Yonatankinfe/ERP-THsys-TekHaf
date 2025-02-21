@@ -15,6 +15,7 @@ use App\Modules\FinancialDocuments\Entities\FinancialDocument;
 use Bonfire\Users\Models\UserModel;
 use App\Modules\Regions\Models\RegionsModel;
 use App\Modules\Clients\Models\ClientModel;
+use App\Modules\Banks\Models\BanksModel;
 use App\Modules\Items\Models\ItemModel;
 use App\Modules\FinancialDocuments\Models\FinancialDocumentModel;
 use App\Modules\FinancialDocuments\Models\FinancialDocumentItemModel;
@@ -71,7 +72,7 @@ class QuoteController extends AdminController
         }
 
         // Fetch proforma invoices based on user role and status
-        $financialDocuments = $financialDocumentModel->getQuotesByUser($userId);
+        $financialDocuments = $financialDocumentModel->getQuotesByUser2($userId);
 
         $todaySum = $financialDocumentModel->sumFinancialDocumentTodayByUser(
             $userId,
@@ -143,6 +144,11 @@ class QuoteController extends AdminController
         );
         $financialDocument = new FinancialDocument();
 
+        $bankModel = new BanksModel();
+        // Fetch all banks
+        $banks = $bankModel->orderBy('name', 'ASC')->findAll();
+
+
         // Get the latest quote reference number (for the current year)
         $lastReferenceNumber = $financialDocumentModel
             ->select('reference_number')
@@ -164,6 +170,7 @@ class QuoteController extends AdminController
             'hash_id' => $hash_id,
             'reference_number' => $referenceNumber,
             'offerValidityOptions' => $offerValidityOptions,
+            'banks' => $banks,
             'adminLink' => $this->adminLink,
         ]);
     }
@@ -189,12 +196,16 @@ class QuoteController extends AdminController
 
         $userModel = new UserModel();
         $clientModel = new ClientModel();
+        $bankModel = new BanksModel();
         $financialDocumentItemModel = new FinancialDocumentItemModel();
 
 
-        $financialDocument = $financialDocumentModel
+        /*$financialDocument = $financialDocumentModel
             ->where('hash_id', $hashId)
             ->first();
+            */
+
+            $financialDocument = $financialDocumentModel->getQuoteByHashId($hashId);
 
         if ($financialDocument === null) {
             return redirect()
@@ -294,6 +305,7 @@ class QuoteController extends AdminController
 
         $userModel = new UserModel();
         $clientModel = new ClientModel();
+        $bankModel = new BanksModel();
         $financialDocumentItemModel = new FinancialDocumentItemModel();
 
         $financialDocument = $financialDocumentModel
@@ -375,6 +387,9 @@ class QuoteController extends AdminController
         //  Get client details
         $client = $clientModel->find($financialDocument->client_id);
 
+        // Get bank details
+        $banks = $bankModel->orderBy('name', 'ASC')->findAll();
+
         $offerValidityOptions = $financialDocumentModel->getOfferValidityOptions();
 
         helper('form');
@@ -385,6 +400,7 @@ class QuoteController extends AdminController
             'items' => $items,
             'agent' => $agent,
             'client' => $client,
+            'banks' => $banks,
             'offerValidityOptions' => $offerValidityOptions,
             'adminLink' => $this->adminLink,
         ]);
@@ -431,6 +447,7 @@ class QuoteController extends AdminController
         
         $validUntil = $this->request->getPost('valid_until');
         $clientId = $this->request->getPost('client_id');
+        $bankId = $this->request->getPost('bank_id') ?: null;
         $subTotal = $this->request->getPost('sub_total_amount');
         $taxAmount = $this->request->getPost('tax_amount');
         $grandTotal = $this->request->getPost('grand_total_amount');
@@ -557,6 +574,7 @@ class QuoteController extends AdminController
 
             if (
                 $financialDocument->hasChanged('client_id') ||
+                $financialDocument->hasChanged('bank_id') ||
                 $financialDocument->hasChanged('issue_date') ||
                 $financialDocument->hasChanged('valid_until') ||
                 $financialDocument->hasChanged('sub_total_amount') ||
@@ -586,6 +604,7 @@ class QuoteController extends AdminController
                 'type' => $type,
                 'approval_status' => $approvalStatus,
                 'client_id' => $clientId,
+                'bank_id' => $bankId,
                 'issue_date' => $issueDate,
                 'valid_until' => $validUntilDate,
                 'reference_number' => $referenceNumber,
@@ -678,11 +697,15 @@ if ($db->transStatus() === false) {
 
         $userModel = new UserModel();
         $clientModel = new ClientModel();
+        $bankModel = new BanksModel();
         $financialDocumentItemModel = new FinancialDocumentItemModel();
 
-        $financialDocument = $financialDocumentModel
+        /*$financialDocument = $financialDocumentModel
             ->where('hash_id', $hashId)
             ->first();
+            */
+
+        $financialDocument = $financialDocumentModel->getQuoteByHashId($hashId);
 
         if ($financialDocument === null) {
             return redirect()
@@ -1182,9 +1205,16 @@ if ($db->transStatus() === false) {
         $clientModel = new ClientModel();
         $financialDocumentItemModel = new FinancialDocumentItemModel();
 
-        $financialDocument = $financialDocumentModel
+      /*  $financialDocument = $financialDocumentModel
             ->where('hash_id', $hashId)
             ->first();
+
+            */
+
+        $financialDocument = $financialDocumentModel->getQuoteByHashId($hashId);            
+
+
+
         $user = $userModel->find($currentUserId);
 
         if (!$financialDocument || $financialDocument->type !== 'quote') {
@@ -1232,9 +1262,13 @@ if ($db->transStatus() === false) {
             $this->modelPrefix . 'FinancialDocumentModel',
         );
 
-        $financialDocument = $financialDocumentModel
+       /* $financialDocument = $financialDocumentModel
             ->where('hash_id', $hashId)
             ->first();
+
+            */
+
+            $financialDocument = $financialDocumentModel->getQuoteByHashId($hashId);
 
         if (!$financialDocument) {
             return redirect()
@@ -1296,9 +1330,15 @@ if ($db->transStatus() === false) {
         $clientModel = new ClientModel();
         $financialDocumentItemModel = new FinancialDocumentItemModel();
 
-        $financialDocument = $financialDocumentModel
+       /* $financialDocument = $financialDocumentModel
             ->where('hash_id', $hashId)
             ->first();
+
+            */
+
+        $financialDocument = $financialDocumentModel->getQuoteByHashId($hashId);
+
+
         $user = $userModel->find($currentUserId);
 
         if (!$financialDocument || $financialDocument->type !== 'quote') {
@@ -1343,9 +1383,13 @@ if ($db->transStatus() === false) {
             $this->modelPrefix . 'FinancialDocumentModel',
         );
 
-        $financialDocument = $financialDocumentModel
+        /*$financialDocument = $financialDocumentModel
             ->where('hash_id', $hashId)
             ->first();
+
+            */
+
+        $financialDocument = $financialDocumentModel->getQuoteByHashId($hashId);
 
         if (!$financialDocument) {
             return redirect()

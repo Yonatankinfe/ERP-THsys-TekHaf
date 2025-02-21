@@ -76,6 +76,22 @@ class="back">&larr;
                     <input type="tel" class="form-control" id="phone" name="phone" value="<?= !is_null($financialDocument->client_id) ? $client->phone : '' ?>">
                     </div>
                 </div>
+
+            <div class="mb-2 row">
+            <label for="bank_id" class="col-md-4 form-label">Select Bank (if applicable)</label>
+            <div class="col-md-8">
+            <select name="bank_id" id="bank_id" class="form-control">
+            <option value="">-- No Bank --</option>
+            <?php foreach ($banks as $bank): ?>
+            <option value="<?= esc($bank->id) ?>" 
+            <?= isset($financialDocument->bank_id) && $financialDocument->bank_id == $bank->id ? 'selected' : '' ?>>
+            <?= esc($bank->name) ?>
+            </option>
+            <?php endforeach; ?>
+            </select>
+            </div>
+            </div>
+
             
         </div>
 

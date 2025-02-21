@@ -96,6 +96,9 @@ $grandTotalAmount = $f->grand_total_amount;
 $grandTotalAmount = $f->grand_total_amount;
 $createdById = $f->user_id;
 
+$clientWithBank = mb_strtoupper($f->client_with_bank);
+
+
 if ($grandTotalAmount > 0) {
     $grandTotalAmount = formatDecimal($grandTotalAmount);
 }
@@ -172,7 +175,7 @@ $clientPhoneOption2 = "<div class='text-secondary' style='font-size: 15px;'>$cli
 
 
 $link =
-    "<a href='" . url_to('quote-show', $hashId) . "'>" . shorten_title($clientName) . '</a>';
+    "<a href='" . url_to('quote-show', $hashId) . "'>" . esc(shorten_title($clientWithBank)) . '</a>';
 ?>
 <?php
 echo 

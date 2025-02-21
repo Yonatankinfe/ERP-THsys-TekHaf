@@ -90,7 +90,7 @@ class="back">&larr;
       <div class="col-md-6">
         <h6>Bill to:</h6>
         <p>
-          <?= mb_strtoupper($client->title) ?><br>
+          <?= mb_strtoupper($financialDocument->client_with_bank) ?><br>
           <?php if (!empty($client->tin)): ?>
           TIN: <?= $client->tin ?><br>
           <?php endif ?>

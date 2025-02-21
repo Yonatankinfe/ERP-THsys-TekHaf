@@ -25,6 +25,7 @@ class FinancialDocumentModel extends Model
         'client_po',
         'po_number',
         'client_id',
+        'bank_id',
         'sub_total_amount',
         'tax_amount',
         'net_amount',
@@ -134,6 +135,58 @@ class FinancialDocumentModel extends Model
 
         return $builder->get()->getResult();
     }
+
+
+/**
+ * Get financial documents based on user role and status.
+ *
+ * @param int $userId
+ * @return array
+ */
+public function getQuotesByUser2($userId)
+{
+    $builder = $this->builder();
+
+    $userModel = new UserModel();
+    $user = $userModel->find($userId);
+
+    // Select financial documents with the client name and bank name in brackets
+    $builder->select("
+        financial_documents.*, 
+        CONCAT(clients.title, 
+            CASE 
+                WHEN banks.name IS NOT NULL 
+                THEN CONCAT(' (', banks.name, ')') 
+                ELSE '' 
+            END
+        ) AS client_with_bank
+    ");
+
+    // Join with the clients table to get the client name (title)
+    $builder->join('clients', 'clients.id = financial_documents.client_id', 'left');
+
+    // Join with the banks table to get the bank name
+    $builder->join('banks', 'banks.id = financial_documents.bank_id', 'left');
+
+    // Check user role and filter records accordingly
+    if ($user->inGroup('admin', 'superadmin', 'marketing', 'manager')) {
+        // Admin, Superadmin, or Marketing: Get pending and approved quotes
+        $builder
+            ->where('financial_documents.type', 'quote')
+            ->groupStart()
+                ->whereIn('financial_documents.approval_status', ['pending', 'approved'])
+                ->orWhere('financial_documents.user_id', $userId) // Explicitly specify financial_documents.user_id
+            ->groupEnd();
+    } else {
+        // For other users: Get all quotes for the logged-in user
+        $builder->where('financial_documents.type', 'quote')->where('financial_documents.user_id', $userId);
+    }
+
+    return $builder->get()->getResult();
+}
+
+
+
 
     // Check duplication
     public function checkDuplicate($column, $value, int $id = 0)
@@ -1390,4 +1443,75 @@ class FinancialDocumentModel extends Model
 
         return $builder->get()->getResult();
     }
+
+
+/**
+ * Get a single financial document (Proforma Invoice or Quote) by ID.
+ *
+ * @param int $proformaId
+ * @return object|null
+ */
+public function getQuoteById($proformaId)
+{
+    $builder = $this->builder();
+
+    $builder->select("
+        financial_documents.*, 
+        CONCAT(clients.title, 
+            CASE 
+                WHEN banks.name IS NOT NULL 
+                THEN CONCAT(' (', banks.name, ')') 
+                ELSE '' 
+            END
+        ) AS client_with_bank
+    ");
+
+    // Join with the clients table to get the client name (title)
+    $builder->join('clients', 'clients.id = financial_documents.client_id', 'left');
+
+    // Join with the banks table to get the bank name
+    $builder->join('banks', 'banks.id = financial_documents.bank_id', 'left');
+
+    // Filter by ID
+    $builder->where('financial_documents.id', $proformaId);
+
+    return $builder->get()->getRow(); // Fetch a single result
+}
+
+
+
+/**
+ * Get a single financial document (Proforma Invoice or Quote) by HASHID.
+ *
+ * @param int $proformaId
+ * @return object|null
+ */
+public function getQuoteByHashId($hashId)
+{
+    $builder = $this->builder();
+
+    $builder->select("
+        financial_documents.*, 
+        CONCAT(clients.title, 
+            CASE 
+                WHEN banks.name IS NOT NULL 
+                THEN CONCAT(' (', banks.name, ')') 
+                ELSE '' 
+            END
+        ) AS client_with_bank
+    ");
+
+    // Join with the clients table to get the client name (title)
+    $builder->join('clients', 'clients.id = financial_documents.client_id', 'left');
+
+    // Join with the banks table to get the bank name
+    $builder->join('banks', 'banks.id = financial_documents.bank_id', 'left');
+
+    // Filter by ID
+    $builder->where('financial_documents.hash_id', $hashId);
+
+    return $builder->get()->getRow(); // Fetch a single result
+}
+
+
 }
