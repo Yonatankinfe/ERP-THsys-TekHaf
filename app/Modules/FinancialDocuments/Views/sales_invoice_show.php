@@ -1,11 +1,11 @@
 <?php 
 use App\Modules\FinancialDocuments\Models\FinancialDocumentModel;
 use Bonfire\Users\Models\UserModel;
-use App\Modules\Vehicles\Models\VehicleModel;
+use App\Modules\VehiclesIdentification\Models\VehiclesIdentificationModel;
 
 $financialDocumentModel = new FinancialDocumentModel();
 $userModel = new UserModel();
-$vehicleModel = new VehicleModel();
+$vehicleModel = new VehiclesIdentificationModel();
 
 $userId = auth()->id();
 $user = $userModel->find($userId);

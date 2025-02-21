@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Modules\Vehicles\Entities;
+namespace App\Modules\VehiclesIdentification\Entities;
 
 use Bonfire\Core\Traits\HasMeta;
 use CodeIgniter\Entity\Entity;

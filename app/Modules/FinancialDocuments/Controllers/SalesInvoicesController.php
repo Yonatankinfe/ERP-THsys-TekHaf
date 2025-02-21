@@ -20,7 +20,7 @@ use App\Modules\Items\Models\ItemModel;
 use App\Modules\FinancialDocuments\Models\FinancialDocumentModel;
 use App\Modules\FinancialDocuments\Models\FinancialDocumentItemModel;
 use App\Modules\InventoryTransactions\Models\InventoryTransactionsModel;
-use App\Modules\Vehicles\Models\VehicleModel;
+use App\Modules\VehiclesIdentification\Models\VehiclesIdentificationModel;
 use App\Modules\TaxRates\Models\TaxRatesModel;
 
 class SalesInvoicesController extends AdminController
@@ -52,7 +52,7 @@ class SalesInvoicesController extends AdminController
         $this->salesRepLastName = 0;
 
         $this->inventoryTransactionsModel = new InventoryTransactionsModel();
-        $this->vehicleModel = new VehicleModel();
+        $this->vehicleModel = new VehiclesIdentificationModel();
     }
 
     // Sales invoices list

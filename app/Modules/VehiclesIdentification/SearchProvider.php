@@ -1,11 +1,11 @@
 <?php
 
-namespace App\Modules\Vehicles;
+namespace App\Modules\VehiclesIdentification;
 
 use Bonfire\Search\Interfaces\SearchProviderInterface;
-use App\Modules\Vehicles\Models\VehicleModel;
+use App\Modules\VehiclesIdentification\Models\VehicleModel;
 
-class SearchProvider extends VehicleModel implements SearchProviderInterface
+class SearchProvider extends VehiclesIdentificationModel implements SearchProviderInterface
 {
     /**
      * Performs a primary search for just this resource.
@@ -38,7 +38,7 @@ class SearchProvider extends VehicleModel implements SearchProviderInterface
      */
     public function resourceName(): string
     {
-        return lang('Vehicles.vehicleTitle');
+        return lang('VehiclesIdentification.vehicleTitle');
     }
 
     /**
@@ -61,6 +61,6 @@ class SearchProvider extends VehicleModel implements SearchProviderInterface
      */
     public function resultView(): string
     {
-        return 'App\Modules\Vehicles\Views\_search_list';
+        return 'App\Modules\VehiclesIdentification\Views\_search_list';
     }
 }

@@ -1,15 +1,15 @@
 <?php
 
-namespace App\Modules\Vehicles\Models;
+namespace App\Modules\VehiclesIdentification\Models;
 
 use CodeIgniter\Model;
 
-class VehicleModel extends Model
+class VehiclesIdentificationModel extends Model
 {
     protected $table = 'vehicle_identification';
     protected $primaryKey = 'id';
 
-    protected $returnType = \App\Modules\Vehicles\Entities\Vehicle::class; // default array
+    protected $returnType = \App\Modules\VehiclesIdentification\Entities\Vehicle::class; // default array
     protected $useSoftDeletes = true;
 
     protected $allowedFields = [

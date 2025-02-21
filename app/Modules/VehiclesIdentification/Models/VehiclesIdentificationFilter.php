@@ -1,11 +1,11 @@
 <?php
 
-namespace App\Modules\Vehicles\Models;
+namespace App\Modules\VehiclesIdentification\Models;
 
 use Bonfire\Core\Traits\Filterable;
 use CodeIgniter\I18n\Time;
 
-class VehicleFilter extends VehicleModel
+class VehiclesIdentificationFilter extends VehiclesIdentificationModel
 {
     use Filterable;
 

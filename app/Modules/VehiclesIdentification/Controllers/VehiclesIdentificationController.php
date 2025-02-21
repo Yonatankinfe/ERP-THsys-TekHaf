@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Modules\Vehicles\Controllers;
+namespace App\Modules\VehiclesIdentification\Controllers;
 
 use CodeIgniter\Controller;
 use CodeIgniter\HTTP\CLIRequest;
@@ -11,21 +11,21 @@ use Psr\Log\LoggerInterface;
 
 use Bonfire\Core\AdminController;
 use CodeIgniter\I18n\Time;
-use App\Modules\Vehicles\Entities\Vehicle;
+use App\Modules\VehiclesIdentification\Entities\Vehicle;
 use App\Modules\Items\Models\ItemModel;
 use App\Modules\Banks\Models\BanksModel;
 
 //use CodeIgniter\Database\Exceptions\DataException;
 
-class VehicleController extends AdminController
+class VehiclesIdentificationController extends AdminController
 {
     protected $vehicleFilter;
     protected $vehicleModel;
     protected $adminLink;
 
     protected $theme = 'Admin';
-    protected $viewPrefix = 'App\Modules\Vehicles\Views\\';
-    protected $modelPrefix = 'App\Modules\Vehicles\Models\\';
+    protected $viewPrefix = 'App\Modules\VehiclesIdentification\Views\\';
+    protected $modelPrefix = 'App\Modules\VehiclesIdentification\Models\\';
 
     public function initController(
         RequestInterface $request,
@@ -34,7 +34,7 @@ class VehicleController extends AdminController
     ) {
         parent::initController($request, $response, $logger);
         /** user code below */
-        $this->vehicleFilter = model($this->modelPrefix . 'VehicleFilter');
+        $this->vehicleFilter = model($this->modelPrefix . 'VehiclesIdentificationFilter');
         $this->adminLink = site_url(ADMIN_AREA . '/tractors/');
     }
 
@@ -46,7 +46,7 @@ class VehicleController extends AdminController
                 ->with('error', lang('Bonfire.notAuthorized'));
         }
 
-        $vehicleModel = model($this->modelPrefix . 'VehicleModel');
+        $vehicleModel = model($this->modelPrefix . 'VehiclesIdentificationModel');
         //$vehicles = $vehicleModel->getVehicles();
         $vehicles = $vehicleModel->findAll();
 
@@ -111,7 +111,7 @@ class VehicleController extends AdminController
                 ->back()
                 ->with(
                     'error',
-                    lang('Bonfire.resourceNotFound', [lang('Vehicles.vehicle')]),
+                    lang('Bonfire.resourceNotFound', [lang('VehiclesIdentification.vehicle')]),
                 );
         }
 
@@ -170,7 +170,7 @@ class VehicleController extends AdminController
                 ->with('error', lang('Bonfire.notAuthorized'));
         }
 
-        $vehicleModel = model($this->modelPrefix . 'VehicleModel');
+        $vehicleModel = model($this->modelPrefix . 'VehiclesIdentificationModel');
         helper('form');
 
         $banksModel = new BanksModel();
@@ -187,7 +187,7 @@ class VehicleController extends AdminController
                 ->back()
                 ->with(
                     'error',
-                    lang('Bonfire.resourceNotFound', [lang('Vehicles.vehicle')]),
+                    lang('Bonfire.resourceNotFound', [lang('VehiclesIdentification.vehicle')]),
                 );
         }
 
@@ -223,7 +223,7 @@ class VehicleController extends AdminController
                 ->with('error', lang('Bonfire.notAuthorized'));
         }
 
-        $vehicleModel = model($this->modelPrefix . 'VehicleModel');
+        $vehicleModel = model($this->modelPrefix . 'VehiclesIdentificationModel');
 
         $vehicle = $vehicleId !== null ? $vehicleModel->find($vehicleId) : new Vehicle();
 
@@ -238,7 +238,7 @@ class VehicleController extends AdminController
                 ->withInput()
                 ->with(
                     'error',
-                    lang('Bonfire.resourceNotFound', [lang('Vehicles.vehicle')]),
+                    lang('Bonfire.resourceNotFound', [lang('VehiclesIdentification.vehicle')]),
                 );
         }
 
@@ -322,7 +322,7 @@ class VehicleController extends AdminController
       
         session()->setFlashdata(
                 'primary',
-                lang('Bonfire.resourceSaved', [lang('Vehicles.vehicle')] ));
+                lang('Bonfire.resourceSaved', [lang('VehiclesIdentification.vehicle')] ));
 
                 
 
@@ -341,13 +341,13 @@ class VehicleController extends AdminController
      */
     public function delete(int $vehicleId)
     {
-        if (!auth()->user()->can('vehicles.delete')) {
+        if (!auth()->user()->can('VehiclesIdentification.delete')) {
             return redirect()
                 ->back()
                 ->with('error', lang('Bonfire.notAuthorized'));
         }
 
-        $vehicleModel = model($this->modelPrefix . 'VehicleModel');
+        $vehicleModel = model($this->modelPrefix . 'VehiclesIdentificationModel');
         /** @var User|null $user */
         $vehicle = $vehicleModel->find($vehicleId);
 
@@ -356,7 +356,7 @@ class VehicleController extends AdminController
                 ->back()
                 ->with(
                     'error',
-                    lang('Bonfire.resourceNotFound', [lang('Vehicles.vehicle')]),
+                    lang('Bonfire.resourceNotFound', [lang('VehiclesIdentification.vehicle')]),
                 );
         }
 
@@ -370,7 +370,7 @@ class VehicleController extends AdminController
             ->back()
             ->with(
                 'message',
-                lang('Bonfire.resourceDeleted', [lang('Vehicles.vehicle')]),
+                lang('Bonfire.resourceDeleted', [lang('VehiclesIdentification.vehicle')]),
             );
     }
 
@@ -393,12 +393,12 @@ class VehicleController extends AdminController
                 ->back()
                 ->with(
                     'error',
-                    lang('Bonfire.resourcesNotSelected', [lang('Vehicles.vehicles')]),
+                    lang('Bonfire.resourcesNotSelected', [lang('VehiclesIdentification.vehicles')]),
                 );
         }
         $ids = array_keys($ids);
 
-        $vehicleModel = model($this->modelPrefix . 'VehicleModel');
+        $vehicleModel = model($this->modelPrefix . 'VehiclesIdentificationModel');
 
         if (!$vehicleModel->delete($ids)) {
             return redirect()
@@ -410,7 +410,7 @@ class VehicleController extends AdminController
             ->back()
             ->with(
                 'message',
-                lang('Bonfire.resourcesDeleted', [lang('Vehicles.vehicles')]),
+                lang('Bonfire.resourcesDeleted', [lang('VehiclesIdentification.vehicles')]),
             );
     }
 
@@ -419,7 +419,7 @@ class VehicleController extends AdminController
      */
     public function validateField(string $fieldName): string
     {
-        $vehicleModel = model($this->modelPrefix . 'VehicleModel');
+        $vehicleModel = model($this->modelPrefix . 'VehiclesIdentificationModel');
         $validation = \Config\Services::validation();
         $validation->setRules(
             $vehicleModel->getValidationRules(['only' => [$fieldName, 'id']]),
@@ -434,7 +434,7 @@ class VehicleController extends AdminController
     {
         $sep = '-';
         if (is_null($inputSlug) || empty(trim($inputSlug))) {
-            $vehicleModel = model($this->modelPrefix . 'VehicleModel');
+            $vehicleModel = model($this->modelPrefix . 'VehiclesIdentificationModel');
             $pgId = $inputId ?? 0;
             $i = 0;
             $slug = mb_url_title($inputTitle, $sep, true);
@@ -473,11 +473,11 @@ class VehicleController extends AdminController
         $viewMeta->addScript([
             'src' =>
                 'https://cdn.tiny.cloud/1/' .
-                config('Vehicles')->tinymceApiKey .
+                config('VehiclesIdentification')->tinymceApiKey .
                 '/tinymce/6/tinymce.min.js',
             'referrerpolicy' => 'origin',
         ]);
-        $script = view('\App\Modules\Vehicles\Views\_tinymce', [
+        $script = view('\App\Modules\VehiclesIdentification\Views\_tinymce', [
             'locale' => $this->request->getLocale(),
             'url' => $this->adminLink . 'validateField/content',
         ]);
