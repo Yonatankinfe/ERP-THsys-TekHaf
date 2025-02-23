@@ -308,6 +308,14 @@ class AuthGroups extends BonfireAuthGroups
         // Sales reports module related permissions:
         'salesreports.list' => 'Can view list of sales reports',
         'salesreports.settings' => 'Can manage sales reports settings in admin area',
+
+        // Vehicles module related permissions:
+        'vehicles.list' => 'Can view list of vehicles',
+        'vehicles.view' => 'Can view vehicles details',
+        'vehicles.create' => 'Can create new vehicle',
+        'vehicles.edit' => 'Can edit existing vehicle',
+        'vehicles.delete' => 'Can delete existing vehicle',
+        'vehicles.settings' => 'Can manage vehicles settings in admin area',
         
 
     ];
@@ -351,6 +359,7 @@ class AuthGroups extends BonfireAuthGroups
             'taxrates.*',
             'quotereports.*',
             'salesreports.*',
+            'vehicles.*',
         ],
         'admin' => [
             'admin.access',
@@ -382,6 +391,7 @@ class AuthGroups extends BonfireAuthGroups
             'banks.*',
             'quotereports.*',
             'salesreports.*',
+            'vehicles.*',
 
         ],
         'developer' => [

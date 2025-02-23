@@ -1,0 +1,77 @@
+<?php
+
+return [
+    'vehicleTitle'         => 'Vehicles',
+    'vehicle'              => 'vehicle',
+    'vehicles'             => 'vehicles',
+    'vehiclesAccusative'   => 'vehicles',
+    'newVehicle'           => 'New vehicle',
+    'editVehicle'          => 'Edit vehicle',
+    'vehicleWasDeleted'    => 'This vehicle was deleted',
+    'restoreVehicle'       => 'Restore vehicle?',
+    'plateNumber'             => 'Plate number',
+    'urlSlug'           => 'URL Slug',
+    'model'           => 'Model',
+    'vehicleType'          => 'Vehicle type',
+    'ownerType'          => 'Owner type',
+    'chassis_number'          => 'Chassis number',
+    'engine_number'          => 'Engine number',
+    'status'           => 'Status',
+    'saveVehicle'          => 'Save vehicle',
+    'deleteSelected'    => 'Delete selected',
+    'id'                => 'ID',
+    'brand'           => 'Brand',
+    'year'           => 'Year',
+    'updated'           => 'Updated',
+    'vehiclesClassByCat'   => 'Vehicles classified by category',
+    // filter
+    'headingCategory'   => 'Category',
+    'headingCreated'    => 'Created',
+    'labelDay'          => 'day',
+    'labelDays'         => 'days',
+    'labelWeek'         => 'week',
+    'labelWeeks'        => 'weeks',
+    'labelMonth'        => 'month',
+    'labelMonths'       => 'months',
+    'labelYear'         => 'year',
+    'labelAnyTime'      => 'at any time',
+
+    'labelPower'         => 'Power',
+    'labelTrailer'         => 'Trailer',
+    'labelLongBaseTruck'         => 'Longbase truck',
+
+    'labelActive'         => 'Active',
+    'labelInActive'         => 'Inactive',
+    'labelUnderMaintenance'         => 'Under maintenance',
+
+    'labelSelf'         => 'Self',
+    'labelSister'         => 'Sister',
+    'labelThirdParty'         => 'Third party',
+
+    'labelArticles'     => 'Articles',
+    'labelVehicles'        => 'Vehicles',
+    'labelNews'         => 'News',
+    'labelArticle'      => 'Article',
+    'labelVehicle'        => 'Vehicle',
+    'labelNewsSingle'   => 'News',
+    'recycler' => [
+        'label'     => 'Vehicles',
+        'columns'   => [
+            'id'            => 'ID',
+            'title'         => 'Title',
+            'excerpt'       => 'Excerpt',
+            'deleted_at'    => 'Deleted At',
+        ],
+    ],
+
+    // Meta input groups
+    'entry_status' => 'Entry Status',
+    'author_info'  => 'Author Info',
+    //Vehicles metadata:
+    'author_name'       => 'Author name',
+    'fb_vehicle'       => 'FB profile',
+    'published'     => 'Published',
+    'show_contacts' => 'Show contact block',
+    'author_email'  => 'Author email',
+    //''       => '',
+];
