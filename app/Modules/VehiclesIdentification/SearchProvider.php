@@ -3,7 +3,7 @@
 namespace App\Modules\VehiclesIdentification;
 
 use Bonfire\Search\Interfaces\SearchProviderInterface;
-use App\Modules\VehiclesIdentification\Models\VehicleModel;
+use App\Modules\VehiclesIdentification\Models\VehiclesIdentificationModel;
 
 class SearchProvider extends VehiclesIdentificationModel implements SearchProviderInterface
 {
