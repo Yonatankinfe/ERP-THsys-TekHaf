@@ -94,7 +94,7 @@
 
                     <!-- URL slug -->
                 <?php if (! is_null($vehicle->id)) : ?>
-                <div class="col-md-12 mb-3">
+                <div class="col-md-12">
                     <label for="slug" class="form-label"><?= lang('Vehicles.urlSlug') ?></label>
                     <input type="text" hx-target="#slug_error" hx-trigger="keyup changed delay:500ms"
                         hx-post="<?= $adminLink . 'validateField/slug' ?>"

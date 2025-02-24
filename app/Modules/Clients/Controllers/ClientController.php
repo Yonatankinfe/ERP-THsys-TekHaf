@@ -431,6 +431,7 @@ class ClientController extends AdminController
         }
 
         if ($client->hasChanged()) {
+            
             if ($clientId > 0) {
                 $countTitle = $clientModel->checkDuplicate(
                     'title',

@@ -25,7 +25,7 @@ class Module extends BaseModule
             'permission'      => 'pages.view',
         ]);
         
-        //$sidebar->menu('sidebar')->collection('content')->addItem($item);
+        $sidebar->menu('sidebar')->collection('content')->addItem($item);
 
         /*$widgets = service('widgets');
         $pages = new PagesModel();

@@ -52,6 +52,11 @@ class Recycler extends BonfireRecycler
             'model' => 'App\Modules\Departments\Models\DepartmentsModel',
             'columns' => ['id', 'title', 'head_of_department', 'deleted_at'],
         ],
+         'vehicles' => [
+            'label' => 'Vehicles',
+            'model' => 'App\Modules\Vehicles\Models\VehiclesModel',
+            'columns' => ['id', 'plate_number', 'brand', 'vehicle_type', 'deleted_at'],
+        ],
         'qpmitems' => [
             'label' => 'Qpmitems',
             'model' => 'App\Modules\Qpmitems\Models\QpmitemsModel',
@@ -68,5 +73,7 @@ class Recycler extends BonfireRecycler
             'model' => 'App\Modules\Inventoryitems\Models\InventoryitemsModel',
             'columns' => ['id', 'code', 'title', 'deleted_at'],
         ],
+
+       
     ];
 }

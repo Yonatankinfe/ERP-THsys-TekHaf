@@ -94,7 +94,7 @@ class VehiclesModel extends Model
             ],
             'plate_number' => [
                 'label' => lang('Vehicles.plateNumber'),
-                'rules' => 'required|min_length[5]|max_length[100]',
+                'rules' => 'required|is_unique[vehicles.plate_number,id,{id}]|min_length[5]|max_length[100]',
             ],
             'brand' => [
                 'label' => lang('Vehicles.brand'),
