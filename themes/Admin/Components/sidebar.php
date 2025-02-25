@@ -1,4 +1,17 @@
 <?php
+
+$maintenance_links = [
+    'Maintenance requests ' => 'maintenance/requests',
+    'New maintenance request' => 'maintenance/request',
+    'Maintenance activities' => 'maintenance/activities',
+    'Maintenance schedule' => 'maintenance/schedule',
+];
+
+$vehicle_links = [
+    lang('Vehicles.vehicleTitle') => 'vehicles',
+    lang('Vehicles.newVehicle') => 'vehicles/new',
+];
+
 $report_links = [
     'Reports snapshot' => 'reports/snapshot',
     'Status reports' => 'reports/status',
@@ -7,8 +20,20 @@ $report_links = [
     'Inventory reports' => 'reports/inventory',
 ];
 
-?>
-
+$settings_links = [
+    'Banks' => 'settings/banks',
+    'Departments' => 'settings/departments',
+    'Predefined feedback' => 'settings/predefined-feedback',
+    'Email' => 'settings/email',
+    'General' => 'settings/general',
+    //'Consent' => 'settings/consent',
+    'QPM items' => 'settings/qpmitems',
+    //'Tax rates' => 'settings/tax-rates',
+    'User groups' => 'settings/groups',
+    //'Users' => 'settings/users',
+    //'Widgets' => 'settings/widgets',
+];
+?> 
 
 
 
@@ -33,124 +58,11 @@ $report_links = [
     </ul>
 
 
-<!-- My code start -->
- <ul class="nav flex-column px-0 d-none">
-
-      <!-- CRM Group -->
-        <li class="nav-item">
-            <a class="nav-link <?= url_is(ADMIN_AREA . '/customers') ? 'active' : '' ?><?= url_is(ADMIN_AREA . '/customers/' . '*') ? 'active' : '' ?>" data-bs-toggle="collapse" href="#crmGroup" role="button">
-                <i class="fas fa-users-cog"></i> CRM
-                <i class="fas fa-angle-down float-end"></i>
-            </a>
-            <div class="collapse" id="crmGroup">
-                <ul class="nav flex-column px-0">                 
-
-                    <li class="nav-item">
-                        <a class="nav-link <?= url_is(ADMIN_AREA . '/customers') ? 'active' : '' ?><?= url_is(ADMIN_AREA . '/customers/' . '*') ? 'active' : '' ?>" href="<?= site_url(ADMIN_AREA . '/customers') ?>">
-                            Customers
-                        </a>
-                    </li>
-
-                     <li class="nav-item">
-                        <a class="nav-link <?= url_is(ADMIN_AREA . '/followedup') ? 'active' : '' ?><?= url_is(ADMIN_AREA . '/followedup/' . '*') ? 'active' : '' ?>" href="<?= site_url(ADMIN_AREA . '/followedup') ?>">
-                            Followed-up
-                        </a>
-                    </li>
-
-
-                    <li class="nav-item">
-                        <a class="nav-link <?= url_is(ADMIN_AREA . '/unfollowed') ? 'active' : '' ?><?= url_is(ADMIN_AREA . '/unfollowed/' . '*') ? 'active' : '' ?>" href="<?= site_url(ADMIN_AREA . '/unfollowed') ?>">
-                            Not followed up
-                        </a>
-                    </li>
-                   
-                </ul>
-            </div>
-        </li>
-
-
-
-        <!-- Transactions Group -->
-        <li class="nav-item">
-            <a class="nav-link <?= url_is(ADMIN_AREA . '/proformas') ? 'active' : '' ?><?= url_is(ADMIN_AREA . '/proformas/' . '*') ? 'active' : '' ?><?= url_is(ADMIN_AREA . '/sales-invoices') ? 'active' : '' ?><?= url_is(ADMIN_AREA . '/sales-invoices/' . '*') ? 'active' : '' ?>" data-bs-toggle="collapse" href="#transactionsGroup" role="button">
-                <i class="fas fa-credit-card"></i> Transactions
-                <i class="fas fa-angle-down float-end"></i>
-            </a>
-            <div class="collapse" id="transactionsGroup">
-                <ul class="nav flex-column px-0">
-                    <li class="nav-item">
-                        <a class="nav-link <?= url_is(ADMIN_AREA . '/proformas') ? 'active' : '' ?><?= url_is(ADMIN_AREA . '/proformas/' . '*') ? 'active' : '' ?>" href="<?= site_url(ADMIN_AREA . '/proformas') ?>">
-                            Proformas
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link <?= url_is(ADMIN_AREA . '/sales-invoices') ? 'active' : '' ?><?= url_is(ADMIN_AREA . '/sales-invoices/' . '*') ? 'active' : '' ?>" href="<?= site_url(ADMIN_AREA . '/sales-invoices') ?>">
-                            Sales invoices
-                        </a>
-                    </li>
-                   
-                </ul>
-            </div>
-        </li>
-
-        <!-- Inventory Group -->
-        <li class="nav-item">
-            <a class="nav-link <?= url_is(ADMIN_AREA . '/items') ? 'active' : '' ?><?= url_is(ADMIN_AREA . '/items/' . '*') ? 'active' : '' ?><?= url_is(ADMIN_AREA . '/tractors') ? 'active' : '' ?><?= url_is(ADMIN_AREA . '/tractors/' . '*') ? 'active' : '' ?>" data-bs-toggle="collapse" href="#inventoryGroup" role="button">
-                <i class="fas fa-cube"></i> Inventory
-                <i class="fas fa-angle-down float-end"></i>
-            </a>
-            <div class="collapse" id="inventoryGroup">
-                <ul class="nav flex-column px-0">
-                    <li class="nav-item">
-                        <a class="nav-link <?= url_is(ADMIN_AREA . '/items') ? 'active' : '' ?><?= url_is(ADMIN_AREA . '/items/' . '*') ? 'active' : '' ?>" href="<?= site_url(ADMIN_AREA . '/items') ?>">
-                            Items
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link <?= url_is(ADMIN_AREA . '/tractors') ? 'active' : '' ?><?= url_is(ADMIN_AREA . '/tractors/' . '*') ? 'active' : '' ?>" href="<?= site_url(ADMIN_AREA . '/tractors') ?>">
-                            Tractors
-                        </a>
-                    </li>
-                   
-                </ul>
-            </div>
-        </li>
-
-        <!-- Reports Group -->     
-
-
-        <li class="nav-item">
-        <a class="nav-link collapsed <?= url_is(ADMIN_AREA . '/reports/snapshot') ? 'active' : '' ?>
-            <?= url_is(ADMIN_AREA . '/reports/status') ? 'active' : '' ?>
-            <?= url_is(ADMIN_AREA . '/reports/proformas') ? 'active' : '' ?>
-            <?= url_is(ADMIN_AREA . '/reports/sales') ? 'active' : '' ?>
-            <?= url_is(ADMIN_AREA . '/reports/inventory') ? 'active' : '' ?>" data-bs-toggle="collapse" href="#reportsGroup" role="button" aria-expanded="false" aria-controls="reportsGroup">
-        <i class="fas fa-chart-column"></i> Reports
-        <i class="fas fa-angle-down float-end"></i>
-        </a>
-        <div class="collapse" id="reportsGroup">
-        <ul class="nav flex-column px-0">
-            <?php foreach ($report_links as $report => $url): ?>  <li class="nav-item">
-                    <a class="nav-link <?= url_is(ADMIN_AREA . '/' . $url) ? 'active' : '' ?>" href="<?= site_url(ADMIN_AREA . '/' . $url) ?>">
-                        <?= $report ?>
-                    </a>
-                </li>
-            <?php endforeach; ?>
-        </ul>
-        </div>
-        </li>
-
-        
-
-</ul>
-                
-<!-- My code end -->
-
-    <?php if (isset($menu)) : ?>
+<?php if (isset($menu)) : ?>
         <?php foreach ($menu->collections() as $collection) : ?>
             <?php if ($collection->hasVisibleItems()) : ?>
                 <div>
-                    <ul class="nav flex-column px-0 dd-none">
+                    <ul class="nav flex-column px-0 fd-none d-none">
                         <?php if ($collection->isCollapsible()) : ?>
                             <li class="nav-item">
                                 <a class="nav-link <?= $collection->isActive() ? 'active' : '' ?>" href="#">
@@ -186,17 +98,233 @@ $report_links = [
             <?php endif ?>
         <?php endforeach ?>
     <?php endif ?>
+
+
+
+
+
+
+<!-- My code start -->
+<div>
+    <ul class="nav flex-column px-0">
+ 
+
+      <!-- CRM Group -->
+        <div class="nav-item">
+            <a class="nav-link  <?= url_is(ADMIN_AREA . '/customers') ? 'active' : '' ?><?= url_is(ADMIN_AREA . '/customers/' . '*') ? 'active' : '' ?>" data-bs-toggle="collapse" href="#crmGroup" role="button">
+                <i class="fas fa-users"></i> <span>CRM<i class="fas fa-angle-down float-end"></i></span>
+            </a>
+            <div class="collapse" id="crmGroup">
+                <ul class="nav flex-column px-0">                 
+
+                    <li class="nav-item">
+                        <a class="nav-link <?= url_is(ADMIN_AREA . '/customers') ? 'active' : '' ?><?= url_is(ADMIN_AREA . '/customers/' . '*') ? 'active' : '' ?>" href="<?= site_url(ADMIN_AREA . '/customers') ?>">
+                           <span><?= lang('Clients.clientName') ?></span>
+                        </a>
+                    </li>
+
+                    <li class="nav-item">
+                        <a class="nav-link <?= url_is(ADMIN_AREA . '/customers/new') ? 'active' : '' ?><?= url_is(ADMIN_AREA . '/customers/' . '*') ? 'active' : '' ?>" href="<?= site_url(ADMIN_AREA . '/customers/new') ?>">
+                           <span><?= lang('Clients.newClient') ?></span>
+                        </a>
+                    </li>
+
+                     <li class="nav-item d-none">
+                        <a class="nav-link <?= url_is(ADMIN_AREA . '/followedup') ? 'active' : '' ?><?= url_is(ADMIN_AREA . '/followedup/' . '*') ? 'active' : '' ?>" href="<?= site_url(ADMIN_AREA . '/followedup') ?>">
+                            <span><?= lang('Clients.followedUp') ?></span>
+                        </a>
+                    </li>
+
+
+                    <li class="nav-item d-none">
+                        <a class="nav-link <?= url_is(ADMIN_AREA . '/unfollowed') ? 'active' : '' ?><?= url_is(ADMIN_AREA . '/unfollowed/' . '*') ? 'active' : '' ?>" href="<?= site_url(ADMIN_AREA . '/unfollowed') ?>">
+                            <span><?= lang('Clients.unFollowed') ?></span>
+                        </a>
+                    </li>
+                   
+                </ul>
+            </div>
+        </li>
+
+
+
+        <!-- Transactions Group -->
+        <li class="nav-item">
+            <a class="nav-link <?= url_is(ADMIN_AREA . '/proformas') ? 'active' : '' ?><?= url_is(ADMIN_AREA . '/proformas/' . '*') ? 'active' : '' ?><?= url_is(ADMIN_AREA . '/sales-invoices') ? 'active' : '' ?><?= url_is(ADMIN_AREA . '/sales-invoices/' . '*') ? 'active' : '' ?>" data-bs-toggle="collapse" href="#transactionsGroup" role="button">
+                <i class="fas fa-credit-card"></i> <span>Transactions
+                <i class="fas fa-angle-down float-end"></i></span>
+            </a>
+            <div class="collapse" id="transactionsGroup">
+                <ul class="nav flex-column px-0">
+                    <li class="nav-item">
+                        <a class="nav-link <?= url_is(ADMIN_AREA . '/proformas') ? 'active' : '' ?><?= url_is(ADMIN_AREA . '/proformas/' . '*') ? 'active' : '' ?>" href="<?= site_url(ADMIN_AREA . '/proformas') ?>">
+                            <span><?= lang('FinancialDocuments.quoteTitle') ?></span>
+                        </a>
+                    </li>
+
+                    <li class="nav-item">
+                        <a class="nav-link <?= url_is(ADMIN_AREA . '/proformas/new') ? 'active' : '' ?><?= url_is(ADMIN_AREA . '/proformas/' . '*') ? 'active' : '' ?>" href="<?= site_url(ADMIN_AREA . '/proformas/new') ?>">
+                            <span><?= lang('FinancialDocuments.newQuote') ?></span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link <?= url_is(ADMIN_AREA . '/sales-invoices') ? 'active' : '' ?><?= url_is(ADMIN_AREA . '/sales-invoices/' . '*') ? 'active' : '' ?>" href="<?= site_url(ADMIN_AREA . '/sales-invoices') ?>">
+                            <span><?= lang('FinancialDocuments.salesInvoiceTitle') ?></span>
+                        </a>
+                    </li>
+
+                     <li class="nav-item">
+                        <a class="nav-link <?= url_is(ADMIN_AREA . '/sales-invoices/new') ? 'active' : '' ?><?= url_is(ADMIN_AREA . '/sales-invoices/' . '*') ? 'active' : '' ?>" href="<?= site_url(ADMIN_AREA . '/sales-invoices/new') ?>">
+                            <span><?= lang('FinancialDocuments.newSalesInvoice') ?></span>
+                        </a>
+                    </li>
+                   
+                </ul>
+            </div>
+        </li>
+
+        <!-- Maintenance Group -->
+        <li class="nav-item">
+        <a class="nav-link collapsed 
+            <?= url_is(ADMIN_AREA . '/maintenance/requests') ? 'active' : '' ?>
+            <?= url_is(ADMIN_AREA . '/maintenance/request') ? 'active' : '' ?>
+            <?= url_is(ADMIN_AREA . '/maintenance/activities') ? 'active' : '' ?>
+            <?= url_is(ADMIN_AREA . '/maintenance/schedule') ? 'active' : '' ?>" data-bs-toggle="collapse" href="#maintenanceGroup" role="button" aria-expanded="false" aria-controls="maintenanceGroup">
+        <i class="fas fa-warehouse"></i> <span>Maintenance
+        <i class="fas fa-angle-down float-end"></i></span>
+        </a>
+        <div class="collapse" id="maintenanceGroup">
+        <ul class="nav flex-column px-0">
+            <?php foreach ($maintenance_links as $maintenance => $url): ?>  <li class="nav-item">
+                    <a class="nav-link <?= url_is(ADMIN_AREA . '/' . $url) ? 'active' : '' ?>" href="<?= site_url(ADMIN_AREA . '/' . $url) ?>">
+                        <span><?= $maintenance ?></span>
+                    </a>
+                </li>
+            <?php endforeach; ?>
+        </ul>
+        </div>
+        </li>
+
+        <!-- Inventory Group -->
+        <li class="nav-item">
+            <a class="nav-link <?= url_is(ADMIN_AREA . '/items') ? 'active' : '' ?><?= url_is(ADMIN_AREA . '/items/' . '*') ? 'active' : '' ?><?= url_is(ADMIN_AREA . '/tractors') ? 'active' : '' ?><?= url_is(ADMIN_AREA . '/tractors/' . '*') ? 'active' : '' ?>" data-bs-toggle="collapse" href="#inventoryGroup" role="button">
+                <i class="fas fa-cube"></i> <span>Inventory
+                <i class="fas fa-angle-down float-end"></i></span>
+            </a>
+            <div class="collapse" id="inventoryGroup">
+                <ul class="nav flex-column px-0">
+                    <li class="nav-item">
+                        <a class="nav-link <?= url_is(ADMIN_AREA . '/items') ? 'active' : '' ?><?= url_is(ADMIN_AREA . '/items/' . '*') ? 'active' : '' ?>" href="<?= site_url(ADMIN_AREA . '/items') ?>">
+                            <span>Items</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link <?= url_is(ADMIN_AREA . '/tractors') ? 'active' : '' ?><?= url_is(ADMIN_AREA . '/tractors/' . '*') ? 'active' : '' ?>" href="<?= site_url(ADMIN_AREA . '/tractors') ?>">
+                            <span>Tractors</span>
+                        </a>
+                    </li>
+                   
+                </ul>
+            </div>
+        </li>
+
+
+        <!-- Vehicles Group -->
+        <li class="nav-item">
+        <a class="nav-link collapsed 
+            <?= url_is(ADMIN_AREA . '/vehicles') ? 'active' : '' ?>
+            <?= url_is(ADMIN_AREA . '/vehicles/' . '*') ? 'active' : '' ?>" data-bs-toggle="collapse" href="#vehiclesGroup" role="button" aria-expanded="false" aria-controls="vehiclesGroup">
+        <i class="fas fa-truck"></i> <span>Vehicles
+        <i class="fas fa-angle-down float-end"></i></span>
+        </a>
+        <div class="collapse" id="vehiclesGroup">
+        <ul class="nav flex-column px-0">
+            <?php foreach ($vehicle_links as $vehicle => $url): ?>  <li class="nav-item">
+                    <a class="nav-link <?= url_is(ADMIN_AREA . '/' . $url) ? 'active' : '' ?>" href="<?= site_url(ADMIN_AREA . '/' . $url) ?>">
+                        <span><?= $vehicle ?></span>
+                    </a>
+                </li>
+            <?php endforeach; ?>
+        </ul>
+        </div>
+        </li>
+
+        <!-- Reports Group -->
+        <li class="nav-item">
+        <a class="nav-link collapsed 
+            <?= url_is(ADMIN_AREA . '/reports/snapshot') ? 'active' : '' ?>
+            <?= url_is(ADMIN_AREA . '/reports/status') ? 'active' : '' ?>
+            <?= url_is(ADMIN_AREA . '/reports/proformas') ? 'active' : '' ?>
+            <?= url_is(ADMIN_AREA . '/reports/sales') ? 'active' : '' ?>
+            <?= url_is(ADMIN_AREA . '/reports/inventory') ? 'active' : '' ?>" data-bs-toggle="collapse" href="#reportsGroup" role="button" aria-expanded="false" aria-controls="reportsGroup">
+        <i class="fas fa-chart-column"></i> <span>Reports
+        <i class="fas fa-angle-down float-end"></i></span>
+        </a>
+        <div class="collapse" id="reportsGroup">
+        <ul class="nav flex-column px-0">
+            <?php foreach ($report_links as $report => $url): ?>  <li class="nav-item">
+                    <a class="nav-link <?= url_is(ADMIN_AREA . '/' . $url) ? 'active' : '' ?>" href="<?= site_url(ADMIN_AREA . '/' . $url) ?>">
+                        <span><?= $report ?></span>
+                    </a>
+                </li>
+            <?php endforeach; ?>
+        </ul>
+        </div>
+        </li>
+
+        <!-- Settings Group -->
+        <li class="nav-item">
+        <a class="nav-link collapsed 
+            <?= url_is(ADMIN_AREA . '/settings/banks') ? 'active' : '' ?>
+            <?= url_is(ADMIN_AREA . '/settings/consent') ? 'active' : '' ?>
+            <?= url_is(ADMIN_AREA . '/settings/departments') ? 'active' : '' ?>
+            <?= url_is(ADMIN_AREA . '/settings/email') ? 'active' : '' ?>
+            <?= url_is(ADMIN_AREA . '/settings/general') ? 'active' : '' ?>
+            <?= url_is(ADMIN_AREA . '/settings/predefined-feedback') ? 'active' : '' ?>
+            <?= url_is(ADMIN_AREA . '/settings/qpmitems') ? 'active' : '' ?>
+            <?= url_is(ADMIN_AREA . '/settings/tax-rates') ? 'active' : '' ?>
+            <?= url_is(ADMIN_AREA . '/settings/groups') ? 'active' : '' ?>
+            <?= url_is(ADMIN_AREA . '/settings/users') ? 'active' : '' ?>
+            <?= url_is(ADMIN_AREA . '/settings/widgets') ? 'active' : '' ?>
+            " data-bs-toggle="collapse" href="#settingsGroup" role="button" aria-expanded="false" aria-controls="settingsGroup">
+        <i class="fas fas fa-cog"></i> <span>Settings
+        <i class="fas fa-angle-down float-end"></i></span>
+        </a>
+        <div class="collapse" id="settingsGroup">
+        <ul class="nav flex-column px-0">
+            <?php foreach ($settings_links as $setting => $url): ?>  <li class="nav-item">
+                    <a class="nav-link <?= url_is(ADMIN_AREA . '/' . $url) ? 'active' : '' ?>" href="<?= site_url(ADMIN_AREA . '/' . $url) ?>">
+                        <span><?= $setting ?></span>
+                    </a>
+                </li>
+            <?php endforeach; ?>
+        </ul>
+        </div>
+        </li>
+
+        
+
+</ul>
+</div>
+                
+<!-- My code end -->
+
+    
 </div>
 
 <script>
   // Optional: You can add some JavaScript to handle initial collapse state if needed.
   // For instance, if you want the CRM group to be open by default on certain pages.
+    // vehiclesGroup
   document.addEventListener('DOMContentLoaded', function() {
     const crmGroup = document.getElementById('crmGroup');
     const transactionsGroup = document.getElementById('transactionsGroup');
     const inventoryGroup = document.getElementById('inventoryGroup');
     const reportsGroup = document.getElementById('reportsGroup');
-    // Example: Open the group if the current URL contains '/admin/customers'
+    const settingsGroup = document.getElementById('settingsGroup');
+    const vehiclesGroup = document.getElementById('vehiclesGroup');
+
+    
     if (window.location.href.includes('/admin/customers')) {
       crmGroup.classList.add('show'); // Use Bootstrap's show class for visibility
     }
@@ -217,6 +345,10 @@ $report_links = [
       inventoryGroup.classList.add('show'); 
     }
 
+    if (window.location.href.includes('/admin/vehicles')) {
+      vehiclesGroup.classList.add('show'); 
+    }
+
      if (window.location.href.includes('/admin/reports/snapshot')) {
       reportsGroup.classList.add('show'); 
     }
@@ -232,5 +364,50 @@ $report_links = [
      if (window.location.href.includes('/admin/reports/sales')) {
       reportsGroup.classList.add('show'); 
     }
+
+    if (window.location.href.includes('<?= site_url(ADMIN_AREA . '/settings/') ?>banks')) {
+      settingsGroup.classList.add('show'); 
+    }
+
+    if (window.location.href.includes('<?= site_url(ADMIN_AREA . '/settings/') ?>consent')) {
+      settingsGroup.classList.add('show'); 
+    }
+
+    if (window.location.href.includes('<?= site_url(ADMIN_AREA . '/settings/') ?>departments')) {
+      settingsGroup.classList.add('show'); 
+    }
+
+    if (window.location.href.includes('<?= site_url(ADMIN_AREA . '/settings/') ?>email')) {
+      settingsGroup.classList.add('show'); 
+    }
+
+     if (window.location.href.includes('<?= site_url(ADMIN_AREA . '/settings/') ?>general')) {
+      settingsGroup.classList.add('show'); 
+    }
+
+
+     if (window.location.href.includes('<?= site_url(ADMIN_AREA . '/settings/') ?>predefined-feedback')) {
+      settingsGroup.classList.add('show'); 
+    }
+     if (window.location.href.includes('<?= site_url(ADMIN_AREA . '/settings/') ?>groups')) {
+      settingsGroup.classList.add('show'); 
+    }
+
+    if (window.location.href.includes('<?= site_url(ADMIN_AREA . '/settings/') ?>users')) {
+      settingsGroup.classList.add('show'); 
+    }
+
+     if (window.location.href.includes('<?= site_url(ADMIN_AREA . '/settings/') ?>widgets')) {
+      settingsGroup.classList.add('show'); 
+    }
+
+     if (window.location.href.includes('<?= site_url(ADMIN_AREA . '/settings/') ?>tax-rates')) {
+      settingsGroup.classList.add('show'); 
+    }
+
+     if (window.location.href.includes('<?= site_url(ADMIN_AREA . '/settings/') ?>qpmitems')) {
+      settingsGroup.classList.add('show'); 
+    }
+
   });
 </script>

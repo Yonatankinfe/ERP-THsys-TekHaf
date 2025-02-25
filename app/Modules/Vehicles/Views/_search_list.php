@@ -2,6 +2,8 @@
     <?= $this->setData(['headers' => [
         'plate_number'         => lang('Vehicles.plateNumber'),
         'brand'       => lang('Vehicles.brand'),
+        'vehicle_type'       => lang('Vehicles.vehicleType'),
+        'status'       => lang('Vehicles.status'),
         'updated_at'    => lang('Vehicles.updated')
     ]])->include('_table_head') ?>
     <tbody>

@@ -67,9 +67,9 @@ class VehiclesFilter extends VehiclesModel
             && $params['created_at'] != 'all'
         ) {
             $days = $params['created_at'];
-            $this->where('created_at >=', Time::now()->subDays($days)->toDateTimeString());
+            $this->where('vehicles.created_at >=', Time::now()->subDays($days)->toDateTimeString());
         }
-
+         $this->orderBy('vehicles.plate_number', 'asc');
         return $this;
     }
 }

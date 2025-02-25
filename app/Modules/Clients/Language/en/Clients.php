@@ -114,6 +114,8 @@ return [
     'labelAmount'         => 'Amount',
     'labelValidUntil'         => 'Valid until',
     'labelProcessing'         => 'Processing...',
+    'followedUp'         => 'followedUp',
+    'unFollowed'         => 'Not followed up',
 
     
 ];

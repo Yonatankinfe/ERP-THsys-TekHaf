@@ -2,7 +2,7 @@
 
 <?php $this->section('main') ?>
 <x-page-head>
-    <a href="<?= site_url(ADMIN_AREA . '/settings/bank') ?>"
+    <a href="<?= site_url(ADMIN_AREA . '/settings/banks') ?>"
         class="back">&larr;
         <?= lang('Banks.bankTitle') ?></a>
     <h2><?= ! is_null($bank->id) ? lang('Banks.editBank') : lang('Banks.newBank') ?>
