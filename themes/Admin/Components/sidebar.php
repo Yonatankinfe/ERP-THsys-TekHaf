@@ -17,7 +17,7 @@ $report_links = [
     'Status reports' => 'reports/status',
     'Proformas reports' => 'reports/proformas',
     'Sales reports' => 'reports/sales',
-    'Inventory reports' => 'reports/inventory',
+    //'Inventory reports' => 'reports/inventory',
 ];
 
 $settings_links = [
@@ -163,7 +163,7 @@ $settings_links = [
                     </li>
 
                     <li class="nav-item">
-                        <a class="nav-link <?= url_is(ADMIN_AREA . '/proformas/new') ? 'active' : '' ?><?= url_is(ADMIN_AREA . '/proformas/' . '*') ? 'active' : '' ?>" href="<?= site_url(ADMIN_AREA . '/proformas/new') ?>">
+                        <a class="nav-link" href="<?= site_url(ADMIN_AREA . '/proformas/new') ?>">
                             <span><?= lang('FinancialDocuments.newQuote') ?></span>
                         </a>
                     </li>
@@ -174,8 +174,8 @@ $settings_links = [
                     </li>
 
                      <li class="nav-item">
-                        <a class="nav-link <?= url_is(ADMIN_AREA . '/sales-invoices/new') ? 'active' : '' ?><?= url_is(ADMIN_AREA . '/sales-invoices/' . '*') ? 'active' : '' ?>" href="<?= site_url(ADMIN_AREA . '/sales-invoices/new') ?>">
-                            <span><?= lang('FinancialDocuments.newSalesInvoice') ?></span>
+                        <a class="nav-link" href="<?= site_url(ADMIN_AREA . '/sales-invoices/new') ?>">
+                            <span><?= lang('FinancialDocuments.newSalesInvoice2') ?></span>
                         </a>
                     </li>
                    

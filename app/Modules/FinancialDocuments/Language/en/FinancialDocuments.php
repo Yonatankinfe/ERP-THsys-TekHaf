@@ -6,6 +6,7 @@ return [
     'salesInvoices' => 'sales invoices',
     'sales' => 'Sales',
     'newSalesInvoice' => 'New sales',
+    'newSalesInvoice2' => 'New sales invoice',
     'viewSalesInvoice' => 'View sales',
     'editSalesInvoice' => 'Edit sales',
     'invoiceWasDeleted' => 'This sales invoice was deleted',

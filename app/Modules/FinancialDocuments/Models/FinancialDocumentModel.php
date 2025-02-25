@@ -280,6 +280,8 @@ public function getQuotesByUser2($userId)
                 return '1 year';
             case '2_years_or_2000_hr':
                 return '2 years or 2000Hr (which comes first)';
+            case '2_years_or_2000_hr_and_6_months_for_implements':
+                return '2 years or 2000Hr (which comes first) for tractors and 6 months for implements';
             default:
                 return 'Undefined';
         }

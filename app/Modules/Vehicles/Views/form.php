@@ -18,7 +18,7 @@
 <?php endif; ?>
 
 
-<form action="<?= $adminLink . 'save' ?>" method="post">
+<form action="<?= $adminLink . 'save' ?>" method="post" autocomplete="off">
 
     <?= csrf_field() ?>
 
@@ -32,7 +32,7 @@
     <?php endif; ?>
 
 
-<div class="card mb-5 border rounded-3 shadow-sm">
+<div class="card mb-4 border rounded-3 shadow-sm">
             <div class="card-header">
                 Vehicle information
             </div>
@@ -42,7 +42,7 @@
                         <label for="plate_number" class="form-label"><?= lang('Vehicles.plateNumber') ?></label>
                         <input type="text" hx-target="#plate_number_error"
                         hx-post="<?= $adminLink . 'validateField/plate_number' ?>"
-                        name="plate_number" id="plate_number" class="form-control" autocomplete="plate_number"
+                        name="plate_number" id="plate_number" class="form-control" autocomplete="off"
                         value="<?= old('plate_number', $vehicle->plate_number ?? '') ?>" required>
                     <p id="plate_number_error" class="text-danger">
                         <?php if (has_error('plate_number')) {
@@ -56,7 +56,7 @@
                     </div>
                     <div class="col-md-4 mb-3">
                         <label for="model" class="form-label"><?= lang('Vehicles.model') ?></label>
-                        <input type="text" class="form-control" id="model" name="model" value="<?= old('model', $vehicle->model ?? '') ?>">
+                        <input type="text" class="form-control" id="model" name="model" autocomplete="off" value="<?= old('model', $vehicle->model ?? '') ?>">
                     </div>
                 </div>
                 <div class="row">
@@ -112,7 +112,7 @@
             </div>
         </div>
 
-        <div class="card mb-5 border rounded-3 shadow-sm">
+        <div class="card mb-4 border rounded-3 shadow-sm">
             <div class="card-header">
                 Ownership information
             </div>
@@ -145,11 +145,11 @@
             <div class="row">
                 <div class="col-md-6 mb-3">
                     <label for="chassis_number" class="form-label">Chassis number</label>
-                    <input type="text" class="form-control" id="chassis_number" name="chassis_number" value="<?= old('chassis_number', $vehicle->chassis_number ?? '') ?>">
+                    <input type="text" class="form-control" id="chassis_number" name="chassis_number" autocomplete="off" value="<?= old('chassis_number', $vehicle->chassis_number ?? '') ?>">
                 </div>
                 <div class="col-md-6 mb-3">
                     <label for="engine_number" class="form-label">Engine number</label>
-                    <input type="text" class="form-control" id="engine_number" name="engine_number" value="<?= old('engine_number', $vehicle->engine_number ?? '') ?>">
+                    <input type="text" class="form-control" id="engine_number" name="engine_number" autocomplete="off" value="<?= old('engine_number', $vehicle->engine_number ?? '') ?>">
                 </div>
             </div>
             </div>

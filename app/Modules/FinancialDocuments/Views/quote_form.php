@@ -344,6 +344,8 @@ class="back">&larr;
                     <option value="6_months" <?= old('warranty_period', $financialDocument->warranty_period ?? '') == '6_months' ? 'selected' : '' ?>>6 months</option>
                     <option value="1_year" <?= old('warranty_period', $financialDocument->warranty_period ?? '') == '1_year' ? 'selected' : '' ?>>1 year</option>
                     <option value="2_years_or_2000_hr" <?= old('warranty_period', $financialDocument->warranty_period ?? '') == '2_years_or_2000_hr' ? 'selected' : '' ?>>2 years or 2000Hr (which comes first)</option>
+
+                     <option value="2_years_or_2000_hr_and_6_months_for_implements" <?= old('warranty_period', $financialDocument->warranty_period ?? '') == '2_years_or_2000_hr_and_6_months_for_implements' ? 'selected' : '' ?>>2 years or 2000Hr (which comes first) for tractors and 6 months for implements</option>
                     
                     </select>
                     </div>
