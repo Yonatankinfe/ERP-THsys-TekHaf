@@ -210,6 +210,8 @@ public function getQuotesByUser2($userId)
                 return '10 days';
             case 15:
                 return '15 days';
+            case 21:
+                return '21 days';
             case 30:
                 return '30 days';
             case 60:

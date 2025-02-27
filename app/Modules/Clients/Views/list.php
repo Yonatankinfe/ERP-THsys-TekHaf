@@ -428,7 +428,7 @@ new DataTable('#customersNotFollowedUpDatatable', {
     data: dataSetCustomersNotFollowedUp
 });
 
-} );
+});
 
 </script>
 

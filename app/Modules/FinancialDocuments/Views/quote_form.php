@@ -35,7 +35,7 @@ class="back">&larr;
 
 
 <?php if (! is_null($financialDocument->hash_id)) : ?>
-    <input type="hidden" name="hash_id" value="<?= $financialDocument->hash_id ?>">
+    <input type="hidden" name="hash_id" id="hash_id" value="<?= $financialDocument->hash_id ?>">
 <?php endif; ?>
 
 

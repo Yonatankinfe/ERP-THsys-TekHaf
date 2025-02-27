@@ -15,27 +15,91 @@
     </x-page-head>
 
     <x-admin-box>
-        <div x-data="{filtered: false}">
-            <x-filter-link />
-
-            <div class="row">
-                <!-- List Vehicles -->
-                <div class="col" id="content-list">
-                    <?= $this->include('App\Modules\Vehicles\Views\_table') ?>
-                </div>
-
-                <!-- Filters -->
-                <div class="col-auto" x-show="filtered" x-transition.duration.240ms>
-                    <?= view_cell('Bonfire\Core\Cells\Filters::renderList', 'model=App\Modules\Vehicles\Models\VehiclesFilter target=#content-list') ?>
-                </div>
-            </div>
-        </div>
+    <div>
+    <div class="row">
+    <div class="table-responsive">
+    <table id="vehiclesDatatable" data-order='[[ 3, "asc" ]]' class="table table-sm table-hover" width="100%" style="width:100%;"></table>
+    </div>
+    </div>
+    </div>    
 
     </x-admin-box>
 <?php $this->endSection() ?>
 
 <?php $this->section('scripts') ?>
 <script>
+
+var dataSet = [
+<?php if (isset($vehicles) && count($vehicles)): ?>
+<?php $clientResults = []; ?>
+
+<?php foreach ($vehicles as $v): ?>
+
+<?php
+
+$id = $v->id; // Original ID
+$hashId = $v->hash_id; // Original ID
+$buttons =
+    "<div class='dropdown'><button class='btn btn-default btn-sm dropdown-toggle btn-3-dots' type='button' data-bs-toggle='dropdown' aria-expanded='false'></button><ul class='dropdown-menu'><li><a class='dropdown-item' href='" .
+    url_to('vehicle-edit', $id) .
+    "'>" .
+    lang('Bonfire.edit') .
+    '</a></li></ul></div>';
+
+
+$titleLink = esc($v->plate_number);
+$titleLink =
+    "<a href='" . url_to('vehicle-edit', $id) . "'>" . $v->plate_number . '</a>';
+?>
+
+<?php echo ' [ "' .
+    $titleLink .
+    '", 
+"' . esc($v->brand) . '",
+"' . esc($v->model) . '",
+"' . esc($v->vehicle_type) . '",
+"' . esc($v->owner_type) . '",
+"' . esc($v->chassis_number) . '", 
+"' . esc($v->engine_number) . '", 
+"' . esc($v->status) . '", 
+"' . $buttons . '" ],'; ?>
+
+<?php endforeach; ?>
+<?php endif; ?>
+
+];    
+
+
+
+$(document).ready(function() {
+
+new DataTable('#vehiclesDatatable', {
+    columns: [
+        { title: '<?= lang('Vehicles.plateNumber') ?>' },
+        { title: '<?= lang('Vehicles.status') ?>' },
+        { title: '<?= lang('Vehicles.model') ?>' },
+        { title: '<?= lang('Vehicles.vehicleType') ?>' },
+        { title: '<?= lang('Vehicles.ownerType') ?>' },
+        { title: '<?= lang('Vehicles.chassisNumber') ?>' },
+        { title: '<?= lang('Vehicles.engineNumber') ?>' },
+        { title: '<?= lang('Vehicles.status') ?>' },
+        { title: 'Action' }
+    ],
+    layout: {
+            topEnd: 'pageLength',
+        topStart: {
+            search: {
+                placeholder: 'Search'
+            }
+        },
+
+    },
+    autoWidth: false,
+    data: dataSet
+});
+
+
+});
 
 </script>
 <?php $this->endSection() ?>

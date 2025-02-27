@@ -414,9 +414,7 @@ class QuoteController extends AdminController
      * @throws ReflectionException
      */
     public function save()
-    {
-
-        
+    {        
 
         // Gather invoice data
         $financialDocumentId = $this->request->getPost('id');
@@ -447,7 +445,12 @@ class QuoteController extends AdminController
         
         $validUntil = $this->request->getPost('valid_until');
         $clientId = $this->request->getPost('client_id');
-        $bankId = $this->request->getPost('bank_id') ?: null;
+        $bankId = $this->request->getPost('bank_id');
+        $bankId = !empty($bankId) ? $bankId : null;
+
+        
+
+        //$bankId = $this->request->getPost('bank_id') ?: null;
         $subTotal = $this->request->getPost('sub_total_amount');
         $taxAmount = $this->request->getPost('tax_amount');
         $grandTotal = $this->request->getPost('grand_total_amount');
@@ -496,6 +499,11 @@ class QuoteController extends AdminController
                 'label' => 'company name',
                 'rules' => 'required',
             ],
+            'bank_id' => [
+            'label' => 'Bank ID',
+            'rules' => 'permit_empty|integer',
+            ],
+
             'issue_date' => [
                 'label' => 'proforma date',
                 'rules' => 'required',
@@ -672,7 +680,8 @@ if ($db->transStatus() === false) {
     } catch (\Exception $e) {
         $db->transRollback();
         return redirect()->to($currentUrl)->with('error', $e->getMessage());
-    }
+
+        }
 
         
     }
@@ -700,11 +709,7 @@ if ($db->transStatus() === false) {
         $bankModel = new BanksModel();
         $financialDocumentItemModel = new FinancialDocumentItemModel();
 
-        /*$financialDocument = $financialDocumentModel
-            ->where('hash_id', $hashId)
-            ->first();
-            */
-
+        
         $financialDocument = $financialDocumentModel->getQuoteByHashId($hashId);
 
         if ($financialDocument === null) {
@@ -731,8 +736,6 @@ if ($db->transStatus() === false) {
                 ->to(ADMIN_AREA)
                 ->with('error', lang('Bonfire.notAuthorized'));
         }
-
-
 
         // If not approved yet, print will not show
         if ($financialDocument->approval_status !== 'approved') {

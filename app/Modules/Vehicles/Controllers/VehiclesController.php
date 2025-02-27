@@ -39,7 +39,6 @@ class VehiclesController extends AdminController
 
     public function list()
     {
-
       
 
         if (!auth()->user()->can('vehicles.list')) {
@@ -49,21 +48,19 @@ class VehiclesController extends AdminController
         // will need to replace next with
         $this->vehiclesFilter->filter($this->request->getGet('filters'));
 
+        $vehicleModel = model($this->modelPrefix . 'VehiclesModel');
+
+        $vehicles = $vehicleModel->findAll();
+
         $view = $this->request->hasHeader('HX-Request')
             ? $this->viewPrefix . '_table'
             : $this->viewPrefix . 'list';
 
 
-        return $this->render($view, [
-            'headers' => [
-                'plate_number'         => lang('Vehicles.plateNumber'),
-                'brand'       => lang('Vehicles.brand'),
-                'vehicle_type'      => lang('Vehicles.vehicleType'),
-                'status'      => lang('Vehicles.status'),
-                'updated_at'    => lang('Vehicles.updated'),
-            ],
-            'showSelectAll' => true,
-            'vehicles'         => $this->vehiclesFilter->paginate(setting('Site.perPage')),
+        return $this->render($view, [      
+            
+            
+            'vehicles' => $vehicles,
             'pager'         => $this->vehiclesFilter->pager,
         ]);
     }

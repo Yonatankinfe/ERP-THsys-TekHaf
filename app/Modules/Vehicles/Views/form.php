@@ -144,11 +144,11 @@
             <div class="card-body">
             <div class="row">
                 <div class="col-md-6 mb-3">
-                    <label for="chassis_number" class="form-label">Chassis number</label>
+                    <label for="chassis_number" class="form-label"><?= lang('Vehicles.chassisNumber') ?></label>
                     <input type="text" class="form-control" id="chassis_number" name="chassis_number" autocomplete="off" value="<?= old('chassis_number', $vehicle->chassis_number ?? '') ?>">
                 </div>
                 <div class="col-md-6 mb-3">
-                    <label for="engine_number" class="form-label">Engine number</label>
+                    <label for="engine_number" class="form-label"><?= lang('Vehicles.engineNumber') ?></label>
                     <input type="text" class="form-control" id="engine_number" name="engine_number" autocomplete="off" value="<?= old('engine_number', $vehicle->engine_number ?? '') ?>">
                 </div>
             </div>
