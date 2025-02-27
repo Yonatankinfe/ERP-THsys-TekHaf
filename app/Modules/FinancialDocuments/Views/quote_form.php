@@ -159,11 +159,7 @@ class="back">&larr;
 </div>
 
 
-
-
-
-
-    <x-admin-box>
+<x-admin-box>
 
 
 

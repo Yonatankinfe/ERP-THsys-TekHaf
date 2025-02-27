@@ -1,0 +1,17 @@
+<?php
+/**
+ * @var CodeIgniter\Router\RouteCollection $routes
+ */
+$routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Maintenance\Controllers'], static function ($routes) {
+    //  Manage Vehicles
+    $routes->match(['GET', 'POST'],'maintenance/requests', 'MaintenanceRequestController::list', ['as' => 'maintenancerequest-list']);
+
+    $routes->get('maintenance/requests/show/(:any)', 'MaintenanceRequestController::show/$1', ['as' => 'maintenancerequest-show']);
+    $routes->get('maintenance/requests/new', 'MaintenanceRequestController::create', ['as' => 'maintenancerequest-new']);
+    $routes->post('maintenance/requests/save', 'MaintenanceRequestController::save');
+    $routes->get('maintenance/requests/edit/(:any)', 'MaintenanceRequestController::edit/$1', ['as' => 'maintenancerequest-edit']);
+    $routes->get('maintenance/requests/(:num)/delete', 'MaintenanceRequestController::delete/$1', ['as' => 'maintenancerequest-delete']);
+    $routes->post('maintenance/requests/delete-batch', 'MaintenanceRequestController::deleteBatch');
+    $routes->post('maintenance/requests/validateField/(:any)', 'MaintenanceRequestController::validateField/$1');
+    
+});

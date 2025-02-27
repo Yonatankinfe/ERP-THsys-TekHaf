@@ -2,7 +2,7 @@
 
 $maintenance_links = [
     'Maintenance requests ' => 'maintenance/requests',
-    'New maintenance request' => 'maintenance/request',
+    'New maintenance request' => 'maintenance/requests/new',
     'Maintenance activities' => 'maintenance/activities',
     'Maintenance schedule' => 'maintenance/schedule',
 ];
