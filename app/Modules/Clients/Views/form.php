@@ -191,7 +191,7 @@ echo error('tin');
 <!-- Kebele -->
 <div class="form-floating mb-3">
 <input type="text" class="form-control" id="kebele" name="kebele" placeholder="" value="<?= old('kebele', trim($client->kebele) ?? '') ?>">
-<label for="place">Kebele</label>
+<label for="kebele">Kebele</label>
 </div>
 </div>
 

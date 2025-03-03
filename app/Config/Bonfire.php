@@ -59,9 +59,10 @@ class Bonfire extends BonfireBonfire
      * of menus Tools and Settings will not be affected by this setting.
      */
     public $menuWeights = [
-        'customer-list' => 1,
+        'customer-list' => 0,
         'quote-list' => 2,
         'salesinvoices-list' => 3,
+        'maintenancerequest-list' => 4,
         'qpmmetrics-list' => 4,
         'items-list' => 5,
         'vehicles-list' => 5,

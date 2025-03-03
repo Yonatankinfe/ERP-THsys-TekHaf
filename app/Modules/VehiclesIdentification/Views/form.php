@@ -40,15 +40,15 @@ class="back">&larr;
 <label for="item_id" class="col-sm-2 form-label">Item name</label>
 <div class="col-sm-10">
 
-<select name="item_id" id="item_id" class="form-select select2_item_id" required="true" style="width: 100%">
-                <option value="">Choose...</option>
-                <?php foreach ($items as $item) : ?>
-                <option value="<?= $item->id ?>" <?php if (isset($vehicle) && $vehicle->item_id == $item->id) : ?>
-                            selected <?php endif ?>>
-                            <?= mb_strtoupper(mb_strtolower($item->title)) ?>
-                        </option>
-                <?php endforeach; ?>
-                </select>
+    <select name="item_id" id="item_id" class="form-select select2_item_id" required="true" style="width: 100%">
+    <option value="">Choose...</option>
+    <?php foreach ($items as $item) : ?>
+    <option value="<?= $item->id ?>" <?php if (isset($vehicle) && $vehicle->item_id == $item->id) : ?>
+    selected <?php endif ?>>
+    <?= mb_strtoupper(mb_strtolower($item->title)) ?>
+    </option>
+    <?php endforeach; ?>
+    </select>
 
 
 </div>
@@ -194,7 +194,7 @@ selected <?php endif ?>>Yes</option>
               <!-- Color -->
             <div class="mb-3 d-none">
                 <label for="color" class="form-label"><?= lang('VehiclesIdentification.color') ?>Color</label>
-                <input type="text" class="form-control" id="color" name="color" value="<?= old('model', $vehicle->model ?? '') ?>">
+                <input type="text" class="form-control" id="color" name="color" value="<?= old('color', $vehicle->color ?? '') ?>">
             </div>
 
              <div class="col-md-6">
@@ -364,8 +364,7 @@ flatpickr("#maturity_date", {
     });
 </script>
 
-<script>
-    
+<script>    
 $(document).ready(function() {
     $('.select2_item_id').select2();
     $('.select2_bank_id').select2();

@@ -82,6 +82,33 @@ if (!function_exists('getApprovalBadge')) {
     }
 }
 
+
+
+if (!function_exists('getMaintenanceRequestStatusBadge')) {
+    function getMaintenanceRequestStatusBadge(string $status): string
+    {
+        // Define the badge classes for each status
+        $badgeClasses = [
+            'requested' => 'bg-secondary',
+            'in_progress' => 'bg-warning',
+            'completed' => 'bg-success',
+            'cancelled' => 'bg-danger',
+        ];
+
+        // Get the class for the given status or fallback to 'bg-light'
+        $badgeClass = $badgeClasses[$status] ?? 'bg-secondary';
+
+        // Return the formatted badge HTML
+        return "<span class='badge badge rounded-pill " .
+            $badgeClass .
+            "'>" .
+            ucfirst($status) .
+            '</span>';
+    }
+}
+
+
+
 if (!function_exists('formatDecimal')) {
     /**
      * Format a number to two decimal places with commas as thousand separators.
@@ -103,7 +130,7 @@ if (!function_exists('shorten_title')) {
      * @param int    $length The maximum allowed length of the title.
      * @return string The shortened title.
      */
-    function shorten_title(string $title, int $length = 50): string
+    function shorten_title(string $title, int $length = 45): string
     {
         // Check if the title length exceeds the limit
         if (strlen($title) > $length) {
@@ -162,7 +189,6 @@ if (!function_exists('custom_humanize')) {
 }
 
 
-
 // 'pending','in_progress','completed','on_hold','failed'
 if (!function_exists('getStatusType')) {
     /**
@@ -197,4 +223,42 @@ if (!function_exists('getStatusTypeName')) {
         return $types[$name] ?? null;
     }
 }
+
+
+// 'requested','in_progress','completed','cancelled'
+if (!function_exists('getMaintenanceStatusType')) {
+    /**
+     * Returns an array of predefined interest levels.
+     *
+     * @return array
+     */
+    function getMaintenanceStatusType()
+    {
+        return [
+            'requested' => 'requested',
+            'in_progress' => 'In progress',
+            'completed' => 'Completed',
+            'cancelled' => 'Cancelled',            
+        ];
+    }
+}
+
+
+
+// 'requested','in_progress','completed','cancelled'
+if (!function_exists('getMaintenanceStatusTypeName')) {
+    /**
+     * Returns the name of a specific interest level by its code.
+     *
+     * @param string $levelCode
+     * @return string|null
+     */
+    function getMaintenanceStatusTypeName($name)
+    {
+        $types = getMaintenanceStatusType();
+
+        return $types[$name] ?? null;
+    }
+}
+
 

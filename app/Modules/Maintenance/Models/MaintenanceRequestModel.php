@@ -13,7 +13,18 @@ class MaintenanceRequestModel extends Model
     protected $useSoftDeletes = true;
 
     protected $allowedFields = [
-        'hash_id', 'vehicle_id', 'client_id', 'reported_by', 'requested_date', 'problem_description', 'status', 'assigned_mechanic', 'start_date', 'end_date',  'deleted_at',
+        'hash_id',
+        'order_number',
+        'vehicle_id',
+        'client_id',
+        'reported_by',
+        'requested_date',
+        'problem_description',
+        'status',
+        'assigned_mechanic',
+        'start_date',
+        'end_date',
+        'deleted_at',
     ];
 
     public $validationRules = [];
@@ -37,17 +48,14 @@ class MaintenanceRequestModel extends Model
                 'rules' => 'required',
                 'errors' => [
                     'required' =>
-                        'The vehicle plate number is required and cannot be empty.',
+                        'The Vehicle plate number is required and cannot be empty.',
                 ],
             ],
 
             'problem_description' => [
                 'label' => lang('Maintenance.problemDescription'),
-                'rules' => 'required',
+                'rules' => 'required|min_length[10]',
             ],
-            
-
-            
         ];
     }
 
@@ -93,7 +101,6 @@ class MaintenanceRequestModel extends Model
         return intval($result);
     }
 
-  
     /**
      * Updates the status of a vehicles to 'under_maintenance'.
      *
@@ -117,7 +124,6 @@ class MaintenanceRequestModel extends Model
         return $this->save($vehicle);
     }
 
-
     /**
      * Get a vehicle by its ID.
      *
@@ -134,5 +140,65 @@ class MaintenanceRequestModel extends Model
         // Perform the query to retrieve the vehicle by its ID
         return $this->where('id', $id)->first();
     }
-    
+
+
+    /**
+     * Count maintenance requests for today
+     *
+     * @return int
+     */
+    public function countMaintenanceRequestsToday(): int
+    {
+        // Define date range: today
+        $today = date('Y-m-d');
+
+        $builder = $this->where('DATE(requested_date) =', $today);                               
+
+        $result = $builder->selectCount('id')->get()->getRow();
+
+        // Return the count or 0 if no results found
+        return $result->id ?? 0;
+    }
+
+
+    /**
+     * Count maintenance requests for the past 7 days
+     *
+     * @return int
+     */
+    public function countMaintenanceRequestsPast7Days(): int
+    {
+        // Define date range: past 7 days and today
+        $sevenDaysAgo = date('Y-m-d', strtotime('-7 days'));
+        $today = date('Y-m-d');
+
+        $builder = $this->where('DATE(requested_date) >=', $sevenDaysAgo)
+                        ->where('DATE(requested_date) <=', $today);        
+
+        $result = $builder->selectCount('id')->get()->getRow();
+
+        // Return the count or 0 if no results found
+        return $result->id ?? 0;
+    }
+
+
+    /**
+     * Count maintenance requests for the past 30 days
+     *
+     * @return int
+     */
+    public function countMaintenanceRequestsPast30Days(): int
+    {
+        // Define date range: past 30 days and today
+        $thirtyDaysAgo = date('Y-m-d', strtotime('-30 days'));
+        $today = date('Y-m-d');
+
+        $builder = $this->where('DATE(requested_date) >=', $thirtyDaysAgo)
+                        ->where('DATE(requested_date) <=', $today);        
+
+        $result = $builder->selectCount('id')->get()->getRow();
+
+        // Return the count or 0 if no results found
+        return $result->id ?? 0;
+    }
 }

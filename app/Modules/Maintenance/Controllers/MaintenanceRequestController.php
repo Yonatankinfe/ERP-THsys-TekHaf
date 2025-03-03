@@ -12,10 +12,8 @@ use Psr\Log\LoggerInterface;
 use Bonfire\Core\AdminController;
 use CodeIgniter\I18n\Time;
 use App\Modules\Maintenance\Entities\MaintenanceRequest;
-use App\Modules\Items\Models\ItemModel;
-use App\Modules\Banks\Models\BanksModel;
-
-//use CodeIgniter\Database\Exceptions\DataException;
+use App\Modules\Vehicles\Models\VehiclesModel;
+use Bonfire\Users\Models\UserModel;
 
 class MaintenanceRequestController extends AdminController
 {
@@ -34,8 +32,10 @@ class MaintenanceRequestController extends AdminController
     ) {
         parent::initController($request, $response, $logger);
         /** user code below */
-        $this->maintenanceRequestFilter = model($this->modelPrefix . 'MaintenanceRequestFilter');
-        $this->adminLink = site_url(ADMIN_AREA . '/tractors/');
+        $this->maintenanceRequestFilter = model(
+            $this->modelPrefix . 'MaintenanceRequestFilter',
+        );
+        $this->adminLink = site_url(ADMIN_AREA . '/maintenance/requests/');
     }
 
     public function list()
@@ -46,22 +46,31 @@ class MaintenanceRequestController extends AdminController
                 ->with('error', lang('Bonfire.notAuthorized'));
         }
 
-        $maintenanceRequestModel = model($this->modelPrefix . 'MaintenanceRequestModel');
-        $maintenanceRequests = $maintenanceRequestModel->findAll();
+        $maintenanceRequestModel = model(
+            $this->modelPrefix . 'MaintenanceRequestModel',
+        );
+        $requests = $maintenanceRequestModel->findAll();
+
+        $todayCount = $maintenanceRequestModel->countMaintenanceRequestsToday();
+        $past7DaysCount = $maintenanceRequestModel->countMaintenanceRequestsPast7Days();
+        $past30DaysCount = $maintenanceRequestModel->countMaintenanceRequestsPast30Days();
 
         // will need to replace next with
-        $this->maintenanceRequestFilter->filter($this->request->getPost('filters'));
+        $this->maintenanceRequestFilter->filter(
+            $this->request->getPost('filters'),
+        );
 
         $view = $this->request->is('post')
             ? $this->viewPrefix . '_table'
             : $this->viewPrefix . 'list';
 
         return $this->render($view, [
-         
-            'maintenanceRequests' => $maintenanceRequests,
+            'requests' => $requests,
+            'todayCount' => $todayCount,
+            'past7DaysCount' => $past7DaysCount,
+            'past30DaysCount' => $past30DaysCount,
         ]);
     }
-
 
     /**
      * Display the Edit form for a single maintenance.
@@ -70,86 +79,80 @@ class MaintenanceRequestController extends AdminController
      */
     public function show($hashId)
     {
-        if (!auth()->user()->can('maintenance.view')) {
+        if (!auth()->user()->can('maintenancerequest.view')) {
             return redirect()
                 ->back()
                 ->with('error', lang('Bonfire.notAuthorized'));
         }
 
-        $maintenanceRequestModel = model($this->modelPrefix . 'MaintenanceRequestModel');
+        $maintenanceRequestModel = model(
+            $this->modelPrefix . 'MaintenanceRequestModel',
+        );
+
+        $userModel = new UserModel();
+        $vehiclesModel = new VehiclesModel();
+
         helper('form');
 
-        
-        $itemModel = new ItemModel();
-        $banksModel = new BanksModel();
+        $maintenanceRequestModel = model(
+            $this->modelPrefix . 'MaintenanceRequestModel',
+        );
+        $request = $maintenanceRequestModel->where('hash_id', $hashId)->first();
 
-        $maintenanceRequestModel = model($this->modelPrefix . 'MaintenanceRequestModel');
-        $maintenanceRequest = $maintenanceRequestModel->where('hash_id', $hashId)->first();
+        $mechanic = $userModel->find($request->assigned_mechanic);
+        $vehicle = $vehiclesModel->find($request->vehicle_id);
 
-        $itemId = $maintenance->item_id;
-        $bankId = $maintenance->bank_id;
-
-        $item = $itemModel->find($itemId);
-        $bank = $banksModel->find($bankId);
-
-
-        $itemName = esc($item->title);
-
-        if ($bank === null) {
-            $bankName = NULL;
-        } else {
-
-            $bankName = esc($bank->name);
-        }
-
-        if ($maintenance === null) {
+        if ($request === null) {
             return redirect()
                 ->back()
                 ->with(
                     'error',
-                    lang('Bonfire.resourceNotFound', [lang('Maintenance.maintenance')]),
+                    lang('Bonfire.resourceNotFound', [
+                        lang('Maintenance.maintenance'),
+                    ]),
                 );
         }
 
-        $this->getTinyMCE();
-
         helper('form');
         return $this->render($this->viewPrefix . 'show', [
-            'maintenanceRequest' => $maintenanceRequest,
+            'request' => $request,
+            'vehicle' => $vehicle,
+            'mechanic' => $mechanic,
             'adminLink' => $this->adminLink,
-            'itemName' => $itemName,
-            'bankName' => $bankName,
         ]);
     }
-
 
     /**
      * Display the "new maintenance" form.
      */
     public function create()
     {
-        if (!auth()->user()->can('maintenance.create')) {
+        if (!auth()->user()->can('maintenancerequest.create')) {
             return redirect()
                 ->to($this->adminLink)
                 ->with('error', lang('Bonfire.notAuthorized'));
         }
 
-        $maintenanceRequestModel = model($this->modelPrefix . 'MaintenanceRequestModel');
-        $maintenance = new MaintenanceRequest();
-        $banksModel = new BanksModel();
-        $itemsModel = new ItemModel();
+        $maintenanceRequestModel = model(
+            $this->modelPrefix . 'MaintenanceRequestModel',
+        );
+        helper('form');
 
-        $banks = $banksModel->orderBy('name', 'asc')->findAll();
-        $items = $itemsModel->where('category_type', 'tractors')->orderBy('title', 'asc')->findAll();
+        $request = new MaintenanceRequest();
 
-        //helper('form');
-        
+        $userModel = new UserModel();
+        $vehiclesModel = new VehiclesModel();
+
+        $user = $userModel->orderBy('first_name', 'asc')->findAll();
+        $vehicles = $vehiclesModel->orderBy('vehicle_type', 'asc')->findAll();
+
+        $orderNumber = $this->generateOrderNumber();
 
         return $this->render($this->viewPrefix . 'form', [
-            'maintenanceRequest' => $maintenanceRequest,
+            'request' => $request,
+            'orderNumber' => $orderNumber,
+            'vehicles' => $vehicles,
             'adminLink' => $this->adminLink,
-            'banks' => $banks,
-            'items' => $items,
         ]);
     }
 
@@ -160,41 +163,42 @@ class MaintenanceRequestController extends AdminController
      */
     public function edit($hashId)
     {
-        if (!auth()->user()->can('maintenance.edit')) {
+        if (!auth()->user()->can('maintenancerequest.edit')) {
             return redirect()
                 ->back()
                 ->with('error', lang('Bonfire.notAuthorized'));
         }
 
-        $maintenanceRequestModel = model($this->modelPrefix . 'MaintenanceRequestModel');
+        $maintenanceRequestModel = model(
+            $this->modelPrefix . 'MaintenanceRequestModel',
+        );
         helper('form');
 
-        $banksModel = new BanksModel();
-        $itemsModel = new ItemModel();
+        $request = $maintenanceRequestModel->where('hash_id', $hashId)->first();
 
-        $banks = $banksModel->orderBy('name', 'asc')->findAll();
-        $items = $itemsModel->where('category_type', 'tractors')->orderBy('title', 'asc')->findAll();
+        $userModel = new UserModel();
+        $vehiclesModel = new VehiclesModel();
 
-        
-        $maintenanceRequest = $maintenanceRequestModel->where('hash_id', $hashId)->first();
+        $user = $userModel->orderBy('first_name', 'asc')->findAll();
+        $vehicles = $vehiclesModel->orderBy('vehicle_type', 'asc')->findAll();
+        $orderNumber = $this->generateOrderNumber();
 
-        if ($maintenanceRequest === null) {
+        if ($request === null) {
             return redirect()
                 ->back()
                 ->with(
                     'error',
-                    lang('Bonfire.resourceNotFound', [lang('Maintenance.maintenance')]),
+                    lang('Bonfire.resourceNotFound', [
+                        lang('Maintenance.maintenanceRequest'),
+                    ]),
                 );
         }
 
-        $this->getTinyMCE();
-
-        helper('form');
         return $this->render($this->viewPrefix . 'form', [
-            'maintenanceRequest' => $maintenanceRequest,
+            'request' => $request,
+            'orderNumber' => $orderNumber,
+            'vehicles' => $vehicles,
             'adminLink' => $this->adminLink,
-            'banks' => $banks,
-            'items' => $items,
         ]);
     }
 
@@ -205,124 +209,138 @@ class MaintenanceRequestController extends AdminController
      *
      * @throws ReflectionException
      */
+
     public function save()
     {
-        $maintenanceRequestId = $this->request->getPost('id');
-        $maintenanceHashId = $this->request->getPost('hash_id');
-        //need this link to use in ->to instead of ->back
-        //(because it is messed up by htmx validation calls)
-        $currentUrl = $this->adminLink . ($maintenanceRequestId ?: 'new');
+        $requestId = $this->request->getPost('id');
+        $hashId = $this->request->getPost('hash_id');
+        $currentUrl = $this->adminLink . ($hashId ?: 'new');
 
-        if (!auth()->user()->can('maintenance.edit')) {
+        if (!auth()->user()->can('maintenancerequest.edit')) {
             return redirect()
                 ->to($currentUrl)
                 ->with('error', lang('Bonfire.notAuthorized'));
         }
 
-        $maintenanceRequestModel = model($this->modelPrefix . 'MaintenanceRequestModel');
+        $requestModel = model($this->modelPrefix . 'MaintenanceRequestModel');
+        $db = \Config\Database::connect();
+        $db->transBegin(); // Start transaction
 
-        $maintenanceRequest = $maintenanceId !== null ? $maintenanceRequestModel->find($maintenanceId) : new Maintenance();
+        try {
+            $maintenanceRequest =
+                $requestId !== null
+                    ? $requestModel->find($requestId)
+                    : new MaintenanceRequest();
 
-        /**
-         * if there is a maintenance id (so we run an update operation)
-         * but such maintenance is not in db:
-         */
-        /** @phpstan-ignore-next-line */
-        if ($maintenanceRequest === null) {
-            return redirect()
-                ->to($currentUrl)
-                ->withInput()
-                ->with(
-                    'error',
-                    lang('Bonfire.resourceNotFound', [lang('Maintenance.maintenance')]),
-                );
-        }
-
-        /** set the post values to the object */
-        // foreach ($this->request->getPost() as $key => $value) {
-        //     $maintenance->$key = $value;
-        // }
-        $maintenanceRequest->fill($this->request->getPost());
-
-        $maintenanceRequest->year_of_manufacture = $this->request->getPost('year_of_manufacture') ?: NULL;
-        $maintenanceRequest->merchandise_amount = $this->request->getPost('merchandise_amount') ?: NULL;
-        $maintenanceRequest->merchandise_date = $this->request->getPost('merchandise_date') ?: NULL;
-        $maintenanceRequest->maturity_date = $this->request->getPost('maturity_date') ?: NULL;
-        $maintenanceRequest->purchase_date = $this->request->getPost('purchase_date') ?: NULL;
-
-        
-        $validation = \Config\Services::validation();
-
-        /** add validation rules of meta to the model */
-        $validation->setRules(
-            array_merge(
-                $maintenanceRequestModel->validationRules,
-                $maintenanceRequest->validationRules('meta'),
-            ),
-        );
-
-       
-
-        /** attempt validate */
-        if (!$validation->run($maintenanceRequest->toArray())) {
-            
-          
-                foreach ($validation->getErrors() as $message) {
-                echo alert('danger', "$message");
+            if ($maintenanceRequest === null) {
+                return redirect()
+                    ->to($currentUrl)
+                    ->withInput()
+                    ->with(
+                        'error',
+                        lang('Bonfire.resourceNotFound', [
+                            lang('Maintenance.maintenanceRequest'),
+                        ]),
+                    );
             }
-            exit();
 
+            $maintenanceRequest->fill($this->request->getPost());
 
-        }
+            if (empty($maintenanceRequest->hash_id)) {
+                $maintenanceRequest->hash_id = $this->generateUniqueHashId();
+            }
+            if (empty($maintenanceRequest->order_number)) {
+                $maintenanceRequest->order_number = $this->generateOrderNumber();
+            }
 
-       
+            $maintenanceRequest->status =
+                $this->request->getPost('status') ?: 'requested';
+            $maintenanceRequest->client_id =
+                $this->request->getPost('client_id') ?: null;
+            $maintenanceRequest->reported_by =
+                $this->request->getPost('reported_by') ?: null;
+            $maintenanceRequest->requested_date =
+                $this->request->getPost('requested_date') ?: null;
+            $maintenanceRequest->assigned_mechanic =
+                $this->request->getPost('assigned_mechanic') ?: null;
+            $maintenanceRequest->start_date =
+                $this->request->getPost('start_date') ?: null;
+            $maintenanceRequest->end_date =
+                $this->request->getPost('end_date') ?: null;
+            $maintenanceRequest->problem_description =
+                $this->request->getPost('problem_description') ?: null;
 
-        /** do the saving */
-        if (
-            $maintenanceRequest->hasChanged('hash_id') ||
-            $maintenanceRequest->hasChanged('item_id') ||
-            $maintenanceRequest->hasChanged('bank_id') ||
-            $maintenanceRequest->hasChanged('under_merchandise') ||
-            $maintenanceRequest->hasChanged('merchandise_amount') ||
-            $maintenanceRequest->hasChanged('merchandise_date') ||
-            $maintenanceRequest->hasChanged('maturity_date') ||
-            $maintenanceRequest->hasChanged('chassis_number') ||
-            $maintenanceRequest->hasChanged('engine_number') ||
-            $maintenanceRequest->hasChanged('maintenance_type') ||
-            $maintenanceRequest->hasChanged('make') ||
-            $maintenanceRequest->hasChanged('model') ||
-            $maintenanceRequest->hasChanged('year_of_manufacture') ||
-            $maintenanceRequest->hasChanged('purchase_date') ||
-            $maintenanceRequest->hasChanged('registration_number') ||
-            $maintenanceRequest->hasChanged('status') ||
-            $maintenanceRequest->hasChanged('notes')
-        ) {
-            $maintenanceRequestModel->save($maintenanceRequest);
-        }
+            $validation = \Config\Services::validation();
+            $validation->setRules(
+                array_merge(
+                    $requestModel->validationRules,
+                    $maintenanceRequest->validationRules('meta'),
+                ),
+            );
 
-        if (!isset($maintenanceRequest->id)) {
-            $maintenanceRequest->id = $maintenanceRequestModel->getInsertID();
-            $hashId = $this->generateUniqueHashId();
+            if (!$validation->run($maintenanceRequest->toArray())) {
+                foreach ($validation->getErrors() as $message) {
+                    echo alert('danger', "$message");
+                }
+                exit();
+            }
 
-            $maintenanceRequestModel->update($maintenanceRequest->id, ['hash_id' => $hashId]);
-        } else {
-            $hashId = $this->request->getPost('hash_id');
+            $vehicleId = $this->request->getPost('vehicle_id');
+            $existingRequest = $this->checkExistingRequest(
+                $vehicleId,
+                $requestId,
+            );
 
-        }
+            if ($existingRequest) {
+                $db->transRollback(); // Rollback transaction
+                session()->setFlashdata(
+                    'error',
+                    "A maintenance request (Order #{$existingRequest->order_number}) is already " .
+                        strtolower($existingRequest->status) .
+                        ' for this vehicle.',
+                );
+                return $this->response
+                    ->setHeader('HX-Redirect', $this->adminLink)
+                    ->setStatusCode(200);
+            }
 
-      
-        session()->setFlashdata(
+            if ($maintenanceRequest->hasChanged()) {
+                $requestModel->save($maintenanceRequest);
+            }
+
+            if (!isset($maintenanceRequest->id)) {
+                $maintenanceRequest->id = $requestModel->getInsertID();
+                $hashId = $this->generateUniqueHashId();
+                $requestModel->update($maintenanceRequest->id, [
+                    'hash_id' => $hashId,
+                ]);
+            } else {
+                $hashId = $this->request->getPost('hash_id');
+            }
+
+            $db->transCommit(); // Commit transaction
+
+            session()->setFlashdata(
                 'primary',
-                lang('Bonfire.resourceSaved', [lang('Maintenance.maintenance')] ));
-
-                
-
-           return $this->response
-            ->setHeader('HX-Redirect', $this->adminLink . 'edit/' .$hashId)
-            ->setStatusCode(200);
-            
-            
-
+                lang('Bonfire.resourceSaved', [
+                    lang('Maintenance.maintenanceRequest'),
+                ]),
+            );
+            return $this->response
+                ->setHeader('HX-Redirect', $this->adminLink . 'edit/' . $hashId)
+                ->setStatusCode(200);
+        } catch (\Exception $e) {
+            $db->transRollback(); // Rollback transaction on failure
+            //log_message('error', 'Maintenance Request Save Error: ' . $e->getMessage());
+            //return redirect()->to($currentUrl)->with('error', 'An error occurred while saving the maintenance request.');
+            session()->setFlashdata(
+                'error',
+                'No changes were made. Nothing was saved.',
+            );
+            return $this->response
+                ->setHeader('HX-Redirect', $this->adminLink . 'edit/' . $hashId)
+                ->setStatusCode(200);
+        }
     }
 
     /**
@@ -332,22 +350,28 @@ class MaintenanceRequestController extends AdminController
      */
     public function delete(int $maintenanceRequestId)
     {
-        if (!auth()->user()->can('Maintenance.delete')) {
+        if (!auth()->user()->can('maintenancerequest.delete')) {
             return redirect()
                 ->back()
                 ->with('error', lang('Bonfire.notAuthorized'));
         }
 
-        $maintenanceRequestModel = model($this->modelPrefix . 'MaintenanceRequestModel');
+        $maintenanceRequestModel = model(
+            $this->modelPrefix . 'MaintenanceRequestModel',
+        );
         /** @var User|null $user */
-        $maintenanceRequest = $maintenanceRequestModel->find($maintenanceRequestId);
+        $maintenanceRequest = $maintenanceRequestModel->find(
+            $maintenanceRequestId,
+        );
 
         if ($maintenanceRequest === null) {
             return redirect()
                 ->back()
                 ->with(
                     'error',
-                    lang('Bonfire.resourceNotFound', [lang('Maintenance.maintenance')]),
+                    lang('Bonfire.resourceNotFound', [
+                        lang('Maintenance.maintenance'),
+                    ]),
                 );
         }
 
@@ -361,7 +385,9 @@ class MaintenanceRequestController extends AdminController
             ->back()
             ->with(
                 'message',
-                lang('Bonfire.resourceDeleted', [lang('Maintenance.maintenance')]),
+                lang('Bonfire.resourceDeleted', [
+                    lang('Maintenance.maintenance'),
+                ]),
             );
     }
 
@@ -384,12 +410,16 @@ class MaintenanceRequestController extends AdminController
                 ->back()
                 ->with(
                     'error',
-                    lang('Bonfire.resourcesNotSelected', [lang('Maintenance.maintenanceRequests')]),
+                    lang('Bonfire.resourcesNotSelected', [
+                        lang('Maintenance.maintenanceRequests'),
+                    ]),
                 );
         }
         $ids = array_keys($ids);
 
-        $maintenanceRequestModel = model($this->modelPrefix . 'MaintenanceRequestModel');
+        $maintenanceRequestModel = model(
+            $this->modelPrefix . 'MaintenanceRequestModel',
+        );
 
         if (!$maintenanceRequestModel->delete($ids)) {
             return redirect()
@@ -401,7 +431,9 @@ class MaintenanceRequestController extends AdminController
             ->back()
             ->with(
                 'message',
-                lang('Bonfire.resourcesDeleted', [lang('Maintenance.maintenanceRequests')]),
+                lang('Bonfire.resourcesDeleted', [
+                    lang('Maintenance.maintenanceRequests'),
+                ]),
             );
     }
 
@@ -410,10 +442,14 @@ class MaintenanceRequestController extends AdminController
      */
     public function validateField(string $fieldName): string
     {
-        $maintenanceRequestModel = model($this->modelPrefix . 'MaintenanceRequestModel');
+        $maintenanceRequestModel = model(
+            $this->modelPrefix . 'MaintenanceRequestModel',
+        );
         $validation = \Config\Services::validation();
         $validation->setRules(
-            $maintenanceRequestModel->getValidationRules(['only' => [$fieldName, 'id']]),
+            $maintenanceRequestModel->getValidationRules([
+                'only' => [$fieldName, 'id'],
+            ]),
         );
         $validation->withRequest($this->request)->run();
 
@@ -425,7 +461,9 @@ class MaintenanceRequestController extends AdminController
     {
         $sep = '-';
         if (is_null($inputSlug) || empty(trim($inputSlug))) {
-            $maintenanceRequestModel = model($this->modelPrefix . 'MaintenanceRequestModel');
+            $maintenanceRequestModel = model(
+                $this->modelPrefix . 'MaintenanceRequestModel',
+            );
             $pgId = $inputId ?? 0;
             $i = 0;
             $slug = mb_url_title($inputTitle, $sep, true);
@@ -487,6 +525,44 @@ class MaintenanceRequestController extends AdminController
         return $hashId;
     }
 
-    
+    // Generate unique order number
+    private function generateOrderNumber()
+    {
+        // Example: Sequential number with prefix
+        $db = \Config\Database::connect();
+        $prefix = 'MR-' . date('Y') . '-';
+        $lastOrder = $db
+            ->table('maintenance_requests')
+            ->selectMax('order_number')
+            ->like('order_number', $prefix, 'after')
+            ->get()
+            ->getRow();
 
+        if ($lastOrder && $lastOrder->order_number) {
+            $lastNumber = intval(
+                substr($lastOrder->order_number, strlen($prefix)),
+            );
+            $nextNumber = $lastNumber + 1;
+        } else {
+            $nextNumber = 1;
+        }
+
+        return $prefix . str_pad($nextNumber, 4, '0', STR_PAD_LEFT);
+    }
+
+    // Check existing request by vehicle id
+    private function checkExistingRequest($vehicleId, $requestId = null)
+    {
+        $requestModel = model($this->modelPrefix . 'MaintenanceRequestModel');
+
+        $query = $requestModel
+            ->where('vehicle_id', $vehicleId)
+            ->whereIn('status', ['requested', 'in_progress']);
+
+        if ($requestId) {
+            $query->where('id !=', $requestId); // Exclude the current request
+        }
+
+        return $query->get()->getRow();
+    }
 }

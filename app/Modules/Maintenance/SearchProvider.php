@@ -22,8 +22,9 @@ class SearchProvider extends MaintenanceRequestModel implements SearchProviderIn
         return $this
         ->select('maintenance_requests.*')
         ->like('problem_description', $term, 'right', true, true)
+        ->orlike('order_number', $term, 'right', true, true)
         ->orlike('status', $term, 'right', true, true)
-        ->orderBy('id', 'desc')
+        ->orderBy('requested_date', 'desc')
         ->findAll($limit);
     }
 
@@ -34,7 +35,7 @@ class SearchProvider extends MaintenanceRequestModel implements SearchProviderIn
      */
     public function resourceName(): string
     {
-        return lang('Maintenance.maintenanceRequestsTitle');
+        return lang('Maintenance.maintenanceRequest');
     }
 
     /**

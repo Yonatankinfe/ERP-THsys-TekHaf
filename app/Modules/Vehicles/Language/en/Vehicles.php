@@ -8,6 +8,7 @@ return [
     'newVehicle'           => 'New vehicle',
     'editVehicle'          => 'Edit vehicle',
     'vehicleWasDeleted'    => 'This vehicle was deleted',
+    'vehicleDetails'         => 'Vehicle details',
     'restoreVehicle'       => 'Restore vehicle?',
     'plateNumber'             => 'Plate number',
     'urlSlug'           => 'URL Slug',

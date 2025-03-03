@@ -16,9 +16,9 @@ class Module extends BaseModule
         // Add to the Content menu
         $sidebar = service('menus');
         $item    = new MenuItem([
-            'title'           => lang('Maintenance.maintenanceRequestTitle'),
+            'title'           => lang('Maintenance.maintenanceTitle'),
             'namedRoute'      => 'maintenancerequest-list',
-            'fontAwesomeIcon' => 'fas fa-tractor',
+            'fontAwesomeIcon' => 'fas fa-wrench',
             'permission'      => 'maintenancerequest.list',
         ]);
         $sidebar->menu('sidebar')->collection('content')->addItem($item);

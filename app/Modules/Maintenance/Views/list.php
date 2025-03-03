@@ -1,11 +1,10 @@
 <?php
-use App\Modules\VehiclesIdentification\Models\VehiclesIdentificationModel;
-use App\Modules\Items\Models\ItemModel;
-use App\Modules\Banks\Models\BanksModel;
+use Bonfire\Users\Models\UserModel;
+use App\Modules\Vehicles\Models\VehiclesModel;
 
-$vehicleModel = new VehiclesIdentificationModel();
-$itemModel = new ItemModel();
-$bankModel = new BanksModel();
+$userModel = new UserModel();
+$vehicleModel = new VehiclesModel();
+
 
 $this->extend('master') ?>
 
@@ -14,21 +13,61 @@ $this->extend('master') ?>
     <x-page-head>
         <div class="row">
             <div class="col">
-                <h2><?= lang('VehiclesIdentification.vehicleTitle') ?></h2>
+                <h2><?= lang('Maintenance.maintenanceRequestTitle') ?></h2>
             </div>
-            <?php if (auth()->user()->can('vehicleidentification.create')): ?>
+            <?php if (auth()->user()->can('maintenancerequest.create')): ?>
                 <div class="col-auto">
-                    <a href="<?= url_to('vehicleidentification-new') ?>" class="btn btn-primary text-decoration-none"><?= lang('VehiclesIdentification.newVehicle') ?></a>
+                    <a href="<?= url_to('maintenancerequest-new') ?>" class="btn btn-primary text-decoration-none"><?= lang('Maintenance.newMaintenanceRequest') ?></a>
                 </div>
             <?php endif ?>
         </div>
     </x-page-head>
 
 
+<div class="row">
+<div class="col-12 col-md-6 col-xl d-none d-lg-block mb-3">
+<div class="card border rounded-3 shadow-sm">
+<div class="card-body">
+<h6 class="card-title">Requests  <br><span class="card-subtitle font-weight-light text-sm">Today</span>  
+<br>
+<span class="h2"><?= $todayCount ?></span>
+</h6>
+</div>
+</div>
+</div>
+<div class="col-12 col-md-6 col-xl d9-none d9-lg-block mb-3">
+<div class="card border rounded-3 shadow-sm">
+<div class="card-body">
+<h6 class="card-title">Requests  
+<br><span class="card-subtitle font-weight-light text-sm">Past 7 days</span>  
+<br>
+<span class="h2"><?= $past7DaysCount ?></span>
+</h6>
+</div>
+</div>
+</div>
+<div class="col-12 col-md-6 col-xl d9-none d9-lg-block mb-3">
+
+<div class="card border rounded-3 shadow-sm">
+<div class="card-body">
+<h6 class="card-title mb-1">Requests 
+<br>
+<span class="font-weight-light text-sm">Past 30 days</span>
+<br>
+<span class="h2"><?= $past30DaysCount ?></span>
+</h6>
+</div>
+</div>
+
+</div>
+</div>
+
+<br>
+
 
 <x-admin-box>  
 <div class="table-responsive">
-<table data-order='[[ 1, "asc" ]]' id="vehiclesDatatable" class="table table-sm table-hover nowrap" width="100%" style="width:100%;"></table>
+<table data-order='[[ 3, "desc" ]]' id="maintenanceRequestsDatatable" class="table table-sm table-hover nowrap" width="100%" style="width:100%;"></table>
 </div>
 </x-admin-box>
 
@@ -42,53 +81,95 @@ $this->extend('master') ?>
 <script>
 
 var dataSet = [
-<?php if (isset($vehicles) && count($vehicles)) : ?>
-<?php foreach ($vehicles as $vehicle) : ?>
+<?php if (isset($requests) && count($requests)) : ?>
+<?php foreach ($requests as $mr) : ?>
 
 <?php
 
-if (auth()->user()->can('vehicleidentification.edit')) {
+if (auth()->user()->can('maintenancerequest.edit')) {
     $displayEdit = '';
 } else {
     $displayEdit = 'display:none;';
 }
 
-$id = $vehicle->id;
-$hashId = $vehicle->hash_id;
-$itemId = $vehicle->item_id;
-$bankId = $vehicle->bank_id;
+$id = $mr->id;
+$hashId = $mr->hash_id;
+$vehicleId = $mr->vehicle_id;
+$clientId = $mr->client_id;
+$reportedBy = $mr->reported_by;
+$orderNumber = $mr->order_number;
+$requestedDate = $mr->requested_date;
 
-$item = $itemModel->find($itemId);
-$bank = $bankModel->find($bankId);
 
+$problemDescription = esc(shorten_title($mr->problem_description, 45));
+$problemDescription = str_replace(["'", '"', '.', "\r", "\n"], '', $problemDescription);
+
+
+//$problemDescription = $mr->problem_description;
+$assignedMechanicId = $mr->assigned_mechanic;
+$assignedMechanicFullName = $mr->assigned_mechanic;
+$startDate = $mr->start_date;
+$endDate = $mr->end_date;
+$updatedAt = $mr->updated_at;
+
+$vehicle = $vehicleModel->find($vehicleId);
+$requester = $userModel->find($reportedBy);
+$mechanic = $userModel->find($assignedMechanicId);
+
+$requesterFullName = 'No requester';
+$mechanicFullName = 'Unassigned';
+$plateNumber = 'Unassigned';
+
+
+// Vehicle
+if ($vehicleId) {
+if ($vehicle) {
+    $plateNumber = $vehicle->plate_number;
+    
+}
+}
+
+
+// Requester
+if ($reportedBy) {
+if ($requester) {
+    $requesterFullName = $requester->first_name . ' ' . $requester->last_name;
+    $requesterFullName = standardize_name($requesterFullName);
+}
+}
+
+
+// Mechanic
+if ($assignedMechanicId) {
+if ($mechanic) {
+    $mechanicFullName = $mechanic->first_name . ' ' . $mechanic->last_name;
+    $mechanicFullName = standardize_name($mechanicFullName);
+}
+}
+
+
+
+$status = getMaintenanceRequestStatusBadge(esc($mr->status));
 
 $buttons =
     "<div class='dropdown'><button class='btn btn-default btn-sm dropdown-toggle btn-3-dots' type='button' data-bs-toggle='dropdown' aria-expanded='false'></button><ul class='dropdown-menu'><li style='$displayEdit'><a class='dropdown-item' href='" .
-    url_to('vehicleidentification-edit', $hashId) .
+    url_to('maintenancerequest-edit', $hashId) .
     "'>" .
     lang('Bonfire.edit') .
     '</a></li></ul></div>';
 
-$title = esc(standardize_name($vehicle->chassis_number));
-$titleLink = $title;
+$titleLink = esc(standardize_name(shorten_title($mr->problem_description)));
 $titleLink =
-    "<a href='" . url_to('vehicleidentification-edit', $vehicle->id) . "'>" . $title . '</a>';
+    "<a href='" . url_to('maintenancerequest-edit', $mr->id) . "'>" . $orderNumber . '</a>';
 
-$itemTitleLink =
-    "<a href='" . url_to('vehicleidentification-show', $hashId) . "'>" . esc(trim($item->title)) . '</a>';
+$orderNumberLink =
+    "<a href='" . url_to('maintenancerequest-show', $hashId) . "'>" . esc(trim($mr->order_number)) . '</a>';
 
 $chassisNumberLink =
-    "<a href='" . url_to('vehicleidentification-show', $hashId) . "'>" . esc($vehicle->chassis_number) . '</a>';
+    "<a href='" . url_to('maintenancerequest-show', $hashId) . "'>" . esc($mr->problem_description) . '</a>';
 
 $engineNumberLink =
-    "<a href='" . url_to('vehicleidentification-show', $hashId) . "'>" . esc($vehicle->engine_number) . '</a>';
-
-if ($bank === null) {
-    $bankName = NULL;
-} else {
-    
-    $bankName = esc(shorten_title($bank->name, 20));
-}
+    "<a href='" . url_to('maintenancerequest-show', $hashId) . "'>" . esc($mr->problem_description) . '</a>';
 
 ?>
 
@@ -96,15 +177,15 @@ if ($bank === null) {
 echo 
 ' 
 [ 
-"' . $itemTitleLink . '", 
-"' . $chassisNumberLink . '",
-"' . $engineNumberLink . '",
-"' . $vehicleModel->getUnderMerchandiseLabel(esc($vehicle->under_merchandise)) . '",
-"' . $bankName . '",
-"' . esc(number_format($vehicle->merchandise_amount, 2)) . '", 
-"' . esc($vehicle->maturity_date) . '",
-"' . esc($vehicle->year_of_manufacture) . '", 
-"' . esc(standardize_name($vehicle->status)) . '", 
+"' . $orderNumberLink . '", 
+"' . $plateNumber . '",
+"' . $problemDescription . '",
+"' . $requestedDate . '",
+"' . $requesterFullName . '",
+"' . $mechanicFullName . '",
+"' . $startDate . '",
+"' . $endDate . '",
+"' . $status . '", 
 "' . $buttons . '" ],
 '; 
 ?> 
@@ -119,18 +200,18 @@ echo
 $(document).ready(function() {
 
 
-new DataTable('#vehiclesDatatable', {
+new DataTable('#maintenanceRequestsDatatable', {
     columns: [
-        { title: '<?= lang('Items.labelItemName') ?>' },
-        { title: '<?= lang('VehiclesIdentification.chassis_number') ?>' },
-        { title: '<?= lang('VehiclesIdentification.engine_number') ?>' },
-        { title: '<?= lang('VehiclesIdentification.under_merchandise') ?>' },
-        { title: '<?= lang('Banks.labelBankName') ?>' },
-        { title: '<?= lang('VehiclesIdentification.merchandise_amount') ?>' },
-        { title: '<?= lang('VehiclesIdentification.maturity_date') ?>' },
-        { title: '<?= lang('VehiclesIdentification.year_of_manufacture') ?>' },
-        { title: '<?= lang('VehiclesIdentification.status') ?>' },
-        { title: '<?= lang('VehiclesIdentification.labelAction') ?>' }
+        { title: '<?= lang('Maintenance.orderNumber') ?>' },
+        { title: '<?= lang('Maintenance.plateNumber') ?>' },
+        { title: '<?= lang('Maintenance.problemDescription') ?>' },
+        { title: '<?= lang('Maintenance.requestedDate') ?>' },   
+        { title: '<?= lang('Maintenance.requestedBy') ?>' },             
+        { title: '<?= lang('Maintenance.assignedMechanic') ?>' },
+        { title: '<?= lang('Maintenance.startDate') ?>' },
+        { title: '<?= lang('Maintenance.endDate') ?>' },
+        { title: '<?= lang('Maintenance.status') ?>' },
+        { title: '<?= lang('Maintenance.labelAction') ?>' }
     ],
     layout: {
             topEnd: 'pageLength',

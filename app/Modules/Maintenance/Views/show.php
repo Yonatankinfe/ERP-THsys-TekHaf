@@ -1,12 +1,11 @@
-<?php 
+<?php
 use CodeIgniter\I18n\Time;
-$this->extend('master') ?>
+?>
+
+<?php $this->extend('master') ?>
 <?php $this->section('main') ?>
 
-
 <?php $this->section('styles') ?>
-
-
 
 <?php $this->endSection() ?>
 
@@ -14,13 +13,16 @@ $this->extend('master') ?>
 <x-page-head>
 <div class="row">
 <div class="col">    
-<a href="<?= site_url(ADMIN_AREA . '/tractors') ?>" class="back">&larr; Tractors</a>
-<h2>Show tractor</h2>
+<a href="<?= url_to('maintenancerequest-list') ?>" class="back">&larr; <?= lang('Maintenance.maintenanceRequestTitle') ?></a>
+<h2>Maintenance request: <?= esc($request->order_number) ?></h2>
 </div>
 
-<?php if (auth()->user()->can('vehicleidentification.edit')): ?>
+<?php if (auth()->user()->can('maintenancerequest.edit')): ?>
 <div class="col-auto">
-<a href="<?= url_to('vehicleidentification-edit', $vehicle->hash_id) ?>" class="btn btn-primary text-decoration-none"><?= lang('VehiclesIdentification.editVehicle') ?></a>    
+
+<button type="button" class="btn btn-primary me-1" data-bs-toggle="modal" data-bs-target="#addActivityModal"><?= lang('Maintenance.addActivity') ?> </button>
+
+<a href="<?= url_to('maintenancerequest-edit', $request->hash_id) ?>" class="btn btn-primary text-decoration-none"><?= lang('Maintenance.editMaintenanceRequest') ?></a>    
 </div>
 <?php endif ?>
 
@@ -29,187 +31,147 @@ $this->extend('master') ?>
 </x-page-head>
 
 
+<div class="row mb-5">
+<div class="col-12 col-sm-12 col-md-8 mb-3">
+<div class="card mb-4 border rounded-3 shadow-sm h-100">
+<div class="card-body" style="min-height: 200px;">
+<div class="row">
+<div class="col-md-7">
+<h5>Request details</h5>
+
+<div class="mb-1">
+Vehicle plate number: <?= $vehicle->plate_number ?>
+</div>
+
+<div class="mb-1">
+Request date: <?= esc($request->requested_date) ?> (<?= $request->requested_date !== null ? custom_humanize($request->requested_date) : '' ?>)
+</div>
+
+<div class="mb-1">
+Description: <?= esc($request->problem_description) ?>
+</div>
+
+<div class="mb-1">
+Requested by: Biniam Debessay
+</div>
+
+<div class="mb-1">
+Status: <?= getMaintenanceRequestStatusBadge(esc($request->status)) ?>
+</div>
+
+<p class="mb-0 mt-3"><strong>History</strong></p>
 
 
+<div class="text-secondary">Created at: <?=  date('H:i - d-M-y', strtotime($request->created_at)) ?> (<?= $request->created_at !== null ? $request->created_at->humanize() : '' ?>)</div> 
+<div class="text-secondary">Last edited: <?=  date('H:i - d-M-y', strtotime($request->updated_at)) ?> (<?= $request->updated_at !== null ? $request->updated_at->humanize() : '' ?>)</div> 
 
-<x-admin-box>
+</div>
+<div class="col-md-5">
+<h5>Mechanic details</h5>
 
+<div class="mb-1">
+<b><?= $mechanic->first_name ?? 'Unassigned' ?> <?= $mechanic->last_name ?? '' ?></b>
+</div>
 
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="col-12 col-sm-12 col-md-4 mb-3">
+<div class="card mb-4 border rounded-3 shadow-sm h-100">
+<div class="card-body">
+<h5><?= lang('Vehicles.vehicleDetails') ?></h5>
 
- <fieldset class="first">
-                <legend></legend>
+<div class="mb-1">
+<?= lang('Vehicles.plateNumber') ?>: <?= $vehicle->plate_number ?>
+</div>
 
-                <div class="row">
-                    <div id="avatar-place" class="col-12 col-sm-3 d-flex align-items-top pt-3">
-                        <!-- Avatar preview and edit links -->
-                        <?= $this->include('App\Modules\VehiclesIdentification\Views\_avatar') ?>
-                    </div>
-                    <div class="col">
-                        <div class="row mb-3">
-                            <!-- Email Address -->
-                            <div class="form-group col-12 col-sm-12">
-                                <label for="item_id" class="form-label">Item name</label>
-                           
-                        <input type="text" name="item_id" class="form-control" value="<?= old('itemName', $itemName ?? '') ?>" disabled>
-                            </div>
-                         
+<div class="mb-1">
+<?= lang('Vehicles.brand') ?>: <?= standardize_name($vehicle->brand) ?>
+</div>
 
-                        </div>
+<div class="mb-1">
+<?= lang('Vehicles.vehicleType') ?>: <?= standardize_name($vehicle->vehicle_type) ?>
+</div>
 
-                        <div class="row">
-                            <!-- First Name -->
-                            <div class="form-group col-12 col-sm-6">
-                                <label for="chassis_number" class="form-label"><?= lang('VehiclesIdentification.chassis_number') ?></label>
-                                <input type="text" name="chassis_number" class="form-control" autocomplete="chassis_number" value="<?= old('chassis_number', $vehicle->chassis_number ?? '') ?>" readonly>
-                               
-                            </div>
-                            <!-- Last Name -->
-                            <div class="form-group col-12 col-sm-6">
-                                <label for="engine_number" class="form-label"><?= lang('VehiclesIdentification.engine_number') ?></label>
-                                <input type="text" name="engine_number" class="form-control" autocomplete="engine_number" value="<?= old('engine_number', $vehicle->engine_number ?? '') ?>" readonly>
-                                
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </fieldset>
+<div class="mb-1">
+<?= lang('Vehicles.chassisNumber') ?>: <?= $vehicle->chassis_number ?>
+</div>
 
+<div class="mb-1">
+<?= lang('Vehicles.engineNumber') ?>: <?= $vehicle->engine_number ?>
+</div>
 
+<div class="mb-1">
+<?= lang('Vehicles.status') ?>: <?= standardize_name($vehicle->status) ?>
+</div>
 
-
-
-</x-admin-box>
-
-<ul class="nav nav-tabs nav-fill" data-bs-toggle="tabs" style="margin-bottom: -2px;">
-<li class="nav-item">
-<a href="#tabs-general" class="nav-link active" data-bs-toggle="tab">
-General
-</a>
-</li>
-
-<li class="nav-item">
-<a href="#tabs-notes" class="nav-link" data-bs-toggle="tab">
-Notes
-</a>
-</li>
-</ul>
-
-
-<x-admin-box>
-
-<div class="tab-content">
-<div class="tab-pane active show" id="tabs-general">
-
- <div class="row">
-
-<span x-data="{underMerchandise: '<?= $vehicle->under_merchandise ?>'}">
-
-
-<div class="col-md-12">
-<!-- Under Merchandise -->
-<div class="mb-3">
-<label for="under_merchandise" class="form-label"><?= lang('VehiclesIdentification.under_merchandise') ?></label>
-<select class="form-select" id="under_merchandise" name="under_merchandise" x-model="underMerchandise" disabled>
-
-<option value="0" <?php if (isset($vehicle) && $vehicle->under_merchandise == 0) : ?>
-selected <?php endif ?>>No</option>
-<option value="1" <?php if (isset($vehicle) && $vehicle->under_merchandise == 1) : ?>
-selected <?php endif ?>>Yes</option>
-
-</select>
+</div>
 </div>
 </div>
 
+</div>
 
-            <div x-show="underMerchandise === '1'" x-cloak>
 
-                <div class="row">
 
-             <div class="col-md-6 mb-3">
-                <label for="bank_id" class="form-label"><?= lang('VehiclesIdentification.bank_name') ?></label>
-                <input type="text" name="bank_id" class="form-control" value="<?= mb_strtoupper(mb_strtolower($bankName)) ?>" disabled>
-                
+
+
+
+
+
+
+    <h4>Maintenance activities</h4>
+
     
 
-             </div>
+    <table class="table table-lg table-strip3d table-hover">
+        <thead>
+            <tr>
+                <th>Type</th>
+                <th>Date</th>
+                <th>Description</th>
+                <th>Status</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>Oil Change</td>
+                <td>2024-07-27</td>
+                <td>Replaced oil and filter</td>
+                <td>Completed</td>
+                <td>
+                    <button class="btn btn-sm btn-secondary">Edit</button>
+                    <button class="btn btn-sm btn-secondary">Delete</button>
+                </td>
+            </tr>
+            </tbody>
+    </table>
 
-                <!-- Merchandise amount -->
-                <?php $merchandiseAmount = number_format($vehicle->merchandise_amount, 2); ?>
-              <div class="col-md-6 mb-3">
-               <label for="merchandise_amount" class="form-label"><?= lang('VehiclesIdentification.merchandise_amount') ?></label>
-                <input type="text" class="form-control" id="merchandise_amount" name="merchandise_amount" value="<?= old('merchandise_amount', $merchandiseAmount ?? '') ?>" disabled>
+    <div class="modal fade" id="addActivityModal" tabindex="-1" aria-labelledby="addActivityModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header border-0">
+                    <h5 class="modal-title" id="addActivityModalLabel">New maintenance activity</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form>
 
-             </div>
-
-            <div class="col-md-6 mb-3">
-            <label for="merchandise_date" class="form-label"><?= lang('VehiclesIdentification.merchandise_date') ?></label>
-            <input type="text" class="form-control" id="merchandise_date" name="merchandise_date" value="<?= old('merchandise_date', $vehicle->merchandise_date ?? '') ?>" disabled>
+                        <p> </p>
+                        <p> </p>
+       
+                        </form>
+                </div>
+                <div class="modal-footer border-top-0">
+                    
+                    <button type="button" class="btn btn-primary">Save activity</button>
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Close</button>
+                </div>
             </div>
-
-
-            <div class="col-md-6">
-            <?php
-                $maturityDate = old('maturity_date', $vehicle->maturity_date ?? '');
-                $humanizedMaturityDate = old('maturity_date', custom_humanize($vehicle->maturity_date ?? ''));
-            ?>
-                
-            <label for="maturity_date" class="form-label"><?= lang('VehiclesIdentification.maturity_date') ?></label>
-            <input disabled type="text" class="form-control" id="maturity_date" name="maturity_date" value="<?php if (!empty($maturityDate)) : ?><?= $maturityDate ?> (<?= $humanizedMaturityDate ?>)<?php else : ?><?php endif; ?>">
-            </div>
-
-
-            </div>
-
-         </div>
-
-    </span>       
-
-           
-
-            <div class="col-md-6">
-            <label for="model" class="form-label"><?= lang('VehiclesIdentification.model') ?></label>
-            <input disabled type="text" class="form-control" id="model" name="model" value="<?= old('model', $vehicle->model ?? '') ?>">
-            </div>
-
-            <div class="col-md-3">
-           
-              <label for="year_of_manufacture" class="form-label"><?= lang('VehiclesIdentification.year_of_manufacture') ?></label>
-              
-                <input disabled type="text" class="form-control" id="year_of_manufacture" name="year_of_manufacture" value="<?= old('year_of_manufacture', $vehicle->year_of_manufacture ?? '') ?>">
-              
-            </div>
-
-            <div class="col-md-3">
-              <label for="purchase_date" class="form-label"><?= lang('VehiclesIdentification.purchase_date') ?></label>
-              <input disabled type="text" class="form-control" id="purchase_date" name="purchase_date" value="<?= old('purchase_date', $vehicle->purchase_date ?? '') ?>">
-            
-            </div>
-
-    </div>      
-
-     <br>      
-
- 
-</div>
-
-
-<div class="tab-pane" id="tabs-notes">
-<div class="row">
-<div class="form-group col-12 col-lg-12">
-<label for="notes"
-class="form-label"><?= lang('VehiclesIdentification.notes') ?></label>
-<textarea disabled id="notes" name="notes" class="form-control" rows="8" autocomplete="notes"><?= old('notes', $vehicle->notes ?? '') ?></textarea>
-</div>
-</div>
-
-<br>
-</div>
-</div>
-</span>
-
-
-</x-admin-box>
-
+        </div>
+    </div>
 
 
 <div id="modals-container"></div>

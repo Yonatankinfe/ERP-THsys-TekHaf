@@ -1,24 +1,39 @@
 <?php
 
 return [
+    'maintenanceTitle'         => 'Maintenances',
     'maintenanceRequestTitle'         => 'Maintenance requests',
-    'vehicleTitle'         => 'Tractors',
-    'vehicle'              => 'tractor',
-    'vehicles'             => 'tractors',
-    'newVehicle'           => 'New tractor',
-    'editVehicle'          => 'Edit tractor',
-    'vehicleWasDeleted'    => 'This tractor was deleted',
-    'restoreVehicle'       => 'Restore tractor?',
+    'maintenanceRequestTitle'         => 'Maintenance requests',
+    'maintenanceRequest'              => 'maintenance request',
+    'maintenanceRequests'             => 'maintenance requests',
+    'newMaintenanceRequest'           => 'New request',
+    'editMaintenanceRequest'          => 'Edit request',
+    'maintenanceRequestWasDeleted'    => 'This maintenance request was deleted',
+    'restoreMaintenanceRequest'       => 'Restore maintenance request?',
+
+    'vehicleId'           => 'Vehicle id',
+    'plateNumber'           => 'Plate number',
+    'orderNumber'           => 'Order number',
+    'clientName'           => 'Client name',
+    'reportedBy'           => 'Reported by',
+    'requestedBy'           => 'Requested by',
+    'requestedDate'           => 'Request date',
+    'problemDescription'           => 'Problem description',
+    'assignedMechanic'           => 'Assigned mechanic',
+    'startDate'           => 'Start date',
+    'endDate'           => 'End date',
+    'status'         => 'Status',
+    'addActivity'         => 'Add activity',
+
     'title'             => 'Title',
     'urlSlug'           => 'URL slug',
     'content'           => 'Content',
     'category'          => 'Category',
-    'saveVehicle'          => 'Save tractor',
+    'saveMaintenanceRequest'          => 'Save request',
     'deleteSelected'    => 'Delete selected',
     'id'                => 'ID',
-    'excerpt'           => 'Excerpt',
     'updated'           => 'Updated',
-    'vehiclesClassByCat'   => 'Vehicles classified by category',
+    'maintenanceRequestsClassByCat'   => 'maintenance request classified by category',
     // filter           
     'headingCategory'   => 'Category',
     'headingCreated'    => 'Created',
@@ -31,13 +46,16 @@ return [
     'labelYear'         => 'year',
     'labelAnyTime'      => 'at any time',
     'labelArticles'     => 'Articles',
-    'labelInventoryVehicles'        => 'Tractors',
+    'labelInventoryMaintenanceRequests'        => 'Maintenance requests',
     'labelNews'         => 'News',
     'labelArticle'      => 'Article',
-    'labelInventoryVehicle'        => 'Tractors',
+    'labelInventoryMaintenanceRequest'        => 'Maintenance requests',
     'labelNewsSingle'   => 'News',
+    'labelRequestedDate'   => 'Requested date',
+    'labelRequestedBy'   => 'Requested by',
+    'labelAssignedMechanic'   => 'Assigned mechanic',
     'recycler' => [
-        'label'     => 'Tractors',
+        'label'     => 'Maintenance requests',
         'columns'   => [
             'id'            => 'ID',
             'code'         => 'Code',
@@ -47,28 +65,10 @@ return [
     ],
 
     
-    //Vehicle metadata:
-    
-    'labelAction'         => 'Action',
-    'chassis_number'         => 'Chassis number',
-    'engine_number'         => 'Engine number',
-    'under_merchandise'         => 'Under merchandise?',
-    'merchandise_amount'         => 'Merchandise amount',
-    'merchandise_date'         => 'Merchandise date',
-    'maturity_date'         => 'Maturity date',
-    'bank_name'         => 'Bank name',
-    'make'         => 'Make',
-    'model'         => 'Model',
-    'year_of_manufacture'         => 'Year of manufacture',
-    'purchase_date'         => 'Purchase date',
-    'registration_number'         => 'Registration number',
-    'color'         => 'Color',
-    'status'         => 'Status',
+    //Maintenance request metadata:    
+    'labelAction'         => 'Action',    
     'notes'         => 'Notes',
-    'item_id'         => 'Item name',
-
     
-
-    'codeAlreadyExists'         => 'This code is already in use. Could belong to a current or a deleted vehicle.',
-    'titleAlreadyExists'         => 'This title is already in use. Could belong to a current or a deleted vehicle.',
+    'orderNumberAlreadyExists'         => 'This order number is already in use. Could belong to a current or a deleted maintenance request.',
+    
 ];

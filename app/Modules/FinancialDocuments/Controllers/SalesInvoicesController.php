@@ -144,51 +144,7 @@ class SalesInvoicesController extends AdminController
         ]);
     }
 
-    /**
-     * Display the "new invoice" form.
-     */
-    public function create()
-    {
-        if (!auth()->user()->can('salesinvoices.create')) {
-            return redirect()
-                ->to($this->adminLink)
-                ->with('error', lang('Bonfire.notAuthorized'));
-        }
-
-        $financialDocumentModel = model(
-            $this->modelPrefix . 'FinancialDocumentModel',
-        );
-        $financialDocument = new FinancialDocument();
-
-        // Get the latest quote reference number (for the current year)
-        $lastReferenceNumber = $financialDocumentModel
-            ->select('reference_number')
-            ->where('type', 'cash_sales_invoice')
-            ->orderBy('id', 'DESC') // Sort by id to get the latest
-            ->first();
-
-        $vehicles = $this->vehicleModel
-            ->where('status', 'active')
-            ->orderBy('chassis_number', 'asc')
-            ->findAll();
-
-        // Extract the number part from the reference number
-        $referenceNumber = $this->generateNextReferenceNumber(
-            $lastReferenceNumber,
-        );
-
-        $hash_id = $this->generateUniqueHashId();
-        $salesTypeOptions = $financialDocumentModel->getSalesTypeOptions();
-
-        return $this->render($this->viewPrefix . 'sales_invoice_form', [
-            'financialDocument' => $financialDocument,
-            'hash_id' => $hash_id,
-            'reference_number' => $referenceNumber,
-            'salesTypeOptions' => $salesTypeOptions,
-            'vehicles' => $vehicles,
-            'adminLink' => $this->adminLink,
-        ]);
-    }
+    
 
     /**
      * Display the Show form for a single customer.
@@ -283,6 +239,55 @@ class SalesInvoicesController extends AdminController
             'adminLink' => $this->adminLink,
         ]);
     }
+
+
+    /**
+     * Display the "new invoice" form.
+     */
+    public function create()
+    {
+        if (!auth()->user()->can('salesinvoices.create')) {
+            return redirect()
+                ->to($this->adminLink)
+                ->with('error', lang('Bonfire.notAuthorized'));
+        }
+
+        $financialDocumentModel = model(
+            $this->modelPrefix . 'FinancialDocumentModel',
+        );
+        $financialDocument = new FinancialDocument();
+
+        // Get the latest quote reference number (for the current year)
+        $lastReferenceNumber = $financialDocumentModel
+            ->select('reference_number')
+            ->where('type', 'cash_sales_invoice')
+            ->orderBy('id', 'DESC') // Sort by id to get the latest
+            ->first();
+
+        $vehicles = $this->vehicleModel
+            ->where('status', 'active')
+            ->orderBy('chassis_number', 'asc')
+            ->findAll();
+
+        // Extract the number part from the reference number
+        $referenceNumber = $this->generateNextReferenceNumber(
+            $lastReferenceNumber,
+        );
+
+        $hash_id = $this->generateUniqueHashId();
+        $salesTypeOptions = $financialDocumentModel->getSalesTypeOptions();
+
+        return $this->render($this->viewPrefix . 'sales_invoice_form', [
+            'financialDocument' => $financialDocument,
+            'hash_id' => $hash_id,
+            'reference_number' => $referenceNumber,
+            'salesTypeOptions' => $salesTypeOptions,
+            'vehicles' => $vehicles,
+            'adminLink' => $this->adminLink,
+        ]);
+    }
+
+    
 
     /**
      * Display the Edit form for a single item.

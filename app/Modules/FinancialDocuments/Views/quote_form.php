@@ -95,9 +95,7 @@ class="back">&larr;
             
         </div>
 
-        <div class="col-md-3">              
-
-
+        <div class="col-md-3">
 
         <div class="form-floating mb-3">
         <input type="text" class="form-control" id="issue_date" name="issue_date" placeholder="<?= lang('FinancialDocuments.labelQuoteDate') ?>" value="<?= old('issue_date', $financialDocument->issue_date ?? '') ?>" readonly>
@@ -108,9 +106,7 @@ class="back">&larr;
          <div class="form-floating mb-3">
         <input type="text" class="form-control" id="valid_until" name="valid_until" placeholder="<?= lang('FinancialDocuments.labelQuoteValidUntil') ?>" value="<?= old('valid_until', $financialDocument->valid_until ?? '') ?>" readonly>
         <label for="valid_until"><?= lang('FinancialDocuments.labelQuoteValidUntil') ?></label>
-        </div>
-
-                 
+        </div>                 
 
         </div>
 

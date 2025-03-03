@@ -187,10 +187,10 @@ $settings_links = [
         <li class="nav-item">
         <a class="nav-link collapsed 
             <?= url_is(ADMIN_AREA . '/maintenance/requests') ? 'active' : '' ?>
-            <?= url_is(ADMIN_AREA . '/maintenance/request') ? 'active' : '' ?>
+            <?= url_is(ADMIN_AREA . '/maintenance/requests/new') ? 'active' : '' ?>
             <?= url_is(ADMIN_AREA . '/maintenance/activities') ? 'active' : '' ?>
             <?= url_is(ADMIN_AREA . '/maintenance/schedule') ? 'active' : '' ?>" data-bs-toggle="collapse" href="#maintenanceGroup" role="button" aria-expanded="false" aria-controls="maintenanceGroup">
-        <i class="fas fa-warehouse"></i> <span>Maintenance
+        <i class="fas fa-wrench"></i> <span>Maintenance
         <i class="fas fa-angle-down float-end"></i></span>
         </a>
         <div class="collapse" id="maintenanceGroup">
@@ -323,25 +323,26 @@ $settings_links = [
     const reportsGroup = document.getElementById('reportsGroup');
     const settingsGroup = document.getElementById('settingsGroup');
     const vehiclesGroup = document.getElementById('vehiclesGroup');
+    const maintenanceGroup = document.getElementById('maintenanceGroup');
 
     
     if (window.location.href.includes('/admin/customers')) {
-      crmGroup.classList.add('show'); // Use Bootstrap's show class for visibility
+      crmGroup.classList.add('show'); 
     }
 
     if (window.location.href.includes('/admin/proformas')) {
-      transactionsGroup.classList.add('show'); // Use Bootstrap's show class for visibility
+      transactionsGroup.classList.add('show'); 
     }
 
     if (window.location.href.includes('/admin/sales-invoices')) {
       transactionsGroup.classList.add('show'); 
     }
 
-     if (window.location.href.includes('/admin/items')) {
+    if (window.location.href.includes('/admin/items')) {
       inventoryGroup.classList.add('show'); 
     }
 
-     if (window.location.href.includes('/admin/tractors')) {
+    if (window.location.href.includes('/admin/tractors')) {
       inventoryGroup.classList.add('show'); 
     }
 
@@ -349,20 +350,24 @@ $settings_links = [
       vehiclesGroup.classList.add('show'); 
     }
 
-     if (window.location.href.includes('/admin/reports/snapshot')) {
+    if (window.location.href.includes('/admin/reports/snapshot')) {
       reportsGroup.classList.add('show'); 
     }
 
-     if (window.location.href.includes('/admin/reports/status')) {
+    if (window.location.href.includes('/admin/reports/status')) {
       reportsGroup.classList.add('show'); 
     }
 
-     if (window.location.href.includes('/admin/reports/proformas')) {
+    if (window.location.href.includes('/admin/reports/proformas')) {
       reportsGroup.classList.add('show'); 
     }
 
-     if (window.location.href.includes('/admin/reports/sales')) {
+    if (window.location.href.includes('/admin/reports/sales')) {
       reportsGroup.classList.add('show'); 
+    }
+
+    if (window.location.href.includes('<?= site_url(ADMIN_AREA . '/maintenance/') ?>requests')) {
+      maintenanceGroup.classList.add('show'); 
     }
 
     if (window.location.href.includes('<?= site_url(ADMIN_AREA . '/settings/') ?>banks')) {
@@ -381,15 +386,15 @@ $settings_links = [
       settingsGroup.classList.add('show'); 
     }
 
-     if (window.location.href.includes('<?= site_url(ADMIN_AREA . '/settings/') ?>general')) {
+    if (window.location.href.includes('<?= site_url(ADMIN_AREA . '/settings/') ?>general')) {
       settingsGroup.classList.add('show'); 
     }
 
-
-     if (window.location.href.includes('<?= site_url(ADMIN_AREA . '/settings/') ?>predefined-feedback')) {
+    if (window.location.href.includes('<?= site_url(ADMIN_AREA . '/settings/') ?>predefined-feedback')) {
       settingsGroup.classList.add('show'); 
     }
-     if (window.location.href.includes('<?= site_url(ADMIN_AREA . '/settings/') ?>groups')) {
+    
+    if (window.location.href.includes('<?= site_url(ADMIN_AREA . '/settings/') ?>groups')) {
       settingsGroup.classList.add('show'); 
     }
 
@@ -397,15 +402,15 @@ $settings_links = [
       settingsGroup.classList.add('show'); 
     }
 
-     if (window.location.href.includes('<?= site_url(ADMIN_AREA . '/settings/') ?>widgets')) {
+    if (window.location.href.includes('<?= site_url(ADMIN_AREA . '/settings/') ?>widgets')) {
       settingsGroup.classList.add('show'); 
     }
 
-     if (window.location.href.includes('<?= site_url(ADMIN_AREA . '/settings/') ?>tax-rates')) {
+    if (window.location.href.includes('<?= site_url(ADMIN_AREA . '/settings/') ?>tax-rates')) {
       settingsGroup.classList.add('show'); 
     }
 
-     if (window.location.href.includes('<?= site_url(ADMIN_AREA . '/settings/') ?>qpmitems')) {
+    if (window.location.href.includes('<?= site_url(ADMIN_AREA . '/settings/') ?>qpmitems')) {
       settingsGroup.classList.add('show'); 
     }
 

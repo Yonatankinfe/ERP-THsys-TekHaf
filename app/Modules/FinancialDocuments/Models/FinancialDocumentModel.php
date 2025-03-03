@@ -426,6 +426,7 @@ public function getQuotesByUser2($userId)
         return $result->grand_total_amount ?? 0.0;
     }
 
+    
     /**
      * Sum Financial Documents for today by type(s).
      *
