@@ -10,6 +10,7 @@ return [
     'editMaintenanceRequest'          => 'Edit request',
     'maintenanceRequestWasDeleted'    => 'This maintenance request was deleted',
     'restoreMaintenanceRequest'       => 'Restore maintenance request?',
+    'maintenanceRequestStatus'          => 'Request status',
 
     'vehicleId'           => 'Vehicle id',
     'plateNumber'           => 'Plate number',
@@ -19,12 +20,22 @@ return [
     'requestedBy'           => 'Requested by',
     'requestedDate'           => 'Request date',
     'problemDescription'           => 'Problem description',
+    'description'           => 'Description',
     'assignedMechanic'           => 'Assigned mechanic',
     'startDate'           => 'Start date',
     'endDate'           => 'End date',
     'status'         => 'Status',
     'addActivity'         => 'Add activity',
+    'newActivity'         => 'New activity',
+    'saveActivity'         => 'Save activity',
 
+
+    // maintenance_activities table
+
+    'activityType'             => 'Activity type',
+    'activityDate'             => 'Activity date',
+    'partsUsed'             => 'Parts used',
+    'partsCost'             => 'Parts cost',
     'title'             => 'Title',
     'urlSlug'           => 'URL slug',
     'content'           => 'Content',
@@ -47,6 +58,7 @@ return [
     'labelAnyTime'      => 'at any time',
     'labelArticles'     => 'Articles',
     'labelInventoryMaintenanceRequests'        => 'Maintenance requests',
+    'labelMaintenanceRequest'        => 'Maintenance request',
     'labelNews'         => 'News',
     'labelArticle'      => 'Article',
     'labelInventoryMaintenanceRequest'        => 'Maintenance requests',
@@ -54,21 +66,34 @@ return [
     'labelRequestedDate'   => 'Requested date',
     'labelRequestedBy'   => 'Requested by',
     'labelAssignedMechanic'   => 'Assigned mechanic',
+    'labelStartMaintenance'   => 'Start maintenance',
+    'saveActivity'   => 'Save activity',
+    'newMaintenanceActivity'   => 'New maintenance activity',
+    'labelMechanicDetails'   => 'Mechanic details',
+    'labelMaintenanceActivities'   => 'Maintenance activities',
+    'labelMaintenanceRequestDetails'   => 'Request details',
     'recycler' => [
         'label'     => 'Maintenance requests',
         'columns'   => [
             'id'            => 'ID',
             'code'         => 'Code',
             'title'       => 'Title',
-            'deleted_at'    => 'Deleted At',
+            'deleted_at'    => 'Deleted at',
         ],
     ],
-
     
     //Maintenance request metadata:    
     'labelAction'         => 'Action',    
+    'save'         => 'Save',    
+    'save'         => 'Save',
+    'edit'         => 'Edit',
+    'delete'         => 'Delete',
+    'cancel'         => 'Cancel',
     'notes'         => 'Notes',
-    
+    'history'         => 'History',
+    'createdAt'         => 'Created at',
+    'deletedAt'         => 'Deleted at',
+    'lastEdited'         => 'Last edited',    
     'orderNumberAlreadyExists'         => 'This order number is already in use. Could belong to a current or a deleted maintenance request.',
-    
+            
 ];

@@ -12,6 +12,8 @@ use Psr\Log\LoggerInterface;
 use Bonfire\Core\AdminController;
 use CodeIgniter\I18n\Time;
 use App\Modules\Maintenance\Entities\MaintenanceRequest;
+use App\Modules\Maintenance\Entities\MaintenanceActivity;
+//use App\Modules\Maintenance\Models\MaintenanceActivityModel;
 use App\Modules\Vehicles\Models\VehiclesModel;
 use Bonfire\Users\Models\UserModel;
 
@@ -20,6 +22,9 @@ class MaintenanceRequestController extends AdminController
     protected $maintenanceRequestFilter;
     protected $maintenanceRequestModel;
     protected $adminLink;
+
+    public $activityTypes = [];
+    public $typesKeys = [];
 
     protected $theme = 'Admin';
     protected $viewPrefix = 'App\Modules\Maintenance\Views\\';
@@ -35,9 +40,42 @@ class MaintenanceRequestController extends AdminController
         $this->maintenanceRequestFilter = model(
             $this->modelPrefix . 'MaintenanceRequestFilter',
         );
+
         $this->adminLink = site_url(ADMIN_AREA . '/maintenance/requests/');
+
+        $this->activityTypes = [
+            'service' => 'Service',
+            'adjusted' => 'Adjusted',
+            'repair' => 'Repair',
+            'change' => 'Change',
+            'exchange' => 'Exchange',
+            'check' => 'Check',
+            'weld' => 'Weld',
+            'straighten' => 'Straighten',
+            'retrade' => 'Retrade',
+            'modify' => 'Modify',
+            'overhaul' => 'Overhaul',
+            'clean' => 'Clean',
+            'align' => 'Align',
+            'machined' => 'Machined',
+            'mount_dismount' => 'Mount/dismount',
+            'reinforce' => 'Reinforce',
+            'outside_garage' => 'Outside garage',
+            'incomplete_work' => 'Incomplete work',
+            'tighten' => 'Tighten',
+            'topup' => 'Top up',
+            'nopart' => 'No part',
+            'notdone' => 'Not done',
+            'fixed' => 'Fixed',
+        ];
+
+        $this->typesKeys = implode(',', array_keys($this->activityTypes));
     }
 
+    /**
+     *
+     * @return \CodeIgniter\HTTP\RedirectResponse|string
+     */
     public function list()
     {
         if (!auth()->user()->can('maintenancerequest.list')) {
@@ -49,8 +87,8 @@ class MaintenanceRequestController extends AdminController
         $maintenanceRequestModel = model(
             $this->modelPrefix . 'MaintenanceRequestModel',
         );
-        $requests = $maintenanceRequestModel->findAll();
 
+        $requests = $maintenanceRequestModel->getAllMaintenanceRequests();
         $todayCount = $maintenanceRequestModel->countMaintenanceRequestsToday();
         $past7DaysCount = $maintenanceRequestModel->countMaintenanceRequestsPast7Days();
         $past30DaysCount = $maintenanceRequestModel->countMaintenanceRequestsPast30Days();
@@ -73,7 +111,7 @@ class MaintenanceRequestController extends AdminController
     }
 
     /**
-     * Display the Edit form for a single maintenance.
+     * Display the show form for a single maintenance.
      *
      * @return \CodeIgniter\HTTP\RedirectResponse|string
      */
@@ -94,13 +132,21 @@ class MaintenanceRequestController extends AdminController
 
         helper('form');
 
-        $maintenanceRequestModel = model(
-            $this->modelPrefix . 'MaintenanceRequestModel',
+        $request = $maintenanceRequestModel->getMaintenanceRequestByHashId(
+            $hashId,
         );
-        $request = $maintenanceRequestModel->where('hash_id', $hashId)->first();
 
-        $mechanic = $userModel->find($request->assigned_mechanic);
+        $mechanic = $userModel
+            ->orderBy('first_name', 'asc')
+            ->find($request->assigned_mechanic);
         $vehicle = $vehiclesModel->find($request->vehicle_id);
+
+        if ($mechanic === null) {
+            $mechanic = (object) [
+                'first_name' => 'Not assigned',
+                'last_name' => '',
+            ];
+        }
 
         if ($request === null) {
             return redirect()
@@ -113,7 +159,6 @@ class MaintenanceRequestController extends AdminController
                 );
         }
 
-        helper('form');
         return $this->render($this->viewPrefix . 'show', [
             'request' => $request,
             'vehicle' => $vehicle,
@@ -123,7 +168,9 @@ class MaintenanceRequestController extends AdminController
     }
 
     /**
-     * Display the "new maintenance" form.
+     * Display the Create form for a single maintenance.
+     *
+     * @return \CodeIgniter\HTTP\RedirectResponse|string
      */
     public function create()
     {
@@ -335,7 +382,7 @@ class MaintenanceRequestController extends AdminController
             //return redirect()->to($currentUrl)->with('error', 'An error occurred while saving the maintenance request.');
             session()->setFlashdata(
                 'error',
-                'No changes were made. Nothing was saved.',
+                'You have made no changes to save.',
             );
             return $this->response
                 ->setHeader('HX-Redirect', $this->adminLink . 'edit/' . $hashId)
@@ -344,7 +391,7 @@ class MaintenanceRequestController extends AdminController
     }
 
     /**
-     * Delete the specified user.
+     * Delete the specified maintenance request.
      *
      * @return \CodeIgniter\HTTP\RedirectResponse
      */
@@ -391,8 +438,9 @@ class MaintenanceRequestController extends AdminController
             );
     }
 
+    
     /**
-     * Deletes multiple maintenanceRequests from the database.
+     * Deletes multiple maintenance requests from the database.
      * Called via the checked() records in the table.
      */
     public function deleteBatch()
@@ -436,6 +484,239 @@ class MaintenanceRequestController extends AdminController
                 ]),
             );
     }
+
+    
+    /**
+     * Load modal for start maintenance request form modal
+     */
+    public function showStartMaintenanceRequestModal($hashId)
+    {
+        $maintenanceRequestModel = model(
+            $this->modelPrefix . 'MaintenanceRequestModel',
+        );
+
+        $userModel = new UserModel();
+        $vehiclesModel = new VehiclesModel();
+
+        helper('form');
+
+        $request = $maintenanceRequestModel->getMaintenanceRequestByHashId(
+            $hashId,
+        );
+
+        // Check if assigned_mechanic is not null before querying
+        $mechanic = [];
+        if (!empty($request->assigned_mechanic)) {
+            $mechanic = $userModel
+                ->orderBy('first_name', 'asc')
+                ->find($request->assigned_mechanic);
+        } else {
+            $mechanic = $userModel->orderBy('first_name', 'asc')->findAll();
+        }
+
+        $vehicle = $vehiclesModel->find($request->vehicle_id);
+
+        return $this->render(
+            $this->viewPrefix . 'form_start_maintenance_modal',
+            [
+                'hash_id' => $hashId,
+                'request' => $request,
+                'vehicle' => $vehicle,
+                'mechanic' => $mechanic,
+                'adminLink' => $this->adminLink,
+            ],
+        );
+    }
+
+    
+    /**
+     * Start maintenance request by hashId
+     */
+    public function startMaintenanceRequest()
+    {
+        $hashId = $this->request->getPost('hash_id');
+        $mechanicId = $this->request->getPost('mechanic_id');
+
+        $maintenanceRequestModel = model(
+            $this->modelPrefix . 'MaintenanceRequestModel',
+        );
+
+        $vehiclesModel = new VehiclesModel();
+
+        // Get the maintenance request
+        $request = $maintenanceRequestModel->getMaintenanceRequestByHashId(
+            $hashId,
+        );
+
+        if (!$request) {
+            return $this->response->setJSON([
+                'error' => 'Maintenance request not found.',
+            ]);
+        }
+
+        $orderNumber = $request->order_number;
+
+        $validation = \Config\Services::validation();
+
+        $rules = [
+            'mechanic_id' => [
+                'label' => 'Assigned team leader',
+                'rules' => 'required',
+            ],
+        ];
+
+        // If validation fails, redisplay the form with error messages
+        if (!$this->validate($rules)) {
+            foreach ($validation->getErrors() as $message) {
+                echo alert('danger', "$message");
+            }
+            exit();
+        }
+
+        // Start maintenance request
+        if (
+            $maintenanceRequestModel->startMaintenanceRequestByHashId(
+                $hashId,
+                $mechanicId,
+                'in_progress',
+            )
+        ) {
+            // Update vehicle status
+            $vehiclesModel->update($request->vehicle_id, [
+                'status' => 'under_maintenance',
+            ]);
+
+            session()->setFlashdata(
+                'primary',
+                'Order number ' .
+                    $orderNumber .
+                    ' maintenance started successfully.',
+            );
+
+            return $this->response
+                ->setHeader('HX-Redirect', $this->adminLink)
+                ->setStatusCode(200);
+        } else {
+            return 'Error updating status.';
+        }
+    }
+
+    
+    /**
+     * Display the Create form for a single maintenance activity.
+     *
+     * @return \CodeIgniter\HTTP\RedirectResponse|string
+     */
+    public function activityCreate($hashId)
+    {
+        $maintenanceRequestModel = model(
+            $this->modelPrefix . 'MaintenanceRequestModel',
+        );
+
+        $maintenanceActivityModel = model(
+            $this->modelPrefix . 'MaintenanceActivityModel',
+        );
+
+        $vehiclesModel = new VehiclesModel();
+
+        $userModel = new UserModel();
+
+        helper('form');
+
+        $request = $maintenanceRequestModel->getMaintenanceRequestByHashId(
+            $hashId,
+        );
+
+        $maintenanceRequestId = $request->id;
+
+        $activity = $maintenanceActivityModel
+            ->where('maintenance_request_id', $maintenanceRequestId)
+            ->first();
+
+        $vehicle = $vehiclesModel->find($request->vehicle_id);
+
+        return $this->render($this->viewPrefix . 'form_activity_modal', [
+            'hash_id' => $hashId,
+            'request' => $request,
+            'activity' => $activity,
+            'vehicle' => $vehicle,
+            'adminLink' => $this->adminLink,
+            'activityTypes' => $maintenanceActivityModel->activityTypes,
+        ]);
+    }
+
+    
+    /**
+     * Creates new or saves an edited a maintenance activity.
+     *
+     * @return \CodeIgniter\HTTP\RedirectResponse|void
+     *
+     * @throws ReflectionException
+     */
+
+    public function saveActivity()
+    {
+        $activityId = $this->request->getPost('id');
+        $currentUrl = $this->adminLink . ($activityId ?: 'new');
+
+        if (!auth()->user()->can('maintenancerequest.edit')) {
+            return redirect()
+                ->to($currentUrl)
+                ->with('error', lang('Bonfire.notAuthorized'));
+        }
+
+        $activityModel = model($this->modelPrefix . 'MaintenanceActivityModel');
+
+        $validation = \Config\Services::validation();
+
+        $rules = [
+            'id' => [
+                'rules' => 'permit_empty|numeric',
+            ],
+            'maintenance_request_id' => [
+                'rules' => 'required|numeric',
+            ],
+            'activity_type' => [
+                'label' => lang('Maintenance.activityType'),
+                'rules' => 'required|in_list[' . $this->typesKeys . ']',
+            ],
+            'activity_date' => [
+                'label' => lang('Maintenance.activityDate'),
+                'rules' => 'required',
+            ],
+
+            'parts_used' => [
+                'label' => lang('Maintenance.partsUsed'),
+                'rules' => 'required',
+            ],
+            'parts_cost' => [
+                'label' => lang('Maintenance.partsCost'),
+                'rules' => 'required',
+            ],
+            'description' => [
+                'label' => lang('Maintenance.description'),
+                'rules' => 'required|min_length[5]|max_length[250]',
+            ],
+        ];
+
+        // If validation fails, redisplay the form with error messages
+        if (!$this->validate($rules)) {
+            // return view('create_user', ['validation' => $this->validator]);
+
+            foreach ($validation->getErrors() as $message) {
+                echo alert('danger', "$message");
+            }
+            exit();
+        }
+
+        echo alert('primary', lang('Bonfire.resourceSaved', ['activity']));
+        exit();
+
+
+        //$maintenanceRequest->fill($this->request->getPost());
+    }
+
+
 
     /**
      * Validation for any field
@@ -487,6 +768,9 @@ class MaintenanceRequestController extends AdminController
         return $inputSlug;
     }
 
+    /**
+     *  flatter array of objects to array of strings
+     */
     private function flattenArray($array, $key)
     {
         $result = [];
@@ -496,6 +780,9 @@ class MaintenanceRequestController extends AdminController
         return $result;
     }
 
+    /**
+     * Get TinyMCE script
+     */
     private function getTinyMCE()
     {
         $viewMeta = service('viewMeta');
@@ -513,7 +800,9 @@ class MaintenanceRequestController extends AdminController
         $viewMeta->addRawScript($script);
     }
 
-    // Generate unique hash id
+    /**
+     * Generate unique hash id
+     */
     public function generateUniqueHashId()
     {
         // Generate 16 random bytes of binary data
@@ -525,7 +814,9 @@ class MaintenanceRequestController extends AdminController
         return $hashId;
     }
 
-    // Generate unique order number
+    /**
+     * Generate order number
+     */
     private function generateOrderNumber()
     {
         // Example: Sequential number with prefix
@@ -550,7 +841,9 @@ class MaintenanceRequestController extends AdminController
         return $prefix . str_pad($nextNumber, 4, '0', STR_PAD_LEFT);
     }
 
-    // Check existing request by vehicle id
+    /**
+     * Check existing request
+     */
     private function checkExistingRequest($vehicleId, $requestId = null)
     {
         $requestModel = model($this->modelPrefix . 'MaintenanceRequestModel');

@@ -44,7 +44,7 @@ _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #moda
 <span style="font-size: 1.75rem;"><?= mb_strtoupper($client->title) ?></span>
 <div class="row">
 <div class="col-12 col-sm-12 col-md-8 mb-3">
-<div class="card h-100">
+<div class="card border rounded-3 shadow-sm h-100">
 <div class="card-body" style="min-height: 200px;">
 <div class="row">
 <div class="col-md-7">
@@ -105,7 +105,6 @@ _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #moda
 (<?= $client->updated_at !== null ? $client->updated_at->humanize() : '' ?>)
 </div> 
 
-
 </div>
 <div class="col-md-5">
 <h5><?= lang('Clients.labelContactDetails') ?></h5>
@@ -148,7 +147,7 @@ _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #moda
 </div>
 </div>
 <div class="col-12 col-sm-12 col-md-4 mb-3">
-<div class="card h-100">
+<div class="card border rounded-3 shadow-sm h-100">
 <div class="card-body">
 <h3 class="card-title">Transactions</h3>
 
@@ -160,10 +159,10 @@ _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #moda
 </div>
 </div>
 
-<div class="card mt-3 mb-5">
+<div class="card border rounded-3 shadow-sm mt-4 mb-5">
 <div class="card-body p-0">
-<div class="embed-responsive embed-responsive-4by3" style="max-height: 420px; min-height: 420px;">
-<iframe loading="lazy" class="embed-responsive-item" src="https://maps.google.it/maps?q=<?= urlencode(trim($client->place)) ?? "Kirkos" ?>&output=embed&z=14" width="100%" height="420" style="border:0;" allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+<div class="embed-responsive embed-responsive-4by3" style="max-height: 450px; min-height: 450px;">
+<iframe loading="lazy" class="embed-responsive-item" src="https://maps.google.it/maps?q=<?= urlencode(trim($client->place)) ?? "Kirkos" ?>&output=embed&z=14" width="100%" height="450" style="border:0;" allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
 </div>
 </div>
 </div>

@@ -16,8 +16,6 @@ $getWarrantyPeriodLabel = $financialDocumentModel->getWarrantyPeriodLabel($finan
 <span class="badge badge-warning">Processing...</span>
 </div>
 
-
-
 <div class="quote_approval_form" id="quote_approval_form">
 
 <form 
@@ -30,9 +28,6 @@ $getWarrantyPeriodLabel = $financialDocumentModel->getWarrantyPeriodLabel($finan
     hx-swap="innerHTML"
 >
 
-
-
-
 <div class="modal-header border-0">
 <h5 class="modal-title">Approval form - Proforma number: <?= $financialDocument->reference_number ?></h5>
 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" onclick="closeModal()"></button>
@@ -40,7 +35,6 @@ $getWarrantyPeriodLabel = $financialDocumentModel->getWarrantyPeriodLabel($finan
 
 
 <div class="modal-body">
-
 
     <div class="row mb-4">
       <div class="col-md-6">
@@ -63,12 +57,10 @@ $getWarrantyPeriodLabel = $financialDocumentModel->getWarrantyPeriodLabel($finan
     </div>
 
 
-     <!-- Invoice Table -->
-    <div class="table-responsive">
-        <?= view('App\Modules\FinancialDocuments\Views\_quote_items_list', ['items' => $items, 'financialDocument' => $financialDocument]) ?>
-    </div>
-
-
+<!-- Invoice Table -->
+<div class="table-responsive">
+  <?= view('App\Modules\FinancialDocuments\Views\_quote_items_list', ['items' => $items, 'financialDocument' => $financialDocument]) ?>
+</div>
 
 <div class="mb-1"><strong>OFFER VALIDITY:</strong> <?= esc($offerLabel) ?></div>
 <div class="mb-1"><strong>DELIVERY TIME:</strong> <?= esc($deliveryTimeLabel) ?></div>
@@ -77,19 +69,15 @@ $getWarrantyPeriodLabel = $financialDocumentModel->getWarrantyPeriodLabel($finan
 <div class="mb-1"><strong>AFTER SALES SERVICE:</strong> <?= $financialDocument->after_sales_service_text ?></div>
 <div class="mb-1"><strong>TRAINING:</strong> <?= $financialDocument->training_text ?></div>
   
-
-
- </div>
-
+</div>
 
 <div class="modal-footer border-top-0">
   <input type="hidden" name="hash_id" id="hash_id" value="<?= $financialDocument->hash_id ?>">
-<input type="submit" class="btn btn-primary" id="btnApprove" name="btnApprove" value="Approve">
+  <input type="submit" class="btn btn-primary" id="btnApprove" name="btnApprove" value="Approve">
 <button type="button" class="btn btn-light" onclick="closeModal()">Cancel</button>
 
 </div>
 </form>
-
 
 </div>
 

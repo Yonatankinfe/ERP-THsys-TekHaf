@@ -32,7 +32,7 @@ class AuthGroups extends BonfireAuthGroups
      */
     public array $groups = [
         'superadmin' => [
-            'title' => 'Super admin',
+            'title' => 'Super Admin',
             'description' => 'Complete control of the site.',
         ],
         'admin' => [
@@ -50,49 +50,109 @@ class AuthGroups extends BonfireAuthGroups
                 'Has basic access to system features, such as viewing and editing their own profile information.',
         ],
         'beta' => [
-            'title' => 'Beta user',
+            'title' => 'Beta User',
             'description' => 'Has access to beta-level features.',
         ],
+
+        'management' => [
+            'title' => 'General Management',
+            'description' =>
+                'Company-wide decision-making, overseeing departments, and high-level reporting.',
+        ],
+
+        'general_manager' => [
+            'title' => 'General Manager',
+            'description' =>
+                'Access to manage teams, assign tasks, review performance, and approve budgets.',
+        ],
+
         'manager' => [
             'title' => 'Manager',
             'description' =>
                 'Access to manage teams, assign tasks, review performance, and approve budgets.',
         ],
         'marketing' => [
-            'title' => 'Marketing manager',
+            'title' => 'Marketing Manager',
             'description' =>
                 'Have access to CRM tools, sales reports, and marketing resources. They can update and manage customer data, track lead generation efforts, and access analytics relevant to customer engagement. Their permissions focus on customer interaction data rather than internal operations.',
         ],
-        'financemanager' => [
-            'title' => 'Finance manager',
+
+         'sales_rep' => [
+            'title' => 'Sales Representative',
+            'description' =>
+                'Access to customer relationship management (CRM) tools, sales pipeline management, and reporting.',
+        ],
+
+        'finance_manager' => [
+            'title' => 'Finance Manager',
             'description' =>
                 'Manage financial records, budgets, billing information, and reporting. They have permissions to access and manage financial data, create invoices, process payments, and handle account-related tasks.',
         ],
-        'finance' => [
-            'title' => 'Finance officer',
+
+        'finance_officer' => [
+            'title' => 'Finance Officer',
             'description' =>
-                'Access to prepare and examine financial records, ensure accuracy and compliance with laws and regulations, manage budgets and financial forecasting, perform audits and analyze financial data, handle tax returns and tax planning, monitor accounts payable and receivable, reconcile bank statements, advise on cost reduction and profitability, prepare financial reports and statements, ensure timely financial transactions.',
+                'Can enter invoices, process payments, and generate reports but cannot approve transactions.',
         ],
-        'procurement' => [
-            'title' => 'Procurement manager',
+
+        'finance_payroll' => [
+            'title' => 'Finance Payroll',
+            'description' =>
+                'Processes payroll, manages employee salary information, and handles tax deductions.',
+        ],
+
+        'procurement_manager' => [
+            'title' => 'Procurement Manager',
             'description' =>
                 'The Procurement team is responsible for managing and overseeing the sourcing, purchasing, and vendor management processes.',
         ],
-        'humanresources' => [
-            'title' => 'Human resources',
+
+        'procurement_office' => [
+            'title' => 'Procurement Officer',
+            'description' =>
+                'The Procurement team is responsible for managing and overseeing the sourcing, purchasing, and vendor management processes.',
+        ],
+
+        'hr_manager' => [
+            'title' => 'Human Resources (HR)',
             'description' =>
                 'Have access to personnel data, including employee records, onboarding, and performance management tools. HR users manage sensitive information related to employees and work closely with management to support hiring, training, and employee engagement efforts.',
         ],
 
-        'salesrepresentative' => [
-            'title' => 'Sales representative',
+        'hr_payroll' => [
+            'title' => 'HR Payroll Officer',
             'description' =>
-                'Access to customer relationship management (CRM) tools, sales pipeline management, and reporting.',
+                'Can process salaries but has no access to employee disciplinary records.',
         ],
-        'customersupport' => [
-            'title' => 'Customer support',
+       
+        'customer_support' => [
+            'title' => 'Customer Support',
             'description' =>
                 'Access to customer support tickets, knowledge base, and communication tools.',
+        ],
+
+        'maintenance_manager' => [
+            'title' => 'Maintenance Manager',
+            'description' =>
+                'Can schedule maintenance tasks, approve work orders.',
+        ],
+
+        'maintenance_team_manager' => [
+            'title' => 'Maintenance Team Manager',
+            'description' =>
+                'Follow-up mechanic for maintenance, approve work orders.',
+        ],
+
+        'maintenance_team_leader' => [
+            'title' => 'Maintenance Team Leader',
+            'description' =>
+                'Follow-up mechanic.',
+        ],
+
+        'transport_operation_manager' => [
+            'title' => 'Transport Operations Manager',
+            'description' =>
+                'Have to access for overseeing and coordinating the daily operations of transportation systems to ensure efficiency, safety, and compliance with regulations. And planning and coordinating logistics, managing fleet maintenance, scheduling routes, monitoring driver performance, and ensuring timely delivery of goods or services.',
         ],
     ];
 

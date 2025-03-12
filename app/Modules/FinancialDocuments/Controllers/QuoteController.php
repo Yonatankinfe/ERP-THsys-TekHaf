@@ -199,13 +199,8 @@ class QuoteController extends AdminController
         $bankModel = new BanksModel();
         $financialDocumentItemModel = new FinancialDocumentItemModel();
 
-
-        /*$financialDocument = $financialDocumentModel
-            ->where('hash_id', $hashId)
-            ->first();
-            */
-
-            $financialDocument = $financialDocumentModel->getQuoteByHashId($hashId);
+       
+        $financialDocument = $financialDocumentModel->getQuoteByHashId($hashId);
 
         if ($financialDocument === null) {
             return redirect()
@@ -1208,11 +1203,7 @@ if ($db->transStatus() === false) {
         $clientModel = new ClientModel();
         $financialDocumentItemModel = new FinancialDocumentItemModel();
 
-      /*  $financialDocument = $financialDocumentModel
-            ->where('hash_id', $hashId)
-            ->first();
-
-            */
+    
 
         $financialDocument = $financialDocumentModel->getQuoteByHashId($hashId);            
 
@@ -1265,11 +1256,7 @@ if ($db->transStatus() === false) {
             $this->modelPrefix . 'FinancialDocumentModel',
         );
 
-       /* $financialDocument = $financialDocumentModel
-            ->where('hash_id', $hashId)
-            ->first();
-
-            */
+      
 
             $financialDocument = $financialDocumentModel->getQuoteByHashId($hashId);
 
@@ -1280,11 +1267,7 @@ if ($db->transStatus() === false) {
         }
 
         if ($financialDocument->approval_status === 'pending') {
-            /*
-            return redirect()
-                ->back()
-                ->with("error", "This proforma invoice is already requested for approval.");
-                */
+            
 
             return alert(
                 'danger',

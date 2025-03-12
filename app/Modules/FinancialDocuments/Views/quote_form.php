@@ -102,7 +102,6 @@ class="back">&larr;
         <label for="issue_date"><?= lang('FinancialDocuments.labelQuoteDate') ?></label>
         </div>
 
-
          <div class="form-floating mb-3">
         <input type="text" class="form-control" id="valid_until" name="valid_until" placeholder="<?= lang('FinancialDocuments.labelQuoteValidUntil') ?>" value="<?= old('valid_until', $financialDocument->valid_until ?? '') ?>" readonly>
         <label for="valid_until"><?= lang('FinancialDocuments.labelQuoteValidUntil') ?></label>

@@ -75,8 +75,8 @@ $getWarrantyPeriodLabel = $financialDocumentModel->getWarrantyPeriodLabel($finan
   <input type="hidden" name="hash_id" id="hash_id" value="<?= $financialDocument->hash_id ?>">
 <input type="submit" class="btn btn-primary" id="btnApprove" name="btnApprove" value="<?= lang('FinancialDocuments.labelSubmitForApproval') ?>">
 <button type="button" class="btn btn-light" onclick="closeModal()"><?= lang('FinancialDocuments.cancel') ?></button>
-
 </div>
+
 </form>
 </div>
 

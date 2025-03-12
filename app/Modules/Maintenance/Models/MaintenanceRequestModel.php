@@ -44,7 +44,7 @@ class MaintenanceRequestModel extends Model
             ],
 
             'vehicle_id' => [
-                'label' => lang('Maintenance.vehicle_id'),
+                'label' => lang('Maintenance.vehicleId'),
                 'rules' => 'required',
                 'errors' => [
                     'required' =>
@@ -77,6 +77,105 @@ class MaintenanceRequestModel extends Model
         return $query->getResultArray();
     }
 
+    /**
+     * @param false|integer $id
+     *
+     * @return array|null
+     */
+    public function getMaintenanceRequest(int $id)
+    {
+        $query = $this->db->query(
+            "(
+        SELECT *
+        FROM
+        maintenance_requests
+        WHERE id = $id
+        )",
+        );
+
+        return $query->getResultArray();
+    }
+
+    /**
+     * Get maintenance request by its hash_id.
+     *
+     * @param string $hashId The hash_id of the maintenance request
+     * @return object|null Returns the maintenance request object or null if not found
+     */
+    public function getMaintenanceRequestByHashId(string $hashId)
+    {
+        // Ensure the hash_id is valid and not empty
+        if (empty($hashId)) {
+            return null;
+        }
+
+        // Perform the query to retrieve the maintenance request by its hash_id
+        return $this->where('hash_id', $hashId)->first();
+    }
+
+
+    /**
+     * @param false|integer $id
+     *
+     * @return array|null
+     */
+    public function getMaintenanceRequestByVehicleId(int $vehicleId)
+    {
+        $query = $this->db->query(
+            "(
+        SELECT *
+        FROM
+        maintenance_requests
+        WHERE vehicle_id = $vehicleId
+        )",
+        );
+
+        return $query->getResultArray();
+    }
+
+    /**
+     * @param false|integer $id
+     *
+     * @return array|null
+     */
+    public function getMaintenanceRequestByClientId(int $clientId)
+    {
+        $query = $this->db->query(
+            "(
+        SELECT *
+        FROM
+        maintenance_requests
+        WHERE client_id = $clientId
+        )",
+        );
+
+        return $query->getResultArray();
+    }
+
+    /**
+     * @param false|integer $id
+     *
+     * @return array|null
+     */
+    public function getMaintenanceRequestByMechanicId(int $mechanicId)
+    {
+        $query = $this->db->query(
+            "(
+        SELECT *
+        FROM
+        maintenance_requests
+        WHERE assigned_mechanic = $mechanicId
+        )",
+        );
+
+        return $query->getResultArray();
+    }
+
+    /**
+     * @param false|integer
+     *
+     * */
+
     public function countCode(string $value, int $id = 0)
     {
         $builder = $this->db->table($this->table);
@@ -90,6 +189,9 @@ class MaintenanceRequestModel extends Model
         return $builder->countAllResults();
     }
 
+    /**
+     * Check duplicate
+     */
     public function checkDuplicate($column, $value, int $id = 0)
     {
         $builder = $this->db->table($this->table);
@@ -101,6 +203,7 @@ class MaintenanceRequestModel extends Model
         return intval($result);
     }
 
+    
     /**
      * Updates the status of a vehicles to 'under_maintenance'.
      *
@@ -141,6 +244,16 @@ class MaintenanceRequestModel extends Model
         return $this->where('id', $id)->first();
     }
 
+    /**
+     * Get all maintenance requests.
+     *
+     * @return array|null Returns the maintenance requests array or null if not found
+     */
+    public function getAllMaintenanceRequests()
+    {
+        // Perform the query to retrieve all maintenance requests
+        return $this->findAll();
+    }
 
     /**
      * Count maintenance requests for today
@@ -152,14 +265,13 @@ class MaintenanceRequestModel extends Model
         // Define date range: today
         $today = date('Y-m-d');
 
-        $builder = $this->where('DATE(requested_date) =', $today);                               
+        $builder = $this->where('DATE(requested_date) =', $today);
 
         $result = $builder->selectCount('id')->get()->getRow();
 
         // Return the count or 0 if no results found
         return $result->id ?? 0;
     }
-
 
     /**
      * Count maintenance requests for the past 7 days
@@ -172,15 +284,16 @@ class MaintenanceRequestModel extends Model
         $sevenDaysAgo = date('Y-m-d', strtotime('-7 days'));
         $today = date('Y-m-d');
 
-        $builder = $this->where('DATE(requested_date) >=', $sevenDaysAgo)
-                        ->where('DATE(requested_date) <=', $today);        
+        $builder = $this->where(
+            'DATE(requested_date) >=',
+            $sevenDaysAgo,
+        )->where('DATE(requested_date) <=', $today);
 
         $result = $builder->selectCount('id')->get()->getRow();
 
         // Return the count or 0 if no results found
         return $result->id ?? 0;
     }
-
 
     /**
      * Count maintenance requests for the past 30 days
@@ -193,12 +306,37 @@ class MaintenanceRequestModel extends Model
         $thirtyDaysAgo = date('Y-m-d', strtotime('-30 days'));
         $today = date('Y-m-d');
 
-        $builder = $this->where('DATE(requested_date) >=', $thirtyDaysAgo)
-                        ->where('DATE(requested_date) <=', $today);        
+        $builder = $this->where(
+            'DATE(requested_date) >=',
+            $thirtyDaysAgo,
+        )->where('DATE(requested_date) <=', $today);
 
         $result = $builder->selectCount('id')->get()->getRow();
 
         // Return the count or 0 if no results found
         return $result->id ?? 0;
     }
+
+
+    /**
+     * Starts the maintenance request process by updating the status, assigning a mechanic, 
+     * and setting the start date.
+     *
+     * @param string $hashId The unique hash ID of the maintenance request.
+     * @param int $mechanicId The ID of the assigned mechanic.
+     * @param string $status The new status of the maintenance request (e.g., 'in_progress').
+     * @return bool True if the update was successful, false otherwise.
+     */
+    public function startMaintenanceRequestByHashId($hashId, $mechanicId, $status)
+    {
+        return $this->where('hash_id', $hashId)
+                    ->set([
+                        'status' => $status,
+                        'assigned_mechanic' => $mechanicId,
+                        'start_date' => date('Y-m-d H:i:s'),
+                    ])
+                    ->update();
+    }
+
+    
 }

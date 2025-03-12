@@ -142,9 +142,6 @@ document.addEventListener('DOMContentLoaded', function() {
 </script>
 
 
-   
-
-
 </head>
 <body hx-ext="morph">
 

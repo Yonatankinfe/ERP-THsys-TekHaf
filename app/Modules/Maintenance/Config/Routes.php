@@ -13,5 +13,13 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Maintenance\Controllers'
     $routes->get('maintenance/requests/(:num)/delete', 'MaintenanceRequestController::delete/$1', ['as' => 'maintenancerequest-delete']);
     $routes->post('maintenance/requests/delete-batch', 'MaintenanceRequestController::deleteBatch');
     $routes->post('maintenance/requests/validateField/(:any)', 'MaintenanceRequestController::validateField/$1');
+    $routes->get('maintenance/requests/showStartMaintenanceRequestModal/(:any)', 'MaintenanceRequestController::showStartMaintenanceRequestModal/$1', ['as' => 'maintenancerequest-start-request-form']);
+    $routes->post('maintenance/requests/startMaintenanceRequest', 'MaintenanceRequestController::startMaintenanceRequest');
+
+    $routes->get('maintenance/requests/activity/new/(:any)', 'MaintenanceRequestController::activityCreate/$1', ['as' => 'maintenance-activity-new']);
+    $routes->get('maintenance/requests/activity/edit/(:any)', 'MaintenanceRequestController::activityEdit/$1', ['as' => 'maintenance-activity-edit']);
+
+    $routes->post('maintenance/requests/saveActivity', 'MaintenanceRequestController::saveActivity');
+
     
 });

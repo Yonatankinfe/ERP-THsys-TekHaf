@@ -53,27 +53,24 @@
 </div>
 
 
-    <div class="row gy-3">
+<div class="row gy-3">
+<div class="col-md-6">
 
-    <div class="col-md-6">
+<!-- Status -->
+<div class="mb-3">
+<label for="status" class="form-label">Status</label>
+<select class="form-select" id="status" name="status" required>
+<option value="">Select status</option>
+<option value="pending">Pending</option>
+<option value="in_progress">In progress</option>
+<option value="completed">Completed</option>
+<option value="on_hold">On hold</option>
+<option value="failed">Failed</option>
+</select>
+<div class="invalid-feedback">Please select a status.</div>
+</div>
 
-    <!-- Status -->
-    <div class="mb-3">
-    <label for="status" class="form-label">Status</label>
-    <select class="form-select" id="status" name="status" required>
-    <option value="">Select status</option>
-    <option value="pending">Pending</option>
-    <option value="in_progress">In progress</option>
-    <option value="completed">Completed</option>
-    <option value="on_hold">On hold</option>
-    <option value="failed">Failed</option>
-    </select>
-    <div class="invalid-feedback">Please select a status.</div>
-    </div>
-
-    </div>
-
-
+</div>
 
 <div class="col-md-6">
 

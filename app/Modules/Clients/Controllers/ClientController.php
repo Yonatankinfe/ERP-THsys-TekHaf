@@ -976,16 +976,7 @@ class ClientController extends AdminController
         $nextFollowUpDate = $this->request->getPost('next_follow_up_date');
 
         // Count the current interests for the user, client, and item
-        /* $existingInterests = $clientInterestModel->countInterestsForUser($userId, $clientId, $itemId);
-
-        if ($existingInterests > 0) {
-          
-            // Interest already exists - handle this case as needed
-                      
-            echo alert('danger', 'This client is already interested in this item for the given agent.');
-            exit();
-        }*/
-
+       
         // Prepare data for insertion
         $clientStatusFollowUpData = [
             'user_id' => auth()->id(),

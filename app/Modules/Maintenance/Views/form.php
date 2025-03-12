@@ -213,7 +213,7 @@ flatpickr("#requested_date", {
 
 
 
-flatpickr("#end_date", {
+flatpickr("#sstart_date", {
     enableTime: false,    // Disable time selection (date only)
     dateFormat: "Y-m-d",  // Format as YYYY-MM-DD
     minDate: "<?= $startDate ?>",
@@ -227,7 +227,7 @@ flatpickr("#end_date", {
 
 
 
-flatpickr("#maturity_date", {
+flatpickr("#eend_date", {
     enableTime: false,    // Disable time selection (date only)
     dateFormat: "Y-m-d",  // Format as YYYY-MM-DD
     minDate: "<?= $startDate ?>",

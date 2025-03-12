@@ -12,6 +12,17 @@ $vehicle_links = [
     lang('Vehicles.newVehicle') => 'vehicles/new',
 ];
 
+
+$qpmmetric_links = [
+    lang('Qpmmetrics.qpmmetricTitle') => 'qpmmetrics',
+    'New period' => 'qpmmetrics/new',
+];
+
+$user_links = [
+    lang('Users.usersModTitle') => 'users',
+    'New user' => 'users/new',
+];
+
 $report_links = [
     'Reports snapshot' => 'reports/snapshot',
     'Status reports' => 'reports/status',
@@ -106,8 +117,7 @@ $settings_links = [
 
 <!-- My code start -->
 <div>
-    <ul class="nav flex-column px-0">
- 
+    <ul class="nav flex-column px-0"> 
 
       <!-- CRM Group -->
         <div class="nav-item">
@@ -205,6 +215,27 @@ $settings_links = [
         </div>
         </li>
 
+        <!-- Qpmmetrics Group -->
+        <li class="nav-item">
+        <a class="nav-link collapsed 
+            <?= url_is(ADMIN_AREA . '/qpmmetrics') ? 'active' : '' ?>
+            <?= url_is(ADMIN_AREA . '/qpmmetrics/new') ? 'active' : '' ?>            
+            " data-bs-toggle="collapse" href="#qpmmetricsGroup" role="button" aria-expanded="false" aria-controls="qpmmetricsGroup">
+        <i class="fas fa-tachometer"></i> <span>QPM metrics
+        <i class="fas fa-angle-down float-end"></i></span>
+        </a>
+        <div class="collapse" id="qpmmetricsGroup">
+        <ul class="nav flex-column px-0">
+            <?php foreach ($qpmmetric_links as $qpmmetric => $url): ?>  <li class="nav-item">
+                    <a class="nav-link <?= url_is(ADMIN_AREA . '/' . $url) ? 'active' : '' ?>" href="<?= site_url(ADMIN_AREA . '/' . $url) ?>">
+                        <span><?= $qpmmetric ?></span>
+                    </a>
+                </li>
+            <?php endforeach; ?>
+        </ul>
+        </div>
+        </li>
+
         <!-- Inventory Group -->
         <li class="nav-item">
             <a class="nav-link <?= url_is(ADMIN_AREA . '/items') ? 'active' : '' ?><?= url_is(ADMIN_AREA . '/items/' . '*') ? 'active' : '' ?><?= url_is(ADMIN_AREA . '/tractors') ? 'active' : '' ?><?= url_is(ADMIN_AREA . '/tractors/' . '*') ? 'active' : '' ?>" data-bs-toggle="collapse" href="#inventoryGroup" role="button">
@@ -242,6 +273,26 @@ $settings_links = [
             <?php foreach ($vehicle_links as $vehicle => $url): ?>  <li class="nav-item">
                     <a class="nav-link <?= url_is(ADMIN_AREA . '/' . $url) ? 'active' : '' ?>" href="<?= site_url(ADMIN_AREA . '/' . $url) ?>">
                         <span><?= $vehicle ?></span>
+                    </a>
+                </li>
+            <?php endforeach; ?>
+        </ul>
+        </div>
+        </li>
+
+        <!-- Users Group -->
+        <li class="nav-item">
+        <a class="nav-link collapsed 
+            <?= url_is(ADMIN_AREA . '/users') ? 'active' : '' ?>
+            <?= url_is(ADMIN_AREA . '/users/' . '*') ? 'active' : '' ?>" data-bs-toggle="collapse" href="#usersGroup" role="button" aria-expanded="false" aria-controls="usersGroup">
+        <i class="fas fa-users"></i> <span><?= lang('Users.usersModTitle') ?>
+        <i class="fas fa-angle-down float-end"></i></span>
+        </a>
+        <div class="collapse" id="usersGroup">
+        <ul class="nav flex-column px-0">
+            <?php foreach ($user_links as $user => $url): ?>  <li class="nav-item">
+                    <a class="nav-link <?= url_is(ADMIN_AREA . '/' . $url) ? 'active' : '' ?>" href="<?= site_url(ADMIN_AREA . '/' . $url) ?>">
+                        <span><?= $user ?></span>
                     </a>
                 </li>
             <?php endforeach; ?>
@@ -301,15 +352,13 @@ $settings_links = [
         </ul>
         </div>
         </li>
-
         
 
 </ul>
 </div>
-                
+               
 <!-- My code end -->
-
-    
+   
 </div>
 
 <script>
@@ -324,45 +373,55 @@ $settings_links = [
     const settingsGroup = document.getElementById('settingsGroup');
     const vehiclesGroup = document.getElementById('vehiclesGroup');
     const maintenanceGroup = document.getElementById('maintenanceGroup');
-
+    const usersGroup = document.getElementById('usersGroup');
+    const qpmmetricsGroup = document.getElementById('qpmmetricsGroup');
     
-    if (window.location.href.includes('/admin/customers')) {
+    
+    if (window.location.href.includes('<?= site_url(ADMIN_AREA . '/') ?>customers')) {
       crmGroup.classList.add('show'); 
     }
 
-    if (window.location.href.includes('/admin/proformas')) {
+    if (window.location.href.includes('<?= site_url(ADMIN_AREA . '/') ?>proformas')) {
       transactionsGroup.classList.add('show'); 
     }
 
-    if (window.location.href.includes('/admin/sales-invoices')) {
+    if (window.location.href.includes('<?= site_url(ADMIN_AREA . '/') ?>sales-invoices')) {
       transactionsGroup.classList.add('show'); 
     }
 
-    if (window.location.href.includes('/admin/items')) {
+    if (window.location.href.includes('<?= site_url(ADMIN_AREA . '/') ?>items')) {
       inventoryGroup.classList.add('show'); 
     }
 
-    if (window.location.href.includes('/admin/tractors')) {
+    if (window.location.href.includes('<?= site_url(ADMIN_AREA . '/') ?>tractors')) {
       inventoryGroup.classList.add('show'); 
     }
 
-    if (window.location.href.includes('/admin/vehicles')) {
+    if (window.location.href.includes('<?= site_url(ADMIN_AREA . '/') ?>vehicles')) {
       vehiclesGroup.classList.add('show'); 
     }
 
-    if (window.location.href.includes('/admin/reports/snapshot')) {
+    if (window.location.href.includes('<?= site_url(ADMIN_AREA . '/') ?>users')) {
+      usersGroup.classList.add('show'); 
+    }
+
+    if (window.location.href.includes('<?= site_url(ADMIN_AREA . '/') ?>qpmmetrics')) {
+      qpmmetricsGroup.classList.add('show'); 
+    }
+
+    if (window.location.href.includes('<?= site_url(ADMIN_AREA . '/') ?>reports/snapshot')) {
       reportsGroup.classList.add('show'); 
     }
 
-    if (window.location.href.includes('/admin/reports/status')) {
+    if (window.location.href.includes('<?= site_url(ADMIN_AREA . '/') ?>reports/status')) {
       reportsGroup.classList.add('show'); 
     }
 
-    if (window.location.href.includes('/admin/reports/proformas')) {
+    if (window.location.href.includes('<?= site_url(ADMIN_AREA . '/') ?>reports/proformas')) {
       reportsGroup.classList.add('show'); 
     }
 
-    if (window.location.href.includes('/admin/reports/sales')) {
+    if (window.location.href.includes('<?= site_url(ADMIN_AREA . '/') ?>reports/sales')) {
       reportsGroup.classList.add('show'); 
     }
 
