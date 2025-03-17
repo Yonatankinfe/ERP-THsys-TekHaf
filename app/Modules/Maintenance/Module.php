@@ -21,8 +21,7 @@ class Module extends BaseModule
             'fontAwesomeIcon' => 'fas fa-wrench',
             'permission'      => 'maintenancerequest.list',
         ]);
-        $sidebar->menu('sidebar')->collection('content')->addItem($item);
-        
+        $sidebar->menu('sidebar')->collection('content')->addItem($item);       
 
        
     }

@@ -13,7 +13,7 @@ use Bonfire\Core\AdminController;
 use CodeIgniter\I18n\Time;
 use App\Modules\Maintenance\Entities\MaintenanceRequest;
 use App\Modules\Maintenance\Entities\MaintenanceActivity;
-//use App\Modules\Maintenance\Models\MaintenanceActivityModel;
+use App\Modules\Maintenance\Models\MaintenanceActivityModel;
 use App\Modules\Vehicles\Models\VehiclesModel;
 use Bonfire\Users\Models\UserModel;
 
@@ -438,7 +438,6 @@ class MaintenanceRequestController extends AdminController
             );
     }
 
-    
     /**
      * Deletes multiple maintenance requests from the database.
      * Called via the checked() records in the table.
@@ -485,7 +484,6 @@ class MaintenanceRequestController extends AdminController
             );
     }
 
-    
     /**
      * Load modal for start maintenance request form modal
      */
@@ -528,7 +526,6 @@ class MaintenanceRequestController extends AdminController
         );
     }
 
-    
     /**
      * Start maintenance request by hashId
      */
@@ -601,7 +598,6 @@ class MaintenanceRequestController extends AdminController
         }
     }
 
-    
     /**
      * Display the Create form for a single maintenance activity.
      *
@@ -645,36 +641,42 @@ class MaintenanceRequestController extends AdminController
         ]);
     }
 
-    
     /**
-     * Creates new or saves an edited a maintenance activity.
+     * Creates a new or saves an edited maintenance activity.
      *
-     * @return \CodeIgniter\HTTP\RedirectResponse|void
+     * @return \CodeIgniter\HTTP\Response
      *
      * @throws ReflectionException
      */
-
     public function saveActivity()
     {
         $activityId = $this->request->getPost('id');
-        $currentUrl = $this->adminLink . ($activityId ?: 'new');
+        $requestId = $this->request->getPost('maintenance_request_id');
 
-        if (!auth()->user()->can('maintenancerequest.edit')) {
-            return redirect()
-                ->to($currentUrl)
-                ->with('error', lang('Bonfire.notAuthorized'));
-        }
+        // 1. Get the data from the form
+        $data = [
+            'maintenance_request_id' => $this->request->getPost(
+                'maintenance_request_id',
+            ),
+            'activity_type' => $this->request->getPost('activity_type'),
+            'activity_date' => $this->request->getPost('activity_date'),
+            'item_id' => $this->request->getPost('item_id'),
+            'description' => $this->request->getPost('description'),
+            'quantity' => $this->request->getPost('quantity'),
+            'unit_cost' => $this->request->getPost('unit_cost'),
+           ];
 
-        $activityModel = model($this->modelPrefix . 'MaintenanceActivityModel');
-
+        // 2. Validate the data
         $validation = \Config\Services::validation();
 
-        $rules = [
+       
+            $rules = [
             'id' => [
                 'rules' => 'permit_empty|numeric',
             ],
             'maintenance_request_id' => [
-                'rules' => 'required|numeric',
+                'label' => lang('Maintenance.maintenanceRequest'),
+                'rules' => 'required|integer',
             ],
             'activity_type' => [
                 'label' => lang('Maintenance.activityType'),
@@ -684,39 +686,67 @@ class MaintenanceRequestController extends AdminController
                 'label' => lang('Maintenance.activityDate'),
                 'rules' => 'required',
             ],
-
-            'parts_used' => [
-                'label' => lang('Maintenance.partsUsed'),
-                'rules' => 'required',
-            ],
-            'parts_cost' => [
-                'label' => lang('Maintenance.partsCost'),
-                'rules' => 'required',
+            'item_id' => [
+                'label' => lang('Maintenance.itemId'),
+                'rules' => 'required|numeric',
             ],
             'description' => [
                 'label' => lang('Maintenance.description'),
-                'rules' => 'required|min_length[5]|max_length[250]',
+                'rules' => 'permit_empty|min_length[10]|max_length[250]',
+            ],
+            'quantity' => [
+                'label' => lang('Maintenance.quantity'),
+                'rules' => 'required|integer',
+            ],            
+            'unit_cost' => [
+                'label' => lang('Maintenance.unitCost'),
+                'rules' => 'required',
             ],
         ];
 
-        // If validation fails, redisplay the form with error messages
         if (!$this->validate($rules)) {
-            // return view('create_user', ['validation' => $this->validator]);
-
             foreach ($validation->getErrors() as $message) {
                 echo alert('danger', "$message");
             }
             exit();
         }
 
-        echo alert('primary', lang('Bonfire.resourceSaved', ['activity']));
-        exit();
+        // 3. Create a new MaintenanceActivityModel instance
+        $activityModel = new MaintenanceActivityModel();
 
+        // **Initialize Variables**
+        $insertStatus = false;
+        $updateStatus = false;
+        $message = 'No action taken';
 
-        //$maintenanceRequest->fill($this->request->getPost());
+        // 4. Insert or Update
+        if ($activityId) {
+            // Update the existing record
+            $updateStatus = $activityModel->update($activityId, $data);
+            $message = $updateStatus
+                ? 'Activity updated successfully'
+                : 'Failed to update activity';
+        } else {
+            // Insert new record
+            $insertStatus = $activityModel->insert($data);
+            $message = $insertStatus
+                ? 'Activity saved successfully'
+                : 'Failed to save activity';
+        }
+
+        // 5. Handle errors
+        if (!$insertStatus && !$updateStatus) {
+            return $this->response->setJSON([
+                'success' => false,
+                'errors' => $activityModel->errors(), // Debugging database errors
+            ]);
+        }
+
+        return $this->response->setJSON([
+            'success' => true,
+            'message' => $message,
+        ]);
     }
-
-
 
     /**
      * Validation for any field

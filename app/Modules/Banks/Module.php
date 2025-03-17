@@ -5,7 +5,7 @@ namespace App\Modules\Banks;
 use Bonfire\Core\BaseModule;
 use Bonfire\Menus\MenuItem;
 
-use App\Modules\Banks\Models\BanksModel;
+//use App\Modules\Banks\Models\BanksModel;
 
 class Module extends BaseModule
 {

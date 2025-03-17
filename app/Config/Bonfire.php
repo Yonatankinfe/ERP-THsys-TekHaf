@@ -65,6 +65,7 @@ class Bonfire extends BonfireBonfire
         'maintenancerequest-list' => 4,
         'qpmmetrics-list' => 4,
         'items-list' => 5,
+        'parts-list' => 5,
         'vehicles-list' => 5,
         'vehicleidentification-list' => 5,
         'pages-list' => 6,

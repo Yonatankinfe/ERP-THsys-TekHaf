@@ -382,6 +382,14 @@ class AuthGroups extends BonfireAuthGroups
         'maintenancerequest.edit' => 'Can edit existing maintenance request',
         'maintenancerequest.delete' => 'Can delete existing maintenance request',
         'maintenancerequest.settings' => 'Can manage maintenance request settings in admin area',
+
+        // Parts module related permissions:
+        'parts.list' => 'Can view list of parts',
+        'parts.view' => 'Can view parts details',
+        'parts.create' => 'Can create new parts',
+        'parts.edit' => 'Can edit existing parts',
+        'parts.delete' => 'Can delete existing parts',
+        'parts.settings' => 'Can manage parts settings in admin area',
         
 
     ];
@@ -427,6 +435,7 @@ class AuthGroups extends BonfireAuthGroups
             'salesreports.*',
             'vehicles.*',
             'maintenancerequest.*',
+            'parts.*',
         ],
         'admin' => [
             'admin.access',
@@ -461,6 +470,7 @@ class AuthGroups extends BonfireAuthGroups
             'vehicleidentification.*',
             'vehicles.*',
             'maintenancerequest.*',
+            'parts.*',
 
         ],
         'developer' => [
@@ -517,6 +527,7 @@ class AuthGroups extends BonfireAuthGroups
             'banks.settings',
             'quotereports.*',
             'salesreports.*',
+            'parts.*',
 
         ],
         'marketing' => [
@@ -577,6 +588,7 @@ class AuthGroups extends BonfireAuthGroups
             'banks.list',
             'banks.settings',
             'quotereports.*',
+            'parts.*',
         ],
         'procurement' => [
             'admin.access',
@@ -586,6 +598,7 @@ class AuthGroups extends BonfireAuthGroups
             'banks.list',
             'banks.settings',
             'quotereports.*',
+            'parts.*',
         ],
         'humanresourcesmanager' => ['admin.access', 'me.edit', 'me.security'],
         'humanresourcesofficer' => ['admin.access', 'me.edit', 'me.security'],

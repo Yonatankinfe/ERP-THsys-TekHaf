@@ -5,10 +5,12 @@ namespace App\Modules\FinancialDocuments;
 use Bonfire\Core\BaseModule;
 use Bonfire\Menus\MenuItem;
 
+/*
 use App\Modules\FinancialDocuments\Models\FinancialDocumentModel;
 use Bonfire\Widgets\Types\Charts\ChartsItem;
 use Bonfire\Widgets\Types\Stats\StatsItem;
 
+*/
 class Module extends BaseModule
 {
     /**

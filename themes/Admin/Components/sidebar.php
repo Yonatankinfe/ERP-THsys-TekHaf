@@ -238,7 +238,14 @@ $settings_links = [
 
         <!-- Inventory Group -->
         <li class="nav-item">
-            <a class="nav-link <?= url_is(ADMIN_AREA . '/items') ? 'active' : '' ?><?= url_is(ADMIN_AREA . '/items/' . '*') ? 'active' : '' ?><?= url_is(ADMIN_AREA . '/tractors') ? 'active' : '' ?><?= url_is(ADMIN_AREA . '/tractors/' . '*') ? 'active' : '' ?>" data-bs-toggle="collapse" href="#inventoryGroup" role="button">
+            <a class="nav-link 
+            <?= url_is(ADMIN_AREA . '/items') ? 'active' : '' ?>
+            <?= url_is(ADMIN_AREA . '/items/' . '*') ? 'active' : '' ?>
+            <?= url_is(ADMIN_AREA . '/parts') ? 'active' : '' ?>
+            <?= url_is(ADMIN_AREA . '/parts/' . '*') ? 'active' : '' ?>
+            <?= url_is(ADMIN_AREA . '/tractors') ? 'active' : '' ?>
+            <?= url_is(ADMIN_AREA . '/tractors/' . '*') ? 'active' : '' ?>
+            " data-bs-toggle="collapse" href="#inventoryGroup" role="button">
                 <i class="fas fa-cube"></i> <span>Inventory
                 <i class="fas fa-angle-down float-end"></i></span>
             </a>
@@ -249,6 +256,13 @@ $settings_links = [
                             <span>Items</span>
                         </a>
                     </li>
+
+                    <li class="nav-item">
+                        <a class="nav-link <?= url_is(ADMIN_AREA . '/parts') ? 'active' : '' ?><?= url_is(ADMIN_AREA . '/parts/' . '*') ? 'active' : '' ?>" href="<?= site_url(ADMIN_AREA . '/parts') ?>">
+                            <span>Parts</span>
+                        </a>
+                    </li>
+
                     <li class="nav-item">
                         <a class="nav-link <?= url_is(ADMIN_AREA . '/tractors') ? 'active' : '' ?><?= url_is(ADMIN_AREA . '/tractors/' . '*') ? 'active' : '' ?>" href="<?= site_url(ADMIN_AREA . '/tractors') ?>">
                             <span>Tractors</span>
@@ -390,6 +404,10 @@ $settings_links = [
     }
 
     if (window.location.href.includes('<?= site_url(ADMIN_AREA . '/') ?>items')) {
+      inventoryGroup.classList.add('show'); 
+    }
+    
+    if (window.location.href.includes('<?= site_url(ADMIN_AREA . '/') ?>parts')) {
       inventoryGroup.classList.add('show'); 
     }
 

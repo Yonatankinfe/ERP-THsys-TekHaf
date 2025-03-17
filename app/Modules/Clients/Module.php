@@ -6,10 +6,9 @@ use Bonfire\Core\BaseModule;
 use Bonfire\Menus\MenuItem;
 
 use App\Modules\Clients\Models\ClientModel;
+
 use Bonfire\Widgets\Types\Charts\ChartsItem;
 use Bonfire\Widgets\Types\Stats\StatsItem;
-
-
 
 class Module extends BaseModule
 {
@@ -51,6 +50,8 @@ class Module extends BaseModule
         ]);
         $statsItem->addDataset('clients', 'region_id', 'id');
         $widgets->widget('charts')->collection('charts')->addItem($statsItem);
+
+        
         
       
     }

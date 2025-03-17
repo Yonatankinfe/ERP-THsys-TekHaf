@@ -20,10 +20,11 @@ class MaintenanceActivityModel extends Model
         'maintenance_request_id',
         'activity_type',
         'activity_date',
+        'item_id',
         'description',
-        'parts_used',
-        'labor_cost',
-        'parts_cost',
+        'quantity',
+        'unit_cost',
+        'total_amount',
         'status',
         'completed_by',
         'assigned_to',
@@ -75,10 +76,11 @@ class MaintenanceActivityModel extends Model
 
         $this->validationRules = [
             'id' => [
-                'rules' => 'permit_empty|numeric',
+                'rules' => 'permit_empty|integer',
             ],
             'maintenance_request_id' => [
-                'rules' => 'required|numeric',
+                'label' => lang('Maintenance.maintenanceRequest'),
+                'rules' => 'required|integer',
             ],
             'activity_type' => [
                 'label' => lang('Maintenance.activityType'),
@@ -88,12 +90,20 @@ class MaintenanceActivityModel extends Model
                 'label' => lang('Maintenance.activityDate'),
                 'rules' => 'required',
             ],
+            'item_id' => [
+                'label' => lang('Maintenance.itemId'),
+                'rules' => 'required|integer',
+            ],
             'description' => [
                 'label' => lang('Maintenance.description'),
-                'rules' => 'required|min_length[10]|max_length[250]',
+                'rules' => 'permit_empty|min_length[10]|max_length[250]',
             ],
-            'parts_cost' => [
-                'label' => lang('Maintenance.partsCost'),
+            'quantity' => [
+                'label' => lang('Maintenance.quantity'),
+                'rules' => 'required|integer',
+            ],            
+            'unit_cost' => [
+                'label' => lang('Maintenance.unitCost'),
                 'rules' => 'required',
             ],
         ];

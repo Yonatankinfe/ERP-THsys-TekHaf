@@ -5,7 +5,7 @@ namespace App\Modules\Client\Libraries;
 /**
  * Provides view cells for Client
  */
-class SalesRepresentativeCells
+class ClientCells
 {
     protected $viewPrefix = 'App\Modules\Client\Views\\';
 

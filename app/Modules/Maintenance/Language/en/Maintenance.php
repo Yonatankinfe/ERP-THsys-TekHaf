@@ -34,8 +34,9 @@ return [
 
     'activityType'             => 'Activity type',
     'activityDate'             => 'Activity date',
-    'partsUsed'             => 'Parts used',
-    'partsCost'             => 'Parts cost',
+    'partsUsed'             => 'Part used',
+    'partsCost'             => 'Part cost',
+    'laborCost'             => 'Labor cost',
     'title'             => 'Title',
     'urlSlug'           => 'URL slug',
     'content'           => 'Content',

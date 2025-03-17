@@ -50,7 +50,6 @@ class FinancialDocumentItemModel extends Model
                 'label' => lang('FinancialDocuments.quantity'),
                 'rules' => 'required|integer',
             ],
-
             'unit_price' => [
                 'label' => lang('FinancialDocuments.unit_price'),
                 'rules' => 'required|decimal',

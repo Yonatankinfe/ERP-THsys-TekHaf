@@ -58,10 +58,9 @@ asort($activityTypes);
         <form id="myForm" hx-boost="false" method="post" autocomplete="off" hx-include="closest .maintenance_activity_form" hx-post="<?= $adminLink . 'saveActivity' ?>" hx-target="#hx_response" hx-swap="innerHTML" novalidate>
 
             <?= csrf_field() ?>
-
-            <input type="hidden" id="maintenance_request_id" name="maintenance_request_id" value="<?= $request->id ?>">
-            <input type="hidden" id="id" name="id" value="<?= $request->id ?>">
-                        
+            
+           <input type="hidden" id="maintenance_request_id" name="maintenance_request_id" value="<?= $request->id ?>">
+                            
             <div class="modal-header border-0">
             <h5 class="modal-title" id="maintenanceActivityModalLabel"><?= lang('Maintenance.newMaintenanceActivity') ?>: <?= esc($request->order_number) ?></h5>
             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" onclick="closeModal()"></button>
@@ -94,13 +93,12 @@ asort($activityTypes);
 
         <div class="col-md-6 mb-3">
 
-            <label for="activity_type" class="form-label">Type</label>         
-
+            <label for="activity_type" class="form-label">Type</label>     
 
             <select name="activity_type" id="activity_type" class="form-select">
                 <option value="">Select type</option>
                         <?php foreach ($activityTypes as $key => $value) : ?>
-                        <option value="<?= $key ?>" <?php if (isset($activity) && $activity->activity_type == $key) : ?>
+                        <option value="<?= $key ?>" <?php if (isset($activity) && $activity['activity_type'] == $key) : ?>
                             selected <?php endif ?>>
                             <?= $value ?>
                         </option>
@@ -115,23 +113,36 @@ asort($activityTypes);
             </div>          
             
             <div class="mb-3">
-                <label for="parts_used" class="form-label">Parts used</label>
-                <select name="parts_used" id="parts_used" class="form-control">
+                <label for="item_id" class="form-label">Parts used</label>
+                <select name="item_id" id="item_id" class="form-control">
                 <option value="">Select part</option>
-                <option value="repair">Repair</option>
-                <option value="maintenance">Maintenance</option>
-                <option value="inspection">Inspection</option>
+                <option value="1">Repair</option>
+                <option value="2">Maintenance</option>
+                <option value="3">Inspection</option>
                 </select>
             </div>
 
             <div class="col-md-6 mb-3">
-                <label for="parts_cost" class="form-label">Part cost</label>
-                <input type="number" name="parts_cost" id="parts_cost" class="form-control" value="">
+            <label for="quantity" class="form-label">Quantity</label>
+                <select class="form-select" id="quantity" name="quantity" required>
+                <option value="">Select quantity</option>
+                <option value="1">1</option>
+                <option value="2">2</option>
+                <option value="3">3</option>
+                <option value="4">4</option>
+                <option value="5">5</option>
+                <option value="6">6</option>
+                <option value="7">7</option>
+                <option value="8">8</option>
+                <option value="9">9</option>
+                <option value="10">10</option>
+                </select>
+
             </div>
 
             <div class="col-md-6 mb-3">
-                <label for="labor_cost" class="form-label">Labor cost</label>
-                <input type="number" name="labor_cost" id="labor_cost" class="form-control" value="">
+                <label for="unit_cost" class="form-label">Unit cost</label>
+                <input type="number" name="unit_cost" id="unit_cost" class="form-control" value="0.00">
             </div>
 
             <div class="mb-3">

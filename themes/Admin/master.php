@@ -6,7 +6,7 @@
     <?= $viewMeta->render('title') ?>
 
     <!-- Bootstrap CSS -->
-<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.datatables.net/2.1.8/css/dataTables.bootstrap5.min.css">
     <?= asset_link('admin/css/admin.css', 'css') ?>
     <?= asset_link('other/components/font-awesome/css/all.css', 'css') ?>
@@ -20,11 +20,17 @@
     <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
     
 
-    <script src="https://unpkg.com/htmx.org@1.5.0"></script>
+   <!--  <script src="https://cdnjs.cloudflare.com/ajax/libs/htmx/1.5.0/htmx.min.js" crossorigin="anonymous"></script>
     <script src="https://unpkg.com/idiomorph/dist/idiomorph-ext.min.js"></script>
-    <script src="https://unpkg.com/hyperscript.org@0.9.7"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/hyperscript/0.9.7/_hyperscript.min.js" crossorigin="anonymous"></script> -->
 
 
+
+   <?= asset_link('admin/js/htmx.min.js', 'js') ?>
+   <?= asset_link('admin/js/idiomorph-ext.min.js', 'js') ?>
+   <?= asset_link('admin/js/_hyperscript.min.js', 'js') ?>
+
+    
     <style type="text/css">
     .ui-autocomplete {
         position: absolute;
@@ -91,9 +97,6 @@
         }
     </style>
 
-
-
-
     <script>
     // general config
     htmx.config.useTemplateFragments = false;
@@ -122,27 +125,25 @@
         }
       }, 200);
     }
-
-
     </script>
 
     <script>
-document.addEventListener('DOMContentLoaded', function() {
-    // Toggle angle icons for collapsible groups
-    document.querySelectorAll('[data-bs-toggle="collapse"]').forEach(link => {
-        link.addEventListener('click', function() {
-            const icon = this.querySelector('.float-end');
-            if (icon) {
-                icon.classList.toggle('fa-angle-down');
-                icon.classList.toggle('fa-angle-up');
-            }
+    document.addEventListener("DOMContentLoaded", function () {
+      // Toggle angle icons for collapsible groups
+      document.querySelectorAll('[data-bs-toggle="collapse"]').forEach((link) => {
+        link.addEventListener("click", function () {
+          const icon = this.querySelector(".float-end");
+          if (icon) {
+            icon.classList.toggle("fa-angle-down");
+            icon.classList.toggle("fa-angle-up");
+          }
         });
+      });
     });
-});
-</script>
-
+    </script>
 
 </head>
+
 <body hx-ext="morph">
 
 <aside id="alerts-wrapper">
@@ -184,17 +185,12 @@ document.addEventListener('DOMContentLoaded', function() {
 
 <!-- Bootstrap JS -->
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-
 <script src="https://cdn.datatables.net/2.1.8/js/dataTables.min.js"></script> 
 <script src="https://cdn.datatables.net/2.1.8/js/dataTables.bootstrap5.min.js"></script>
-
 <script src="https://cdnjs.cloudflare.com/ajax/libs/alpinejs/3.10.4/cdn.min.js"></script>
-
-
 
 <?= asset_link('admin/js/admin.js', 'js') ?>
 
 <?= $this->renderSection('scripts') ?>
-<?= $viewMeta->render('script') ?>
-<?= $viewMeta->render('rawScripts') ?>
+
 </body></html>

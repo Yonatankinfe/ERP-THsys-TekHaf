@@ -6,8 +6,8 @@ use Bonfire\Core\BaseModule;
 use Bonfire\Menus\MenuItem;
 
 use App\Modules\Regions\Models\RegionsModel;
-use Bonfire\Widgets\Types\Charts\ChartsItem;
-use Bonfire\Widgets\Types\Stats\StatsItem;
+//use Bonfire\Widgets\Types\Charts\ChartsItem;
+//use Bonfire\Widgets\Types\Stats\StatsItem;
 
 class Module extends BaseModule
 {
