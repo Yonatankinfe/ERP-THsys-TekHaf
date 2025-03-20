@@ -153,6 +153,14 @@ class MaintenanceRequestController extends AdminController
 
             $activities = $activityModel->getMaintenanceActivitiesByMaintenanceRequestId($id);
 
+            $maintenanceTotalAmount = $activityModel->getTotalAmountByRequestId($id);
+
+            if ($maintenanceTotalAmount && isset($maintenanceTotalAmount['total_amount'])) {
+                $totalAmount = number_format($maintenanceTotalAmount['total_amount'], 2);
+            } else {
+                $totalAmount = 0;
+            }
+
         if ($mechanic === null) {
             $mechanic = (object) [
                 'first_name' => 'Not assigned',
@@ -176,6 +184,7 @@ class MaintenanceRequestController extends AdminController
             'vehicle' => $vehicle,
             'mechanic' => $mechanic,
             'activities' => $activities,
+            'maintenanceTotalAmount' => $maintenanceTotalAmount,
             'adminLink' => $this->adminLink,
         ]);
     }
@@ -634,7 +643,6 @@ class MaintenanceRequestController extends AdminController
 
         $vehiclesModel = new VehiclesModel();
         $partModel = new PartsModel();
-
         $userModel = new UserModel();
 
         helper('form');
@@ -653,7 +661,7 @@ class MaintenanceRequestController extends AdminController
 
         $parts = $partModel->orderBy('part_name', 'asc')->findAll();
 
-        return $this->render($this->viewPrefix . 'form_activity_modal', [
+        return $this->render($this->viewPrefix . 'add_activity_modal', [
             'hash_id' => $hashId,
             'request' => $request,
             'activity' => $activity,
@@ -663,6 +671,58 @@ class MaintenanceRequestController extends AdminController
             'activityTypes' => $maintenanceActivityModel->activityTypes,
         ]);
     }
+
+
+    /**
+     * Display the Edit form for a single maintenance activity.
+     *
+     * @return \CodeIgniter\HTTP\RedirectResponse|string
+     */
+    public function activityEdit(int $id): string
+    {
+        $maintenanceRequestModel = model(
+            $this->modelPrefix . 'MaintenanceRequestModel',
+        );
+
+        $maintenanceActivityModel = model(
+            $this->modelPrefix . 'MaintenanceActivityModel',
+        );
+
+        $vehiclesModel = new VehiclesModel();
+        $partModel = new PartsModel();
+        $userModel = new UserModel();
+
+        helper('form');
+
+        $activity = $maintenanceActivityModel->getMaintenanceActivityById($id);
+       
+        $maintenanceRequestId = $activity['maintenance_request_id'];
+
+        $request = $maintenanceRequestModel->getMaintenanceRequestById(
+            $maintenanceRequestId,
+        );
+        $hashId = $request->hashId;
+
+        
+        $vehicle = $vehiclesModel->find($request->vehicle_id);
+
+        $parts = $partModel->orderBy('part_name', 'asc')->findAll();
+
+        return $this->render($this->viewPrefix . 'edit_activity_modal', [
+            'id' => $id,            
+            'hash_id' => $hashId,
+            'request' => $request,
+            'activity' => $activity,
+            'vehicle' => $vehicle,
+            'parts' => $parts,
+            'adminLink' => $this->adminLink,
+            'activityTypes' => $maintenanceActivityModel->activityTypes,
+        ]);
+        
+    }
+
+
+
 
     /**
      * Creates a new or saves an edited maintenance activity.
@@ -686,10 +746,7 @@ class MaintenanceRequestController extends AdminController
             'item_id' => $this->request->getPost('item_id'),
             'description' => $this->request->getPost('description'),
             'quantity' => $this->request->getPost('quantity'),
-            'unit_cost' => $this->request->getPost('unit_cost'),
-            'total_amount' =>
-                $this->request->getPost('quantity') *
-                $this->request->getPost('unit_cost'),
+            'unit_cost' => $this->request->getPost('unit_cost'),            
         ];
 
         // 2. Validate the data
@@ -715,17 +772,18 @@ class MaintenanceRequestController extends AdminController
                 'label' => lang('Maintenance.itemId'),
                 'rules' => 'required|numeric',
             ],
-            'description' => [
-                'label' => lang('Maintenance.description'),
-                'rules' => 'permit_empty|min_length[3]|max_length[250]',
-            ],
+            
             'quantity' => [
                 'label' => lang('Maintenance.quantity'),
                 'rules' => 'required|integer',
             ],
             'unit_cost' => [
                 'label' => lang('Maintenance.unitCost'),
-                'rules' => 'required',
+                'rules' => 'required|greater_than[0]',
+            ],
+            'description' => [
+                'label' => lang('Maintenance.description'),
+                'rules' => 'permit_empty|min_length[3]|max_length[100]',
             ],
         ];
 
@@ -767,10 +825,13 @@ class MaintenanceRequestController extends AdminController
             ]);
         }
 
-        return $this->response->setJSON([
+        /*return $this->response->setJSON([
             'success' => true,
             'message' => $message,
         ]);
+        */
+
+         echo alert('primary', "$message");
     }
 
 

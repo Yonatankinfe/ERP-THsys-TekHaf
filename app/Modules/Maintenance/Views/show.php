@@ -2,8 +2,12 @@
 use CodeIgniter\I18n\Time;
 use Bonfire\Users\Models\UserModel;
 use App\Modules\Parts\Models\PartsModel;
+use App\Modules\Maintenance\Models\MaintenanceActivityModel;
 
 $userModel = new UserModel();
+$partModel = new PartsModel();
+$activityModel = new MaintenanceActivityModel();
+
 $userId = auth()->id();
 $user = $userModel->find($userId);
 
@@ -120,8 +124,15 @@ _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #moda
 <div class="col-md-5">
 <h5><?= lang('Maintenance.labelMechanicDetails') ?></h5>
 
-<div class="mb-1">
+<div class="mb-5">
 <b><?= $mechanic->first_name ?? 'Unassigned' ?> <?= $mechanic->last_name ?? '' ?></b>
+</div>
+
+
+<h5><?= lang('Maintenance.labelTransactions') ?></h5>
+
+<div class="mb-1">
+<p class="fs-5">Total costs: <?= number_format($maintenanceTotalAmount, 2) ?></p>
 </div>
 
 </div>
@@ -165,22 +176,22 @@ _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #moda
 </div>
 
 
-<h4><?= lang('Maintenance.labelMaintenanceActivities') ?></h4>
+<h3><?= lang('Maintenance.labelMaintenanceActivities') ?></h3>
 
 <x-admin-box>
 <div class="table-responsive">
-    <table data-order='[[ 6, "desc" ]]' id="maintenanceActivitiesTable" class="table table-sm table-stripe3d table-hover">
+    <table data-order='[[ 7, "desc" ]]' id="maintenanceActivitiesTable" class="table table-sm table-stripe3d table-hover">
         <thead>
             <tr>
                
                 
                 <th>Type</th>
                 <th>Date</th>
-                <th>Description</th>
+                <th>Part used</th>
                 <th>Quantity</th>
                 <th>Unit cost</th>
-                <th>Total amount</th>
-                
+                <th>Total amount</th>                
+                <th>Description</th>
                 <th>Created</th>
                 <th>Actions</th>
             </tr>
@@ -194,8 +205,10 @@ _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #moda
     <?php foreach ($activities as $activity): ?>
 
     <?php
-
-        $totalAmount = $activity['quantity'] * $activity['unit_cost'];
+        $quantity = $activity['quantity'];
+        $unitCost = $activity['unit_cost'];
+        //$totalAmount = $activity['quantity'] * $activity['unit_cost'];
+        $totalAmount = $activityModel->calculateTotalAmount($quantity, $unitCost);
         $totalAmount = number_format($totalAmount, 2);
 
     ?>        
@@ -205,15 +218,22 @@ _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #moda
                 
                 <td><?= esc(standardize_name($activity['activity_type'])) ?></td>
                 <td><?= esc($activity['activity_date']) ?></td>
-                <td><?= esc($activity['description']) ?></td>
+                <td><?= esc($partModel->getPartNameById($activity['item_id'])) ?></td>
                 <td><?= esc($activity['quantity']) ?></td>
                 <td><?= esc(number_format($activity['unit_cost'], 2)) ?></td>
                 <td><?=  $totalAmount ?></td>              
                 
+                  <td><?= esc($activity['description']) ?></td>
                   <td><?= esc($activity['created_at']) ?></td>
                 <td>                   
-                    <button class="btn btn-sm btn-light"><?= lang('Maintenance.edit') ?></button>
+                    <button class="btn btn-sm btn-light" class="btn btn-sm btn-light text-decoration-none"
+                                               hx-get="<?= url_to('maintenance-activity-edit' , $activity['id']) ?>"
+                                               hx-target="#modals-container"
+                                               hx-trigger="click"
+                                               hx-swap="innerHTML"
+                                               _="on htmx:afterOnLoad wait 10ms then add .show to #modal then add .show to #modal-backdrop"><?= lang('Maintenance.edit') ?></button>
                     <button class="btn btn-sm btn-light"><?= lang('Maintenance.delete') ?></button>
+                    
                 </td>
         </tr>
 

@@ -13,6 +13,7 @@ return [
     'maintenanceRequestStatus'          => 'Request status',
 
     'vehicleId'           => 'Vehicle id',
+    'itemId'           => 'Part',
     'plateNumber'           => 'Plate number',
     'orderNumber'           => 'Order number',
     'clientName'           => 'Client name',
@@ -90,6 +91,7 @@ return [
     'labelStartMaintenance'   => 'Start maintenance',
     'saveActivity'   => 'Save activity',
     'newMaintenanceActivity'   => 'New maintenance activity',
+    'editMaintenanceActivity'   => 'Edit maintenance activity',
     'labelMechanicDetails'   => 'Mechanic details',
     'labelMaintenanceActivities'   => 'Maintenance activities',
     'labelMaintenanceRequestDetails'   => 'Request details',
@@ -106,6 +108,8 @@ return [
     //Maintenance request metadata:    
     'labelAction'         => 'Action',    
     'labelSearch'         => 'Search',    
+    'labelTransactions'         => 'Transactions',
+    'labelTotalCost'         => 'Total costs',
     'save'         => 'Save',    
     'save'         => 'Save',
     'edit'         => 'Edit',

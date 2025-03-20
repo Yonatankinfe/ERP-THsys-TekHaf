@@ -97,6 +97,24 @@ class MaintenanceRequestModel extends Model
     }
 
     /**
+     * Get maintenance request by its ID.
+     *
+     * @param int $id The ID of the maintenance request
+     * @return object|null Returns the maintenance request object or null if not found
+     */
+    public function getMaintenanceRequestById($id)
+    {
+        // Ensure the ID is valid and not empty
+        if (empty($id)) {
+            return null;
+        }
+
+        // Perform the query to retrieve the maintenance request by its ID
+        return $this->where('id', $id)->first();
+    }
+    
+
+    /**
      * @param false|integer $id
      *
      * @return array|null

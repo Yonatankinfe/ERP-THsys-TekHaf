@@ -96,7 +96,7 @@ class MaintenanceActivityModel extends Model
             ],
             'description' => [
                 'label' => lang('Maintenance.description'),
-                'rules' => 'permit_empty|min_length[10]|max_length[250]',
+                'rules' => 'permit_empty|min_length[3]|max_length[100]',
             ],
             'quantity' => [
                 'label' => lang('Maintenance.quantity'),
@@ -219,7 +219,91 @@ class MaintenanceActivityModel extends Model
         // Return the count or 0 if no results found
         return $result->id ?? 0;
     }
-    
+
+
+    /**
+     * Retrieves the 'activity_type' value of an activity based on its ID.
+     *
+     * @param int $id The ID of the activity.
+     * @return string|null The 'activity_type' of the activity if found, otherwise null.
+     */
+    public function getActivityTypeById($id) 
+    {
+        $activity = $this->where('id', $id)->first();
+        return $activity ? $activity->activity_type : null;
+    }
+
+    /**
+     * Retrieves the 'description' value of an activity based on its ID.
+     *
+     * @param int $id The ID of the activity.
+     * @return string|null The 'description' of the activity if found, otherwise null.
+     */
+    public function getDescriptionById($id) 
+    {
+        $activity = $this->where('id', $id)->first();
+        return $activity ? $activity->description : null;
+    }
+
+
+    /**
+     * Calculates the total amount by multiplying quantity with unit cost.
+     *
+     * @param int|float $quantity The quantity of items.
+     * @param float $unitCost The cost per unit.
+     * @return float The total amount.
+     */
+    public function calculateTotalAmount($quantity, $unitCost)
+    {
+        // Ensure that inputs are numeric
+        if (!is_numeric($quantity) || !is_numeric($unitCost)) {
+            return 0.00; // Or throw an exception, depending on your needs.
+        }
+
+        // Perform the calculation
+        $totalAmount = $quantity * $unitCost;
+
+        // Return the total amount
+        return (float) $totalAmount; // Cast to float for consistency
+    }
+
+
+    /**
+     * Calculates the total maintenance cost for a given maintenance request.
+     *
+     * This method computes the total amount by multiplying `quantity` and `unit_cost` 
+     * for all maintenance activities associated with a specific maintenance request.
+     *
+     * @param int $maintenanceRequestId The ID of the maintenance request.
+     * 
+     * @return array|null Returns an associative array containing the total amount 
+     *                    as ['total_amount' => value] or null if no records are found.
+     */
+    public function getTotalAmountByRequestId(int $maintenanceRequestId): float
+    {
+        /*return $this->selectSum('quantity * unit_cost', 'total_amount')
+                    ->where('maintenance_request_id', $maintenanceRequestId)
+                    ->first();
+                    */
+
+                    $activities = $this->where('maintenance_request_id', $maintenanceRequestId)->findAll();
+
+        $totalPartsCost = 0.00;
+
+        foreach ($activities as $activity) {
+            if (isset($activity['quantity']) && isset($activity['unit_cost'])) {             
+
+                
+                    $quantity = $activity['quantity']; 
+                    $unitCost = $activity['unit_cost']; 
+                    $totalPartsCost += $quantity * $unitCost;
+                
+            }
+        }
+
+        return (float) $totalPartsCost;
+
+    }    
     
     
     
