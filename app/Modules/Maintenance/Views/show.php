@@ -1,6 +1,7 @@
 <?php
 use CodeIgniter\I18n\Time;
 use Bonfire\Users\Models\UserModel;
+use App\Modules\Parts\Models\PartsModel;
 
 $userModel = new UserModel();
 $userId = auth()->id();
@@ -91,6 +92,14 @@ _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #moda
 </div>
 
 <div class="mb-1">
+<?= lang('Maintenance.headingType') ?>: <?= esc(standardize_name($request->type)) ?>
+</div>
+
+<div class="mb-1">
+<?= lang('Maintenance.headingSeverity') ?>: <?= esc(standardize_name($request->severity)) ?>
+</div>
+
+<div class="mb-1">
 <?= lang('Maintenance.description') ?>: <?= esc($request->problem_description) ?>
 </div>
 
@@ -158,60 +167,67 @@ _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #moda
 
 <h4><?= lang('Maintenance.labelMaintenanceActivities') ?></h4>
 
-<div class="card card-body border rounded-3 shadow-sm">
-    <table class="table table-lg table-strip3d table-hover">
+<x-admin-box>
+<div class="table-responsive">
+    <table data-order='[[ 6, "desc" ]]' id="maintenanceActivitiesTable" class="table table-sm table-stripe3d table-hover">
         <thead>
             <tr>
+               
+                
                 <th>Type</th>
                 <th>Date</th>
                 <th>Description</th>
-                <th>Status</th>
+                <th>Quantity</th>
+                <th>Unit cost</th>
+                <th>Total amount</th>
+                
+                <th>Created</th>
                 <th>Actions</th>
             </tr>
         </thead>
         <tbody>
-            <tr>
-                <td>Oil Change</td>
-                <td>2024-07-27</td>
-                <td>Replaced oil and filter</td>
-                <td>Completed</td>
-                <td>
-                    <button class="btn btn-sm btn-secondary"><?= lang('Maintenance.edit') ?></button>
-                    <button class="btn btn-sm btn-secondary"><?= lang('Maintenance.delete') ?></button>
+            
+
+
+    <?php if (isset($activities) && count($activities)): ?>
+
+    <?php foreach ($activities as $activity): ?>
+
+    <?php
+
+        $totalAmount = $activity['quantity'] * $activity['unit_cost'];
+        $totalAmount = number_format($totalAmount, 2);
+
+    ?>        
+
+        <tr>              
+                
+                
+                <td><?= esc(standardize_name($activity['activity_type'])) ?></td>
+                <td><?= esc($activity['activity_date']) ?></td>
+                <td><?= esc($activity['description']) ?></td>
+                <td><?= esc($activity['quantity']) ?></td>
+                <td><?= esc(number_format($activity['unit_cost'], 2)) ?></td>
+                <td><?=  $totalAmount ?></td>              
+                
+                  <td><?= esc($activity['created_at']) ?></td>
+                <td>                   
+                    <button class="btn btn-sm btn-light"><?= lang('Maintenance.edit') ?></button>
+                    <button class="btn btn-sm btn-light"><?= lang('Maintenance.delete') ?></button>
                 </td>
-            </tr>
+        </tr>
+
+        <?php endforeach; ?>
+        <?php endif; ?>
+
+
             </tbody>
     </table>
     </div>
 
-    <div class="modal fade" id="addActivityModal" tabindex="-1" aria-labelledby="addActivityModalLabel" aria-hidden="true">
-        <div class="modal-dialog modal-lg modal-dialog-centered">
-            <div class="modal-content">
-                <div class="modal-header border-0">
-                    <h5 class="modal-title" id="addActivityModalLabel"><?= lang('Maintenance.newMaintenanceActivity') ?></h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                </div>
-                <div class="modal-body">
-                    <form>
-
-                        <p> </p>
-                        <p> </p>
-       
-                        </form>
-                </div>
-                <div class="modal-footer border-top-0">
-                    
-                    <button type="button" class="btn btn-primary"><?= lang('Maintenance.saveActivity') ?></button>
-                    <button type="button" class="btn btn-light" data-bs-dismiss="modal"><?= lang('Maintenance.cancel') ?></button>
-                </div>
-            </div>
-        </div>
-    </div>
-
+</x-admin-box>
 
 <div id="modals-container"></div>
-
-<br/>
 
 <?php $this->endSection() ?>
 
@@ -243,5 +259,20 @@ _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #moda
     });
 
 </script>
+
+
+ <script>
+        $(document).ready(function() {
+            new DataTable('#maintenanceActivitiesTable', {layout: {
+            topEnd: 'pageLength',
+        topStart: {
+            search: {
+                placeholder: '<?= lang('Maintenance.labelSearch') ?>'
+            }
+        },
+
+    }});
+        });
+    </script>
 
 <?php $this->endSection() ?>

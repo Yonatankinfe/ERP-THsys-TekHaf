@@ -67,11 +67,9 @@ $this->extend('master') ?>
 
 <x-admin-box>  
 <div class="table-responsive">
-<table data-order='[[ 3, "desc" ]]' id="maintenanceRequestsDatatable" class="table table-sm table-hover nowrap" width="100%" style="width:100%;"></table>
+<table data-order='[[ 5, "desc" ]]' id="maintenanceRequestsDatatable" class="table table-sm table-hover nowrap" width="100%" style="width:100%;"></table>
 </div>
 </x-admin-box>
-
-
 
 
 <?php $this->endSection() ?>
@@ -103,6 +101,9 @@ $requestedDate = $mr->requested_date;
 
 $problemDescription = esc(shorten_title($mr->problem_description, 45));
 $problemDescription = str_replace(["'", '"', '.', "\r", "\n"], '', $problemDescription);
+
+$type = $mr->type;
+$severity = $mr->severity;
 
 
 //$problemDescription = $mr->problem_description;
@@ -179,6 +180,8 @@ echo
 [ 
 "' . $orderNumberLink . '", 
 "' . $plateNumber . '",
+"' . standardize_name($type) . '",
+"' . standardize_name($severity) . '",
 "' . $problemDescription . '",
 "' . $requestedDate . '",
 "' . $requesterFullName . '",
@@ -204,6 +207,8 @@ new DataTable('#maintenanceRequestsDatatable', {
     columns: [
         { title: '<?= lang('Maintenance.orderNumber') ?>' },
         { title: '<?= lang('Maintenance.plateNumber') ?>' },
+        { title: '<?= lang('Maintenance.type') ?>' },
+        { title: '<?= lang('Maintenance.severity') ?>' },
         { title: '<?= lang('Maintenance.problemDescription') ?>' },
         { title: '<?= lang('Maintenance.requestedDate') ?>' },   
         { title: '<?= lang('Maintenance.requestedBy') ?>' },             

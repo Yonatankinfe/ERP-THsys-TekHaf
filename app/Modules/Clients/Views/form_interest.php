@@ -17,14 +17,13 @@
 
 <div class="customer_item_interest_form" id="customer_item_interest_form">
 <form id="frmSaveInterest" name="frmSaveInterest" hx-boost="false" method="post" action="" autocomplete="off" hx-include="closest .customer_item_interest_form" hx-post="<?= $adminLink . 'saveInterest' ?>" hx-target="#hx_response" hx-swap="innerHTML" hx-disabled-elt="find input[type='submit']">
-<?= csrf_field() ?> 
 
+<?= csrf_field() ?> 
 
 <div class="modal-header border-0">
 <h5 class="modal-title">New customer item interest - <?= esc(standardize_name($client->title)) ?></h5>
 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" onclick="closeModal()"></button>
 </div>
-
 
 <div class="modal-body">
 
@@ -33,7 +32,6 @@
 <?php endif; ?>
 
 <input type="hidden" readonly id="user_id" name="user_id" value="<?= old('user_id', $client->user_id ?? auth()->id()) ?>">
-
 
 <div class="mb-3">
     <label for="item_id" class="form-label">Item code</label>
@@ -78,8 +76,7 @@
 
     <div class="col-md-6">
     <label for="interest_level" class="form-label">Interest level</label>
-
-
+    
     <select class="form-select" id="interest_level" name="interest_level" required>
         <option value="" selected disabled>Select an interest level</option>
         <?php foreach ($interestLevels as $code => $name): ?>
@@ -93,7 +90,6 @@
     </div>    
 
     </div>            
-
 
 
 <div class="mb-3">

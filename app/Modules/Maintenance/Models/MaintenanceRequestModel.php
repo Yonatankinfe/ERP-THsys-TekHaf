@@ -12,6 +12,13 @@ class MaintenanceRequestModel extends Model
     protected $returnType = \App\Modules\Maintenance\Entities\MaintenanceRequest::class; // default array
     protected $useSoftDeletes = true;
 
+    // should match the types and severity rule in_list
+    public $requestTypes = [];
+    public $typesKeys = [];
+
+    public $requestSeverity = [];
+    public $severityKeys = [];
+
     protected $allowedFields = [
         'hash_id',
         'order_number',
@@ -19,6 +26,8 @@ class MaintenanceRequestModel extends Model
         'client_id',
         'reported_by',
         'requested_date',
+        'type',
+        'severity',
         'problem_description',
         'status',
         'assigned_mechanic',
@@ -38,6 +47,24 @@ class MaintenanceRequestModel extends Model
     {
         parent::__construct();
 
+        $this->requestTypes = [
+            'accident' => lang('Maintenance.labelAccident'),
+            'insurance' => lang('Maintenance.labelInsurance'),
+            'preventative' => lang('Maintenance.labelPreventative'),
+            'predictive' => lang('Maintenance.labelPredictive'),
+            'corrective' => lang('Maintenance.labelCorrective'),
+        ];
+
+        $this->requestSeverity = [
+            'light' => lang('Maintenance.labelLight'),
+            'medium' => lang('Maintenance.labelMedium'),
+            'heavy' => lang('Maintenance.labelHeavy'),
+        ];
+
+        $this->typesKeys = implode(',', array_keys($this->requestTypes));
+
+        $this->severityKeys = implode(',', array_keys($this->requestSeverity));
+
         $this->validationRules = [
             'id' => [
                 'rules' => 'permit_empty|numeric',
@@ -50,6 +77,16 @@ class MaintenanceRequestModel extends Model
                     'required' =>
                         'The Vehicle plate number is required and cannot be empty.',
                 ],
+            ],
+
+            'type' => [
+                'label' => lang('Maintenance.headingType'),
+                'rules' => 'required|in_list[' . $this->typesKeys . ']',
+            ],
+
+            'severity' => [
+                'label' => lang('Maintenance.headingSeverity'),
+                'rules' => 'required|in_list[' . $this->severityKeys . ']',
             ],
 
             'problem_description' => [
@@ -112,7 +149,6 @@ class MaintenanceRequestModel extends Model
         // Perform the query to retrieve the maintenance request by its hash_id
         return $this->where('hash_id', $hashId)->first();
     }
-
 
     /**
      * @param false|integer $id
@@ -203,7 +239,6 @@ class MaintenanceRequestModel extends Model
         return intval($result);
     }
 
-    
     /**
      * Updates the status of a vehicles to 'under_maintenance'.
      *
@@ -317,9 +352,8 @@ class MaintenanceRequestModel extends Model
         return $result->id ?? 0;
     }
 
-
     /**
-     * Starts the maintenance request process by updating the status, assigning a mechanic, 
+     * Starts the maintenance request process by updating the status, assigning a mechanic,
      * and setting the start date.
      *
      * @param string $hashId The unique hash ID of the maintenance request.
@@ -327,16 +361,17 @@ class MaintenanceRequestModel extends Model
      * @param string $status The new status of the maintenance request (e.g., 'in_progress').
      * @return bool True if the update was successful, false otherwise.
      */
-    public function startMaintenanceRequestByHashId($hashId, $mechanicId, $status)
-    {
+    public function startMaintenanceRequestByHashId(
+        $hashId,
+        $mechanicId,
+        $status,
+    ) {
         return $this->where('hash_id', $hashId)
-                    ->set([
-                        'status' => $status,
-                        'assigned_mechanic' => $mechanicId,
-                        'start_date' => date('Y-m-d H:i:s'),
-                    ])
-                    ->update();
+            ->set([
+                'status' => $status,
+                'assigned_mechanic' => $mechanicId,
+                'start_date' => date('Y-m-d H:i:s'),
+            ])
+            ->update();
     }
-
-    
 }

@@ -55,8 +55,8 @@ return [
     'published'     => 'Published',
     'show_contacts' => 'Show contact block',
     'author_email'  => 'Author email',
-    //''       => '',
     'partNumber'  => 'Part number',
+    'partName'  => 'Part name',
     'description'  => 'Description',
     'unitPrice'  => 'Unit price',
 ];

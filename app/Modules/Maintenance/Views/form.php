@@ -109,16 +109,6 @@ class="back">&larr;
     </div>
 
 
-
-
-    <div class="mb-3">
-    <label for="status" class="form-label"><?= lang('Maintenance.status') ?></label>
-    <input type="text" class="form-control" id="status" name="status" placeholder="<?= lang('Maintenance.status') ?>" value="<?= old('status', $request->status ?? 'requested') ?>" readonly>
-    </div>
-
-
-
-
     </div>   
 
 
@@ -165,6 +155,47 @@ class="back">&larr;
 
 
 
+    <div class="row mb-3">
+    <div class="col-md-5">
+    <label for="type" class="form-label"><?= lang('Maintenance.headingType') ?></label>
+    
+                        <select id="type" name="type" class="form-select">
+                            
+                            <?php foreach ($requestTypes as $key => $value) : ?>
+                            <option value="<?= $key ?>" <?php if (isset($request) && $request->type == $key) : ?>
+                                selected <?php endif ?>>
+                                <?= $value ?>
+                            </option>
+                            <?php endforeach ?>
+                        </select>
+
+    </div>
+
+    <div class="col-md-4">
+    <label for="severity" class="form-label"><?= lang('Maintenance.headingSeverity') ?></label>
+     
+      <select id="severity" name="severity" class="form-select">
+
+                            <?php foreach ($requestSeverity as $key => $value) : ?>
+                            <option value="<?= $key ?>" <?php if (isset($request) && $request->severity == $key) : ?>
+                                selected <?php endif ?>>
+                                <?= $value ?>
+                            </option>
+                            <?php endforeach ?>
+                        </select>
+    </div>
+
+    <div class="col-md-3">
+            
+    <label for="status" class="form-label"><?= lang('Maintenance.status') ?></label>
+    <input type="text" class="form-control" id="status" name="status" placeholder="<?= lang('Maintenance.status') ?>" value="<?= old('status', $request->status ?? 'requested') ?>" readonly>
+    
+    </div>
+
+    </div>
+
+
+
 <x-admin-box>
 <div class="row">
 
@@ -188,7 +219,7 @@ class="back">&larr;
 
 </x-admin-box>
 </form>
-<br>  
+
 <?php $this->endSection() ?>
 
 

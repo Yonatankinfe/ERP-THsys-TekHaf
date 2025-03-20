@@ -34,7 +34,7 @@
                     <label for="part_number" class="form-label"><?= lang('Parts.partNumber') ?></label>
                     <input type="text" hx-target="#part_number_error"
                         hx-post="<?= $adminLink . 'validateField/part_number' ?>"
-                        id="part_number" name="part_number" class="form-control" autocomplete="part_number"
+                        id="part_number" name="part_number" class="form-control" autocomplete="off"
                         value="<?= old('part_number', $part->part_number ?? '') ?>">
                     <p id="part_number_error" class="text-danger">
                         <?php if (has_error('part_number')) {
@@ -49,17 +49,20 @@
             <div class="row">
                 <!-- Description -->
                 <div class="form-group col-12 col-lg-8">
-                    <label for="description"
-                        class="form-label"><?= lang('Parts.description') ?></label>
-                   
-                        <input type="text" id="description" name="description" hx-target="#description_error"
-                        hx-post="<?= $adminLink . 'validateField/description' ?>"
-                        class="form-control" value="<?= old('description', $part->description ?? '') ?>">
-                    <p id="description_error" class="text-danger">
-                        <?php if (has_error('description')) {
-                            echo error('description');
+
+                    <label for="part_name"
+                        class="form-label"><?= lang('Parts.partName') ?></label>
+                    <input type="text" hx-target="#title_error"
+                        hx-post="<?= $adminLink . 'validateField/part_name' ?>"
+                        name="part_name" class="form-control" autocomplete="off"
+                        value="<?= old('part_name', $part->part_name ?? '') ?>">
+                    <p id="title_error" class="text-danger">
+                        <?php if (has_error('part_name')) {
+                            echo error('part_name');
                         } ?>
                     </p>
+
+
                 </div>
 
                 <div class="form-group col-12 col-lg-4">
@@ -76,8 +79,21 @@
                 </div>
             </div>
 
+
             <div class="row">
-                
+                <!-- Description -->
+                <div class="form-group col-12">
+                    <label for="description" class="form-label"><?= lang('Parts.description') ?></label>
+                    <textarea id="description" name="description" hx-target="#description_error"
+                        hx-post="<?= $adminLink . 'validateField/description' ?>"
+                        class="form-control" rows="3"
+                        autocomplete="description"><?= old('description', $part->description ?? '') ?></textarea>
+                    <p id="description_error" class="text-danger">
+                        <?php if (has_error('description')) {
+                            echo error('description');
+                        } ?>
+                    </p>
+                </div>
             </div>
 
             <div class="row">
@@ -88,7 +104,7 @@
                         class="form-label"><?= lang('Parts.urlSlug') ?></label>
                     <input autocomplete="off" type="text" hx-target="#slug_error" hx-trigger="keyup changed delay:500ms"
                         hx-post="<?= $adminLink . 'validateField/slug' ?>"
-                        name="slug" class="form-control form-control-sm" autocomplete="slug"
+                        name="slug" class="form-control form-control-sm" autocomplete="off"
                         value="<?= old('slug', $part->slug ?? '') ?>">
                     <p id="slug_error" class="text-danger">
                         <?php if (has_error('slug')) {

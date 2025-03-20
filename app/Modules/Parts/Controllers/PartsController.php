@@ -57,7 +57,7 @@ class PartsController extends AdminController
             'headers' => [
                 'id'            => lang('Parts.id'),
                 'part_number'         => lang('Parts.partNumber'),
-                'description'       => lang('Parts.description'),
+                'part_name'       => lang('Parts.partName'),
                 'unit_price'      => lang('Parts.unitPrice'),
                 'updated_at'    => lang('Parts.updated'),
             ],
@@ -175,7 +175,7 @@ class PartsController extends AdminController
         }
 
         /** do the saving */
-        if ($part->hasChanged('part_number') || $part->hasChanged('slug') || $part->hasChanged('description') || $part->hasChanged('unit_price')) {
+        if ($part->hasChanged('part_number') || $part->hasChanged('slug') || $part->hasChanged('part_name') || $part->hasChanged('description') || $part->hasChanged('unit_price')) {
             $partsModel->save($part);
         }
 

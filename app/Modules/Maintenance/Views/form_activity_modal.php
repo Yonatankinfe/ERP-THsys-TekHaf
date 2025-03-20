@@ -32,14 +32,10 @@ asort($activityTypes);
 
 ?>
 
-<?php $this->section('styles') ?>
 
-<script src="https://unpkg.com/htmx.org@1.9.6"></script>
-
-<?php $this->endSection() ?>
 
 <script>
-    $('#activity_typee').select2({
+    $('#item_id').select2({
         dropdownParent: $('#modal')        
     });
 </script>
@@ -93,39 +89,43 @@ asort($activityTypes);
 
         <div class="col-md-6 mb-3">
 
-            <label for="activity_type" class="form-label">Type</label>     
+            <label for="activity_type" class="form-label"><?= lang('Maintenance.activityType') ?></label>
 
             <select name="activity_type" id="activity_type" class="form-select">
-                <option value="">Select type</option>
+                <option value=""><?= lang('Maintenance.selectActivityType') ?></option>
                         <?php foreach ($activityTypes as $key => $value) : ?>
                         <option value="<?= $key ?>" <?php if (isset($activity) && $activity['activity_type'] == $key) : ?>
                             selected <?php endif ?>>
                             <?= $value ?>
                         </option>
                         <?php endforeach ?>
-                    </select>
+            </select>
 
         </div>
 
             <div class="col-md-6 mb-3">
-                <label for="activity_date" class="form-label">Date</label>
+                <label for="activity_date" class="form-label"><?= lang('Maintenance.date') ?></label>
                 <input type="text" name="activity_date" id="activity_date" class="form-control" value="<?= old('activity_date', $activity->activity_date ?? $today) ?>" readonly>
             </div>          
             
             <div class="mb-3">
-                <label for="item_id" class="form-label">Parts used</label>
-                <select name="item_id" id="item_id" class="form-control">
-                <option value="">Select part</option>
-                <option value="1">Repair</option>
-                <option value="2">Maintenance</option>
-                <option value="3">Inspection</option>
+                <label for="item_id" class="form-label"><?= lang('Maintenance.partsUsed') ?></label>
+
+                <select class="form-select" id="item_id" name="item_id" style="width: 100%;" required>
+                <option value=""><?= lang('Maintenance.selectPart') ?></option>
+                <?php foreach ($parts as $part) : ?>
+                <option value="<?= $part->id ?>">
+                    <?= $part->part_number ?> - <?= ucfirst(mb_strtolower($part->part_name)) ?>
+                </option>
+                <?php endforeach; ?>
+
                 </select>
             </div>
 
             <div class="col-md-6 mb-3">
-            <label for="quantity" class="form-label">Quantity</label>
+            <label for="quantity" class="form-label"><?= lang('Maintenance.quantity') ?></label>
                 <select class="form-select" id="quantity" name="quantity" required>
-                <option value="">Select quantity</option>
+                <option value=""><?= lang('Maintenance.selectQuantity') ?></option>
                 <option value="1">1</option>
                 <option value="2">2</option>
                 <option value="3">3</option>
@@ -141,12 +141,12 @@ asort($activityTypes);
             </div>
 
             <div class="col-md-6 mb-3">
-                <label for="unit_cost" class="form-label">Unit cost</label>
+                <label for="unit_cost" class="form-label"><?= lang('Maintenance.unitCost') ?></label>
                 <input type="number" name="unit_cost" id="unit_cost" class="form-control" value="0.00">
             </div>
 
             <div class="mb-3">
-                <label for="description" class="form-label">Description</label>
+                <label for="description" class="form-label"><?= lang('Maintenance.description') ?></label>
                 <textarea name="description" id="description" class="form-control"></textarea>
             </div>                     
               
@@ -167,14 +167,12 @@ asort($activityTypes);
 
 <?php $this->endSection() ?>
 
-<script>
-
 <?php
-
 $minDate = date('Y-m-d', strtotime("-90 days"));
 $today = date('Y-m-d', strtotime("today"));
-
 ?>
+
+<script>
 
 flatpickr("#activity_date", {
     enableTime: false,    // Disable time selection (date only)

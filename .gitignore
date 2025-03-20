@@ -85,6 +85,7 @@ phpunit
 # Composer
 #-------------------------
 vendor/
+mysql/
 
 #-------------------------
 # IDE / Development Files

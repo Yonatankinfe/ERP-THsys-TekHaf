@@ -238,7 +238,7 @@ _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #moda
 <div class="row">
 <div class="col-12">
 <div class="table-responsive">			
-<table id="salesTable" class="table table-sm table-hover" width="100%" style="width:100%;"></table>
+<table data-order='[[ 1, "desc" ]]' id="salesTable" class="table table-sm table-hover" width="100%" style="width:100%;"></table>
 
 </div>
 </div>
@@ -251,7 +251,6 @@ _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #moda
 </x-admin-box>
 
 <div id="modals-container"></div>
-<br/>
 
 <?php $this->endSection() ?>
 

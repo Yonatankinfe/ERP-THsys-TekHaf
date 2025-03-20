@@ -5,9 +5,9 @@ namespace App\Modules\Parts;
 use Bonfire\Core\BaseModule;
 use Bonfire\Menus\MenuItem;
 
-use App\Modules\Parts\Models\PartsModel;
-use Bonfire\Widgets\Types\Charts\ChartsItem;
-use Bonfire\Widgets\Types\Stats\StatsItem;
+//use App\Modules\Parts\Models\PartsModel;
+//use Bonfire\Widgets\Types\Charts\ChartsItem;
+//use Bonfire\Widgets\Types\Stats\StatsItem;
 
 class Module extends BaseModule
 {

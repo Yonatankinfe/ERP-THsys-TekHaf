@@ -582,6 +582,7 @@ class ClientController extends AdminController
         return $validation->getError($fieldName);
     }
 
+
     // deal with item slug; geterate unique if needed; if it is supplied, do nothing
     private function updateSlug($inputSlug, $inputTitle, $inputId)
     {
@@ -611,6 +612,8 @@ class ClientController extends AdminController
         return $inputSlug;
     }
 
+
+    //
     private function flattenArray($array, $key)
     {
         $result = [];

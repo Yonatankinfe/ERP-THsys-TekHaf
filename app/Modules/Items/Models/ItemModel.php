@@ -298,64 +298,64 @@ class ItemModel extends Model
 
 
 
-public function recalculateCurrentQuantity($itemId)
-{
-    $db = \Config\Database::connect();
+    public function recalculateCurrentQuantity($itemId)
+    {
+        $db = \Config\Database::connect();
 
-    // Step 1: Get opening balance for the item
-    $item = $this->select('opening_balance')->find($itemId);
-    if (!$item) {
-        throw new \Exception("Item with ID $itemId does not exist.");
+        // Step 1: Get opening balance for the item
+        $item = $this->select('opening_balance')->find($itemId);
+        if (!$item) {
+            throw new \Exception("Item with ID $itemId does not exist.");
+        }
+
+        $openingBalance = $item->opening_balance ?? 0;
+
+        // Step 2: Calculate the sum of all transactions for the item
+        $transactionSum = $db->table('inventory_transactions')
+            ->selectSum('quantity')
+            ->where('item_id', $itemId)
+            ->get()
+            ->getRow()
+            ->quantity ?? 0;
+
+        // Step 3: Calculate new current quantity
+        $newCurrentQuantity = $openingBalance + $transactionSum;
+
+        // Step 4: Update the `current_quantity` in the items table
+        $this->set('current_quantity', $newCurrentQuantity)
+            ->where('id', $itemId)
+            ->update();
+
+        return $newCurrentQuantity; // Return the new stock level
     }
 
-    $openingBalance = $item->opening_balance ?? 0;
-
-    // Step 2: Calculate the sum of all transactions for the item
-    $transactionSum = $db->table('inventory_transactions')
-        ->selectSum('quantity')
-        ->where('item_id', $itemId)
-        ->get()
-        ->getRow()
-        ->quantity ?? 0;
-
-    // Step 3: Calculate new current quantity
-    $newCurrentQuantity = $openingBalance + $transactionSum;
-
-    // Step 4: Update the `current_quantity` in the items table
-    $this->set('current_quantity', $newCurrentQuantity)
-         ->where('id', $itemId)
-         ->update();
-
-    return $newCurrentQuantity; // Return the new stock level
-}
 
 
 
 
+    public function updateOpeningBalance($itemId, $openingBalance)
+    {
+        $db = \Config\Database::connect();
+        $db->transStart();
 
-public function updateOpeningBalance($itemId, $openingBalance)
-{
-    $db = \Config\Database::connect();
-    $db->transStart();
+        // Update the opening balance
+        $this->set('opening_balance', $openingBalance)
+            ->where('id', $itemId)
+            ->update();
 
-    // Update the opening balance
-    $this->set('opening_balance', $openingBalance)
-         ->where('id', $itemId)
-         ->update();
+        if ($this->db->affectedRows() === 0) {
+            throw new \Exception("Failed to update opening balance for Item ID: $itemId.");
+        }
 
-    if ($this->db->affectedRows() === 0) {
-        throw new \Exception("Failed to update opening balance for Item ID: $itemId.");
+        // Recalculate and update the current quantity
+        $this->recalculateCurrentQuantity($itemId);
+
+        $db->transComplete();
+
+        if ($db->transStatus() === false) {
+            throw new \Exception("Failed to update opening balance and recalculate current quantity for Item ID: $itemId.");
+        }
     }
-
-    // Recalculate and update the current quantity
-    $this->recalculateCurrentQuantity($itemId);
-
-    $db->transComplete();
-
-    if ($db->transStatus() === false) {
-        throw new \Exception("Failed to update opening balance and recalculate current quantity for Item ID: $itemId.");
-    }
-}
 
 
 
@@ -371,9 +371,6 @@ public function recalculateAllCurrentQuantities()
         }
     }
 }
-
-
-
 
 
 
@@ -465,12 +462,19 @@ public function recalculateAllCurrentQuantities()
         }
     }
 
-    // Get current quantity for an item
+    
+    /**
+     * Retrieves the current quantity of an item based on its ID.
+     *
+     * @param int $itemId The ID of the item.
+     * @return int The current quantity of the item if found, otherwise 0.
+     */
     public function getCurrentQuantity($itemId)
     {
         $item = $this->select('current_quantity')->find($itemId);
         return $item ? $item->current_quantity : 0;
     }
+
 
     // Log inventory transactions
     public function logTransaction(
@@ -496,4 +500,286 @@ public function recalculateAllCurrentQuantities()
         $db = \Config\Database::connect();
         $db->table('inventory_transactions')->insert($transactionData);
     }
+
+
+    /**
+     * Get item by its ID.
+     *
+     * @param int $id The ID of the item
+     * @return object|null Returns the item object or null if not found
+     */
+    public function getItemById($id)
+    {
+        // Ensure the ID is valid and not empty
+        if (empty($id)) {
+            return null;
+        }
+
+        // Perform the query to retrieve the item by its ID
+        return $this->where('id', $id)->first();
+    }
+
+    /**
+     * Get all items.
+     *
+     * @return array|null Returns the items array or null if not found
+     */
+    public function getAllItems()
+    {
+        // Perform the query to retrieve all items
+        return $this->findAll();
+    }
+
+    /**
+     * Count items for today
+     *
+     * @return int
+     */
+    public function countItemsToday(): int
+    {
+        // Define date range: today
+        $today = date('Y-m-d');
+
+        $builder = $this->where('DATE(created_at) =', $today);
+
+        $result = $builder->selectCount('id')->get()->getRow();
+
+        // Return the count or 0 if no results found
+        return $result->id ?? 0;
+    }
+
+    /**
+     * Count items for the past 7 days
+     *
+     * @return int
+     */
+    public function countItemsPast7Days(): int
+    {
+        // Define date range: past 7 days and today
+        $sevenDaysAgo = date('Y-m-d', strtotime('-7 days'));
+        $today = date('Y-m-d');
+
+        $builder = $this->where(
+            'DATE(created_at) >=',
+            $sevenDaysAgo,
+        )->where('DATE(created_at) <=', $today);
+
+        $result = $builder->selectCount('id')->get()->getRow();
+
+        // Return the count or 0 if no results found
+        return $result->id ?? 0;
+    }
+
+    /**
+     * Count items for the past 30 days
+     *
+     * @return int
+     */
+    public function countItemsPast30Days(): int
+    {
+        // Define date range: past 30 days and today
+        $thirtyDaysAgo = date('Y-m-d', strtotime('-30 days'));
+        $today = date('Y-m-d');
+
+        $builder = $this->where(
+            'DATE(created_at) >=',
+            $thirtyDaysAgo,
+        )->where('DATE(created_at) <=', $today);
+
+        $result = $builder->selectCount('id')->get()->getRow();
+
+        // Return the count or 0 if no results found
+        return $result->id ?? 0;
+    }
+
+
+    /**
+     * Get item by its slug.
+     *
+     * @param string $slug The slug of the item
+     * @return object|null Returns the item object or null if not found
+     */
+    public function getItemBySlug($slug)
+    {
+        // Ensure the slug is valid and not empty
+        if (empty($slug)) {
+            return null;
+        }
+
+        // Perform the query to retrieve the item by its slug
+        return $this->where('slug', $slug)->first();
+    }
+
+
+    /**
+     * Get items by category type.
+     *
+     * @param string $categoryType The category type of the item
+     * @return array|null Returns the items array or null if not found
+     */
+    public function getItemsByCategoryType($categoryType)
+    {
+        // Ensure the category type is valid and not empty
+        if (empty($categoryType)) {
+            return null;
+        }
+
+        // Perform the query to retrieve the items by its category type
+        return $this->where('category_type', $categoryType)->findAll();
+    }
+    
+    /**
+     * Get items by category id.
+     *
+     * @param int $categoryId The category id of the item
+     * @return array|null Returns the items array or null if not found
+     */
+    public function getItemsByCategoryId($categoryId)
+    {
+        // Ensure the category id is valid and not empty
+        if (empty($categoryId)) {
+            return null;
+        }
+
+        // Perform the query to retrieve the items by its category id
+        return $this->where('category_id', $categoryId)->findAll();
+    }
+    
+
+    /**
+     * Get items by brand id.
+     *
+     * @param int $brandId The brand id of the item
+     * @return array|null Returns the items array or null if not found
+     */
+    public function getItemsByBrandId($brandId)
+    {
+        // Ensure the brand id is valid and not empty
+        if (empty($brandId)) {
+            return null;
+        }
+
+        // Perform the query to retrieve the items by its brand id
+        return $this->where('brand_id', $brandId)->findAll();
+    }
+    
+
+    /**
+     * Get items by vendor id.
+     *
+     * @param int $vendorId The vendor id of the item
+     * @return array|null Returns the items array or null if not found
+     */
+    public function getItemsByVendorId($vendorId)
+    {
+        // Ensure the vendor id is valid and not empty
+        if (empty($vendorId)) {
+            return null;
+        }
+
+        // Perform the query to retrieve the items by its vendor id
+        return $this->where('vendor_id', $vendorId)->findAll();
+    }
+    
+
+    /**
+     * Get items by alternate vendor id.
+     *
+     * @param int $alternateVendorId The alternate vendor id of the item
+     * @return array|null Returns the items array or null if not found
+     */
+    public function getItemsByAlternateVendorId($alternateVendorId)
+    {
+        // Ensure the alternate vendor id is valid and not empty
+        if (empty($alternateVendorId)) {
+            return null;
+        }
+
+        // Perform the query to retrieve the items by its alternate vendor id
+        return $this->where('alternate_vendor_id', $alternateVendorId)->findAll();
+    }
+    
+
+    /**
+     * Get items by country id.
+     *
+     * @param int $countryId The country id of the item
+     * @return array|null Returns the items array or null if not found
+     */
+    public function getItemsByCountryId($countryId)
+    {
+        // Ensure the country id is valid and not empty
+        if (empty($countryId)) {
+            return null;
+        }
+
+        // Perform the query to retrieve the items by its country id
+        return $this->where('country_id', $countryId)->findAll();
+    }
+    
+
+    /**
+     * Get items by manufacturer id.
+     *
+     * @param int $manufacturerId The manufacturer id of the item
+     * @return array|null Returns the items array or null if not found
+     */
+    public function getItemsByManufacturerId($manufacturerId)
+    {
+        // Ensure the manufacturer id is valid and not empty
+        if (empty($manufacturerId)) {
+            return null;
+        }
+
+        // Perform the query to retrieve the items by its manufacturer id
+        return $this->where('manufacturer_id', $manufacturerId)->findAll();
+    }
+    
+
+    /**
+     * Get items by account id.
+     *
+     * @param int $accountId The account id of the item
+     * @return array|null Returns the items array or null if not found
+     */
+    public function getItemsByAccountId($accountId)
+    {
+        // Ensure the account id is valid and not empty
+        if (empty($accountId)) {
+            return null;
+        }
+
+        // Perform the query to retrieve the items by its account id
+        return $this->where('account_id', $accountId)->findAll();
+    }
+    
+
+    /**
+     * Retrieves the 'code' value of an item based on its ID.
+     *
+     * @param int $id The ID of the item.
+     * @return string|null The 'code' of the item if found, otherwise null.
+     */
+    public function getCodeById($id) 
+    {
+        $item = $this->where('id', $id)->first();
+        return $item ? $item->code : null;
+    }
+
+    /**
+     * Retrieves the 'title' value of an item based on its ID.
+     *
+     * @param int $id The ID of the item.
+     * @return string|null The 'title' of the item if found, otherwise null.
+     */
+    public function getTitleById($id) 
+    {
+        $item = $this->where('id', $id)->first();
+        return $item ? $item->title : null;
+    }
+
+    
+ 
+    
+    
 }

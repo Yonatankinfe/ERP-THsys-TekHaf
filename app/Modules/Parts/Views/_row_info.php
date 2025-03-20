@@ -1,6 +1,6 @@
 <td><?= esc($part->id) ?></td>
 <td><?= esc($part->part_number) ?></td>
-<td><?= esc($part->description) ?></td>
+<td><?= esc($part->part_name) ?></td>
 <td><?= esc($part->unit_price) ?></td>
 <td><?= esc($part->updated_at) ?></td>
 <td class="text-end">

@@ -22,9 +22,10 @@ class SearchProvider extends PartsModel implements SearchProviderInterface
         return $this
         ->select('parts.*')
         ->like('part_number', $term, 'right', true, true)
+        ->orlike('part_name', $term, 'right', true, true)
         ->orlike('description', $term, 'right', true, true)
         ->orLike('unit_price', $term, 'right', true, true)
-        ->orderBy('description', 'asc')
+        ->orderBy('part_name', 'asc')
         ->findAll($limit);
     }
 

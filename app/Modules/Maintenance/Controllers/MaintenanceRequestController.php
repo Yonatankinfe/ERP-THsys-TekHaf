@@ -15,6 +15,7 @@ use App\Modules\Maintenance\Entities\MaintenanceRequest;
 use App\Modules\Maintenance\Entities\MaintenanceActivity;
 use App\Modules\Maintenance\Models\MaintenanceActivityModel;
 use App\Modules\Vehicles\Models\VehiclesModel;
+use App\Modules\Parts\Models\PartsModel;
 use Bonfire\Users\Models\UserModel;
 
 class MaintenanceRequestController extends AdminController
@@ -129,6 +130,7 @@ class MaintenanceRequestController extends AdminController
 
         $userModel = new UserModel();
         $vehiclesModel = new VehiclesModel();
+        $activityModel = new MaintenanceActivityModel();
 
         helper('form');
 
@@ -136,10 +138,20 @@ class MaintenanceRequestController extends AdminController
             $hashId,
         );
 
+        $id = $request->id;
+
         $mechanic = $userModel
             ->orderBy('first_name', 'asc')
             ->find($request->assigned_mechanic);
         $vehicle = $vehiclesModel->find($request->vehicle_id);
+
+      /*  $activities = $activityModel
+            ->where('maintenance_request_id', $id)
+            ->findAll();
+
+            */
+
+            $activities = $activityModel->getMaintenanceActivitiesByMaintenanceRequestId($id);
 
         if ($mechanic === null) {
             $mechanic = (object) [
@@ -163,6 +175,7 @@ class MaintenanceRequestController extends AdminController
             'request' => $request,
             'vehicle' => $vehicle,
             'mechanic' => $mechanic,
+            'activities' => $activities,
             'adminLink' => $this->adminLink,
         ]);
     }
@@ -200,6 +213,8 @@ class MaintenanceRequestController extends AdminController
             'orderNumber' => $orderNumber,
             'vehicles' => $vehicles,
             'adminLink' => $this->adminLink,
+            'requestTypes' => $maintenanceRequestModel->requestTypes,
+            'requestSeverity' => $maintenanceRequestModel->requestSeverity,
         ]);
     }
 
@@ -246,6 +261,8 @@ class MaintenanceRequestController extends AdminController
             'orderNumber' => $orderNumber,
             'vehicles' => $vehicles,
             'adminLink' => $this->adminLink,
+            'requestTypes' => $maintenanceRequestModel->requestTypes,
+            'requestSeverity' => $maintenanceRequestModel->requestSeverity,
         ]);
     }
 
@@ -484,6 +501,8 @@ class MaintenanceRequestController extends AdminController
             );
     }
 
+    
+
     /**
      * Load modal for start maintenance request form modal
      */
@@ -614,6 +633,7 @@ class MaintenanceRequestController extends AdminController
         );
 
         $vehiclesModel = new VehiclesModel();
+        $partModel = new PartsModel();
 
         $userModel = new UserModel();
 
@@ -631,11 +651,14 @@ class MaintenanceRequestController extends AdminController
 
         $vehicle = $vehiclesModel->find($request->vehicle_id);
 
+        $parts = $partModel->orderBy('part_name', 'asc')->findAll();
+
         return $this->render($this->viewPrefix . 'form_activity_modal', [
             'hash_id' => $hashId,
             'request' => $request,
             'activity' => $activity,
             'vehicle' => $vehicle,
+            'parts' => $parts,
             'adminLink' => $this->adminLink,
             'activityTypes' => $maintenanceActivityModel->activityTypes,
         ]);
@@ -664,13 +687,15 @@ class MaintenanceRequestController extends AdminController
             'description' => $this->request->getPost('description'),
             'quantity' => $this->request->getPost('quantity'),
             'unit_cost' => $this->request->getPost('unit_cost'),
-           ];
+            'total_amount' =>
+                $this->request->getPost('quantity') *
+                $this->request->getPost('unit_cost'),
+        ];
 
         // 2. Validate the data
         $validation = \Config\Services::validation();
 
-       
-            $rules = [
+        $rules = [
             'id' => [
                 'rules' => 'permit_empty|numeric',
             ],
@@ -692,12 +717,12 @@ class MaintenanceRequestController extends AdminController
             ],
             'description' => [
                 'label' => lang('Maintenance.description'),
-                'rules' => 'permit_empty|min_length[10]|max_length[250]',
+                'rules' => 'permit_empty|min_length[3]|max_length[250]',
             ],
             'quantity' => [
                 'label' => lang('Maintenance.quantity'),
                 'rules' => 'required|integer',
-            ],            
+            ],
             'unit_cost' => [
                 'label' => lang('Maintenance.unitCost'),
                 'rules' => 'required',
@@ -748,6 +773,33 @@ class MaintenanceRequestController extends AdminController
         ]);
     }
 
+
+    /**
+     * Delete the specified maintenance activity.
+     *
+     * @return \CodeIgniter\HTTP\RedirectResponse
+     */
+    public function deleteActivity($id)
+    {
+        $model = new MaintenanceActivityModel();
+        $activity = $model->find($id);
+
+        if ($activity) {
+            $model->delete($id);
+            $activities = $model
+                ->where(
+                    'maintenance_request_id',
+                    $activity['maintenance_request_id'],
+                )
+                ->findAll();
+            $data = [
+                'activities' => $activities,
+            ];
+            return view('maintenance_requests/activities_list', $data);
+        }
+    }
+
+
     /**
      * Validation for any field
      */
@@ -766,6 +818,7 @@ class MaintenanceRequestController extends AdminController
 
         return $validation->getError($fieldName);
     }
+
 
     // deal with maintenance slug; geterate unique if needed; if it is supplied, do nothing
     private function updateSlug($inputSlug, $inputTitle, $inputId)

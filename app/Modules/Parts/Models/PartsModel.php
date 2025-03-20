@@ -58,6 +58,10 @@ class PartsModel extends Model
                 'rules' =>
                     'required|is_unique[parts.part_number,id,{id}]|min_length[3]|max_length[250]',
             ],
+            'part_name' => [
+                'label' => lang('Parts.partName'),
+                'rules' => 'required|min_length[3]',
+            ],
             'description' => [
                 'label' => lang('Parts.description'),
                 'rules' => 'required|min_length[3]',
