@@ -318,8 +318,8 @@ class StatusReportModel extends Model
 
         $query = $this->db->query(" 
     SELECT  
-    UNIX_TIMESTAMP(CONCAT_WS(' ', date(follow_up_date))) AS aDate,
-    date(follow_up_date) AS aDate2,
+    UNIX_TIMESTAMP(CONCAT_WS(' ', DATE(follow_up_date))) AS aDate,
+    DATE(follow_up_date) AS aDate2,
     COUNT(id) AS aCount,
     SUM(CASE WHEN status = 'in_progress' THEN 1 ELSE 0 END) AS inprogress,
     SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) AS completed,

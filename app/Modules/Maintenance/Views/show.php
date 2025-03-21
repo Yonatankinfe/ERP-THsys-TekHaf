@@ -24,6 +24,8 @@ $reportedByFullName = $reportedByFirstName . ' ' . $reportedByLastName;
 <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
 <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
 
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
 <x-page-head>
 <div class="row">
 <div class="col">    
@@ -193,7 +195,7 @@ _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #moda
                 <th>Total amount</th>                
                 <th>Description</th>
                 <th>Created</th>
-                <th>Actions</th>
+                <th></th>
             </tr>
         </thead>
         <tbody>
@@ -213,7 +215,7 @@ _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #moda
 
     ?>        
 
-        <tr>              
+       <tr>             
                 
                 
                 <td><?= esc(standardize_name($activity['activity_type'])) ?></td>
@@ -225,17 +227,59 @@ _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #moda
                 
                   <td><?= esc($activity['description']) ?></td>
                   <td><?= esc($activity['created_at']) ?></td>
-                <td>                   
-                    <button class="btn btn-sm btn-light" class="btn btn-sm btn-light text-decoration-none"
+                <td class="text-end">                 
+                    <button class="btn btn-sm btn-light d-none" class="btn btn-sm btn-light text-decoration-none"
                                                hx-get="<?= url_to('maintenance-activity-edit' , $activity['id']) ?>"
                                                hx-target="#modals-container"
                                                hx-trigger="click"
                                                hx-swap="innerHTML"
                                                _="on htmx:afterOnLoad wait 10ms then add .show to #modal then add .show to #modal-backdrop"><?= lang('Maintenance.edit') ?></button>
-                    <button class="btn btn-sm btn-light"><?= lang('Maintenance.delete') ?></button>
+                    <button class="btn btn-sm btn-light d-none"><?= lang('Maintenance.delete') ?></button>
+
+                                    <!-- Action Menu -->
+                <div class="dropdown">
+                    <button class="btn btn-default btn-sm dropdown-toggle btn-3-dots" type="button"  data-bs-toggle="dropdown" aria-expanded="false"></button>
+                    <ul class="dropdown-menu">
+                        
+                            <li>              
+                            <a hx-get="<?= url_to('maintenance-activity-edit' , $activity['id']) ?>"
+                                               hx-target="#modals-container"
+                                               hx-trigger="click"
+                                               hx-swap="innerHTML"
+                                               _="on htmx:afterOnLoad wait 10ms then add .show to #modal then add .show to #modal-backdrop"
+                                               class="dropdown-item" href="#"><?= lang('Maintenance.edit') ?></a></li>
+                        
+                        
+                            <li><hr class="dropdown-divider"></li>
+                            
+                            <li>                          
+                            <a href="#"
+                            class="dropdown-item"
+                            hx-post="<?= url_to('maintenance-activity-delete', $activity['id']) ?>" 
+                            hx-trigger='confirmed'
+                            onClick="Swal.fire({title: 'Are you sure?', text:'Warning: Are you sure you want to delete this data? There is no way to undo this action.'}).then((result)=>{
+                            if(result.isConfirmed){
+                            htmx.trigger(this, 'confirmed');  
+                            } 
+                            })"
+                            hx-target="closest tr"
+                            hx-swap="outerHTML swap:.5s"
+                            hx-trigger="click">
+                            <?= lang('Bonfire.delete') ?>
+                            </a>
+
+
+
+                            </li>
+                        
+                    </ul>
+                </div>
                     
                 </td>
-        </tr>
+
+
+
+                   </tr>
 
         <?php endforeach; ?>
         <?php endif; ?>

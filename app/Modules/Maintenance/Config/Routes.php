@@ -20,6 +20,6 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Maintenance\Controllers'
     $routes->get('maintenance/requests/activity/edit/(:any)', 'MaintenanceRequestController::activityEdit/$1', ['as' => 'maintenance-activity-edit']);
 
     $routes->post('maintenance/requests/saveActivity', 'MaintenanceRequestController::saveActivity');
-
+    $routes->post('maintenance/requests/activity/delete/(:num)', 'MaintenanceRequestController::activityDelete/$1', ['as' => 'maintenance-activity-delete']);
     
 });

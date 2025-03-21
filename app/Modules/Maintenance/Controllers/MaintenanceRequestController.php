@@ -44,31 +44,32 @@ class MaintenanceRequestController extends AdminController
 
         $this->adminLink = site_url(ADMIN_AREA . '/maintenance/requests/');
 
-        $this->activityTypes = [
-            'service' => 'Service',
-            'adjusted' => 'Adjusted',
-            'repair' => 'Repair',
-            'change' => 'Change',
-            'exchange' => 'Exchange',
-            'check' => 'Check',
-            'weld' => 'Weld',
-            'straighten' => 'Straighten',
-            'retrade' => 'Retrade',
-            'modify' => 'Modify',
-            'overhaul' => 'Overhaul',
-            'clean' => 'Clean',
-            'align' => 'Align',
-            'machined' => 'Machined',
-            'mount_dismount' => 'Mount/dismount',
-            'reinforce' => 'Reinforce',
-            'outside_garage' => 'Outside garage',
-            'incomplete_work' => 'Incomplete work',
-            'tighten' => 'Tighten',
-            'topup' => 'Top up',
-            'nopart' => 'No part',
-            'notdone' => 'Not done',
-            'fixed' => 'Fixed',
-        ];
+       $this->activityTypes = [
+    'adjusted' => 'Adjusted',
+    'align' => 'Align',
+    'change' => 'Change',
+    'check' => 'Check',
+    'clean' => 'Clean',
+    'exchange' => 'Exchange',
+    'fixed' => 'Fixed',
+    'incomplete_work' => 'Incomplete work',
+    'machined' => 'Machined',
+    'modify' => 'Modify',
+    'mount_dismount' => 'Mount/dismount',
+    'nopart' => 'No part',
+    'notdone' => 'Not done',
+    'outside_garage' => 'Outside garage',
+    'overhaul' => 'Overhaul',
+    'reinforce' => 'Reinforce',
+    'repair' => 'Repair',
+    'retrade' => 'Retrade',
+    'service' => 'Service',
+    'straighten' => 'Straighten',
+    'tighten' => 'Tighten',
+    'topup' => 'Top up',
+    'weld' => 'Weld',
+];
+
 
         $this->typesKeys = implode(',', array_keys($this->activityTypes));
     }
@@ -825,13 +826,7 @@ class MaintenanceRequestController extends AdminController
             ]);
         }
 
-        /*return $this->response->setJSON([
-            'success' => true,
-            'message' => $message,
-        ]);
-        */
-
-         echo alert('primary', "$message");
+        echo alert('primary', "$message");
     }
 
 
@@ -840,23 +835,18 @@ class MaintenanceRequestController extends AdminController
      *
      * @return \CodeIgniter\HTTP\RedirectResponse
      */
-    public function deleteActivity($id)
+    public function activityDelete($id)
     {
         $model = new MaintenanceActivityModel();
         $activity = $model->find($id);
 
         if ($activity) {
-            $model->delete($id);
-            $activities = $model
-                ->where(
-                    'maintenance_request_id',
-                    $activity['maintenance_request_id'],
-                )
-                ->findAll();
-            $data = [
-                'activities' => $activities,
-            ];
-            return view('maintenance_requests/activities_list', $data);
+            $model->delete($id);          
+
+            
+            return $this->response->setBody(''); 
+            
+            return $this->response->setStatusCode(500)->setJSON(['error' => 'Failed to delete']);
         }
     }
 

@@ -27,6 +27,7 @@ return [
     'endDate'           => 'End date',
     'status'         => 'Status',
     'date'         => 'Date',
+    'activity'              => 'activity',
     'addActivity'         => 'Add activity',
     'newActivity'         => 'New activity',
     'saveActivity'         => 'Save activity',

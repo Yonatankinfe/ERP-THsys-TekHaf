@@ -9,8 +9,7 @@ class MaintenanceActivityModel extends Model
     protected $table = 'maintenance_activities';
     protected $primaryKey = 'id';
 
-    // protected $returnType = \App\Modules\Maintenance\Entities\Page::class; // default array
-    protected $useSoftDeletes = true;
+    protected $useSoftDeletes = false;
 
     // should match the categories rule in_list
     public $activityTypes = [];
@@ -44,34 +43,33 @@ class MaintenanceActivityModel extends Model
         parent::__construct();
 
         $this->activityTypes = [
-            'service' => 'Service',
-            'adjusted' => 'Adjusted',
-            'repair' => 'Repair',
-            'change' => 'Change',
-            'exchange' => 'Exchange',
-            'check' => 'Check',
-            'weld' => 'Weld',
-            'straighten' => 'Straighten',
-            'retrade' => 'Retrade',
-            'modify' => 'Modify',
-            'overhaul' => 'Overhaul',
-            'clean' => 'Clean',
-            'align' => 'Align',
-            'machined' => 'Machined',
-            'mount_dismount' => 'Mount/dismount',
-            'reinforce' => 'Reinforce',
-            'outside_garage' => 'Outside garage',
-            'incomplete_work' => 'Incomplete work',
-            'tighten' => 'Tighten',
-            'topup' => 'Top up',
-            'nopart' => 'No part',
-            'notdone' => 'Not done',
-            'fixed' => 'Fixed',
-        ];
+    'adjusted' => 'Adjusted',
+    'align' => 'Align',
+    'change' => 'Change',
+    'check' => 'Check',
+    'clean' => 'Clean',
+    'exchange' => 'Exchange',
+    'fixed' => 'Fixed',
+    'incomplete_work' => 'Incomplete work',
+    'machined' => 'Machined',
+    'modify' => 'Modify',
+    'mount_dismount' => 'Mount/dismount',
+    'nopart' => 'No part',
+    'notdone' => 'Not done',
+    'outside_garage' => 'Outside garage',
+    'overhaul' => 'Overhaul',
+    'reinforce' => 'Reinforce',
+    'repair' => 'Repair',
+    'retrade' => 'Retrade',
+    'service' => 'Service',
+    'straighten' => 'Straighten',
+    'tighten' => 'Tighten',
+    'topup' => 'Top up',
+    'weld' => 'Weld',
+];
 
-        // Sort the activity types in ascending order
-        //asort($this->activityTypes);
 
+        
         $this->typesKeys = implode(',', array_keys($this->activityTypes));
 
         $this->validationRules = [

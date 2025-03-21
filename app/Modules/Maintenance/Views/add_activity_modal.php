@@ -38,6 +38,8 @@ asort($activityTypes);
     $('#item_id').select2({
         dropdownParent: $('#modal')        
     });
+
+
 </script>
 
 
@@ -51,7 +53,7 @@ asort($activityTypes);
 
         <div class="maintenance_activity_form" id="maintenance_activity_form" hx-trigger="load">
 
-        <form id="myForm" hx-boost="false" method="post" autocomplete="off" hx-include="closest .maintenance_activity_form" hx-post="<?= $adminLink . 'saveActivity' ?>" hx-target="#hx_response" hx-swap="innerHTML" novalidate>
+        <form id="myForm" hx-boost="false" method="post" autocomplete="off" hx-post="<?= $adminLink . 'saveActivity' ?>" hx-target="#hx_response" hx-swap="beforeend" novalidate>
 
             <?= csrf_field() ?>
             
@@ -94,8 +96,7 @@ asort($activityTypes);
             <select name="activity_type" id="activity_type" class="form-select">
                 <option value=""><?= lang('Maintenance.selectActivityType') ?></option>
                         <?php foreach ($activityTypes as $key => $value) : ?>
-                        <option value="<?= $key ?>" <?php if (isset($activity) && $activity['activity_type'] == $key) : ?>
-                            selected <?php endif ?>>
+                        <option value="<?= $key ?>">
                             <?= $value ?>
                         </option>
                         <?php endforeach ?>
