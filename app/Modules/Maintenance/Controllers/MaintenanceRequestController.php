@@ -125,6 +125,8 @@ class MaintenanceRequestController extends AdminController
                 ->with('error', lang('Bonfire.notAuthorized'));
         }
 
+        $loggedIn = auth()->id();
+
         $maintenanceRequestModel = model(
             $this->modelPrefix . 'MaintenanceRequestModel',
         );
@@ -132,6 +134,10 @@ class MaintenanceRequestController extends AdminController
         $userModel = new UserModel();
         $vehiclesModel = new VehiclesModel();
         $activityModel = new MaintenanceActivityModel();
+
+        $user = $userModel->find($loggedIn);
+        $groups = setting('AuthGroups.groups');
+        asort($groups);
 
         helper('form');
 
@@ -184,12 +190,16 @@ class MaintenanceRequestController extends AdminController
                 );
         }
 
+         // Check if the user is a super admin
+        $isSuperAdmin = $user->inGroup('superadmin'); 
+
         return $this->render($this->viewPrefix . 'show', [
             'request' => $request,
             'vehicle' => $vehicle,
             'mechanic' => $mechanic,
             'activities' => $activities,
             'maintenanceTotalAmount' => $maintenanceTotalAmount,
+            'isSuperAdmin' => $isSuperAdmin,
             'adminLink' => $this->adminLink,
         ]);
     }

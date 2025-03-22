@@ -21,21 +21,21 @@ class Module extends BaseModule
         // Add to the Content menu
         $sidebar = service('menus');       
 
-        $itemSalesInvoice = new MenuItem([
+        $salesInvoice = new MenuItem([
             'title' => lang('FinancialDocuments.salesInvoiceTitle'),
             'namedRoute' => 'salesinvoices-list',
             'fontAwesomeIcon' => 'fas fa-file-invoice',
             'permission' => 'salesinvoices.list',
         ]);
-        $sidebar->menu('sidebar')->collection('content')->addItem($itemSalesInvoice);       
+        $sidebar->menu('sidebar')->collection('content')->addItem($salesInvoice);       
 
-        $itemQuote = new MenuItem([
+        $quote = new MenuItem([
             'title' => lang('FinancialDocuments.quoteName'),
             'namedRoute' => 'quote-list',
             'fontAwesomeIcon' => 'fas fa-file-invoice',
             'permission' => 'quotes.list',
         ]);
 
-        $sidebar->menu('sidebar')->collection('content')->addItem($itemQuote);
+        $sidebar->menu('sidebar')->collection('content')->addItem($quote);
     }
 }

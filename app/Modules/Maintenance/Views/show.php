@@ -85,9 +85,8 @@ _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #moda
 </a>
 <?php endif; ?>
 
-
 <?php if (auth()->user()->can('maintenancerequest.edit')): ?>
-<a href="<?= url_to('maintenancerequest-edit', $request->hash_id) ?>" class="btn btn-primary text-decoration-none mb-1"><?= lang('Maintenance.editMaintenanceRequest') ?></a>  
+<a href="<?= url_to('maintenancerequest-edit', $request->hash_id) ?>" class="btn btn-primary text-decoration-none mb-1" role="button"><?= lang('Maintenance.editMaintenanceRequest') ?></a>  
 <?php endif ?> 
 
 </div>

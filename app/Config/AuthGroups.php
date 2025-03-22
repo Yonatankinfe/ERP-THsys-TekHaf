@@ -30,6 +30,7 @@ class AuthGroups extends BonfireAuthGroups
      *
      * @see https://codeigniter4.github.io/shield/quick_start_guide/using_authorization/#change-available-groups for more info
      */
+
     public array $groups = [
         'superadmin' => [
             'title' => 'Super Admin',
@@ -53,19 +54,6 @@ class AuthGroups extends BonfireAuthGroups
             'title' => 'Beta User',
             'description' => 'Has access to beta-level features.',
         ],
-
-        'management' => [
-            'title' => 'General Management',
-            'description' =>
-                'Company-wide decision-making, overseeing departments, and high-level reporting.',
-        ],
-
-        'general_manager' => [
-            'title' => 'General Manager',
-            'description' =>
-                'Access to manage teams, assign tasks, review performance, and approve budgets.',
-        ],
-
         'manager' => [
             'title' => 'Manager',
             'description' =>
@@ -76,43 +64,37 @@ class AuthGroups extends BonfireAuthGroups
             'description' =>
                 'Have access to CRM tools, sales reports, and marketing resources. They can update and manage customer data, track lead generation efforts, and access analytics relevant to customer engagement. Their permissions focus on customer interaction data rather than internal operations.',
         ],
-
-         'sales_rep' => [
-            'title' => 'Sales Representative',
-            'description' =>
-                'Access to customer relationship management (CRM) tools, sales pipeline management, and reporting.',
-        ],
-
-        'finance_manager' => [
+        'financemanager' => [
             'title' => 'Finance Manager',
             'description' =>
                 'Manage financial records, budgets, billing information, and reporting. They have permissions to access and manage financial data, create invoices, process payments, and handle account-related tasks.',
         ],
-
-        'finance_officer' => [
+        'finance' => [
             'title' => 'Finance Officer',
             'description' =>
-                'Can enter invoices, process payments, and generate reports but cannot approve transactions.',
+                'Access to prepare and examine financial records, ensure accuracy and compliance with laws and regulations, manage budgets and financial forecasting, perform audits and analyze financial data, handle tax returns and tax planning, monitor accounts payable and receivable, reconcile bank statements, advise on cost reduction and profitability, prepare financial reports and statements, ensure timely financial transactions.',
         ],
-
+     
         'finance_payroll' => [
             'title' => 'Finance Payroll',
             'description' =>
                 'Processes payroll, manages employee salary information, and handles tax deductions.',
         ],
-
-        'procurement_manager' => [
+        'procurement' => [
             'title' => 'Procurement Manager',
             'description' =>
                 'The Procurement team is responsible for managing and overseeing the sourcing, purchasing, and vendor management processes.',
         ],
-
         'procurement_office' => [
             'title' => 'Procurement Officer',
             'description' =>
                 'The Procurement team is responsible for managing and overseeing the sourcing, purchasing, and vendor management processes.',
         ],
-
+        'humanresources' => [
+            'title' => 'Human Resources',
+            'description' =>
+                'Have access to personnel data, including employee records, onboarding, and performance management tools. HR users manage sensitive information related to employees and work closely with management to support hiring, training, and employee engagement efforts.',
+        ],
         'hr_manager' => [
             'title' => 'Human Resources (HR)',
             'description' =>
@@ -124,11 +106,27 @@ class AuthGroups extends BonfireAuthGroups
             'description' =>
                 'Can process salaries but has no access to employee disciplinary records.',
         ],
-       
-        'customer_support' => [
+        'salesrepresentative' => [
+            'title' => 'Sales Representative',
+            'description' =>
+                'Access to customer relationship management (CRM) tools, sales pipeline management, and reporting.',
+        ],
+        'customersupport' => [
             'title' => 'Customer Support',
             'description' =>
                 'Access to customer support tickets, knowledge base, and communication tools.',
+        ],
+
+        'management' => [
+            'title' => 'General Management',
+            'description' =>
+                'Company-wide decision-making, overseeing departments, and high-level reporting.',
+        ],
+
+        'general_manager' => [
+            'title' => 'General Manager',
+            'description' =>
+                'Access to manage teams, assign tasks, review performance, and approve budgets.',
         ],
 
         'maintenance_manager' => [
@@ -145,8 +143,7 @@ class AuthGroups extends BonfireAuthGroups
 
         'maintenance_team_leader' => [
             'title' => 'Maintenance Team Leader',
-            'description' =>
-                'Follow-up mechanic.',
+            'description' => 'Follow-up mechanic.',
         ],
 
         'transport_operation_manager' => [
@@ -156,6 +153,7 @@ class AuthGroups extends BonfireAuthGroups
         ],
     ];
 
+  
     /**
      * --------------------------------------------------------------------
      * Permissions
@@ -193,14 +191,6 @@ class AuthGroups extends BonfireAuthGroups
         'clients.edit' => 'Can edit existing client',
         'clients.delete' => 'Can delete existing clients',
         'clients.settings' => 'Can manage clients settings in admin area',
-
-        // Pages module related permissions:
-        'pages.list' => 'Can view list of pages',
-        'pages.view' => 'Can view pages details',
-        'pages.create' => 'Can create new pages',
-        'pages.edit' => 'Can edit existing pages',
-        'pages.delete' => 'Can delete existing pages',
-        'pages.settings' => 'Can manage pages settings in admin area',
 
         // Departments module related permissions:
         'departments.list' => 'Can view list of departments',
@@ -296,22 +286,31 @@ class AuthGroups extends BonfireAuthGroups
         'statustracker.create' => 'Can create new status tracker',
         'statustracker.edit' => 'Can edit existing status tracker',
         'statustracker.delete' => 'Can delete existing status tracker',
-        'statustracker.settings' => 'Can manage status tracker settings in admin area',
+        'statustracker.settings' =>
+            'Can manage status tracker settings in admin area',
 
         // Reports module related permissions:
         'reports.list' => 'Can view list of reports',
         'reports.settings' => 'Can manage reports settings in admin area',
-        'reports.proformas_over_time' => 'Can view reports of Proformas over time in admin area',
-        'reports.sales_over_time' => 'Can view reports of Sales over time in admin area',
-        'reports.leads_by_region' => 'Can view reports of Customer lead by regions in admin area',
-        'reports.lead_interests_tractors' => 'Can view reports of Top customer lead interests by tractors in admin area',
-        'reports.lead_interests_implements' => 'Can view reports of Top customer lead interests by implements in admin area',
-        'reports.sales_agent_status' => 'Can view reports of Customer lead by sales agent in admin area',
-        'reports.lead_item_interests' => 'Can view reports of Customer lead item interests in admin area',
+        'reports.proformas_over_time' =>
+            'Can view reports of Proformas over time in admin area',
+        'reports.sales_over_time' =>
+            'Can view reports of Sales over time in admin area',
+        'reports.leads_by_region' =>
+            'Can view reports of Customer lead by regions in admin area',
+        'reports.lead_interests_tractors' =>
+            'Can view reports of Top customer lead interests by tractors in admin area',
+        'reports.lead_interests_implements' =>
+            'Can view reports of Top customer lead interests by implements in admin area',
+        'reports.sales_agent_status' =>
+            'Can view reports of Customer lead by sales agent in admin area',
+        'reports.lead_item_interests' =>
+            'Can view reports of Customer lead item interests in admin area',
 
         // Status reports module related permisions:
         'statusreports.list' => 'Can view list of status reports',
-        'statusreports.settings' => 'Can manage status reports settings in admin area',
+        'statusreports.settings' =>
+            'Can manage status reports settings in admin area',
 
         // Quotes module related permissions:
         'quotes.list' => 'Can view list of quotes',
@@ -327,7 +326,8 @@ class AuthGroups extends BonfireAuthGroups
         'salesinvoices.create' => 'Can create new sales invoice',
         'salesinvoices.edit' => 'Can edit existing sales invoice',
         'salesinvoices.delete' => 'Can delete existing sales invoice',
-        'salesinvoices.settings' => 'Can manage sales invoices settings in admin area',
+        'salesinvoices.settings' =>
+            'Can manage sales invoices settings in admin area',
 
         // Banks module related permissions:
         'banks.list' => 'Can view list of banks',
@@ -338,12 +338,18 @@ class AuthGroups extends BonfireAuthGroups
         'banks.settings' => 'Can manage banks settings in admin area',
 
         // vehicle identification module related permissions:
-        'vehicleidentification.list' => 'Can view list of vehicle identification',
-        'vehicleidentification.view' => 'Can view vehicle identification details',
-        'vehicleidentification.create' => 'Can create new vehicle identification',
-        'vehicleidentification.edit' => 'Can edit existing vehicle identification',
-        'vehicleidentification.delete' => 'Can delete existing vehicle identification',
-        'vehicleidentification.settings' => 'Can manage vehicle identification settings in admin area',
+        'vehicleidentification.list' =>
+            'Can view list of vehicle identification',
+        'vehicleidentification.view' =>
+            'Can view vehicle identification details',
+        'vehicleidentification.create' =>
+            'Can create new vehicle identification',
+        'vehicleidentification.edit' =>
+            'Can edit existing vehicle identification',
+        'vehicleidentification.delete' =>
+            'Can delete existing vehicle identification',
+        'vehicleidentification.settings' =>
+            'Can manage vehicle identification settings in admin area',
 
         // Tax rates module related permissions:
         'taxrates.list' => 'Can view list of tax rates',
@@ -353,19 +359,27 @@ class AuthGroups extends BonfireAuthGroups
         'taxrates.delete' => 'Can delete existing tax rates',
         'taxrates.settings' => 'Can manage tax rates settings in admin area',
 
-         // Quote reports module related permissions:
+        // Quote reports module related permissions:
         'quotereports.list' => 'Can view list of proforma reports',
-        'quotereports.settings' => 'Can manage proforma reports settings in admin area',
-        'quotereports.proformas_over_time' => 'Can view reports of Proformas over time in admin area',
-        'quotereports.top_performing_products_by_revenue_potential' => 'Can view reports of top-performing products/services by revenue potential in admin area',
-        'quotereports.proforma_invoices_generated_by_each_user' => 'Can view reports of proforma invoices generated by each user in admin area',
-        'quotereports.monthly_comparisons_of_proforma_invoice_generation' => 'Can view monthly comparisons of proforma invoice generation reports in admin area',
-        'quotereports.top_performing_products_by_category' => 'Can view top-performing products/services by category report in admin area',
-        'quotereports.customer_segmentation_report' => 'Can view customer segmentation report report in admin area',
+        'quotereports.settings' =>
+            'Can manage proforma reports settings in admin area',
+        'quotereports.proformas_over_time' =>
+            'Can view reports of Proformas over time in admin area',
+        'quotereports.top_performing_products_by_revenue_potential' =>
+            'Can view reports of top-performing products/services by revenue potential in admin area',
+        'quotereports.proforma_invoices_generated_by_each_user' =>
+            'Can view reports of proforma invoices generated by each user in admin area',
+        'quotereports.monthly_comparisons_of_proforma_invoice_generation' =>
+            'Can view monthly comparisons of proforma invoice generation reports in admin area',
+        'quotereports.top_performing_products_by_category' =>
+            'Can view top-performing products/services by category report in admin area',
+        'quotereports.customer_segmentation_report' =>
+            'Can view customer segmentation report report in admin area',
 
         // Sales reports module related permissions:
         'salesreports.list' => 'Can view list of sales reports',
-        'salesreports.settings' => 'Can manage sales reports settings in admin area',
+        'salesreports.settings' =>
+            'Can manage sales reports settings in admin area',
 
         // Vehicles module related permissions:
         'vehicles.list' => 'Can view list of vehicles',
@@ -380,8 +394,10 @@ class AuthGroups extends BonfireAuthGroups
         'maintenancerequest.view' => 'Can view maintenance request details',
         'maintenancerequest.create' => 'Can create new maintenance request',
         'maintenancerequest.edit' => 'Can edit existing maintenance request',
-        'maintenancerequest.delete' => 'Can delete existing maintenance request',
-        'maintenancerequest.settings' => 'Can manage maintenance request settings in admin area',
+        'maintenancerequest.delete' =>
+            'Can delete existing maintenance request',
+        'maintenancerequest.settings' =>
+            'Can manage maintenance request settings in admin area',
 
         // Parts module related permissions:
         'parts.list' => 'Can view list of parts',
@@ -390,8 +406,14 @@ class AuthGroups extends BonfireAuthGroups
         'parts.edit' => 'Can edit existing parts',
         'parts.delete' => 'Can delete existing parts',
         'parts.settings' => 'Can manage parts settings in admin area',
-        
 
+        // Pages module related permissions:
+        'pages.list' => 'Can view list of pages',
+        'pages.view' => 'Can view pages details',
+        'pages.create' => 'Can create new pages',
+        'pages.edit' => 'Can edit existing pages',
+        'pages.delete' => 'Can delete existing pages',
+        'pages.settings' => 'Can manage pages settings in admin area',
     ];
 
     /**
@@ -423,6 +445,7 @@ class AuthGroups extends BonfireAuthGroups
             'salesrepresentatives.*',
             'clients.*',
             'quotes.*',
+            'salesinvoices.*',
             'invoices.*',
             'predefinedfeedback.*',
             'statustracker.*',
@@ -459,6 +482,7 @@ class AuthGroups extends BonfireAuthGroups
             'salesrepresentatives.*',
             'clients.*',
             'quotes.*',
+            'salesinvoices.*',
             'invoices.*',
             'predefinedfeedback.*',
             'statustracker.*',
@@ -471,7 +495,7 @@ class AuthGroups extends BonfireAuthGroups
             'vehicles.*',
             'maintenancerequest.*',
             'parts.*',
-
+            'regions.*',
         ],
         'developer' => [
             'admin.access',
@@ -527,6 +551,9 @@ class AuthGroups extends BonfireAuthGroups
             'banks.settings',
             'quotereports.*',
             'salesreports.*',
+            'vehicleidentification.*',
+            'vehicles.*',
+            'maintenancerequest.*',
             'parts.*',
 
         ],
@@ -546,23 +573,22 @@ class AuthGroups extends BonfireAuthGroups
             'statusreports.*',
             'quotereports.*',
             'salesreports.*',
-
+            'predefinedfeedback.list',
+            'predefinedfeedback.settings',
+            'predefinedfeedback.view',
+            'quotes.*',
         ],
         'financemanager' => [
             'admin.access',
             'me.edit',
             'me.security',
-            'clients.list',
-            'clients.create',
-            'clients.edit',
-            'clients.settings',
+            'clients.*', 
             'items.list',
             'items.create',
             'items.settings',
             'salesinvoices.*',
             'quotereports.*',
             'salesreports.*',
-
         ],
         'finance' => [
             'admin.access',
@@ -572,23 +598,31 @@ class AuthGroups extends BonfireAuthGroups
             'clients.create',
             'clients.edit',
             'clients.settings',
+            'clients.view',
             'items.list',
             'items.create',
             'items.settings',
             'salesinvoices.*',
             'quotereports.*',
             'salesreports.*',
-
+            'quotes.list',
+            'quotes.settings',
+            'quotes.view',
         ],
-        'procurementmanager' => [
+        'finance_payroll' => [
             'admin.access',
             'me.edit',
             'me.security',
-            'items.*',
-            'banks.list',
-            'banks.settings',
+            'clients.list',
+            'clients.create',
+            'clients.edit',
+            'clients.settings',
+            'items.list',
+            'items.create',
+            'items.settings',
+            'salesinvoices.*',
             'quotereports.*',
-            'parts.*',
+            'salesreports.*',
         ],
         'procurement' => [
             'admin.access',
@@ -598,18 +632,65 @@ class AuthGroups extends BonfireAuthGroups
             'banks.list',
             'banks.settings',
             'quotereports.*',
+            'vehicleidentification.*',
             'parts.*',
         ],
-        'humanresourcesmanager' => ['admin.access', 'me.edit', 'me.security'],
-        'humanresourcesofficer' => ['admin.access', 'me.edit', 'me.security'],
-        'transportmanager' => ['admin.access', 'me.edit', 'me.security'],
-        'transportofficer' => ['admin.access', 'me.edit', 'me.security'],
+
+         'procurement_office' => [
+            'admin.access',
+            'items.*',
+            'me.edit',
+            'me.security',
+            'banks.list',
+            'banks.settings',
+            'quotereports.*',
+            'vehicleidentification.*',
+            'parts.*',
+
+        ],
+                
+        'hr_manager' => ['admin.access', 'me.edit', 'me.security'],     
+        'humanresources' => ['admin.access', 'me.edit', 'me.security'],     
+        'hr_payroll' => ['admin.access', 'me.edit', 'me.security'],   
         'salesrepresentative' => [
             'admin.access',
             'beta.access',
             'me.edit',
             'me.security',
+            'banks.list',
+            'banks.settings',
+            'banks.view',
+            'clients.*',
+            'items.list',
+            'items.settings',
+            'items.view',
+            'predefinedfeedback.list',
+            'predefinedfeedback.settings',
+            'predefinedfeedback.view',
+            'quotes.*',
+            'vehicleidentification.list',
+            'vehicleidentification.settings',
+            'vehicleidentification.view',
         ],
-        'customersupport' => ['admin.access'],
+        'customersupport' => [
+            'admin.access',
+            'beta.access',
+            'me.edit',
+            'me.security',
+            'banks.list',
+            'banks.settings',
+            'banks.view',
+            'clients.*',
+            'items.list',
+            'items.settings',
+            'items.view',
+            'predefinedfeedback.list',
+            'predefinedfeedback.settings',
+            'predefinedfeedback.view',
+            'quotes.*',
+            'vehicleidentification.list',
+            'vehicleidentification.settings',
+            'vehicleidentification.view',
+        ],
     ];
 }

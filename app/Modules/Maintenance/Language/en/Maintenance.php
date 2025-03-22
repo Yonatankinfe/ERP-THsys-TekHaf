@@ -127,6 +127,7 @@ return [
     'lastEdited'         => 'Last edited',
     'assignedTeamLeader'         => 'Assigned team leader',
     'selectTeamLeader'         => 'Select team leader',
+    'choose'         => 'Choose...',
     'orderNumberAlreadyExists'         => 'This order number is already in use. Could belong to a current or a deleted maintenance request.',
             
 ];

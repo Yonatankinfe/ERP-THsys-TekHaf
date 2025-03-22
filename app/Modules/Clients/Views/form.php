@@ -42,9 +42,7 @@ href="<?= url_to('recycler-restore', 'salesrep', $client->id) ?>"><?= lang('Clie
 
 <form id="myForm" method="post" autocomplete="off" hx-post="<?= $adminLink . 'save' ?>" hx-target="#hx_response" hx-swap="innerHTML">
 
-
 <x-admin-box>
-
 
 <?= csrf_field() ?>
 <?php if (! is_null($client->id)) : ?>
@@ -164,11 +162,6 @@ echo error('tin');
 <label for="place">Place</label>
 </div>
 
-
-
-
-
-
 <div class="row">
 <div class="col-md-5">
 <!-- Zone -->
@@ -258,7 +251,6 @@ echo error('primary_email');
 
 </div>
 
-
 </div>
 </div>  
         
@@ -267,7 +259,6 @@ echo error('primary_email');
 <x-button-container>
 <button type="submit" id="saveProformaBtn" class="btn btn-primary btn-lg"><?= lang('Clients.saveClient') ?></button>
 </x-button-container>
-
 
 </x-admin-box>
 

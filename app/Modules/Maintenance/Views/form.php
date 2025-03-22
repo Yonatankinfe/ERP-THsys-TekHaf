@@ -63,9 +63,9 @@ class="back">&larr;
     <input type="hidden" id="reported_by" name="reported_by" value="<?= old('reported_by', $request->reported_by ?? $userId) ?>">    
 
     <div class="col-sm-5">
-    <label for="vehicle_id" class="form-label">Vehicle plate number</label>
+    <label for="vehicle_id" class="form-label"><?= lang('Maintenance.plateNumber') ?></label>
     <select name="vehicle_id" id="vehicle_id" class="form-select select2_vehicle_id" required="true" style="width: 100%">
-    <option value="">Choose...</option>
+    <option value=""><?= lang('Maintenance.choose') ?></option>
     <?php foreach ($vehicles as $vehicle) : ?>
     <option value="<?= $vehicle->id ?>" <?php if (isset($request) && $request->vehicle_id == $vehicle->id) : ?>
     selected <?php endif ?>>
@@ -98,7 +98,7 @@ class="back">&larr;
 
     <div class="col-md-6">
 
-                <?php if (! is_null($request->id)) : ?>
+    <?php if (! is_null($request->id)) : ?>
     <div class="mb-3">
     <label for="end_date" class="form-label"><?= lang('Maintenance.endDate') ?></label>
     <input type="text" class="form-control" id="end_date" name="end_date" placeholder="<?= lang('Maintenance.endDate') ?>" value="<?= old('end_date', $request->end_date ?? '') ?>" readonly>
@@ -309,7 +309,7 @@ flatpickr("#eend_date", {
     
 $(document).ready(function() {
     $('.select2_vehicle_id').select2();
-    //$('.select2_bank_id').select2();
+    
 });
 </script>
 
