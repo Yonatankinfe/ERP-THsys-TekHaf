@@ -31,6 +31,9 @@ return [
     'addActivity'         => 'Add activity',
     'newActivity'         => 'New activity',
     'saveActivity'         => 'Save activity',
+    'partUsed'         => 'Part used',
+    'totalAmount'         => 'Total amount',
+    'created'         => 'Created',
 
 
     // maintenance_activities table
@@ -116,11 +119,14 @@ return [
     'edit'         => 'Edit',
     'delete'         => 'Delete',
     'cancel'         => 'Cancel',
+    'confirmCompleted'         => 'Confirm completed',
     'notes'         => 'Notes',
     'history'         => 'History',
     'createdAt'         => 'Created at',
     'deletedAt'         => 'Deleted at',
-    'lastEdited'         => 'Last edited',    
+    'lastEdited'         => 'Last edited',
+    'assignedTeamLeader'         => 'Assigned team leader',
+    'selectTeamLeader'         => 'Select team leader',
     'orderNumberAlreadyExists'         => 'This order number is already in use. Could belong to a current or a deleted maintenance request.',
             
 ];

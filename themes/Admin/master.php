@@ -20,10 +20,6 @@
     <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
     
 
-   <!--  <script src="https://cdnjs.cloudflare.com/ajax/libs/htmx/1.5.0/htmx.min.js" crossorigin="anonymous"></script>
-    <script src="https://unpkg.com/idiomorph/dist/idiomorph-ext.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/hyperscript/0.9.7/_hyperscript.min.js" crossorigin="anonymous"></script> -->
-
 
 
    <?= asset_link('admin/js/htmx.min.js', 'js') ?>
@@ -193,4 +189,5 @@
 
 <?= $this->renderSection('scripts') ?>
 
-</body></html>
+</body>
+</html>

@@ -14,7 +14,7 @@ $reportedByFullName = $reportedByFirstName . ' ' . $reportedByLastName;
 
 <?php $this->section('styles') ?>
 
-<script src="https://unpkg.com/htmx.org@1.9.6"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/htmx/1.5.0/htmx.min.js" crossorigin="anonymous"></script>
 
 <?php $this->endSection() ?>
 
@@ -76,9 +76,9 @@ $reportedByFullName = $reportedByFirstName . ' ' . $reportedByLastName;
             </div>
                
             <div class="mb-3 mt-3">
-            <label for="mechanic_id" class="form-label">Assigned team leader</label>
+            <label for="mechanic_id" class="form-label"><?= lang('Maintenance.assignedTeamLeader') ?></label>
             <select name="mechanic_id" id="mechanic_id" class="form-control" required>
-            <option value="">Select team leader</option>
+            <option value=""><?= lang('Maintenance.selectTeamLeader') ?></option>
             <?php // Fetch mechanics from your database and populate the options ?>
             <?php foreach ($mechanic as $mech): ?>
             <option value="<?= $mech->id ?>"><?= $mech->first_name ?> <?= $mech->last_name ?></option>

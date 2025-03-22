@@ -15,6 +15,7 @@ use App\Modules\Maintenance\Entities\MaintenanceRequest;
 use App\Modules\Maintenance\Entities\MaintenanceActivity;
 use App\Modules\Maintenance\Models\MaintenanceActivityModel;
 use App\Modules\Vehicles\Models\VehiclesModel;
+use App\Modules\Vehicles\Models\VehicleLogModel;
 use App\Modules\Parts\Models\PartsModel;
 use Bonfire\Users\Models\UserModel;
 
@@ -44,32 +45,31 @@ class MaintenanceRequestController extends AdminController
 
         $this->adminLink = site_url(ADMIN_AREA . '/maintenance/requests/');
 
-       $this->activityTypes = [
-    'adjusted' => 'Adjusted',
-    'align' => 'Align',
-    'change' => 'Change',
-    'check' => 'Check',
-    'clean' => 'Clean',
-    'exchange' => 'Exchange',
-    'fixed' => 'Fixed',
-    'incomplete_work' => 'Incomplete work',
-    'machined' => 'Machined',
-    'modify' => 'Modify',
-    'mount_dismount' => 'Mount/dismount',
-    'nopart' => 'No part',
-    'notdone' => 'Not done',
-    'outside_garage' => 'Outside garage',
-    'overhaul' => 'Overhaul',
-    'reinforce' => 'Reinforce',
-    'repair' => 'Repair',
-    'retrade' => 'Retrade',
-    'service' => 'Service',
-    'straighten' => 'Straighten',
-    'tighten' => 'Tighten',
-    'topup' => 'Top up',
-    'weld' => 'Weld',
-];
-
+        $this->activityTypes = [
+            'adjusted' => 'Adjusted',
+            'align' => 'Align',
+            'change' => 'Change',
+            'check' => 'Check',
+            'clean' => 'Clean',
+            'exchange' => 'Exchange',
+            'fixed' => 'Fixed',
+            'incomplete_work' => 'Incomplete work',
+            'machined' => 'Machined',
+            'modify' => 'Modify',
+            'mount_dismount' => 'Mount/dismount',
+            'nopart' => 'No part',
+            'notdone' => 'Not done',
+            'outside_garage' => 'Outside garage',
+            'overhaul' => 'Overhaul',
+            'reinforce' => 'Reinforce',
+            'repair' => 'Repair',
+            'retrade' => 'Retrade',
+            'service' => 'Service',
+            'straighten' => 'Straighten',
+            'tighten' => 'Tighten',
+            'topup' => 'Top up',
+            'weld' => 'Weld',
+        ];
 
         $this->typesKeys = implode(',', array_keys($this->activityTypes));
     }
@@ -146,21 +146,25 @@ class MaintenanceRequestController extends AdminController
             ->find($request->assigned_mechanic);
         $vehicle = $vehiclesModel->find($request->vehicle_id);
 
-      /*  $activities = $activityModel
-            ->where('maintenance_request_id', $id)
-            ->findAll();
+        $activities = $activityModel->getMaintenanceActivitiesByMaintenanceRequestId(
+            $id,
+        );
 
-            */
+        $maintenanceTotalAmount = $activityModel->getTotalAmountByRequestId(
+            $id,
+        );
 
-            $activities = $activityModel->getMaintenanceActivitiesByMaintenanceRequestId($id);
-
-            $maintenanceTotalAmount = $activityModel->getTotalAmountByRequestId($id);
-
-            if ($maintenanceTotalAmount && isset($maintenanceTotalAmount['total_amount'])) {
-                $totalAmount = number_format($maintenanceTotalAmount['total_amount'], 2);
-            } else {
-                $totalAmount = 0;
-            }
+        if (
+            $maintenanceTotalAmount &&
+            isset($maintenanceTotalAmount['total_amount'])
+        ) {
+            $totalAmount = number_format(
+                $maintenanceTotalAmount['total_amount'],
+                2,
+            );
+        } else {
+            $totalAmount = 0;
+        }
 
         if ($mechanic === null) {
             $mechanic = (object) [
@@ -511,8 +515,6 @@ class MaintenanceRequestController extends AdminController
             );
     }
 
-    
-
     /**
      * Load modal for start maintenance request form modal
      */
@@ -568,6 +570,7 @@ class MaintenanceRequestController extends AdminController
         );
 
         $vehiclesModel = new VehiclesModel();
+        $vehicleLogModel = new VehicleLogModel();
 
         // Get the maintenance request
         $request = $maintenanceRequestModel->getMaintenanceRequestByHashId(
@@ -612,6 +615,13 @@ class MaintenanceRequestController extends AdminController
                 'status' => 'under_maintenance',
             ]);
 
+            // Log vehicle entry
+            $vehicleLogModel->insert([
+                'vehicle_id' => $request->vehicle_id,
+                'log_type' => 'entry',
+                'notes' => 'Maintenance started.',
+            ]);
+
             session()->setFlashdata(
                 'primary',
                 'Order number ' .
@@ -626,6 +636,76 @@ class MaintenanceRequestController extends AdminController
             return 'Error updating status.';
         }
     }
+
+    
+/**
+ * Completes a maintenance request by updating the relevant records.
+ *
+ * This method performs the following actions within a database transaction:
+ * 1. Retrieves the maintenance request by hash ID.
+ * 2. Logs the vehicle exit after maintenance completion.
+ * 3. Updates the vehicle's status to 'active'.
+ * 4. Updates the maintenance request status to 'completed'.
+ *
+ * If any of these steps fail, the transaction is rolled back to maintain data integrity.
+ *
+ * @param string $hashId The hash ID of the maintenance request.
+ * @return \CodeIgniter\HTTP\Response JSON response indicating success or failure.
+ */
+public function completeMaintenanceRequest($hashId)
+{
+    $today = date('Y-m-d');
+    
+    $db = \Config\Database::connect();
+    $db->transStart(); // Begin transaction
+
+    $maintenanceRequestModel = model($this->modelPrefix . 'MaintenanceRequestModel');
+    $vehiclesModel = new VehiclesModel();
+    $vehicleLogModel = new VehicleLogModel();
+
+    // Get the maintenance request
+    $request = $maintenanceRequestModel->getMaintenanceRequestByHashId($hashId);
+
+    if (!$request) {
+        $db->transRollback(); // Rollback transaction on failure
+        return $this->response->setJSON([
+            'error' => 'Maintenance request not found.',
+        ]);
+    }
+
+    try {
+        // Log vehicle exit
+        $vehicleLogModel->insert([
+            'vehicle_id' => $request->vehicle_id,
+            'log_type' => 'exit',
+            'notes' => 'Maintenance completed.',
+        ]);
+
+        // Update vehicle status
+        $vehiclesModel->update($request->vehicle_id, [
+            'status' => 'active',
+        ]);
+
+        // Update maintenance request status
+        $maintenanceRequestModel->update($request->id, [
+            'status' => 'completed',
+            'end_date' => $today,
+        ]);
+
+        $db->transComplete(); // Commit transaction
+
+        session()->setFlashdata('primary', 'Maintenance completed successfully.');
+        return $this->response
+            ->setHeader('HX-Redirect', $this->adminLink)
+            ->setStatusCode(200);
+    } catch (\Exception $e) {
+        $db->transRollback(); // Rollback transaction on exception
+        return $this->response->setJSON([
+            'error' => 'An error occurred while completing the maintenance request.',
+        ]);
+    }
+}
+
 
     /**
      * Display the Create form for a single maintenance activity.
@@ -673,7 +753,6 @@ class MaintenanceRequestController extends AdminController
         ]);
     }
 
-
     /**
      * Display the Edit form for a single maintenance activity.
      *
@@ -696,7 +775,7 @@ class MaintenanceRequestController extends AdminController
         helper('form');
 
         $activity = $maintenanceActivityModel->getMaintenanceActivityById($id);
-       
+
         $maintenanceRequestId = $activity['maintenance_request_id'];
 
         $request = $maintenanceRequestModel->getMaintenanceRequestById(
@@ -704,13 +783,12 @@ class MaintenanceRequestController extends AdminController
         );
         $hashId = $request->hashId;
 
-        
         $vehicle = $vehiclesModel->find($request->vehicle_id);
 
         $parts = $partModel->orderBy('part_name', 'asc')->findAll();
 
         return $this->render($this->viewPrefix . 'edit_activity_modal', [
-            'id' => $id,            
+            'id' => $id,
             'hash_id' => $hashId,
             'request' => $request,
             'activity' => $activity,
@@ -719,11 +797,7 @@ class MaintenanceRequestController extends AdminController
             'adminLink' => $this->adminLink,
             'activityTypes' => $maintenanceActivityModel->activityTypes,
         ]);
-        
     }
-
-
-
 
     /**
      * Creates a new or saves an edited maintenance activity.
@@ -747,7 +821,7 @@ class MaintenanceRequestController extends AdminController
             'item_id' => $this->request->getPost('item_id'),
             'description' => $this->request->getPost('description'),
             'quantity' => $this->request->getPost('quantity'),
-            'unit_cost' => $this->request->getPost('unit_cost'),            
+            'unit_cost' => $this->request->getPost('unit_cost'),
         ];
 
         // 2. Validate the data
@@ -773,7 +847,7 @@ class MaintenanceRequestController extends AdminController
                 'label' => lang('Maintenance.itemId'),
                 'rules' => 'required|numeric',
             ],
-            
+
             'quantity' => [
                 'label' => lang('Maintenance.quantity'),
                 'rules' => 'required|integer',
@@ -829,7 +903,6 @@ class MaintenanceRequestController extends AdminController
         echo alert('primary', "$message");
     }
 
-
     /**
      * Delete the specified maintenance activity.
      *
@@ -841,15 +914,14 @@ class MaintenanceRequestController extends AdminController
         $activity = $model->find($id);
 
         if ($activity) {
-            $model->delete($id);          
+            $model->delete($id);
 
-            
-            return $this->response->setBody(''); 
-            
-            return $this->response->setStatusCode(500)->setJSON(['error' => 'Failed to delete']);
+            return $this->response->setBody('');
+            return $this->response
+                ->setStatusCode(500)
+                ->setJSON(['error' => 'Failed to delete']);
         }
     }
-
 
     /**
      * Validation for any field
@@ -869,7 +941,6 @@ class MaintenanceRequestController extends AdminController
 
         return $validation->getError($fieldName);
     }
-
 
     // deal with maintenance slug; geterate unique if needed; if it is supplied, do nothing
     private function updateSlug($inputSlug, $inputTitle, $inputId)

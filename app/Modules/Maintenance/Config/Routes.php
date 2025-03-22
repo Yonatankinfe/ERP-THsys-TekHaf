@@ -16,6 +16,8 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Maintenance\Controllers'
     $routes->get('maintenance/requests/showStartMaintenanceRequestModal/(:any)', 'MaintenanceRequestController::showStartMaintenanceRequestModal/$1', ['as' => 'maintenancerequest-start-request-form']);
     $routes->post('maintenance/requests/startMaintenanceRequest', 'MaintenanceRequestController::startMaintenanceRequest');
 
+    $routes->post('maintenance/requests/completed/(:any)', 'MaintenanceRequestController::completeMaintenanceRequest/$1', ['as' => 'maintenancerequest-complete']);
+
     $routes->get('maintenance/requests/activity/new/(:any)', 'MaintenanceRequestController::activityCreate/$1', ['as' => 'maintenance-activity-new']);
     $routes->get('maintenance/requests/activity/edit/(:any)', 'MaintenanceRequestController::activityEdit/$1', ['as' => 'maintenance-activity-edit']);
 
