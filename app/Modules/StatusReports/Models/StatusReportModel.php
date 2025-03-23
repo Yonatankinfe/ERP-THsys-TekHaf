@@ -101,13 +101,13 @@ class StatusReportModel extends Model
         return $query->getResultArray();
     }
 
-
     // Customer follow-up overview (Past 30 days)
-    public function getFollowUpsBreakdownByStatus($startDate, $entityType = 'client')
-    {
-        
-
-        $query = $this->db->query("
+    public function getFollowUpsBreakdownByStatus(
+        $startDate,
+        $entityType = 'client',
+    ) {
+        $query = $this->db->query(
+            "
             SELECT 
                 status,
                 COUNT(id) AS total_follow_ups
@@ -120,19 +120,20 @@ class StatusReportModel extends Model
             ORDER BY 
                 FIELD(status, 'pending', 'in_progress', 'on_hold', 'completed', 'failed')
 
-        ", [$startDate, $entityType]);
+        ",
+            [$startDate, $entityType],
+        );
 
         return $query->getResultArray();
     }
 
-
-
     // Follow-up aging report
-    public function getFollowUpsByOverdueIntervals($startDate, $entityType = 'client')
-    {
-        
-
-        $query = $this->db->query("
+    public function getFollowUpsByOverdueIntervals(
+        $startDate,
+        $entityType = 'client',
+    ) {
+        $query = $this->db->query(
+            "
             SELECT
                 CASE 
                     WHEN DATEDIFF(NOW(), follow_up_date) BETWEEN 1 AND 7 THEN '0-7 days'
@@ -159,19 +160,20 @@ class StatusReportModel extends Model
                     WHEN overdue_interval = '30+ days' THEN 4
                     ELSE 5
                 END
-        ", [$startDate, $entityType]);
+        ",
+            [$startDate, $entityType],
+        );
 
         return $query->getResultArray();
     }
-
 
     // Monthly follow-up summary
     // Number of follow-ups created, completed, and overdue each week.
     // Comparison to the previous month.
     public function getWeeklyFollowUpMetrics($monthOffset = 0)
     {
-        
-        $query = $this->db->query("
+        $query = $this->db->query(
+            "
             SELECT 
                 WEEK(follow_up_date, 1) AS week_number,
                 SUM(CASE WHEN status = 'in_progress' THEN 1 ELSE 0 END) AS in_progress_count,
@@ -183,17 +185,17 @@ class StatusReportModel extends Model
                 AND YEAR(follow_up_date) = YEAR(CURRENT_DATE() - INTERVAL ? MONTH)
             GROUP BY week_number
             ORDER BY week_number
-        ", [$monthOffset, $monthOffset]);
+        ",
+            [$monthOffset, $monthOffset],
+        );
 
         return $query->getResultArray();
     }
 
-
-
     public function getTeamPerformance($startDate, $endDate)
     {
-        
-        $query = $this->db->query("
+        $query = $this->db->query(
+            "
             SELECT 
                 u.id AS user_id,
                 CONCAT_WS(' ', u.first_name, u.last_name) AS team_member,
@@ -215,20 +217,19 @@ class StatusReportModel extends Model
                 u.id, u.first_name
             ORDER BY 
                 completion_rate DESC
-        ", [$startDate, $endDate]);
+        ",
+            [$startDate, $endDate],
+        );
 
         return $query->getResultArray();
     }
-
-
 
     // Customer Engagement Report
     // Purpose: Highlight customer engagement trends over time.
     public function getCustomerEngagement($startDate, $endDate)
     {
-        
-
-        $query = $this->db->query("
+        $query = $this->db->query(
+            "
             SELECT 
                 f.entity_id,
                 c.title AS customer_name,
@@ -250,15 +251,12 @@ class StatusReportModel extends Model
                 f.entity_id, c.title
             ORDER BY 
                 engagement_rate DESC
-        ", [$startDate, $endDate]);
+        ",
+            [$startDate, $endDate],
+        );
 
         return $query->getResultArray();
     }
-
-
-
-
-
 
     // To group status follow-ups made in the past 24 hours by sales agents
     public function getStatusFollowUpsGroupedBySalesAgentPast24Hours(
@@ -284,11 +282,11 @@ class StatusReportModel extends Model
         return $query->getResultArray();
     }
 
-
     // Follow-ups by sales agents
-    public function getStatusFollowUpsGroupedBySalesAgent($startDate, $endDate) {
-        
-                $query = $this->db->query("
+    public function getStatusFollowUpsGroupedBySalesAgent($startDate, $endDate)
+    {
+        $query = $this->db->query(
+            "
             SELECT 
                 u.id AS user_id,
                 CONCAT_WS(' ', u.first_name, u.last_name) AS team_member,
@@ -304,30 +302,38 @@ class StatusReportModel extends Model
                 u.id, u.first_name
             ORDER BY 
                 team_member ASC
-        ", [$startDate, $endDate]);
+        ",
+            [$startDate, $endDate],
+        );
 
         return $query->getResultArray();
     }
 
-
-
-    // Status follow-up (Past 3 months)
+    /**
+     * Retrieves status follow-ups from the past three months and formats the data for Google Charts.
+     *
+     * This method queries the `status_follow_up` table to count follow-up records
+     * grouped by date and status. It formats the data into a JSON structure suitable for
+     * rendering a Google Charts visualization.
+     *
+     * @return string JSON-encoded data structure for Google Charts.
+     */
     public function getStatusFollowUpsForLastThreeMonthsGoogleChart()
     {
         $startDate = date('Y-m-d H:i:s', strtotime('-89 days'));
 
         $query = $this->db->query(" 
-    SELECT  
-    UNIX_TIMESTAMP(CONCAT_WS(' ', DATE(follow_up_date))) AS aDate,
-    DATE(follow_up_date) AS aDate2,
-    COUNT(id) AS aCount,
-    SUM(CASE WHEN status = 'in_progress' THEN 1 ELSE 0 END) AS inprogress,
-    SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) AS completed,
-    SUM(CASE WHEN id > 0 THEN 1 ELSE 0 END) AS general
-    FROM status_follow_up
-    WHERE DATE(follow_up_date) >= '$this->startDate' AND DATE(follow_up_date) < NOW() 
-    GROUP BY DATE(follow_up_date)   
-    ORDER BY DATE(follow_up_date) ASC
+        SELECT  
+        UNIX_TIMESTAMP(CONCAT_WS(' ', DATE(follow_up_date))) AS aDate,
+        DATE(follow_up_date) AS aDate2,
+        COUNT(id) AS aCount,
+        SUM(CASE WHEN status = 'in_progress' THEN 1 ELSE 0 END) AS inprogress,
+        SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) AS completed,
+        SUM(CASE WHEN id > 0 THEN 1 ELSE 0 END) AS general
+        FROM status_follow_up
+        WHERE DATE(follow_up_date) >= '$startDate' AND DATE(follow_up_date) < NOW() 
+        GROUP BY DATE(follow_up_date)   
+        ORDER BY DATE(follow_up_date) ASC
     ");
 
         $activities = $query->getResultArray();
@@ -339,7 +345,6 @@ class StatusReportModel extends Model
                 'label' => 'Days',
                 'type' => 'datetime',
             ],
-           
             [
                 'label' => 'in-progress',
                 'type' => 'number',
@@ -349,20 +354,19 @@ class StatusReportModel extends Model
                 'type' => 'number',
             ],
         ];
-        foreach ($activities as $row) {
 
+        foreach ($activities as $row) {
             $cDate = $row['aDate'];
             $cDate2 = $row['aDate2'];
             $general = $row['aCount'];
             $inProgress = $row['inprogress'];
             $completed = $row['completed'];
-            //$general = $row['general'];
+
             $sub_array = [];
             $datetime = explode('.', $cDate);
             $sub_array[] = [
                 'v' => 'Date(' . $datetime[0] . '000)',
             ];
-           
             $sub_array[] = [
                 'v' => $inProgress,
             ];
@@ -409,12 +413,13 @@ GROUP BY client_item_interests.item_id HAVING SUM(client_item_interests.quantity
      * @return array List of top Customer status follow-up with sales agent counts.
      */
 
-   public function getStatusFollowUpVsSalesAgentStackedColumnChart(int $limit = 10)
-   {
-    $startCustomDays = date('Y-m-d', strtotime('-89 days'));
-    $modifiedCustomDays = date('Y-m-01', strtotime($startCustomDays));
+    public function getStatusFollowUpVsSalesAgentStackedColumnChart(
+        int $limit = 10,
+    ) {
+        $startCustomDays = date('Y-m-d', strtotime('-89 days'));
+        $modifiedCustomDays = date('Y-m-01', strtotime($startCustomDays));
 
-    $sql = "
+        $sql = "
         SELECT * FROM (
             SELECT 
                 YEAR(follow_up_date) as status_year, 
@@ -439,10 +444,9 @@ GROUP BY client_item_interests.item_id HAVING SUM(client_item_interests.quantity
         LIMIT ?
     ";
 
-    $query = $this->db->query($sql, [$modifiedCustomDays, $limit]);
+        $query = $this->db->query($sql, [$modifiedCustomDays, $limit]);
 
-    // Return the results as an array
-    return $query->getResultArray();
+        // Return the results as an array
+        return $query->getResultArray();
     }
-
 }
