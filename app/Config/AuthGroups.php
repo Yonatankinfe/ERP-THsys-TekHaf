@@ -545,6 +545,7 @@ class AuthGroups extends BonfireAuthGroups
             'clients.create',
             'clients.edit',
             'clients.settings',
+            'clients.view',
             'reports.*',
             'statusreports.*',
             'banks.list',
@@ -555,6 +556,8 @@ class AuthGroups extends BonfireAuthGroups
             'vehicles.*',
             'maintenancerequest.*',
             'parts.*',
+            'quotes.*',
+            'salesinvoices.*',
 
         ],
         'marketing' => [
@@ -566,10 +569,11 @@ class AuthGroups extends BonfireAuthGroups
             'salesrepresentatives.list',
             'salesrepresentatives.settings',
             'salesrepresentatives.view',
-            'clients.list',
             'clients.create',
             'clients.edit',
+            'clients.list',
             'clients.settings',
+            'clients.view',
             'reports.*',
             'statusreports.*',
             'quotereports.*',
@@ -578,6 +582,9 @@ class AuthGroups extends BonfireAuthGroups
             'predefinedfeedback.settings',
             'predefinedfeedback.view',
             'quotes.*',
+            'salesinvoices.list',
+            'salesinvoices.settings',
+            'salesinvoices.view',
         ],
         'financemanager' => [
             'admin.access',
@@ -713,5 +720,33 @@ class AuthGroups extends BonfireAuthGroups
             'vehicleidentification.settings',
             'vehicleidentification.view',
         ],
+
+        'transport_operation_manager' => [
+        'admin.access', 
+        'me.security',
+        'maintenancerequest.create',
+        'maintenancerequest.list',
+        'maintenancerequest.settings',
+        'maintenancerequest.view',
+        'vehicles.create',
+        'vehicles.edit',
+        'vehicles.list',
+        'vehicles.settings',
+        'vehicles.view',
+    ],
+
+    'maintenance_manager' => [
+        'admin.access', 
+        'me.security',
+        'maintenancerequest.create',
+        'maintenancerequest.edit',
+        'maintenancerequest.list',
+        'maintenancerequest.settings',
+        'maintenancerequest.view',
+        'vehicles.list',
+        'vehicles.settings',
+        'vehicles.view',
+    ],
+
     ];
 }

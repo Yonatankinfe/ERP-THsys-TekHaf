@@ -51,8 +51,7 @@ _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #moda
 
 <?php endif; ?>
 
-<?php if ($user->inGroup('superadminpause') || $request->status == 'requested'): ?>
-
+<?php if (auth()->user()->can('maintenancerequest.edit') && $request->status == 'requested'): ?>
 <button type="button" class="btn btn-primary me-1 mb-1" 
 hx-get="<?= url_to('maintenancerequest-start-request-form', $request->hash_id) ?>"  
 hx-target='#modals-container' 
@@ -61,10 +60,9 @@ hx-swap='innerHTML'
 _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop'>
 <?= lang('Maintenance.labelStartMaintenance') ?>
 </button>
-
 <?php endif; ?>
 
-<?php if ($request->status == 'in_progress'): ?>
+<?php if (auth()->user()->can('maintenancerequest.edit') && $request->status == 'in_progress'): ?>
 <a href="#" 
    class="btn btn-primary text-decoration-none me-1 mb-1"
    hx-post="<?= url_to('maintenancerequest-complete', $request->hash_id) ?>" 

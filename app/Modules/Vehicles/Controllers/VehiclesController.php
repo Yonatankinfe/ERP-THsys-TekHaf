@@ -100,7 +100,7 @@ class VehiclesController extends AdminController
      */
     public function edit(int $vehicleId)
     {
-        if (!auth()->user()->can('users.edit')) {
+        if (!auth()->user()->can('vehicles.edit')) {
             return redirect()->back()->with('error', lang('Bonfire.notAuthorized'));
         }
 
