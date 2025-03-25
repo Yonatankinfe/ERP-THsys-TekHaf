@@ -80,6 +80,7 @@ return [
     'labelInventoryMaintenanceRequest'        => 'Maintenance requests',
     // 
     'labelAccident'   => 'Accident',
+    'labelBrake'   => 'Brake',
     'labelInsurance'   => 'Insurance',
     'labelPreventative'   => 'Preventative',
     'labelPredictive'   => 'Predictive',

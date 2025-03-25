@@ -49,6 +49,7 @@ class MaintenanceRequestModel extends Model
 
         $this->requestTypes = [
             'accident' => lang('Maintenance.labelAccident'),
+            'brake' => lang('Maintenance.labelBrake'),
             'insurance' => lang('Maintenance.labelInsurance'),
             'preventative' => lang('Maintenance.labelPreventative'),
             'predictive' => lang('Maintenance.labelPredictive'),
