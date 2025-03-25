@@ -74,7 +74,7 @@ class AuthGroups extends BonfireAuthGroups
             'description' =>
                 'Access to prepare and examine financial records, ensure accuracy and compliance with laws and regulations, manage budgets and financial forecasting, perform audits and analyze financial data, handle tax returns and tax planning, monitor accounts payable and receivable, reconcile bank statements, advise on cost reduction and profitability, prepare financial reports and statements, ensure timely financial transactions.',
         ],
-     
+
         'finance_payroll' => [
             'title' => 'Finance Payroll',
             'description' =>
@@ -149,11 +149,16 @@ class AuthGroups extends BonfireAuthGroups
         'transport_operation_manager' => [
             'title' => 'Transport Operations Manager',
             'description' =>
-                'Have to access for overseeing and coordinating the daily operations of transportation systems to ensure efficiency, safety, and compliance with regulations. And planning and coordinating logistics, managing fleet maintenance, scheduling routes, monitoring driver performance, and ensuring timely delivery of goods or services.',
+                'Responsible for overseeing and optimizing the entire transport and logistics function of the company. This role involves strategic planning, fleet management, cost control, and ensuring compliance with industry regulations. The manager works closely with drivers, maintenance teams, and senior management to ensure efficient, safe, and cost-effective transport operations.',
+        ],
+
+        'transport_operation_officer' => [
+            'title' => 'Transport Operations Officer',
+            'description' =>
+                'Responsible for overseeing and managing daily transport operations, ensuring efficient vehicle utilization, and maintaining compliance with company policies and regulations. This role involves coordinating vehicle dispatch, monitoring fleet performance, tracking fuel consumption, and ensuring timely maintenance to minimize downtime. The officer works closely with drivers, mechanics, and management to optimize transport efficiency while maintaining safety and cost-effectiveness.',
         ],
     ];
 
-  
     /**
      * --------------------------------------------------------------------
      * Permissions
@@ -558,7 +563,6 @@ class AuthGroups extends BonfireAuthGroups
             'parts.*',
             'quotes.*',
             'salesinvoices.*',
-
         ],
         'marketing' => [
             'admin.access',
@@ -588,7 +592,7 @@ class AuthGroups extends BonfireAuthGroups
         ],
         'financemanager' => [
             'admin.access',
-            'me.security',            
+            'me.security',
             'banks.list',
             'banks.settings',
             'banks.view',
@@ -612,7 +616,7 @@ class AuthGroups extends BonfireAuthGroups
         ],
         'finance' => [
             'admin.access',
-            'me.security',            
+            'me.security',
             'banks.list',
             'banks.settings',
             'banks.view',
@@ -663,7 +667,7 @@ class AuthGroups extends BonfireAuthGroups
             'parts.*',
         ],
 
-         'procurement_office' => [
+        'procurement_office' => [
             'admin.access',
             'me.edit',
             'me.security',
@@ -674,12 +678,11 @@ class AuthGroups extends BonfireAuthGroups
             'vehicleidentification.*',
             'vehicles.*',
             'parts.*',
-
         ],
-                
-        'hr_manager' => ['admin.access', 'me.edit', 'me.security'],     
-        'humanresources' => ['admin.access', 'me.edit', 'me.security'],     
-        'hr_payroll' => ['admin.access', 'me.edit', 'me.security'],   
+
+        'hr_manager' => ['admin.access', 'me.edit', 'me.security'],
+        'humanresources' => ['admin.access', 'me.edit', 'me.security'],
+        'hr_payroll' => ['admin.access', 'me.edit', 'me.security'],
         'salesrepresentative' => [
             'admin.access',
             'beta.access',
@@ -722,31 +725,63 @@ class AuthGroups extends BonfireAuthGroups
         ],
 
         'transport_operation_manager' => [
-        'admin.access', 
-        'me.security',
-        'maintenancerequest.create',
-        'maintenancerequest.list',
-        'maintenancerequest.settings',
-        'maintenancerequest.view',
-        'vehicles.create',
-        'vehicles.edit',
-        'vehicles.list',
-        'vehicles.settings',
-        'vehicles.view',
-    ],
+            'admin.access',
+            'me.security',
+            'maintenancerequest.create',
+            'maintenancerequest.list',
+            'maintenancerequest.settings',
+            'maintenancerequest.view',
+            'vehicles.create',
+            'vehicles.edit',
+            'vehicles.list',
+            'vehicles.settings',
+            'vehicles.view',
+        ],
 
-    'maintenance_manager' => [
-        'admin.access', 
-        'me.security',
-        'maintenancerequest.create',
-        'maintenancerequest.edit',
-        'maintenancerequest.list',
-        'maintenancerequest.settings',
-        'maintenancerequest.view',
-        'vehicles.list',
-        'vehicles.settings',
-        'vehicles.view',
-    ],
+        'transport_operation_officer' => [
+            'admin.access',
+            'me.security',
+            'maintenancerequest.create',
+            'maintenancerequest.list',
+            'maintenancerequest.settings',
+            'maintenancerequest.view',
+            'vehicles.create',
+            'vehicles.edit',
+            'vehicles.list',
+            'vehicles.settings',
+            'vehicles.view',
+        ],
 
+        'maintenance_manager' => [
+            'admin.access',
+            'me.security',
+            'maintenancerequest.create',
+            'maintenancerequest.edit',
+            'maintenancerequest.list',
+            'maintenancerequest.settings',
+            'maintenancerequest.view',
+            'vehicles.list',
+            'vehicles.settings',
+            'vehicles.view',
+            'parts.list',
+            'parts.settings',
+            'parts.view',
+        ],
+
+        'maintenance_team_manager' => [
+            'admin.access',
+            'me.security',
+            'maintenancerequest.create',
+            //'maintenancerequest.edit',
+            'maintenancerequest.list',
+            'maintenancerequest.settings',
+            'maintenancerequest.view',
+            'vehicles.list',
+            'vehicles.settings',
+            'vehicles.view',
+            'parts.list',
+            'parts.settings',
+            'parts.view',
+        ],
     ];
 }
