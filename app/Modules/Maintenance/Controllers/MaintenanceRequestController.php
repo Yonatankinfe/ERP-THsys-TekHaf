@@ -269,6 +269,8 @@ class MaintenanceRequestController extends AdminController
         $vehicles = $vehiclesModel->orderBy('vehicle_type', 'asc')->findAll();
         $orderNumber = $this->generateOrderNumber();
 
+
+        
         if ($request === null) {
             return redirect()
                 ->back()

@@ -1,3 +1,6 @@
+
+
+
 <?php
 use CodeIgniter\I18n\Time;
 use Bonfire\Users\Models\UserModel;
@@ -21,6 +24,7 @@ $reportedByFullName = $reportedByFirstName . ' ' . $reportedByLastName;
 <?php $this->extend('master') ?>
 <?php $this->section('main') ?>
 
+
 <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
 <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
@@ -36,9 +40,7 @@ $reportedByFullName = $reportedByFirstName . ' ' . $reportedByLastName;
 
 
 <div class="col-auto">
-<?php if ($request->status == 'in_progress'): ?>
-
-<button type="button" class="btn btn-primary me-1 d-none" data-bs-toggle="modal" data-bs-target="#activityModal"><?= lang('Maintenance.newActivity') ?>99</button>   
+<?php if (auth()->user()->can('maintenanceactivity.create') && $request->status == 'in_progress'): ?>
 
 <a class="btn btn-primary text-decoration-none me-1 mb-1"
 hx-get="<?= url_to('maintenance-activity-new' , $request->hash_id); ?>"
@@ -51,7 +53,7 @@ _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #moda
 
 <?php endif; ?>
 
-<?php if (auth()->user()->can('maintenancerequest.edit') && $request->status == 'requested'): ?>
+<?php if (auth()->user()->can('maintenancerequest.start') && $request->status == 'requested'): ?>
 <button type="button" class="btn btn-primary me-1 mb-1" 
 hx-get="<?= url_to('maintenancerequest-start-request-form', $request->hash_id) ?>"  
 hx-target='#modals-container' 
@@ -62,7 +64,7 @@ _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #moda
 </button>
 <?php endif; ?>
 
-<?php if (auth()->user()->can('maintenancerequest.edit') && $request->status == 'in_progress'): ?>
+<?php if (auth()->user()->can('maintenancerequest.complete') && $request->status == 'in_progress'): ?>
 <a href="#" 
    class="btn btn-primary text-decoration-none me-1 mb-1"
    hx-post="<?= url_to('maintenancerequest-complete', $request->hash_id) ?>" 
@@ -83,7 +85,7 @@ _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #moda
 </a>
 <?php endif; ?>
 
-<?php if (auth()->user()->can('maintenancerequest.edit')): ?>
+<?php if (auth()->user()->can('maintenancerequest.edit') && $request->status == 'requested'): ?>
 <a href="<?= url_to('maintenancerequest-edit', $request->hash_id) ?>" class="btn btn-primary text-decoration-none mb-1" role="button"><?= lang('Maintenance.editMaintenanceRequest') ?></a>  
 <?php endif ?> 
 
@@ -251,27 +253,37 @@ _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #moda
                   <td><?= esc($activity['description']) ?></td>
                   <td><?= esc($activity['created_at']) ?></td>
                 <td class="text-end">                 
+                    
+
+                    <?php if (auth()->user()->can('maintenanceactivity.edit') && $request->status == 'in_progress'): ?>
                     <button class="btn btn-sm btn-light d-none" class="btn btn-sm btn-light text-decoration-none"
                                                hx-get="<?= url_to('maintenance-activity-edit' , $activity['id']) ?>"
                                                hx-target="#modals-container"
                                                hx-trigger="click"
                                                hx-swap="innerHTML"
                                                _="on htmx:afterOnLoad wait 10ms then add .show to #modal then add .show to #modal-backdrop"><?= lang('Maintenance.edit') ?></button>
-                    <button class="btn btn-sm btn-light d-none"><?= lang('Maintenance.delete') ?></button>
+                    <?php endif ?>                                               
+
+
+
+                    
 
                                     <!-- Action Menu -->
                 <div class="dropdown">
                     <button class="btn btn-default btn-sm dropdown-toggle btn-3-dots" type="button"  data-bs-toggle="dropdown" aria-expanded="false"></button>
                     <ul class="dropdown-menu">
                         
-                            <li>              
+                            <?php if (auth()->user()->can('maintenanceactivity.edit') && $request->status == 'in_progress'): ?>
+                             <li>              
                             <a hx-get="<?= url_to('maintenance-activity-edit' , $activity['id']) ?>"
                                                hx-target="#modals-container"
                                                hx-trigger="click"
                                                hx-swap="innerHTML"
                                                _="on htmx:afterOnLoad wait 10ms then add .show to #modal then add .show to #modal-backdrop"
                                                class="dropdown-item" href="#"><?= lang('Maintenance.edit') ?></a></li>
+                            <?php endif ?>
                         
+                        <?php if (auth()->user()->can('maintenanceactivity.delete') && $request->status == 'in_progress'): ?>
                         
                             <li><hr class="dropdown-divider"></li>
                             
@@ -294,6 +306,7 @@ _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #moda
 
 
                             </li>
+                        <?php endif ?>
                         
                     </ul>
                 </div>

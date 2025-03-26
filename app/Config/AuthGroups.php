@@ -394,7 +394,7 @@ class AuthGroups extends BonfireAuthGroups
         'vehicles.delete' => 'Can delete existing vehicle',
         'vehicles.settings' => 'Can manage vehicles settings in admin area',
 
-        // Maintenance requests module related permissions:
+        // Maintenance requests and activity module related permissions:
         'maintenancerequest.list' => 'Can view list of maintenance requests',
         'maintenancerequest.view' => 'Can view maintenance request details',
         'maintenancerequest.create' => 'Can create new maintenance request',
@@ -403,6 +403,15 @@ class AuthGroups extends BonfireAuthGroups
             'Can delete existing maintenance request',
         'maintenancerequest.settings' =>
             'Can manage maintenance request settings in admin area',
+
+        'maintenancerequest.start' =>
+            'Can start maintenance request in admin area',
+        'maintenancerequest.complete' =>
+            'Can start maintenance request in admin area',
+
+        'maintenanceactivity.create' => 'Can create new maintenance activity',
+        'maintenanceactivity.edit' => 'Can create new maintenance activity',
+        'maintenanceactivity.delete' => 'Can create new maintenance activity',
 
         // Parts module related permissions:
         'parts.list' => 'Can view list of parts',
@@ -463,6 +472,7 @@ class AuthGroups extends BonfireAuthGroups
             'salesreports.*',
             'vehicles.*',
             'maintenancerequest.*',
+            'maintenanceactivity.*',
             'parts.*',
         ],
         'admin' => [
@@ -499,6 +509,7 @@ class AuthGroups extends BonfireAuthGroups
             'vehicleidentification.*',
             'vehicles.*',
             'maintenancerequest.*',
+            'maintenanceactivity.*',
             'parts.*',
             'regions.*',
         ],
@@ -728,6 +739,7 @@ class AuthGroups extends BonfireAuthGroups
             'admin.access',
             'me.security',
             'maintenancerequest.create',
+            'maintenancerequest.edit',
             'maintenancerequest.list',
             'maintenancerequest.settings',
             'maintenancerequest.view',
@@ -742,6 +754,7 @@ class AuthGroups extends BonfireAuthGroups
             'admin.access',
             'me.security',
             'maintenancerequest.create',
+            'maintenancerequest.edit',
             'maintenancerequest.list',
             'maintenancerequest.settings',
             'maintenancerequest.view',
@@ -755,11 +768,8 @@ class AuthGroups extends BonfireAuthGroups
         'maintenance_manager' => [
             'admin.access',
             'me.security',
-            'maintenancerequest.create',
-            'maintenancerequest.edit',
-            'maintenancerequest.list',
-            'maintenancerequest.settings',
-            'maintenancerequest.view',
+            'maintenancerequest.*',
+            'maintenanceactivity.*',
             'vehicles.list',
             'vehicles.settings',
             'vehicles.view',
@@ -772,10 +782,11 @@ class AuthGroups extends BonfireAuthGroups
             'admin.access',
             'me.security',
             'maintenancerequest.create',
-            //'maintenancerequest.edit',
             'maintenancerequest.list',
             'maintenancerequest.settings',
             'maintenancerequest.view',
+            'maintenanceactivity.create',
+            'maintenanceactivity.edit',
             'vehicles.list',
             'vehicles.settings',
             'vehicles.view',
