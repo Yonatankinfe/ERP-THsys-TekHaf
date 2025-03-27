@@ -82,12 +82,19 @@ var dataSet = [
 <?php if (isset($requests) && count($requests)) : ?>
 <?php foreach ($requests as $mr) : ?>
 
+
 <?php
 
 if (auth()->user()->can('maintenancerequest.edit')) {
     $displayEdit = '';
 } else {
     $displayEdit = 'display:none;';
+}
+
+if (auth()->user()->can('maintenancerequest.view')) {
+    $displayShow = '';
+} else {
+    $displayShow = 'display:none;';
 }
 
 $id = $mr->id;
@@ -98,13 +105,15 @@ $reportedBy = $mr->reported_by;
 $orderNumber = $mr->order_number;
 $requestedDate = $mr->requested_date;
 
-
 $problemDescription = esc(shorten_title($mr->problem_description, 45));
-$problemDescription = str_replace(["'", '"', '.', "\r", "\n"], '', $problemDescription);
+$problemDescription = str_replace(
+    ["'", '"', '.', "\r", "\n"],
+    '',
+    $problemDescription,
+);
 
 $type = $mr->type;
 $severity = $mr->severity;
-
 
 //$problemDescription = $mr->problem_description;
 $assignedMechanicId = $mr->assigned_mechanic;
@@ -121,58 +130,90 @@ $requesterFullName = 'No requester';
 $mechanicFullName = 'Unassigned';
 $plateNumber = 'Unassigned';
 
-
 // Vehicle
 if ($vehicleId) {
-if ($vehicle) {
-    $plateNumber = $vehicle->plate_number;
-    
+    if ($vehicle) {
+        $plateNumber = $vehicle->plate_number;
+    }
 }
-}
-
 
 // Requester
 if ($reportedBy) {
-if ($requester) {
-    $requesterFullName = $requester->first_name . ' ' . $requester->last_name;
-    $requesterFullName = standardize_name($requesterFullName);
+    if ($requester) {
+        $requesterFullName =
+            $requester->first_name . ' ' . $requester->last_name;
+        $requesterFullName = standardize_name($requesterFullName);
+    }
 }
-}
-
 
 // Mechanic
 if ($assignedMechanicId) {
-if ($mechanic) {
-    $mechanicFullName = $mechanic->first_name . ' ' . $mechanic->last_name;
-    $mechanicFullName = standardize_name($mechanicFullName);
+    if ($mechanic) {
+        $mechanicFullName = $mechanic->first_name . ' ' . $mechanic->last_name;
+        $mechanicFullName = standardize_name($mechanicFullName);
+    }
 }
-}
-
-
 
 $status = getMaintenanceRequestStatusBadge(esc($mr->status));
 
+// Show link
+$showLink =
+    "<li><a class='dropdown-item' href='" .
+    url_to('maintenancerequest-show', $hashId) .
+    "'>Show</a></li>";
+
+// Edit link
+if (
+    auth()->user()->can('maintenancerequest.edit') &&
+    $mr->status == 'requested'
+) {
+    $editLink =
+        "<li><hr class='dropdown-divider'></li><li><a class='dropdown-item' href='" .
+        url_to('maintenancerequest-edit', $hashId) .
+        "'>" .
+        lang('Bonfire.edit') .
+        '</a></li>';
+} else {
+    $editLink = null;
+}
+
 $buttons =
-    "<div class='dropdown'><button class='btn btn-default btn-sm dropdown-toggle btn-3-dots' type='button' data-bs-toggle='dropdown' aria-expanded='false'></button><ul class='dropdown-menu'><li style='$displayEdit'><a class='dropdown-item' href='" .
-    url_to('maintenancerequest-edit', $hashId) .
-    "'>" .
-    lang('Bonfire.edit') .
-    '</a></li></ul></div>';
+    "<div class='dropdown'><button class='btn btn-default btn-sm dropdown-toggle btn-3-dots' type='button' data-bs-toggle='dropdown' aria-expanded='false'></button><ul class='dropdown-menu'>" .
+    $showLink .
+    $editLink .
+    '</ul></div>';
 
 $titleLink = esc(standardize_name(shorten_title($mr->problem_description)));
 $titleLink =
-    "<a href='" . url_to('maintenancerequest-edit', $mr->id) . "'>" . $orderNumber . '</a>';
+    "<a href='" .
+    url_to('maintenancerequest-edit', $mr->id) .
+    "'>" .
+    $orderNumber .
+    '</a>';
 
 $orderNumberLink =
-    "<a href='" . url_to('maintenancerequest-show', $hashId) . "'>" . esc(trim($mr->order_number)) . '</a>';
+    "<a href='" .
+    url_to('maintenancerequest-show', $hashId) .
+    "'>" .
+    esc(trim($mr->order_number)) .
+    '</a>';
 
 $chassisNumberLink =
-    "<a href='" . url_to('maintenancerequest-show', $hashId) . "'>" . esc($mr->problem_description) . '</a>';
+    "<a href='" .
+    url_to('maintenancerequest-show', $hashId) .
+    "'>" .
+    esc($mr->problem_description) .
+    '</a>';
 
 $engineNumberLink =
-    "<a href='" . url_to('maintenancerequest-show', $hashId) . "'>" . esc($mr->problem_description) . '</a>';
+    "<a href='" .
+    url_to('maintenancerequest-show', $hashId) .
+    "'>" .
+    esc($mr->problem_description) .
+    '</a>';
 
 ?>
+
 
 <?php 
 echo 
