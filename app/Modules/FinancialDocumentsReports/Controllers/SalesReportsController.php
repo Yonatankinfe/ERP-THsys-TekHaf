@@ -62,10 +62,19 @@ class SalesReportsController extends AdminController
             'transport',
             'thresher',
             'tyre',
+            'export',
+            'other',
         ]; // User-selected categories
 
         // Get top 5 items per category
-        $limitItemsPerCategory = 15; 
+        //$limitItemsPerCategory = 15; 
+
+        if ($this->request->getPost('start_date')) {
+            $limitItemsPerCategory = 250; // increased from 50 to 100
+        } else {
+            $limitItemsPerCategory = 50;  // optionally increase this too
+        }
+
 
         $past7DaysSum = $financialDocumentModel->sumFinancialDocumentPast7Days($documentTypes);
 
@@ -80,8 +89,7 @@ class SalesReportsController extends AdminController
         //$past90DaysCount = $financialDocumentModel->countFinancialDocumentPast90Days('cash_sales_invoice', 'credit_sales_invoice');
         $past90DaysCount = $financialDocumentModel->countFinancialDocuments($documentTypes, $startDate, $endDate);
 
-        // Fetch the top-performing products/services
-        
+        // Fetch the top-performing products/services        
         $topPerformingProducts = $financialDocumentModel->getTopFinancialDocumentsPerformingProducts($documentTypes,
             $startDate,
             $endDate,
@@ -114,7 +122,6 @@ class SalesReportsController extends AdminController
             $endDate,
             $limitItemsPerCategory,
         );
-
 
 
         // Sales amounts distribution by category (Past 3 months)

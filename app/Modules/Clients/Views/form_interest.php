@@ -16,6 +16,7 @@
 <div id="hx_response"></div>
 
 <div class="customer_item_interest_form" id="customer_item_interest_form">
+    
 <form id="frmSaveInterest" name="frmSaveInterest" hx-boost="false" method="post" action="" autocomplete="off" hx-include="closest .customer_item_interest_form" hx-post="<?= $adminLink . 'saveInterest' ?>" hx-target="#hx_response" hx-swap="innerHTML" hx-disabled-elt="find input[type='submit']">
 
 <?= csrf_field() ?> 
@@ -57,7 +58,7 @@
 
     <div class="col-md-6">
 
-    <label for="cc-number" class="form-label">Quantity</label>
+    <label for="quantity" class="form-label">Quantity</label>
     <select class="form-select" id="quantity" name="quantity" required>
     <option value="">Select interest quantity</option>
     <option value="1">1</option>

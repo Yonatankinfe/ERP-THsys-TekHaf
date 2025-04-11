@@ -325,8 +325,6 @@ class="form-label"><?= lang('FinancialDocuments.notes') ?></label>
 
 </x-admin-box>
 
-
-<br>
 </form>
 <?php $this->endSection() ?>
 

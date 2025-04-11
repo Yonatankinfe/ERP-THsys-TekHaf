@@ -6,7 +6,8 @@
     <?= $viewMeta->render('title') ?>
 
     <!-- Bootstrap CSS -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+     
     <link rel="stylesheet" href="https://cdn.datatables.net/2.1.8/css/dataTables.bootstrap5.min.css">
     <?= asset_link('admin/css/admin.css', 'css') ?>
     <?= asset_link('other/components/font-awesome/css/all.css', 'css') ?>
@@ -156,7 +157,7 @@
 <div class="main <?= site_offline() ? 'offline' : '' ?>" x-data="{open: (window.innerWidth >= 576)}">
     <div class="h-100 d-flex align-items-stretch">
         <nav id="sidebars" class="sidebar" x-bind:class="{ 'collapsed': ! open }">
-            <div class="sidebar-wrap  h-100 position-relative">
+            <div class="sidebar-wrap h-100 position-relative">
                 <x-sidebar />
 
                 <div class="nav-item position-absolute bottom-0 w-100">
@@ -171,7 +172,7 @@
         <main class="ms-sm-auto flex-grow-1" style="overflow: auto">
             <?= $this->include('_header') ?>
 
-            <div class="px-2 px-md-4 vh-100" style="margin-top: -48px; padding-top: 48px;">
+        <div class="px-2 px-md-4" style="margin-top: -48px; padding-top: 48px;">
                 <?= $this->renderSection('main') ?>
 
             </div>
@@ -180,7 +181,13 @@
 </div>
 
 <!-- Bootstrap JS -->
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.9.2/dist/umd/popper.min.js" integrity="sha384-IQsoLXl5PILFhosVNubq5LC7Qb9DXgDA9i+tQ8Zj3iwWAwPtgFTxbJ8NT4GN1R8p" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.min.js" integrity="sha384-0pUGZvbkm6XF6gxjEnlmuGrJXVbNuzT9qBBavbLwCsOGabYfZo0T0to5eqruptLy" crossorigin="anonymous"></script>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/alpinejs/3.14.8/cdn.min.js" integrity="sha512-S0FmGVNvhIGBTFW8xl2Sb9VjaTqStfWO1KHQjaxvTESAOe0RlL7jITJQVmA5V1bu88Y9VgDoW7jqsQCYVRLx1Q==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+
+
+
 <script src="https://cdn.datatables.net/2.1.8/js/dataTables.min.js"></script> 
 <script src="https://cdn.datatables.net/2.1.8/js/dataTables.bootstrap5.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/alpinejs/3.10.4/cdn.min.js"></script>

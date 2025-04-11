@@ -313,6 +313,7 @@ class MaintenanceRequestController extends AdminController
         }
 
         $requestModel = model($this->modelPrefix . 'MaintenanceRequestModel');
+        
         $db = \Config\Database::connect();
         $db->transBegin(); // Start transaction
 
@@ -339,6 +340,8 @@ class MaintenanceRequestController extends AdminController
             if (empty($maintenanceRequest->hash_id)) {
                 $maintenanceRequest->hash_id = $this->generateUniqueHashId();
             }
+
+
             if (empty($maintenanceRequest->order_number)) {
                 $maintenanceRequest->order_number = $this->generateOrderNumber();
             }
@@ -394,6 +397,8 @@ class MaintenanceRequestController extends AdminController
                     ->setStatusCode(200);
             }
 
+
+
             if ($maintenanceRequest->hasChanged()) {
                 $requestModel->save($maintenanceRequest);
             }
@@ -416,13 +421,15 @@ class MaintenanceRequestController extends AdminController
                     lang('Maintenance.maintenanceRequest'),
                 ]),
             );
+            
             return $this->response
                 ->setHeader('HX-Redirect', $this->adminLink . 'edit/' . $hashId)
                 ->setStatusCode(200);
+
         } catch (\Exception $e) {
-            $db->transRollback(); // Rollback transaction on failure
-            //log_message('error', 'Maintenance Request Save Error: ' . $e->getMessage());
-            //return redirect()->to($currentUrl)->with('error', 'An error occurred while saving the maintenance request.');
+
+            $db->transRollback(); 
+
             session()->setFlashdata(
                 'error',
                 'You have made no changes to save.',

@@ -61,7 +61,7 @@
 <label for="status" class="form-label">Status</label>
 <select class="form-select" id="status" name="status" required>
 <option value="">Select status</option>
-<option value="pending">Pending</option>
+<option value="pending" style="display: none;">Pending</option>
 <option value="in_progress">In progress</option>
 <option value="completed">Completed</option>
 <option value="on_hold">On hold</option>

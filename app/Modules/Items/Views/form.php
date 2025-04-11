@@ -130,6 +130,7 @@ Notes
 <span x-data="{openTabTekhaf: '<?= old('category_type', $item->category_type ?? 'spareparts') ?>'}">
 <div class="row mt-3">
 <div class="col-12 col-sm-6">
+
 <div class="form-group mb-3">
 <label class="label" for="category_type">Category</label>                
 
@@ -145,10 +146,9 @@ selected <?php endif ?>>
 </option>
 <?php endforeach ?>
 </select>
-
-
-
 </div>  
+
+
 <div class="form-group mb-3">
 <label for="description"><?= lang('Items.itemDescription') ?></label>
 <input type="text" id="description" name="description" hx-target="#description_error" hx-trigger="keyup changed delay:500ms"
@@ -160,6 +160,8 @@ echo error('description');
 } ?>
 </div>
 </div>
+
+
 <div class="row">
 <div class="form-group col-md-6 mb-3">
 <label for="part_number"><?= lang('Items.itemPartNumber') ?></label>
@@ -172,6 +174,8 @@ value="<?= old('part_number', $item->part_number ?? '') ?>">
 value="<?= old('model_number', $item->model_number ?? '') ?>">             
 </div>
 </div>
+
+
 <div class="form-group mb-3">
 <label for="model_year"><?= lang('Items.labelModelYear') ?></label>
 <input type="text" id="model_year" name="model_year" class="form-control" minlength="4" maxlength="4" autocomplete="off"

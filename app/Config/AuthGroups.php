@@ -633,6 +633,7 @@ class AuthGroups extends BonfireAuthGroups
             'banks.view',
             'clients.list',
             'clients.create',
+            'clients.edit',
             'clients.settings',
             'clients.view',
             'items.list',

@@ -16,7 +16,7 @@ $getWarrantyPeriodLabel = $financialDocumentModel->getWarrantyPeriodLabel($finan
 
 ?>
 <html><head><meta http-equiv="Content-Type" content="text/html; charset=utf-8" /><title>THSys - Proforma invoice</title></head><body onload="window.print();">
-<table cellspacing="0" border="0" cellpadding="0" style="margin-left:-8.100000000000001pt;mso-padding-alt:0pt 5.4pt 0pt 5.4pt;border-left:none;border-top:none;border-right:none;border-bottom:none;mso-border-insidev:none;mso-border-insideh:none;"><tr style="height:60.75pt;">
+<table cellspacing="0" border="0" cellpadding="0" style="margin-left: 0.100000000000001pt;mso-padding-alt:0pt 5.4pt 0pt 5.4pt;border-left:none;border-top:none;border-right:none;border-bottom:none;mso-border-insidev:none;mso-border-insideh:none;"><tr style="height:60.75pt;">
 <td width="108" style="width:81pt;background-color:#ffffff;padding:0pt 5.3858267716535435pt 0pt 5.3858267716535435pt;border-left:2.25pt solid #000000;border-top:2.25pt solid #000000;border-right:none;border-bottom:2.25pt solid #000000;"><p style="margin-left:-5.399971653543307pt;line-height:normal;margin-top:0pt;margin-bottom:0pt;tab-stops:7.62cm 15.24cm;border:none;mso-border-left-alt:none;mso-border-top-alt:none;mso-border-right-alt:none;mso-border-bottom-alt:none;mso-border-between:none"><span style="font-family:'Power Geez Unicode1';font-size:11pt;color:#000000;mso-style-textfill-fill-color:#000000"><b><img style="max-width:100%;" width="62" height="68" src="data:image/png;base64, iVBORw0KGgoAAAANSUhEUgAAAD4AAABECAYAAADZeIbjAAAABmJLR0QA/wD/AP+gvaeTAAAACXBI
 WXMAAA7EAAAOxAGVKw4bAAACu0lEQVR4nO2bSa7iMBCGP2dEYst9mgtwhNebFkfgNn0MDoC4DntE
 iBTeogntBxkcx6PglxBK5KG+VMWplEHcbjfeUdn9+w/wy6chDvUbQNw9/pd/8FFKCMGEyBUAiT1z

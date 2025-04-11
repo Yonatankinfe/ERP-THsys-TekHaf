@@ -430,7 +430,32 @@ class ClientController extends AdminController
             exit();
         }
 
-        if ($client->hasChanged()) {
+        if (
+
+                $client->hasChanged('hash_id') ||
+                $client->hasChanged('user_id') ||
+                $client->hasChanged('region_id') ||
+                $client->hasChanged('customer_status') ||
+                $client->hasChanged('title') ||
+                $client->hasChanged('tin') ||
+                $client->hasChanged('vat') ||
+                $client->hasChanged('gender') ||
+                $client->hasChanged('address') ||
+                $client->hasChanged('city') ||
+                $client->hasChanged('sub_city') ||
+                $client->hasChanged('place') ||
+                $client->hasChanged('zone') ||
+                $client->hasChanged('wereda') ||
+                $client->hasChanged('kebele') ||
+                $client->hasChanged('house_number') ||
+                $client->hasChanged('web') ||
+                $client->hasChanged('phone') ||
+                $client->hasChanged('contact_person') ||
+                $client->hasChanged('position') ||
+                $client->hasChanged('primary_email') ||
+                $client->hasChanged('secondary_email') ||
+                $client->hasChanged('notes') 
+                ) {
             
             if ($clientId > 0) {
                 $countTitle = $clientModel->checkDuplicate(
@@ -447,10 +472,11 @@ class ClientController extends AdminController
                 $client->hash_id = $this->generateUniqueHashId();
             }
 
-            if ($countTitle === 0) {
-                //$data = $this->request->getPost();
+            if ($countTitle == 0) {
+                
                 $clientModel->save($client);
             } else {
+                
                 $db->transRollback(); // Rollback the transaction
                 echo alert('danger', lang('Clients.titleAlreadyExists'));
                 exit();

@@ -18,7 +18,7 @@
     <div>
     <div class="row">
     <div class="table-responsive">
-    <table id="vehiclesDatatable" data-order='[[ 3, "asc" ]]' class="table table-sm table-hover" width="100%" style="width:100%;"></table>
+    <table id="vehiclesDatatable" data-order='[[ 2, "asc" ]]' class="table table-sm table-hover" width="100%" style="width:100%;"></table>
     </div>
     </div>
     </div>    
@@ -55,13 +55,12 @@ $titleLink =
 <?php echo ' [ "' .
     $titleLink .
     '", 
-"' . esc($v->brand) . '",
-"' . esc($v->model) . '",
-"' . esc($v->vehicle_type) . '",
-"' . esc($v->owner_type) . '",
+"' . esc(standardize_name($v->brand)) . '",
+"' . esc(standardize_name($v->vehicle_type)) . '",
+"' . esc(standardize_name($v->owner_type)) . '",
 "' . esc($v->chassis_number) . '", 
 "' . esc($v->engine_number) . '", 
-"' . esc($v->status) . '", 
+"' . esc(standardize_name($v->status)) . '", 
 "' . $buttons . '" ],'; ?>
 
 <?php endforeach; ?>
@@ -76,8 +75,8 @@ $(document).ready(function() {
 new DataTable('#vehiclesDatatable', {
     columns: [
         { title: '<?= lang('Vehicles.plateNumber') ?>' },
-        { title: '<?= lang('Vehicles.status') ?>' },
-        { title: '<?= lang('Vehicles.model') ?>' },
+        { title: '<?= lang('Vehicles.brand') ?>' },
+        
         { title: '<?= lang('Vehicles.vehicleType') ?>' },
         { title: '<?= lang('Vehicles.ownerType') ?>' },
         { title: '<?= lang('Vehicles.chassisNumber') ?>' },

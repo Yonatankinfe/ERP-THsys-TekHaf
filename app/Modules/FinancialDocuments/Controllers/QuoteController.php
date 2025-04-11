@@ -1004,7 +1004,7 @@ if ($db->transStatus() === false) {
                 ->orLike('title', $searchTerm)
                 ->orLike('category_type', $searchTerm)
                 ->orderBy('title', 'ASC')
-                ->findAll(10); // Limit to 10 results
+                ->findAll(10); 
 
             // Prepare response data
             $data = [];
@@ -1015,14 +1015,21 @@ if ($db->transStatus() === false) {
                     $taxRate = $taxRateModel->find($i->default_tax_rate_id);
                 }
 
+                $itemValue = $i->code . ' | ' . $i->title;
+                $itemValue = strtoupper(strtolower($itemValue));
+                $title = strtoupper(strtolower($i->title));
+                $code = $i->code;
+                $sellingPrice = $i->price;
+                $rateId = $i->default_tax_rate_id;
+
                 $data[] = [
                     'id' => $i->id,
-                    'value' => strtoupper(strtolower($i->title)),
-                    'title' => strtoupper(strtolower($i->title)),
-                    'code' => $i->code,
-                    'unit_price' => $i->price,
-                    'default_tax_rate_id' => $i->default_tax_rate_id,
-                    //'default_tax_rate_id' => $taxRate ? ($taxRate->rate / 100) : 0, // Use tax rate or default
+                    'value' => $title,
+                    'title' => $title,
+                    'code' => $code,
+                    'unit_price' => $sellingPrice,
+                    'default_tax_rate_id' => $rateId,
+                    
                 ];
             }
 
