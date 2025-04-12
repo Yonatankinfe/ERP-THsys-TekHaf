@@ -263,7 +263,7 @@ echo error('primary_email');
 </x-admin-box>
 
 </form>
-<br>
+
 
 <?php $this->endSection() ?>
 
