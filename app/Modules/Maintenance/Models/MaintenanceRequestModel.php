@@ -54,6 +54,8 @@ class MaintenanceRequestModel extends Model
             'preventative' => lang('Maintenance.labelPreventative'),
             'predictive' => lang('Maintenance.labelPredictive'),
             'corrective' => lang('Maintenance.labelCorrective'),
+            'roadcall' => lang('Maintenance.labelRoadCall'),
+
         ];
 
         $this->requestSeverity = [

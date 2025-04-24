@@ -85,6 +85,7 @@ return [
     'labelPreventative'   => 'Preventative',
     'labelPredictive'   => 'Predictive',
     'labelCorrective'   => 'Corrective',
+    'labelRoadCall'   => 'Road call',
     // 
     'labelLight'   => 'Light',
     'labelMedium'   => 'Medium',
