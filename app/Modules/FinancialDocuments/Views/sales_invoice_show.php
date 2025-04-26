@@ -42,12 +42,12 @@ class="back">&larr;
 
 
 <?php if ($user->inGroup('superadmin', 'finance') && auth()->user()->can('salesinvoices.edit') && $financialDocument->approval_status === 'approved'): ?>
-<a class="btn btn-primary text-decoration-none mb-1 me-1" href="<?= url_to('salesinvoice-edit', $financialDocument->hash_id) ?>"><?= lang('FinancialDocuments.editSalesInvoice') ?></a>
+<a class="btn btn-primary text-decoration-none px-3 rounded-pill mb-1 me-1" href="<?= url_to('salesinvoice-edit', $financialDocument->hash_id) ?>"><?= lang('FinancialDocuments.edit') ?></a>
 <?php endif ?>
 
 
 <?php if (auth()->user()->can('salesinvoices.view') && $financialDocument->approval_status === 'approved'): ?>
-<a class="btn btn-secondary text-decoration-none mb-1" target="_new" href="<?= url_to('salesinvoice-print', $financialDocument->hash_id) ?>"><?= lang('FinancialDocuments.print') ?></a>
+<a class="btn btn-secondary text-decoration-none px-3 rounded-pill mb-1" target="_new" href="<?= url_to('salesinvoice-print', $financialDocument->hash_id) ?>"><?= lang('FinancialDocuments.print') ?></a>
 <?php endif ?>
 
 

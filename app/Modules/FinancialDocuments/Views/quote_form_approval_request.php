@@ -26,7 +26,7 @@ $getWarrantyPeriodLabel = $financialDocumentModel->getWarrantyPeriodLabel($finan
 
 <div class="modal-header border-0">
 <h5 class="modal-title">Request for approval - Proforma number: <?= $financialDocument->reference_number ?></h5>
-<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" onclick="closeModal()"></button>
+<button type="button" class="position-absolute top-0 end-0 p-3 m-3 btn-close bg-secondary bg-opacity-10 rounded-pill" data-bs-dismiss="modal" aria-label="Close" onclick="closeModal()"></button>
 </div>
 
 
@@ -73,8 +73,8 @@ $getWarrantyPeriodLabel = $financialDocumentModel->getWarrantyPeriodLabel($finan
 
 <div class="modal-footer border-top-0">
   <input type="hidden" name="hash_id" id="hash_id" value="<?= $financialDocument->hash_id ?>">
-<input type="submit" class="btn btn-primary" id="btnApprove" name="btnApprove" value="<?= lang('FinancialDocuments.labelSubmitForApproval') ?>">
-<button type="button" class="btn btn-light" onclick="closeModal()"><?= lang('FinancialDocuments.cancel') ?></button>
+<input type="submit" class="btn btn-primary px-4 rounded-pill" id="btnApprove" name="btnApprove" value="<?= lang('FinancialDocuments.labelSubmitForApproval') ?>">
+<button type="button" class="btn btn-light px-4 rounded-pill" onclick="closeModal()"><?= lang('FinancialDocuments.cancel') ?></button>
 </div>
 
 </form>

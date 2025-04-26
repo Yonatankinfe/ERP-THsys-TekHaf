@@ -33,7 +33,7 @@ class="back">&larr;
 
 <?php if ($financialDocument->approval_status === 'draft'): ?>
 <button 
-  class="btn btn-primary mb-1"
+  class="btn btn-primary px-3 rounded-pill mb-1"
     hx-get="<?= url_to('quote-show-approval-request-modal', $financialDocument->hash_id) ?>" 
     hx-target='#modals-container' 
     hx-trigger="click" 
@@ -45,16 +45,16 @@ class="back">&larr;
 
 
 <?php if ($user->inGroup('superadmin', 'marketing') && auth()->user()->can('quotes.edit') && $financialDocument->approval_status === 'pending'): ?>
-<a class='btn btn-primary text-decoration-none mb-1' hx-get='<?= url_to('quote-show-modal', $financialDocument->hash_id) ?>' hx-target='#modals-container' hx-trigger='click' hx-swap='innerHTML' _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop'><?= lang('FinancialDocuments.labelApprove') ?></a>
+<a class='btn btn-primary text-decoration-none px-3 rounded-pill mb-1' hx-get='<?= url_to('quote-show-modal', $financialDocument->hash_id) ?>' hx-target='#modals-container' hx-trigger='click' hx-swap='innerHTML' _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop'><?= lang('FinancialDocuments.labelApprove') ?></a>
 <?php endif ?>
 
 <?php if (auth()->user()->can('quotes.edit') && $financialDocument->approval_status === 'draft'): ?>
-<a class="btn btn-primary text-decoration-none mb-1" href="<?= url_to('quote-edit', $financialDocument->hash_id) ?>"><?= lang('FinancialDocuments.editQuote') ?></a>
+<a class="btn btn-primary text-decoration-none px-3 rounded-pill mb-1" href="<?= url_to('quote-edit', $financialDocument->hash_id) ?>"><?= lang('FinancialDocuments.edit') ?></a>
 <?php endif ?>
 
 
 <?php if (auth()->user()->can('quotes.view') && $financialDocument->approval_status === 'approved'): ?>
-<a class="btn btn-secondary text-decoration-none mb-1" target="_new" href="<?= url_to('quote-print', $financialDocument->hash_id) ?>"><?= lang('FinancialDocuments.print') ?></a>
+<a class="btn btn-secondary text-decoration-none px-3 rounded-pill mb-1" target="_new" href="<?= url_to('quote-print', $financialDocument->hash_id) ?>"><?= lang('FinancialDocuments.print') ?></a>
 <?php endif ?>
 
 

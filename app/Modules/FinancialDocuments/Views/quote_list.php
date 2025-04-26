@@ -17,7 +17,7 @@ $clientModel = new ClientModel();
 </div>
 <?php if (auth()->user()->can('quotes.create')): ?>
 <div class="col-auto">
-<a href="<?= url_to('quote-new') ?>" class="btn btn-primary text-decoration-none"><?= lang(
+<a href="<?= url_to('quote-new') ?>" class="btn btn-primary text-decoration-none px-3 rounded-pill"><?= lang(
     'FinancialDocuments.newQuote',
 ) ?></a>
 </div>

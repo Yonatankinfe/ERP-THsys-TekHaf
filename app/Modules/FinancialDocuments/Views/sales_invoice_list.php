@@ -17,7 +17,7 @@ $clientModel = new ClientModel();
 </div>
 <?php if (auth()->user()->can('salesinvoices.create')): ?>
 <div class="col-auto">
-<a href="<?= url_to('salesinvoice-new') ?>" class="btn btn-primary text-decoration-none"><?= lang(
+<a href="<?= url_to('salesinvoice-new') ?>" class="btn btn-primary text-decoration-none px-3 rounded-pill"><?= lang(
     'FinancialDocuments.newSalesInvoice',
 ) ?></a>
 </div>

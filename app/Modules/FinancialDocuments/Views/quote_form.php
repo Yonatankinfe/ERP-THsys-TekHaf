@@ -12,7 +12,7 @@ class="back">&larr;
 </div>
 <?php if (is_null($financialDocument->id)) : ?>
 <div class="col-auto">
-<a href="<?= url_to('quote-new') ?>" class="btn btn-secondary text-decoration-none"><?= lang('FinancialDocuments.new') ?></a>
+<a href="<?= url_to('quote-new') ?>" class="btn btn-secondary text-decoration-none px-3 rounded-pill"><?= lang('FinancialDocuments.new') ?></a>
 </div>
 <?php endif ?>
 </div>
@@ -240,7 +240,7 @@ class="back">&larr;
 
 <!-- Add New Item Button -->
 <div class="mt-3 text-center">
-    <button name="addmore" id='addmore' class="btn btn-light" type="button"><span class="fas fa-plus me-2"></span><?= lang('FinancialDocuments.labelAddItem') ?></button>  
+    <button name="addmore" id='addmore' class="btn btn-light px-4 rounded-pill" type="button"><span class="fas fa-plus me-2"></span><?= lang('FinancialDocuments.labelAddItem') ?></button>  
 
 </div>
 
@@ -366,7 +366,7 @@ class="back">&larr;
 
 
 <x-button-container>
-<button type="submit" id="saveProformaBtn" class="btn btn-primary btn-lg"><?= lang('FinancialDocuments.labelSaveQuote') ?></button>
+<button type="submit" id="saveProformaBtn" class="btn btn-primary btn-lg px-4 rounded-pill"><?= lang('FinancialDocuments.save') ?></button>
 </x-button-container>
 
 </x-admin-box>
