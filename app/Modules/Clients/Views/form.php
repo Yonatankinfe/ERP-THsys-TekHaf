@@ -20,8 +20,7 @@ class="back">&larr;
 </div>
 <?php if (is_null($client->id)) : ?>
 <div class="col-auto">
-
-<a href="<?= url_to('customer-new') ?>" class="btn btn-secondary text-decoration-none">New</a>
+<a href="<?= url_to('customer-new') ?>" class="btn btn-secondary text-decoration-none px-3 rounded-pill">New</a>
 </div>
 <?php endif ?>
 </div>
@@ -104,7 +103,6 @@ echo error('title');
 </x-admin-box>
 
 <x-admin-box>
-	
 
 
 <fieldset class="first">
@@ -257,7 +255,7 @@ echo error('primary_email');
 </fieldset>
 
 <x-button-container>
-<button type="submit" id="saveProformaBtn" class="btn btn-primary btn-lg"><?= lang('Clients.saveClient') ?></button>
+<x-button><?= lang('Clients.save') ?></x-button>
 </x-button-container>
 
 </x-admin-box>

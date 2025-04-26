@@ -8,6 +8,7 @@ return [
     'newClientInterest'           => 'New interest',
     'viewClient'          => 'View customer',
     'editClient'          => 'Edit customer',
+    'edit'          => 'Edit',
     'clientWasDeleted'    => 'This customer was deleted',
     'restoreClient'       => 'Restore customer?',
     'title'             => 'Title',
@@ -114,8 +115,9 @@ return [
     'labelAmount'         => 'Amount',
     'labelValidUntil'         => 'Valid until',
     'labelProcessing'         => 'Processing...',
-    'followedUp'         => 'followedUp',
+    'all'         => 'All',
+    'followedUp'         => 'Followed up',
     'unFollowed'         => 'Not followed up',
-
-    
+    'loading'         => 'Loading...',    
+    'save'         => 'Save',    
 ];

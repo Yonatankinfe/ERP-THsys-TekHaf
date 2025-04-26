@@ -15,7 +15,7 @@ class="back">&larr;
 <?php if (auth()->user()->can('clients.edit')): ?>
 <div class="col-auto">
 
-<a class="btn btn-primary text-decoration-none mb-1"
+<a class="d-inline-flex align-items-center btn btn-primary text-decoration-none px-4 rounded-pill mb-1 me-1"
 hx-get="<?= url_to('customer-new-status-followup' , $client->hash_id); ?>"
 hx-target="#modals-container"
 hx-trigger="click"
@@ -24,7 +24,7 @@ _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #moda
 <?= lang('StatusTracker.newStatus') ?>
 </a>
 
-<a class="btn btn-primary text-decoration-none mb-1"
+<a class="d-inline-flex align-items-center btn btn-primary text-decoration-none px-4 rounded-pill mb-1 me-1"
 hx-get="<?= url_to('customer-new-interest' , $client->hash_id); ?>"
 hx-target="#modals-container"
 hx-trigger="click"
@@ -33,7 +33,7 @@ _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #moda
 <?= lang('Clients.newClientInterest') ?>
 </a>
 
-<a class="btn btn-primary text-decoration-none mb-1" href="<?= url_to('customer-edit', $client->hash_id) ?>"><?= lang('Clients.editClient') ?></a>
+<a class="d-inline-flex align-items-center btn btn-primary text-decoration-none px-4 rounded-pill mb-1" href="<?= url_to('customer-edit', $client->hash_id) ?>"><?= lang('Clients.edit') ?></a>
 </div>
 <?php endif ?>
 </div>
@@ -104,6 +104,7 @@ _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #moda
 <?=  date('H:i - d-M-y', strtotime($client->updated_at)) ?> 
 (<?= $client->updated_at !== null ? $client->updated_at->humanize() : '' ?>)
 </div> 
+
 
 </div>
 <div class="col-md-5">
@@ -238,7 +239,7 @@ _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #moda
 <div class="row">
 <div class="col-12">
 <div class="table-responsive">			
-<table data-order='[[ 1, "desc" ]]' id="salesTable" class="table table-sm table-hover" width="100%" style="width:100%;"></table>
+<table id="salesTable" class="table table-sm table-hover" width="100%" style="width:100%;"></table>
 
 </div>
 </div>
@@ -251,6 +252,7 @@ _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #moda
 </x-admin-box>
 
 <div id="modals-container"></div>
+<br/>
 
 <?php $this->endSection() ?>
 

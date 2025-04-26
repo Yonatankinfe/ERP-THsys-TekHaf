@@ -59,89 +59,12 @@ class ClientController extends AdminController
 
     public function list()
     {
-        $itsMe = auth()->user()->can('clients.list') && auth()->id() > 0;
-        $userId = auth()->id();
+        $itsMe = auth()->user()->can('clients.list') && auth()->id() > 0;            
 
-        $clientModel = model($this->modelPrefix . 'ClientModel');
-
-        $users = new UserModel();
-        $statusTrackerModel = new StatusTrackerModel();
-
-        $user = $users->find($userId);
-        $groups = setting('AuthGroups.groups');
-        asort($groups);
-
-        $user = $users->find($userId);
-
-        $clients = $clientModel->where('user_id', $userId)->findAll();
-        $salesRepFirstName = esc($user->first_name);
-        $salesRepLastName = esc($user->last_name);
-
-        if (
-            !$user->inGroup(
-                'admin',
-                'superadmin',
-                'manager',
-                'marketing',
-                'customersupport',
-            ) &&
-            !$itsMe
-        ) {
-            return redirect()
-                ->to(ADMIN_AREA)
-                ->with('error', lang('Bonfire.notAuthorized'));
-        }
-
-        if (
-            $user->inGroup(
-                'admin',
-                'superadmin',
-                'manager',
-                'marketing',
-                'customersupport',
-            )
-        ) {
-            $client = $clientModel->findAll();
-            $customersFollowedUp = $statusTrackerModel->getFollowedUp(
-                'client',
-                $userId,
-            );
-            $customersNotFollowedUp = $statusTrackerModel->getCustomersWithoutFollowUp(
-                $userId,
-            );
-
-            $result = $users->where('id', 1)->first();
-            $salesRepFirstName = 0;
-            $salesRepLastName = 0;
-        } else {
-            $client = $clientModel->where('user_id', $userId)->findAll();
-            $customersFollowedUp = $statusTrackerModel->getFollowedUpByAgent(
-                'client',
-                $userId,
-            );
-            $customersNotFollowedUp = $statusTrackerModel->getCustomersNotFollowedUpByAgent(
-                $userId,
-            );
-
-            $salesRepFirstName = esc($user->first_name);
-            $salesRepLastName = esc($user->last_name);
-        }
-
-        // will need to replace next with
-        $this->clientFilter->filter($this->request->getPost('filters'));
-
-        $view = $this->request->is('post')
-            ? $this->viewPrefix . '_table'
-            : $this->viewPrefix . 'list';
-
-        return $this->render($view, [
-            'client' => $client,
-            'salesRepFirstName' => $salesRepFirstName,
-            'salesRepLastName ' => $salesRepLastName,
-            'groups' => $groups,
-            'itsMe' => $itsMe,
-            'customersFollowedUp' => $customersFollowedUp,
-            'customersNotFollowedUp' => $customersNotFollowedUp,
+       
+         return $this->render($this->viewPrefix . 'list', [
+            
+            'adminLink' => $this->adminLink,
         ]);
     }
 
@@ -151,6 +74,7 @@ class ClientController extends AdminController
     public function create()
     {
         if (!auth()->user()->can('clients.create')) {
+
             return redirect()
                 ->to($this->adminLink)
                 ->with('error', lang('Bonfire.notAuthorized'));
@@ -1066,5 +990,251 @@ class ClientController extends AdminController
         $hashId = bin2hex($randomBytes);
 
         return $hashId;
+    }
+
+
+    // All customers
+     public function allClients()
+    {
+        $itsMe = auth()->user()->can('clients.list') && auth()->id() > 0;
+        $userId = auth()->id();
+
+        $clientModel = model($this->modelPrefix . 'ClientModel');
+
+        $users = new UserModel();
+        $user = $users->find($userId);
+        $groups = setting('AuthGroups.groups');
+        asort($groups);
+
+        $user = $users->find($userId);
+
+        $clients = $clientModel->where('user_id', $userId)->findAll();
+        $salesRepFirstName = esc($user->first_name);
+        $salesRepLastName = esc($user->last_name);
+
+        if (
+            !$user->inGroup(
+                'admin',
+                'superadmin',
+                'manager',
+                'marketing',
+                'customersupport',
+            ) &&
+            !$itsMe
+        ) {
+            return redirect()
+                ->to(ADMIN_AREA)
+                ->with('error', lang('Bonfire.notAuthorized'));
+        }
+
+        if (
+            $user->inGroup(
+                'admin',
+                'superadmin',
+                'manager',
+                'marketing',
+                'customersupport',
+            )
+        ) {
+            $client = $clientModel->findAll();
+            $result = $users->where('id', 1)->first();
+            $salesRepFirstName = 0;
+            $salesRepLastName = 0;
+        } else {
+
+            $client = $clientModel->where('user_id', $userId)->findAll();           
+            $salesRepFirstName = esc($user->first_name);
+            $salesRepLastName = esc($user->last_name);
+        }
+
+      
+
+       /* $view = $this->request->is('post')
+            ? $this->viewPrefix . '_table'
+            : $this->viewPrefix . '_all_customers_list';
+
+            */
+
+        $view = $this->viewPrefix . '_all_customers_list';
+
+        return $this->render($view, [
+            'client' => $client,
+            'salesRepFirstName' => $salesRepFirstName,
+            'salesRepLastName ' => $salesRepLastName,
+            'groups' => $groups,
+            'itsMe' => $itsMe,         
+            'adminLink' => $this->adminLink,
+        ]);
+    }
+
+
+    /*
+    
+    */
+    public function followedUpList()
+    {
+        $itsMe = auth()->user()->can('clients.list') && auth()->id() > 0;
+        $userId = auth()->id();
+
+        //$clientModel = model($this->modelPrefix . 'ClientModel');
+
+        $users = new UserModel();
+        $statusTrackerModel = new StatusTrackerModel();
+
+        $user = $users->find($userId);
+        $groups = setting('AuthGroups.groups');
+        asort($groups);
+
+        $user = $users->find($userId);
+
+        //$clients = $clientModel->where('user_id', $userId)->findAll();
+        $salesRepFirstName = esc($user->first_name);
+        $salesRepLastName = esc($user->last_name);
+
+        if (
+            !$user->inGroup(
+                'admin',
+                'superadmin',
+                'manager',
+                'marketing',
+                'customersupport',
+            ) &&
+            !$itsMe
+        ) {
+            return redirect()
+                ->to(ADMIN_AREA)
+                ->with('error', lang('Bonfire.notAuthorized'));
+        }
+
+        if (
+            $user->inGroup(
+                'admin',
+                'superadmin',
+                'manager',
+                'marketing',
+                'customersupport',
+            )
+        ) {
+           // $client = $clientModel->findAll();
+            $customersFollowedUp = $statusTrackerModel->getFollowedUp(
+                'client',
+                $userId,
+            );
+           
+
+
+            $result = $users->where('id', 1)->first();
+            $salesRepFirstName = 0;
+            $salesRepLastName = 0;
+        } else {
+           // $client = $clientModel->where('user_id', $userId)->findAll();
+            $customersFollowedUp = $statusTrackerModel->getFollowedUpByAgent(
+                'client',
+                $userId,
+            );
+            
+
+
+            $salesRepFirstName = esc($user->first_name);
+            $salesRepLastName = esc($user->last_name);
+        }
+
+        
+        $view = $this->request->is('post')
+            ? $this->viewPrefix . '_table'
+            : $this->viewPrefix . '_followed_up_list';
+
+        return $this->render($view, [
+            
+            'salesRepFirstName' => $salesRepFirstName,
+            'salesRepLastName ' => $salesRepLastName,
+            'groups' => $groups,
+            'itsMe' => $itsMe,
+            'customersFollowedUp' => $customersFollowedUp,
+            
+            'adminLink' => $this->adminLink,
+        ]);
+    }
+
+
+    /*
+    
+    */
+    public function unFollowedList()
+    {
+        $itsMe = auth()->user()->can('clients.list') && auth()->id() > 0;
+        $userId = auth()->id();       
+
+        $users = new UserModel();
+        $statusTrackerModel = new StatusTrackerModel();
+
+        $user = $users->find($userId);
+        $groups = setting('AuthGroups.groups');
+        asort($groups);
+
+        $user = $users->find($userId);
+
+        
+        $salesRepFirstName = esc($user->first_name);
+        $salesRepLastName = esc($user->last_name);
+
+        if (
+            !$user->inGroup(
+                'admin',
+                'superadmin',
+                'manager',
+                'marketing',
+                'customersupport',
+            ) &&
+            !$itsMe
+        ) {
+            return redirect()
+                ->to(ADMIN_AREA)
+                ->with('error', lang('Bonfire.notAuthorized'));
+        }
+
+        if (
+            $user->inGroup(
+                'admin',
+                'superadmin',
+                'manager',
+                'marketing',
+                'customersupport',
+            )
+        ) {
+            
+            
+            $customersNotFollowedUp = $statusTrackerModel->getCustomersWithoutFollowUp(
+                $userId,
+            );
+
+            $result = $users->where('id', 1)->first();
+            $salesRepFirstName = 0;
+            $salesRepLastName = 0;
+        } else {
+           
+            $customersNotFollowedUp = $statusTrackerModel->getCustomersNotFollowedUpByAgent(
+                $userId,
+            );
+
+            $salesRepFirstName = esc($user->first_name);
+            $salesRepLastName = esc($user->last_name);
+        }
+
+       
+
+        $view = $this->request->is('post')
+            ? $this->viewPrefix . '_table'
+            : $this->viewPrefix . '_un_followed_list';
+
+        return $this->render($view, [
+            
+            'salesRepFirstName' => $salesRepFirstName,
+            'salesRepLastName ' => $salesRepLastName,
+            'groups' => $groups,
+            'itsMe' => $itsMe,
+            'customersNotFollowedUp' => $customersNotFollowedUp,
+            'adminLink' => $this->adminLink,
+        ]);
     }
 }

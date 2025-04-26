@@ -16,15 +16,15 @@
 <div id="hx_response"></div>
 
 <div class="customer_item_interest_form" id="customer_item_interest_form">
-    
 <form id="frmSaveInterest" name="frmSaveInterest" hx-boost="false" method="post" action="" autocomplete="off" hx-include="closest .customer_item_interest_form" hx-post="<?= $adminLink . 'saveInterest' ?>" hx-target="#hx_response" hx-swap="innerHTML" hx-disabled-elt="find input[type='submit']">
-
 <?= csrf_field() ?> 
+
 
 <div class="modal-header border-0">
 <h5 class="modal-title">New customer item interest - <?= esc(standardize_name($client->title)) ?></h5>
-<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" onclick="closeModal()"></button>
+<button type="button" class="position-absolute top-0 end-0 p-3 m-3 btn-close bg-secondary bg-opacity-10 rounded-pill" data-bs-dismiss="modal" aria-label="Close" onclick="closeModal()"></button>
 </div>
+
 
 <div class="modal-body">
 
@@ -33,6 +33,7 @@
 <?php endif; ?>
 
 <input type="hidden" readonly id="user_id" name="user_id" value="<?= old('user_id', $client->user_id ?? auth()->id()) ?>">
+
 
 <div class="mb-3">
     <label for="item_id" class="form-label">Item code</label>
@@ -58,7 +59,7 @@
 
     <div class="col-md-6">
 
-    <label for="quantity" class="form-label">Quantity</label>
+    <label for="cc-number" class="form-label">Quantity</label>
     <select class="form-select" id="quantity" name="quantity" required>
     <option value="">Select interest quantity</option>
     <option value="1">1</option>
@@ -77,7 +78,8 @@
 
     <div class="col-md-6">
     <label for="interest_level" class="form-label">Interest level</label>
-    
+
+
     <select class="form-select" id="interest_level" name="interest_level" required>
         <option value="" selected disabled>Select an interest level</option>
         <?php foreach ($interestLevels as $code => $name): ?>
@@ -92,19 +94,15 @@
 
     </div>            
 
-
 <div class="mb-3">
 <label for="notes" class="form-label">Remarks</label>
 <textarea class="form-control" id="notes" name="notes" rows="3" placeholder="Remarks"></textarea>
 </div>
-
-
 </div>
 
-
 <div class="modal-footer border-top-0">
-<input type="submit" class="btn btn-primary" id="btnSave" name="btnSave" value="Save interest">
-<button type="button" class="btn btn-light" onclick="closeModal()">Close</button>
+<input type="submit" class="btn btn-primary px-4 rounded-pill" id="btnSave" name="btnSave" value="Save interest">
+<button type="button" class="btn btn-light px-4 rounded-pill" onclick="closeModal()">Close</button>
 
 </div>
 </form>

@@ -22,7 +22,7 @@
 
 <div class="modal-header border-0">
 <h5 class="modal-title">New customer status follow-up - <?= esc(standardize_name($client->title)) ?></h5>
-<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" onclick="closeModal()"></button>
+<button type="button" class="position-absolute top-0 end-0 p-3 m-3 btn-close bg-secondary bg-opacity-10 rounded-pill" data-bs-dismiss="modal" aria-label="Close" onclick="closeModal()"></button>
 </div>
 
 
@@ -53,40 +53,38 @@
 </div>
 
 
-<div class="row gy-3">
-<div class="col-md-6">
+    <div class="row gy-3">
 
-<!-- Status -->
-<div class="mb-3">
-<label for="status" class="form-label">Status</label>
-<select class="form-select" id="status" name="status" required>
-<option value="">Select status</option>
-<option value="pending" style="display: none;">Pending</option>
-<option value="in_progress">In progress</option>
-<option value="completed">Completed</option>
-<option value="on_hold">On hold</option>
-<option value="failed">Failed</option>
-</select>
-<div class="invalid-feedback">Please select a status.</div>
-</div>
+    <div class="col-md-6">
+    <!-- Status -->
+    <div class="mb-3">
+    <label for="status" class="form-label">Status</label>
+    <select class="form-select" id="status" name="status" required>
+    <option value="">Select status</option>
+    <option value="in_progress">In progress</option>
+    <option value="completed">Completed</option>
+    <option value="on_hold">On hold</option>
+    <option value="failed">Failed</option>
+    </select>
+    <div class="invalid-feedback">Please select a status.</div>
+    </div>
 
-</div>
+    </div>
 
-<div class="col-md-6">
+    <div class="col-md-6">
+    <!-- Priority -->
+    <div class="mb-3">
+    <label for="priority" class="form-label">Priority</label>
+    <select class="form-select" id="priority" name="priority" required>
+    <option value="">Select priority</option>
+    <option value="low">Low</option>
+    <option value="medium">Medium</option>
+    <option value="high">High</option>
+    </select>
+    <div class="invalid-feedback">Please select a priority level.</div>
+    </div>
 
-<!-- Priority -->
-<div class="mb-3">
-<label for="priority" class="form-label">Priority</label>
-<select class="form-select" id="priority" name="priority" required>
-<option value="">Select priority</option>
-<option value="low">Low</option>
-<option value="medium">Medium</option>
-<option value="high">High</option>
-</select>
-<div class="invalid-feedback">Please select a priority level.</div>
-</div>
-
-</div>
+    </div>
 
 </div>
 
@@ -111,8 +109,8 @@
 
 
 <div class="modal-footer border-top-0">
-<input type="submit" class="btn btn-primary" id="btnSave" name="btnSave" value="Save status">
-<button type="button" class="btn btn-light" onclick="closeModal()">Close</button>
+<input type="submit" class="btn btn-primary px-4 rounded-pill" id="btnSave" name="btnSave" value="Save status">
+<button type="button" class="btn btn-light px-4 rounded-pill" onclick="closeModal()">Close</button>
 
 </div>
 </form>
@@ -146,7 +144,6 @@
 <?php
 $nextFollowUpDate = date('Y-m-d', strtotime("+30 days"));
 $today = date('Y-m-d', strtotime("today"));
-
 ?>
 
 flatpickr("#next_follow_up_date", {

@@ -20,4 +20,9 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Clients\Controllers'], s
     $routes->get('customers/newStatusFollowUp/(:any)', 'ClientController::newStatusFollowUp/$1', ['as' => 'customer-new-status-followup']);
     $routes->post('customers/saveStatusFollowUp', 'ClientController::saveStatusFollowUp');
 
+    // 
+    $routes->get('customers/all', 'ClientController::allClients');
+    $routes->get('customers/followedup', 'ClientController::followedUpList');
+    $routes->get('customers/unfollowed', 'ClientController::unFollowedList');
+
 });
