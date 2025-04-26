@@ -42,7 +42,7 @@ $reportedByFullName = $reportedByFirstName . ' ' . $reportedByLastName;
 <div class="col-auto">
 <?php if (auth()->user()->can('maintenanceactivity.create') && $request->status == 'in_progress'): ?>
 
-<a class="btn btn-primary text-decoration-none me-1 mb-1"
+<a class="btn btn-primary text-decoration-none px-3 rounded-pill me-1 mb-1"
 hx-get="<?= url_to('maintenance-activity-new' , $request->hash_id); ?>"
 hx-target="#modals-container"
 hx-trigger="click"
@@ -54,7 +54,7 @@ _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #moda
 <?php endif; ?>
 
 <?php if (auth()->user()->can('maintenancerequest.start') && $request->status == 'requested'): ?>
-<button type="button" class="btn btn-primary me-1 mb-1" 
+<button type="button" class="btn btn-primary px-3 rounded-pill me-1 mb-1" 
 hx-get="<?= url_to('maintenancerequest-start-request-form', $request->hash_id) ?>"  
 hx-target='#modals-container' 
 hx-trigger="click" 
@@ -66,7 +66,7 @@ _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #moda
 
 <?php if (auth()->user()->can('maintenancerequest.complete') && $request->status == 'in_progress'): ?>
 <a href="#" 
-   class="btn btn-primary text-decoration-none me-1 mb-1"
+   class="btn btn-primary text-decoration-none px-3 rounded-pill me-1 mb-1"
    hx-post="<?= url_to('maintenancerequest-complete', $request->hash_id) ?>" 
    hx-target="#hx_response"
    hx-trigger="confirmed"
@@ -86,7 +86,7 @@ _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #moda
 <?php endif; ?>
 
 <?php if (auth()->user()->can('maintenancerequest.edit') && $request->status == 'requested'): ?>
-<a href="<?= url_to('maintenancerequest-edit', $request->hash_id) ?>" class="btn btn-primary text-decoration-none mb-1" role="button"><?= lang('Maintenance.editMaintenanceRequest') ?></a>  
+<a href="<?= url_to('maintenancerequest-edit', $request->hash_id) ?>" class="btn btn-primary text-decoration-none px-3 rounded-pill mb-1" role="button"><?= lang('Maintenance.edit') ?></a>  
 <?php endif ?> 
 
 </div>

@@ -212,7 +212,7 @@ class="back">&larr;
 
 <?php if ($request->status !== 'completed') : ?>    
 <x-button-container>
-<x-button><?= lang('Maintenance.saveMaintenanceRequest') ?></x-button>
+<x-button><?= lang('Maintenance.save') ?></x-button>
 </x-button-container>
 
 <?php endif; ?>

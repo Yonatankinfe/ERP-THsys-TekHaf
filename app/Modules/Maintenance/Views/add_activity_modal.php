@@ -61,7 +61,7 @@ asort($activityTypes);
                             
             <div class="modal-header border-0">
             <h5 class="modal-title" id="maintenanceActivityModalLabel"><?= lang('Maintenance.newMaintenanceActivity') ?>: <?= esc($request->order_number) ?></h5>
-            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" onclick="closeModal()"></button>
+            <button type="button" class="position-absolute top-0 end-0 p-3 m-3 btn-close bg-secondary bg-opacity-10 rounded-pill" data-bs-dismiss="modal" aria-label="Close" onclick="closeModal()"></button>
             </div>
             <div class="modal-body">
 
@@ -154,8 +154,8 @@ asort($activityTypes);
             </div>
 
             <div class="modal-footer border-top-0">            
-            <input type="submit" class="btn btn-primary" id="btnSaveActivity" name="btnSaveActivity" value="<?= lang('Maintenance.saveActivity') ?>">
-            <button type="button" class="btn btn-light" onclick="closeModal()"><?= lang('Maintenance.cancel') ?></button>
+            <input type="submit" class="btn btn-primary px-4 rounded-pill" id="btnSaveActivity" name="btnSaveActivity" value="<?= lang('Maintenance.saveActivity') ?>">
+            <button type="button" class="btn btn-light px-4 rounded-pill" onclick="closeModal()"><?= lang('Maintenance.cancel') ?></button>
             </div>
             </form>
 
