@@ -4,7 +4,7 @@ namespace App\Modules\FinancialDocumentsReports\Models;
 
 use CodeIgniter\Model;
 
-class FinancialDocumentItemModel extends Model
+class FinancialDocumentsItemsReportModel extends Model
 {
     protected $table = 'financial_document_items';
     protected $primaryKey = 'id';
