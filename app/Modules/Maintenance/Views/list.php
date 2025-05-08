@@ -10,7 +10,7 @@ $this->extend('master') ?>
 
 <?php $this->section('main') ?>
 
-    <x-page-head>
+<x-page-head>
         <div class="row">
             <div class="col">
                 <h2><?= lang('Maintenance.maintenanceRequestTitle') ?></h2>
@@ -21,7 +21,7 @@ $this->extend('master') ?>
                 </div>
             <?php endif ?>
         </div>
-    </x-page-head>
+</x-page-head>
 
 
 <div class="row">
@@ -46,8 +46,8 @@ $this->extend('master') ?>
 </div>
 </div>
 </div>
-<div class="col-12 col-md-6 col-xl d9-none d9-lg-block mb-3">
 
+<div class="col-12 col-md-6 col-xl d9-none d9-lg-block mb-3">
 <div class="card border rounded-3 shadow-sm">
 <div class="card-body">
 <h6 class="card-title mb-1">Requests 
@@ -58,11 +58,52 @@ $this->extend('master') ?>
 </h6>
 </div>
 </div>
-
 </div>
 </div>
 
-<br>
+
+<div class="row mb-3">
+
+<div class="col-md-2">
+<label for="statusFilter" class="form-label">Status</label>
+<select id="statusFilter" class="form-select">
+<option value="">All</option>
+<option value="In_progress">In progress</option>
+<option value="Requested">Requested</option>
+<option value="Completed">Completed</option>
+</select>
+</div>
+
+<div class="col-md-2">
+
+<label for="typeFilter" class="form-label">Type</label>
+<select id="typeFilter" class="form-select">
+    <option value="">All</option>
+    <option value="Corrective">Corrective</option>
+    <option value="Insurance">Insurance</option>
+    <option value="Roadcall">Roadcall</option>
+</select>    
+
+</div>
+
+
+<div class="col-md-2">
+
+<label for="severityFilter" class="form-label">Severity</label>
+<select id="severityFilter" class="form-select">
+    <option value="">All</option>
+    <option value="Light">Light</option>
+    <option value="Medium">Medium</option>
+    <option value="Heavy">Heavy</option>
+</select>      
+
+</div>
+
+<div class="col-md-6">
+
+
+</div>
+</div>
 
 
 <x-admin-box>  
@@ -273,6 +314,25 @@ new DataTable('#maintenanceRequestsDatatable', {
 });
 
 });
+
+
+$(document).ready(function () {
+    var thtable = $('#maintenanceRequestsDatatable').DataTable();
+
+   
+
+$('#statusFilter, #typeFilter, #severityFilter').on('change', function () {
+        thtable.column(10).search($('#statusFilter').val());
+        thtable.column(2).search($('#typeFilter').val());
+        thtable.column(3).search($('#severityFilter').val());
+        thtable.draw();
+    });
+
+
+
+});
+
+
 
 </script>
 

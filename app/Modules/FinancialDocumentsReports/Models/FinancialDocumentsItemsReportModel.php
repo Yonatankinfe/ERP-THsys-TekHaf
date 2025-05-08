@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Modules\FinancialDocuments\Models;
+namespace App\Modules\FinancialDocumentsReports\Models;
 
 use CodeIgniter\Model;
 

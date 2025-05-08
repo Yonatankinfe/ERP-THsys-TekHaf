@@ -15,7 +15,7 @@ class="back">&larr;
 <?php if (auth()->user()->can('clients.edit')): ?>
 <div class="col-auto">
 
-<a class="d-inline-flex align-items-center btn btn-primary text-decoration-none px-4 rounded-pill mb-1 me-1"
+<a class="d-inline-flex align-items-center btn btn-primary text-decoration-none px-3 rounded-pill mb-1 me-1"
 hx-get="<?= url_to('customer-new-status-followup' , $client->hash_id); ?>"
 hx-target="#modals-container"
 hx-trigger="click"
@@ -24,7 +24,7 @@ _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #moda
 <?= lang('StatusTracker.newStatus') ?>
 </a>
 
-<a class="d-inline-flex align-items-center btn btn-primary text-decoration-none px-4 rounded-pill mb-1 me-1"
+<a class="d-inline-flex align-items-center btn btn-primary text-decoration-none px-3 rounded-pill mb-1 me-1"
 hx-get="<?= url_to('customer-new-interest' , $client->hash_id); ?>"
 hx-target="#modals-container"
 hx-trigger="click"
@@ -33,7 +33,7 @@ _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #moda
 <?= lang('Clients.newClientInterest') ?>
 </a>
 
-<a class="d-inline-flex align-items-center btn btn-primary text-decoration-none px-4 rounded-pill mb-1" href="<?= url_to('customer-edit', $client->hash_id) ?>"><?= lang('Clients.edit') ?></a>
+<a class="d-inline-flex align-items-center btn btn-primary text-decoration-none px-3 rounded-pill mb-1" href="<?= url_to('customer-edit', $client->hash_id) ?>"><?= lang('Clients.edit') ?></a>
 </div>
 <?php endif ?>
 </div>

@@ -7,11 +7,8 @@
 <div class="col">
 <h2>Status reports</h2>
 </div>
-
 </div>
 </x-page-head>
-
-
 
 <div class="row mb-3">
 <div class="col-12 col-lg-6 col-xl mb-3">
@@ -43,7 +40,7 @@
 <div class="col-12 col-lg-6 col-xl mb-3">
 <div class="card" >
 <div class="card-body">
-<h6 class="card-title">Realtime  <br/>
+<h6 class="card-title">Realtime<br/>
 <span class="card-subtitle font-weight-light text-xs">Past 1 hour</span> 
 <br/>
 <span class="h2">
@@ -55,9 +52,6 @@
 </div>
 </div>
 
-
-
-
 <div class="row mb-5">
 <div class="col-lg-8 pr-lg-2">
 
@@ -67,8 +61,7 @@
 <div class="d-md-flex">
 <div class="p-1 flex-fill" style="overflow: hidden">              
 <div id="statu_followup_linechart_material" style="min-height: 470px; width: 100%;"></div>
- 
-                
+                 
 </div>
 </div>
 
@@ -77,7 +70,6 @@
 
 </div>
 <div class="col-lg-4 pl-lg-2">
-
 <div class="card h-100">
 <div class="card-body"> 
 
@@ -103,14 +95,11 @@
 </div>
 </div>
 
-
 </div>
 </div>
 </div>
-
 
 <div class="row">
-
 
 <div class="col-md-6">
 
@@ -150,9 +139,7 @@
 </div>
 </x-admin-box>
 
-
 </div>
-
 
 <div class="col-12 col-md-7">
 <x-admin-box>
@@ -161,78 +148,66 @@
 </x-admin-box>
 </div> 
 
-
-
-<div class="col-12 col-md-5">
-<x-admin-box>
-<h5><i class="fas fa-table fa-fw mr-1"></i> Current month weekly summary</h5>
-
-
-<!-- Weekly Summary Table -->
-        <div class="table-responsive">
-        <table class="table table-hover">
-            <thead class="table-light">
-                <tr>
-                    <th>Week</th>
-                    <th>In-progress</th>
-                    <th>Completed</th>
-                    <th>Overdue</th>
-                </tr>
-            </thead>
-            <tbody>
-                <?php foreach ($currentMonthData as $row): ?>
-                    <tr>
-                        <td>Week <?= $row['week_number'] ?></td>
-                        <td><?= $row['in_progress_count'] ?></td>
-                        <td><?= $row['completed_count'] ?></td>
-                        <td><?= $row['failed_count'] ?></td>
-                    </tr>
-                <?php endforeach; ?>
-            </tbody>
-        </table>
-        </div>
-        
-
-
-
-</x-admin-box>
-</div>
-
-
-
-
-<div class="col-12 col-md-7">
+    <div class="col-12 col-md-5">
     <x-admin-box>
-<h5><i class="fas fa-table fa-fw mr-1"></i> Customer engagement report <small class="text-secondary">(Past 30 days)</small></h5>
-<p>Date range: <?= $startDateDefault ?> to <?= $today ?></p>
-<div class="table-responsive">
-<table data-order='[[ 1, "desc" ]]' id="customerEngagementTable" class="table table-sm table-hover" width="100%" style="width:100%;">
-            <thead class="table-light">
-                <tr>
-                    <th>Customer</th>
-                    <th>Total follow-ups</th>
-                    <th>Completed</th>
-                    <th>Inprogress</th>
-                    <th>Engagement rate (%)</th>
-                </tr>
-            </thead>
-            <tbody>
-                <?php foreach ($customerEngagement as $ceng): ?>
+    <h5><i class="fas fa-table fa-fw mr-1"></i> Current month weekly summary</h5>
+            <div class="table-responsive">
+            <table class="table table-hover">
+                <thead class="table-light">
                     <tr>
-                        <td><?= standardize_name(esc($ceng['customer_name'])) ?></td>
-                        <td><?= $ceng['total_followups'] ?></td>
-                        <td><?= $ceng['completed_followups'] ?></td>
-                        <td><?= $ceng['in_progress_followups'] ?></td>
-                        <td><?= $ceng['engagement_rate'] ?>%</td>
+                        <th>Week</th>
+                        <th>In-progress</th>
+                        <th>Completed</th>
+                        <th>Overdue</th>
                     </tr>
-                <?php endforeach; ?>
-            </tbody>
-        </table>
-</div>
-</x-admin-box>
-</div>
+                </thead>
+                <tbody>
+                    <?php foreach ($currentMonthData as $row): ?>
+                        <tr>
+                            <td>Week <?= $row['week_number'] ?></td>
+                            <td><?= $row['in_progress_count'] ?></td>
+                            <td><?= $row['completed_count'] ?></td>
+                            <td><?= $row['failed_count'] ?></td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+            </div>
+            
+    </x-admin-box>
+    </div>
 
 
+    <div class="col-12 col-md-7">
+    <x-admin-box>
+    <h5><i class="fas fa-table fa-fw mr-1"></i> Customer engagement report <small class="text-secondary">(Past 30 days)</small></h5>
+    <p>Date range: <?= $startDateDefault ?> to <?= $today ?></p>
+    <div class="table-responsive">
+    <table data-order='[[ 1, "desc" ]]' id="customerEngagementTable" class="table table-sm table-hover" width="100%" style="width:100%;">
+                <thead class="table-light">
+                    <tr>
+                        <th>Customer</th>
+                        <th>Total follow-ups</th>
+                        <th>Completed</th>
+                        <th>Inprogress</th>
+                        <th>Engagement rate (%)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($customerEngagement as $ceng): ?>
+                        <tr>
+                            <td><?= standardize_name(esc($ceng['customer_name'])) ?></td>
+                            <td><?= $ceng['total_followups'] ?></td>
+                            <td><?= $ceng['completed_followups'] ?></td>
+                            <td><?= $ceng['in_progress_followups'] ?></td>
+                            <td><?= $ceng['engagement_rate'] ?>%</td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+    </div>
+    </x-admin-box>
+    </div>
 
 <div class="col-12 col-md-5">
 <x-admin-box>
@@ -242,14 +217,8 @@
 </x-admin-box>
 </div> 
 
-
-
-
-
-
-
 <div class="col-12 col-md-6 d-none">
-    <x-admin-box>
+<x-admin-box>
 <h5><i class="fas fa-chart-pie fa-fw mr-1"></i> Customer priority report</h5>
 <div class="d-md-flex">
 <div class="p-1 flex-fill" style="overflow: hidden">              
@@ -265,10 +234,6 @@
 <div id="top_customer_lead_interest_by_implements_div" style="width: 100%; height: 450px;"></div>
 </x-admin-box>
 </div>
-
-
-
-
 
 <div class="col-md-6 d-none">
 <x-admin-box>
@@ -318,8 +283,6 @@
 
 </div>
 
-
-
 <div class="col-md-5">
 
 <x-admin-box>
@@ -339,10 +302,6 @@
                     <tr>
                         <td><?= $tp['team_member'] ?></td>
                         <td><?= $tp['total_followups'] ?></td>
-                        
-                        
-                        
-                        
                     </tr>
                 <?php endforeach; ?>
        
@@ -353,23 +312,15 @@
 
 </div>
 
-
-
-
 </div>    
 
 <?php $this->endSection(); ?>
 
-
 <?php $this->section('scripts') ?>
-
 
 <script>
 
-  
-
-    // status follow start
-
+  // status follow start
 
   google.charts.load('current', {'packages':['line']});
   google.charts.setOnLoadCallback(drawatActiveUsersActivitiesLineChart);
@@ -400,8 +351,7 @@
   });
   }
 
-    // Status follow end
-
+// Status follow end
 
 
 google.charts.load('current', {'packages':['bar']});
@@ -542,11 +492,10 @@ google.charts.load("current", {packages:["corechart"]});
     }
 
 
+</script>
 
-    </script>
 
-
-<script type="text/javascript">
+        <script>
             google.charts.load('current', {'packages':['corechart']});
             google.charts.setOnLoadCallback(drawMetricsComparisonChart);
 
@@ -582,21 +531,19 @@ google.charts.load("current", {packages:["corechart"]});
             }
         </script>
 
-        <script>
-          $(document).ready( function () {
-            $('#customerEngagementTable').DataTable({
-
-              layout: {
-            topEnd: 'pageLength',
-        topStart: {
+    <script>
+    $(document).ready(function () {
+      $("#customerEngagementTable").DataTable({
+        layout: {
+          topEnd: "pageLength",
+          topStart: {
             search: {
-                placeholder: 'Search'
-            }
+              placeholder: "Search",
+            },
+          },
         },
-
-    }
-            });
-          } );
-        </script>
+      });
+    });
+    </script>
 
 <?php $this->endSection() ?>

@@ -1,28 +1,28 @@
 <?php
 
-namespace App\Modules\Client\Libraries;
+namespace App\Modules\Clients\Libraries;
 
 /**
- * Provides view cells for Client
+ * Provides view cells for Clients
  */
 class ClientCells
 {
-    protected $viewPrefix = 'App\Modules\Client\Views\\';
+    protected $viewPrefix = 'App\Modules\Clients\Views\\';
 
     /**
      * Displays the form fields for items meta fields.
      */
-    public function metaFormFields($item)
+    public function metaFormFields($client)
     {
         return view($this->viewPrefix . '_meta', [
             'fieldGroups' => $this->augmentMetafields(),
-            'item' => $item,
+            'client' => $client,
         ]);
     }
 
     private function augmentMetafields()
     {
-        $metaFields = setting('Client.metaFields');
+        $metaFields = setting('Clients.metaFields');
         $metaFieldsUpd = [];
         foreach ($metaFields as $fieldGroup => $groupValue) {
             foreach ($groupValue as $key => $value) {

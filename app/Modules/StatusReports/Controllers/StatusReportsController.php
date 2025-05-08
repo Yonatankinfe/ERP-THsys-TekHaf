@@ -71,9 +71,8 @@ class StatusReportsController extends AdminController
         $teamPerformanceDataPast7Days = $statusReportModel->getStatusFollowUpsGroupedBySalesAgent($startDatePast7Days, $today);
 
 
-        $view = $this->request->is('post')
-            ? $this->viewPrefix . '_table'
-            : $this->viewPrefix . 'statusreport';
+        
+        $view = $this->viewPrefix . 'statusreport';
 
         return $this->render($view, [
             'totalFollowedUpCustomersPast7Days' => $totalFollowedUpCustomersPast7Days,

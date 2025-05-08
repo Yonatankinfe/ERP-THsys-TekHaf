@@ -123,18 +123,86 @@
     
 <main>
   <div class="container py-4">
+    
     <header class="pb-3 mb-4 border-bottom">
       <a href="/" class="d-flex align-items-center text-body-emphasis text-decoration-none">
         <svg xmlns="http://www.w3.org/2000/svg" width="40" height="32" class="me-2" viewBox="0 0 118 94" role="img"><title>Bootstrap</title><path fill-rule="evenodd" clip-rule="evenodd" d="M24.509 0c-6.733 0-11.715 5.893-11.492 12.284.214 6.14-.064 14.092-2.066 20.577C8.943 39.365 5.547 43.485 0 44.014v5.972c5.547.529 8.943 4.649 10.951 11.153 2.002 6.485 2.28 14.437 2.066 20.577C12.794 88.106 17.776 94 24.51 94H93.5c6.733 0 11.714-5.893 11.491-12.284-.214-6.14.064-14.092 2.066-20.577 2.009-6.504 5.396-10.624 10.943-11.153v-5.972c-5.547-.529-8.934-4.649-10.943-11.153-2.002-6.484-2.28-14.437-2.066-20.577C105.214 5.894 100.233 0 93.5 0H24.508zM80 57.863C80 66.663 73.436 72 62.543 72H44a2 2 0 01-2-2V24a2 2 0 012-2h18.437c9.083 0 15.044 4.92 15.044 12.474 0 5.302-4.01 10.049-9.119 10.88v.277C75.317 46.394 80 51.21 80 57.863zM60.521 28.34H49.948v14.934h8.905c6.884 0 10.68-2.772 10.68-7.727 0-4.643-3.264-7.207-9.012-7.207zM49.948 49.2v16.458H60.91c7.167 0 10.964-2.876 10.964-8.281 0-5.406-3.903-8.178-11.425-8.178H49.948z" fill="currentColor"></path></svg>
-        <span class="fs-4">Tekhaf Trading</span>
+        <span class="fs-4">Tekhaf</span>
       </a>
     </header>
+
+
 
     <div class="p-5 mb-4 bg-body-tertiary rounded-3">
       <div class="container-fluid py-5">
         <h1 class="display-5 fw-bold">Welcome to Tekhaf</h1>
         <p class="col-md-8 fs-4">TEKHAF Trading PLC, a prominent member of the Corporate Group, was born from the enterprising spirit of two brothers in 2012. It has blossomed into a multi-faceted force within Ethiopia's commercial landscape. Our journey began with a vision: to source and deliver the highest quality raw materials and goods through exceptional trading practices</p>
         
+      </div>
+    </div>
+
+    <div class="row p-5 mb-5">
+        <div class="col-lg-8 offset-lg-2 col-md-12 col-12">
+            <div class="text-center mb-6 mb-lg-9">
+                <small class="text-primary text-uppercase ls-md fw-semibold">Your All-in-One Solution</small>
+                <h2 class="my-3">Powerful tools for business success</h2>
+                <p class="mb-0 lead">From managing customer relationships to generating insightful reports, our comprehensive system provides the tools you need to optimize every aspect of your business.</p>
+            </div>
+        </div>
+    </div>
+
+
+    <div class="row align-items-md-stretch">
+      <div class="col-md-6 mb-4">
+        <div class="h-100 p-5 bg-body-tertiary border rounded-3">
+          <h2>CRM</h2>
+          <p>Build lasting customer relationships and drive loyalty. Effortlessly manage interactions, track communications, and understand your clients better to foster growth.</p>
+          
+        </div>
+      </div>
+
+      <div class="col-md-6 mb-4">
+        <div class="h-100 p-5 bg-body-tertiary border rounded-3">
+          <h2>Inventory</h2>
+          <p>Take control of your stock and eliminate costly inefficiencies. Monitor inventory levels in real-time, optimize your supply chain, and ensure you never miss a sale due to stockouts.</p>
+          
+        </div>
+      </div>
+    </div>
+
+
+      <div class="row align-items-md-stretch">
+      <div class="col-md-6 mb-4">
+        <div class="h-100 p-5 bg-body-tertiary border rounded-3">
+          <h2>Proformas</h2>
+          <p>Impress potential clients with professional and accurate proforma invoices. Clearly outline your offerings, streamline the quotation process, and accelerate your sales cycle.</p>
+          
+        </div>
+      </div>
+      <div class="col-md-6 mb-4">
+        <div class="h-100 p-5 bg-body-tertiary border rounded-3">
+          <h2>Sales invoicing</h2>
+          <p>Supercharge your sales performance and achieve your targets. Track leads, manage opportunities, and gain valuable insights into your sales pipeline for consistent growth.</p>
+          
+        </div>
+      </div>
+    </div>
+
+
+      <div class="row align-items-md-stretch">
+      <div class="col-md-6 mb-4">
+        <div class="h-100 p-5 bg-body-tertiary border rounded-3">
+          <h2>General reports</h2>
+          <p>Unlock the power of your data and make informed decisions. Access comprehensive reports on all aspects of your business to identify trends, measure performance, and drive strategic improvements.</p>
+          
+        </div>
+      </div>
+      <div class="col-md-6 mb-4">
+        <div class="h-100 p-5 bg-body-tertiary border rounded-3">
+          <h2>Sales reports</h2>
+          <p>Analyze your sales data like never before and identify key drivers of success. Gain deep insights into sales trends, team performance, and customer behavior to optimize your strategies and boost revenue.</p>
+          
+        </div>
       </div>
     </div>
 
