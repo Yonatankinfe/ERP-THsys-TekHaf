@@ -1,13 +1,13 @@
 <?php
 
-namespace App\Modules\VehiclesIdentification\Libraries;
+namespace App\Modules\Maintenance\Libraries;
 
 /**
- * Provides view cells for VehiclesIdentification
+ * Provides view cells for Maintenance
  */
-class VehiclesIdentificationCells
+class MaintenanceRequestCells
 {
-    protected $viewPrefix = 'App\Modules\VehiclesIdentification\Views\\';
+    protected $viewPrefix = 'App\Modules\Maintenance\Views\\';
 
     /**
      * Displays the form fields for items meta fields.
@@ -22,7 +22,7 @@ class VehiclesIdentificationCells
 
     private function augmentMetafields()
     {
-        $metaFields = setting('VehiclesIdentification.metaFields');
+        $metaFields = setting('Maintenance.metaFields');
         $metaFieldsUpd = [];
         foreach ($metaFields as $fieldGroup => $groupValue) {
             foreach ($groupValue as $key => $value) {
