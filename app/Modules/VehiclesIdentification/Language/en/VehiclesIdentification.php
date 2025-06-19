@@ -65,8 +65,8 @@ return [
     'status'         => 'Status',
     'notes'         => 'Notes',
     'item_id'         => 'Item name',
-
-    
+    'amount'         => 'Amount',
+    'edit'         => 'Edit',   
 
     'codeAlreadyExists'         => 'This code is already in use. Could belong to a current or a deleted vehicle.',
     'titleAlreadyExists'         => 'This title is already in use. Could belong to a current or a deleted vehicle.',

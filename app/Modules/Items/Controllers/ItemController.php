@@ -55,6 +55,7 @@ class ItemController extends AdminController
 
         return $this->render($view, [
             'items' => $items,
+            'itemCategories' => $itemModel->itemCategories,
         ]);
     }
 

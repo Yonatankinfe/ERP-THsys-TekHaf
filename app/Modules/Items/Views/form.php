@@ -86,11 +86,7 @@ echo error('title');
 <div class="col-sm-10">
 <select id="type" name="type" class="form-select">
 <?php foreach ($itemTypes as $key => $value) : ?>
-<?= $key ?> <?= $value ?>
-<option value="<?= $key ?>" <?php if (isset($item) && $item->type == $key) : ?>
-selected <?php endif ?>>
-<?= $value ?>
-</option>
+<option value="<?= $key ?>" <?php if (isset($item) && $item->type == $key) : ?>selected <?php endif ?>><?= $value ?></option>
 <?php endforeach ?>
 </select>  
 </div>

@@ -35,8 +35,6 @@ href="<?= url_to('recycler-restore', 'salesrep', $client->id) ?>"><?= lang('Clie
 </div>
 <?php endif; ?>
 
-
-
 <div id="hx_response"></div>    
 
 <form id="myForm" method="post" autocomplete="off" hx-post="<?= $adminLink . 'save' ?>" hx-target="#hx_response" hx-swap="innerHTML">
@@ -52,11 +50,8 @@ href="<?= url_to('recycler-restore', 'salesrep', $client->id) ?>"><?= lang('Clie
 <input type="hidden" name="hash_id" value="<?= $client->hash_id ?>">
 <?php endif; ?>
 
-
-
 <input type="hidden" id="user_id" name="user_id" value="<?= old('user_id', $client->user_id ?? auth()->id()) ?>">
 <input type="hidden" id="customer_status" name="customer_status" value="<?= old('customer_status', $client->customer_status ?? 'lead') ?>">
-
 
 <div class="mb-3 row">
              
@@ -86,7 +81,6 @@ hx-post="<?= $adminLink . 'validateField/title' ?>"
 id="title" name="title" class="form-control" autocomplete="off"
 value="<?= old('title', trim($client->title) ?? '') ?>" <?= !$isSuperAdmin && ! is_null($client->id) ? 'readonly' : '' ?>>
 
-
 <div id="title_error" class="text-danger">
 <?php if (has_error('title')) {
 echo error('title');
@@ -96,24 +90,18 @@ echo error('title');
 </div>
 </div>
 
-
-
-
 </div>
 </x-admin-box>
 
 <x-admin-box>
 
-
 <fieldset class="first">
 
 <div class="row mt-3">
 
-
 <div class="col-12 col-sm-6">
 
 <h5>General</h5>
-
 
 <div class="form-floating mb-3">
 <input type="tel" name="tin" id="tin" class="form-control" minlength="10" maxlength="10" placeholder="" autocomplete="off" 

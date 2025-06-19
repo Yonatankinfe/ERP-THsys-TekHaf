@@ -9,13 +9,50 @@
             </div>
             <?php if (auth()->user()->can('items.create')): ?>
                 <div class="col-auto">
-                    <a href="<?= url_to('item-new') ?>" class="btn btn-primary text-decoration-none"><?= lang('Items.newItem') ?></a>
+                    <a href="<?= url_to('item-new') ?>" class="btn btn-primary text-decoration-none px-3 rounded-pill"><?= lang('Items.newItem') ?></a>
                 </div>
             <?php endif ?>
         </div>
     </x-page-head>
 
 
+
+
+<div class="row mb-3">
+
+<div class="col-md-2">
+<label for="categoryFilter" class="form-label">Category</label>
+
+<select id="categoryFilter" class="form-select">
+    <option value="">All</option>
+    <option value="spareparts">Spare parts</option>
+    <option value="tractors">Tractors</option>
+    <option value="implements">Implements</option>
+    <option value="transport">Transport</option>
+    <option value="thresher">Thresher</option>
+    <option value="tyre">Tyre</option>
+    <option value="export">Export</option>
+    <option value="other">Other</option>
+</select>
+
+</div>
+
+<div class="col-md-2">
+
+<label for="itemClassFilter" class="form-label">Item class</label>
+<select id="itemClassFilter" class="form-select">
+    <option value="">All</option>
+    <option value="stock_item">Stock item</option>
+    <option value="non_stock_item">Non-stock item</option>
+    <option value="description_only">Description only</option>
+</select>
+
+</div>
+
+<div class="col-md-8">
+
+</div>
+</div>
 
 <x-admin-box>  
 <div class="table-responsive">
@@ -114,7 +151,17 @@ new DataTable('#itemsDatatable2', {
     data: dataSet
 });
 
+
+var thtable = $('#itemsDatatable2').DataTable();
+
+$('#categoryFilter, #itemClassFilter').on('change', function () {
+        thtable.column(2).search($('#categoryFilter').val());
+        thtable.column(3).search($('#itemClassFilter').val());
+        thtable.draw();
+    });
+
 });
+
 
 </script>
 

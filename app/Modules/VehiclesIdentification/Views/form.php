@@ -122,67 +122,80 @@ Notes
 
  <div class="row g-3">
 
-<span x-data="{underMerchandise: '<?= $vehicle->under_merchandise ?>'}">
 
 
-            <div class="col-md-12">
+    <span x-data="{openTab: '<?= $vehicle->under_merchandise ?>'}">
+
+            <div class="col-md-3">
             <!-- Under Merchandise -->
             <div class="mb-3">
-                <label for="under_merchandise" class="form-label"><?= lang('VehiclesIdentification.under_merchandise') ?></label>
-                <select class="form-select" id="under_merchandise" name="under_merchandise" x-model="underMerchandise">
+            <label for="under_merchandise" class="form-label"><?= lang('VehiclesIdentification.under_merchandise') ?></label>
+            <select class="form-select" id="under_merchandise" name="under_merchandise" @change="openTab = event.target.value">>
 
-                    
-                    <option value="0" <?php if (isset($vehicle) && $vehicle->under_merchandise == 0) : ?>
-selected <?php endif ?>>No</option>
-                    <option value="1" <?php if (isset($vehicle) && $vehicle->under_merchandise == 1) : ?>
-selected <?php endif ?>>Yes</option>
-                    
-                </select>
+
+            <option value="0" <?php if (isset($vehicle) && $vehicle->under_merchandise == 0) : ?>
+            selected <?php endif ?>>No</option>
+            <option value="1" <?php if (isset($vehicle) && $vehicle->under_merchandise == 1) : ?>
+            selected <?php endif ?>>Yes</option>
+
+            </select>
             </div>
             </div>
 
 
-            <div x-show="underMerchandise === '1'" x-cloak>
 
-                <div class="row">
-             <div class="col-md-6 mb-3">
-                <label for="bank_id" class="form-label"><?= lang('VehiclesIdentification.bank_name') ?></label>
-                
-                <select name="bank_id" id="bank_id" class="form-control select2_bank_id" style="width: 100%;">
-                <option value="">Choose...</option>
-                <?php foreach ($banks as $bank) : ?>
-                <option value="<?= $bank->id ?>" <?php if (isset($vehicle) && $vehicle->bank_id == $bank->id) : ?>
-                            selected <?php endif ?>>
-                            <?= mb_strtoupper(mb_strtolower($bank->name)) ?>
-                        </option>
-                <?php endforeach; ?>
-                </select>
+            <div class="tab-content mt-3">
+            
+            <div id="under_merchandise-settings" x-show="openTab === '0'" x-transition>
 
-             </div>
+            </div>
 
-              <div class="col-md-6 mb-3">
+            
+            <div id="under_merchandise-settings" x-show="openTab === '1'" x-transition>
+
+            <div class="row">
+            <div class="col-md-6 mb-3">
+            <label for="bank_id" class="form-label"><?= lang('VehiclesIdentification.bank_name') ?></label>
+
+            <select name="bank_id" id="bank_id" class="form-control select2_bank_id" style="width: 100%;">
+            <option value="">Choose...</option>
+            <?php foreach ($banks as $bank) : ?>
+            <option value="<?= $bank->id ?>" <?php if (isset($vehicle) && $vehicle->bank_id == $bank->id) : ?>
+            selected <?php endif ?>>
+            <?= mb_strtoupper(mb_strtolower($bank->name)) ?>
+            </option>
+            <?php endforeach; ?>
+            </select>
+
+            </div>
+
+
+
+            <div class="col-md-6 mb-3">
+            <label for="merchandise_date" class="form-label"><?= lang('VehiclesIdentification.merchandise_date') ?></label>
+            <input type="text" class="form-control" id="merchandise_date" name="merchandise_date" value="<?= old('merchandise_date', $vehicle->merchandise_date ?? '') ?>">
+            </div>
+
+            <div class="col-md-6 mb-3">
+            <label for="maturity_date" class="form-label"><?= lang('VehiclesIdentification.maturity_date') ?></label>
+            <input type="text" class="form-control" id="maturity_date" name="maturity_date" value="<?= old('maturity_date', $vehicle->maturity_date ?? '') ?>">
+            </div>
+
+            <div class="col-md-6 mb-3">
                <label for="merchandise_amount" class="form-label"><?= lang('VehiclesIdentification.merchandise_amount') ?></label>
                 <input type="number" step="0.01" class="form-control" id="merchandise_amount" name="merchandise_amount" value="<?= old('merchandise_amount', $vehicle->merchandise_amount ?? '') ?>">
 
-             </div>
+             </div>  
 
-             <div class="col-md-6 mb-3">
-                  <label for="merchandise_date" class="form-label"><?= lang('VehiclesIdentification.merchandise_date') ?></label>
-                <input type="text" class="form-control" id="merchandise_date" name="merchandise_date" value="<?= old('merchandise_date', $vehicle->merchandise_date ?? '') ?>">
-             </div>
 
-            <div class="col-md-6 mb-3">
-                  <label for="maturity_date" class="form-label"><?= lang('VehiclesIdentification.maturity_date') ?></label>
-                <input type="text" class="form-control" id="maturity_date" name="maturity_date" value="<?= old('maturity_date', $vehicle->maturity_date ?? '') ?>">
-             </div>
+            </div>
+            </div>
 
-             </div>
+            </div>
 
-             </div>
+    </span>
 
-    </span>       
-
-           
+   
             <!-- Vehicle Type -->
             <div class="mb-3 d-none">
                 <label for="vehicle_type" class="form-label"><?= lang('VehiclesIdentification.vehicle_type') ?></label>
@@ -197,13 +210,12 @@ selected <?php endif ?>>Yes</option>
                 <input type="text" class="form-control" id="color" name="color" value="<?= old('color', $vehicle->color ?? '') ?>">
             </div>
 
-             <div class="col-md-6">
+
+
+            <div class="col-md-6">
               <label for="model" class="form-label"><?= lang('VehiclesIdentification.model') ?></label>
               <input type="text" class="form-control" id="model" name="model" value="<?= old('model', $vehicle->model ?? '') ?>">
-            </div>
-
-
-                   
+            </div>                  
 
 
 
@@ -229,7 +241,9 @@ selected <?php endif ?>><?= $year ?></option>
               <label for="purchase_date" class="form-label"><?= lang('VehiclesIdentification.purchase_date') ?></label>
               <input type="text" class="form-control" id="purchase_date" name="purchase_date" value="<?= old('purchase_date', $vehicle->purchase_date ?? '') ?>" readonly>
             </div>
-            
+
+
+        
 
           
 

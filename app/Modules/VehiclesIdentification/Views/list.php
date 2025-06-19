@@ -18,11 +18,59 @@ $this->extend('master') ?>
             </div>
             <?php if (auth()->user()->can('vehicleidentification.create')): ?>
                 <div class="col-auto">
-                    <a href="<?= url_to('vehicleidentification-new') ?>" class="btn btn-primary text-decoration-none"><?= lang('VehiclesIdentification.newVehicle') ?></a>
+                    <a href="<?= url_to('vehicleidentification-new') ?>" class="d-inline-flex align-items-center btn btn-primary text-decoration-none px-3 rounded-pill mb-1"><?= lang('VehiclesIdentification.newVehicle') ?></a>
                 </div>
             <?php endif ?>
         </div>
     </x-page-head>
+
+
+<div class="row mb-3">
+
+<div class="col-md-2">
+<label for="itemNameFilter" class="form-label"><?= lang('Items.labelItemName') ?></label>
+<select id="itemNameFilter" class="form-select">
+    <option value="">All</option>
+    <?php foreach ($itemModel->getItemsByCategoryType('tractors') as $item_row) : ?>
+        <option value="<?= $item_row->title ?>"><?= $item_row->title ?></option>
+    <?php endforeach; ?>
+</select>
+
+</div>
+
+<div class="col-md-2">
+<label for="underMerchandiseFilter" class="form-label">Under merchandise</label>
+<select id="underMerchandiseFilter" class="form-select">
+    <option value="">All</option>
+    <option value="Yes">Yes</option>
+    <option value="No">No</option>
+    
+</select>
+</div>
+
+<div class="col-md-2">
+<label for="bankNameFilter" class="form-label"><?= lang('Banks.labelBankName') ?></label>
+<select id="bankNameFilter" class="form-select">
+ <option value="">All</option>
+    <?php foreach ($bankModel->getBanks() as $bank_row) : ?>
+        <option value="<?= esc(shorten_title($bank_row['name'], 20)) ?>"><?= $bank_row['name'] ?></option>
+    <?php endforeach; ?>   
+</select>
+</div>
+
+<div class="col-md-2">
+<label for="statusFilter" class="form-label"><?= lang('VehiclesIdentification.status') ?></label>
+<select id="statusFilter" class="form-select">
+    <option value="">All</option>
+    <option value="Active">Active</option>
+    <option value="Sold">Sold</option>
+</select>
+</div>
+
+<div class="col-md-4">
+
+</div>
+</div>    
 
 
 
@@ -144,6 +192,20 @@ new DataTable('#vehiclesDatatable', {
     autoWidth: false,
     data: dataSet
 });
+
+});
+
+
+$(document).ready(function () {
+    var thtable = $('#vehiclesDatatable').DataTable();
+
+$('#itemNameFilter, #underMerchandiseFilter, #bankNameFilter, #statusFilter').on('change', function () {
+        thtable.column(0).search($('#itemNameFilter').val());
+        thtable.column(3).search($('#underMerchandiseFilter').val());
+        thtable.column(4).search($('#bankNameFilter').val());
+        thtable.column(8).search($('#statusFilter').val());
+        thtable.draw();
+    });
 
 });
 

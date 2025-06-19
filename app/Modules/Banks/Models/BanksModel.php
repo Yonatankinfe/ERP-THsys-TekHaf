@@ -47,14 +47,29 @@ class BanksModel extends Model
                 'label' => lang('Banks.name'),
                 'rules' => 'required|min_length[5]|max_length[250]',
             ],
-            /*'branch_name' => [
-                'label' => lang('Banks.branch_name'),
-                'rules' => 'permit_empty|min_length[100]',
-            ],
-            'swift_code' => [
-                'label' => lang('Banks.swift_code'),
-                'rules' => 'permit_empty|min_length[10]|max_length[250]',
-            ],*/
+           
         ];
     }
+
+
+     /**
+     * @param false|integer $id
+     *
+     * @return array|null
+     */
+    public function getBanks()
+    {
+        $query = $this->db->query(
+            "(
+        SELECT *
+        FROM
+        banks
+        ORDER by name ASC
+        )",
+        );
+
+        return $query->getResultArray();
+    }
+
+
 }

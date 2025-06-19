@@ -6,8 +6,6 @@ $this->extend('master') ?>
 
 <?php $this->section('styles') ?>
 
-
-
 <?php $this->endSection() ?>
 
 
@@ -20,7 +18,7 @@ $this->extend('master') ?>
 
 <?php if (auth()->user()->can('vehicleidentification.edit')): ?>
 <div class="col-auto">
-<a href="<?= url_to('vehicleidentification-edit', $vehicle->hash_id) ?>" class="btn btn-primary text-decoration-none"><?= lang('VehiclesIdentification.editVehicle') ?></a>    
+<a href="<?= url_to('vehicleidentification-edit', $vehicle->hash_id) ?>" class="d-inline-flex align-items-center btn btn-primary text-decoration-none px-3 rounded-pill mb-1"><?= lang('VehiclesIdentification.edit') ?></a>    
 </div>
 <?php endif ?>
 
@@ -29,12 +27,7 @@ $this->extend('master') ?>
 </x-page-head>
 
 
-
-
-
 <x-admin-box>
-
-
 
  <fieldset class="first">
                 <legend></legend>
@@ -134,12 +127,7 @@ selected <?php endif ?>>Yes</option>
              </div>
 
                 <!-- Merchandise amount -->
-                <?php $merchandiseAmount = number_format($vehicle->merchandise_amount, 2); ?>
-              <div class="col-md-6 mb-3">
-               <label for="merchandise_amount" class="form-label"><?= lang('VehiclesIdentification.merchandise_amount') ?></label>
-                <input type="text" class="form-control" id="merchandise_amount" name="merchandise_amount" value="<?= old('merchandise_amount', $merchandiseAmount ?? '') ?>" disabled>
-
-             </div>
+              
 
             <div class="col-md-6 mb-3">
             <label for="merchandise_date" class="form-label"><?= lang('VehiclesIdentification.merchandise_date') ?></label>
@@ -147,7 +135,7 @@ selected <?php endif ?>>Yes</option>
             </div>
 
 
-            <div class="col-md-6">
+            <div class="col-md-6 mb-3">
             <?php
                 $maturityDate = old('maturity_date', $vehicle->maturity_date ?? '');
                 $humanizedMaturityDate = old('maturity_date', custom_humanize($vehicle->maturity_date ?? ''));
@@ -156,6 +144,13 @@ selected <?php endif ?>>Yes</option>
             <label for="maturity_date" class="form-label"><?= lang('VehiclesIdentification.maturity_date') ?></label>
             <input disabled type="text" class="form-control" id="maturity_date" name="maturity_date" value="<?php if (!empty($maturityDate)) : ?><?= $maturityDate ?> (<?= $humanizedMaturityDate ?>)<?php else : ?><?php endif; ?>">
             </div>
+
+
+              <?php $merchandiseAmount = number_format($vehicle->merchandise_amount, 2); ?>
+              <div class="col-md-6 mb-3">
+               <label for="merchandise_amount" class="form-label"><?= lang('VehiclesIdentification.amount') ?></label>
+                <input type="text" class="form-control" id="merchandise_amount" name="merchandise_amount" value="<?= old('merchandise_amount', $merchandiseAmount ?? '') ?>" disabled>
+             </div>
 
 
             </div>
@@ -184,6 +179,8 @@ selected <?php endif ?>>Yes</option>
               <input disabled type="text" class="form-control" id="purchase_date" name="purchase_date" value="<?= old('purchase_date', $vehicle->purchase_date ?? '') ?>">
             
             </div>
+
+            
 
     </div>      
 
