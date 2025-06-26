@@ -510,7 +510,7 @@ class QuoteController extends AdminController
 
             'issue_date' => [
                 'label' => 'proforma date',
-                'rules' => 'required',
+                'rules' => 'required|valid_date[Y-m-d]',
             ],
             'reference_number' => [
                 'label' => 'proforma number',
@@ -518,7 +518,7 @@ class QuoteController extends AdminController
             ],
             'valid_until' => [
                 'label' => 'valid until',
-                'rules' => 'permit_empty',
+                'rules' => 'permit_empty|valid_date[Y-m-d]',
             ],
 
             'itemid.*' => [
@@ -526,20 +526,25 @@ class QuoteController extends AdminController
                 'rules' => 'required|integer',
             ],
             'itemdescription.*' => [
-                'label' => 'item description',
+                'label' => 'description',
                 'rules' => 'required',
             ],
             'itemquantity.*' => [
-                'label' => 'item quantity',
-                'rules' => 'required|integer|greater_than[0]',
+                'label' => 'quantity',
+                'rules' => 'required|decimal|greater_than[0]',
             ],
             'itemprice.*' => [
-                'label' => 'item unit cost',
-                'rules' => 'required|decimal|',
+                'label' => 'unit cost',
+                'rules' => 'required|decimal|greater_than[0]',
+            ],
+
+            'line_total.*' => [
+                'label' => 'line total',
+                'rules' => 'required|decimal|greater_than[0]',                               
             ],
             'sub_total_amount' => [
                 'label' => 'sub total',
-                'rules' => 'required|decimal',
+                'rules' => 'required|decimal|greater_than[0]',
             ],
             'grand_total_amount' => [
                 'label' => 'grand total amount',
@@ -646,6 +651,7 @@ class QuoteController extends AdminController
 
         // Handle item rows
         if (!empty($requestData['itemdescription'])) {
+
             $financialDocumentItemModel
                 ->where('financial_document_id', $financialDocumentId)
                 ->delete();
@@ -655,6 +661,8 @@ class QuoteController extends AdminController
                 $requestData['itemdescription']
                 as $index => $description
             ) {
+
+                
                 $itemData = [
                     'financial_document_id' => $financialDocumentId,
                     'item_id' => $requestData['itemid'][$index],
@@ -675,19 +683,20 @@ class QuoteController extends AdminController
 
       
 
-if ($db->transStatus() === false) {
-            throw new \RuntimeException('Transaction failed.');
+        if ($db->transStatus() === false) {
+                    throw new \RuntimeException('Transaction failed.');
         }
 
         session()->setFlashdata('primary', lang('Bonfire.resourceSaved', [lang('FinancialDocuments.quote')]));
+        
         return $this->response->setHeader('HX-Redirect', $this->adminLink . 'edit/' . $hash_id)->setStatusCode(200);
+
     } catch (\Exception $e) {
         $db->transRollback();
-        return redirect()->to($currentUrl)->with('error', $e->getMessage());
+        echo alert('danger', $e->getMessage());
+        exit();
 
-        }
-
-        
+        }        
     }
 
 
@@ -753,8 +762,7 @@ if ($db->transStatus() === false) {
                         'FinancialDocuments.notAuthorizedToPrint',
                     ),
                 );
-        }
-        
+        }      
 
        
 
@@ -1024,16 +1032,18 @@ if ($db->transStatus() === false) {
                     $taxRate = $taxRateModel->find($i->default_tax_rate_id);
                 }
 
-                $itemValue = $i->code . ' | ' . $i->title;
+                $itemValue = $i->code . ' | ' . strtoupper(strtolower($i->title));
                 $itemValue = strtoupper(strtolower($itemValue));
                 $title = strtoupper(strtolower($i->title));
                 $code = $i->code;
                 $sellingPrice = $i->price;
                 $rateId = $i->default_tax_rate_id;
 
+                $itemValueNew =  $i->code . ' - ' . strtoupper(strtolower($i->title));
+
                 $data[] = [
                     'id' => $i->id,
-                    'value' => $title,
+                    'value' => $itemValueNew,
                     'title' => $title,
                     'code' => $code,
                     'unit_price' => $sellingPrice,
@@ -1057,11 +1067,9 @@ if ($db->transStatus() === false) {
             $itemModel = new ItemModel();
             $taxRateModel = new TaxRatesModel();
 
-            // Search clients matching the term
+            // Search items matching the term
             $items = $itemModel
                 ->like('code', $searchTerm)
-                ->orLike('title', $searchTerm)
-                ->orLike('category_type', $searchTerm)
                 ->orderBy('title', 'ASC')
                 ->findAll(10); // Limit to 10 results
 
@@ -1074,14 +1082,29 @@ if ($db->transStatus() === false) {
                     $taxRate = $taxRateModel->find($i->default_tax_rate_id);
                 }
 
+                $itemId = esc($i->id);
+                $defaultTaxRateId = esc($i->default_tax_rate_id);
+                $itemTitle = strtoupper(strtolower(esc($i->title)));
+                $itemPrice = esc($i->price);
+                $itemQuantity = 1;
+                $itemLineTotal = $itemPrice * $itemQuantity;
+
+                if ($itemPrice === null || $itemPrice == 0.00) {
+                            $itemPrice = '1.00'; // Set default price
+                }
+
+
                 $data[] = [
-                    'id' => $i->id,
-                    'value' => strtoupper(strtolower($i->title)),
-                    'title' => strtoupper(strtolower($i->title)),
-                    'itemid' => $i->id,
-                    'itemdescription' => $i->title,
-                    'itemprice' => $i->price,
-                    'itemdefaulttaxrateid' => $i->default_tax_rate_id,
+                    'id' => $itemId,
+                    'value' => $itemTitle,
+                    'title' => $itemTitle,
+                    'itemid' => $itemId,
+                    'itemdescription' => $itemTitle,
+                    'itemprice' => $itemPrice,
+                    'itemquantity' => $itemQuantity,
+                    'line_total' => $itemLineTotal,
+                    'itemlinetotal' => $itemLineTotal,
+                    'itemdefaulttaxrateid' => $defaultTaxRateId,
                     'itemdefaulttaxrateamount' => $taxRate
                         ? $taxRate->rate / 100
                         : 0, // Use tax rate or default to 0
