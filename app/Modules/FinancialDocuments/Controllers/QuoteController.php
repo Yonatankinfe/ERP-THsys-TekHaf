@@ -50,6 +50,11 @@ class QuoteController extends AdminController
         $this->approvalStatus = 'draft';
     }
 
+
+    /*
+
+
+    */
     public function list()
     {
         $itsMe = auth()->user()->can('quotes.list') && auth()->id() > 0;
@@ -59,9 +64,12 @@ class QuoteController extends AdminController
             $this->modelPrefix . 'FinancialDocumentModel',
         );
 
+        $creators_list = $financialDocumentModel->getCreatorsWithNames();
+
         $users = new UserModel();
 
         $user = $users->find($userId);
+        
         $groups = setting('AuthGroups.groups');
         asort($groups);
 
@@ -123,6 +131,7 @@ class QuoteController extends AdminController
             'todaySum' => $todaySum,
             'past7DaysSum' => $past7DaysSum,
             'past30DaysSum' => $past30DaysSum,
+            'creators_list' => $creators_list,
             'groups' => $groups,
             'itsMe' => $itsMe,
         ]);

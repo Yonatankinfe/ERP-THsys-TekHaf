@@ -1519,4 +1519,20 @@ public function getQuoteByHashId($hashId)
 }
 
 
+
+
+    public function getCreatorsWithNames(string $type = 'quote')
+    {
+        return $this->db->table('financial_documents fd')
+            ->distinct()
+            ->select('fd.created_by, u.first_name, u.last_name')
+            ->join('users u', 'u.id = fd.created_by', 'left')
+            ->where('fd.type', 'quote')
+            ->where('fd.created_by IS NOT NULL')
+            ->orderBy('u.first_name', 'ASC')
+            ->get()
+            ->getResultArray();
+    }    
+
+
 }

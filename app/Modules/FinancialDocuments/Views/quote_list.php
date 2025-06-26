@@ -66,6 +66,51 @@ $clientModel = new ClientModel();
 
 
 
+<div class="row mb-3">
+
+<div class="col-md-2">
+<label for="distinctCreatorsFilter" class="form-label"><?= lang('FinancialDocuments.labelCreatedBy') ?></label>    
+<select id="distinctCreatorsFilter" class="form-select">
+    <option value="">All</option>
+<?php if (isset($creators_list) && count($creators_list)): ?>
+
+<?php foreach ($creators_list as $creators_item): ?>  
+
+<?php
+$creatorFullname = esc($creators_item['first_name'] . ' ' . $creators_item['last_name']);
+$creatorFullname = standardize_name($creatorFullname);
+
+?>
+
+<option value="<?= $creatorFullname ?>"><?= $creatorFullname ?></option>    
+<?php endforeach; ?>
+<?php endif; ?>    
+   
+</select>
+</div>
+
+
+
+<div class="col-md-2">
+<label for="statusFilter" class="form-label"><?= lang('FinancialDocuments.labelStatus') ?></label>
+
+<select id="statusFilter" class="form-select">
+    <option value="">All</option>
+    <option value="Pending">Pending</option>
+    <option value="Approved">Approved</option>
+   
+</select>
+
+</div>
+
+<div class="col-md-6">
+</div>
+</div>
+
+
+
+
+
 <x-admin-box>
 
 <div class="table-responsive">
@@ -218,7 +263,17 @@ placeholder: 'Search'
 autoWidth: false,
 data: dataSet
 });
-} );
+
+var thtable = $('#financialDocumentsDatatable').DataTable();
+
+$('#statusFilter, #distinctCreatorsFilter').on('change', function () {
+        thtable.column(5).search($('#distinctCreatorsFilter').val());
+        thtable.column(6).search($('#statusFilter').val());
+        thtable.draw();
+    });
+
+
+});
 </script>
 <?php $this->endSection(); ?>
 

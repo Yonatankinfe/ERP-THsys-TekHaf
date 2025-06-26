@@ -54,6 +54,8 @@
 </div>
 </div>
 
+
+
 <x-admin-box>  
 <div class="table-responsive">
 <table data-order='[[ 1, "asc" ]]' id="itemsDatatable2" class="table table-sm table-hover" width="100%" style="width:100%;"></table>
