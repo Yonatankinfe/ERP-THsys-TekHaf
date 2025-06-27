@@ -8,7 +8,6 @@ $userModel = new UserModel();
 $userId = auth()->id();
 $user = $userModel->find($userId);
 
-
 $offerLabel = $financialDocumentModel->getOfferValidityLabel($financialDocument->offer_validity);
 $deliveryTimeLabel = $financialDocumentModel->getDeliveryTimeLabel($financialDocument->delivery_time);
 $paymentMethodLabel = $financialDocumentModel->getPaymentMethodLabel($financialDocument->payment_method);
@@ -143,8 +142,6 @@ class="back">&larr;
 <div class="mb-1"><strong><?= lang('FinancialDocuments.labelWarrantyPeriod') ?>:</strong> <?= esc($getWarrantyPeriodLabel) ?></div>
 <div class="mb-1"><strong><?= lang('FinancialDocuments.labelAfterSalesService') ?>:</strong> <?= esc($financialDocument->after_sales_service_text) ?></div>
 <div class="mb-1"><strong><?= lang('FinancialDocuments.labelTraining') ?>:</strong> <?= esc($financialDocument->training_text) ?></div>
-  
-
 
 </x-admin-box>
 
@@ -157,14 +154,14 @@ class="back">&larr;
   function confirmCopy(event, url) {
     event.preventDefault();
     Swal.fire({
-      title: 'Copy proforma?',
-      text: "Do you want to create a copy of this proforma invoice?",
+      title: "<?= lang('FinancialDocuments.copyQuote') ?>",
+      text: "<?= lang('FinancialDocuments.wantCopyQuote') ?>",
       icon: 'warning',
       showCancelButton: true,
       confirmButtonColor: '#3085d6',
       // cancelButtonColor: '#d33',
-      confirmButtonText: 'Yes, copy it!',
-      cancelButtonText: 'Cancel'
+      confirmButtonText: '<?= lang('FinancialDocuments.yesCopyQuote') ?>',
+      cancelButtonText: '<?= lang('FinancialDocuments.cancel') ?>'
     }).then((result) => {
       if (result.isConfirmed) {
         window.location.href = url;

@@ -35,12 +35,15 @@ $getWarrantyPeriodLabel = $financialDocumentModel->getWarrantyPeriodLabel($finan
 
     <div class="row mb-4">
       <div class="col-md-6">
-        <h6>Bill to:</h6>
+        <h6><?= lang('FinancialDocuments.billTo') ?>:</h6>
         <p>
           <?= mb_strtoupper($financialDocument->client_with_bank) ?><br>
-          Phone: <?= $client->phone ?><br>
+          <?php if (!empty($client->tin)): ?>
+          <?= lang('FinancialDocuments.tin') ?>: <?= $client->tin ?><br>
+          <?php endif ?>
+          <?= lang('FinancialDocuments.phone') ?>: <?= $client->phone ?><br>
           <?php if (!empty($client->primary_email)): ?>
-           Email: <?= $client->primary_email ?>
+          <?= lang('FinancialDocuments.email') ?>: <?= $client->primary_email ?>
           <?php endif ?>
         </p>
       </div>
@@ -61,12 +64,12 @@ $getWarrantyPeriodLabel = $financialDocumentModel->getWarrantyPeriodLabel($finan
 
 
 
-<div class="mb-1"><strong>OFFER VALIDITY:</strong> <?= esc($offerLabel) ?></div>
-<div class="mb-1"><strong>DELIVERY TIME:</strong> <?= esc($deliveryTimeLabel) ?></div>
-<div class="mb-1"><strong>PAYMENT METHOD:</strong> <?= esc($paymentMethodLabel) ?></div>
-<div class="mb-1"><strong>WARRANTY PERIOD:</strong> <?= esc($getWarrantyPeriodLabel) ?></div>
-<div class="mb-1"><strong>AFTER SALES SERVICE:</strong> <?= $financialDocument->after_sales_service_text ?></div>
-<div class="mb-1"><strong>TRAINING:</strong> <?= $financialDocument->training_text ?></div>
+<div class="mb-1"><strong><?= lang('FinancialDocuments.labelOfferValidity') ?>:</strong> <?= esc($offerLabel) ?></div>
+<div class="mb-1"><strong><?= lang('FinancialDocuments.labelDeliveryTime') ?>:</strong> <?= esc($deliveryTimeLabel) ?></div>
+<div class="mb-1"><strong><?= lang('FinancialDocuments.labelPaymentMethod') ?>:</strong> <?= esc($paymentMethodLabel) ?></div>
+<div class="mb-1"><strong><?= lang('FinancialDocuments.labelWarrantyPeriod') ?>:</strong> <?= esc($getWarrantyPeriodLabel) ?></div>
+<div class="mb-1"><strong><?= lang('FinancialDocuments.labelAfterSalesService') ?>:</strong> <?= esc($financialDocument->after_sales_service_text) ?></div>
+<div class="mb-1"><strong><?= lang('FinancialDocuments.labelTraining') ?>:</strong> <?= esc($financialDocument->training_text) ?></div>
 
  </div>
 

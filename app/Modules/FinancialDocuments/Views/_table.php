@@ -1,14 +1,7 @@
 <?php
 use Bonfire\Users\Models\UserModel;
 $userModel = new UserModel();
-//$salesRepId = auth()->id();
 
-//$user = $userModel->find($salesRepId);
-
-//$user = $users->find($userId);
-//$clients = $clientModel->where('user_id', $salesRepId)->findAll();
-//$salesRepFirstName = esc($user->first_name);
-//$salesRepLastName = esc($user->last_name);
 ?>
 
 <div class="table-responsive">

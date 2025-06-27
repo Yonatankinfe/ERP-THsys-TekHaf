@@ -2,17 +2,16 @@
       <thead class="table-light">
         <tr>
           <th>#</th>
-          <th>DESCRIPTION</th>
-          <th>QUANTITY</th>
-          <th>UNIT COST</th>
-          <th>LINE TOTAL</th>
+          <th class="text-uppercase"><?= lang('FinancialDocuments.labelItemDescription') ?></th>
+          <th class="text-uppercase"><?= lang('FinancialDocuments.labelItemQuantity') ?></th>
+          <th class="text-uppercase"><?= lang('FinancialDocuments.labelItemUnitPrice') ?></th>
+          <th class="text-uppercase"><?= lang('FinancialDocuments.labelItemLineTotal') ?></th>
         </tr>
       </thead>
       <tbody>
     <?php if (isset($items) && count($items)) : ?>
     <?php $serialNumber = 1; ?>
-    <?php foreach ($items as $item) : ?>
-     
+    <?php foreach ($items as $item) : ?>    
 
         <tr>
           <td><?= $serialNumber ?></td>
@@ -28,15 +27,15 @@
       </tbody>
       <tfoot>
         <tr>
-          <td colspan="4" class="text-end"><strong>SUB TOTAL</strong></td>
+          <td colspan="4" class="text-end text-uppercase"><strong><?= lang('FinancialDocuments.labelInvoiceSubTotal') ?></strong></td>
           <td><?= formatDecimal($financialDocument->sub_total_amount) ?></td>
         </tr>
         <tr>
-          <td colspan="4" class="text-end"><strong>VAT - 15%</strong></td>
+          <td colspan="4" class="text-end"><strong><?= lang('FinancialDocuments.labelInvoiceVATPercent') ?></strong></td>
           <td><?= formatDecimal($financialDocument->tax_amount) ?></td>
         </tr>
         <tr>
-          <td colspan="4" class="text-end"><strong>GRAND TOTAL</strong></td>
+          <td colspan="4" class="text-end text-uppercase"><strong><?= lang('FinancialDocuments.labelInvoiceGrandTotal') ?></strong></td>
           <td><?= formatDecimal($financialDocument->grand_total_amount) ?></td>
         </tr>
       </tfoot>

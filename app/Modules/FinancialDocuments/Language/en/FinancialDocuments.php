@@ -166,6 +166,9 @@ return [
     
     'new' => 'New',
     'notes' => 'Notes',
+    'copyQuote' => 'Copy proforma?',
+    'wantCopyQuote' => 'Do you want to create a copy of this proforma invoice?',
+    'yesCopyQuote' => 'Yes, copy it!',
 
     'notAuthorizedToUpdatedAlreadyApprovedQuote' =>
         'This proforma invoice has been approved and cannot be edited. Please contact your administrator if further changes are required.',
