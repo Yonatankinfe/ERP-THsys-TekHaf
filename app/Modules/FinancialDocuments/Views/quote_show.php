@@ -18,8 +18,6 @@ $this->extend('master') ?>
 <?php $this->section('main') ?>
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
-
-
 <x-page-head>
 <div class="row">
 <div class="col">
@@ -84,9 +82,6 @@ class="back">&larr;
 </div>
 </x-page-head>
 
-
-
-
 <x-admin-box>
 
 
@@ -100,8 +95,8 @@ class="back">&larr;
         <h5>TEKHAF TRADING PLC</h5>
         <p>
           Kirkos Sub City Woreda 02<br>
-          Email: info@tekhaftrading.com<br>
-          Phone: +251 11 470 3793
+          <?= lang('FinancialDocuments.email') ?>: info@tekhaftrading.com<br>
+          <?= lang('FinancialDocuments.phone') ?>: +251 11 470 3793
         </p>
       </div>
     </div>
@@ -109,15 +104,15 @@ class="back">&larr;
     <!-- Client and Invoice Info -->
     <div class="row mb-4">
       <div class="col-md-6">
-        <h6>Bill to:</h6>
+        <h6><?= lang('FinancialDocuments.billTo') ?>:</h6>
         <p>
           <?= mb_strtoupper($financialDocument->client_with_bank) ?><br>
           <?php if (!empty($client->tin)): ?>
-          TIN: <?= $client->tin ?><br>
+          <?= lang('FinancialDocuments.tin') ?>: <?= $client->tin ?><br>
           <?php endif ?>
-          Phone: <?= $client->phone ?><br>
+          <?= lang('FinancialDocuments.phone') ?>: <?= $client->phone ?><br>
           <?php if (!empty($client->primary_email)): ?>
-          Email: <?= $client->primary_email ?>
+          <?= lang('FinancialDocuments.email') ?>: <?= $client->primary_email ?>
           <?php endif ?>
         </p>
       </div>
@@ -142,12 +137,12 @@ class="back">&larr;
         <?= view('App\Modules\FinancialDocuments\Views\_quote_items_list', ['items' => $items, 'financialDocument' => $financialDocument]) ?>
     </div>
 
-<div class="mb-1"><strong>OFFER VALIDITY:</strong> <?= esc($offerLabel) ?></div>
-<div class="mb-1"><strong>DELIVERY TIME:</strong> <?= esc($deliveryTimeLabel) ?></div>
-<div class="mb-1"><strong>PAYMENT METHOD:</strong> <?= esc($paymentMethodLabel) ?></div>
-<div class="mb-1"><strong>WARRANTY PERIOD:</strong> <?= esc($getWarrantyPeriodLabel) ?></div>
-<div class="mb-1"><strong>AFTER SALES SERVICE:</strong> <?= esc($financialDocument->after_sales_service_text) ?></div>
-<div class="mb-1"><strong>TRAINING:</strong> <?= esc($financialDocument->training_text) ?></div>
+<div class="mb-1"><strong><?= lang('FinancialDocuments.labelOfferValidity') ?>:</strong> <?= esc($offerLabel) ?></div>
+<div class="mb-1"><strong><?= lang('FinancialDocuments.labelDeliveryTime') ?>:</strong> <?= esc($deliveryTimeLabel) ?></div>
+<div class="mb-1"><strong><?= lang('FinancialDocuments.labelPaymentMethod') ?>:</strong> <?= esc($paymentMethodLabel) ?></div>
+<div class="mb-1"><strong><?= lang('FinancialDocuments.labelWarrantyPeriod') ?>:</strong> <?= esc($getWarrantyPeriodLabel) ?></div>
+<div class="mb-1"><strong><?= lang('FinancialDocuments.labelAfterSalesService') ?>:</strong> <?= esc($financialDocument->after_sales_service_text) ?></div>
+<div class="mb-1"><strong><?= lang('FinancialDocuments.labelTraining') ?>:</strong> <?= esc($financialDocument->training_text) ?></div>
   
 
 
@@ -157,15 +152,12 @@ class="back">&larr;
 
 <?php $this->endSection() ?>
 
-
-
-
 <?php $this->section('scripts') ?>
 <script>
   function confirmCopy(event, url) {
     event.preventDefault();
     Swal.fire({
-      title: 'Copy request?',
+      title: 'Copy proforma?',
       text: "Do you want to create a copy of this proforma invoice?",
       icon: 'warning',
       showCancelButton: true,

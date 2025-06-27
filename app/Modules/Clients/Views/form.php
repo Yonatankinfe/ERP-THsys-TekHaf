@@ -182,7 +182,7 @@ echo error('tin');
 </div>
 
 <div class="form-floating">
-  <textarea class="form-control" placeholder="" id="notes" name="notes" style="height: 100px"><?= old('notes', trim($client->notes) ?? '') ?></textarea>
+  <textarea class="form-control" id="notes" name="notes" style="height: 80px"><?= old('notes', trim($client->notes) ?? '') ?></textarea>
   <label for="notes">Remarks</label>
 </div>
 

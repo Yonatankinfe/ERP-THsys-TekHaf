@@ -68,6 +68,7 @@ return [
     // Meta input groups
     'entry_status' => 'Entry status',
     'author_info' => 'Author Info',
+    'billTo' => 'Bill to',
 
     //Sales invoice metadata:
     'salesInvoiceName' => 'Sales invoices',
