@@ -489,7 +489,7 @@ class SalesInvoicesController extends AdminController
                 ],
                 'issue_date' => [
                     'label' => lang('FinancialDocuments.labelSalesInvoiceDate'),
-                    'rules' => 'required',
+                    'rules' => 'required|valid_date[Y-m-d]',
                 ],
                 'reference_number' => [
                     'label' => lang('FinancialDocuments.labelSalesInvoiceReferenceNumberPlaceholder'),
@@ -517,15 +517,21 @@ class SalesInvoicesController extends AdminController
                 ],
                 'itemprice.*' => [
                     'label' => lang('FinancialDocuments.labelItemUnitPrice2'),
-                    'rules' => 'required|decimal',
+                    'rules' => 'required|decimal|greater_than[0]',
                 ],
+
+                'line_total.*' => [
+                'label' => lang('FinancialDocuments.labelItemLineTotal'),
+                'rules' => 'required|decimal|greater_than[0]',
+                ],
+
                 'sub_total_amount' => [
                     'label' => lang('FinancialDocuments.labelInvoiceSubTotal'),
-                    'rules' => 'required|decimal',
+                    'rules' => 'required|decimal|greater_than[0]',
                 ],
                 'grand_total_amount' => [
                     'label' => lang('FinancialDocuments.labelInvoiceGrandTotal'),
-                    'rules' => 'required|decimal',
+                    'rules' => 'required|decimal|greater_than[0]',
                 ],
             ];
 
@@ -664,9 +670,7 @@ class SalesInvoicesController extends AdminController
                 ]),
             );
 
-            //  echo alert('danger', $e->getMessage());
-            // exit();
-
+                   
             return $this->response
                 ->setHeader(
                     'HX-Redirect',
@@ -680,10 +684,14 @@ class SalesInvoicesController extends AdminController
                 'Error saving financial document: ' . $e->getMessage(),
             );
 
-            return redirect()
+            /*return redirect()
                 ->to($currentUrl)
                 ->withInput()
                 ->with('error', lang('Bonfire.unexpectedError'));
+                */
+
+                echo alert('danger', $e->getMessage());
+                exit();
         }
     }
 
@@ -1133,14 +1141,23 @@ class SalesInvoicesController extends AdminController
                     $taxRate = $taxRateModel->find($i->default_tax_rate_id);
                 }
 
+                $itemValue = $i->code . ' | ' . strtoupper(strtolower($i->title));
+                $itemValue = strtoupper(strtolower($itemValue));
+                $title = strtoupper(strtolower($i->title));
+                $code = $i->code;
+                $sellingPrice = $i->price;
+                $defaultRateId = $i->default_tax_rate_id;
+
+                $itemValueNew =  $i->code . ' - ' . strtoupper(strtolower($i->title));
+
                 $data[] = [
                     'id' => $i->id,
-                    'value' => strtoupper(strtolower($i->title)),
-                    'title' => strtoupper(strtolower($i->title)),
-                    'code' => $i->code,
-                    'unit_price' => $i->price,
-                    'default_tax_rate_id' => $i->default_tax_rate_id,
-                    //'default_tax_rate_id' => $taxRate ? ($taxRate->rate / 100) : 0, // Use tax rate or default
+                    'value' => $itemValueNew,
+                    'title' => $title,
+                    'code' => $code,
+                    'unit_price' => $sellingPrice,
+                    'default_tax_rate_id' => $defaultRateId,
+                    
                 ];
             }
 
@@ -1162,8 +1179,6 @@ class SalesInvoicesController extends AdminController
             // Search clients matching the term
             $items = $itemModel
                 ->like('code', $searchTerm)
-                ->orLike('title', $searchTerm)
-                ->orLike('category_type', $searchTerm)
                 ->orderBy('title', 'ASC')
                 ->findAll(10); // Limit to 10 results
 
@@ -1176,14 +1191,25 @@ class SalesInvoicesController extends AdminController
                     $taxRate = $taxRateModel->find($i->default_tax_rate_id);
                 }
 
+                $itemId = esc($i->id);
+                $defaultTaxRateId = esc($i->default_tax_rate_id);
+                $itemTitle = strtoupper(strtolower(esc($i->title)));
+                $itemPrice = esc($i->price);
+                $itemQuantity = 1;
+                $itemLineTotal = $itemPrice * $itemQuantity;
+
+                if ($itemPrice === null || $itemPrice == 0.00) {
+                            $itemPrice = '1.00'; // Set default price
+                }
+
                 $data[] = [
                     'id' => $i->id,
-                    'value' => strtoupper(strtolower($i->title)),
-                    'title' => strtoupper(strtolower($i->title)),
-                    'itemid' => $i->id,
-                    'itemdescription' => $i->title,
-                    'itemprice' => $i->price,
-                    'itemdefaulttaxrateid' => $i->default_tax_rate_id,
+                    'value' => $itemTitle,
+                    'title' => $itemTitle,
+                    'itemid' => $itemId,
+                    'itemdescription' => $itemTitle,
+                    'itemprice' => $itemPrice,
+                    'itemdefaulttaxrateid' => $defaultTaxRateId,
                     'itemdefaulttaxrateamount' => $taxRate
                         ? $taxRate->rate / 100
                         : 0, // Use tax rate or default to 0

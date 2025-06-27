@@ -571,3 +571,13 @@ input[type="checkbox"]:indeterminate {
 .nav-link.active {
     background-color: rgba(255, 255, 255, 0.1);
 }
+
+
+.btn-3-dots-new::after {
+  content: "⋮"; /* Using the standard vertical ellipsis character */
+  border: none; /* Remove the default arrow */
+  vertical-align: middle;
+  font-size: 1.85em; /* Adjust the size as needed */
+  line-height: 0.8; /* Adjust the line height to make it more compact */
+  letter-spacing: -0.1em; /* Adjust letter spacing to control boldness */
+}

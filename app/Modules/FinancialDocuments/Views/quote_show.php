@@ -16,7 +16,7 @@ $getWarrantyPeriodLabel = $financialDocumentModel->getWarrantyPeriodLabel($finan
 
 $this->extend('master') ?>
 <?php $this->section('main') ?>
-
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
 
 
@@ -45,17 +45,38 @@ class="back">&larr;
 
 
 <?php if ($user->inGroup('superadmin', 'marketing') && auth()->user()->can('quotes.edit') && $financialDocument->approval_status === 'pending'): ?>
-<a class='btn btn-primary text-decoration-none px-3 rounded-pill mb-1' hx-get='<?= url_to('quote-show-modal', $financialDocument->hash_id) ?>' hx-target='#modals-container' hx-trigger='click' hx-swap='innerHTML' _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop'><?= lang('FinancialDocuments.labelApprove') ?></a>
+<a class='btn btn-primary text-decoration-none px-3 rounded-pill mb-1 me-2' hx-get='<?= url_to('quote-show-modal', $financialDocument->hash_id) ?>' hx-target='#modals-container' hx-trigger='click' hx-swap='innerHTML' _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop'><?= lang('FinancialDocuments.labelApprove') ?></a>
 <?php endif ?>
 
 <?php if (auth()->user()->can('quotes.edit') && $financialDocument->approval_status === 'draft'): ?>
-<a class="btn btn-primary text-decoration-none px-3 rounded-pill mb-1" href="<?= url_to('quote-edit', $financialDocument->hash_id) ?>"><?= lang('FinancialDocuments.edit') ?></a>
+<a class="btn btn-primary text-decoration-none px-3 rounded-pill mb-1 me-2" href="<?= url_to('quote-edit', $financialDocument->hash_id) ?>"><?= lang('FinancialDocuments.edit') ?></a>
 <?php endif ?>
 
 
 <?php if (auth()->user()->can('quotes.view') && $financialDocument->approval_status === 'approved'): ?>
-<a class="btn btn-secondary text-decoration-none px-3 rounded-pill mb-1" target="_new" href="<?= url_to('quote-print', $financialDocument->hash_id) ?>"><?= lang('FinancialDocuments.print') ?></a>
+<a class="btn btn-outline-dark text-decoration-none px-3 rounded-pill mb-1 me-2" target="_new" href="<?= url_to('quote-print', $financialDocument->hash_id) ?>"><?= lang('FinancialDocuments.print') ?></a>
 <?php endif ?>
+
+
+
+<!-- Example single danger button -->
+<div class="btn-group">
+  <button type="button" class="btn btn-default btn-sm dropdown-toggle btn-3-dots-new" data-bs-toggle="dropdown" aria-expanded="false" title="More actions"></button>
+  <ul class="dropdown-menu">
+   
+    <li>
+      <a href="#" class="dropdown-item" onclick="confirmCopy(event, '<?= url_to('quote-duplicate', $financialDocument->id) ?>')">
+      <span class="fas fa-copy me-3"></span> <?= lang('FinancialDocuments.copy') ?>
+      </a>
+    </li>
+
+    <?php if (auth()->user()->can('quotes.view') && $financialDocument->approval_status === 'approved'): ?>
+    <li><hr class="dropdown-divider"></li>
+    <li><a class="dropdown-item" target="_new" href="<?= url_to('quote-print', $financialDocument->hash_id) ?>"><span class="fas fa-print me-3"></span> <?= lang('FinancialDocuments.print') ?></a></li>
+    <?php endif ?>
+
+  </ul>
+</div>
 
 
 </div>
@@ -136,3 +157,28 @@ class="back">&larr;
 
 <?php $this->endSection() ?>
 
+
+
+
+<?php $this->section('scripts') ?>
+<script>
+  function confirmCopy(event, url) {
+    event.preventDefault();
+    Swal.fire({
+      title: 'Copy request?',
+      text: "Do you want to create a copy of this proforma invoice?",
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonColor: '#3085d6',
+      // cancelButtonColor: '#d33',
+      confirmButtonText: 'Yes, copy it!',
+      cancelButtonText: 'Cancel'
+    }).then((result) => {
+      if (result.isConfirmed) {
+        window.location.href = url;
+      }
+    });
+  }
+</script>
+
+<?php $this->endSection() ?>

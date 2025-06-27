@@ -30,6 +30,8 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\FinancialDocuments\Contr
     $routes->get('proformas/itemAutocomplete', 'QuoteController::itemAutocomplete');
     $routes->get('proformas/itemAutocompleteTwo', 'QuoteController::itemAutocompleteTwo');
     $routes->get('proformas/print/(:any)', 'QuoteController::print/$1', ['as' => 'quote-print']);
+    $routes->get('proformas/duplicate/(:num)', 'QuoteController::duplicate/$1', ['as' => 'quote-duplicate']);    
+
 
     // Approval request (Change from draft pendding)
     $routes->get('proformas/showApprovalRequestModal/(:any)', 'QuoteController::showApprovalRequestModal/$1', ['as' => 'quote-show-approval-request-modal']);

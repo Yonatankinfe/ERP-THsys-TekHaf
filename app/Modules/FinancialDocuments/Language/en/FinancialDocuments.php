@@ -161,6 +161,7 @@ return [
     'submit' => 'Submit',
     'print' => 'Print',
     'edit' => 'Edit',
+    'copy' => 'Copy',
     
     'new' => 'New',
     'notes' => 'Notes',

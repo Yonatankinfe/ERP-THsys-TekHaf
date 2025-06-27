@@ -78,10 +78,10 @@ class="back">&larr;
                 </div>
 
             <div class="mb-2 row">
-            <label for="bank_id" class="col-md-4 form-label">Select Bank (if applicable)</label>
+            <label for="bank_id" class="col-md-4 form-label">Select bank (if applicable)</label>
             <div class="col-md-8">
             <select name="bank_id" id="bank_id" class="form-control">
-            <option value="">-- No Bank --</option>
+            <option value="">-- No bank --</option>
             <?php foreach ($banks as $bank): ?>
             <option value="<?= esc($bank->id) ?>" 
             <?= isset($financialDocument->bank_id) && $financialDocument->bank_id == $bank->id ? 'selected' : '' ?>>
