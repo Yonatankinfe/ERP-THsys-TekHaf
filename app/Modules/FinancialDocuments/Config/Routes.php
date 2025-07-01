@@ -18,7 +18,7 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\FinancialDocuments\Contr
     $routes->get('sales-invoices/print/(:any)', 'SalesInvoicesController::print/$1', ['as' => 'salesinvoice-print']);
     $routes->post('sales-invoices/validateField/(:any)', 'SalesInvoicesController::validateField/$1');
 
-    //  Manage Quotes
+    //  Manage Quotes (Proformas)
     $routes->match(['GET', 'POST'],'proformas', 'QuoteController::list', ['as' => 'quote-list']);
     $routes->get('proformas/new', 'QuoteController::create', ['as' => 'quote-new']);
     $routes->post('proformas/save', 'QuoteController::save');
@@ -30,11 +30,16 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\FinancialDocuments\Contr
     $routes->get('proformas/itemAutocomplete', 'QuoteController::itemAutocomplete');
     $routes->get('proformas/itemAutocompleteTwo', 'QuoteController::itemAutocompleteTwo');
     $routes->get('proformas/print/(:any)', 'QuoteController::print/$1', ['as' => 'quote-print']);
-    $routes->get('proformas/duplicate/(:num)', 'QuoteController::duplicate/$1', ['as' => 'quote-duplicate']);    
-
+    $routes->get('proformas/duplicate/(:num)', 'QuoteController::duplicate/$1', ['as' => 'quote-duplicate']);
 
     // Approval request (Change from draft pendding)
     $routes->get('proformas/showApprovalRequestModal/(:any)', 'QuoteController::showApprovalRequestModal/$1', ['as' => 'quote-show-approval-request-modal']);
+    $routes->get('proformas/showReturnToDraftRequestModal/(:any)', 'QuoteController::showReturnToDraftRequestModal/$1', ['as' => 'quote-show-return-to-draft-modal']);
+
+    // Quote return to draft
+    $routes->post('proformas/returnToDraftRequestQuote', 'QuoteController::returnToDraftRequestQuote');
+    
+    // Quote approval request
     $routes->post('proformas/approvalRequestQuote', 'QuoteController::approvalRequestQuote');
 
     // Approval form (Change from pending to approved)

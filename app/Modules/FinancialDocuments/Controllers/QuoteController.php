@@ -471,7 +471,7 @@ class QuoteController extends AdminController
         $newInvoiceData = $originalInvoice;
         unset($newInvoiceData->id);
         $newInvoiceData->client_id = $originalInvoice->client_id;
-        $newInvoiceData->bank_id = $originalInvoice->bank_id;
+        $newInvoiceData->bank_id = 0;
         $newInvoiceData->reference_number = $referenceNumber;
         $newInvoiceData->issue_date = date('Y-m-d');
         $newInvoiceData->status = $this->approvalStatus;
@@ -484,9 +484,10 @@ class QuoteController extends AdminController
             'hash_id' => $hash_id,
             'user_id' => auth()->id(),
             'type' => 'quote',
-            'approval_status' => $this->approvalStatus,
+            'status' => 'draft',
+            'approval_status' => 'draft',
             'client_id' => $originalInvoice->client_id,
-            'bank_id' => $originalInvoice->bank_id,
+            'bank_id' => 0,
             'issue_date' => date('Y-m-d'),
             'valid_until' => date('Y-m-d', strtotime('+7 days')),
             'reference_number' => $referenceNumber,
@@ -663,11 +664,11 @@ class QuoteController extends AdminController
 
         $validationRules = [
             'client_id' => [
-                'label' => 'company id',
+                'label' => lang('FinancialDocuments.labelCompanyOrPersonId'),
                 'rules' => 'required|integer',
             ],
             'company_name' => [
-                'label' => 'company name',
+                'label' => lang('FinancialDocuments.labelCompanyOrPersonName'),
                 'rules' => 'required',
             ],
             'bank_id' => [
@@ -676,41 +677,41 @@ class QuoteController extends AdminController
             ],
 
             'issue_date' => [
-                'label' => 'proforma date',
+                'label' => lang('FinancialDocuments.labelQuoteDate'),
                 'rules' => 'required|valid_date[Y-m-d]',
             ],
             'reference_number' => [
-                'label' => 'proforma number',
+                'label' => lang('FinancialDocuments.labelQuoteReferenceNumberPlaceholder'),
                 'rules' => 'required',
             ],
             'valid_until' => [
-                'label' => 'valid until',
+                'label' => lang('FinancialDocuments.labelQuoteValidUntil'),
                 'rules' => 'permit_empty|valid_date[Y-m-d]',
             ],
 
             'itemid.*' => [
-                'label' => 'item id',
+                'label' => lang('FinancialDocuments.labelItemId'),
                 'rules' => 'required|integer',
             ],
             'itemdescription.*' => [
-                'label' => 'description',
+                'label' => lang('FinancialDocuments.labelItemDescription'),
                 'rules' => 'required',
             ],
             'itemquantity.*' => [
-                'label' => 'quantity',
+                'label' => lang('FinancialDocuments.labelItemQuantity'),
                 'rules' => 'required|integer|greater_than[0]',
             ],
             'itemprice.*' => [
-                'label' => 'unit cost',
+                'label' => lang('FinancialDocuments.labelItemUnitPrice'),
                 'rules' => 'required|decimal|greater_than[0]',
             ],
 
             'line_total.*' => [
-                'label' => 'line total',
+                'label' => lang('FinancialDocuments.labelItemLineTotal'),
                 'rules' => 'required|decimal|greater_than[0]',
             ],
             'sub_total_amount' => [
-                'label' => 'sub total',
+                'label' => lang('FinancialDocuments.labelInvoiceSubTotal'),
                 'rules' => 'required|decimal|greater_than[0]',
             ],
             'grand_total_amount' => [
@@ -1450,7 +1451,114 @@ class QuoteController extends AdminController
         );
     }
 
+
     /**
+     * Load modal for return to draft request
+     */
+    public function showReturnToDraftRequestModal($hashId)
+    {
+        $currentUserId = intval(auth()->id());
+        $financialDocumentModel = $financialDocumentModel = model(
+            $this->modelPrefix . 'FinancialDocumentModel',
+        );
+
+        $userModel = new UserModel();
+        $clientModel = new ClientModel();
+        $financialDocumentItemModel = new FinancialDocumentItemModel();
+
+        $financialDocument = $financialDocumentModel->getQuoteByHashId($hashId);
+
+        $user = $userModel->find($currentUserId);
+
+        if (!$financialDocument || $financialDocument->type !== 'quote') {
+            return $this->response
+                ->setStatusCode(404)
+                ->setBody('Proforma Invoice not found.');
+        }
+
+        if (!empty($financialDocument->hash_id)) {
+            $hash_id = $financialDocument->hash_id;
+        } else {
+            // Generate a new hash_id
+            $hash_id = $this->generateUniqueHashId();
+        }
+
+        $items = $financialDocumentItemModel->getItemsByDocumentId(
+            $financialDocument->id,
+        );
+
+        $agent = $userModel->find($financialDocument->user_id);
+        $client = $clientModel->find($financialDocument->client_id);
+
+        helper('form');
+        return $this->render(
+            $this->viewPrefix . 'quote_form_return_to_draft_request',
+            [
+                'hash_id' => $hash_id,
+                'financialDocument' => $financialDocument,
+                'items' => $items,
+                'agent' => $agent,
+                'client' => $client,
+                'adminLink' => $this->adminLink,
+            ],
+        );
+    }
+
+    /**
+     * Change draft quote to pending
+     */
+    public function returnToDraftRequestQuote()
+    {
+        $hashId = $this->request->getPost('hash_id');
+
+        $financialDocumentModel = $financialDocumentModel = model(
+            $this->modelPrefix . 'FinancialDocumentModel',
+        );
+
+        $financialDocument = $financialDocumentModel->getQuoteByHashId($hashId);
+
+        if (!$financialDocument) {
+            return redirect()
+                ->back()
+                ->with('error', 'Proforma invoice not found.');
+        }
+
+        if ($financialDocument->approval_status === 'draft') {
+            return alert(
+                'danger',
+                'This proforma invoice is already in the draft status.',
+            );
+            exit();
+        }
+
+        $id = $financialDocument->id;
+        $referenceNumber = $financialDocument->reference_number;
+
+        $data = [
+            'approval_status' => 'draft',
+        ];
+
+        if ($financialDocumentModel->update($id, $data)) {
+            session()->setFlashdata(
+                'primary',
+                'Proforma number ' .
+                    $referenceNumber .
+                    ' returned to draft successfully.',
+            );
+
+            return $this->response
+                ->setHeader('HX-Redirect', $this->adminLink)
+                ->setStatusCode(200);
+        }
+
+        return $this->response
+            ->setHeader('HX-Redirect', $this->adminLink)
+            ->setStatusCode(200);
+    }
+
+
+
+/**
      * Change draft quote to pending
      */
     public function approvalRequestQuote()
@@ -1501,6 +1609,7 @@ class QuoteController extends AdminController
             ->setHeader('HX-Redirect', $this->adminLink)
             ->setStatusCode(200);
     }
+
 
     /**
      * Load modal for pending quote

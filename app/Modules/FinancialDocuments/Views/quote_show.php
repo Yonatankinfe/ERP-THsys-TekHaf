@@ -36,12 +36,19 @@ class="back">&larr;
     hx-trigger="click" 
     hx-swap='innerHTML' 
     _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop'>
-    Request approval
+    <?= lang('FinancialDocuments.labelRequestForApproval') ?>
 </button>
 <?php endif ?>
 
 
 <?php if ($user->inGroup('superadmin', 'marketing') && auth()->user()->can('quotes.edit') && $financialDocument->approval_status === 'pending'): ?>
+
+<a class='btn btn-primary text-decoration-none px-3 rounded-pill mb-1 me-1 d-none' hx-get='<?= url_to('quote-show-return-to-draft-modal', $financialDocument->hash_id) ?>' hx-target='#modals-container' hx-trigger='click' hx-swap='innerHTML' _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop'>
+<?= lang('FinancialDocuments.labelReturnToDraft') ?>
+</a>
+
+
+
 <a class='btn btn-primary text-decoration-none px-3 rounded-pill mb-1 me-2' hx-get='<?= url_to('quote-show-modal', $financialDocument->hash_id) ?>' hx-target='#modals-container' hx-trigger='click' hx-swap='innerHTML' _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop'><?= lang('FinancialDocuments.labelApprove') ?></a>
 <?php endif ?>
 
@@ -55,8 +62,6 @@ class="back">&larr;
 <?php endif ?>
 
 
-
-<!-- Example single danger button -->
 <div class="btn-group">
   <button type="button" class="btn btn-default btn-sm dropdown-toggle btn-3-dots-new" data-bs-toggle="dropdown" aria-expanded="false" title="More actions"></button>
   <ul class="dropdown-menu">
@@ -136,12 +141,12 @@ class="back">&larr;
         <?= view('App\Modules\FinancialDocuments\Views\_quote_items_list', ['items' => $items, 'financialDocument' => $financialDocument]) ?>
     </div>
 
-<div class="mb-1"><strong><?= lang('FinancialDocuments.labelOfferValidity') ?>:</strong> <?= esc($offerLabel) ?></div>
-<div class="mb-1"><strong><?= lang('FinancialDocuments.labelDeliveryTime') ?>:</strong> <?= esc($deliveryTimeLabel) ?></div>
-<div class="mb-1"><strong><?= lang('FinancialDocuments.labelPaymentMethod') ?>:</strong> <?= esc($paymentMethodLabel) ?></div>
-<div class="mb-1"><strong><?= lang('FinancialDocuments.labelWarrantyPeriod') ?>:</strong> <?= esc($getWarrantyPeriodLabel) ?></div>
-<div class="mb-1"><strong><?= lang('FinancialDocuments.labelAfterSalesService') ?>:</strong> <?= esc($financialDocument->after_sales_service_text) ?></div>
-<div class="mb-1"><strong><?= lang('FinancialDocuments.labelTraining') ?>:</strong> <?= esc($financialDocument->training_text) ?></div>
+<div class="mb-1"><?= lang('FinancialDocuments.labelOfferValidity') ?>: <?= esc($offerLabel) ?></div>
+<div class="mb-1"><?= lang('FinancialDocuments.labelDeliveryTime') ?>: <?= esc($deliveryTimeLabel) ?></div>
+<div class="mb-1"><?= lang('FinancialDocuments.labelPaymentMethod') ?>: <?= esc($paymentMethodLabel) ?></div>
+<div class="mb-1"><?= lang('FinancialDocuments.labelWarrantyPeriod') ?>: <?= esc($getWarrantyPeriodLabel) ?></div>
+<div class="mb-1"><?= lang('FinancialDocuments.labelAfterSalesService') ?>: <?= esc($financialDocument->after_sales_service_text) ?></div>
+<div class="mb-1"><?= lang('FinancialDocuments.labelTraining') ?>: <?= esc($financialDocument->training_text) ?></div>
 
 </x-admin-box>
 

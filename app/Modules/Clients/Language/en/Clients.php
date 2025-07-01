@@ -60,6 +60,7 @@ return [
     'phone'     => 'Phone',
     'email' => 'Email',
     'clientNotes'  => 'Notes',
+    'labelClientNameOrPersonID'         => 'Company name / person ID',
     'labelClientName'         => 'Name',
     'labelClientNameOrPerson'         => 'Company name / person',
     'labelClientTIN'         => 'TIN',

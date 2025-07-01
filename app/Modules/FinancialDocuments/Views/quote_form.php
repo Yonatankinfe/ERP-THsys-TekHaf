@@ -18,43 +18,31 @@ class="back">&larr;
 </div>
 </x-page-head>
 
-
-
-
 <div id="hx_response"></div>
 
-<form id="myForm" method="post" autocomplete="off" hx-post="<?= $adminLink . 'save' ?>" hx-target="#hx_response" hx-swap="innerHTML">
+<form id="myForm" method="post" autocomplete="off" hx-post="<?= $adminLink . 'save' ?>" hx-target="#hx_response" hx-swap="innerHTML" novalidate>
 
 <?= csrf_field() ?>
-
-
 
 <?php if (! is_null($financialDocument->id)) : ?>
     <input type="hidden" name="id" value="<?= $financialDocument->id ?>">
 <?php endif; ?>
 
-
 <?php if (! is_null($financialDocument->hash_id)) : ?>
     <input type="hidden" name="hash_id" id="hash_id" value="<?= $financialDocument->hash_id ?>">
 <?php endif; ?>
 
-
 <?php if (! is_null($financialDocument->user_id)) : ?>
     <input type="hidden" name="user_id" value="<?= $financialDocument->user_id ?>">
 <?php endif; ?>
-
-
-
 
 <input type="hidden"  id="client_id" name="client_id" value="<?= old('client_id', $financialDocument->client_id ?? '') ?>">
 
 <div class="card bg-white p-2 p-sm-2 mb-4 border rounded-3 shadow-sm">
   <div class="card-body"> 
 
-    <!-- Billing and Quote Information -->
     <div class="row">
         <div class="col-md-6">
-
                             
                 <div class="mb-3 row">
                     <label for="company_name" class="col-md-4 form-label"><?= lang('Clients.labelClientNameOrPerson') ?></label>
@@ -91,7 +79,6 @@ class="back">&larr;
             </select>
             </div>
             </div>
-
             
         </div>
 
@@ -116,15 +103,12 @@ class="back">&larr;
         <label for="reference_number"><?= lang('FinancialDocuments.labelQuoteReferenceNumberPlaceholder') ?></label>
         </div>
 
-
         </div>
 
     </div>
-
     
 </div>
 </div>
-
 
 
 <div class="row mb-3">
@@ -143,23 +127,16 @@ class="back">&larr;
  <input type="text" name="country_of_origin" id="country_of_origin" class="form-control" value="<?= old('country_of_origin', $financialDocument->country_of_origin ?? 'INDIA') ?>">
 </div>
 
-
-
 <div class="col-md-2">
 <label for="year_of_manufacture" class="form-label"><?= lang('FinancialDocuments.yearOfManufacture') ?></label>
  <input type="number" max="<?= date('Y') ?>" min="2000" name="year_of_manufacture" id="year_of_manufacture" class="form-control" value="<?= old('year_of_manufacture', $financialDocument->year_of_manufacture ?? '2024') ?>" oninput="limitLength(this)">
 
 </div>
-
 </div>
-
 
 <x-admin-box>
 
-
-
-
-        <!-- Quote Items -->
+<!-- Quote Items -->
 <div id="invoice-items">
     <div class="row pb-2 mb-2">
          
@@ -228,7 +205,6 @@ class="back">&larr;
             </div>
             <div class="col-md-1 mb-2">
                 <!-- Add buttons or icons for row actions -->
-
             </div>
         </div>
     <?php endif; ?>
@@ -240,8 +216,7 @@ class="back">&larr;
 
 <!-- Add New Item Button -->
 <div class="mt-3 text-center">
-    <button name="addmore" id='addmore' class="btn btn-light px-4 rounded-pill" type="button"><span class="fas fa-plus me-2"></span><?= lang('FinancialDocuments.labelAddItem') ?></button>  
-
+    <button name="addmore" id='addmore' class="btn btn-light px-4 rounded-pill" type="button"><span class="fas fa-plus me-2"></span><?= lang('FinancialDocuments.labelAddItem') ?></button>
 </div>
 
 <!-- Subtotal and Grand Total -->
@@ -271,7 +246,6 @@ class="back">&larr;
     </x-admin-box>
 
     <x-admin-box>
-
 
  <div class="row">
       <div class="col-sm-8">
@@ -342,7 +316,6 @@ class="back">&larr;
                     </div>
                 </div>
 
-
                  <div class="row mb-3">
                     <label for="after_sales_service_text" class="col-md-4 form-label">VII. <?= lang('FinancialDocuments.labelAfterSalesService') ?></label>
                     <div class="col-md-8">
@@ -350,15 +323,12 @@ class="back">&larr;
                     </div>
                 </div>
 
-
                  <div class="row mb-3">
                     <label for="training_text" class="col-md-4 form-label">VIII. <?= lang('FinancialDocuments.labelTraining') ?></label>
                     <div class="col-md-8">
                       <textarea class="form-control" id="training_text" name="training_text"><?= old('training_text', $financialDocument->training_text ?? '') ?></textarea>
                     </div>
                 </div>
-
-
            
 
 </div>

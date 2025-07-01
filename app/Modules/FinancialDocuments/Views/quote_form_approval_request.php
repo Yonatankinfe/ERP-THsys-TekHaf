@@ -64,12 +64,12 @@ $getWarrantyPeriodLabel = $financialDocumentModel->getWarrantyPeriodLabel($finan
 
 
 
-<div class="mb-1"><strong><?= lang('FinancialDocuments.labelOfferValidity') ?>:</strong> <?= esc($offerLabel) ?></div>
-<div class="mb-1"><strong><?= lang('FinancialDocuments.labelDeliveryTime') ?>:</strong> <?= esc($deliveryTimeLabel) ?></div>
-<div class="mb-1"><strong><?= lang('FinancialDocuments.labelPaymentMethod') ?>:</strong> <?= esc($paymentMethodLabel) ?></div>
-<div class="mb-1"><strong><?= lang('FinancialDocuments.labelWarrantyPeriod') ?>:</strong> <?= esc($getWarrantyPeriodLabel) ?></div>
-<div class="mb-1"><strong><?= lang('FinancialDocuments.labelAfterSalesService') ?>:</strong> <?= esc($financialDocument->after_sales_service_text) ?></div>
-<div class="mb-1"><strong><?= lang('FinancialDocuments.labelTraining') ?>:</strong> <?= esc($financialDocument->training_text) ?></div>
+<div class="mb-1"><?= lang('FinancialDocuments.labelOfferValidity') ?>: <?= esc($offerLabel) ?></div>
+<div class="mb-1"><?= lang('FinancialDocuments.labelDeliveryTime') ?>: <?= esc($deliveryTimeLabel) ?></div>
+<div class="mb-1"><?= lang('FinancialDocuments.labelPaymentMethod') ?>: <?= esc($paymentMethodLabel) ?></div>
+<div class="mb-1"><?= lang('FinancialDocuments.labelWarrantyPeriod') ?>: <?= esc($getWarrantyPeriodLabel) ?></div>
+<div class="mb-1"><?= lang('FinancialDocuments.labelAfterSalesService') ?>: <?= esc($financialDocument->after_sales_service_text) ?></div>
+<div class="mb-1"><?= lang('FinancialDocuments.labelTraining') ?>: <?= esc($financialDocument->training_text) ?></div>
 
  </div>
 
