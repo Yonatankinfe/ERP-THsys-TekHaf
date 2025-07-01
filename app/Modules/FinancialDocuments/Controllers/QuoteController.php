@@ -28,6 +28,10 @@ class QuoteController extends AdminController
     protected $salesRepFirstName;
     protected $salesRepLastName;
     protected $approvalStatus;
+    protected $validUntilDefault;
+    protected $financialDocumentType;
+    public $today;
+    public $now;
 
     protected $theme = 'Admin';
     protected $viewPrefix = 'App\Modules\FinancialDocuments\Views\\';
@@ -46,7 +50,11 @@ class QuoteController extends AdminController
         $this->adminLink = site_url(ADMIN_AREA . '/proformas/');
         $this->salesRepFirstName = 0;
         $this->salesRepLastName = 0;
+        $this->financialDocumentType = 'quote';
         $this->approvalStatus = 'draft';
+        $this->today = date('Y-m-d');
+        $this->now = date('Y-m-d H:i:s');
+        $this->validUntilDefault = date('Y-m-d', strtotime('+7 days'));
     }
 
     /*
@@ -460,9 +468,7 @@ class QuoteController extends AdminController
             ->where('financial_document_id', $originalId)
             ->findAll();
 
-        $type = 'quote';
-
-        $referenceNumber = $this->generateReferenceNumber($type);
+        $referenceNumber = $this->generateReferenceNumber($this->financialDocumentType);
 
         // --- Start Transaction ---
         $db->transStart();
@@ -471,47 +477,48 @@ class QuoteController extends AdminController
         $newInvoiceData = $originalInvoice;
         unset($newInvoiceData->id);
         $newInvoiceData->client_id = $originalInvoice->client_id;
-        $newInvoiceData->bank_id = 0;
+        $newInvoiceData->bank_id = null;
         $newInvoiceData->reference_number = $referenceNumber;
-        $newInvoiceData->issue_date = date('Y-m-d');
+        $newInvoiceData->issue_date = $this->today;
         $newInvoiceData->status = $this->approvalStatus;
-        $newInvoiceData->type = 'quote';
-        $newInvoiceData->created_at = date('Y-m-d H:i:s');
+        $newInvoiceData->type = $this->financialDocumentType;
+        $newInvoiceData->created_at = $this->now;
 
         $hash_id = $this->generateUniqueHashId();
+        
+        $invoiceDataForDuplicate = [
+                    'hash_id' => $hash_id,
+                    'user_id' => auth()->id(),
+                    'type' => $this->financialDocumentType,
+                    'approval_status' => $this->approvalStatus,
+                    'client_id' => $originalInvoice->client_id,
+                    'bank_id' => null,
+                    'issue_date' => $this->today,
+                    'valid_until' => $this->validUntilDefault,
+                    'reference_number' => $referenceNumber,
+                    'sub_total_amount' => $originalInvoice->sub_total_amount,
+                    'tax_amount' => $originalInvoice->tax_amount,
+                    'grand_total_amount' => $originalInvoice->grand_total_amount,
+                    'payment_method' => $originalInvoice->payment_method,
+                    'offer_validity' => $originalInvoice->offer_validity,
+                    'delivery_time' => $originalInvoice->delivery_time,
+                    'warranty_period' => $originalInvoice->warranty_period,
+                    'after_sales_service_text' => $originalInvoice->after_sales_service_text,
+                    'training_text' => $originalInvoice->training_text,
+                    'price_condition' => $originalInvoice->price_condition,
+                    'manufacturer' => $originalInvoice->manufacturer,
+                    'country_of_origin' => $originalInvoice->country_of_origin,
+                    'year_of_manufacture' => $originalInvoice->year_of_manufacture,
+                    'created_by' => auth()->id(),
+                    'created_at' => $this->now,
+                    'updated_at' => $this->now,
+                ];
 
-        $new2InvoiceData = [
-            'hash_id' => $hash_id,
-            'user_id' => auth()->id(),
-            'type' => 'quote',
-            'status' => 'draft',
-            'approval_status' => 'draft',
-            'client_id' => $originalInvoice->client_id,
-            'bank_id' => 0,
-            'issue_date' => date('Y-m-d'),
-            'valid_until' => date('Y-m-d', strtotime('+7 days')),
-            'reference_number' => $referenceNumber,
-            'sub_total_amount' => $originalInvoice->sub_total_amount,
-            'tax_amount' => $originalInvoice->tax_amount,
-            'grand_total_amount' => $originalInvoice->grand_total_amount,
-            'price_condition' => $originalInvoice->price_condition,
-            'manufacturer' => $originalInvoice->manufacturer,
-            'country_of_origin' => $originalInvoice->country_of_origin,
-            'year_of_manufacture' => $originalInvoice->year_of_manufacture,
-            'payment_method' => $originalInvoice->payment_method,
-            'offer_validity' => $originalInvoice->offer_validity,
-            'delivery_time' => $originalInvoice->delivery_time,
-            'warranty_period' => $originalInvoice->warranty_period,
-            'after_sales_service_text' => $originalInvoice->after_sales_service_text,
-            'training_text' => $originalInvoice->training_text,
-            'created_by' => auth()->id(),
-            'created_at' => date('Y-m-d H:i:s'),
-            'updated_at' => date('Y-m-d H:i:s'),
-        ];
-        $newInvoiceId = $financialDocumentModel->insert($new2InvoiceData, true); // Insert and get new ID
+
+        $newFinancialDocumentId  = $financialDocumentModel->insert($invoiceDataForDuplicate, true); // Insert and get new ID
 
         // Check if header insertion was successful before proceeding
-        if (!$newInvoiceId) {
+        if (!$newFinancialDocumentId) {
             $db->transRollback(); // Rollback transaction
             log_message(
                 'error',
@@ -532,7 +539,7 @@ class QuoteController extends AdminController
             foreach ($originalItems as $item) {
                 $newItem = $item;
                 unset($newItem['id']);
-                $newItem['financial_document_id'] = $newInvoiceId; // Set the NEW invoice ID
+                $newItem['financial_document_id'] = $newFinancialDocumentId; // Set the NEW invoice ID
                 $newItemsData[] = $newItem;
             }
 
@@ -574,8 +581,6 @@ class QuoteController extends AdminController
                 );
         }
     }
-
-
     
 
     /**
@@ -1467,7 +1472,6 @@ class QuoteController extends AdminController
         $financialDocumentItemModel = new FinancialDocumentItemModel();
 
         $financialDocument = $financialDocumentModel->getQuoteByHashId($hashId);
-
         $user = $userModel->find($currentUserId);
 
         if (!$financialDocument || $financialDocument->type !== 'quote') {
@@ -1507,53 +1511,96 @@ class QuoteController extends AdminController
     /**
      * Change draft quote to pending
      */
-    public function returnToDraftRequestQuote()
+    /**
+     * Change draft quote to pending
+     */
+    public function returnToDraftRequestQuote(): ResponseInterface
     {
+        // Get the hash_id from POST
         $hashId = $this->request->getPost('hash_id');
 
-        $financialDocumentModel = $financialDocumentModel = model(
-            $this->modelPrefix . 'FinancialDocumentModel',
-        );
+        // Validate input
+        if (empty($hashId)) {
+            return $this->response
+                ->setStatusCode(400)
+                ->setJSON([
+                    'status' => 'error',
+                    'message' => 'Invalid or missing hash_id.',
+                ]);
+        }
 
+        // Load the model
+        $financialDocumentModel = model($this->modelPrefix . 'FinancialDocumentModel');
+
+        // Fetch the quote by hash_id
         $financialDocument = $financialDocumentModel->getQuoteByHashId($hashId);
 
+        // Check if the document exists
         if (!$financialDocument) {
-            return redirect()
-                ->back()
-                ->with('error', 'Proforma invoice not found.');
+            log_message('error', 'Proforma invoice not found for hash_id: ' . $hashId);
+            return $this->response
+                ->setStatusCode(404)
+                ->setJSON([
+                    'status' => 'error',
+                    'message' => 'Proforma invoice not found.',
+                ]);
         }
 
+        // Check if already in draft status
         if ($financialDocument->approval_status === 'draft') {
-            return alert(
-                'danger',
-                'This proforma invoice is already in the draft status.',
-            );
-            exit();
+            return $this->response
+                ->setStatusCode(400)
+                ->setJSON([
+                    'status' => 'error',
+                    'message' => 'This proforma invoice is already in draft status.',
+                    'redirect' => $this->adminLink,
+                ]);
         }
 
+        // Prepare data for update
         $id = $financialDocument->id;
         $referenceNumber = $financialDocument->reference_number;
-
         $data = [
             'approval_status' => 'draft',
+            'updated_at' => $this->now,
         ];
 
-        if ($financialDocumentModel->update($id, $data)) {
-            session()->setFlashdata(
-                'primary',
-                'Proforma number ' .
-                    $referenceNumber .
-                    ' returned to draft successfully.',
-            );
+        // Attempt to update the document
+        try {
+            if ($financialDocumentModel->update($id, $data)) {
+                // Set success flashdata
+                session()->setFlashdata('primary', "Proforma number {$referenceNumber} returned to draft successfully.");
 
+                // Return HTMX-compatible response
+                return $this->response
+                    ->setStatusCode(200)
+                    ->setJSON([
+                        'status' => 'success',
+                        'message' => "Proforma number {$referenceNumber} returned to draft successfully.",
+                        'redirect' => $this->adminLink,
+                    ]);
+
+
+
+
+            } else {
+                log_message('error', 'Failed to update proforma invoice ID: ' . $id);
+                return $this->response
+                    ->setStatusCode(500)
+                    ->setJSON([
+                        'status' => 'error',
+                        'message' => 'Failed to update proforma invoice.',
+                    ]);
+            }
+        } catch (\Exception $e) {
+            log_message('error', 'Exception updating proforma invoice ID: ' . $id . ' - ' . $e->getMessage());
             return $this->response
-                ->setHeader('HX-Redirect', $this->adminLink)
-                ->setStatusCode(200);
+                ->setStatusCode(500)
+                ->setJSON([
+                    'status' => 'error',
+                    'message' => 'An error occurred while updating the proforma invoice.',
+                ]);
         }
-
-        return $this->response
-            ->setHeader('HX-Redirect', $this->adminLink)
-            ->setStatusCode(200);
     }
 
 

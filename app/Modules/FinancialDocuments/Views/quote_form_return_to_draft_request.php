@@ -16,12 +16,13 @@ $getWarrantyPeriodLabel = $financialDocumentModel->getWarrantyPeriodLabel($finan
 <span class="badge badge-warning"><?= lang('FinancialDocuments.processing') ?></span>
 </div>
 
-<div id="hx_response"></div>
 
 <div class="quote_return_to_draft_request_form" id="quote_return_to_draft_request_form">
 
-<form id="myForm" hx-boost="false" method="POST" autocomplete="off" hx-include="closest .quote_return_to_draft_request_form" hx-post="<?= $adminLink . 'returnToDraftRequestQuote' ?>" hx-target="#hx_response" hx-swap="innerHTML">
+<form id="myForm" hx-boost="false" method="POST" autocomplete="off" hx-include="closest .quote_return_to_draft_request_form" hx-post="<?= $adminLink . 'returnToDraftRequestQuote' ?>" hx-target="#response-container" hx-swap="innerHTML">
 <?= csrf_field() ?> 
+
+<input type="hidden" name="hash_id" id="hash_id" value="<?= $financialDocument->hash_id ?>">
 
 <div class="modal-header border-0">
 <h5 class="modal-title">Request return to draft - <?= lang('FinancialDocuments.labelProformaNumber') ?>: <?= $financialDocument->reference_number ?></h5>
@@ -30,6 +31,8 @@ $getWarrantyPeriodLabel = $financialDocumentModel->getWarrantyPeriodLabel($finan
 
 
 <div class="modal-body">
+
+<div id="response-container"></div>    
 
 
     <div class="row mb-4">
@@ -70,49 +73,16 @@ $getWarrantyPeriodLabel = $financialDocumentModel->getWarrantyPeriodLabel($finan
  </div>
 
 <div class="modal-footer border-top-0">
-  <input type="hidden" name="hash_id" id="hash_id" value="<?= $financialDocument->hash_id ?>">
+
 <input type="submit" class="btn btn-primary px-4 rounded-pill" id="btnApprove" name="btnApprove" value="<?= lang('FinancialDocuments.labelSubmitForReturnToDraft') ?>">
 <button type="button" class="btn btn-light px-4 rounded-pill" onclick="closeModal()"><?= lang('FinancialDocuments.cancel') ?></button>
 </div>
 
 </form>
-</div>
 
 </div>
+
 </div>
 </div>
+</div>
 
-
-<?php $this->section('scripts') ?>
-<script>
-    // Add event listener for `hx:beforeRequest`
-    document.addEventListener("htmx:beforeRequest", function (event) {
-        const form = event.target; // The form being submitted
-        if (form.tagName === "FORM") {
-            // Disable all inputs in the form
-            form.querySelectorAll("input, button").forEach(el => el.disabled = true);
-        }
-    });
-
-    // Add event listener for `hx:afterRequest`
-    document.addEventListener("htmx:afterRequest", function (event) {
-        const form = event.target; // The form being submitted
-        if (form.tagName === "FORM") {
-            // Re-enable all inputs in the form
-            form.querySelectorAll("input, button").forEach(el => el.disabled = false);
-            
-        }
-    });
-
-    // Optionally handle errors using `htmx:responseError`
-    document.addEventListener("htmx:responseError", function (event) {
-        const form = event.target; // The form being submitted
-        if (form.tagName === "FORM") {
-            // Re-enable all inputs if there's an error
-            form.querySelectorAll("input, button").forEach(el => el.disabled = false);
-        }
-        alert("An error occurred: " + event.detail.xhr.statusText);
-    });
-</script>
-
-<?php $this->endSection() ?>

@@ -56,7 +56,7 @@ class FinancialDocumentModel extends Model
         'price_condition',
         'manufacturer',
         'country_of_origin',
-        'year_of_manufacture',
+        'year_of_manufacture',        
     ];
 
     public $validationRules = [];
@@ -1450,74 +1450,73 @@ public function getQuotesByUser2($userId)
     }
 
 
-/**
- * Get a single financial document (Proforma Invoice or Quote) by ID.
- *
- * @param int $proformaId
- * @return object|null
- */
-public function getQuoteById($proformaId)
-{
-    $builder = $this->builder();
+    /**
+     * Get a single financial document (Proforma Invoice or Quote) by ID.
+     *
+     * @param int $proformaId
+     * @return object|null
+     */
+    public function getQuoteById($proformaId)
+    {
+        $builder = $this->builder();
 
-    $builder->select("
-        financial_documents.*, 
-        CONCAT(clients.title, 
-            CASE 
-                WHEN banks.name IS NOT NULL 
-                THEN CONCAT(' (', banks.name, ')') 
-                ELSE '' 
-            END
-        ) AS client_with_bank
-    ");
+        $builder->select("
+            financial_documents.*, 
+            CONCAT(clients.title, 
+                CASE 
+                    WHEN banks.name IS NOT NULL 
+                    THEN CONCAT(' (', banks.name, ')') 
+                    ELSE '' 
+                END
+            ) AS client_with_bank
+        ");
 
-    // Join with the clients table to get the client name (title)
-    $builder->join('clients', 'clients.id = financial_documents.client_id', 'left');
+        // Join with the clients table to get the client name (title)
+        $builder->join('clients', 'clients.id = financial_documents.client_id', 'left');
 
-    // Join with the banks table to get the bank name
-    $builder->join('banks', 'banks.id = financial_documents.bank_id', 'left');
+        // Join with the banks table to get the bank name
+        $builder->join('banks', 'banks.id = financial_documents.bank_id', 'left');
 
-    // Filter by ID
-    $builder->where('financial_documents.id', $proformaId);
+        // Filter by ID
+        $builder->where('financial_documents.id', $proformaId);
 
-    return $builder->get()->getRow(); // Fetch a single result
-}
+        return $builder->get()->getRow(); // Fetch a single result
+    }
 
 
 
-/**
- * Get a single financial document (Proforma Invoice or Quote) by HASHID.
- *
- * @param int $proformaId
- * @return object|null
- */
-public function getQuoteByHashId($hashId)
-{
-    $builder = $this->builder();
+    /**
+     * Get a single financial document (Proforma Invoice or Quote) by HASHID.
+     *
+     * @param int $proformaId
+     * @return object|null
+     */
+    public function getQuoteByHashId($hashId)
+    {
+        $builder = $this->builder();
 
-    $builder->select("
-        financial_documents.*, 
-        CONCAT(clients.title, 
-            CASE 
-                WHEN banks.name IS NOT NULL 
-                THEN CONCAT(' (', banks.name, ')') 
-                ELSE '' 
-            END
-        ) AS client_with_bank
-    ");
+        $builder->select("
+            financial_documents.*, 
+            CONCAT(clients.title, 
+                CASE 
+                    WHEN banks.name IS NOT NULL 
+                    THEN CONCAT(' (', banks.name, ')') 
+                    ELSE '' 
+                END
+            ) AS client_with_bank
+        ");
 
-    // Join with the clients table to get the client name (title)
-    $builder->join('clients', 'clients.id = financial_documents.client_id', 'left');
+        // Join with the clients table to get the client name (title)
+        $builder->join('clients', 'clients.id = financial_documents.client_id', 'left');
 
-    // Join with the banks table to get the bank name
-    $builder->join('banks', 'banks.id = financial_documents.bank_id', 'left');
+        // Join with the banks table to get the bank name
+        $builder->join('banks', 'banks.id = financial_documents.bank_id', 'left');
 
-    // Filter by ID
-    $builder->where('financial_documents.hash_id', $hashId);
+        // Filter by ID
+        $builder->where('financial_documents.hash_id', $hashId);
 
-    return $builder->get()->getRow(); // Fetch a single result
-}
-
+        return $builder->get()->getRow(); // Fetch a single result
+    }
 
 
 

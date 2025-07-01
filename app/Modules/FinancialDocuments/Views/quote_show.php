@@ -43,7 +43,7 @@ class="back">&larr;
 
 <?php if ($user->inGroup('superadmin', 'marketing') && auth()->user()->can('quotes.edit') && $financialDocument->approval_status === 'pending'): ?>
 
-<a class='btn btn-primary text-decoration-none px-3 rounded-pill mb-1 me-1 d-none' hx-get='<?= url_to('quote-show-return-to-draft-modal', $financialDocument->hash_id) ?>' hx-target='#modals-container' hx-trigger='click' hx-swap='innerHTML' _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop'>
+<a class='btn btn-primary text-decoration-none px-3 rounded-pill mb-1 me-1 d-nnone' hx-get='<?= url_to('quote-show-return-to-draft-modal', $financialDocument->hash_id) ?>' hx-target='#modals-container' hx-trigger='click' hx-swap='innerHTML' _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop'>
 <?= lang('FinancialDocuments.labelReturnToDraft') ?>
 </a>
 
@@ -174,5 +174,61 @@ class="back">&larr;
     });
   }
 </script>
+
+
+<script>
+    // Add event listener for `hx:beforeRequest`
+    document.addEventListener("htmx:beforeRequest", function (event) {
+        const form = event.target; // The form being submitted
+        if (form.tagName === "FORM") {
+            // Disable all inputs in the form
+            form.querySelectorAll("input, textarea, select, button").forEach(el => el.disabled = true);
+        }
+    });
+
+    // Add event listener for `hx:afterRequest`
+    document.addEventListener("htmx:afterRequest", function (event) {
+        const form = event.target; // The form being submitted
+        if (form.tagName === "FORM") {
+            // Re-enable all inputs in the form
+            form.querySelectorAll("input, textarea, select, button").forEach(el => el.disabled = false);
+            
+        }
+    });
+
+    // Optionally handle errors using `htmx:responseError`
+    document.addEventListener("htmx:responseError", function (event) {
+        const form = event.target; // The form being submitted
+        if (form.tagName === "FORM") {
+            // Re-enable all inputs if there's an error
+            form.querySelectorAll("input, textarea, select, button").forEach(el => el.disabled = false);
+        }
+        alert("An error occurred: " + event.detail.xhr.statusText);
+    });
+
+</script>
+
+
+<script>
+    document.addEventListener('htmx:afterRequest', function (event) {
+        const response = event.detail.xhr.response;
+        if (response) {
+            const data = JSON.parse(response);
+            if (data.status === 'success' && data.redirect) {
+                // Display success message and redirect
+                document.querySelector('#response-container').innerHTML = `<div class="alert alert-success">${data.message}</div>`;
+                setTimeout(() => {
+                    window.location.href = data.redirect;
+                }, 1000); // Redirect after 1 second
+            } else if (data.status === 'error') {
+                // Display error message
+                document.querySelector('#response-container').innerHTML = `<div class="alert alert-danger">${data.message}</div>`;
+            }
+        }
+    });
+</script>
+
+
+
 
 <?php $this->endSection() ?>
