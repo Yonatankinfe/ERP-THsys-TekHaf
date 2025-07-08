@@ -8,6 +8,7 @@ $userModel = new UserModel();
 $financialDocumentModel = new FinancialDocumentModel();
 $clientModel = new ClientModel();
 ?>
+
 <?php $this->section('main'); ?>
 
 <x-page-head>

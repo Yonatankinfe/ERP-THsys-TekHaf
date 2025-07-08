@@ -1,4 +1,10 @@
 <?php $this->extend('master') ?>
+<?php
+use Bonfire\Users\Models\UserModel;
+use App\Modules\FinancialDocuments\Models\FinancialDocumentModel;
+$userModel = new UserModel();
+$financialDocumentModel = new FinancialDocumentModel();
+?>
 <?php $this->section('main') ?>
 
 <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
@@ -239,7 +245,7 @@ _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #moda
 <div class="row">
 <div class="col-12">
 <div class="table-responsive">			
-<table id="salesTable" class="table table-sm table-hover" width="100%" style="width:100%;"></table>
+<table data-order='[[ 3, "desc" ]]' id="salesTable" class="table table-sm table-hover" width="100%" style="width:100%;"></table>
 
 </div>
 </div>
@@ -330,7 +336,7 @@ echo  ' [ "'.esc($interest['item_code']).'",
 
 
 
-var dataSetProformas = [ 
+var dataSetProformas = [
 <?php if (isset($quotes) && count($quotes)) : ?>
 <?php foreach ($quotes as $quote) : ?>
 
@@ -371,6 +377,49 @@ echo
 <?php endforeach ?>
 <?php endif ?>
 ];
+
+
+var dataSetSales = [
+<?php if (isset($sales) && count($sales)) : ?>
+<?php foreach ($sales as $sales_item) : ?>
+
+<?php
+$salesApprovalStatus = getApprovalBadge(esc($sales_item->approval_status));
+$salesHashId = $sales_item->hash_id;
+
+$salesType = esc($financialDocumentModel->getSalesTypeLabel($sales_item->type));
+$salesType = standardize_name($salesType);
+
+// Show link
+$salesShowLink = "<li><a class='dropdown-item' href='".url_to('salesinvoice-show', $salesHashId)."'>Show</a></li>";
+
+
+// Print link
+$salesPrintLink = "<li><hr class='dropdown-divider'></li><li><a target='_new' class='dropdown-item' href='".url_to('salesinvoice-print', $salesHashId)."'>Print</a></li>";
+
+$salesButtons =
+    "<div class='dropdown'><button class='btn btn-default btn-sm dropdown-toggle btn-3-dots' type='button' data-bs-toggle='dropdown' aria-expanded='false'></button><ul class='dropdown-menu'>" . $salesShowLink . $salesPrintLink . "</ul></div>";
+
+
+echo  
+' 
+[ 
+"' . esc($sales_item->reference_number) . '", 
+"' . esc($sales_item->fs_number) . '", 
+"' . $salesType . '", 
+"' . esc($sales_item->issue_date) . '",
+"' . number_format(esc($sales_item->grand_total_amount), 2) . '",
+"' . $salesButtons . '" ],';
+
+?>
+
+<?php endforeach ?>
+<?php endif ?>
+];
+
+
+
+
 
 new DataTable('#followUpTable', {
     columns: [
@@ -447,13 +496,15 @@ new DataTable('#proformaTable', {
 
 new DataTable('#salesTable', {
     columns: [
-        { title: 'Invoice number' },
-        { title: '<?= lang('Clients.labelDate') ?>' },
-        { title: '<?= lang('Clients.labelAmount') ?>' },
+        { title: '<?= lang('FinancialDocuments.labelSalesInvoiceReferenceNumberPlaceholder') ?>' },
+        { title: '<?= lang('FinancialDocuments.labelFSNumber') ?>' },
+        { title: '<?= lang('FinancialDocuments.labelSalesType') ?>' },
+        { title: '<?= lang('FinancialDocuments.labelDate') ?>' },
+        { title: '<?= lang('FinancialDocuments.labelSalesInvoiceTotal') ?>' },
         { title: '<?= lang('Clients.labelAction') ?>' }
         
     ],
-    data: dataSet,
+    data: dataSetSales,
      layout: {
             topEnd: 'pageLength',
         topStart: {

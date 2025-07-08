@@ -908,8 +908,7 @@ class ClientController extends AdminController
 
         // If validation fails, redisplay the form with error messages
         if (!$this->validate($rules)) {
-            // return view('create_user', ['validation' => $this->validator]);
-
+            
             foreach ($validation->getErrors() as $message) {
                 echo alert('danger', "$message");
             }
@@ -959,7 +958,7 @@ class ClientController extends AdminController
             lang('Bonfire.resourceSaved', ['customer status follow-up']),
         );
 
-        echo '<input type="submit" hx-swap-oob="true" class="btn btn-primary" id="btnSave" name="btnSave" value="Save status">';
+        echo '<input type="submit" hx-swap-oob="true" class="btn btn-primary px-4 rounded-pill" id="btnSave" name="btnSave" value="Save status">';
 
         exit();
     }

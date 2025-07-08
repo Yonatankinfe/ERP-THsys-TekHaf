@@ -16,17 +16,12 @@ class Module extends BaseModule
     {
         // Add to the Content menu <i class="fa-solid fa-chart-column"></i>
         $sidebar = service('menus');
-        $item    = new MenuItem([
-            'title'           => lang('Reports.reportTitle'),
-            'namedRoute'      => 'reports-list',
+        $item = new MenuItem([
+            'title' => lang('Reports.reportTitle'),
+            'namedRoute' => 'reports-list',
             'fontAwesomeIcon' => 'fas fa-chart-column',
-            'permission'      => 'reports.list',
+            'permission' => 'reports.list',
         ]);
         $sidebar->menu('sidebar')->collection('content')->addItem($item);
-
-
-       
-
-  
     }
 }
