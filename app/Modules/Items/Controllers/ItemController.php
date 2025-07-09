@@ -59,6 +59,49 @@ class ItemController extends AdminController
         ]);
     }
 
+
+   /**
+     * Display the Edit form for a single item.
+     *
+     * @return \CodeIgniter\HTTP\RedirectResponse|string
+     */
+    public function show(int $itemId)
+    {
+        if (!auth()->user()->can('items.view')) {
+            return redirect()
+                ->back()
+                ->with('error', lang('Bonfire.notAuthorized'));
+        }
+
+        $itemModel = model($this->modelPrefix . 'ItemModel');
+
+        $item = $itemModel->withDeleted()->find($itemId);
+
+        if ($item === null) {
+            return redirect()
+                ->back()
+                ->with(
+                    'error',
+                    lang('Bonfire.resourceNotFound', [lang('Items.item')]),
+                );
+        }
+        helper('form');
+                
+        return $this->render($this->viewPrefix . 'show', [
+            'item' => $item,
+            'adminLink' => $this->adminLink,
+            'itemCategories' => $itemModel->itemCategories,
+            'itemCategoryTypes' => $itemModel->itemCategoryTypes,
+            'itemStockingUnitMeasurements' =>
+                $itemModel->itemStockingUnitMeasurements,
+            'itemTypes' => $itemModel->itemTypes,
+            'taxRates' => $itemModel->taxRates,
+        ]);
+
+    }
+
+
+
     /**
      * Display the "new item" form.
      */
@@ -325,6 +368,31 @@ class ItemController extends AdminController
             ->setHeader('HX-Redirect', $this->adminLink . $item->id)
             ->setStatusCode(200);
     }
+
+
+
+   /**
+     * Display the Edit form for a single item.
+     *
+     * @return \CodeIgniter\HTTP\RedirectResponse|string
+     */
+    public function history(int $itemId)
+    {
+        
+        $itemModel = model($this->modelPrefix . 'ItemModel');
+
+        //$item = $itemModel->withDeleted()->find($itemId);
+        $history = $itemModel->getItemSalesHistory($itemId);
+
+                                
+        return $this->render($this->viewPrefix . '_history', [
+            'history' => $history,
+            'adminLink' => $this->adminLink,
+            
+        ]);
+
+    }
+
 
     /**
      * Delete the specified user.

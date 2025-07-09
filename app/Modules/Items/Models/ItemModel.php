@@ -22,6 +22,8 @@ class ItemModel extends Model
 
     public $taxRates = [];
 
+
+
     protected $allowedFields = [
         'account_id',
         'user_id',
@@ -295,9 +297,6 @@ class ItemModel extends Model
         }
     }
 
-
-
-
     public function recalculateCurrentQuantity($itemId)
     {
         $db = \Config\Database::connect();
@@ -311,12 +310,13 @@ class ItemModel extends Model
         $openingBalance = $item->opening_balance ?? 0;
 
         // Step 2: Calculate the sum of all transactions for the item
-        $transactionSum = $db->table('inventory_transactions')
-            ->selectSum('quantity')
-            ->where('item_id', $itemId)
-            ->get()
-            ->getRow()
-            ->quantity ?? 0;
+        $transactionSum =
+            $db
+                ->table('inventory_transactions')
+                ->selectSum('quantity')
+                ->where('item_id', $itemId)
+                ->get()
+                ->getRow()->quantity ?? 0;
 
         // Step 3: Calculate new current quantity
         $newCurrentQuantity = $openingBalance + $transactionSum;
@@ -329,10 +329,6 @@ class ItemModel extends Model
         return $newCurrentQuantity; // Return the new stock level
     }
 
-
-
-
-
     public function updateOpeningBalance($itemId, $openingBalance)
     {
         $db = \Config\Database::connect();
@@ -344,7 +340,9 @@ class ItemModel extends Model
             ->update();
 
         if ($this->db->affectedRows() === 0) {
-            throw new \Exception("Failed to update opening balance for Item ID: $itemId.");
+            throw new \Exception(
+                "Failed to update opening balance for Item ID: $itemId.",
+            );
         }
 
         // Recalculate and update the current quantity
@@ -353,27 +351,27 @@ class ItemModel extends Model
         $db->transComplete();
 
         if ($db->transStatus() === false) {
-            throw new \Exception("Failed to update opening balance and recalculate current quantity for Item ID: $itemId.");
+            throw new \Exception(
+                "Failed to update opening balance and recalculate current quantity for Item ID: $itemId.",
+            );
         }
     }
 
+    public function recalculateAllCurrentQuantities()
+    {
+        $items = $this->select('id')->findAll();
 
-
-public function recalculateAllCurrentQuantities()
-{
-    $items = $this->select('id')->findAll();
-
-    foreach ($items as $item) {
-        try {
-            $this->recalculateCurrentQuantity($item['id']);
-        } catch (\Exception $e) {
-            log_message('error', "Failed to recalculate current quantity for Item ID: {$item['id']}. Error: {$e->getMessage()}");
+        foreach ($items as $item) {
+            try {
+                $this->recalculateCurrentQuantity($item['id']);
+            } catch (\Exception $e) {
+                log_message(
+                    'error',
+                    "Failed to recalculate current quantity for Item ID: {$item['id']}. Error: {$e->getMessage()}",
+                );
+            }
         }
     }
-}
-
-
-
 
     // Reduce stock for an item
     public function reduceStock(
@@ -390,11 +388,10 @@ public function recalculateAllCurrentQuantities()
 
         $config = new Inventory();
 
-
         // Step 1: Recalculate current quantity dynamically
-    $currentQuantity = $this->recalculateCurrentQuantity($itemId);
+        $currentQuantity = $this->recalculateCurrentQuantity($itemId);
 
-      // Step 2: Log the transaction (negative quantity for stock reduction)
+        // Step 2: Log the transaction (negative quantity for stock reduction)
 
         $this->logTransaction(
             $itemId,
@@ -406,19 +403,19 @@ public function recalculateAllCurrentQuantities()
             $remarks,
         );
 
-         // Step 3: Recalculate and update `current_quantity`
-    $newCurrentQuantity = $this->recalculateCurrentQuantity($itemId);
+        // Step 3: Recalculate and update `current_quantity`
+        $newCurrentQuantity = $this->recalculateCurrentQuantity($itemId);
 
+        // Commit the transaction
+        $db->transComplete();
 
-// Commit the transaction
-    $db->transComplete();
+        if ($db->transStatus() === false) {
+            throw new \Exception(
+                "Failed to reduce stock for Item ID: $itemId. Transaction error.",
+            );
+        }
 
-    if ($db->transStatus() === false) {
-        throw new \Exception("Failed to reduce stock for Item ID: $itemId. Transaction error.");
-    }
-
-    return $newCurrentQuantity; // Return the new stock level
-
+        return $newCurrentQuantity; // Return the new stock level
     }
 
     // Increase stock for an item
@@ -462,7 +459,6 @@ public function recalculateAllCurrentQuantities()
         }
     }
 
-    
     /**
      * Retrieves the current quantity of an item based on its ID.
      *
@@ -474,7 +470,6 @@ public function recalculateAllCurrentQuantities()
         $item = $this->select('current_quantity')->find($itemId);
         return $item ? $item->current_quantity : 0;
     }
-
 
     // Log inventory transactions
     public function logTransaction(
@@ -500,7 +495,6 @@ public function recalculateAllCurrentQuantities()
         $db = \Config\Database::connect();
         $db->table('inventory_transactions')->insert($transactionData);
     }
-
 
     /**
      * Get item by its ID.
@@ -559,10 +553,10 @@ public function recalculateAllCurrentQuantities()
         $sevenDaysAgo = date('Y-m-d', strtotime('-7 days'));
         $today = date('Y-m-d');
 
-        $builder = $this->where(
-            'DATE(created_at) >=',
-            $sevenDaysAgo,
-        )->where('DATE(created_at) <=', $today);
+        $builder = $this->where('DATE(created_at) >=', $sevenDaysAgo)->where(
+            'DATE(created_at) <=',
+            $today,
+        );
 
         $result = $builder->selectCount('id')->get()->getRow();
 
@@ -581,17 +575,16 @@ public function recalculateAllCurrentQuantities()
         $thirtyDaysAgo = date('Y-m-d', strtotime('-30 days'));
         $today = date('Y-m-d');
 
-        $builder = $this->where(
-            'DATE(created_at) >=',
-            $thirtyDaysAgo,
-        )->where('DATE(created_at) <=', $today);
+        $builder = $this->where('DATE(created_at) >=', $thirtyDaysAgo)->where(
+            'DATE(created_at) <=',
+            $today,
+        );
 
         $result = $builder->selectCount('id')->get()->getRow();
 
         // Return the count or 0 if no results found
         return $result->id ?? 0;
     }
-
 
     /**
      * Get item by its slug.
@@ -610,7 +603,6 @@ public function recalculateAllCurrentQuantities()
         return $this->where('slug', $slug)->first();
     }
 
-
     /**
      * Get items by category type.
      *
@@ -627,7 +619,7 @@ public function recalculateAllCurrentQuantities()
         // Perform the query to retrieve the items by its category type
         return $this->where('category_type', $categoryType)->findAll();
     }
-    
+
     /**
      * Get items by category id.
      *
@@ -644,7 +636,6 @@ public function recalculateAllCurrentQuantities()
         // Perform the query to retrieve the items by its category id
         return $this->where('category_id', $categoryId)->findAll();
     }
-    
 
     /**
      * Get items by brand id.
@@ -662,7 +653,6 @@ public function recalculateAllCurrentQuantities()
         // Perform the query to retrieve the items by its brand id
         return $this->where('brand_id', $brandId)->findAll();
     }
-    
 
     /**
      * Get items by vendor id.
@@ -680,7 +670,6 @@ public function recalculateAllCurrentQuantities()
         // Perform the query to retrieve the items by its vendor id
         return $this->where('vendor_id', $vendorId)->findAll();
     }
-    
 
     /**
      * Get items by alternate vendor id.
@@ -696,9 +685,11 @@ public function recalculateAllCurrentQuantities()
         }
 
         // Perform the query to retrieve the items by its alternate vendor id
-        return $this->where('alternate_vendor_id', $alternateVendorId)->findAll();
+        return $this->where(
+            'alternate_vendor_id',
+            $alternateVendorId,
+        )->findAll();
     }
-    
 
     /**
      * Get items by country id.
@@ -716,7 +707,6 @@ public function recalculateAllCurrentQuantities()
         // Perform the query to retrieve the items by its country id
         return $this->where('country_id', $countryId)->findAll();
     }
-    
 
     /**
      * Get items by manufacturer id.
@@ -734,7 +724,6 @@ public function recalculateAllCurrentQuantities()
         // Perform the query to retrieve the items by its manufacturer id
         return $this->where('manufacturer_id', $manufacturerId)->findAll();
     }
-    
 
     /**
      * Get items by account id.
@@ -752,7 +741,6 @@ public function recalculateAllCurrentQuantities()
         // Perform the query to retrieve the items by its account id
         return $this->where('account_id', $accountId)->findAll();
     }
-    
 
     /**
      * Retrieves the 'code' value of an item based on its ID.
@@ -760,7 +748,7 @@ public function recalculateAllCurrentQuantities()
      * @param int $id The ID of the item.
      * @return string|null The 'code' of the item if found, otherwise null.
      */
-    public function getCodeById($id) 
+    public function getCodeById($id)
     {
         $item = $this->where('id', $id)->first();
         return $item ? $item->code : null;
@@ -772,14 +760,65 @@ public function recalculateAllCurrentQuantities()
      * @param int $id The ID of the item.
      * @return string|null The 'title' of the item if found, otherwise null.
      */
-    public function getTitleById($id) 
+    public function getTitleById($id)
     {
         $item = $this->where('id', $id)->first();
         return $item ? $item->title : null;
     }
 
-    
- 
-    
-    
+
+    /**
+     * Fetches the sales history of a specific item by joining financial documents and clients.
+     * 
+     * Retrieves records where the item was sold, filtered by valid sales document types,
+     * and returns them sorted by issue date (newest first).
+     *
+     * @param int $itemId The ID of the item to fetch sales history for.
+     * @return array[] An array of associative arrays containing sales history data.
+     *                Each array includes:
+     *                - customer_name (string) 
+     *                - issue_date (string) 
+     *                - reference_number (string) 
+     *                - unit_sold (int/float) 
+     *                - unit_price (float) 
+     *                - sales (float) 
+     * @throws DatabaseException If the query fails.
+     */
+    public function getItemSalesHistory($itemId)
+    {
+        // Define valid sales document types to filter by
+        $documentTypes = ['sales_invoice', 'cash_sales_invoice', 'credit_sales_invoice'];
+        
+        return $this->db->table('financial_document_items')
+            // Select fields with explicit aliases for clarity
+            ->select('
+                clients.title AS customer_name,
+                financial_documents.issue_date,
+                financial_documents.reference_number,
+                financial_documents.type,
+                financial_document_items.quantity AS unit_sold,
+                financial_document_items.unit_price,
+                financial_document_items.line_amount AS sales
+            ')
+            // Join with financial_documents to get document metadata
+            ->join(
+                'financial_documents', 
+                'financial_documents.id = financial_document_items.financial_document_id'
+            )
+            // Join with clients to get customer information
+            ->join(
+                'clients', 
+                'clients.id = financial_documents.client_id'
+            )
+            // Filter by the target item ID
+            ->where('financial_document_items.item_id', $itemId)
+            // Include only sales-related document types
+            ->whereIn('financial_documents.type', $documentTypes)
+            // Sort by issue date (newest first)
+            ->orderBy('financial_documents.issue_date', 'DESC')
+            // Execute query and return as associative array
+            ->get()
+            ->getResultArray();
+    }  
+
 }

@@ -21,30 +21,30 @@
 <div class="row mb-3">
 
 <div class="col-md-2">
-<label for="categoryFilter" class="form-label">Category</label>
+<label for="categoryFilter" class="form-label"><?= lang('Items.itemCategoryType') ?></label>
 
 <select id="categoryFilter" class="form-select">
-    <option value="">All</option>
-    <option value="spareparts">Spare parts</option>
-    <option value="tractors">Tractors</option>
-    <option value="implements">Implements</option>
-    <option value="transport">Transport</option>
-    <option value="thresher">Thresher</option>
-    <option value="tyre">Tyre</option>
-    <option value="export">Export</option>
-    <option value="other">Other</option>
+    <option value=""><?= lang('Items.labelAll') ?></option>
+    <option value="spareparts"><?= lang('Items.labelSpareParts') ?></option>
+    <option value="tractors"><?= lang('Items.labelTractors') ?></option>
+    <option value="implements"><?= lang('Items.labelImplements') ?></option>
+    <option value="transport"><?= lang('Items.labelTransport') ?></option>
+    <option value="thresher"><?= lang('Items.labelThresher') ?></option>
+    <option value="tyre"><?= lang('Items.labelTyre') ?></option>
+    <option value="export"><?= lang('Items.labelExport') ?></option>
+    <option value="other"><?= lang('Items.labelOther') ?></option>
 </select>
 
 </div>
 
 <div class="col-md-2">
 
-<label for="itemClassFilter" class="form-label">Item class</label>
+<label for="itemClassFilter" class="form-label"><?= lang('Items.itemClass') ?></label>
 <select id="itemClassFilter" class="form-select">
-    <option value="">All</option>
-    <option value="stock_item">Stock item</option>
-    <option value="non_stock_item">Non-stock item</option>
-    <option value="description_only">Description only</option>
+    <option value=""><?= lang('Items.labelAll') ?></option>
+    <option value="<?= getItemTypeName('stock_item') ?>"><?= lang('Items.labelStockItem') ?></option>
+    <option value="<?= getItemTypeName('non_stock_item') ?>"><?= lang('Items.labelNonStockItem') ?></option>
+    <option value="<?= getItemTypeName('description_only') ?>"><?= lang('Items.labelDescriptionOnly') ?></option>
 </select>
 
 </div>
@@ -85,12 +85,32 @@ if (auth()->user()->can('items.edit')) {
 
 $id = $item->id;
 
+
+$showLink =
+    "<li><a class='dropdown-item' href='" .
+    url_to('item-show', $id) .
+    "'>Show</a></li>";    
+
+
+$editLink =
+        "<li><hr class='dropdown-divider'></li><li><a class='dropdown-item' href='" .
+        url_to('item-edit', $id) .
+        "'>" .
+        lang('Bonfire.edit') .
+        '</a></li>';    
+
+
 $buttons =
-    "<div class='dropdown'><button class='btn btn-default btn-sm dropdown-toggle btn-3-dots' type='button' data-bs-toggle='dropdown' aria-expanded='false'></button><ul class='dropdown-menu'><li style='$displayEdit'><a class='dropdown-item' href='" .
-    url_to('item-edit', $id) .
-    "'>" .
-    lang('Bonfire.edit') .
-    '</a></li></ul></div>';
+    "<div class='dropdown'><button class='btn btn-default btn-sm dropdown-toggle btn-3-dots' type='button' data-bs-toggle='dropdown' aria-expanded='false'></button><ul class='dropdown-menu'>" .
+    $showLink .
+    $editLink .
+    '</ul></div>';
+
+
+$code = esc($item->code);
+$codeLink =
+    "<a href='" . url_to('item-show', $item->id) . "'>" . $code . '</a>';
+
 
 $title = esc(standardize_name($item->title));
 $titleLink = $title;
@@ -98,8 +118,10 @@ $titleLink =
     "<a href='" . url_to('item-edit', $item->id) . "'>" . $title . '</a>';
 ?>
 
+
+
 <?php echo ' [ "' .
-    esc(trim($item->code)) .
+    $codeLink .
     '", 
 "' .
     esc(mb_strtoupper(trim($item->title))) .
@@ -108,14 +130,14 @@ $titleLink =
     esc(ucfirst(mb_strtolower($item->category_type))) .
     '",
 "' .
-    esc($item->type) .
-    '",
-"' .
-    esc($item->current_quantity) .
+    getItemTypeName(esc($item->type)) .
     '",
 "' .
     esc($item->price) .
     '", 
+"' .
+    esc($item->current_quantity) .
+    '",    
 "' .
     $buttons .
     '" ],'; ?>
@@ -133,11 +155,11 @@ $(document).ready(function() {
 new DataTable('#itemsDatatable2', {
     columns: [
         { title: '<?= lang('Items.itemCode') ?>' },
-        { title: '<?= lang('Items.title') ?>' },
+        { title: '<?= lang('Items.labelName') ?>' },
         { title: '<?= lang('Items.itemCategoryType') ?>' },
-        { title: '<?= lang('Items.itemClass') ?>' },
-        { title: '<?= lang('Items.itemQuantity') ?>' },
-        { title: '<?= lang('Items.itemPrice') ?>' },
+        { title: '<?= lang('Items.itemClass') ?>' },        
+        { title: '<?= lang('Items.itemSellingPrice') ?>' },
+        { title: '<?= lang('Items.itemQuantityOnHand') ?>' },
         { title: '<?= lang('Items.labelAction') ?>' }
     ],
     layout: {

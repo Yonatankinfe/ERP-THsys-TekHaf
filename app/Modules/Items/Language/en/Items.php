@@ -6,6 +6,7 @@ return [
     'items'             => 'items',
     'newItem'           => 'New item',
     'editItem'          => 'Edit item',
+    'edit'          => 'Edit',
     'itemWasDeleted'    => 'This item was deleted',
     'restoreItem'       => 'Restore item?',
     'title'             => 'Title',
@@ -59,6 +60,7 @@ return [
     'itemCode'  => 'Code',
     'itemDescription'  => 'Description',
     'itemQuantity'  => 'Quantity',
+    'itemQuantityOnHand'  => 'Qty on hand',
     'itemPrice'  => 'Price',
     'itemPartNumber'  => 'Part number',
     'itemLocation'  => 'Location',
@@ -69,6 +71,9 @@ return [
     'itemNotes'  => 'Notes',
     'itemCategoryType'  => 'Category',
     'itemClass'  => 'Item class',
+    'itemSellingPrice'  => 'Selling price',
+    'openingBalance'  => 'Opening balance',
+    'currentStock'  => 'Current stock',
 
     'labelEach'         => 'Each',
     'labelBag'         => 'Bag',
@@ -83,6 +88,9 @@ return [
     'labelModelYear'         => 'Model year',
     'labelModelNumber'         => 'Model number',
     'labelManufacturerName'         => 'Manufacturer name',
+    'labelName'         => 'Name',
+    'labelInvoiceNumber'         => 'Invoice number',
+    'labelSalesType'         => 'Sales type',
 
     'labelSpareParts'         => 'Spare parts',
     'labelTractors'         => 'Tractors',
@@ -93,7 +101,9 @@ return [
     'labelExport'         => 'Export',
     'labelOther'         => 'Other',
     'labelAction'         => 'Action',
-    
+    'labelAll'         => 'All',
+    'labelHistory'         => 'History',
+    'loading'         => 'Loading...',
 
     'codeAlreadyExists'         => 'This code is already in use. Could belong to a current or a deleted item.',
     'titleAlreadyExists'         => 'This title is already in use. Could belong to a current or a deleted item.',

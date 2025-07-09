@@ -12,4 +12,8 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Items\Controllers'], sta
     $routes->post('items/delete-batch', 'ItemController::deleteBatch');
     $routes->post('items/validateField/(:any)', 'ItemController::validateField/$1');
     $routes->post('items/saveAjax', 'ItemController::saveAjax');
+    $routes->get('items/show/(:num)', 'ItemController::show/$1', ['as' => 'item-show']);
+
+    // Show single item history
+    $routes->get('items/history/(:num)', 'ItemController::history/$1', ['as' => 'item-history']);
 });

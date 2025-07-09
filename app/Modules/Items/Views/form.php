@@ -19,10 +19,7 @@ href="<?= url_to('recycler-restore', 'items', $item->id) ?>"><?= lang('Items.res
 
 <div id="hx_response"></div>
 
-
-
 <form method="post" autocomplete="off" hx-post="<?= $adminLink . 'save' ?>" hx-target="#hx_response" hx-swap="innerHTML">
-
 
 <?= csrf_field() ?>
 <?php if (! is_null($item->id)) : ?>
@@ -240,7 +237,7 @@ echo error('location');
 </div>
 </div>
 <div class="form-group mb-3">
-<label for="price"><?= lang('Items.itemPrice') ?></label>
+<label for="price"><?= lang('Items.itemPrice') ?>Selling price</label>
 <input type="text" hx-target="#price_error" hx-trigger="keyup changed delay:500ms"
 hx-post="<?= $adminLink . 'validateField/price' ?>"
 id="price" name="price" class="form-control" autocomplete="off"
@@ -730,9 +727,7 @@ autocomplete="notes"><?= old('notes', $item->notes ?? '') ?></textarea>
 </x-admin-box>
 </form>
 
-<br/>
-
-
+    
 <script>
   // Initialize Flatpickr on the input field with the ID "date"
   flatpickr("#proforma_date", {

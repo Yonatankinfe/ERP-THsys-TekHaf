@@ -82,8 +82,6 @@ if (!function_exists('getApprovalBadge')) {
     }
 }
 
-
-
 if (!function_exists('getMaintenanceRequestStatusBadge')) {
     function getMaintenanceRequestStatusBadge(string $status): string
     {
@@ -106,8 +104,6 @@ if (!function_exists('getMaintenanceRequestStatusBadge')) {
             '</span>';
     }
 }
-
-
 
 if (!function_exists('formatDecimal')) {
     /**
@@ -165,8 +161,6 @@ if (!function_exists('short_number')) {
     }
 }
 
-
-
 // Nicetime / humanize
 if (!function_exists('custom_humanize')) {
     function custom_humanize($date)
@@ -187,7 +181,6 @@ if (!function_exists('custom_humanize')) {
         return $humanized;
     }
 }
-
 
 // 'pending','in_progress','completed','on_hold','failed'
 if (!function_exists('getStatusType')) {
@@ -224,7 +217,6 @@ if (!function_exists('getStatusTypeName')) {
     }
 }
 
-
 // 'requested','in_progress','completed','cancelled'
 if (!function_exists('getMaintenanceStatusType')) {
     /**
@@ -238,12 +230,10 @@ if (!function_exists('getMaintenanceStatusType')) {
             'requested' => 'requested',
             'in_progress' => 'In progress',
             'completed' => 'Completed',
-            'cancelled' => 'Cancelled',            
+            'cancelled' => 'Cancelled',
         ];
     }
 }
-
-
 
 // 'requested','in_progress','completed','cancelled'
 if (!function_exists('getMaintenanceStatusTypeName')) {
@@ -261,4 +251,34 @@ if (!function_exists('getMaintenanceStatusTypeName')) {
     }
 }
 
+// 'stock_item','non_stock_item','description_only'
+if (!function_exists('getItemType')) {
+    /**
+     * Returns an array of item type.
+     *
+     * @return array
+     */
+    function getItemType()
+    {
+        return [
+            'stock_item' => 'Stock item',
+            'non_stock_item' => 'Non-stock item',
+            'description_only' => 'Description only',
+        ];
+    }
+}
 
+if (!function_exists('getItemTypeName')) {
+    /**
+     * Returns the name of a specific item type by its type name.
+     *
+     * @param string $name
+     * @return string|null
+     */
+    function getItemTypeName($name)
+    {
+        $types = getItemType();
+
+        return $types[$name] ?? null;
+    }
+}
