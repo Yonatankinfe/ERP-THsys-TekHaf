@@ -798,7 +798,8 @@ class ItemModel extends Model
                 financial_documents.type,
                 financial_document_items.quantity AS unit_sold,
                 financial_document_items.unit_price,
-                financial_document_items.line_amount AS sales
+                (financial_document_items.quantity * financial_document_items.unit_price) AS sales
+                
             ')
             // Join with financial_documents to get document metadata
             ->join(

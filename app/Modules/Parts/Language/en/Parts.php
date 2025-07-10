@@ -46,17 +46,33 @@ return [
         ],
     ],
 
+    'labelGeneral'  => 'General',
+    'labelHistory'  => 'History',
+
     // Meta input groups
     'entry_status' => 'Entry Status',
     'author_info'  => 'Author Info',
+    //
+    'etb' => 'ETB',
     //Parts metadata:
     'author_name'       => 'Author name',
     'fb_part'       => 'FB profile',
     'published'     => 'Published',
     'show_contacts' => 'Show contact block',
     'author_email'  => 'Author email',
+    'partCode'  => 'Part code',
     'partNumber'  => 'Part number',
     'partName'  => 'Part name',
     'description'  => 'Description',
     'unitPrice'  => 'Unit price',
+    'orderNumber'  => 'Order number',
+    'plateNumber'  => 'Plate number',
+    'activityType'  => 'Activity type',
+    'date'  => 'Date',
+    'quantity'  => 'Quantity',
+    'unitCost'  => 'Unit cost',
+    'totalAmount'  => 'Total amount',
+    'search'  => 'Search',
+    'loading'  => 'Loading...',
+
 ];

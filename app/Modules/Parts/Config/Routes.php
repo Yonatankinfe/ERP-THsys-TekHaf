@@ -11,4 +11,7 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Parts\Controllers'], sta
     $routes->get('parts/(:num)/delete', 'PartsController::delete/$1', ['as' => 'part-delete']);
     $routes->post('parts/delete-batch', 'PartsController::deleteBatch');
     $routes->post('parts/validateField/(:any)', 'PartsController::validateField/$1');
+
+    $routes->get('parts/show/(:num)', 'PartsController::show/$1', ['as' => 'part-show']);
+    $routes->get('parts/history/(:num)', 'PartsController::history/$1', ['as' => 'part-history']);
 });

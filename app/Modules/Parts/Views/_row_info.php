@@ -1,5 +1,4 @@
-<td><?= esc($part->id) ?></td>
-<td><?= esc($part->part_number) ?></td>
+<td><a href="<?= url_to('part-show', $part->id) ?>"><?= esc($part->part_number) ?></a></td>
 <td><?= esc($part->part_name) ?></td>
 <td><?= esc($part->unit_price) ?></td>
 <td><?= esc($part->updated_at) ?></td>
@@ -13,12 +12,8 @@
                     <li><a href="<?= url_to('part-edit', $part->id) ?>" class="dropdown-item"><?= lang('Bonfire.edit') ?></a></li>
                 <?php endif ?>
                 <?php if (auth()->user()->can('parts.delete')): ?>
-                    <li><hr class="dropdown-divider"></li>
-                    <li><a href="<?= url_to('part-delete', $part->id) ?>" class="dropdown-item"
-                        onclick="return confirm(<?= lang('Bonfire.deleteResource', [lang('Parts.part')]) ?>)">
-                            <?= lang('Bonfire.delete') ?>
-                        </a>
-                    </li>
+                    
+
                 <?php endif ?>
             </ul>
         </div>

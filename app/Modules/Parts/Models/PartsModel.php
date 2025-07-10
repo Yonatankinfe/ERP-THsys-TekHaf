@@ -260,6 +260,64 @@ class PartsModel extends Model
         return $this->where('supplier_id', $supplierId)->findAll();
     }
     
-    
+    /**
+     * Fetches the parts used history of a specific part by joining maintenance requests and vehicles.
+     * 
+     * Retrieves records where the part was used, filtered
+     * and returns them sorted by activity date (newest first).
+     *
+     * @param int $partId The ID of the part to fetch parts used history for.
+     * @return array[] An array of associative arrays containing parts history data.
+     *                Each array includes:
+     *                - plate_number (string) 
+     *                - activity_date (string) 
+     *                - Activity_type (string) 
+     *                - unit_used (int/float) 
+     *                - unit_cost (float) 
+     *                - total_amount (float) 
+     * @throws DatabaseException If the query fails.
+     */
+
+    /*
+        tables
+* maintenance_requests (`id`, `hash_id`, `order_number`, `vehicle_id`, `client_id`, `reported_by`, `requested_date`, `type`, `severity`, `problem_description`, `status`, `assigned_mechanic`, `start_date`, `end_date`, `created_at`, `updated_at`, `deleted_at`)
+
+* maintenance_activities (`id`, `maintenance_request_id`, `activity_type`, `activity_date`, `item_id`, `description`, `quantity`, `unit_cost`, `total_amount`, `status`, `completed_by`, `assigned_to`, `notes`, `created_at`, `updated_at`, `deleted_at`)
+
+* vehicles (`id`, `hash_id`, `slug`, `plate_number`, `brand`, `model`, `year`, `vehicle_type`, `owner_type`, `owner_id`, `chassis_number`, `engine_number`, `status`, `created_at`, `updated_at`, `deleted_at`)
+
+    */
+    public function getPartUsedHistory($partId)
+    {
+        
+        return $this->db->table('maintenance_activities')
+            
+            ->select('
+                vehicles.plate_number,
+                maintenance_requests.order_number,
+                maintenance_activities.activity_type,
+                maintenance_activities.activity_date,
+                maintenance_activities.quantity AS unit_used,
+                maintenance_activities.unit_cost,
+                (maintenance_activities.quantity * maintenance_activities.unit_cost) AS total_used
+            ')
+            // Join with maintenance_requests to get document metadata
+            ->join(
+                'maintenance_requests', 
+                'maintenance_requests.id = maintenance_activities.maintenance_request_id'
+            )
+            // Join with vehicles to get vehicle information
+            ->join(
+                'vehicles', 
+                'vehicles.id = maintenance_requests.vehicle_id'
+            )
+            // Filter by the target part ID
+            ->where('maintenance_activities.item_id', $partId)
+            // Sort by issue date (newest first)
+            ->orderBy('maintenance_activities.activity_date', 'DESC')
+            // Execute query and return as associative array
+            ->get()
+            ->getResultArray();
+    }  
     
 }

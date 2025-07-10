@@ -46,7 +46,9 @@ class PartsController extends AdminController
         }
 
         // will need to replace next with
-        $this->partsFilter->filter($this->request->getGet('filters'));
+        //$this->partsFilter->filter($this->request->getGet('filters'));
+        $partsModel = model($this->modelPrefix . 'PartsModel');
+        $parts = $partsModel->findAll();
 
         $view = $this->request->hasHeader('HX-Request')
             ? $this->viewPrefix . '_table'
@@ -55,15 +57,14 @@ class PartsController extends AdminController
 
         return $this->render($view, [
             'headers' => [
-                'id'            => lang('Parts.id'),
                 'part_number'         => lang('Parts.partNumber'),
                 'part_name'       => lang('Parts.partName'),
                 'unit_price'      => lang('Parts.unitPrice'),
                 'updated_at'    => lang('Parts.updated'),
+
             ],
-            'showSelectAll' => true,
-            'parts'         => $this->partsFilter->paginate(setting('Site.perPage')),
-            'pager'         => $this->partsFilter->pager,
+            'parts'         => $parts,
+            
         ]);
     }
 
@@ -117,6 +118,37 @@ class PartsController extends AdminController
             
         ]);
     }
+
+
+
+    /**
+     * Display the show form for a single part.
+     *
+     * @return \CodeIgniter\HTTP\RedirectResponse|string
+     */
+    public function show(int $partId)
+    {
+        if (!auth()->user()->can('parts.view')) {
+            return redirect()->back()->with('error', lang('Bonfire.notAuthorized'));
+        }
+
+        $partsModel = model($this->modelPrefix . 'PartsModel');
+
+        $part = $partsModel->withDeleted()->find($partId);
+        if ($part === null) {
+            return redirect()->back()->with('error', lang('Bonfire.resourceNotFound', [lang('Parts.part')]));
+        }
+
+        helper('form');
+        return $this->render($this->viewPrefix . 'show', [
+            'part'   => $part,
+            'adminLink' => $this->adminLink,
+            
+        ]);
+    }
+
+
+
 
     /**
      * Creates new or saves an edited a part.
@@ -187,6 +219,29 @@ class PartsController extends AdminController
 
         return redirect()->to($this->adminLink . $part->id)->with('message', lang('Bonfire.resourceSaved', [lang('Parts.part')]));
     }
+
+
+   /**
+     * Display the part activities for a single part.
+     *
+     * @return \CodeIgniter\HTTP\RedirectResponse|string
+     */
+    public function history(int $partId)
+    {
+        
+        $partModel = model($this->modelPrefix . 'PartsModel');
+
+        $history = $partModel->getPartUsedHistory($partId);
+                                
+        return $this->render($this->viewPrefix . '_history', [
+            'history' => $history,
+            'adminLink' => $this->adminLink,            
+        ]);
+
+    }
+
+
+
 
     /**
      * Delete the specified user.
