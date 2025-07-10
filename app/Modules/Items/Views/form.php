@@ -237,7 +237,7 @@ echo error('location');
 </div>
 </div>
 <div class="form-group mb-3">
-<label for="price"><?= lang('Items.itemPrice') ?>Selling price</label>
+<label for="price">Selling price</label>
 <input type="text" hx-target="#price_error" hx-trigger="keyup changed delay:500ms"
 hx-post="<?= $adminLink . 'validateField/price' ?>"
 id="price" name="price" class="form-control" autocomplete="off"

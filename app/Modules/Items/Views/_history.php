@@ -5,8 +5,8 @@ $financialDocumentModel = new FinancialDocumentModel();
 
 <div class="row">
 <div class="col-md-12">
-
-<table id="itemHistoryData" class="table table-sm table-hover">
+<div class="table-responsive">
+<table id="itemHistoryData" class="table table-sm table-hover" width="100%" style="width:100%;">
  	<thead>
         <tr>
             <th>Customer name</th>
@@ -17,8 +17,10 @@ $financialDocumentModel = new FinancialDocumentModel();
             <th>Unit price (ETB)</th>
             <th>Sales (ETB)</th>
         </tr>
-    </thead>
+    </thead> 
+
     <tbody>
+        
     	<?php if (! empty($history)) : ?>
        	<?php foreach ($history as $sale) : ?>
        	<?php
@@ -37,8 +39,10 @@ $financialDocumentModel = new FinancialDocumentModel();
                 </tr>
         <?php endforeach; ?>
         <?php endif; ?>
+        
     </tbody>
 </table>
+</div>
 
 </div>
 </div>

@@ -246,7 +246,6 @@ _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #moda
 <div class="col-12">
 <div class="table-responsive">			
 <table data-order='[[ 3, "desc" ]]' id="salesTable" class="table table-sm table-hover" width="100%" style="width:100%;"></table>
-
 </div>
 </div>
 </div>

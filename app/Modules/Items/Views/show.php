@@ -11,9 +11,13 @@ class="back">&larr;
 <h2><?= old('title', $item->title ?? '') ?> | <?= old('code', $item->code ?? '') ?></h2>
 
 </div>
+
+<?php if (auth()->user()->can('items.edit')): ?>
 <div class="col-auto">
 <a class="d-inline-flex align-items-center btn btn-primary text-decoration-none px-3 rounded-pill mb-1" href="<?= url_to('item-edit', $item->id) ?>"><?= lang('Items.edit') ?></a>
 </div>
+<?php endif ?>
+
 </div>
 </div>
 
@@ -42,20 +46,20 @@ class="back">&larr;
 <!-- itemClass -->
 <div class="form-group col-12 col-sm-6">
 <label for="type" class="form-label">Class</label>
-        <select id="type" name="type" class="form-control bg-light" disabled >
-            <?php foreach ($itemTypes as $key => $value) : ?>
-            <?= $key ?> <?= $value ?>
-            <option value="<?= $key ?>" <?php if (isset($item) && $item->type == $key) : ?>
-            selected <?php endif ?>>
-            <?= $value ?>
-            </option>
-            <?php endforeach ?>
-        </select> 
+<select id="type" name="type" class="form-control bg-light" disabled >
+    <?php foreach ($itemTypes as $key => $value) : ?>
+    <?= $key ?> <?= $value ?>
+    <option value="<?= $key ?>" <?php if (isset($item) && $item->type == $key) : ?>
+    selected <?php endif ?>>
+    <?= $value ?>
+    </option>
+    <?php endforeach ?>
+</select> 
 
 </div>
 <!-- Category -->
 <div class="form-group col-12 col-sm-6">
-<label for="category_id" class="form-label">Category</label>
+<label for="category_type" class="form-label">Category</label>
 <input class="form-control bg-light" id="category_type" name="category_type" type="text" value="<?= old('category_type', esc(ucfirst(mb_strtolower($item->category_type))) ?? '') ?>" disabled>
 
 </div>
@@ -84,11 +88,9 @@ Notes</a>
     </button>
 </li>
 
-
-
 </ul>
 
-<div class="bg-white p-2 p-sm-4 mb-4 border rounded-3 shadow-sm">
+<div class="bg-white p-2 p-sm-4 mb-4 border rounded-1 shadow-sm">
 <div class="tab-content mt-4" id="itemTabsContent">
 <div class="tab-pane active show" id="tabs-general" role="tabpanel">
 <div class="row mt-3">
@@ -157,7 +159,7 @@ Notes</a>
 </div> 
 
 <div class="form-group col-md-6 mb-3">
-<label for="quantity"><?= lang('Items.currentStock') ?></label>
+<label for="current_quantity"><?= lang('Items.currentStock') ?></label>
 <input type="text" id="current_quantity" name="current_quantity" class="form-control bg-light" disabled value="<?= old('current_quantity', $item->current_quantity ?? '') ?>">
 </div>     
 </div>
@@ -187,7 +189,7 @@ Notes</a>
 </div>
 </div>
 
-<div class="tab-pane fade" id="itemhistory" role="tabpanel" aria-labelledby="history-tab">
+<div class="tab-pane" id="itemhistory" role="tabpanel" aria-labelledby="history-tab">
         <div class="tab-pane-loading"><?= lang('Items.loading') ?></div>
 </div>
 
