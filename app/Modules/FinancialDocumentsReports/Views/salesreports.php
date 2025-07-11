@@ -26,7 +26,6 @@
     </div>
 </div>
 
-
 </x-page-head>
 
 
@@ -60,7 +59,7 @@
 <div class="col-12 col-lg-6 col-xl mb-3">
 <div class="card" >
 <div class="card-body">
-<h6 class="card-title"><?= lang('FinancialDocumentsReports.labelPast90Days') ?><br/><br/>
+<h6 class="card-title"><?= esc($rangeLabel) ?> (<?= $startDate ?> to <?= $endDate ?>)<br/><br/>
 <span class="h2">
 <?= short_number($past90DaysCount) ?> <?= lang('FinancialDocumentsReports.verticalBar') ?> <?= short_number($past90DaysSum) ?>
 </span>
@@ -75,7 +74,7 @@
 
 <div class="col-md-7">
 <x-admin-box>
-<h5><i class="fas fa-chart-line fa-fw mr-1"></i> <?= lang('FinancialDocumentsReports.salesInvoicesByAmountOverTime') ?> (<?= lang('FinancialDocumentsReports.labelPast3Months') ?>)</h5>
+<h5><i class="fas fa-chart-line fa-fw mr-1"></i> <?= lang('FinancialDocumentsReports.salesInvoicesByAmountOverTime') ?> (<?= esc($rangeLabel) ?>)</h5>
 <div class="d-md-flex">
 <div class="p-1 flex-fill" style="overflow: hidden">              
 <div id="sales_invoices_by_amount_overtime_line_chart" style="min-height: 450px; width: 100%;"></div>
@@ -87,7 +86,7 @@
 
 <div class="col-md-5">
 <x-admin-box>
-<h5><i class="fas fa-chart-line fa-fw mr-1"></i> <?= lang('FinancialDocumentsReports.salesInvoicesByQuantityOverTime') ?> (<?= lang('FinancialDocumentsReports.labelPast3Months') ?>)</h5>
+<h5><i class="fas fa-chart-line fa-fw mr-1"></i> <?= lang('FinancialDocumentsReports.salesInvoicesByQuantityOverTime') ?> (<?= esc($rangeLabel) ?>)</h5>
 <div class="d-md-flex">
 <div class="p-1 flex-fill" style="overflow: hidden">              
 <div id="sales_invoices_by_quantity_overtime_line_chart" style="min-height: 450px; width: 100%;"></div>
@@ -98,7 +97,7 @@
 
 <div class="col-md-6">
 <x-admin-box>
-<h5><i class="fas fa-chart-column fa-fw mr-1"></i> <?= lang('FinancialDocumentsReports.topPerformingProductsByAmount') ?> (<?= lang('FinancialDocumentsReports.labelPast3Months') ?>)</h5>
+<h5><i class="fas fa-chart-column fa-fw mr-1"></i> <?= lang('FinancialDocumentsReports.topPerformingProductsByAmount') ?> (<?= esc($rangeLabel) ?>)</h5>
 <div class="d-md-flex">
 <div class="p-1 flex-fill" style="overflow: hidden">              
 <div id="top_performing_products_by_revenue_potential_column_chart" style="min-height: 450px; width: 100%;"></div>
@@ -109,7 +108,7 @@
 
 <div class="col-md-6">
 <x-admin-box>
-<h5><i class="fas fa-chart-column fa-fw mr-1"></i> <?= lang('FinancialDocumentsReports.salesInvoicesInEachRegion') ?> (<?= lang('FinancialDocumentsReports.labelPast3Months') ?>)</h5>
+<h5><i class="fas fa-chart-column fa-fw mr-1"></i> <?= lang('FinancialDocumentsReports.salesInvoicesInEachRegion') ?> (<?= esc($rangeLabel) ?>)</h5>
 <div class="d-md-flex">
 <div class="p-1 flex-fill" style="overflow: hidden">              
 <div id="sales_invoices_generated_in_each_region_column_chart" style="min-height: 450px; width: 100%;"></div>
@@ -121,8 +120,8 @@
 
 <div class="col-md-6">
 <x-admin-box>
-<h5><i class="fas fa-chart-pie fa-fw mr-1"></i> <?= lang('FinancialDocumentsReports.salesDistributionByCategory') ?> (<?= lang('FinancialDocumentsReports.labelPast3Months') ?>)</h5>
-<p><?= lang('FinancialDocumentsReports.labelPast3Months') ?> (<?= $startDate ?> to <?= $endDate ?>)</p>
+<h5><i class="fas fa-chart-pie fa-fw mr-1"></i> <?= lang('FinancialDocumentsReports.salesDistributionByCategory') ?> (<?= esc($rangeLabel) ?>)</h5>
+<p><?= esc($rangeLabel) ?> (<?= $startDate ?> to <?= $endDate ?>)</p>
 <!-- salesDistributionByCategory  -->
 <div class="d-md-flex">
 <div class="p-1 flex-fill" style="overflow: hidden">              
@@ -137,8 +136,8 @@
 
 <div class="col-md-6">
 <x-admin-box>
-    <h5><i class="fas fa-chart-pie fa-fw mr-1"></i> <?= lang('FinancialDocumentsReports.salesDistributionByCustomer') ?> (<?= lang('FinancialDocumentsReports.labelPast3Months') ?>)</h5>
-<p><?= lang('FinancialDocumentsReports.labelPast3Months') ?> (<?= $startDate ?> to <?= $endDate ?>)</p>
+    <h5><i class="fas fa-chart-pie fa-fw mr-1"></i> <?= lang('FinancialDocumentsReports.salesDistributionByCustomer') ?> (<?= esc($rangeLabel) ?>)</h5>
+<p><?= esc($rangeLabel) ?> (<?= $startDate ?> to <?= $endDate ?>)</p>
 <!-- salesDistributionByCategory  -->
 <div class="d-md-flex">
 <div class="p-1 flex-fill" style="overflow: hidden">              
@@ -151,12 +150,10 @@
 </div>
 
 
-
-
 <div class="col-md-6">
 <x-admin-box>
 <h5><i class="fas fa-table fa-fw mr-1"></i> <?= lang('FinancialDocumentsReports.topPerformingProductsByCategory') ?></h5>
-<p><?= lang('FinancialDocumentsReports.labelPast3Months') ?> (<?= $startDate ?> to <?= $endDate ?>)</p>
+<p><?= esc($rangeLabel) ?> (<?= $startDate ?> to <?= $endDate ?>)</p>
 <div class="table-responsive">
 <table class="table table-hover table-sm">
 <thead>
@@ -215,7 +212,7 @@
 
 <div class="col-md-6">
 <x-admin-box>
-<h5><i class="fas fa-chart-column fa-fw mr-1"></i> <?= lang('FinancialDocumentsReports.monthlySalesInvoiceGenerationComparison') ?> (<?= lang('FinancialDocumentsReports.labelPast3Months') ?>)</h5>
+<h5><i class="fas fa-chart-column fa-fw mr-1"></i> <?= lang('FinancialDocumentsReports.monthlySalesInvoiceGenerationComparison') ?> (<?= esc($rangeLabel) ?>)</h5>
 <div id="monthly_comparisons_of_sales_invoice_generation_column_chart" style="width: 100%; height: 450px;"></div>
 
 </x-admin-box>

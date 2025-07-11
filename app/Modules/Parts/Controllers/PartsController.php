@@ -50,19 +50,13 @@ class PartsController extends AdminController
         $partsModel = model($this->modelPrefix . 'PartsModel');
         $parts = $partsModel->findAll();
 
-        $view = $this->request->hasHeader('HX-Request')
+       $view = $this->request->is('post')
             ? $this->viewPrefix . '_table'
             : $this->viewPrefix . 'list';
 
 
         return $this->render($view, [
-            'headers' => [
-                'part_number'         => lang('Parts.partNumber'),
-                'part_name'       => lang('Parts.partName'),
-                'unit_price'      => lang('Parts.unitPrice'),
-                'updated_at'    => lang('Parts.updated'),
-
-            ],
+            
             'parts'         => $parts,
             
         ]);

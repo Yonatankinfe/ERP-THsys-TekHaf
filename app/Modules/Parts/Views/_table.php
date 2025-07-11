@@ -2,7 +2,17 @@
     <?= csrf_field() ?>
     <div class="table-responsive">
         <table class="table table-hover" id="partsData">
-            <?= $this->include('_table_head') ?>
+           
+             <thead>
+            <tr>
+                <th>Part number</th>
+                <th>Part name</th>
+                <th>Unit price</th>
+                <th>Updated</th>
+                <th> </th>               
+                
+            </tr>
+        </thead>
             <tbody>
             <?php if (isset($parts) && count($parts)) : ?>
 

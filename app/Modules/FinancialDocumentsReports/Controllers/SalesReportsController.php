@@ -39,13 +39,67 @@ class SalesReportsController extends AdminController
                 ->with('error', lang('Bonfire.notAuthorized'));
         }
 
+        $validation = \Config\Services::validation();
+
         $financialDocumentsReportModel = new FinancialDocumentsReportModel();
         $financialDocumentModel = new FinancialDocumentModel();
 
+        $currentUrl = $this->adminLink;
+
+        /*
         $startDate =
             $this->request->getPost('start_date') ??
             date('Y-m-d', strtotime('-90 days'));
         $endDate = $this->request->getPost('end_date') ?? date('Y-m-d');
+        */
+
+        // Default to past 3 months if no dates are provided
+        
+        $defaultStartDate = date('Y-m-d', strtotime('-3 months'));        
+        $defaultEndDate = date('Y-m-d');
+
+        // Get posted dates or use defaults
+        $startDate = $this->request->getPost('start_date') ?? $defaultStartDate;
+        $endDate = $this->request->getPost('end_date') ?? $defaultEndDate;
+
+        // Determine the label based on whether the form was submitted
+        $rangeLabel = $this->request->getPost('start_date') && $this->request->getPost('end_date')
+            ? lang('FinancialDocumentsReports.customRange')
+            : lang('FinancialDocumentsReports.labelPast3Months');   
+
+       
+       
+
+        $validationRules = [
+            'start_date' => [
+                'label' => 'Start date',
+                'rules' => 'required|valid_date[Y-m-d]',
+            ],
+            'end_date' => [
+                'label' => 'End date',
+                'rules' => 'required|valid_date[Y-m-d]',
+            ],
+            
+        ];
+
+
+        /* if (!$this->validate($validationRules)) {
+            
+            return redirect()->to($currentUrl)->withInput()->with('errors', $validation->getErrors());
+        }
+        */
+
+
+        // Ensure end_date is not before start_date
+        if (strtotime($endDate) < strtotime($startDate)) {
+            $validation->setError('end_date', 'End date must be after start date.');
+            return view('admin/reports/sales', [
+                'startDate'  => $startDate,
+                'endDate'    => $endDate,
+                'rangeLabel' => $rangeLabel, // Pass the dynamic label
+                'validation' => $this->validator,
+            ]);
+        }                  
 
 
          // Debugging output
@@ -187,6 +241,7 @@ class SalesReportsController extends AdminController
             'startDate' => $startDate,
             'endDate' => $endDate,
             'today' => $today,
+            'rangeLabel' => $rangeLabel,
             'adminLink' => $this->adminLink,
         ]);
     }

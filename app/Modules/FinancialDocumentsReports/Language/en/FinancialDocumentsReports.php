@@ -220,4 +220,5 @@ return [
 
     // General
     'generateReport' => 'Generate report',
+    'customRange' => 'Custom range',
 ];
