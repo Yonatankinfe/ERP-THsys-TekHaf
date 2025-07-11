@@ -213,6 +213,7 @@
 <div class="col-md-6">
 <x-admin-box>
 <h5><i class="fas fa-chart-column fa-fw mr-1"></i> <?= lang('FinancialDocumentsReports.monthlySalesInvoiceGenerationComparison') ?> (<?= esc($rangeLabel) ?>)</h5>
+<p><?= esc($rangeLabel) ?> (<?= $startDate ?> to <?= $endDate ?>)</p>
 <div id="monthly_comparisons_of_sales_invoice_generation_column_chart" style="width: 100%; height: 450px;"></div>
 
 </x-admin-box>
