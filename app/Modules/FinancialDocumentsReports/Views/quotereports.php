@@ -94,6 +94,7 @@
 <div class="col-md-6">
 <x-admin-box>
 <h5><i class="fas fa-chart-column fa-fw mr-1"></i> <?= lang('FinancialDocumentsReports.topPerformingProductsByRevenuePotential') ?> (<?= esc($rangeLabel) ?>)</h5>
+<p><?= esc($rangeLabel) ?> (<?= $startDate ?> to <?= $endDate ?>)</p>
 <div class="d-md-flex">
 <div class="p-1 flex-fill" style="overflow: hidden">              
 <div id="top_performing_products_by_revenue_potential_column_chart" style="min-height: 450px; width: 100%;"></div>
@@ -105,6 +106,7 @@
 <div class="col-md-6">
 <x-admin-box>
 <h5><i class="fas fa-chart-column fa-fw mr-1"></i> <?= lang('FinancialDocumentsReports.proformaInvoicesGeneratedInEachRegion') ?> (<?= esc($rangeLabel) ?>)</h5>
+<p><?= esc($rangeLabel) ?> (<?= $startDate ?> to <?= $endDate ?>)</p>
 <div class="d-md-flex">
 <div class="p-1 flex-fill" style="overflow: hidden">              
 <div id="proforma_invoices_generated_in_each_region_column_chart" style="min-height: 450px; width: 100%;"></div>
@@ -116,6 +118,7 @@
 <div class="col-md-6">
 <x-admin-box>
 <h5><i class="fas fa-chart-column fa-fw mr-1"></i> <?= lang('FinancialDocumentsReports.proformaInvoicesGeneratedPerUser') ?> (<?= esc($rangeLabel) ?>)</h5>
+<p><?= esc($rangeLabel) ?> (<?= $startDate ?> to <?= $endDate ?>)</p>
 <div id="proforma_invoices_generated_per_user_column_chart" style="width: 100%; height: 450px;"></div>
 </x-admin-box>
 </div>
@@ -123,6 +126,7 @@
 <div class="col-md-6">
 <x-admin-box>
 <h5><i class="fas fa-chart-column fa-fw mr-1"></i> <?= lang('FinancialDocumentsReports.monthlyComparisonsOfProformaInvoiceGeneration') ?> (<?= esc($rangeLabel) ?>)</h5>
+<p><?= esc($rangeLabel) ?> (<?= $startDate ?> to <?= $endDate ?>)</p>
 <div id="monthly_comparisons_of_proforma_invoice_generation_column_chart" style="width: 100%; height: 450px;"></div>
 
 </x-admin-box>
