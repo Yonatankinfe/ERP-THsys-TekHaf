@@ -28,8 +28,6 @@
 
 </x-page-head>
 
-
-
 <div class="row mb-3">
 
 <div class="col-12 col-lg-6 col-xl mb-3">
@@ -345,7 +343,7 @@
       function drawQuotesAmountGeneratedPerRegion() {
         var data = new google.visualization.arrayToDataTable([
           ['<?= lang('FinancialDocumentsReports.region') ?>', '<?= lang('FinancialDocumentsReports.sales') ?>'],
-          <?php foreach ($quoteAmountsPerRegion as $perRegion) {
+          <?php foreach ($salesAmountsPerRegion as $perRegion) {
               echo "['" .
                   esc(mb_strtoupper($perRegion['region_name'])) .
                   "', " .

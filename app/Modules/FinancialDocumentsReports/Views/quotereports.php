@@ -18,7 +18,7 @@
                 <input type="text" class="form-control" name="start_date" id="start_date" placeholder="Start date" required value="<?= old('start_date', $startDate ?? '') ?>">
                 <span class="input-group-text">to</span>
                 <input type="text" class="form-control" name="end_date" id="end_date" placeholder="End date" required value="<?= old('end_date', $endDate ?? '') ?>">
-                <button type="submit" class="btn btn-primary" disabled><i class="fa-solid fa-chart-line"></i> <?= lang('FinancialDocumentsReports.generateReport') ?></button>
+                <button type="submit" class="btn btn-primary"><i class="fa-solid fa-chart-line"></i> <?= lang('FinancialDocumentsReports.generateReport') ?></button>
             </div>
         </form>
     </div>
@@ -55,7 +55,7 @@
 <div class="col-12 col-lg-6 col-xl mb-3">
 <div class="card" >
 <div class="card-body">
-<h6 class="card-title"><?= lang('FinancialDocumentsReports.labelPast90Days') ?><br/><br/>
+<h6 class="card-title"><?= esc($rangeLabel) ?> (<?= $startDate ?> to <?= $endDate ?>)<br/><br/>
 <span class="h2">
 <?= short_number($past90DaysCount) ?> <?= lang('FinancialDocumentsReports.verticalBar') ?> <?= short_number($past90DaysSum) ?>
 </span>
@@ -70,7 +70,7 @@
 
 <div class="col-md-7">
 <x-admin-box>
-<h5><i class="fas fa-chart-line fa-fw mr-1"></i> <?= lang('FinancialDocumentsReports.proformaInvoicesByAmountOverTime') ?> (<?= lang('FinancialDocumentsReports.labelPast3Months') ?>)</h5>
+<h5><i class="fas fa-chart-line fa-fw mr-1"></i> <?= lang('FinancialDocumentsReports.proformaInvoicesByAmountOverTime') ?> (<?= esc($rangeLabel) ?>)</h5>
 <div class="d-md-flex">
 <div class="p-1 flex-fill" style="overflow: hidden">              
 <div id="proforma_invoices_by_amount_overtime_line_chart" style="min-height: 450px; width: 100%;"></div>
@@ -82,7 +82,7 @@
 
 <div class="col-md-5">
 <x-admin-box>
-<h5><i class="fas fa-chart-line fa-fw mr-1"></i> <?= lang('FinancialDocumentsReports.proformaInvoicesByQuantityOverTime') ?> (<?= lang('FinancialDocumentsReports.labelPast3Months') ?>)</h5>
+<h5><i class="fas fa-chart-line fa-fw mr-1"></i> <?= lang('FinancialDocumentsReports.proformaInvoicesByQuantityOverTime') ?> (<?= esc($rangeLabel) ?>)</h5>
 <div class="d-md-flex">
 <div class="p-1 flex-fill" style="overflow: hidden">              
 <div id="proforma_invoices_by_quantity_overtime_line_chart" style="min-height: 450px; width: 100%;"></div>
@@ -93,7 +93,7 @@
 
 <div class="col-md-6">
 <x-admin-box>
-<h5><i class="fas fa-chart-column fa-fw mr-1"></i> <?= lang('FinancialDocumentsReports.topPerformingProductsByRevenuePotential') ?> (<?= lang('FinancialDocumentsReports.labelPast3Months') ?>)</h5>
+<h5><i class="fas fa-chart-column fa-fw mr-1"></i> <?= lang('FinancialDocumentsReports.topPerformingProductsByRevenuePotential') ?> (<?= esc($rangeLabel) ?>)</h5>
 <div class="d-md-flex">
 <div class="p-1 flex-fill" style="overflow: hidden">              
 <div id="top_performing_products_by_revenue_potential_column_chart" style="min-height: 450px; width: 100%;"></div>
@@ -104,7 +104,7 @@
 
 <div class="col-md-6">
 <x-admin-box>
-<h5><i class="fas fa-chart-column fa-fw mr-1"></i> <?= lang('FinancialDocumentsReports.proformaInvoicesGeneratedInEachRegion') ?> (<?= lang('FinancialDocumentsReports.labelPast3Months') ?>)</h5>
+<h5><i class="fas fa-chart-column fa-fw mr-1"></i> <?= lang('FinancialDocumentsReports.proformaInvoicesGeneratedInEachRegion') ?> (<?= esc($rangeLabel) ?>)</h5>
 <div class="d-md-flex">
 <div class="p-1 flex-fill" style="overflow: hidden">              
 <div id="proforma_invoices_generated_in_each_region_column_chart" style="min-height: 450px; width: 100%;"></div>
@@ -115,14 +115,14 @@
 
 <div class="col-md-6">
 <x-admin-box>
-<h5><i class="fas fa-chart-column fa-fw mr-1"></i> <?= lang('FinancialDocumentsReports.proformaInvoicesGeneratedPerUser') ?> (<?= lang('FinancialDocumentsReports.labelPast3Months') ?>)</h5>
+<h5><i class="fas fa-chart-column fa-fw mr-1"></i> <?= lang('FinancialDocumentsReports.proformaInvoicesGeneratedPerUser') ?> (<?= esc($rangeLabel) ?>)</h5>
 <div id="proforma_invoices_generated_per_user_column_chart" style="width: 100%; height: 450px;"></div>
 </x-admin-box>
 </div>
 
 <div class="col-md-6">
 <x-admin-box>
-<h5><i class="fas fa-chart-column fa-fw mr-1"></i> <?= lang('FinancialDocumentsReports.monthlyComparisonsOfProformaInvoiceGeneration') ?> (<?= lang('FinancialDocumentsReports.labelPast3Months') ?>)</h5>
+<h5><i class="fas fa-chart-column fa-fw mr-1"></i> <?= lang('FinancialDocumentsReports.monthlyComparisonsOfProformaInvoiceGeneration') ?> (<?= esc($rangeLabel) ?>)</h5>
 <div id="monthly_comparisons_of_proforma_invoice_generation_column_chart" style="width: 100%; height: 450px;"></div>
 
 </x-admin-box>
@@ -133,7 +133,7 @@
 <x-admin-box>
 <h5><i class="fas fa-table fa-fw mr-1"></i> <?= lang('FinancialDocumentsReports.topPerformingProductsByCategory') ?></h5>
 
-<p><?= lang('FinancialDocumentsReports.labelPast3Months') ?> (<?= $startDateDefault ?> to <?= $today ?>)</p>
+<p><?= esc($rangeLabel) ?> (<?= $startDate ?> to <?= $endDate ?>)</p>
 <div class="table-responsive">
 <table class="table table-hover table-sm">
 <thead class="table-light">
@@ -164,7 +164,7 @@
             <?php endforeach; ?>
         <?php else: ?>
             <tr>
-                <td colspan="3" style="text-align: center;"><?= lang('FinancialDocumentsReports.noDataAvailableForTheSelectedPeriod') ?></td>
+                <td colspan="6" style="text-align: center;"><?= lang('FinancialDocumentsReports.noDataAvailableForTheSelectedPeriod') ?></td>
             </tr>
         <?php endif; ?>
     </tbody>
@@ -179,7 +179,7 @@
 <x-admin-box>
 <h5><i class="fas fa-table fa-fw mr-1"></i> <?= lang('FinancialDocumentsReports.customerSegmentationReport') ?></h5>
 
-<p><?= lang('FinancialDocumentsReports.labelPast3Months') ?> (<?= $startDateDefault ?> to <?= $today ?>)</p>
+<p><?= esc($rangeLabel) ?> (<?= $startDate ?> to <?= $endDate ?>)</p>
 <div class="table-responsive">
 
 <table class="table table-hover table-sm">
