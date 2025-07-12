@@ -142,8 +142,6 @@ class PartsController extends AdminController
     }
 
 
-
-
     /**
      * Creates new or saves an edited a part.
      *
@@ -235,6 +233,116 @@ class PartsController extends AdminController
     }
 
 
+    /**
+     * Display the "import" form.
+     */
+    public function createImport(): string
+    {
+        if (!auth()->user()->can('parts.create')) {
+            return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized'));
+        }
+
+        $partsModel = model($this->modelPrefix . 'PartsModel');
+              
+        //helper('form');
+        return $this->render($this->viewPrefix . 'import', [
+            'adminLink' => $this->adminLink,
+            
+        ]);
+    }
+
+
+    /**
+     * Import to DB
+    */
+    
+    public function importBatch(): ResponseInterface
+    {
+        $file = $this->request->getFile('parts_file');
+
+
+        if (!$file->isValid() || $file->getExtension() !== 'csv') {
+            return $this->response->setJSON([
+                'success' => false,
+                'message' => 'Please upload a valid CSV file'
+            ]);
+        }
+
+        $partModel = model($this->modelPrefix . 'PartsModel');
+        $filePath = $file->getTempName();
+        $handle = fopen($filePath, 'r');
+        
+        // Skip header row
+        fgetcsv($handle);
+        
+        $batchSize = 100;
+        $batch = [];
+        $totalProcessed = 0;
+        $errors = [];
+
+            
+        while (($row = fgetcsv($handle)) !== false) {
+            // Assuming CSV format: part_number,name,description,quantity,price
+
+            $hashId = $this->generateUniqueHashId();
+
+            if (count($row) >= 5) {
+                $batch[] = [
+                    'part_number' => $row[0],
+                    'part_name' => $row[1],
+                    'description' => $row[2],
+                    'stock_quantity' => (int)$row[3],
+                    'unit_price' => (float)$row[4],
+                    'hash_id' => $hashId,
+                    'slug' => $hashId,
+                    'reorder_level' => 5,
+                    'created_at' => date('Y-m-d H:i:s'),
+                    'updated_at' => date('Y-m-d H:i:s')
+                ];
+                
+                if (count($batch) >= $batchSize) {
+                    try {
+                        $partModel->upsert($batch);
+                        $totalProcessed += count($batch);
+                        $batch = [];
+                        
+                        // Send progress update via HTMX
+                        $this->response->setHeader('HX-Trigger', 'updateProgress');
+                        $this->response->setJSON([
+                            'success' => true,
+                            'processed' => $totalProcessed,
+                            'total' => 200
+                        ]);
+                    } catch (\Exception $e) {
+                        $errors[] = "Error processing batch at row $totalProcessed: " . $e->getMessage();
+                    }
+                }
+            }
+        }
+        
+        // Process remaining batch
+        if (!empty($batch)) {
+            try {
+                $partModel->insertBatch($batch);
+                $totalProcessed += count($batch);
+            } catch (\Exception $e) {
+                $errors[] = "Error processing final batch: " . $e->getMessage();
+            }
+        }
+        
+        fclose($handle);
+        
+        $response = [
+            'success' => empty($errors),
+            'processed' => $totalProcessed,
+            'total' => $totalProcessed,
+            'errors' => $errors
+        ];
+        
+        return $this->response->setJSON($response);
+    }
+
+
 
 
     /**
@@ -302,6 +410,20 @@ class PartsController extends AdminController
 
         return $validation->getError($fieldName);
     }
+
+
+    private function generateUniqueHashId()
+    {
+        // Generate 16 random bytes of binary data
+        $randomBytes = random_bytes(9);
+
+        // Convert the binary data to a hexadecimal string
+        $hashId = bin2hex($randomBytes);
+
+        return $hashId;
+    }
+
+
 
 
     // deal with part slug; geterate unique if needed; if it is supplied, do nothing

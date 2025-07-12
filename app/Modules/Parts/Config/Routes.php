@@ -14,4 +14,7 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Parts\Controllers'], sta
 
     $routes->get('parts/show/(:num)', 'PartsController::show/$1', ['as' => 'part-show']);
     $routes->get('parts/history/(:num)', 'PartsController::history/$1', ['as' => 'part-history']);
+
+    $routes->get('parts/import', 'PartsController::createImport', ['as' => 'part-import']);
+    $routes->post('parts/saveImport', 'PartsController::importBatch');
 });

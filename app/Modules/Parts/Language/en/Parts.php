@@ -72,6 +72,8 @@ return [
     'quantity'  => 'Quantity',
     'unitCost'  => 'Unit cost',
     'totalAmount'  => 'Total amount',
+    'labelImport'  => 'Import',
+    'importParts'  => 'Import parts',
     'search'  => 'Search',
     'loading'  => 'Loading...',
 
