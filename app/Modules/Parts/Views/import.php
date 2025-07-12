@@ -9,6 +9,26 @@
     </h2>
 </x-page-head>
 
+
+
+        <div id="import-result" class="mb-4"></div>
+        
+		<div id="progress-bar" 
+             hx-get="<?= $adminLink . 'saveImport' ?>" 
+             hx-trigger="updateProgress from:body"
+             class="progress">
+            <div id="progress" 
+                 class="progress-bar bg-primary" 
+                 role="progressbar"
+                 style="width: 0%"
+                 aria-valuenow="0" 
+                 aria-valuemin="0" 
+                 aria-valuemax="100"></div>
+        </div>
+
+<br>        
+
+
 <x-admin-box>    
 <form hx-post="<?= $adminLink . 'saveImport' ?>" 
               hx-encoding="multipart/form-data"
@@ -25,7 +45,7 @@
                        name="parts_file" 
                        id="parts_file"
                        accept=".csv" 
-                       class="form-control">
+                       class="form-control" required>
             </div>
 
 <x-button-container>
@@ -40,21 +60,8 @@
 
 </x-admin-box>
 
-        <div id="import-result" class="mb-4"></div>
-        
-		<div id="progress-bar" 
-             hx-get="<?= $adminLink . 'saveImport' ?>" 
-             hx-trigger="updateProgress from:body"
-             class="progress">
-            <div id="progress" 
-                 class="progress-bar bg-primary" 
-                 role="progressbar"
-                 style="width: 0%"
-                 aria-valuenow="0" 
-                 aria-valuemin="0" 
-                 aria-valuemax="100"></div>
-        </div>
-    </div>
+
+    
 
 <?php $this->endSection() ?>
 
