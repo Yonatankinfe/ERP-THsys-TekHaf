@@ -256,10 +256,9 @@ class PartsController extends AdminController
      * Import to DB
     */
     
-    public function importBatch(): ResponseInterface
+   public function importBatch(): ResponseInterface
     {
         $file = $this->request->getFile('parts_file');
-
 
         if (!$file->isValid() || $file->getExtension() !== 'csv') {
             return $this->response->setJSON([
@@ -279,16 +278,16 @@ class PartsController extends AdminController
         $batch = [];
         $totalProcessed = 0;
         $errors = [];
+        $duplicates = [];
 
-            
         while (($row = fgetcsv($handle)) !== false) {
             // Assuming CSV format: part_number,name,description,quantity,price
-
-            $hashId = $this->generateUniqueHashId();
-
             if (count($row) >= 5) {
+                $partNumber = $row[0];
+                $hashId = $this->generateUniqueHashId(); // Assuming this method exists
+
                 $batch[] = [
-                    'part_number' => $row[0],
+                    'part_number' => $partNumber,
                     'part_name' => $row[1],
                     'description' => $row[2],
                     'stock_quantity' => (int)$row[3],
@@ -302,6 +301,7 @@ class PartsController extends AdminController
                 
                 if (count($batch) >= $batchSize) {
                     try {
+                        // Use upsert without the unique key argument
                         $partModel->upsert($batch);
                         $totalProcessed += count($batch);
                         $batch = [];
@@ -323,7 +323,7 @@ class PartsController extends AdminController
         // Process remaining batch
         if (!empty($batch)) {
             try {
-                $partModel->insertBatch($batch);
+                $partModel->upsert($batch);
                 $totalProcessed += count($batch);
             } catch (\Exception $e) {
                 $errors[] = "Error processing final batch: " . $e->getMessage();
@@ -335,8 +335,9 @@ class PartsController extends AdminController
         $response = [
             'success' => empty($errors),
             'processed' => $totalProcessed,
-            'total' => $totalProcessed,
-            'errors' => $errors
+            'total' => 200,
+            'errors' => $errors,
+            'duplicates' => $duplicates
         ];
         
         return $this->response->setJSON($response);

@@ -13,8 +13,7 @@
 
         <div id="import-result" class="mb-4"></div>
         
-		<div id="progress-bar" 
-             hx-get="<?= $adminLink . 'saveImport' ?>" 
+ 		<div id="progress-bar" 
              hx-trigger="updateProgress from:body"
              class="progress">
             <div id="progress" 
@@ -67,6 +66,7 @@
 
 
 <?php $this->section('scripts') ?>
+
 <script>
         document.getElementById('import-form').addEventListener('submit', function() {
             const button = document.getElementById('import-button');
@@ -108,4 +108,5 @@
             }
         });
     </script>
+    
 <?php $this->endSection() ?>

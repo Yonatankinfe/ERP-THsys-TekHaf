@@ -48,6 +48,7 @@ return [
 
     'labelGeneral'  => 'General',
     'labelHistory'  => 'History',
+    'labelAction'        => 'Action',
 
     // Meta input groups
     'entry_status' => 'Entry Status',
@@ -70,6 +71,7 @@ return [
     'activityType'  => 'Activity type',
     'date'  => 'Date',
     'quantity'  => 'Quantity',
+    'quantityOnHand'  => 'Quantity on hand',
     'unitCost'  => 'Unit cost',
     'totalAmount'  => 'Total amount',
     'labelImport'  => 'Import',
