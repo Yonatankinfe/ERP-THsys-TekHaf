@@ -85,5 +85,55 @@ class MaintenanceReportsModel extends Model
         return $query->getResultArray();
     }    
 
-    // ... other report methods
+
+
+    /**
+     * Retrieves monthly total vehicle downtime hours for completed maintenance requests.
+     * Downtime is calculated as the difference between end_date and start_date.
+     *
+     * @param string $startDate The start date in 'YYYY-MM-DD' format.
+     * @param string $endDate The end date in 'YYYY-MM-DD' format.
+     * @return array An array of objects with 'month' (YYYY-MM) and 'total_downtime_hours'.
+     */
+    public function getMonthlyVehicleDowntimeHours(string $startDate, string $endDate): array
+    {
+        $builder = $this->db->table('maintenance_requests');
+        $builder->select("DATE_FORMAT(end_date, '%Y-%m') as month, SUM(TIMESTAMPDIFF(HOUR, start_date, end_date)) as total_downtime_hours");
+        $builder->where('status', 'completed'); // Only count downtime for completed maintenance
+        $builder->where('start_date IS NOT NULL'); // Ensure start date exists
+        $builder->where('end_date IS NOT NULL');   // Ensure end date exists
+        $builder->where('end_date >=', $startDate);
+        $builder->where('end_date <=', $endDate);
+        // Ensure end_date is after start_date to avoid negative durations
+        $builder->where('end_date >= start_date');
+        $builder->groupBy("DATE_FORMAT(end_date, '%Y-%m')");
+        $builder->orderBy("month", "ASC");
+
+        $query = $builder->get();
+        return $query->getResultArray();
+    }
+
+
+    /**
+     * Retrieves Top 5 vehicles by maintenance cost.
+     *
+     * @param string $startDate The start date in 'YYYY-MM-DD' format.
+     * @param string $endDate The end date in 'YYYY-MM-DD' format.
+     * @return array An array of objects with 'month' (YYYY-MM) and 'total_maintenance_cost'.
+     */
+
+    public function getTop5VehiclesByMaintenanceCost()
+    {
+        return $this->db->table('vehicles v')
+            ->select('v.year, v.brand, v.plate_number, SUM(ma.quantity * ma.unit_cost) AS total_maintenance_cost')
+            ->join('maintenance_requests mr', 'mr.vehicle_id = v.id', 'left')
+            ->join('maintenance_activities ma', 'ma.maintenance_request_id = mr.id', 'left')
+            ->groupBy('v.id, v.year, v.brand, v.plate_number')
+            ->orderBy('total_maintenance_cost', 'DESC')
+            ->limit(5)
+            ->get()
+            ->getResultArray();
+    }
+
+
 }

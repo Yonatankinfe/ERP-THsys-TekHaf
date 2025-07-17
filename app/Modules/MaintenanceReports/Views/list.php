@@ -20,8 +20,11 @@
 <script>
         
         google.charts.load('current', {'packages':['line']});
+        google.charts.load('current', {'packages':['bar']});
         google.charts.setOnLoadCallback(drawMonthlyMaintenanceCostsChart);
         google.charts.setOnLoadCallback(drawNumberOfMaintenanceRequestsOverTimeChart);
+        google.charts.setOnLoadCallback(drawVehicleDowntimeHoursOverTimeChart);
+        google.charts.setOnLoadCallback(drawTop5VehiclesByMaintenanceCostChart);
 
         function drawMonthlyMaintenanceCostsChart() {
             var chartData = JSON.parse('<?= $maintenanceCostsOverTimeChartData ?>');
@@ -81,6 +84,75 @@
             var chart = new google.charts.Line(document.getElementById('number_of_maintenance_requests_over_time_line_chart'));
             chart.draw(data, google.charts.Line.convertOptions(options));
         }
+
+
+        // Vehicle downtime hours over time
+        function drawVehicleDowntimeHoursOverTimeChart() {
+            var chartData = JSON.parse('<?= $vehicleDowntimeHoursOverTimeChartData ?>');
+            var data = google.visualization.arrayToDataTable(chartData);
+
+            var options = {
+                chart: {
+                    title: '<?= esc($vehicleDowntimeHoursOverTimeTitle) ?>',
+                    subtitle: '<?= esc($vehicleDowntimeHoursOverTimeSubtitle) ?>'
+                },
+                legend: { position: "none" },
+                hAxis: {
+                    title: '<?= lang('MaintenanceReports.month') ?>',
+                },
+                vAxis: {
+                    title: 'Total downtime hours',
+                    minValue: 0,
+                    format: '0' // Downtime hours can be integers
+                },
+                series: {
+                    0: { color: '#B71C1C' } // A distinct color (Dark Red)
+                }
+            };
+
+            var chart = new google.charts.Line(document.getElementById('vehicle_downtime_hours_over_time_line_chart'));
+            chart.draw(data, google.charts.Line.convertOptions(options));
+        } 
+
+
+        // top5VehiclesByMaintenanceCost
+        function drawTop5VehiclesByMaintenanceCostChart() {
+            var data = google.visualization.arrayToDataTable(
+                <?= $top5VehiclesByMaintenanceCostChartData ?>
+            );
+
+
+        
+            var options = {
+               /* chart: {
+                    title: 'Top 5 vehicles by maintenance cost',
+                    subtitle: 'Total services and parts costs for most expensive vehicles'
+                },*/
+                
+                bars: 'vertical',
+                vAxis: {
+                    title: 'Total maintenance cost',
+                    minValue: 0
+                },
+                hAxis: {
+                    title: 'Vehicle', // Horizontal axis for vehicle names
+                    // Material charts often have auto-adjusting text, but can be configured if needed
+                },
+                legend: { position: 'none' }, // Hide legend as it's a single series
+                series: {
+                    0: { color: '#B71C1C' } // A distinct Material Design color (Teal)
+                }
+            };
+
+            // *** KEY CHANGE HERE: Use google.charts.Bar for Material charts ***
+            // And important: Use google.charts.Bar.convertOptions(options)
+            var chart = new google.charts.Bar(document.getElementById('top_5_vehicles_by_maintenance_cost_column_chart'));
+            chart.draw(data, google.charts.Bar.convertOptions(options));
+
+            // End
+
+
+        }       
 
 
         function applyStatusFilter() {
@@ -205,10 +277,8 @@
 </div>
 </div>
 </x-admin-box>
-    
 
 </div>
-
 
 <div class="col-md-5">
 <x-admin-box>
@@ -218,14 +288,12 @@
 </div>
 
 
-
-
 <!-- Column Google Chart (Vertical Bar Chart) -->
-
 <div class="col-md-4">
 <x-admin-box>
 <h5><i class="fas fa-chart-column fa-fw mr-1"></i> <?= lang('MaintenanceReports.top5VehiclesByMaintenanceCost') ?></h5>
-<p><?= esc($rangeLabel) ?> (<?= $startDate ?> to <?= $endDate ?>)</p>
+<div class="text-muted">Total services and parts costs for most expensive vehicles</div>
+<div><?= esc($rangeLabel) ?> (<?= $startDate ?> to <?= $endDate ?>)</div>
 <div class="d-md-flex">
 <div class="p-1 flex-fill" style="overflow: hidden">              
 <div id="top_5_vehicles_by_maintenance_cost_column_chart" style="min-height: 450px; width: 100%;"></div>

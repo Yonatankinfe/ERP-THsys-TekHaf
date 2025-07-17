@@ -134,7 +134,6 @@ class MaintenanceReportsController extends AdminController
         $past90DaysCount = 0;   
 
         // numberOfMaintenanceRequestsOverTime
-
         $numberOfMaintenanceRequestsOverTimeTitle = lang('MaintenanceReports.numberOfMaintenanceRequestsOverTime');
         $numberOfMaintenanceRequestsOverTimeSubtitle = 'By request date (Status: ' . ucfirst(str_replace('_', ' ', $statusFilter)) . ')';        
 
@@ -158,7 +157,35 @@ class MaintenanceReportsController extends AdminController
         foreach ($monthlyRequestCounts as $monthlyRequestCountsRow) {
             $numberOfMaintenanceRequestsOverTimeData[] = [$monthlyRequestCountsRow['month'], (int)$monthlyRequestCountsRow['request_count']];
         }
-        $numberOfMaintenanceRequestsOverTimeData = json_encode($numberOfMaintenanceRequestsOverTimeData);        
+        $numberOfMaintenanceRequestsOverTimeData = json_encode($numberOfMaintenanceRequestsOverTimeData);  
+
+        
+
+        // vehicleDowntimeHoursOverTime
+        $vehicleDowntimeHoursOverTimeTitle = lang('MaintenanceReports.vehicleDowntimeHoursOverTime');
+        $vehicleDowntimeHoursOverTimeSubtitle = 'Total hours vehicles were unavailable due to maintenance';
+
+        $monthlyDowntimeHours = $maintenanceReportsModel->getMonthlyVehicleDowntimeHours($startDate, $endDate);
+
+        // Prepare data for Google Charts
+        $vehicleDowntimeHoursOverTimeChartData = [['Month', 'Total downtime hours']];
+        foreach ($monthlyDowntimeHours as $monthlyDowntimeHoursRow) {
+            // Ensure data is numeric (float or int) for charts
+            $vehicleDowntimeHoursOverTimeChartData[] = [$monthlyDowntimeHoursRow['month'], (float)$monthlyDowntimeHoursRow['total_downtime_hours']];
+        }
+        $vehicleDowntimeHoursOverTimeChartData = json_encode($vehicleDowntimeHoursOverTimeChartData);  
+
+
+        // Top 5 vehicles by maintenance cost (top5VehiclesByMaintenanceCost)
+        $top5VehiclesByMaintenanceCostData = $maintenanceReportsModel->getTop5VehiclesByMaintenanceCost();
+
+        // Prepare data for Google Column Chart
+        $top5VehiclesByMaintenanceCostChartData = [['Vehicle', 'Maintenance cost']];
+        foreach ($top5VehiclesByMaintenanceCostData as $top5VehiclesByMaintenanceCostDataRow) {
+            $vehicleName = $top5VehiclesByMaintenanceCostDataRow['year'] . ' ' . $top5VehiclesByMaintenanceCostDataRow['brand'] . ' (' . $top5VehiclesByMaintenanceCostDataRow['plate_number'] . ')';
+            $top5VehiclesByMaintenanceCostChartData[] = [$vehicleName, (float)$top5VehiclesByMaintenanceCostDataRow['total_maintenance_cost']];
+        }
+        $top5VehiclesByMaintenanceCostChartData = json_encode($top5VehiclesByMaintenanceCostChartData);     
 
 
         // Define the view to render
@@ -175,11 +202,15 @@ class MaintenanceReportsController extends AdminController
             'startDate' => $startDate,
             'endDate' => $endDate,
             'today' => $today,
-            'maintenanceCostsOverTimeChartData' => $maintenanceCostsOverTimeChartData,
-            'numberOfMaintenanceRequestsOverTimeData' => $numberOfMaintenanceRequestsOverTimeData,
             'statusFilter' => $statusFilter,
             'numberOfMaintenanceRequestsOverTimeTitle' => $numberOfMaintenanceRequestsOverTimeTitle,
             'numberOfMaintenanceRequestsOverTimeSubtitle' => $numberOfMaintenanceRequestsOverTimeSubtitle,
+            'maintenanceCostsOverTimeChartData' => $maintenanceCostsOverTimeChartData,
+            'numberOfMaintenanceRequestsOverTimeData' => $numberOfMaintenanceRequestsOverTimeData,
+            'vehicleDowntimeHoursOverTimeTitle' => $vehicleDowntimeHoursOverTimeTitle,
+            'vehicleDowntimeHoursOverTimeSubtitle' => $vehicleDowntimeHoursOverTimeSubtitle,
+            'vehicleDowntimeHoursOverTimeChartData' => $vehicleDowntimeHoursOverTimeChartData,
+            'top5VehiclesByMaintenanceCostChartData' => $top5VehiclesByMaintenanceCostChartData,
             'rangeLabel' => $rangeLabel,
             'adminLink' => $this->adminLink, 
         ]);
