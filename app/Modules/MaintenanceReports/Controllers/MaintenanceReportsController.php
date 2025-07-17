@@ -1,0 +1,187 @@
+<?php
+
+namespace App\Modules\MaintenanceReports\Controllers;
+
+use CodeIgniter\Controller;
+use CodeIgniter\HTTP\CLIRequest; // Although imported, not directly used in this snippet's logic
+use CodeIgniter\HTTP\IncomingRequest; // Although imported, not directly used in this snippet's logic
+use CodeIgniter\HTTP\RequestInterface;
+use CodeIgniter\HTTP\ResponseInterface;
+use Psr\Log\LoggerInterface;
+
+use Bonfire\Core\AdminController; // Assuming Bonfire AdminController is the base
+use CodeIgniter\I18n\Time; // Although imported, not directly used in this snippet's logic
+use App\Modules\MaintenanceReports\Models\MaintenanceReportsModel;
+
+
+/**
+ * Class MaintenanceReportController
+ *
+ * This controller handles the generation and display of various reports related to sales quotes.
+ * It extends Bonfire's AdminController for administrative functionalities and permissions.
+ *
+ * @package App\Modules\MaintenanceReportController\Controllers
+ */
+class MaintenanceReportsController extends AdminController
+{
+    /**
+     * @var MaintenanceReportModel|null The report model instance.
+     * (Note: This property is declared but not initialized in __construct or initController,
+     * instead, it's instantiated directly in the 'list' method. This might be a stylistic choice.)
+     */
+    protected $reportModel;
+
+    /**
+     * @var string The name of the theme to be used for rendering views.
+     */
+    protected $theme = 'Admin';
+
+    /**
+     * @var string The prefix for view paths, directing to the module's views.
+     */
+    protected $viewPrefix = 'App\Modules\MaintenanceReports\Views\\';
+
+    /**
+     * @var string The prefix for model paths, directing to the module's models.
+     */
+    protected $modelPrefix = 'App\Modules\MaintenanceReports\Models\\';
+
+    /**
+     * Initializes the controller.
+     *
+     * This method is called by CodeIgniter's front controller before any action methods are executed.
+     * It sets up the admin link specific to quote reports.
+     *
+     * @param RequestInterface  $request  The incoming request object.
+     * @param ResponseInterface $response The response object.
+     * @param LoggerInterface   $logger   The logger instance.
+     * @return void
+     */
+    public function initController(
+        RequestInterface $request,
+        ResponseInterface $response,
+        LoggerInterface $logger
+    ) {
+        parent::initController($request, $response, $logger);
+        /** user code below */
+        // Sets the base URL for admin-area links related to proforma reports.
+        $this->adminLink = site_url(ADMIN_AREA . '/maintenance/reports/');
+    }
+
+    /**
+     * Displays a comprehensive list of quote-related reports.
+     *
+     * This method fetches various data points and statistics for sales quotes,
+     * including sums, counts, top-performing products, regional amounts, monthly comparisons,
+     * user-generated reports, and customer segmentation. It also prepares data for charts.
+     * Access is restricted to users with 'maintenancereport.list' permission.
+     *
+     * @return ResponseInterface|string Renders the 'maintenancereport' view with compiled report data,
+     * or redirects with an error message if the user is not authorized.
+     */
+    public function list()
+    {
+        // Check if the current user has permission to view quote reports.
+        if (!auth()->user()->can('maintenancereport.list')) {
+            return redirect()
+                ->to(ADMIN_AREA)
+                ->with('error', lang('Bonfire.notAuthorized'));
+        }
+
+
+        $maintenanceReportsModel = model($this->modelPrefix . 'MaintenanceReportsModel');
+       
+        // Determine start and end dates for reports. Defaults to last 90 days.
+        $startDate =
+            $this->request->getGet('start_date') ??
+            date('Y-m-d', strtotime('-90 days'));
+        $endDate = $this->request->getGet('end_date') ?? date('Y-m-d');
+
+        // Define fixed date ranges for summary statistics
+        $startDatePast90Days = date('Y-m-d', strtotime('-90 days'));
+        $today = date('Y-m-d');
+
+
+        // Default to past 3 months if no dates are provided
+        $defaultEndDate = date('Y-m-d');
+        $defaultStartDate = date('Y-m-d', strtotime('-3 months'));
+
+        // Get posted dates or use defaults
+        $startDate = $this->request->getGet('start_date') ?? $defaultStartDate;
+        $endDate = $this->request->getGet('end_date') ?? $defaultEndDate;
+
+        // Determine the label based on whether the form was submitted
+        $rangeLabel = $this->request->getGet('start_date') && $this->request->getGet('end_date')
+            ? lang('MaintenanceReports.customRange')
+            : lang('MaintenanceReports.labelPast3Months');
+
+
+        // This line correctly captures 'all' or specific status
+        $statusFilter = $this->request->getGet('status') ?? 'all';
+
+
+        // Ensure end_date is not before start_date
+        if (strtotime($endDate) < strtotime($startDate)) {
+           $endDate = $startDate;
+        }      
+
+        // Fetch summary statistics for quotes for different past periods
+        $past7DaysSum = 0;
+        $past30DaysSum = 0;
+        $past90DaysSum = 0;
+        $past7DaysCount = 0;
+        $past30DaysCount = 0;
+        $past90DaysCount = 0;   
+
+        // numberOfMaintenanceRequestsOverTime
+
+        $numberOfMaintenanceRequestsOverTimeTitle = lang('MaintenanceReports.numberOfMaintenanceRequestsOverTime');
+        $numberOfMaintenanceRequestsOverTimeSubtitle = 'By request date (Status: ' . ucfirst(str_replace('_', ' ', $statusFilter)) . ')';        
+
+        $monthlyMaintenanceCosts = $maintenanceReportsModel->getMonthlyMaintenanceCosts($startDate, $endDate);
+
+        // --- Prepare data for Google Charts ---
+        // Google Charts expects an array like:
+        $maintenanceCostsOverTimeChartData = [[lang('MaintenanceReports.month'), lang('MaintenanceReports.totalCost')]];
+        foreach ($monthlyMaintenanceCosts as $monthlyCostsRow) {
+            $maintenanceCostsOverTimeChartData[] = [$monthlyCostsRow['month'], (float)$monthlyCostsRow['total_cost']];
+        }
+        $maintenanceCostsOverTimeChartData = json_encode($maintenanceCostsOverTimeChartData);
+
+        // Number of maintenance requests over time line charts data
+        $monthlyRequestCounts = $maintenanceReportsModel->getMonthlyMaintenanceRequestCounts($startDate, $endDate, $statusFilter);        
+
+        $numberOfMaintenanceRequestsOverTimeData = [[lang('MaintenanceReports.month'), lang('MaintenanceReports.numberOfRequests')]];
+
+        // --- Prepare data for Google Charts ---
+        // Google Charts expects an array like:
+        foreach ($monthlyRequestCounts as $monthlyRequestCountsRow) {
+            $numberOfMaintenanceRequestsOverTimeData[] = [$monthlyRequestCountsRow['month'], (int)$monthlyRequestCountsRow['request_count']];
+        }
+        $numberOfMaintenanceRequestsOverTimeData = json_encode($numberOfMaintenanceRequestsOverTimeData);        
+
+
+        // Define the view to render
+        $view = $this->viewPrefix . 'list';
+
+        // Render the view with all collected report data
+        return $this->render($view, [
+            'past7DaysCount' => $past7DaysCount,
+            'past30DaysCount' => $past30DaysCount,
+            'past90DaysCount' => $past90DaysCount,
+            'past7DaysSum' => $past7DaysSum,
+            'past30DaysSum' => $past30DaysSum,
+            'past90DaysSum' => $past90DaysSum,            
+            'startDate' => $startDate,
+            'endDate' => $endDate,
+            'today' => $today,
+            'maintenanceCostsOverTimeChartData' => $maintenanceCostsOverTimeChartData,
+            'numberOfMaintenanceRequestsOverTimeData' => $numberOfMaintenanceRequestsOverTimeData,
+            'statusFilter' => $statusFilter,
+            'numberOfMaintenanceRequestsOverTimeTitle' => $numberOfMaintenanceRequestsOverTimeTitle,
+            'numberOfMaintenanceRequestsOverTimeSubtitle' => $numberOfMaintenanceRequestsOverTimeSubtitle,
+            'rangeLabel' => $rangeLabel,
+            'adminLink' => $this->adminLink, 
+        ]);
+    }
+}

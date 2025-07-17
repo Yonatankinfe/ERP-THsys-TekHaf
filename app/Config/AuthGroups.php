@@ -409,6 +409,7 @@ class AuthGroups extends BonfireAuthGroups
         'maintenancerequest.complete' =>
             'Can start maintenance request in admin area',
 
+        // Maintenance activity module related permissions:
         'maintenanceactivity.create' => 'Can create new maintenance activity',
         'maintenanceactivity.edit' => 'Can create new maintenance activity',
         'maintenanceactivity.delete' => 'Can create new maintenance activity',
@@ -420,6 +421,15 @@ class AuthGroups extends BonfireAuthGroups
         'parts.edit' => 'Can edit existing parts',
         'parts.delete' => 'Can delete existing parts',
         'parts.settings' => 'Can manage parts settings in admin area',
+
+
+        // Maintenance reports module related permissions:
+        'maintenancereport.list' => 'Can view list of maintenance reports',
+        'maintenancereport.view' => 'Can view maintenance reports details',
+        'maintenancereport.create' => 'Can create new maintenance reports',
+        'maintenancereport.edit' => 'Can edit existing maintenance reports',
+        'maintenancereport.delete' => 'Can delete existing maintenance reports',
+        'maintenancereport.settings' => 'Can manage maintenance reports settings in admin area',
 
         // Pages module related permissions:
         'pages.list' => 'Can view list of pages',
@@ -474,6 +484,7 @@ class AuthGroups extends BonfireAuthGroups
             'maintenancerequest.*',
             'maintenanceactivity.*',
             'parts.*',
+            'maintenancereport.*',
         ],
         'admin' => [
             'admin.access',
@@ -512,6 +523,7 @@ class AuthGroups extends BonfireAuthGroups
             'maintenanceactivity.*',
             'parts.*',
             'regions.*',
+            'maintenancereport.*',
         ],
         'developer' => [
             'admin.access',
@@ -574,6 +586,7 @@ class AuthGroups extends BonfireAuthGroups
             'parts.*',
             'quotes.*',
             'salesinvoices.*',
+            'maintenancereport.*',
         ],
         'marketing' => [
             'admin.access',
@@ -624,6 +637,7 @@ class AuthGroups extends BonfireAuthGroups
             'vehicleidentification.list',
             'vehicleidentification.settings',
             'vehicleidentification.view',
+            'maintenancereport.*',
         ],
         'finance' => [
             'admin.access',
@@ -749,6 +763,7 @@ class AuthGroups extends BonfireAuthGroups
             'vehicles.list',
             'vehicles.settings',
             'vehicles.view',
+            'maintenancereport.*',
         ],
 
         'transport_operation_officer' => [
@@ -777,6 +792,7 @@ class AuthGroups extends BonfireAuthGroups
             'parts.list',
             'parts.settings',
             'parts.view',
+            'maintenancereport.*',
         ],
 
         'maintenance_team_manager' => [

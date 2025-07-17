@@ -144,7 +144,7 @@ $vehicleId = $mr->vehicle_id;
 $clientId = $mr->client_id;
 $reportedBy = $mr->reported_by;
 $orderNumber = $mr->order_number;
-$requestedDate = $mr->requested_date;
+$requestedDate = esc($mr->requested_date);
 
 $problemDescription = esc(shorten_title($mr->problem_description, 45));
 $problemDescription = str_replace(

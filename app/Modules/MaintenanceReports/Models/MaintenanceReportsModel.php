@@ -1,0 +1,89 @@
+<?php
+
+namespace App\Modules\MaintenanceReports\Models;
+
+use CodeIgniter\Model;
+use Bonfire\Users\Models\UserModel;
+
+class MaintenanceReportsModel extends Model
+{
+    // You might not need a primaryTable here, as it's a reporting model
+    // protected $table = 'maintenance_requests'; 
+
+    public function getTotalMaintenanceCost(string $startDate, string $endDate)
+    {
+        return $this->db->table('maintenance_activities ma')
+                        ->selectSum('ma.labor_cost', 'total_labor_cost')
+                        ->selectSum('ma.parts_cost', 'total_parts_cost')
+                        ->join('maintenance_requests mr', 'mr.id = ma.maintenance_request_id')
+                        ->where('mr.end_date >=', $startDate)
+                        ->where('mr.end_date <=', $endDate)
+                        ->get()
+                        ->getRow();
+    }
+
+    public function getMaintenanceCostByVehicleType(string $startDate, string $endDate)
+    {
+        return $this->db->table('maintenance_activities ma')
+                        ->select('vt.name as vehicle_type_name, SUM(ma.labor_cost) as total_labor, SUM(ma.parts_cost) as total_parts')
+                        ->join('maintenance_requests mr', 'mr.id = ma.maintenance_request_id')
+                        ->join('vehicles v', 'v.id = mr.vehicle_id')
+                        ->join('vehicle_types vt', 'vt.id = v.vehicle_type_id')
+                        ->where('mr.end_date >=', $startDate)
+                        ->where('mr.end_date <=', $endDate)
+                        ->groupBy('vt.name')
+                        ->get()
+                        ->getResultArray();
+    }
+
+
+    /**
+     * Retrieves monthly total maintenance costs (labor + parts) for a given period.
+     *
+     * @param string $startDate The start date in 'YYYY-MM-DD' format.
+     * @param string $endDate The end date in 'YYYY-MM-DD' format.
+     * @return array An array of objects with 'month' (YYYY-MM) and 'total_cost'.
+     */
+    public function getMonthlyMaintenanceCosts(string $startDate, string $endDate): array
+    {
+        $builder = $this->db->table('maintenance_activities ma');
+        $builder->select("DATE_FORMAT(ma.activity_date, '%Y-%m') as month, SUM(ma.quantity * ma.unit_cost) as total_cost");
+        $builder->join('maintenance_requests mr', 'mr.id = ma.maintenance_request_id');
+        $builder->where('mr.status', 'completed'); // Only consider completed maintenance for cost
+        $builder->where('mr.start_date >=', $startDate);
+        $builder->where('mr.end_date <=', $endDate);
+        $builder->groupBy("DATE_FORMAT(ma.activity_date, '%Y-%m')");
+        $builder->orderBy("month", "ASC");
+
+        $query = $builder->get();
+        return $query->getResultArray(); // Use getResultArray() for easier data processing in controller
+    }
+
+    /**
+     * Retrieves monthly count of maintenance requests for a given period.
+     *
+     * @param string $startDate The start date in 'YYYY-MM-DD' format.
+     * @param string $endDate The end date in 'YYYY-MM-DD' format.
+     * @param string $statusFilter Optional: Filter by maintenance request status (e.g., 'completed', 'all').
+     * @return array An array of objects with 'month' (YYYY-MM) and 'request_count'.
+     */
+    public function getMonthlyMaintenanceRequestCounts(string $startDate, string $endDate, string $statusFilter = 'all'): array
+    {
+        $builder = $this->db->table('maintenance_requests');
+        $builder->select("DATE_FORMAT(requested_date, '%Y-%m') as month, COUNT(id) as request_count");
+
+        if ($statusFilter !== 'all') {
+            $builder->where('status', $statusFilter);
+        }
+
+        $builder->where('requested_date >=', $startDate);
+        $builder->where('requested_date <=', $endDate);
+        $builder->groupBy("DATE_FORMAT(requested_date, '%Y-%m')");
+        $builder->orderBy("month", "ASC");
+
+        $query = $builder->get();
+        return $query->getResultArray();
+    }    
+
+    // ... other report methods
+}

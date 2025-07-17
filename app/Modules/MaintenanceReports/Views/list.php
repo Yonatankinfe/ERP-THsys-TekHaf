@@ -1,0 +1,426 @@
+<?php $this->extend('master'); ?>
+
+<?php $this->section('main'); ?>
+
+    <style>
+       /* body { font-family: Arial, sans-serif; margin: 20px; }
+        .container { width: 80%; margin: auto; }
+        h1 { text-align: center; }*/
+        #maintenance_costs_over_time_line_chart, #number_of_maintenance_requests_over_time_line_chart { width: 100%; height: 450px; } /* Still set a fixed height for the chart */
+        .date-range { text-align: center; margin-bottom: 20px; color: #555; }
+        .filter-options { margin-top: 15px; }
+        .filter-options select { padding: 8px; border-radius: 4px; border: 1px solid #ccc; }
+        .filter-options button { padding: 8px 15px; background-color: #4CAF50; color: white; border: none; border-radius: 4px; cursor: pointer; }
+        .filter-options button:hover { background-color: #45a049; }
+    </style>
+
+<?php $this->section('scripts') ?>
+<script type="text/javascript" src="https://www.gstatic.com/charts/loader.js"></script>
+
+<script>
+        
+        google.charts.load('current', {'packages':['line']});
+        google.charts.setOnLoadCallback(drawMonthlyMaintenanceCostsChart);
+        google.charts.setOnLoadCallback(drawNumberOfMaintenanceRequestsOverTimeChart);
+
+        function drawMonthlyMaintenanceCostsChart() {
+            var chartData = JSON.parse('<?= $maintenanceCostsOverTimeChartData ?>');
+            var data = google.visualization.arrayToDataTable(chartData);
+
+            var options = {
+                chart: {
+                    title: '<?= lang('MaintenanceReports.monthlyMaintenanceCosts') ?>',
+                    subtitle: '<?= lang('MaintenanceReports.totalCostForServiceAndPartsOverTime') ?>'
+                },
+                legend: { position: "none" },
+                hAxis: {
+                    title: '<?= lang('MaintenanceReports.month') ?>',
+                    
+                },
+                vAxis: {
+                    title: '<?= lang('MaintenanceReports.totalCost') ?>',
+                    minValue: 0
+                },
+                
+                series: {
+                    0: { color: '#4285F4' }
+                }
+            };
+            
+            var chart = new google.charts.Line(document.getElementById('maintenance_costs_over_time_line_chart'));
+            chart.draw(data, google.charts.Line.convertOptions(options)); // convertOptions is important!
+        }
+
+
+
+
+        function drawNumberOfMaintenanceRequestsOverTimeChart() {
+            var chartData = JSON.parse('<?= $numberOfMaintenanceRequestsOverTimeData ?>');
+            var data = google.visualization.arrayToDataTable(chartData);
+
+            var options = {
+                chart: {
+                    title: '<?= esc($numberOfMaintenanceRequestsOverTimeTitle) ?>',
+                    // Corrected subtitle to display "All" or "In Progress" nicely
+                    subtitle: '<?= esc($numberOfMaintenanceRequestsOverTimeSubtitle) ?>'
+                },
+                legend: { position: "none" },
+                hAxis: {
+                    title: '<?= lang('MaintenanceReports.month') ?>',
+                },
+                vAxis: {
+                    title: '<?= lang('MaintenanceReports.numberOfRequests') ?>',
+                    minValue: 0,
+                    format: '0'
+                },
+                series: {
+                    0: { color: '#4285F4' }
+                }
+            };
+
+            var chart = new google.charts.Line(document.getElementById('number_of_maintenance_requests_over_time_line_chart'));
+            chart.draw(data, google.charts.Line.convertOptions(options));
+        }
+
+
+        function applyStatusFilter() {
+            var status = document.getElementById('statusFilter').value;
+            // The URL generation for filtering is correct.
+            window.location.href = '<?= site_url(ADMIN_AREA . '/reports/maintenance') ?>?status=' + status;
+        }
+
+
+
+    </script>
+
+<?php $this->endSection() ?>
+
+<x-page-head>
+<div class="row align-items-center mb-4">
+    <div class="col">
+        <h2><?= lang('MaintenanceReports.pageTitle') ?></h2>
+    </div>
+    <div class="col-auto">
+        <form action="<?= site_url(ADMIN_AREA . '/reports/maintenance') ?>" method="get">
+            <div class="input-group">
+                <span class="input-group-text"><i class="fa-solid fa-calendar"></i></span>
+                <input type="text" class="form-control" name="start_date" id="start_date" placeholder="Start date" required value="<?= old('start_date', $startDate ?? '') ?>">
+                <span class="input-group-text">to</span>
+                <input type="text" class="form-control" name="end_date" id="end_date" placeholder="End date" required value="<?= old('end_date', $endDate ?? '') ?>">
+                <button type="submit" class="btn btn-primary"><i class="fa-solid fa-chart-line"></i> <?= lang('MaintenanceReports.generateReport') ?></button>
+            </div>
+        </form>
+    </div>
+</div>
+
+</x-page-head>
+
+<div class="row mb-3">
+
+<div class="col-12 col-lg-6 col-xl mb-3">
+<div class="card" >
+<div class="card-body">
+<h6 class="card-title"><?= lang('MaintenanceReports.labelPast7Days') ?><br/><br/>
+<span class="h2">
+<?= short_number($past7DaysCount) ?> <?= lang('MaintenanceReports.verticalBar') ?> <?= short_number($past7DaysSum) ?>
+</span>
+</h6>
+</div>
+</div>
+</div>
+
+<div class="col-12 col-lg-6 col-xl mb-3">
+<div class="card" >
+<div class="card-body">
+<h6 class="card-title"><?= lang('MaintenanceReports.labelPast30Days') ?><br/><br/>
+<span class="h2">
+<?= short_number($past30DaysCount) ?> <?= lang('MaintenanceReports.verticalBar') ?> <?= short_number($past30DaysSum) ?>
+</span>
+</h6>
+</div>
+</div>
+</div>
+
+<div class="col-12 col-lg-6 col-xl mb-3">
+<div class="card" >
+<div class="card-body">
+<h6 class="card-title"><?= esc($rangeLabel) ?> (<?= $startDate ?> to <?= $endDate ?>)<br/><br/>
+<span class="h2">
+<?= short_number($past90DaysCount) ?> <?= lang('MaintenanceReports.verticalBar') ?> <?= short_number($past90DaysSum) ?>
+</span>
+</h6>
+</div>
+</div>
+</div>
+
+</div>
+
+
+
+<div class="row">
+<!-- Line Google Chart -->
+<div class="col-md-7">
+<div class="bg-white p-2 p-sm-4 mb-4 border rounded-3 shadow-sm">
+<h5><i class="fas fa-chart-line fa-fw mr-1"></i> <?= lang('MaintenanceReports.maintenanceCostsOverTime') ?> (<?= esc($rangeLabel) ?>)</h5>
+<div class="d-md-flex">
+<div class="p-1 flex-fill" style="overflow: hidden">              
+<div id="maintenance_costs_over_time_line_chart"></div>
+</div>
+</div>
+</div>
+
+</div>
+
+
+<div class="col-md-5">
+<x-admin-box>
+<h5><i class="fas fa-chart-line fa-fw mr-1"></i> <?= lang('MaintenanceReports.numberOfMaintenanceRequestsOverTime') ?> (<?= esc($rangeLabel) ?>)</h5>
+
+<div class="filter-options d-none">
+            <label for="statusFilter">Filter by status:</label>
+            <select id="statusFilter" onchange="applyStatusFilter()">
+                <option value="all" <?= ($statusFilter === 'all') ? 'selected' : '' ?>>All requests</option>
+                <option value="requested" <?= ($statusFilter === 'requested') ? 'selected' : '' ?>>Requested</option>
+                <option value="in_progress" <?= ($statusFilter === 'in_progress') ? 'selected' : '' ?>>In progress</option>
+                <option value="completed" <?= ($statusFilter === 'completed') ? 'selected' : '' ?>>Completed</option>
+                <option value="cancelled" <?= ($statusFilter === 'cancelled') ? 'selected' : '' ?>>Cancelled</option>
+            </select>
+</div>
+
+<div class="d-md-flex">
+<div class="p-1 flex-fill" style="overflow: hidden">              
+<div id="number_of_maintenance_requests_over_time_line_chart"></div>
+</div>
+</div>
+</x-admin-box>
+</div>
+
+<div class="col-md-7">
+<x-admin-box>
+<h5><i class="fas fa-chart-line fa-fw mr-1"></i> <?= lang('MaintenanceReports.vehicleDowntimeHoursOverTime') ?> (<?= esc($rangeLabel) ?>)</h5>
+<p><?= esc($rangeLabel) ?> (<?= $startDate ?> to <?= $endDate ?>)</p>
+<div class="d-md-flex">
+<div class="p-1 flex-fill" style="overflow: hidden">              
+<div id="vehicle_downtime_hours_over_time_line_chart" style="min-height: 450px; width: 100%;"></div>
+</div>
+</div>
+</x-admin-box>
+    
+
+</div>
+
+
+<div class="col-md-5">
+<x-admin-box>
+
+</x-admin-box>
+    
+</div>
+
+
+
+
+<!-- Column Google Chart (Vertical Bar Chart) -->
+
+<div class="col-md-4">
+<x-admin-box>
+<h5><i class="fas fa-chart-column fa-fw mr-1"></i> <?= lang('MaintenanceReports.top5VehiclesByMaintenanceCost') ?></h5>
+<p><?= esc($rangeLabel) ?> (<?= $startDate ?> to <?= $endDate ?>)</p>
+<div class="d-md-flex">
+<div class="p-1 flex-fill" style="overflow: hidden">              
+<div id="top_5_vehicles_by_maintenance_cost_column_chart" style="min-height: 450px; width: 100%;"></div>
+</div>
+</div>
+</x-admin-box>
+</div>
+
+<div class="col-md-4">
+<x-admin-box>
+<h5><i class="fas fa-chart-column fa-fw mr-1"></i> <?= lang('MaintenanceReports.top5MechanicsByCompletedRequests') ?></h5>
+<p><?= esc($rangeLabel) ?> (<?= $startDate ?> to <?= $endDate ?>)</p>
+<div class="d-md-flex">
+<div class="p-1 flex-fill" style="overflow: hidden">              
+<div id="top_5_mechanics_by_completed_requests_column_chart" style="min-height: 450px; width: 100%;"></div>
+</div>
+</div>
+</x-admin-box>
+</div>
+
+
+<div class="col-md-4">
+<x-admin-box>
+<h5><i class="fas fa-chart-column fa-fw mr-1"></i> <?= lang('MaintenanceReports.maintenanceStatusDistribution') ?></h5>
+<p><?= esc($rangeLabel) ?> (<?= $startDate ?> to <?= $endDate ?>)</p>
+<div class="d-md-flex">
+<div class="p-1 flex-fill" style="overflow: hidden">              
+<div id="maintenance_status_distribution_column_chart" style="min-height: 450px; width: 100%;"></div>
+</div>
+</div>
+</x-admin-box>
+</div>
+
+
+
+
+<!-- Pie Google Chart -->
+<div class="col-md-4">
+<x-admin-box>
+<h5><i class="fas fa-chart-pie fa-fw mr-1"></i> <?= lang('MaintenanceReports.maintenanceCostDistributionByVehicleType') ?></h5>
+<p><?= esc($rangeLabel) ?> (<?= $startDate ?> to <?= $endDate ?>)</p>
+<!-- salesDistributionByCategory  -->
+<div class="d-md-flex">
+<div class="p-1 flex-fill" style="overflow: hidden">              
+<div id="maintenance_cost_distribution_by_vehicle_type_donut_chart" style="min-height: 420px; width: 100%;"></div>                        
+</div>
+</div>
+</x-admin-box>
+
+</div>
+
+
+<div class="col-md-4">
+<x-admin-box>
+<h5><i class="fas fa-chart-pie fa-fw mr-1"></i> <?= lang('MaintenanceReports.maintenanceCostDistributionByOwnerType') ?></h5>
+<p><?= esc($rangeLabel) ?> (<?= $startDate ?> to <?= $endDate ?>)</p>
+<div class="d-md-flex">
+<div class="p-1 flex-fill" style="overflow: hidden">              
+<div id="maintenance_cost_distribution_by_owner_type_donut_chart" style="min-height: 420px; width: 100%;"></div>                        
+</div>
+</div>
+</x-admin-box>
+
+</div>
+
+<div class="col-md-4">
+<x-admin-box>
+<h5><i class="fas fa-chart-pie fa-fw mr-1"></i> <?= lang('MaintenanceReports.partsCostVsLaborCostPercentage') ?></h5>
+<p><?= esc($rangeLabel) ?> (<?= $startDate ?> to <?= $endDate ?>)</p>
+<div class="d-md-flex">
+<div class="p-1 flex-fill" style="overflow: hidden">              
+<div id="parts_cost_vs_labor_cost_percentage_donut_chart" style="min-height: 420px; width: 100%;"></div>                        
+</div>
+</div>
+
+</x-admin-box>
+
+</div>
+
+
+
+
+<div class="col-md-6">
+<x-admin-box>
+<h5><i class="fas fa-table fa-fw mr-1"></i> <?= lang('MaintenanceReports.detailedVehicleMaintenanceHistory') ?></h5>
+<p><?= esc($rangeLabel) ?> (<?= $startDate ?> to <?= $endDate ?>)</p>
+<div class="table-responsive">
+<table class="table table-hover table-sm" id="detailed_vehicle_maintenance_history_table">
+<thead>
+<tr>
+<th><?= lang('MaintenanceReports.category') ?></th>
+<th><?= lang('MaintenanceReports.itemName') ?></th>
+<th><?= lang('MaintenanceReports.totalQuantity') ?></th>
+<th><?= lang('MaintenanceReports.sales') ?></th>
+<th><?= lang('MaintenanceReports.averagePrice') ?></th>
+</tr>
+</thead>
+<tbody>
+   
+</tbody>
+</table>
+</div>
+
+</x-admin-box>
+</div>
+
+<div class="col-md-6">
+<x-admin-box>
+<h5><i class="fas fa-table fa-fw mr-1"></i> <?= lang('MaintenanceReports.currentOpenMaintenanceRequests') ?></h5>
+<p><?= esc($rangeLabel) ?> (<?= $startDate ?> to <?= $endDate ?>)</p>
+
+<div class="table-responsive">
+<table class="table table-hover table-sm" id="current_open_maintenance_requests_table">
+<thead>
+<tr>
+<th><?= lang('MaintenanceReports.category') ?></th>
+<th><?= lang('MaintenanceReports.itemName') ?></th>
+<th><?= lang('MaintenanceReports.totalQuantity') ?></th>
+<th><?= lang('MaintenanceReports.sales') ?></th>
+<th><?= lang('MaintenanceReports.averagePrice') ?></th>
+</tr>
+</thead>
+<tbody>
+
+</tbody>
+</table>
+</div>
+</x-admin-box>
+</div>
+
+
+<div class="col-md-12">
+<x-admin-box>
+<h5><i class="fas fa-table fa-fw mr-1"></i> <?= lang('MaintenanceReports.overdueMaintenanceRequests') ?></h5>
+<p><?= esc($rangeLabel) ?> (<?= $startDate ?> to <?= $endDate ?>)</p>
+<div class="table-responsive">
+<table class="table table-hover table-sm" id="overdue_maintenance_requests_table">
+<thead>
+<tr>
+<th><?= lang('MaintenanceReports.category') ?></th>
+<th><?= lang('MaintenanceReports.itemName') ?></th>
+<th><?= lang('MaintenanceReports.totalQuantity') ?></th>
+<th><?= lang('MaintenanceReports.sales') ?></th>
+<th><?= lang('MaintenanceReports.averagePrice') ?></th>
+</tr>
+</thead>
+<tbody>
+
+</tbody>
+</table>
+</div>
+
+</x-admin-box>
+</div>
+
+
+
+
+</div>  
+
+
+<?php $this->endSection() ?>
+
+
+<?php $this->section('scripts') ?>
+
+<script>
+
+
+
+flatpickr("#start_date", {
+    enableTime: false,    // Disable time selection (date only)
+    dateFormat: "Y-m-d",  // Format as YYYY-MM-DD
+    minDate: "",
+    maxDate: "<?= $today ?>",
+    disableMobile: "true",
+    "locale": {
+    "firstDayOfWeek": 1 
+    },
+  });
+
+flatpickr("#end_date", {
+    enableTime: false,    // Disable time selection (date only)
+    dateFormat: "Y-m-d",  // Format as YYYY-MM-DD
+    minDate: "",
+    maxDate: "<?= $today ?>",
+    disableMobile: "true",
+    "locale": {
+    "firstDayOfWeek": 1 
+    },
+  });
+
+
+
+</script>
+
+
+<?php $this->endSection() ?>
