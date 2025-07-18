@@ -39,12 +39,11 @@ class ClientModel extends Model
         'primary_email',
         'secondary_email',
         'notes',
-        'updated_at',
-        'deleted_at',
         'client_id',
         'item_id',
         'interest_level',
         'customer_status',
+        'deleted_at',
     ];
 
     public $validationRules = [];
@@ -66,7 +65,7 @@ class ClientModel extends Model
             'title' => [
                 'label' => lang('Clients.labelClientNameOrPerson'),
                 'rules' =>
-                    'trim|required|min_length[4]|max_length[250]|is_unique[clients.title,id,{id}]',
+                    'required|min_length[4]|max_length[250]|is_unique[clients.title,id,{id}]',
             ],
             'tin' => [
                 'label' => lang('Clients.tin'),
@@ -88,7 +87,7 @@ class ClientModel extends Model
             'phone' => [
                 'label' => lang('Clients.phone'),
                 'rules' =>
-                    'trim|required|min_length[16]|max_length[16]|is_unique[clients.phone,id,{id}]',
+                    'required|min_length[16]|max_length[16]|is_unique[clients.phone,id,{id}]',
             ],
         ];
     }

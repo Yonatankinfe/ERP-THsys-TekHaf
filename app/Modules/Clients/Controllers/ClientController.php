@@ -307,6 +307,8 @@ class ClientController extends AdminController
         $clientHashId = $this->request->getPost('hash_id');
         $title = trim($this->request->getPost('title'));
 
+
+
         $currentUrl = $this->adminLink . ($clientId ?: 'new');
 
         if (!auth()->user()->can('clients.edit')) {
@@ -354,9 +356,11 @@ class ClientController extends AdminController
             exit();
         }
 
+        /** do the saving */
+
         if (
 
-                $client->hasChanged('hash_id') ||
+                
                 $client->hasChanged('user_id') ||
                 $client->hasChanged('region_id') ||
                 $client->hasChanged('customer_status') ||
@@ -382,6 +386,7 @@ class ClientController extends AdminController
                 ) {
             
             if ($clientId > 0) {
+
                 $countTitle = $clientModel->checkDuplicate(
                     'title',
                     $title,
@@ -391,20 +396,25 @@ class ClientController extends AdminController
                 $client->hash_id =
                     $client->hash_id ?: $this->generateUniqueHashId();
                 $client->updated_at = date('Y-m-d H:i:s');
+                
             } else {
                 $countTitle = $clientModel->checkDuplicate('title', $title);
                 $client->hash_id = $this->generateUniqueHashId();
             }
 
-            if ($countTitle == 0) {
+          /*  if ($countTitle == 0) {
                 
-                $clientModel->save($client);
+                
             } else {
                 
                 $db->transRollback(); // Rollback the transaction
                 echo alert('danger', lang('Clients.titleAlreadyExists'));
                 exit();
-            }
+            }*/
+
+             
+
+            $clientModel->save($client);
         }
 
         if (!isset($client->id) || !is_numeric($client->id)) {

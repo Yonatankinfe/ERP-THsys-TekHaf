@@ -25,6 +25,7 @@
         google.charts.setOnLoadCallback(drawNumberOfMaintenanceRequestsOverTimeChart);
         google.charts.setOnLoadCallback(drawVehicleDowntimeHoursOverTimeChart);
         google.charts.setOnLoadCallback(drawTop5VehiclesByMaintenanceCostChart);
+        google.charts.setOnLoadCallback(drawtop5MechanicsByCompletedRequestsChart);
 
         function drawMonthlyMaintenanceCostsChart() {
             var chartData = JSON.parse('<?= $maintenanceCostsOverTimeChartData ?>');
@@ -46,7 +47,7 @@
                 },
                 
                 series: {
-                    0: { color: '#4285F4' }
+                    0: { color: '#3366CC' }
                 }
             };
             
@@ -56,7 +57,7 @@
 
 
 
-
+        // numberOfMaintenanceRequestsOverTime
         function drawNumberOfMaintenanceRequestsOverTimeChart() {
             var chartData = JSON.parse('<?= $numberOfMaintenanceRequestsOverTimeData ?>');
             var data = google.visualization.arrayToDataTable(chartData);
@@ -77,7 +78,7 @@
                     format: '0'
                 },
                 series: {
-                    0: { color: '#4285F4' }
+                    0: { color: '#3366CC' }
                 }
             };
 
@@ -101,7 +102,7 @@
                     title: '<?= lang('MaintenanceReports.month') ?>',
                 },
                 vAxis: {
-                    title: 'Total downtime hours',
+                    title: '<?= lang('MaintenanceReports.totalDowntimeHours') ?>',
                     minValue: 0,
                     format: '0' // Downtime hours can be integers
                 },
@@ -120,22 +121,20 @@
             var data = google.visualization.arrayToDataTable(
                 <?= $top5VehiclesByMaintenanceCostChartData ?>
             );
-
-
         
             var options = {
-               /* chart: {
-                    title: 'Top 5 vehicles by maintenance cost',
-                    subtitle: 'Total services and parts costs for most expensive vehicles'
-                },*/
+                chart: {
+                    title: '<?= lang('MaintenanceReports.totalServicesAndPartsCostsForMostExpensiveVehicles') ?>',
+                    
+                },
                 
                 bars: 'vertical',
                 vAxis: {
-                    title: 'Total maintenance cost',
+                    title: '<?= lang('MaintenanceReports.totalMaintenanceCost') ?>',
                     minValue: 0
                 },
                 hAxis: {
-                    title: 'Vehicle', // Horizontal axis for vehicle names
+                    title: '<?= lang('MaintenanceReports.vehicle') ?>', // Horizontal axis for vehicle names
                     // Material charts often have auto-adjusting text, but can be configured if needed
                 },
                 legend: { position: 'none' }, // Hide legend as it's a single series
@@ -148,11 +147,41 @@
             // And important: Use google.charts.Bar.convertOptions(options)
             var chart = new google.charts.Bar(document.getElementById('top_5_vehicles_by_maintenance_cost_column_chart'));
             chart.draw(data, google.charts.Bar.convertOptions(options));
+            
+        }   
 
-            // End
+        // Top 5 mechanics by completed requests
+        function drawtop5MechanicsByCompletedRequestsChart() {
+            var data = google.visualization.arrayToDataTable(
+                <?= $top5MechanicsByCompletedRequestsChartData ?>
+            );
 
 
-        }       
+            var options = {
+
+                chart: {
+                    title: ' '
+                    
+                },
+                
+                bars: 'vertical', // Make it a vertical column chart
+                vAxis: {
+                    title: '<?= lang('MaintenanceReports.numberOfRequests') ?>', // Vertical axis for count
+                    minValue: 0,
+                    format: '0' // Ensure integer labels for count
+                },
+                hAxis: {
+                    title: '<?= lang('MaintenanceReports.mechanic') ?>', // Horizontal axis for mechanic names
+                },
+                legend: { position: 'none' }, // Hide legend as it's a single series
+                series: {
+                    0: { color: '#3366CC' } // Google Blue (#3366CC)
+                }
+            };
+
+            var chart = new google.charts.Bar(document.getElementById('top_5_mechanics_by_completed_requests_column_chart'));
+            chart.draw(data, google.charts.Bar.convertOptions(options));
+        }    
 
 
         function applyStatusFilter() {
@@ -292,7 +321,6 @@
 <div class="col-md-4">
 <x-admin-box>
 <h5><i class="fas fa-chart-column fa-fw mr-1"></i> <?= lang('MaintenanceReports.top5VehiclesByMaintenanceCost') ?></h5>
-<div class="text-muted">Total services and parts costs for most expensive vehicles</div>
 <div><?= esc($rangeLabel) ?> (<?= $startDate ?> to <?= $endDate ?>)</div>
 <div class="d-md-flex">
 <div class="p-1 flex-fill" style="overflow: hidden">              
@@ -304,11 +332,14 @@
 
 <div class="col-md-4">
 <x-admin-box>
-<h5><i class="fas fa-chart-column fa-fw mr-1"></i> <?= lang('MaintenanceReports.top5MechanicsByCompletedRequests') ?></h5>
+<h5><i class="fas fa-chart-column fa-fw mr-1"></i> <?= esc($top5MechanicsByCompletedRequestsTitle) ?></h5>
 <p><?= esc($rangeLabel) ?> (<?= $startDate ?> to <?= $endDate ?>)</p>
 <div class="d-md-flex">
 <div class="p-1 flex-fill" style="overflow: hidden">              
 <div id="top_5_mechanics_by_completed_requests_column_chart" style="min-height: 450px; width: 100%;"></div>
+<?php if (empty($top5MechanicsByCompletedRequestsChartData)): ?>
+        <p style="text-align: center; margin-top: 20px;">No completed requests data available for the selected date range to display the chart.</p>
+    <?php endif; ?>
 </div>
 </div>
 </x-admin-box>

@@ -157,18 +157,16 @@ class MaintenanceReportsController extends AdminController
         foreach ($monthlyRequestCounts as $monthlyRequestCountsRow) {
             $numberOfMaintenanceRequestsOverTimeData[] = [$monthlyRequestCountsRow['month'], (int)$monthlyRequestCountsRow['request_count']];
         }
-        $numberOfMaintenanceRequestsOverTimeData = json_encode($numberOfMaintenanceRequestsOverTimeData);  
-
-        
+        $numberOfMaintenanceRequestsOverTimeData = json_encode($numberOfMaintenanceRequestsOverTimeData);        
 
         // vehicleDowntimeHoursOverTime
         $vehicleDowntimeHoursOverTimeTitle = lang('MaintenanceReports.vehicleDowntimeHoursOverTime');
-        $vehicleDowntimeHoursOverTimeSubtitle = 'Total hours vehicles were unavailable due to maintenance';
+        $vehicleDowntimeHoursOverTimeSubtitle = lang('MaintenanceReports.totalHoursVehiclesWereUnavailableDueToMaintenance');
 
         $monthlyDowntimeHours = $maintenanceReportsModel->getMonthlyVehicleDowntimeHours($startDate, $endDate);
 
         // Prepare data for Google Charts
-        $vehicleDowntimeHoursOverTimeChartData = [['Month', 'Total downtime hours']];
+        $vehicleDowntimeHoursOverTimeChartData = [[lang('MaintenanceReports.month'), lang('MaintenanceReports.totalDowntimeHours')]];
         foreach ($monthlyDowntimeHours as $monthlyDowntimeHoursRow) {
             // Ensure data is numeric (float or int) for charts
             $vehicleDowntimeHoursOverTimeChartData[] = [$monthlyDowntimeHoursRow['month'], (float)$monthlyDowntimeHoursRow['total_downtime_hours']];
@@ -177,15 +175,27 @@ class MaintenanceReportsController extends AdminController
 
 
         // Top 5 vehicles by maintenance cost (top5VehiclesByMaintenanceCost)
-        $top5VehiclesByMaintenanceCostData = $maintenanceReportsModel->getTop5VehiclesByMaintenanceCost();
+        $top5VehiclesByMaintenanceCostData = $maintenanceReportsModel->getTopVehiclesByMaintenanceCost($startDate, $endDate, 5);
 
         // Prepare data for Google Column Chart
-        $top5VehiclesByMaintenanceCostChartData = [['Vehicle', 'Maintenance cost']];
+        $top5VehiclesByMaintenanceCostChartData = [[lang('MaintenanceReports.vehicle'), lang('MaintenanceReports.maintenanceCost')]];
         foreach ($top5VehiclesByMaintenanceCostData as $top5VehiclesByMaintenanceCostDataRow) {
             $vehicleName = $top5VehiclesByMaintenanceCostDataRow['year'] . ' ' . $top5VehiclesByMaintenanceCostDataRow['brand'] . ' (' . $top5VehiclesByMaintenanceCostDataRow['plate_number'] . ')';
             $top5VehiclesByMaintenanceCostChartData[] = [$vehicleName, (float)$top5VehiclesByMaintenanceCostDataRow['total_maintenance_cost']];
         }
-        $top5VehiclesByMaintenanceCostChartData = json_encode($top5VehiclesByMaintenanceCostChartData);     
+        $top5VehiclesByMaintenanceCostChartData = json_encode($top5VehiclesByMaintenanceCostChartData);    
+
+        
+        // Top 5 mechanics by completed requests
+        $top5MechanicsByCompletedRequestsTitle = lang('MaintenanceReports.top5MechanicsByCompletedRequests');
+        $topMechanics = $maintenanceReportsModel->getTopMechanicsByCompletedRequests($startDate, $endDate, 5);
+
+        // Google Charts expects an array
+        $top5MechanicsByCompletedRequestsChartData = [[lang('MaintenanceReports.mechanic'), lang('MaintenanceReports.completedRequests')]];
+        foreach ($topMechanics as $topMechanicsRow) {
+            $top5MechanicsByCompletedRequestsChartData[] = [$topMechanicsRow['mechanic_name'], (int)$topMechanicsRow['completed_requests_count']];
+        }
+        $top5MechanicsByCompletedRequestsChartData = json_encode($top5MechanicsByCompletedRequestsChartData);
 
 
         // Define the view to render
@@ -211,6 +221,10 @@ class MaintenanceReportsController extends AdminController
             'vehicleDowntimeHoursOverTimeSubtitle' => $vehicleDowntimeHoursOverTimeSubtitle,
             'vehicleDowntimeHoursOverTimeChartData' => $vehicleDowntimeHoursOverTimeChartData,
             'top5VehiclesByMaintenanceCostChartData' => $top5VehiclesByMaintenanceCostChartData,
+
+            'top5MechanicsByCompletedRequestsTitle' => $top5MechanicsByCompletedRequestsTitle,
+            'top5MechanicsByCompletedRequestsChartData' => $top5MechanicsByCompletedRequestsChartData,
+
             'rangeLabel' => $rangeLabel,
             'adminLink' => $this->adminLink, 
         ]);

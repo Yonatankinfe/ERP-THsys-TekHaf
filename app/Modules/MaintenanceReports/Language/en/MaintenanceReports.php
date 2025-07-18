@@ -58,7 +58,6 @@ return [
         ],
     ],
 
-
     // General
     'verticalBar' => '|',
     'generateReport' => 'Generate report',
@@ -78,4 +77,12 @@ return [
     'monthlyMaintenanceCosts' => 'Monthly maintenance costs',
     'totalCostForServiceAndPartsOverTime' => 'Total cost for service and parts over time',
     'numberOfRequests' => 'Number of requests',
+    'mechanic' => 'Mechanic',
+    'vehicle' => 'Vehicle',
+    'completedRequests' => 'Completed requests',
+    'maintenanceCost' => 'Maintenance cost',
+    'totalHoursVehiclesWereUnavailableDueToMaintenance' => 'Total hours vehicles were unavailable due to maintenance',
+    'totalDowntimeHours' => 'Total downtime hours',
+    'totalServicesAndPartsCostsForMostExpensiveVehicles' => 'Total services and parts costs for most expensive vehicles',
+    'totalMaintenanceCost' => 'Total maintenance cost',
 ];
