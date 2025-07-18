@@ -26,6 +26,7 @@
         google.charts.setOnLoadCallback(drawVehicleDowntimeHoursOverTimeChart);
         google.charts.setOnLoadCallback(drawTop5VehiclesByMaintenanceCostChart);
         google.charts.setOnLoadCallback(drawtop5MechanicsByCompletedRequestsChart);
+        google.charts.setOnLoadCallback(drawMaintenanceStatusDistributionChart);
 
         function drawMonthlyMaintenanceCostsChart() {
             var chartData = JSON.parse('<?= $maintenanceCostsOverTimeChartData ?>');
@@ -182,6 +183,37 @@
             var chart = new google.charts.Bar(document.getElementById('top_5_mechanics_by_completed_requests_column_chart'));
             chart.draw(data, google.charts.Bar.convertOptions(options));
         }    
+
+        // 
+        function drawMaintenanceStatusDistributionChart() {
+            var data = google.visualization.arrayToDataTable(
+                <?= $maintenanceStatusDistributionChartData ?>
+            );
+
+            var options = {
+                chart: {
+                    title: ' '
+                    
+                },
+                bars: 'vertical', // Make it a vertical column chart
+                vAxis: {
+                    title: '<?= lang('MaintenanceReports.numberOfRequests') ?>',
+                    minValue: 0,
+                    format: '0' // Ensure integer labels for count
+                },
+                hAxis: {
+                    title: 'Maintenance status',
+                },
+                legend: { position: 'none' }, // No legend needed for single series categorical data with auto colors
+                // No 'series' color explicitly defined here, letting Google Charts choose distinct colors for each bar
+                series: {
+                    0: { color: '#3366CC' } // Google Blue (#3366CC)
+                }
+            };
+
+            var chart = new google.charts.Bar(document.getElementById('maintenance_status_distribution_column_chart'));
+            chart.draw(data, google.charts.Bar.convertOptions(options));
+        }        
 
 
         function applyStatusFilter() {

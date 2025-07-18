@@ -83,8 +83,7 @@ class MaintenanceReportsModel extends Model
 
         $query = $builder->get();
         return $query->getResultArray();
-    }    
-
+    } 
 
 
     /**
@@ -135,7 +134,6 @@ class MaintenanceReportsModel extends Model
             ->getResultArray();
     }
 
-
     /**
      * Retrieves the top N vehicles by total maintenance cost within a specified date range.
      *
@@ -162,8 +160,6 @@ class MaintenanceReportsModel extends Model
         $query = $builder->get();
         return $query->getResultArray();
     }
-
-
 
     /**
      * Retrieves the top N mechanics by the number of completed maintenance requests

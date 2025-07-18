@@ -197,6 +197,21 @@ class MaintenanceReportsController extends AdminController
         }
         $top5MechanicsByCompletedRequestsChartData = json_encode($top5MechanicsByCompletedRequestsChartData);
 
+        // Maintenance Status Distribution
+        $maintenanceStatusDistributionTitle = lang('MaintenanceReports.maintenanceStatusDistribution');
+        $statusDistributionData = $maintenanceReportsModel->getMaintenanceStatusDistribution($startDate, $endDate);
+
+        // Prepare data for Google Column Chart
+        // Google Charts expects: [['Status', 'Number of Requests'], ['Requested', 10], ['In Progress', 5], ...]
+        $maintenanceStatusDistributionChartData = [[lang('MaintenanceReports.status'), lang('MaintenanceReports.numberOfRequests')]];
+        foreach ($statusDistributionData as $statusDistributionDataRow) {
+            // Make status labels user-friendly (e.g., "in_progress" to "In Progress")
+            $friendlyStatus = ucwords(str_replace('_', ' ', $statusDistributionDataRow['status']));
+            $maintenanceStatusDistributionChartData[] = [$friendlyStatus, (int)$statusDistributionDataRow['request_count']];
+        }
+        
+        $maintenanceStatusDistributionChartData = json_encode($maintenanceStatusDistributionChartData);        
+
 
         // Define the view to render
         $view = $this->viewPrefix . 'list';
@@ -224,6 +239,9 @@ class MaintenanceReportsController extends AdminController
 
             'top5MechanicsByCompletedRequestsTitle' => $top5MechanicsByCompletedRequestsTitle,
             'top5MechanicsByCompletedRequestsChartData' => $top5MechanicsByCompletedRequestsChartData,
+
+            'maintenanceStatusDistributionTitle' => $maintenanceStatusDistributionTitle,
+            'maintenanceStatusDistributionChartData' => $maintenanceStatusDistributionChartData,
 
             'rangeLabel' => $rangeLabel,
             'adminLink' => $this->adminLink, 

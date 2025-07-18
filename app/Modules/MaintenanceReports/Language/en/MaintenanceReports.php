@@ -25,6 +25,7 @@ return [
 
     //
     'month' => 'Month',
+    'status' => 'Status',
     'totalCost' => 'Total cost',
     
     // label
