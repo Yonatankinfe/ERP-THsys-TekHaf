@@ -72,6 +72,7 @@ return [
     'maintenanceCostDistributionByVehicleType' => 'Maintenance cost distribution by vehicle type',
     'maintenanceCostDistributionByOwnerType'        => 'Maintenance cost distribution by owner type',
     'partsCostVsLaborCostPercentage'        => 'Parts cost vs. labor cost percentage',
+    'partsCostVsServicesCostPercentage'        => 'Parts cost vs. services cost percentage',
     'detailedVehicleMaintenanceHistory' => 'Detailed vehicle maintenance history',
     'currentOpenMaintenanceRequests' => 'Current open maintenance requests',
     'overdueMaintenanceRequests' => 'Overdue maintenance requests',
@@ -86,4 +87,6 @@ return [
     'totalDowntimeHours' => 'Total downtime hours',
     'totalServicesAndPartsCostsForMostExpensiveVehicles' => 'Total services and parts costs for most expensive vehicles',
     'totalMaintenanceCost' => 'Total maintenance cost',
+    'maintenanceCostDistributionByMechanic' => 'Maintenance cost distribution by mechanic',
+    'maintenanceCostDistributionByMaintenanceStatusByCost' => 'Maintenance cost distribution by status (by cost)',
 ];

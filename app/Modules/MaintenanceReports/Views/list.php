@@ -6,7 +6,10 @@
        /* body { font-family: Arial, sans-serif; margin: 20px; }
         .container { width: 80%; margin: auto; }
         h1 { text-align: center; }*/
-        #maintenance_costs_over_time_line_chart, #number_of_maintenance_requests_over_time_line_chart { width: 100%; height: 450px; } /* Still set a fixed height for the chart */
+
+        #maintenance_costs_over_time_line_chart, 
+        #number_of_maintenance_requests_over_time_line_chart,
+        #maintenance_status_distribution_column_chart { width: 100%; height: 450px; } /* Still set a fixed height for the chart */
         .date-range { text-align: center; margin-bottom: 20px; color: #555; }
         .filter-options { margin-top: 15px; }
         .filter-options select { padding: 8px; border-radius: 4px; border: 1px solid #ccc; }
@@ -21,12 +24,15 @@
         
         google.charts.load('current', {'packages':['line']});
         google.charts.load('current', {'packages':['bar']});
+        google.charts.load('current', {'packages':['corechart']});
+
         google.charts.setOnLoadCallback(drawMonthlyMaintenanceCostsChart);
         google.charts.setOnLoadCallback(drawNumberOfMaintenanceRequestsOverTimeChart);
         google.charts.setOnLoadCallback(drawVehicleDowntimeHoursOverTimeChart);
         google.charts.setOnLoadCallback(drawTop5VehiclesByMaintenanceCostChart);
         google.charts.setOnLoadCallback(drawtop5MechanicsByCompletedRequestsChart);
         google.charts.setOnLoadCallback(drawMaintenanceStatusDistributionChart);
+        google.charts.setOnLoadCallback(drawMaintenanceCostDistributionByMechanicChart);
 
         function drawMonthlyMaintenanceCostsChart() {
             var chartData = JSON.parse('<?= $maintenanceCostsOverTimeChartData ?>');
@@ -213,7 +219,29 @@
 
             var chart = new google.charts.Bar(document.getElementById('maintenance_status_distribution_column_chart'));
             chart.draw(data, google.charts.Bar.convertOptions(options));
-        }        
+        }      
+
+        // Maintenance cost distribution by mechanic
+        function drawMaintenanceCostDistributionByMechanicChart() {
+            var data = google.visualization.arrayToDataTable(
+                <?php echo $maintenanceCostDistributionByMechanicChartData; ?>
+            );
+
+            var options = {
+                title: '',
+                pieHole: 0.4, // Optional: Makes it a donut chart (0 for full pie)
+                chartArea: {width: '80%', height: '70%'},
+                
+            };
+
+          
+            var chart = new google.visualization.PieChart(document.getElementById('maintenance_cost_distribution_by_mechanic_by_cost_donut_chart'));
+            chart.draw(data, options);
+        }
+
+        $(window).resize(function(){
+          drawMaintenanceCostDistributionByMechanicChart();
+        });
 
 
         function applyStatusFilter() {
@@ -292,7 +320,7 @@
 
 <div class="row">
 <!-- Line Google Chart -->
-<div class="col-md-7">
+<div class="col-12 col-lg-7">
 <div class="bg-white p-2 p-sm-4 mb-4 border rounded-3 shadow-sm">
 <h5><i class="fas fa-chart-line fa-fw mr-1"></i> <?= lang('MaintenanceReports.maintenanceCostsOverTime') ?> (<?= esc($rangeLabel) ?>)</h5>
 <div class="d-md-flex">
@@ -305,7 +333,7 @@
 </div>
 
 
-<div class="col-md-5">
+<div class="col-12 col-lg-5">
 <x-admin-box>
 <h5><i class="fas fa-chart-line fa-fw mr-1"></i> <?= lang('MaintenanceReports.numberOfMaintenanceRequestsOverTime') ?> (<?= esc($rangeLabel) ?>)</h5>
 
@@ -328,7 +356,7 @@
 </x-admin-box>
 </div>
 
-<div class="col-md-7">
+<div class="col-12 col-lg-7">
 <x-admin-box>
 <h5><i class="fas fa-chart-line fa-fw mr-1"></i> <?= lang('MaintenanceReports.vehicleDowntimeHoursOverTime') ?> (<?= esc($rangeLabel) ?>)</h5>
 <p><?= esc($rangeLabel) ?> (<?= $startDate ?> to <?= $endDate ?>)</p>
@@ -341,7 +369,7 @@
 
 </div>
 
-<div class="col-md-5">
+<div class="col-12 col-lg-5">
 <x-admin-box>
 
 </x-admin-box>
@@ -350,7 +378,7 @@
 
 
 <!-- Column Google Chart (Vertical Bar Chart) -->
-<div class="col-md-4">
+<div class="col-12 col-lg-4">
 <x-admin-box>
 <h5><i class="fas fa-chart-column fa-fw mr-1"></i> <?= lang('MaintenanceReports.top5VehiclesByMaintenanceCost') ?></h5>
 <div><?= esc($rangeLabel) ?> (<?= $startDate ?> to <?= $endDate ?>)</div>
@@ -362,7 +390,7 @@
 </x-admin-box>
 </div>
 
-<div class="col-md-4">
+<div class="col-12 col-lg-4">
 <x-admin-box>
 <h5><i class="fas fa-chart-column fa-fw mr-1"></i> <?= esc($top5MechanicsByCompletedRequestsTitle) ?></h5>
 <p><?= esc($rangeLabel) ?> (<?= $startDate ?> to <?= $endDate ?>)</p>
@@ -378,40 +406,35 @@
 </div>
 
 
-<div class="col-md-4">
+<div class="col-12 col-lg-4">
 <x-admin-box>
 <h5><i class="fas fa-chart-column fa-fw mr-1"></i> <?= lang('MaintenanceReports.maintenanceStatusDistribution') ?></h5>
 <p><?= esc($rangeLabel) ?> (<?= $startDate ?> to <?= $endDate ?>)</p>
 <div class="d-md-flex">
 <div class="p-1 flex-fill" style="overflow: hidden">              
-<div id="maintenance_status_distribution_column_chart" style="min-height: 450px; width: 100%;"></div>
+<div id="maintenance_status_distribution_column_chart"></div>
 </div>
 </div>
 </x-admin-box>
 </div>
-
-
-
 
 <!-- Pie Google Chart -->
-<div class="col-md-4">
+<div class="col-12 col-lg-4">
 <x-admin-box>
-<h5><i class="fas fa-chart-pie fa-fw mr-1"></i> <?= lang('MaintenanceReports.maintenanceCostDistributionByVehicleType') ?></h5>
+<h5><i class="fas fa-chart-pie fa-fw mr-1"></i> <?= esc($maintenanceCostDistributionByMechanicTitle) ?></h5>
 <p><?= esc($rangeLabel) ?> (<?= $startDate ?> to <?= $endDate ?>)</p>
-<!-- salesDistributionByCategory  -->
 <div class="d-md-flex">
 <div class="p-1 flex-fill" style="overflow: hidden">              
-<div id="maintenance_cost_distribution_by_vehicle_type_donut_chart" style="min-height: 420px; width: 100%;"></div>                        
+<div id="maintenance_cost_distribution_by_mechanic_by_cost_donut_chart"  style="min-height: 420px; width: 100%;"></div>                        
 </div>
 </div>
 </x-admin-box>
-
 </div>
 
 
-<div class="col-md-4">
+<div class="col-12 col-lg-4">
 <x-admin-box>
-<h5><i class="fas fa-chart-pie fa-fw mr-1"></i> <?= lang('MaintenanceReports.maintenanceCostDistributionByOwnerType') ?></h5>
+<h5><i class="fas fa-chart-pie fa-fw mr-1"></i> <?= lang('MaintenanceReports.maintenanceCostDistributionByMaintenanceStatusByCost') ?></h5>
 <p><?= esc($rangeLabel) ?> (<?= $startDate ?> to <?= $endDate ?>)</p>
 <div class="d-md-flex">
 <div class="p-1 flex-fill" style="overflow: hidden">              
@@ -419,10 +442,9 @@
 </div>
 </div>
 </x-admin-box>
-
 </div>
 
-<div class="col-md-4">
+<div class="col-12 col-lg-4">
 <x-admin-box>
 <h5><i class="fas fa-chart-pie fa-fw mr-1"></i> <?= lang('MaintenanceReports.partsCostVsLaborCostPercentage') ?></h5>
 <p><?= esc($rangeLabel) ?> (<?= $startDate ?> to <?= $endDate ?>)</p>
@@ -431,15 +453,13 @@
 <div id="parts_cost_vs_labor_cost_percentage_donut_chart" style="min-height: 420px; width: 100%;"></div>                        
 </div>
 </div>
-
 </x-admin-box>
-
 </div>
 
 
 
 
-<div class="col-md-6">
+<div class="col-12 col-lg-6">
 <x-admin-box>
 <h5><i class="fas fa-table fa-fw mr-1"></i> <?= lang('MaintenanceReports.detailedVehicleMaintenanceHistory') ?></h5>
 <p><?= esc($rangeLabel) ?> (<?= $startDate ?> to <?= $endDate ?>)</p>
@@ -463,7 +483,7 @@
 </x-admin-box>
 </div>
 
-<div class="col-md-6">
+<div class="col-12 col-lg-6">
 <x-admin-box>
 <h5><i class="fas fa-table fa-fw mr-1"></i> <?= lang('MaintenanceReports.currentOpenMaintenanceRequests') ?></h5>
 <p><?= esc($rangeLabel) ?> (<?= $startDate ?> to <?= $endDate ?>)</p>
@@ -488,7 +508,7 @@
 </div>
 
 
-<div class="col-md-12">
+<div class="col-12 col-lg-12">
 <x-admin-box>
 <h5><i class="fas fa-table fa-fw mr-1"></i> <?= lang('MaintenanceReports.overdueMaintenanceRequests') ?></h5>
 <p><?= esc($rangeLabel) ?> (<?= $startDate ?> to <?= $endDate ?>)</p>

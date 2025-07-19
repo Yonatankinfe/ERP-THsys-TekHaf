@@ -211,4 +211,31 @@ class MaintenanceReportsModel extends Model
     }    
 
 
+    /**
+     * Retrieves the distribution of total maintenance cost by mechanic within a specified date range.
+     * Only considers completed maintenance requests.
+     *
+     * @param string $startDate The start date (YYYY-MM-DD) for filtering completed requests.
+     * @param string $endDate The end date (YYYY-MM-DD) for filtering completed requests.
+     * @return array An array of associative arrays, each with 'mechanic_name' and 'total_cost'.
+     */
+    public function getMaintenanceCostDistributionByMechanic(string $startDate, string $endDate): array
+    {
+        $builder = $this->db->table('maintenance_requests mr');
+        $builder->select('CONCAT(u.first_name, " ", u.last_name) as mechanic_name, SUM(ma.quantity * ma.unit_cost) as total_cost');
+        $builder->join('users u', 'u.id = mr.assigned_mechanic', 'left');
+        $builder->join('maintenance_activities ma', 'ma.maintenance_request_id = mr.id', 'left');
+        $builder->where('mr.status', 'completed'); // Only count costs for completed maintenance
+        $builder->where('mr.end_date >=', $startDate); // Filter by the completion date of the request
+        $builder->where('mr.end_date <=', $endDate);
+        // Ensure there's a cost and a mechanic assigned
+        $builder->having('total_cost IS NOT NULL AND total_cost > 0 AND mechanic_name IS NOT NULL');
+        $builder->groupBy('u.id, mechanic_name'); // Group by mechanic
+        $builder->orderBy('total_cost', 'DESC'); // Order by cost for better visual hierarchy
+
+        $query = $builder->get();
+        return $query->getResultArray();
+    }    
+
+
 }

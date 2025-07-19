@@ -210,7 +210,28 @@ class MaintenanceReportsController extends AdminController
             $maintenanceStatusDistributionChartData[] = [$friendlyStatus, (int)$statusDistributionDataRow['request_count']];
         }
         
-        $maintenanceStatusDistributionChartData = json_encode($maintenanceStatusDistributionChartData);        
+        $maintenanceStatusDistributionChartData = json_encode($maintenanceStatusDistributionChartData);   
+
+
+        // Maintenance cost distribution by mechanic
+        $maintenanceCostDistributionByMechanicTitle = lang('MaintenanceReports.maintenanceCostDistributionByMechanic');
+        $costDistribution = $maintenanceReportsModel->getMaintenanceCostDistributionByMechanic($startDate, $endDate);
+        $mechanicCostData = $costDistribution;
+
+        // Prepare data for Google Pie Chart
+        // Google Charts expects an array like: [['Mechanic', 'Total Cost'], ['John Doe', 15000], ['Jane Smith', 10000], ...]
+        $maintenanceCostDistributionByMechanicChartData = [['Mechanic', 'Total cost']];
+        if (!empty($mechanicCostData)) { // Only add data if there are results
+            foreach ($mechanicCostData as $mechanicCostDataRow) {
+                $mechanicName = ucwords(strtolower($mechanicCostDataRow['mechanic_name']));
+                $mechanicCostTotalCost = (float)$mechanicCostDataRow['total_cost'];
+                $maintenanceCostDistributionByMechanicChartData[] = [$mechanicName, $mechanicCostTotalCost];
+            }
+        } else {
+            // Add a dummy slice if no data, to ensure chart renders (optional, but good practice for empty states)
+            $maintenanceCostDistributionByMechanicChartData[] = ['No data', 1];
+        }
+        $maintenanceCostDistributionByMechanicChartData = json_encode($maintenanceCostDistributionByMechanicChartData);
 
 
         // Define the view to render
@@ -236,14 +257,13 @@ class MaintenanceReportsController extends AdminController
             'vehicleDowntimeHoursOverTimeSubtitle' => $vehicleDowntimeHoursOverTimeSubtitle,
             'vehicleDowntimeHoursOverTimeChartData' => $vehicleDowntimeHoursOverTimeChartData,
             'top5VehiclesByMaintenanceCostChartData' => $top5VehiclesByMaintenanceCostChartData,
-
             'top5MechanicsByCompletedRequestsTitle' => $top5MechanicsByCompletedRequestsTitle,
             'top5MechanicsByCompletedRequestsChartData' => $top5MechanicsByCompletedRequestsChartData,
-
             'maintenanceStatusDistributionTitle' => $maintenanceStatusDistributionTitle,
             'maintenanceStatusDistributionChartData' => $maintenanceStatusDistributionChartData,
-
             'rangeLabel' => $rangeLabel,
+            'maintenanceCostDistributionByMechanicTitle' => $maintenanceCostDistributionByMechanicTitle,
+            'maintenanceCostDistributionByMechanicChartData' =>  $maintenanceCostDistributionByMechanicChartData,
             'adminLink' => $this->adminLink, 
         ]);
     }

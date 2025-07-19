@@ -217,7 +217,7 @@ return [
         'Monthly sales invoice generation comparison',
     'salesDistributionByCategory' => 'Sales distribution by category',
     'salesDistributionByCustomer' => 'Sales distribution by customer',
-
+    
     // General
     'generateReport' => 'Generate report',
     'customRange' => 'Custom range',
