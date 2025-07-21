@@ -136,13 +136,14 @@ class="back">&larr;
         <?php endif; ?>
 
         
-
+    
     <div class="mb-3">
     <label for="assigned_mechanic" class="form-label"><?= lang('Maintenance.labelAssignedMechanic') ?></label>
     <input type="hidden" class="form-control" id="assigned_mechanic" name="assigned_mechanic" placeholder="<?= lang('Maintenance.labelAssignedMechanic') ?>" value="<?= old('assigned_mechanic', $request->assigned_mechanic ?? '') ?>" readonly>
 
     <input type="text" class="form-control" id="assigned_mechanic_fullname" name="assigned_mechanic_fullname" placeholder="<?= lang('Maintenance.labelAssignedMechanic') ?>" value="<?= old('mechanicFullname', $mechanicFullname ?? '') ?>" readonly>
     </div>
+    
     <?php endif; ?>
 
 
@@ -214,7 +215,6 @@ class="back">&larr;
 <x-button-container>
 <x-button><?= lang('Maintenance.save') ?></x-button>
 </x-button-container>
-
 <?php endif; ?>
 
 </x-admin-box>

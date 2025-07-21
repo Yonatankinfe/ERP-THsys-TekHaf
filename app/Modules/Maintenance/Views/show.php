@@ -144,7 +144,12 @@ _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #moda
 
 
 <div class="mb-1">
-<?= lang('Maintenance.status') ?>: <?= getMaintenanceRequestStatusBadge(esc($request->status)) ?>
+<?php
+$requestStatus = ucwords(str_replace('_', ' ', esc($request->status)));
+$status = getMaintenanceRequestStatusBadge($requestStatus);
+?>
+
+<?= lang('Maintenance.status') ?>: <?= $status ?>
 </div>
 
 <p class="mb-0 mt-3"><strong><?= lang('Maintenance.history') ?></strong></p>
@@ -198,7 +203,8 @@ _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #moda
 </div>
 
 <div class="mb-1">
-<?= lang('Vehicles.status') ?>: <?= standardize_name($vehicle->status) ?>
+
+<?= lang('Vehicles.status') ?>: <?= standardize_name(str_replace('_', ' ', esc($vehicle->status))) ?>
 </div>
 
 </div>
@@ -240,12 +246,13 @@ _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #moda
         $unitCost = $activity['unit_cost'];
         $totalAmount = $activityModel->calculateTotalAmount($quantity, $unitCost);
         $totalAmount = number_format($totalAmount, 2);
+        $partUsed = standardize_name(esc($partModel->getPartNameById($activity['item_id'])));
     ?>        
 
        <tr> 
                 <td><?= esc(standardize_name($activity['activity_type'])) ?></td>
                 <td><?= esc($activity['activity_date']) ?></td>
-                <td><?= esc($partModel->getPartNameById($activity['item_id'])) ?></td>
+                <td><?= $partUsed ?></td>
                 <td><?= esc($activity['quantity']) ?></td>
                 <td><?= esc(number_format($activity['unit_cost'], 2)) ?></td>
                 <td><?=  $totalAmount ?></td>              

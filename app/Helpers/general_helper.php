@@ -88,8 +88,12 @@ if (!function_exists('getMaintenanceRequestStatusBadge')) {
         // Define the badge classes for each status
         $badgeClasses = [
             'requested' => 'bg-secondary',
+            'Requested' => 'bg-secondary',
             'in_progress' => 'bg-warning',
+            'In progress' => 'bg-warning',
+            'In Progress' => 'bg-warning',
             'completed' => 'bg-success',
+            'Completed' => 'bg-success',
             'cancelled' => 'bg-danger',
         ];
 

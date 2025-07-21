@@ -237,5 +237,28 @@ class MaintenanceReportsModel extends Model
         return $query->getResultArray();
     }    
 
+    /**
+     * Retrieves the distribution of total maintenance cost by status within a specified date range.
+     *
+     * @param string $startDate The start date (YYYY-MM-DD) for filtering requests.
+     * @param string $endDate The end date (YYYY-MM-DD) for filtering requests.
+     * @return array An array of associative arrays, each with 'status' and 'total_cost'.
+     */
+    public function getMaintenanceCostDistributionByStatus(string $startDate, string $endDate): array
+    {
+        $builder = $this->db->table('maintenance_requests mr');
+        $builder->select('mr.status, SUM(ma.quantity * ma.unit_cost) as total_cost');
+        $builder->join('maintenance_activities ma', 'ma.maintenance_request_id = mr.id', 'left');
+        $builder->where('mr.requested_date >=', $startDate); // Filter by request initiation date
+        $builder->where('mr.requested_date <=', $endDate);
+        // Ensure there's an actual cost associated with the status
+        $builder->having('total_cost IS NOT NULL AND total_cost > 0');
+        $builder->groupBy('mr.status');
+        $builder->orderBy('mr.status', 'ASC'); // Order alphabetically by status for consistent display
+
+        $query = $builder->get();
+        return $query->getResultArray();
+    }
+
 
 }

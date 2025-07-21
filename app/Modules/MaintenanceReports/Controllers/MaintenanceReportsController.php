@@ -234,6 +234,27 @@ class MaintenanceReportsController extends AdminController
         $maintenanceCostDistributionByMechanicChartData = json_encode($maintenanceCostDistributionByMechanicChartData);
 
 
+        $costDistributionByMaintenanceStatusByCostTitle = lang('MaintenanceReports.maintenanceCostDistributionByMaintenanceStatusByCost');
+
+        $costDistribution = $maintenanceReportsModel->getMaintenanceCostDistributionByStatus($startDate, $endDate);
+        $statusCostData = $costDistribution;
+
+        // Prepare data for Google Donut Chart
+        // Google Charts expects an array like: [['Status', 'Total cost'], ['Requested', 5000], ['In Progress', 12000], ...]
+        $costDistributionByMaintenanceStatusByCostChartData = [['Status', 'Total cost']];
+        if (!empty($statusCostData)) { // Only add data if there are results
+            foreach ($statusCostData as $statusCostDataRow) {
+                // Make status labels user-friendly (e.g., "in_progress" to "In Progress")
+                $friendlyStatus = ucwords(str_replace('_', ' ', $statusCostDataRow['status']));
+                $costDistributionByMaintenanceStatusByCostChartData[] = [$friendlyStatus, (float)$statusCostDataRow['total_cost']];
+            }
+        } else {
+            // Add a dummy slice if no data, to ensure chart renders gracefully
+            $costDistributionByMaintenanceStatusByCostChartData[] = ['No Data', 1];
+        }
+        $costDistributionByMaintenanceStatusByCostChartData = json_encode($costDistributionByMaintenanceStatusByCostChartData);
+
+
         // Define the view to render
         $view = $this->viewPrefix . 'list';
 
@@ -260,10 +281,13 @@ class MaintenanceReportsController extends AdminController
             'top5MechanicsByCompletedRequestsTitle' => $top5MechanicsByCompletedRequestsTitle,
             'top5MechanicsByCompletedRequestsChartData' => $top5MechanicsByCompletedRequestsChartData,
             'maintenanceStatusDistributionTitle' => $maintenanceStatusDistributionTitle,
-            'maintenanceStatusDistributionChartData' => $maintenanceStatusDistributionChartData,
-            'rangeLabel' => $rangeLabel,
+            'maintenanceStatusDistributionChartData' => $maintenanceStatusDistributionChartData,            
             'maintenanceCostDistributionByMechanicTitle' => $maintenanceCostDistributionByMechanicTitle,
             'maintenanceCostDistributionByMechanicChartData' =>  $maintenanceCostDistributionByMechanicChartData,
+
+            'costDistributionByMaintenanceStatusByCostTitle' =>  $costDistributionByMaintenanceStatusByCostTitle,
+            'costDistributionByMaintenanceStatusByCostChartData' =>  $costDistributionByMaintenanceStatusByCostChartData,
+            'rangeLabel' => $rangeLabel,
             'adminLink' => $this->adminLink, 
         ]);
     }

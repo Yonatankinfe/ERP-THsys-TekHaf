@@ -68,9 +68,9 @@ $this->extend('master') ?>
 <label for="statusFilter" class="form-label">Status</label>
 <select id="statusFilter" class="form-select">
 <option value="">All</option>
-<option value="In_progress">In progress</option>
-<option value="Requested">Requested</option>
-<option value="Completed">Completed</option>
+<option value="<?= standardize_name(str_replace('_', ' ', 'in_progress')) ?>">In progress</option>
+<option value="<?= standardize_name(str_replace('_', ' ', 'requested')) ?>">Requested</option>
+<option value="<?= standardize_name(str_replace('_', ' ', 'completed')) ?>">Completed</option>
 </select>
 </div>
 
@@ -195,7 +195,10 @@ if ($assignedMechanicId) {
     }
 }
 
-$status = getMaintenanceRequestStatusBadge(esc($mr->status));
+
+$maintenanceStatus = ucwords(str_replace('_', ' ', esc($mr->status)));
+
+$status = getMaintenanceRequestStatusBadge($maintenanceStatus);
 
 // Show link
 $showLink =

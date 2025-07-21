@@ -73,7 +73,11 @@ asort($activityTypes);
             </div> 
 
             <div class="mb-1">
-                <?= lang('Maintenance.maintenanceRequestStatus') ?>: <?= getMaintenanceRequestStatusBadge(esc($request->status)) ?>
+                <?php
+                    $requestStatus = ucwords(str_replace('_', ' ', esc($request->status)));
+                    $status = getMaintenanceRequestStatusBadge($requestStatus);
+                ?>
+                <?= lang('Maintenance.maintenanceRequestStatus') ?>: <?= $status ?>
             </div>
 
             </div>

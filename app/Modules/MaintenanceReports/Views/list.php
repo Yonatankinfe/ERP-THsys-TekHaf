@@ -15,6 +15,11 @@
         .filter-options select { padding: 8px; border-radius: 4px; border: 1px solid #ccc; }
         .filter-options button { padding: 8px 15px; background-color: #4CAF50; color: white; border: none; border-radius: 4px; cursor: pointer; }
         .filter-options button:hover { background-color: #45a049; }
+        #maintenance_cost_distribution_by_maintenance_status_by_cost_donut_chart {
+            width: 100%;
+            height: 420px;
+            margin: auto;
+        }
     </style>
 
 <?php $this->section('scripts') ?>
@@ -33,6 +38,7 @@
         google.charts.setOnLoadCallback(drawtop5MechanicsByCompletedRequestsChart);
         google.charts.setOnLoadCallback(drawMaintenanceStatusDistributionChart);
         google.charts.setOnLoadCallback(drawMaintenanceCostDistributionByMechanicChart);
+        google.charts.setOnLoadCallback(drawMaintenanceCostDistributionByMaintenanceStatusByCostChart);
 
         function drawMonthlyMaintenanceCostsChart() {
             var chartData = JSON.parse('<?= $maintenanceCostsOverTimeChartData ?>');
@@ -243,14 +249,35 @@
           drawMaintenanceCostDistributionByMechanicChart();
         });
 
+        // Maintenance cost distribution by status (by cost)
+        // maintenance_cost_distribution_by_maintenance_status_by_cost_donut_chart
 
-        function applyStatusFilter() {
-            var status = document.getElementById('statusFilter').value;
-            // The URL generation for filtering is correct.
-            window.location.href = '<?= site_url(ADMIN_AREA . '/reports/maintenance') ?>?status=' + status;
+        function drawMaintenanceCostDistributionByMaintenanceStatusByCostChart() {
+            var data = google.visualization.arrayToDataTable(
+                <?php echo $costDistributionByMaintenanceStatusByCostChartData; ?>
+            );
+
+            var options = {
+                title: '',
+                is3D: false,
+                pieHole: 0.4,
+                chartArea: {width: '80%', height: '70%'},
+                
+            };
+
+            var chart = new google.visualization.PieChart(document.getElementById('maintenance_cost_distribution_by_maintenance_status_by_cost_donut_chart'));
+            chart.draw(data, options);
         }
 
+        $(window).resize(function(){
+          drawMaintenanceCostDistributionByMaintenanceStatusByCostChart();
+        });
 
+        // 
+        function applyStatusFilter() {
+            var status = document.getElementById('statusFilter').value;
+            window.location.href = '<?= site_url(ADMIN_AREA . '/reports/maintenance') ?>?status=' + status;
+        }
 
     </script>
 
@@ -438,7 +465,7 @@
 <p><?= esc($rangeLabel) ?> (<?= $startDate ?> to <?= $endDate ?>)</p>
 <div class="d-md-flex">
 <div class="p-1 flex-fill" style="overflow: hidden">              
-<div id="maintenance_cost_distribution_by_owner_type_donut_chart" style="min-height: 420px; width: 100%;"></div>                        
+<div id="maintenance_cost_distribution_by_maintenance_status_by_cost_donut_chart" style="min-height: 420px; width: 100%;"></div>                        
 </div>
 </div>
 </x-admin-box>
