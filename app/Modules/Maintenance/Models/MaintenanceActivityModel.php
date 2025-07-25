@@ -43,33 +43,31 @@ class MaintenanceActivityModel extends Model
         parent::__construct();
 
         $this->activityTypes = [
-    'adjusted' => 'Adjusted',
-    'align' => 'Align',
-    'change' => 'Change',
-    'check' => 'Check',
-    'clean' => 'Clean',
-    'exchange' => 'Exchange',
-    'fixed' => 'Fixed',
-    'incomplete_work' => 'Incomplete work',
-    'machined' => 'Machined',
-    'modify' => 'Modify',
-    'mount_dismount' => 'Mount/dismount',
-    'nopart' => 'No part',
-    'notdone' => 'Not done',
-    'outside_garage' => 'Outside garage',
-    'overhaul' => 'Overhaul',
-    'reinforce' => 'Reinforce',
-    'repair' => 'Repair',
-    'retrade' => 'Retrade',
-    'service' => 'Service',
-    'straighten' => 'Straighten',
-    'tighten' => 'Tighten',
-    'topup' => 'Top up',
-    'weld' => 'Weld',
-];
+            'adjusted' => 'Adjusted',
+            'align' => 'Align',
+            'change' => 'Change',
+            'check' => 'Check',
+            'clean' => 'Clean',
+            'exchange' => 'Exchange',
+            'fixed' => 'Fixed',
+            'incomplete_work' => 'Incomplete work',
+            'machined' => 'Machined',
+            'modify' => 'Modify',
+            'mount_dismount' => 'Mount/dismount',
+            'nopart' => 'No part',
+            'notdone' => 'Not done',
+            'outside_garage' => 'Outside garage',
+            'overhaul' => 'Overhaul',
+            'reinforce' => 'Reinforce',
+            'repair' => 'Repair',
+            'retrade' => 'Retrade',
+            'service' => 'Service',
+            'straighten' => 'Straighten',
+            'tighten' => 'Tighten',
+            'topup' => 'Top up',
+            'weld' => 'Weld',
+        ];
 
-
-        
         $this->typesKeys = implode(',', array_keys($this->activityTypes));
 
         $this->validationRules = [
@@ -99,7 +97,7 @@ class MaintenanceActivityModel extends Model
             'quantity' => [
                 'label' => lang('Maintenance.quantity'),
                 'rules' => 'required|integer',
-            ],            
+            ],
             'unit_cost' => [
                 'label' => lang('Maintenance.unitCost'),
                 'rules' => 'required',
@@ -107,24 +105,26 @@ class MaintenanceActivityModel extends Model
         ];
     }
 
-
     /**
      * Get maintenance activities by maintenance request id.
      *
      * @param int $maintenanceRequestId The maintenance request id
      * @return array|null Returns the maintenance activities array or null if not found
      */
-    public function getMaintenanceActivitiesByMaintenanceRequestId(int $maintenanceRequestId)
-    {
+    public function getMaintenanceActivitiesByMaintenanceRequestId(
+        int $maintenanceRequestId,
+    ) {
         // Ensure the maintenance request id is valid and not empty
         if (empty($maintenanceRequestId)) {
             return null;
         }
 
         // Perform the query to retrieve the maintenance activities by its maintenance request id
-        return $this->where('maintenance_request_id', $maintenanceRequestId)->findAll();
+        return $this->where(
+            'maintenance_request_id',
+            $maintenanceRequestId,
+        )->findAll();
     }
-
 
     /**
      * Get maintenance activity by its ID.
@@ -143,7 +143,6 @@ class MaintenanceActivityModel extends Model
         return $this->where('id', $id)->first();
     }
 
-
     /**
      * Get all maintenance activities.
      *
@@ -154,7 +153,6 @@ class MaintenanceActivityModel extends Model
         // Perform the query to retrieve all maintenance activities
         return $this->findAll();
     }
-
 
     /**
      * Count maintenance activities for today
@@ -185,10 +183,10 @@ class MaintenanceActivityModel extends Model
         $sevenDaysAgo = date('Y-m-d', strtotime('-7 days'));
         $today = date('Y-m-d');
 
-        $builder = $this->where(
-            'DATE(activity_date) >=',
-            $sevenDaysAgo,
-        )->where('DATE(activity_date) <=', $today);
+        $builder = $this->where('DATE(activity_date) >=', $sevenDaysAgo)->where(
+            'DATE(activity_date) <=',
+            $today,
+        );
 
         $result = $builder->selectCount('id')->get()->getRow();
 
@@ -218,14 +216,13 @@ class MaintenanceActivityModel extends Model
         return $result->id ?? 0;
     }
 
-
     /**
      * Retrieves the 'activity_type' value of an activity based on its ID.
      *
      * @param int $id The ID of the activity.
      * @return string|null The 'activity_type' of the activity if found, otherwise null.
      */
-    public function getActivityTypeById($id) 
+    public function getActivityTypeById($id)
     {
         $activity = $this->where('id', $id)->first();
         return $activity ? $activity->activity_type : null;
@@ -237,12 +234,11 @@ class MaintenanceActivityModel extends Model
      * @param int $id The ID of the activity.
      * @return string|null The 'description' of the activity if found, otherwise null.
      */
-    public function getDescriptionById($id) 
+    public function getDescriptionById($id)
     {
         $activity = $this->where('id', $id)->first();
         return $activity ? $activity->description : null;
     }
-
 
     /**
      * Calculates the total amount by multiplying quantity with unit cost.
@@ -255,7 +251,7 @@ class MaintenanceActivityModel extends Model
     {
         // Ensure that inputs are numeric
         if (!is_numeric($quantity) || !is_numeric($unitCost)) {
-            return 0.00; // Or throw an exception, depending on your needs.
+            return 0.0; // Or throw an exception, depending on your needs.
         }
 
         // Perform the calculation
@@ -265,16 +261,15 @@ class MaintenanceActivityModel extends Model
         return (float) $totalAmount; // Cast to float for consistency
     }
 
-
     /**
      * Calculates the total maintenance cost for a given maintenance request.
      *
-     * This method computes the total amount by multiplying `quantity` and `unit_cost` 
+     * This method computes the total amount by multiplying `quantity` and `unit_cost`
      * for all maintenance activities associated with a specific maintenance request.
      *
      * @param int $maintenanceRequestId The ID of the maintenance request.
-     * 
-     * @return array|null Returns an associative array containing the total amount 
+     *
+     * @return array|null Returns an associative array containing the total amount
      *                    as ['total_amount' => value] or null if no records are found.
      */
     public function getTotalAmountByRequestId(int $maintenanceRequestId): float
@@ -284,26 +279,21 @@ class MaintenanceActivityModel extends Model
                     ->first();
                     */
 
-                    $activities = $this->where('maintenance_request_id', $maintenanceRequestId)->findAll();
+        $activities = $this->where(
+            'maintenance_request_id',
+            $maintenanceRequestId,
+        )->findAll();
 
-        $totalPartsCost = 0.00;
+        $totalPartsCost = 0.0;
 
         foreach ($activities as $activity) {
-            if (isset($activity['quantity']) && isset($activity['unit_cost'])) {             
-
-                
-                    $quantity = $activity['quantity']; 
-                    $unitCost = $activity['unit_cost']; 
-                    $totalPartsCost += $quantity * $unitCost;
-                
+            if (isset($activity['quantity']) && isset($activity['unit_cost'])) {
+                $quantity = $activity['quantity'];
+                $unitCost = $activity['unit_cost'];
+                $totalPartsCost += $quantity * $unitCost;
             }
         }
 
         return (float) $totalPartsCost;
-
-    }    
-    
-    
-    
-
+    }
 }

@@ -220,7 +220,7 @@ class MaintenanceReportsController extends AdminController
 
         // Prepare data for Google Pie Chart
         // Google Charts expects an array like: [['Mechanic', 'Total Cost'], ['John Doe', 15000], ['Jane Smith', 10000], ...]
-        $maintenanceCostDistributionByMechanicChartData = [['Mechanic', 'Total cost']];
+        $maintenanceCostDistributionByMechanicChartData = [['Mechanic', lang('MaintenanceReports.totalCost')]];
         if (!empty($mechanicCostData)) { // Only add data if there are results
             foreach ($mechanicCostData as $mechanicCostDataRow) {
                 $mechanicName = ucwords(strtolower($mechanicCostDataRow['mechanic_name']));
@@ -229,19 +229,19 @@ class MaintenanceReportsController extends AdminController
             }
         } else {
             // Add a dummy slice if no data, to ensure chart renders (optional, but good practice for empty states)
-            $maintenanceCostDistributionByMechanicChartData[] = ['No data', 1];
+            $maintenanceCostDistributionByMechanicChartData[] = [lang('MaintenanceReports.noData'), 1];
         }
         $maintenanceCostDistributionByMechanicChartData = json_encode($maintenanceCostDistributionByMechanicChartData);
 
 
+        // Maintenance cost distribution by status (by cost)
         $costDistributionByMaintenanceStatusByCostTitle = lang('MaintenanceReports.maintenanceCostDistributionByMaintenanceStatusByCost');
-
         $costDistribution = $maintenanceReportsModel->getMaintenanceCostDistributionByStatus($startDate, $endDate);
         $statusCostData = $costDistribution;
 
         // Prepare data for Google Donut Chart
         // Google Charts expects an array like: [['Status', 'Total cost'], ['Requested', 5000], ['In Progress', 12000], ...]
-        $costDistributionByMaintenanceStatusByCostChartData = [['Status', 'Total cost']];
+        $costDistributionByMaintenanceStatusByCostChartData = [[lang('MaintenanceReports.status'), lang('MaintenanceReports.totalCost')]];
         if (!empty($statusCostData)) { // Only add data if there are results
             foreach ($statusCostData as $statusCostDataRow) {
                 // Make status labels user-friendly (e.g., "in_progress" to "In Progress")
@@ -250,9 +250,44 @@ class MaintenanceReportsController extends AdminController
             }
         } else {
             // Add a dummy slice if no data, to ensure chart renders gracefully
-            $costDistributionByMaintenanceStatusByCostChartData[] = ['No Data', 1];
+            $costDistributionByMaintenanceStatusByCostChartData[] = [lang('MaintenanceReports.noData'), 1];
         }
         $costDistributionByMaintenanceStatusByCostChartData = json_encode($costDistributionByMaintenanceStatusByCostChartData);
+
+        
+        // Maintenance cost distribution by vehicle age group (by year)
+        $costDistributionByVehicleAgeGroupByYearTitle = lang('MaintenanceReports.maintenanceCostDistributionByVehicleAgeGroupByYear'); 
+        
+        $maintenanceCostDistributionByVehicleAgeGroupByYearCostDistribution = $maintenanceReportsModel->getMaintenanceCostDistributionByVehicleAgeGroup($startDate, $endDate);
+        $vehicleAgeGroupCostData = $maintenanceCostDistributionByVehicleAgeGroupByYearCostDistribution;
+
+        // Prepare data for Google Donut Chart
+        $costDistributionByVehicleAgeGroupByYearChartData = [[lang('MaintenanceReports.ageGroup'), lang('MaintenanceReports.totalCost')]];
+
+        if (!empty($vehicleAgeGroupCostData)) {
+            foreach ($vehicleAgeGroupCostData as $vehicleAgeGroupCostDataRow) {
+                $costDistributionByVehicleAgeGroupByYearChartData[] = [$vehicleAgeGroupCostDataRow['age_group'], (float)$vehicleAgeGroupCostDataRow['total_cost']];
+            }
+        } else {
+            // If no costs, add dummy data to show "No data" slice
+            $costDistributionByVehicleAgeGroupByYearChartData[] = [lang('MaintenanceReports.noData'), 1];
+        }
+        $costDistributionByVehicleAgeGroupByYearChartData = json_encode($costDistributionByVehicleAgeGroupByYearChartData);
+
+        // Detailed vehicle maintenance history
+        $vehicleMaintenanceHistory = $maintenanceReportsModel->getDetailedVehicleMaintenanceHistory($startDate, $endDate);
+
+        // Current open maintenance requests
+        $openRequestsTitle = lang('MaintenanceReports.openRequestsTitle'); 
+        $openRequests = $maintenanceReportsModel->getCurrentOpenMaintenanceRequests();
+
+        // Overdue maintenance requests
+        $overdueRequestsTitle = lang('MaintenanceReports.overdueRequestsTitle');
+        $overdueRequests = $maintenanceReportsModel->getOverdueMaintenanceRequests();
+
+        $mechanics = $maintenanceReportsModel->getUsersForDropdown();
+ 
+
 
 
         // Define the view to render
@@ -287,6 +322,12 @@ class MaintenanceReportsController extends AdminController
 
             'costDistributionByMaintenanceStatusByCostTitle' =>  $costDistributionByMaintenanceStatusByCostTitle,
             'costDistributionByMaintenanceStatusByCostChartData' =>  $costDistributionByMaintenanceStatusByCostChartData,
+            'costDistributionByVehicleAgeGroupByYearTitle' => $costDistributionByVehicleAgeGroupByYearTitle,
+            'costDistributionByVehicleAgeGroupByYearChartData' => $costDistributionByVehicleAgeGroupByYearChartData,
+            'vehicleMaintenanceHistory' => $vehicleMaintenanceHistory,
+            'openRequests' => $openRequests,
+            'overdueRequests' => $overdueRequests,
+            'mechanics' => $mechanics,
             'rangeLabel' => $rangeLabel,
             'adminLink' => $this->adminLink, 
         ]);

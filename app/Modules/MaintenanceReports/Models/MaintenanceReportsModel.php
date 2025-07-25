@@ -261,4 +261,245 @@ class MaintenanceReportsModel extends Model
     }
 
 
+
+    /**
+     * Retrieves the distribution of total maintenance cost by vehicle age group
+     * for completed maintenance requests within a specified date range.
+     *
+     * @param string $startDate The start date (YYYY-MM-DD) for filtering completed requests.
+     * @param string $endDate The end date (YYYY-MM-DD) for filtering completed requests.
+     * @return array An array of associative arrays, each with 'age_group' and 'total_cost'.
+     */
+    public function getMaintenanceCostDistributionByVehicleAgeGroup(string $startDate, string $endDate): array
+    {
+        $builder = $this->db->table('vehicles v');
+        $currentYear = date('Y');
+
+        $builder->select("
+            CASE
+                WHEN ({$currentYear} - v.year) <= 2 THEN '0-2 years old'
+                WHEN ({$currentYear} - v.year) BETWEEN 3 AND 5 THEN '3-5 years old'
+                WHEN ({$currentYear} - v.year) BETWEEN 6 AND 9 THEN '6-9 years old'
+                ELSE '10+ years old'
+            END AS age_group,
+            SUM(ma.quantity * ma.unit_cost) AS total_cost
+        ");
+        $builder->join('maintenance_requests mr', 'mr.vehicle_id = v.id', 'left');
+        $builder->join('maintenance_activities ma', 'ma.maintenance_request_id = mr.id', 'left');
+        $builder->where('mr.status', 'completed');
+        $builder->where('mr.end_date >=', $startDate);
+        $builder->where('mr.end_date <=', $endDate);
+        $builder->having('total_cost IS NOT NULL AND total_cost > 0');
+        $builder->groupBy('age_group');
+        $builder->orderBy("
+            CASE
+                WHEN ({$currentYear} - v.year) <= 2 THEN 1
+                WHEN ({$currentYear} - v.year) BETWEEN 3 AND 5 THEN 2
+                WHEN ({$currentYear} - v.year) BETWEEN 6 AND 9 THEN 3
+                ELSE 4
+            END
+        ");
+
+        $query = $builder->get();
+        return $query->getResultArray();
+    } 
+
+
+    /**
+     * Retrieves detailed vehicle maintenance history based on activities.
+     * Includes filters for date range and specific vehicle plate number.
+     *
+     * @param string $startDate The start date (YYYY-MM-DD) for filtering requests by requested_date.
+     * @param string $endDate The end date (YYYY-MM-DD) for filtering requests by requested_date.
+     * @param string|null $plateNumber Optional: Filter by vehicle plate number.
+     * @return array An array of associative arrays, each representing a detailed maintenance activity.
+     */
+    public function getDetailedVehicleMaintenanceHistory(string $startDate, string $endDate, ?string $plateNumber = null): array
+    {
+        $builder = $this->db->table('maintenance_activities ma');
+        $builder->select('
+            v.plate_number,
+            v.brand as vehicle_brand,
+            v.model as vehicle_model,
+            v.year as vehicle_year,
+            mr.order_number,
+            mr.requested_date,
+            mr.problem_description,
+            mr.status as request_status,
+            mr.start_date as request_start_date,
+            mr.end_date as request_end_date,
+            CONCAT(assigned_mech.first_name, " ", assigned_mech.last_name) as assigned_mechanic_name,
+            ma.activity_type,
+            ma.activity_date,
+            ma.description as activity_description,
+            p.part_name,
+            p.part_number,
+            ma.quantity,
+            ma.unit_cost,
+            (ma.quantity * ma.unit_cost) AS total_amount,
+            CONCAT(completed_by_user.first_name, " ", completed_by_user.last_name) as completed_by_name,
+            ma.notes as activity_notes
+        ');
+        $builder->join('maintenance_requests mr', 'mr.id = ma.maintenance_request_id', 'left');
+        $builder->join('vehicles v', 'v.id = mr.vehicle_id', 'left');
+        $builder->join('users assigned_mech', 'assigned_mech.id = mr.assigned_mechanic', 'left'); // For mechanic assigned to request
+        $builder->join('users completed_by_user', 'completed_by_user.id = ma.completed_by', 'left'); // For user who completed the activity
+        $builder->join('parts p', 'p.id = ma.item_id', 'left'); // LEFT JOIN as item_id might be null for labor activities
+
+        // Filter by requested date range for the maintenance request
+        $builder->where('mr.requested_date >=', $startDate);
+        $builder->where('mr.requested_date <=', $endDate);
+
+        // Optional filter by plate number
+        if ($plateNumber) {
+            $builder->where('v.plate_number', $plateNumber);
+        }
+
+        $builder->orderBy('mr.requested_date', 'DESC'); // Order by request date, newest first
+        $builder->orderBy('ma.activity_date', 'DESC'); // Then by activity date for chronological history
+
+        $query = $builder->get();
+        return $query->getResultArray();
+    }    
+
+
+    /**
+     * Retrieves current open maintenance requests.
+     * Open requests are defined as those not 'completed', 'cancelled', or 'rejected'.
+     * Includes optional filters for vehicle plate number and assigned mechanic.
+     *
+     * @param string|null $plateNumber Optional: Filter by vehicle plate number.
+     * @param int|null $assignedMechanicId Optional: Filter by assigned mechanic user ID.
+     * @return array An array of associative arrays, each representing an open maintenance request.
+     */
+    public function getCurrentOpenMaintenanceRequests(?string $plateNumber = null, ?int $assignedMechanicId = null): array
+    {
+        $builder = $this->db->table('maintenance_requests mr');
+        $builder->select('
+            mr.order_number,
+            mr.requested_date,
+            mr.type as request_type,
+            mr.severity,
+            mr.problem_description,
+            mr.status as request_status,
+            mr.start_date,
+            mr.created_at as request_created_at,
+            v.plate_number,
+            v.brand as vehicle_brand,
+            v.model as vehicle_model,
+            v.year as vehicle_year,
+            CONCAT(assigned_mech.first_name, " ", assigned_mech.last_name) as assigned_mechanic_name,
+            CONCAT(reported_by_user.first_name, " ", reported_by_user.last_name) as reported_by_name
+        ');
+        $builder->join('vehicles v', 'v.id = mr.vehicle_id', 'left');
+        $builder->join('users assigned_mech', 'assigned_mech.id = mr.assigned_mechanic', 'left'); // For mechanic assigned to request
+        $builder->join('users reported_by_user', 'reported_by_user.id = mr.reported_by', 'left'); // For the user who reported the request
+
+        // Filter for "open" statuses (not completed, cancelled)
+        $builder->whereNotIn('mr.status', ['completed', 'cancelled']);
+        $builder->where('mr.deleted_at IS NULL'); // Ensure not soft-deleted
+
+        // Optional filter by plate number
+        if ($plateNumber) {
+            $builder->where('v.plate_number', $plateNumber);
+        }
+
+        // Optional filter by assigned mechanic
+        if ($assignedMechanicId) {
+            $builder->where('mr.assigned_mechanic', $assignedMechanicId);
+        }
+
+        $builder->orderBy('mr.requested_date', 'ASC'); // Oldest open requests first (higher priority)
+        $builder->orderBy('mr.severity', 'DESC'); // Then by severity, highest first
+
+        $query = $builder->get();
+        return $query->getResultArray();
+    }       
+
+
+    /**
+     * Retrieves current overdue maintenance requests based on requested_date and a defined threshold.
+     * Overdue requests are defined as those that are open and were requested more than X days ago.
+     * Includes optional filters for vehicle plate number and assigned mechanic.
+     *
+     * @param string|null $plateNumber Optional: Filter by vehicle plate number.
+     * @param int|null $assignedMechanicId Optional: Filter by assigned mechanic user ID.
+     * @param int $overdueThresholdDays Number of days after requested_date for a request to be considered overdue. Defaults to 7.
+     * @return array An array of associative arrays, each representing an overdue maintenance request.
+     */
+    public function getOverdueMaintenanceRequests(?string $plateNumber = null, ?int $assignedMechanicId = null, int $overdueThresholdDays = 7): array
+    {
+        $builder = $this->db->table('maintenance_requests mr');
+        $builder->select('
+            mr.order_number,
+            mr.requested_date,
+            mr.type as request_type,
+            mr.severity,
+            mr.problem_description,
+            mr.status as request_status,
+            mr.start_date,
+            mr.end_date,
+            mr.created_at as request_created_at,
+            v.plate_number,
+            v.brand as vehicle_brand,
+            v.model as vehicle_model,
+            v.year as vehicle_year,
+            CONCAT(assigned_mech.first_name, " ", assigned_mech.last_name) as assigned_mechanic_name,
+            CONCAT(reported_by_user.first_name, " ", reported_by_user.last_name) as reported_by_name
+        ');
+        $builder->join('vehicles v', 'v.id = mr.vehicle_id', 'left');
+        $builder->join('users assigned_mech', 'assigned_mech.id = mr.assigned_mechanic', 'left');
+        $builder->join('users reported_by_user', 'reported_by_user.id = mr.reported_by', 'left');
+
+        $builder->whereNotIn('mr.status', ['completed', 'cancelled', 'rejected']);
+        $builder->where("DATE_ADD(mr.requested_date, INTERVAL {$overdueThresholdDays} DAY) < CURDATE()");
+        $builder->where('mr.deleted_at IS NULL');
+
+        if ($plateNumber) {
+            $builder->where('v.plate_number', $plateNumber);
+        }
+
+        if ($assignedMechanicId) {
+            $builder->where('mr.assigned_mechanic', $assignedMechanicId);
+        }
+
+        $builder->orderBy("DATE_ADD(mr.requested_date, INTERVAL {$overdueThresholdDays} DAY)", 'ASC', false);
+        $builder->orderBy('mr.severity', 'DESC');
+
+        $query = $builder->get();
+        return $query->getResultArray();
+    } 
+
+
+
+    /**
+     * Helper method to get a list of users (mechanics) for filter dropdowns.
+     * @return array An array of users (id, first_name, last_name).
+     */
+    public function getUsersForDropdown(): array
+    {
+        return $this->db->table('users')
+                        ->select('id, first_name, last_name')
+                        ->where('deleted_at IS NULL')
+                        ->orderBy('first_name', 'ASC')
+                        ->get()
+                        ->getResultArray();
+    }   
+
+
+    /**
+     * Helper method to get a list of vehicles for filter dropdowns.
+     * @return array An array of vehicles (id, plate_number).
+     */
+    public function getVehiclesForDropdown(): array
+    {
+        return $this->db->table('vehicles')
+                        ->select('id, plate_number')
+                        ->where('deleted_at IS NULL')
+                        ->orderBy('plate_number', 'ASC')
+                        ->get()
+                        ->getResultArray();
+    }
+
+
 }

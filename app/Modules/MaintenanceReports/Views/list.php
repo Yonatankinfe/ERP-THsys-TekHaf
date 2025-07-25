@@ -15,10 +15,49 @@
         .filter-options select { padding: 8px; border-radius: 4px; border: 1px solid #ccc; }
         .filter-options button { padding: 8px 15px; background-color: #4CAF50; color: white; border: none; border-radius: 4px; cursor: pointer; }
         .filter-options button:hover { background-color: #45a049; }
-        #maintenance_cost_distribution_by_maintenance_status_by_cost_donut_chart {
+        #maintenance_cost_distribution_by_maintenance_status_by_cost_donut_chart,
+        #maintenance_cost_distribution_by_mechanic_by_cost_donut_chart,
+        #maintenance_cost_distribution_by_vehicle_age_group_donut_chart {
             width: 100%;
             height: 420px;
             margin: auto;
+        }
+
+        .filter-form {
+            text-align: center;
+            margin-bottom: 30px;
+            display: flex;
+            justify-content: left;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+        .filter-form div {
+            display: flex;
+            align-items: center;
+        }
+        .filter-form label {
+            margin-right: 8px;
+            font-weight: bold;
+        }
+        .filter-form input[type="text"],
+        .filter-form select { /* Added select for dropdown */
+            padding: 8px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            min-width: 150px;
+        }
+        .filter-form button {
+            padding: 8px 20px;
+            background-color: #FF5722; /* Material Deep Orange */
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: background-color 0.3s ease;
+        }
+        .filter-form button:hover {
+            background-color: #E64A19; /* Darker Deep Orange */
         }
     </style>
 
@@ -39,6 +78,7 @@
         google.charts.setOnLoadCallback(drawMaintenanceStatusDistributionChart);
         google.charts.setOnLoadCallback(drawMaintenanceCostDistributionByMechanicChart);
         google.charts.setOnLoadCallback(drawMaintenanceCostDistributionByMaintenanceStatusByCostChart);
+        google.charts.setOnLoadCallback(drawMaintenanceCostDistributionByVehicleAgeGroupByYearChart);
 
         function drawMonthlyMaintenanceCostsChart() {
             var chartData = JSON.parse('<?= $maintenanceCostsOverTimeChartData ?>');
@@ -249,9 +289,9 @@
           drawMaintenanceCostDistributionByMechanicChart();
         });
 
+       
         // Maintenance cost distribution by status (by cost)
         // maintenance_cost_distribution_by_maintenance_status_by_cost_donut_chart
-
         function drawMaintenanceCostDistributionByMaintenanceStatusByCostChart() {
             var data = google.visualization.arrayToDataTable(
                 <?php echo $costDistributionByMaintenanceStatusByCostChartData; ?>
@@ -272,6 +312,24 @@
         $(window).resize(function(){
           drawMaintenanceCostDistributionByMaintenanceStatusByCostChart();
         });
+
+
+         function drawMaintenanceCostDistributionByVehicleAgeGroupByYearChart() {
+            var data = google.visualization.arrayToDataTable(
+                <?= $costDistributionByVehicleAgeGroupByYearChartData ?>
+            );
+
+            var options = {
+                title: '',
+                is3D: false,
+                pieHole: 0.4, // Donut chart
+                pieSliceText: 'percentage',
+                chartArea: {width: '80%', height: '70%'},
+                };
+
+            var chart = new google.visualization.PieChart(document.getElementById('maintenance_cost_distribution_by_vehicle_age_group_donut_chart'));
+            chart.draw(data, options);
+        }
 
         // 
         function applyStatusFilter() {
@@ -364,7 +422,7 @@
 <x-admin-box>
 <h5><i class="fas fa-chart-line fa-fw mr-1"></i> <?= lang('MaintenanceReports.numberOfMaintenanceRequestsOverTime') ?> (<?= esc($rangeLabel) ?>)</h5>
 
-<div class="filter-options d-none">
+<div class="filter-options d-dnone">
             <label for="statusFilter">Filter by status:</label>
             <select id="statusFilter" onchange="applyStatusFilter()">
                 <option value="all" <?= ($statusFilter === 'all') ? 'selected' : '' ?>>All requests</option>
@@ -398,15 +456,6 @@
 
 <div class="col-12 col-lg-5">
 <x-admin-box>
-
-</x-admin-box>
-    
-</div>
-
-
-<!-- Column Google Chart (Vertical Bar Chart) -->
-<div class="col-12 col-lg-4">
-<x-admin-box>
 <h5><i class="fas fa-chart-column fa-fw mr-1"></i> <?= lang('MaintenanceReports.top5VehiclesByMaintenanceCost') ?></h5>
 <div><?= esc($rangeLabel) ?> (<?= $startDate ?> to <?= $endDate ?>)</div>
 <div class="d-md-flex">
@@ -417,7 +466,10 @@
 </x-admin-box>
 </div>
 
-<div class="col-12 col-lg-4">
+
+<!-- Column Google Chart (Vertical Bar Chart) -->
+
+<div class="col-12 col-lg-7">
 <x-admin-box>
 <h5><i class="fas fa-chart-column fa-fw mr-1"></i> <?= esc($top5MechanicsByCompletedRequestsTitle) ?></h5>
 <p><?= esc($rangeLabel) ?> (<?= $startDate ?> to <?= $endDate ?>)</p>
@@ -433,136 +485,264 @@
 </div>
 
 
-<div class="col-12 col-lg-4">
+<div class="col-12 col-lg-5">
+
+
 <x-admin-box>
-<h5><i class="fas fa-chart-column fa-fw mr-1"></i> <?= lang('MaintenanceReports.maintenanceStatusDistribution') ?></h5>
+<h5><i class="fas fa-chart-pie fa-fw mr-1"></i> <?= esc($maintenanceCostDistributionByMechanicTitle) ?></h5>
 <p><?= esc($rangeLabel) ?> (<?= $startDate ?> to <?= $endDate ?>)</p>
-<div class="d-md-flex">
-<div class="p-1 flex-fill" style="overflow: hidden">              
-<div id="maintenance_status_distribution_column_chart"></div>
-</div>
-</div>
+<div id="maintenance_cost_distribution_by_mechanic_by_cost_donut_chart"></div>
 </x-admin-box>
+
+
 </div>
 
 <!-- Pie Google Chart -->
 <div class="col-12 col-lg-4">
 <x-admin-box>
-<h5><i class="fas fa-chart-pie fa-fw mr-1"></i> <?= esc($maintenanceCostDistributionByMechanicTitle) ?></h5>
-<p><?= esc($rangeLabel) ?> (<?= $startDate ?> to <?= $endDate ?>)</p>
-<div class="d-md-flex">
-<div class="p-1 flex-fill" style="overflow: hidden">              
-<div id="maintenance_cost_distribution_by_mechanic_by_cost_donut_chart"  style="min-height: 420px; width: 100%;"></div>                        
-</div>
-</div>
-</x-admin-box>
-</div>
-
-
-<div class="col-12 col-lg-4">
-<x-admin-box>
 <h5><i class="fas fa-chart-pie fa-fw mr-1"></i> <?= lang('MaintenanceReports.maintenanceCostDistributionByMaintenanceStatusByCost') ?></h5>
 <p><?= esc($rangeLabel) ?> (<?= $startDate ?> to <?= $endDate ?>)</p>
-<div class="d-md-flex">
-<div class="p-1 flex-fill" style="overflow: hidden">              
-<div id="maintenance_cost_distribution_by_maintenance_status_by_cost_donut_chart" style="min-height: 420px; width: 100%;"></div>                        
-</div>
-</div>
+<div id="maintenance_cost_distribution_by_maintenance_status_by_cost_donut_chart"></div>  
 </x-admin-box>
 </div>
 
 <div class="col-12 col-lg-4">
 <x-admin-box>
-<h5><i class="fas fa-chart-pie fa-fw mr-1"></i> <?= lang('MaintenanceReports.partsCostVsLaborCostPercentage') ?></h5>
+<h5><i class="fas fa-chart-pie fa-fw mr-1"></i> <?= lang('MaintenanceReports.maintenanceCostDistributionByVehicleAgeGroupByYear') ?></h5>
 <p><?= esc($rangeLabel) ?> (<?= $startDate ?> to <?= $endDate ?>)</p>
-<div class="d-md-flex">
-<div class="p-1 flex-fill" style="overflow: hidden">              
-<div id="parts_cost_vs_labor_cost_percentage_donut_chart" style="min-height: 420px; width: 100%;"></div>                        
-</div>
-</div>
+<div id="maintenance_cost_distribution_by_vehicle_age_group_donut_chart"></div>                        
 </x-admin-box>
 </div>
 
-
+<div class="col-12 col-lg-4">
+<x-admin-box>
+<h5><i class="fas fa-chart-column fa-fw mr-1"></i> <?= lang('MaintenanceReports.maintenanceStatusDistribution') ?></h5>
+<p><?= esc($rangeLabel) ?> (<?= $startDate ?> to <?= $endDate ?>)</p>
+<div id="maintenance_status_distribution_column_chart"></div>
+</x-admin-box>
+</div>
 
 
 <div class="col-12 col-lg-6">
+<x-admin-box>
+
+<h5><i class="fas fa-table fa-fw mr-1"></i> <?= lang('MaintenanceReports.currentOpenMaintenanceRequests') ?></h5>
+<p><?= esc($rangeLabel) ?> (<?= $startDate ?> to <?= $endDate ?>)</p>
+
+
+<div class="row mb-2">
+
+<div class="col-md-4">
+<label for="assigned_mechanic_id"><?= lang('MaintenanceReports.assignedMechanicLabel') ?></label>
+<select id="assigned_mechanic_id" name="assigned_mechanic_id" class="form-select">
+<option value=""><?= lang('MaintenanceReports.allMechanics') ?></option>
+<option value="Unassigned">Unassigned</option>
+<?php foreach ($mechanics as $mechanic): ?>
+<option value="<?= esc($mechanic['first_name'] . ' ' . $mechanic['last_name']) ?>">
+<?= esc($mechanic['first_name'] . ' ' . $mechanic['last_name']) ?>
+</option>
+<?php endforeach; ?>
+
+</select>
+</div>
+</div>
+
+<div class="table-responsive">
+
+<?php if (empty($openRequests)): ?>
+        <p class="no-data"><?= lang('MaintenanceReports.noOpenRequestsFound') ?></p>
+    <?php else: ?>
+        <table class="table table-hover table-sm nowrap" id="open_maintenance_requests_table">
+            <thead>
+                <tr>
+                    <th><?= lang('MaintenanceReports.tableHeaderRequestOrderNum') ?></th>
+                    <th><?= lang('MaintenanceReports.tableHeaderRequestDate') ?></th>
+                    <th><?= lang('MaintenanceReports.tableHeaderRequestType') ?></th>
+                    <th><?= lang('MaintenanceReports.tableHeaderRequestSeverity') ?></th>
+                    <th><?= lang('MaintenanceReports.tableHeaderProblemDesc') ?></th>
+                    <th><?= lang('MaintenanceReports.tableHeaderRequestStatus') ?></th>
+                    <th><?= lang('MaintenanceReports.tableHeaderRequestStartDate') ?></th>
+                    <th><?= lang('MaintenanceReports.tableHeaderRequestCreatedAt') ?></th>
+                    <th><?= lang('MaintenanceReports.tableHeaderPlateNumber') ?></th>
+                    <th><?= lang('MaintenanceReports.tableHeaderBrand') ?></th>
+                    <th><?= lang('MaintenanceReports.tableHeaderModel') ?></th>
+                    <th><?= lang('MaintenanceReports.tableHeaderYear') ?></th>
+                    <th><?= lang('MaintenanceReports.tableHeaderAssignedMechanic') ?></th>
+                    <th><?= lang('MaintenanceReports.tableHeaderReportedBy') ?></th>
+                </tr>
+            </thead>
+            <tbody>
+                <?php foreach ($openRequests as $request): ?>
+                    <tr>
+                        <td><?= esc($request['order_number'] ?? lang('MaintenanceReports.notApplicable')) ?></td>
+                        <td><?= esc($request['requested_date'] ?? lang('MaintenanceReports.notApplicable')) ?></td>
+                        <td><?= esc(ucwords(str_replace('_', ' ', $request['request_type'] ?? lang('MaintenanceReports.notApplicable')))) ?></td>
+                        <td><?= esc(ucwords(str_replace('_', ' ', $request['severity'] ?? lang('MaintenanceReports.notApplicable')))) ?></td>
+                        <td><?= esc($request['problem_description'] ?? lang('MaintenanceReports.notApplicable')) ?></td>
+                        <td><?= esc(ucwords(str_replace('_', ' ', $request['request_status'] ?? lang('MaintenanceReports.notApplicable')))) ?></td>
+                        <td><?= esc($request['start_date'] ?? lang('MaintenanceReports.notAvailable')) ?></td>
+                        <td><?= esc($request['request_created_at'] ?? lang('MaintenanceReports.notApplicable')) ?></td>
+                        <td><?= esc($request['plate_number'] ?? lang('MaintenanceReports.notApplicable')) ?></td>
+                        <td><?= esc($request['vehicle_brand'] ?? lang('MaintenanceReports.notApplicable')) ?></td>
+                        <td><?= esc($request['vehicle_model'] ?? lang('MaintenanceReports.notApplicable')) ?></td>
+                        <td><?= esc($request['vehicle_year'] ?? lang('MaintenanceReports.notApplicable')) ?></td>
+                        <td><?= esc($request['assigned_mechanic_name'] ?? lang('MaintenanceReports.unassigned')) ?></td>
+                        <td><?= esc($request['reported_by_name'] ?? lang('MaintenanceReports.notApplicable')) ?></td>
+                    </tr>
+                <?php endforeach; ?>
+            </tbody>
+        </table>
+    <?php endif; ?>
+
+</div>
+</x-admin-box>
+</div>
+
+
+<div class="col-12 col-lg-6">
+<x-admin-box>
+<h5><i class="fas fa-table fa-fw mr-1"></i> <?= lang('MaintenanceReports.overdueMaintenanceRequests') ?></h5>
+<p> </p>
+
+<div class="row mb-2">
+
+<div class="col-md-4">
+<label for="overdue_assigned_mechanic_id"><?= lang('MaintenanceReports.assignedMechanicLabel') ?></label>
+<select id="overdue_assigned_mechanic_id" name="overdue_assigned_mechanic_id" class="form-select">
+<option value=""><?= lang('MaintenanceReports.allMechanics') ?></option>
+<option value="Unassigned">Unassigned</option>
+<?php foreach ($mechanics as $mechanic): ?>
+<option value="<?= esc($mechanic['first_name'] . ' ' . $mechanic['last_name']) ?>">
+<?= esc($mechanic['first_name'] . ' ' . $mechanic['last_name']) ?>
+</option>
+<?php endforeach; ?>
+
+</select>
+</div>
+</div>
+
+
+<div class="table-responsive">
+
+<?php if (empty($overdueRequests)): ?>
+        <p class="no-data"><?= lang('MaintenanceReports.noOverdueRequestsFound') ?></p>
+    <?php else: ?>
+        <table class="table table-hover table-sm nowrap" id="overdue_maintenance_requests_table">
+            <thead>
+                <tr>
+                    <th><?= lang('MaintenanceReports.tableHeaderRequestOrderNum') ?></th>
+                    <th><?= lang('MaintenanceReports.tableHeaderRequestDate') ?></th>
+                    <th><?= lang('MaintenanceReports.tableHeaderRequestType') ?></th>
+                    <th><?= lang('MaintenanceReports.tableHeaderRequestSeverity') ?></th>
+                    <th><?= lang('MaintenanceReports.tableHeaderProblemDesc') ?></th>
+                    <th><?= lang('MaintenanceReports.tableHeaderRequestStatus') ?></th>
+                    <th><?= lang('MaintenanceReports.tableHeaderRequestStartDate') ?></th>
+                    <th><?= lang('MaintenanceReports.tableHeaderRequestEndDate') ?></th> 
+                    <th><?= lang('MaintenanceReports.tableHeaderRequestCreatedAt') ?></th>
+                    <th><?= lang('MaintenanceReports.tableHeaderPlateNumber') ?></th>
+                    <th><?= lang('MaintenanceReports.tableHeaderBrand') ?></th>
+                    <th><?= lang('MaintenanceReports.tableHeaderModel') ?></th>
+                    <th><?= lang('MaintenanceReports.tableHeaderYear') ?></th>
+                    <th><?= lang('MaintenanceReports.tableHeaderAssignedMechanic') ?></th>
+                    <th><?= lang('MaintenanceReports.tableHeaderReportedBy') ?></th>
+                </tr>
+            </thead>
+            <tbody>
+                <?php foreach ($overdueRequests as $request): ?>
+                    <tr>
+                        <td><?= esc($request['order_number'] ?? lang('MaintenanceReports.notApplicable')) ?></td>
+                        <td><?= esc($request['requested_date'] ?? lang('MaintenanceReports.notApplicable')) ?></td>
+                        <td><?= esc(ucwords(str_replace('_', ' ', $request['request_type'] ?? lang('MaintenanceReports.notApplicable')))) ?></td>
+                        <td><?= esc(ucwords(str_replace('_', ' ', $request['severity'] ?? lang('MaintenanceReports.notApplicable')))) ?></td>
+                        <td><?= esc($request['problem_description'] ?? lang('MaintenanceReports.notApplicable')) ?></td>
+                        <td><?= esc(ucwords(str_replace('_', ' ', $request['request_status'] ?? lang('MaintenanceReports.notApplicable')))) ?></td>
+                        <td><?= esc($request['start_date'] ?? lang('MaintenanceReports.notAvailable')) ?></td>
+                        <td><?= esc($request['end_date'] ?? lang('MaintenanceReports.notAvailable')) ?></td>
+                        <td><?= esc($request['request_created_at'] ?? lang('MaintenanceReports.notApplicable')) ?></td>
+                        <td><?= esc($request['plate_number'] ?? lang('MaintenanceReports.notApplicable')) ?></td>
+                        <td><?= esc($request['vehicle_brand'] ?? lang('MaintenanceReports.notApplicable')) ?></td>
+                        <td><?= esc($request['vehicle_model'] ?? lang('MaintenanceReports.notApplicable')) ?></td>
+                        <td><?= esc($request['vehicle_year'] ?? lang('MaintenanceReports.notApplicable')) ?></td>
+                        <td><?= esc($request['assigned_mechanic_name'] ?? lang('MaintenanceReports.unassigned')) ?></td>
+                        <td><?= esc($request['reported_by_name'] ?? lang('MaintenanceReports.notApplicable')) ?></td>
+                    </tr>
+                <?php endforeach; ?>
+            </tbody>
+        </table>
+    <?php endif; ?>
+
+</div>
+
+</x-admin-box>
+</div>
+
+</div>  
+
+<div class="row">
+    
+
+<div class="col-12 col-lg-12">
 <x-admin-box>
 <h5><i class="fas fa-table fa-fw mr-1"></i> <?= lang('MaintenanceReports.detailedVehicleMaintenanceHistory') ?></h5>
 <p><?= esc($rangeLabel) ?> (<?= $startDate ?> to <?= $endDate ?>)</p>
 <div class="table-responsive">
-<table class="table table-hover table-sm" id="detailed_vehicle_maintenance_history_table">
+<table class="table table-sm table-hover nowrap" id="detailed_vehicle_maintenance_history_table" width="100%" style="width:100%;">
 <thead>
 <tr>
-<th><?= lang('MaintenanceReports.category') ?></th>
-<th><?= lang('MaintenanceReports.itemName') ?></th>
-<th><?= lang('MaintenanceReports.totalQuantity') ?></th>
-<th><?= lang('MaintenanceReports.sales') ?></th>
-<th><?= lang('MaintenanceReports.averagePrice') ?></th>
+<th><?= lang('MaintenanceReports.tableHeaderPlateNumber') ?></th>
+<th><?= lang('MaintenanceReports.tableHeaderBrand') ?></th>
+<th><?= lang('MaintenanceReports.tableHeaderYear') ?></th>
+<th><?= lang('MaintenanceReports.tableHeaderRequestOrderNum2') ?></th>
+<th><?= lang('MaintenanceReports.tableHeaderRequestDate') ?></th>
+<th><?= lang('MaintenanceReports.tableHeaderProblemDesc') ?></th>
+<th><?= lang('MaintenanceReports.tableHeaderRequestStatus') ?></th>
+<th><?= lang('MaintenanceReports.tableHeaderRequestStartDate') ?></th>
+<th><?= lang('MaintenanceReports.tableHeaderRequestEndDate') ?></th>
+<th><?= lang('MaintenanceReports.tableHeaderAssignedMechanic') ?></th>
+<th><?= lang('MaintenanceReports.tableHeaderActivityType') ?></th>
+<th><?= lang('MaintenanceReports.tableHeaderActivityDate') ?></th>
+<th><?= lang('MaintenanceReports.tableHeaderActivityDesc') ?></th>
+<th><?= lang('MaintenanceReports.tableHeaderPartNumber') ?></th>
+<th><?= lang('MaintenanceReports.tableHeaderPartName') ?></th>
+<th><?= lang('MaintenanceReports.tableHeaderQuantity') ?></th>
+<th><?= lang('MaintenanceReports.tableHeaderUnitCost') ?></th>
+<th><?= lang('MaintenanceReports.tableHeaderTotalAmount') ?></th>
+
 </tr>
 </thead>
 <tbody>
+
+ <?php foreach ($vehicleMaintenanceHistory as $activity): ?>    
+
+                    <tr>
+                        <td><?= esc($activity['plate_number'] ?? 'N/A') ?></td>
+                        <td><?= esc($activity['vehicle_brand'] ?? 'N/A') ?></td>
+                        <td><?= esc($activity['vehicle_year'] ?? 'N/A') ?></td>
+                        <td><?= esc($activity['order_number'] ?? 'N/A') ?></td>
+                        <td><?= esc($activity['requested_date'] ?? 'N/A') ?></td>
+                        <td><?= esc($activity['problem_description'] ?? 'N/A') ?></td>
+                        <td><?= esc(ucwords(str_replace('_', ' ', $activity['request_status'] ?? 'N/A'))) ?></td>
+                        <td><?= esc($activity['request_start_date'] ?? 'N/A') ?></td>
+                        <td><?= esc($activity['request_end_date'] ?? 'N/A') ?></td>
+                        <td><?= esc($activity['assigned_mechanic_name'] ?? 'Unassigned') ?></td>
+                        <td><?= esc(ucwords(str_replace('_', ' ', $activity['activity_type'] ?? 'N/A'))) ?></td>
+                        <td><?= esc($activity['activity_date'] ?? 'N/A') ?></td>
+                        <td><?= esc($activity['activity_description'] ?? 'N/A') ?></td>
+                        <td><?= esc($activity['part_number'] ?? '-') ?></td>
+                        <td><?= esc($activity['part_name'] ?? '-') ?></td>
+                        <td><?= esc($activity['quantity'] ?? '0') ?></td>
+                        <td>$<?= esc(number_format($activity['unit_cost'] ?? 0, 2)) ?></td>
+                        <td>$<?= esc(number_format($activity['total_amount'] ?? 0, 2)) ?></td>
+                        
+                    </tr>
+<?php endforeach; ?>
    
 </tbody>
 </table>
 </div>
-
 </x-admin-box>
 </div>
-
-<div class="col-12 col-lg-6">
-<x-admin-box>
-<h5><i class="fas fa-table fa-fw mr-1"></i> <?= lang('MaintenanceReports.currentOpenMaintenanceRequests') ?></h5>
-<p><?= esc($rangeLabel) ?> (<?= $startDate ?> to <?= $endDate ?>)</p>
-
-<div class="table-responsive">
-<table class="table table-hover table-sm" id="current_open_maintenance_requests_table">
-<thead>
-<tr>
-<th><?= lang('MaintenanceReports.category') ?></th>
-<th><?= lang('MaintenanceReports.itemName') ?></th>
-<th><?= lang('MaintenanceReports.totalQuantity') ?></th>
-<th><?= lang('MaintenanceReports.sales') ?></th>
-<th><?= lang('MaintenanceReports.averagePrice') ?></th>
-</tr>
-</thead>
-<tbody>
-
-</tbody>
-</table>
 </div>
-</x-admin-box>
-</div>
-
-
-<div class="col-12 col-lg-12">
-<x-admin-box>
-<h5><i class="fas fa-table fa-fw mr-1"></i> <?= lang('MaintenanceReports.overdueMaintenanceRequests') ?></h5>
-<p><?= esc($rangeLabel) ?> (<?= $startDate ?> to <?= $endDate ?>)</p>
-<div class="table-responsive">
-<table class="table table-hover table-sm" id="overdue_maintenance_requests_table">
-<thead>
-<tr>
-<th><?= lang('MaintenanceReports.category') ?></th>
-<th><?= lang('MaintenanceReports.itemName') ?></th>
-<th><?= lang('MaintenanceReports.totalQuantity') ?></th>
-<th><?= lang('MaintenanceReports.sales') ?></th>
-<th><?= lang('MaintenanceReports.averagePrice') ?></th>
-</tr>
-</thead>
-<tbody>
-
-</tbody>
-</table>
-</div>
-
-</x-admin-box>
-</div>
-
-
-
-
-</div>  
 
 
 <?php $this->endSection() ?>
@@ -572,8 +752,58 @@
 
 <script>
 
+$(document).ready(function() {
+
+// Detailed vehicle maintenance history
+new DataTable('#detailed_vehicle_maintenance_history_table', {
+
+    layout: {
+            topEnd: 'pageLength',
+        topStart: {
+            search: {
+                placeholder: '<?= lang('MaintenanceReports.searchPlaceholder') ?>'
+            }
+        },
+
+    },
+    autoWidth: false,
+
+     order: [
+        [ 4, 'desc' ],  // Primary sort by 'Req. Date' (index 5) in descending order
+        [ 11, 'desc' ]  // Secondary sort by 'Activity Date' (index 12) in descending order
+    ]
+    
+});
 
 
+// Overdue maintenance requests
+new DataTable('#overdue_maintenance_requests_table', {
+                layout: {
+                    topEnd: 'pageLength',
+                    topStart: {
+                        search: {
+                            placeholder: '<?= lang('MaintenanceReports.searchPlaceholder') ?>'
+                        }
+                    },
+                },
+                autoWidth: false,
+                order: [
+                    [ 7, 'asc' ],  // Primary sort by 'Request End Date' (index 7) ascending (most overdue first)
+                    [ 3, 'desc' ]  // Secondary sort by 'Severity' (index 3) descending
+                ]
+            });
+
+var overduethtable = $('#overdue_maintenance_requests_table').DataTable();
+
+$('#overdue_assigned_mechanic_id').on('change', function () {
+        overduethtable.column(13).search($('#overdue_assigned_mechanic_id').val());
+        overduethtable.draw();
+    });
+
+});
+
+
+// 
 flatpickr("#start_date", {
     enableTime: false,    // Disable time selection (date only)
     dateFormat: "Y-m-d",  // Format as YYYY-MM-DD
@@ -595,10 +825,38 @@ flatpickr("#end_date", {
     "firstDayOfWeek": 1 
     },
   });
-
-
-
 </script>
+
+
+<script type="text/javascript">
+        $(document).ready(function() {
+            new DataTable('#open_maintenance_requests_table', {
+                layout: {
+                    topEnd: 'pageLength',
+                    topStart: {
+                        search: {
+                            placeholder: '<?= lang('MaintenanceReports.searchPlaceholder') ?>' // Use lang for search placeholder
+                        }
+                    },
+                },
+                autoWidth: false,
+                order: [
+                    [ 1, 'asc' ],  // Sort by 'Requested Date' (index 1) ascending
+                    [ 3, 'desc' ]  // Then by 'Severity' (index 3) descending
+                ]
+            });
+
+var thtable = $('#open_maintenance_requests_table').DataTable();
+
+$('#assigned_mechanic_id').on('change', function () {
+        thtable.column(12).search($('#assigned_mechanic_id').val());
+        thtable.draw();
+    });
+
+
+
+        });
+    </script>
 
 
 <?php $this->endSection() ?>

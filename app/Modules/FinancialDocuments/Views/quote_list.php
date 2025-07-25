@@ -114,7 +114,7 @@ $creatorFullname = standardize_name($creatorFullname);
 <x-admin-box>
 
 <div class="table-responsive">
-<table data-order='[[ 1, "desc" ]]' id="financialDocumentsDatatable" class="table table-sm table-hover" width="100%" style="width:100%;"></table>
+<table data-order='[[ 2, "desc" ]]' id="financialDocumentsDatatable" class="table table-sm table-hover" width="100%" style="width:100%;"></table>
 </div>
 
 </x-admin-box>
