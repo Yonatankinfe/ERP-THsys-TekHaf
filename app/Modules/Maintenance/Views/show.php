@@ -33,7 +33,7 @@ $reportedByFullName = $reportedByFirstName . ' ' . $reportedByLastName;
 <x-page-head>
 <div class="row">
 <div class="col">    
-<a href="<?= url_to('maintenancerequest-list') ?>" class="back">&larr; <?= lang('Maintenance.maintenanceRequestTitle') ?></a>
+<a href="<?= url_to('maintenancerequest-list') ?>" class="back">&larr; <?= lang('Maintenance.maintenanceTitle') ?></a>
 
 <h2><?= lang('Maintenance.labelMaintenanceRequest') ?>: <?= esc($request->order_number) ?></h2>
 </div>

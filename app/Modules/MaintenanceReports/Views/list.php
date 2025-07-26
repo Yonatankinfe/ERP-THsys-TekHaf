@@ -8,8 +8,7 @@
         h1 { text-align: center; }*/
 
         #maintenance_costs_over_time_line_chart, 
-        #number_of_maintenance_requests_over_time_line_chart,
-        #maintenance_status_distribution_column_chart { width: 100%; height: 450px; } /* Still set a fixed height for the chart */
+        #number_of_maintenance_requests_over_time_line_chart { width: 100%; height: 450px; } /* Still set a fixed height for the chart */
         .date-range { text-align: center; margin-bottom: 20px; color: #555; }
         .filter-options { margin-top: 15px; }
         .filter-options select { padding: 8px; border-radius: 4px; border: 1px solid #ccc; }
@@ -361,7 +360,7 @@
 
 </x-page-head>
 
-<div class="row mb-3">
+<div class="row mb-3 d-none">
 
 <div class="col-12 col-lg-6 col-xl mb-3">
 <div class="card" >
@@ -422,7 +421,7 @@
 <x-admin-box>
 <h5><i class="fas fa-chart-line fa-fw mr-1"></i> <?= lang('MaintenanceReports.numberOfMaintenanceRequestsOverTime') ?> (<?= esc($rangeLabel) ?>)</h5>
 
-<div class="filter-options d-dnone">
+<div class="filter-options d-none">
             <label for="statusFilter">Filter by status:</label>
             <select id="statusFilter" onchange="applyStatusFilter()">
                 <option value="all" <?= ($statusFilter === 'all') ? 'selected' : '' ?>>All requests</option>
@@ -460,7 +459,7 @@
 <div><?= esc($rangeLabel) ?> (<?= $startDate ?> to <?= $endDate ?>)</div>
 <div class="d-md-flex">
 <div class="p-1 flex-fill" style="overflow: hidden">              
-<div id="top_5_vehicles_by_maintenance_cost_column_chart" style="min-height: 450px; width: 100%;"></div>
+<div id="top_5_vehicles_by_maintenance_cost_column_chart" style="min-height: 470px; width: 100%;"></div>
 </div>
 </div>
 </x-admin-box>
@@ -486,15 +485,11 @@
 
 
 <div class="col-12 col-lg-5">
-
-
 <x-admin-box>
 <h5><i class="fas fa-chart-pie fa-fw mr-1"></i> <?= esc($maintenanceCostDistributionByMechanicTitle) ?></h5>
 <p><?= esc($rangeLabel) ?> (<?= $startDate ?> to <?= $endDate ?>)</p>
-<div id="maintenance_cost_distribution_by_mechanic_by_cost_donut_chart"></div>
+<div id="maintenance_cost_distribution_by_mechanic_by_cost_donut_chart" style="min-height: 450px; width: 100%;"></div>
 </x-admin-box>
-
-
 </div>
 
 <!-- Pie Google Chart -->
@@ -518,7 +513,7 @@
 <x-admin-box>
 <h5><i class="fas fa-chart-column fa-fw mr-1"></i> <?= lang('MaintenanceReports.maintenanceStatusDistribution') ?></h5>
 <p><?= esc($rangeLabel) ?> (<?= $startDate ?> to <?= $endDate ?>)</p>
-<div id="maintenance_status_distribution_column_chart"></div>
+<div id="maintenance_status_distribution_column_chart" style="min-height: 420px; width: 100%;"></div>
 </x-admin-box>
 </div>
 

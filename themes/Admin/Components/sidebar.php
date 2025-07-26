@@ -1,11 +1,11 @@
 <?php
 
 $maintenance_links = [
-    'Maintenance requests ' => 'maintenance/requests',
-    'New maintenance request' => 'maintenance/requests/new',
-    //'Maintenance activities' => 'maintenance/activities',
-    //'Maintenance schedule' => 'maintenance/schedule',
+    lang('Maintenance.maintenanceTitle') => 'maintenance/requests',
+    lang('Maintenance.newMaintenanceRequestSidebarTitle') => 'maintenance/requests/new',
+    
 ];
+
 
 $vehicle_links = [
     lang('Vehicles.vehicleTitle') => 'vehicles',
@@ -28,7 +28,7 @@ $report_links = [
     'Status reports' => 'reports/status',
     'Proformas reports' => 'reports/proformas',
     'Sales reports' => 'reports/sales',
-    //'Inventory reports' => 'reports/inventory',
+    lang('MaintenanceReports.pageTitle') => 'reports/maintenance',
 ];
 
 $settings_links = [
@@ -200,7 +200,7 @@ $settings_links = [
             <?= url_is(ADMIN_AREA . '/maintenance/requests/new') ? 'active' : '' ?>
             <?= url_is(ADMIN_AREA . '/maintenance/activities') ? 'active' : '' ?>
             <?= url_is(ADMIN_AREA . '/maintenance/schedule') ? 'active' : '' ?>" data-bs-toggle="collapse" href="#maintenanceGroup" role="button" aria-expanded="false" aria-controls="maintenanceGroup">
-        <i class="fas fa-wrench"></i> <span>Maintenance
+        <i class="fas fa-wrench"></i> <span><?= lang('Maintenance.maintenanceTitle') ?>
         <i class="fas fa-angle-down float-end"></i></span>
         </a>
         <div class="collapse" id="maintenanceGroup">
@@ -321,6 +321,7 @@ $settings_links = [
             <?= url_is(ADMIN_AREA . '/reports/status') ? 'active' : '' ?>
             <?= url_is(ADMIN_AREA . '/reports/proformas') ? 'active' : '' ?>
             <?= url_is(ADMIN_AREA . '/reports/sales') ? 'active' : '' ?>
+            <?= url_is(ADMIN_AREA . '/reports/maintenance') ? 'active' : '' ?>
             <?= url_is(ADMIN_AREA . '/reports/inventory') ? 'active' : '' ?>" data-bs-toggle="collapse" href="#reportsGroup" role="button" aria-expanded="false" aria-controls="reportsGroup">
         <i class="fas fa-chart-column"></i> <span>Reports
         <i class="fas fa-angle-down float-end"></i></span>
@@ -440,6 +441,10 @@ $settings_links = [
     }
 
     if (window.location.href.includes('<?= site_url(ADMIN_AREA . '/') ?>reports/sales')) {
+      reportsGroup.classList.add('show'); 
+    }
+
+    if (window.location.href.includes('<?= site_url(ADMIN_AREA . '/') ?>reports/maintenance')) {
       reportsGroup.classList.add('show'); 
     }
 

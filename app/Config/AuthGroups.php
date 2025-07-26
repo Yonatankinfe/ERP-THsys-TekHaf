@@ -779,6 +779,7 @@ class AuthGroups extends BonfireAuthGroups
             'vehicles.list',
             'vehicles.settings',
             'vehicles.view',
+            'maintenancereport.*',
         ],
 
         'maintenance_manager' => [

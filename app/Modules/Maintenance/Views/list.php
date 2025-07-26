@@ -13,7 +13,7 @@ $this->extend('master') ?>
 <x-page-head>
         <div class="row">
             <div class="col">
-                <h2><?= lang('Maintenance.maintenanceRequestTitle') ?></h2>
+                <h2><?= lang('Maintenance.maintenanceTitle') ?></h2>
             </div>
             <?php if (auth()->user()->can('maintenancerequest.create')): ?>
                 <div class="col-auto">
