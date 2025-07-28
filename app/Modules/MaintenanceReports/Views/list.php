@@ -820,6 +820,7 @@ flatpickr("#end_date", {
     "firstDayOfWeek": 1 
     },
   });
+
 </script>
 
 

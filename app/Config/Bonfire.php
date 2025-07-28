@@ -74,6 +74,7 @@ class Bonfire extends BonfireBonfire
         'statusreports-list' => 8,
         'quotereports-list' => 9,
         'salesreports-list' => 10,
-        'maintenancereport-list' => 11,
+        'inventoryreport-list' => 11,
+        'maintenancereport-list' => 12,
     ];
 }

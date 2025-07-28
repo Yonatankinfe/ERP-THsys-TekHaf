@@ -1,0 +1,192 @@
+<?php
+
+namespace App\Modules\InventoryReports\Controllers;
+
+use CodeIgniter\Controller;
+use CodeIgniter\HTTP\CLIRequest; // Although imported, not directly used in this snippet's logic
+use CodeIgniter\HTTP\IncomingRequest; // Although imported, not directly used in this snippet's logic
+use CodeIgniter\HTTP\RequestInterface;
+use CodeIgniter\HTTP\ResponseInterface;
+use Psr\Log\LoggerInterface;
+
+use Bonfire\Core\AdminController; // Assuming Bonfire AdminController is the base
+use CodeIgniter\I18n\Time; // Although imported, not directly used in this snippet's logic
+
+use App\Modules\Items\Models\ItemModel;
+use App\Modules\InventoryTransactions\Models\InventoryTransactionsModel;
+use App\Modules\InventoryReports\Models\InventoryReportsModel;
+
+
+/**
+ * Class MaintenanceReportController
+ *
+ * This controller handles the generation and display of various reports related to sales quotes.
+ * It extends Bonfire's AdminController for administrative functionalities and permissions.
+ *
+ * @package App\Modules\MaintenanceReportController\Controllers
+ */
+class InventoryReportsController extends AdminController
+{
+    /**
+     * @var InventoryReportsModel|null The report model instance.
+     * (Note: This property is declared but not initialized in __construct or initController,
+     * instead, it's instantiated directly in the 'list' method. This might be a stylistic choice.)
+     */
+    protected $itemModel;
+    protected $inventoryTransactionModel;
+
+    protected $theme = 'Admin';
+    protected $viewPrefix = 'App\Modules\InventoryReports\Views\\';
+    protected $modelPrefix = 'App\Modules\InventoryReports\Models\\';
+
+    /**
+     * Initializes the controller.
+     *
+     * This method is called by CodeIgniter's front controller before any action methods are executed.
+     * It sets up the admin link specific to quote reports.
+     *
+     * @param RequestInterface  $request  The incoming request object.
+     * @param ResponseInterface $response The response object.
+     * @param LoggerInterface   $logger   The logger instance.
+     * @return void
+     */
+    public function initController(
+        RequestInterface $request,
+        ResponseInterface $response,
+        LoggerInterface $logger
+    ) {
+        parent::initController($request, $response, $logger);
+        /** user code below */
+        // Sets the base URL for admin-area links related to proforma reports.
+
+        $this->itemModel = new ItemModel();
+        $this->inventoryTransactionModel = new InventoryTransactionsModel();
+
+        $this->adminLink = site_url(ADMIN_AREA . '/reports/inventory/');
+    }
+
+
+
+
+
+    /**
+     * Displays a comprehensive list of quote-related reports.
+     *
+     * This method fetches various data points and statistics for sales quotes,
+     * including sums, counts, top-performing products, regional amounts, monthly comparisons,
+     * user-generated reports, and customer segmentation. It also prepares data for charts.
+     * Access is restricted to users with 'maintenancereport.list' permission.
+     *
+     * @return ResponseInterface|string Renders the 'maintenancereport' view with compiled report data,
+     * or redirects with an error message if the user is not authorized.
+     */
+    public function list()
+    {
+        // Check if the current user has permission to view quote reports.
+        if (!auth()->user()->can('inventoryreport.list')) {
+            return redirect()
+                ->to(ADMIN_AREA)
+                ->with('error', lang('Bonfire.notAuthorized'));
+        }
+
+
+        $inventoryReportsModel = model($this->modelPrefix . 'InventoryReportsModel');
+       
+       // --- Date Range Handling (already in your snippet, good to reuse) ---
+        $defaultEndDate   = Time::now()->toDateString(); // YYYY-MM-DD
+        $defaultStartDate = Time::now()->subMonths(3)->toDateString(); // YYYY-MM-DD, 3 months ago
+
+        $startDate = $this->request->getGet('start_date') ?? $defaultStartDate;
+        $endDate   = $this->request->getGet('end_date')   ?? $defaultEndDate;
+
+        // Ensure end_date is not before start_date
+        if (strtotime($endDate) < strtotime($startDate)) {
+           $endDate = $startDate;
+        }
+
+        $rangeLabel = $this->request->getGet('start_date') && $this->request->getGet('end_date')
+            ? lang('InventoryReports.customRange') // Or specific lang('InventoryReports.customRange')
+            : lang('InventoryReports.labelPast3Months'); // Or specific lang('InventoryReports.labelPast3Months')
+
+        // --- Data Fetching (Using the InventoryReportsModel) ---
+        // For line charts, we'll fetch data for the chart directly.
+        // The HTMX requests will target specific methods in the controller that call the model.
+
+        // Example for summary statistics (though you marked them 0, this is where you'd call model methods)
+        // $past7DaysSum  = $inventoryReportsModel->getInventorySummaryValue(Time::now()->subDays(7)->toDateString(), $defaultEndDate);
+        // $past30DaysSum = $inventoryReportsModel->getInventorySummaryValue(Time::now()->subDays(30)->toDateString(), $defaultEndDate);
+        // $past90DaysSum = $inventoryReportsModel->getInventorySummaryValue(Time::now()->subDays(90)->toDateString(), $defaultEndDate);
+        // ... and counts if needed. 
+
+       
+        // Define the view to render
+        $view = $this->viewPrefix . 'list';
+
+        // Render the view with all collected report data
+        return $this->render($view, [
+            // Pass any fixed summary data if you calculate it here
+            // 'past7DaysCount' => $past7DaysCount,
+            // 'past30DaysCount' => $past30DaysCount,
+            // 'past90DaysCount' => $past90DaysCount,
+            // 'past7DaysSum' => $past7DaysSum,
+            // 'past30DaysSum' => $past30DaysSum,
+            // 'past90DaysSum' => $past90DaysSum,
+
+            'startDate' => $startDate,
+            'endDate'   => $endDate,
+            'today'     => Time::now()->toDateString(), // Consistent current date
+            'rangeLabel' => $rangeLabel,
+            'adminLink' => $this->adminLink, 
+        ]);
+    }
+
+
+    /**
+     * HTMX endpoint to get data for Inventory Value Trend Line Chart.
+     * This method is public so HTMX can access it.
+     */
+    public function getInventoryValueTrendChartData()
+    {
+        // Get the date range from query parameters, or use a default if not provided
+        $startDate = $this->request->getGet('start_date') ?? Time::now()->subMonths(3)->toDateString();
+        $endDate   = $this->request->getGet('end_date')   ?? Time::now()->toDateString();
+
+        $inventoryReportsModel = model($this->modelPrefix . 'InventoryReportsModel');
+        $chartData = $inventoryReportsModel->getInventoryValueTrend($startDate, $endDate);
+
+        return $this->response->setJSON($chartData);
+    }
+
+    /**
+     * HTMX endpoint to get data for Stock Quantity Trend by Category Line Chart.
+     * Returns JSON data.
+     */
+    public function getStockQuantityTrendChartDataByCategory()
+    {
+        $startDate = $this->request->getGet('start_date') ?? Time::now()->subMonths(3)->toDateString();
+        $endDate   = $this->request->getGet('end_date')   ?? Time::now()->toDateString();
+
+        $inventoryReportsModel = model($this->modelPrefix . 'InventoryReportsModel');
+        $chartData = $inventoryReportsModel->getStockQuantityTrendByCategory($startDate, $endDate);
+
+        return $this->response->setJSON($chartData);
+    }
+
+    /**
+     * Example HTMX endpoint for a table report.
+     * Returns rendered HTML.
+     */
+    public function getCurrentStockTableData()
+    {
+        $inventoryReportsModel = model($this->modelPrefix . 'InventoryReportsModel');
+        $data['items'] = $inventoryReportsModel->getCurrentStockDetailList();
+        // Assuming your views path for partials is 'reports/partials/'
+        return view('reports/partials/current_stock_table', $data);
+    }    
+
+    // You would add similar public methods for other charts/tables:
+    // public function getStockQuantityByCategoryChartData() { ... }
+    // public function getTopUsedSparePartsChartData() { ... }
+    // public function getLowStockItemsTableData() { ... }
+    // etc.
+}

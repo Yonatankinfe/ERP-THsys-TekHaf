@@ -431,6 +431,15 @@ class AuthGroups extends BonfireAuthGroups
         'maintenancereport.delete' => 'Can delete existing maintenance reports',
         'maintenancereport.settings' => 'Can manage maintenance reports settings in admin area',
 
+
+        // Inventory reports module related permissions:
+        'inventoryreport.list' => 'Can view list of inventory reports',
+        'inventoryreport.view' => 'Can view inventory reports details',
+        'inventoryreport.create' => 'Can create new inventory reports',
+        'inventoryreport.edit' => 'Can edit existing inventory reports',
+        'inventoryreport.delete' => 'Can delete existing inventory reports',
+        'inventoryreport.settings' => 'Can manage inventory reports settings in admin area',
+
         // Pages module related permissions:
         'pages.list' => 'Can view list of pages',
         'pages.view' => 'Can view pages details',
@@ -485,6 +494,7 @@ class AuthGroups extends BonfireAuthGroups
             'maintenanceactivity.*',
             'parts.*',
             'maintenancereport.*',
+            'inventoryreport.*',
         ],
         'admin' => [
             'admin.access',
@@ -524,6 +534,7 @@ class AuthGroups extends BonfireAuthGroups
             'parts.*',
             'regions.*',
             'maintenancereport.*',
+            'inventoryreport.*',
         ],
         'developer' => [
             'admin.access',
@@ -587,6 +598,7 @@ class AuthGroups extends BonfireAuthGroups
             'quotes.*',
             'salesinvoices.*',
             'maintenancereport.*',
+            'inventoryreport.*',
         ],
         'marketing' => [
             'admin.access',
@@ -638,6 +650,7 @@ class AuthGroups extends BonfireAuthGroups
             'vehicleidentification.settings',
             'vehicleidentification.view',
             'maintenancereport.*',
+            'inventoryreport.*',
         ],
         'finance' => [
             'admin.access',
@@ -663,6 +676,7 @@ class AuthGroups extends BonfireAuthGroups
             'vehicleidentification.list',
             'vehicleidentification.settings',
             'vehicleidentification.view',
+
         ],
         'finance_payroll' => [
             'admin.access',
@@ -691,6 +705,7 @@ class AuthGroups extends BonfireAuthGroups
             'items.*',
             'vehicles.*',
             'parts.*',
+            'inventoryreport.*',
         ],
 
         'procurement_office' => [
@@ -704,6 +719,7 @@ class AuthGroups extends BonfireAuthGroups
             'vehicleidentification.*',
             'vehicles.*',
             'parts.*',
+            'inventoryreport.*',
         ],
 
         'hr_manager' => ['admin.access', 'me.edit', 'me.security'],
