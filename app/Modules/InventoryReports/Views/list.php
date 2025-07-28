@@ -78,7 +78,7 @@
              hx-trigger="load, reload-charts from:body"
              hx-swap="innerHTML"
              hx-indicator="#inventory-value-trend-spinner"
-             class="min-h-300px d-flex justify-content-center align-items-center">
+             class="min-h-300px d-flex justify-content-center align-items-center" style="min-height: 470px; width: 100%;">
             <div id="inventory-value-trend-spinner" class="spinner-border text-primary" role="status" style="display: none;">
                 <span class="visually-hidden">Loading chart data...</span>
             </div>
@@ -86,16 +86,12 @@
         </div>
 </x-admin-box>
 
-</div>
-
-<div class="col-12 col-lg-5">
-
-  <x-admin-box>
-    
-    <h5><i class="fas fa-chart-line fa-fw mr-1"></i> Current stock levels (<?= esc($rangeLabel) ?>)</h5>
+<x-admin-box>
+         <h5>Current stock levels</h5>
+         <p><?= esc($rangeLabel) ?> (<?= $startDate ?> to <?= $endDate ?>)</p>
         <div id="current_stock_table_div"
-             hx-get="<?= $adminLink . 'get-current-stock-table-data' ?>"
-             hx-trigger="load"
+             hx-get="<?= $adminLink . 'inventory-reports/get-current-stock-table-data' ?>"
+             hx-trigger="load, reload-charts from:body"
              hx-swap="innerHTML"
              hx-indicator="#current-stock-spinner"
              class="min-h-200px d-flex justify-content-center align-items-center">
@@ -103,59 +99,101 @@
                 <span class="visually-hidden">Loading table data...</span>
             </div>
         </div>
+
+</x-admin-box>
+
+
+<x-admin-box>
+    <h5><i class="fas fa-chart-column fa-fw mr-1"></i> Current stock quantity by category</h5>
+    <div id="current_stock_by_category_chart_div"
+         hx-get="<?= $adminLink . 'get-current-stock-by-category-chart-data' ?>"
+         hx-trigger="load, reload-charts from:body"
+         hx-swap="innerHTML"
+         hx-indicator="#current-stock-category-spinner" style="min-height: 470px; width: 100%;">
+        <div id="current-stock-category-spinner" class="spinner-border text-info" role="status" style="display: none;">
+            <span class="visually-hidden">Loading chart data...</span>
+        </div>
+    </div>
+</x-admin-box>
+
+
+</div>
+
+<div class="col-12 col-lg-5">
+
+  <x-admin-box>
+    
+    <h5><i class="fas fa-chart-line fa-fw mr-1"></i> Stock quantity trend for key product categories (<?= esc($rangeLabel) ?>)</h5>
+
+        <div id="stock_quantity_trend_by_category_chart_div"
+             hx-get="<?= $adminLink . 'get-stock-quantity-trend-chart-data-by-category' ?>?start_date=<?= esc($startDate) ?>&end_date=<?= esc($endDate) ?>"
+             hx-trigger="load, reload-charts from:body"
+             hx-swap="innerHTML"
+             hx-indicator="#stock-quantity-trend-spinner"
+             class="min-h-300px d-flex justify-content-center align-items-center">
+            <div id="stock-quantity-trend-spinner" class="spinner-border text-success" role="status" style="display: none;">
+                <span class="visually-hidden">Loading chart data...</span>
+            </div>
+        </div>
+
+
     </x-admin-box>
 
 </div>
 
 </div>
 
-
-
-
-
 <?php $this->endSection() ?>
-
-
 
 <?php $this->section('scripts') ?>
 
-
 <script type="text/javascript" src="https://www.gstatic.com/charts/loader.js"></script>
 <script type="text/javascript">
-    google.charts.load('current', {'packages':['corechart', 'table']}); // Load 'table' package for table reports
+    
+    
 
-    // This listener will draw charts when the HTMX content is swapped.
-    // We'll map div IDs to drawing functions.
+        google.charts.load('current', {'packages':['line']});
+        google.charts.load('current', {'packages':['bar']});
+        google.charts.load('current', {'packages':['corechart']});
+
+    // Global variables to store chart instances and data
+    let inventoryValueTrendChart;
+    let stockQuantityTrendByCategoryChart;
+    let currentStockByCategoryChart; // NEW CHART VARIABLE
+
+    let inventoryValueTrendData;
+    let stockQuantityTrendByCategoryData;
+    let currentStockByCategoryData; // NEW CHART DATA VARIABLE
+
+
     document.addEventListener('htmx:afterSwap', function(event) {
         const targetId = event.detail.target.id;
         try {
             const chartData = JSON.parse(event.detail.xhr.responseText);
 
             if (targetId === 'inventory_value_trend_chart_div') {
-                drawInventoryValueTrendChart(chartData);
+                inventoryValueTrendData = google.visualization.arrayToDataTable(chartData);
+                drawInventoryValueTrendChart();
+            } else if (targetId === 'stock_quantity_trend_by_category_chart_div') {
+                stockQuantityTrendByCategoryData = google.visualization.arrayToDataTable(chartData);
+                drawStockQuantityTrendByCategoryChart();
+            } else if (targetId === 'current_stock_by_category_chart_div') { // NEW CHART HANDLING
+                currentStockByCategoryData = google.visualization.arrayToDataTable(chartData);
+                drawCurrentStockByCategoryChart();
             }
-            // Add more conditions for other charts:
-            // else if (targetId === 'other_chart_div') {
-            //     drawOtherChart(chartData);
-            // }
-            // For tables, you might render HTML directly from the backend
-            // else if (targetId === 'current_stock_table_div') {
-            //     // No chart drawing, backend directly renders HTML table
-            // }
+            // For tables, no chart drawing needed if backend returns HTML directly.
 
         } catch (e) {
-            console.warn("No JSON data found or error parsing for " + targetId + ":", e);
-            // This is expected for HTML table responses, but useful for debugging chart data.
+            // This is expected for HTML table responses (e.g., current_stock_table_div),
+            // but also handles cases where chart data might not be valid JSON.
+            // console.warn("No JSON data found or error parsing for " + targetId + ":", e);
         }
     });
 
     // Function to draw Inventory Value Trend Chart
-    function drawInventoryValueTrendChart(chartData) {
-        // Ensure the chart_div is not empty or contains old content
+    function drawInventoryValueTrendChart() {
         const chartDiv = document.getElementById('inventory_value_trend_chart_div');
-        if (!chartDiv) return; // Exit if div not found
-
-        var data = google.visualization.arrayToDataTable(chartData);
+        if (!chartDiv || !inventoryValueTrendData) return;
 
         var options = {
             title: ' ',
@@ -166,79 +204,130 @@
                 format: 'MMM dd, yyyy'
             },
             vAxis: {
-                title: 'Inventory value (ETB)',
-                format: 'currency'
+                title: 'Inventory Value (ETB)',
+                format: 'currency',
+                minValue: 0,
+                viewWindow: { min: 0 }
             },
             pointSize: 5,
             tooltip: { isHtml: true },
-            series: {
-                0: { color: '#3366CC' }
-            }
+            series: { 0: { color: '#4285F4' } },
+            width: '100%',
+            height: '100%',
+            chartArea: { left: '10%', top: '10%', width: '80%', height: '70%' }
         };
 
-        var chart = new google.visualization.LineChart(chartDiv);
-        chart.draw(data, options);
+        if (!inventoryValueTrendChart) {
+            inventoryValueTrendChart = new google.visualization.LineChart(chartDiv);
+        }
+        inventoryValueTrendChart.draw(inventoryValueTrendData, options);
     }
 
-    // You would define other chart drawing functions here, e.g.:
-    // function drawStockQuantityByCategoryChart(chartData) { ... }
-    // function drawTopUsedSparePartsChart(chartData) { ... }
+    // Function to draw Stock Quantity Trend by Category Chart
+    function drawStockQuantityTrendByCategoryChart() {
+        const chartDiv = document.getElementById('stock_quantity_trend_by_category_chart_div');
+        if (!chartDiv || !stockQuantityTrendByCategoryData) return;
 
-    // For table reports, your HTMX endpoint will return rendered HTML directly.
-    // Example controller method for table data (in InventoryReports controller)
-    /*
-    public function getCurrentStockTableData()
-    {
-        $inventoryReportsModel = model($this->modelPrefix . 'InventoryReportsModel');
-        $data['items'] = $inventoryReportsModel->getCurrentStockDetailList();
-        return view('reports/partials/current_stock_table', $data); // Create this partial view
+        let minQuantity = Infinity;
+        for (let i = 1; i < stockQuantityTrendByCategoryData.getNumberOfRows(); i++) {
+            for (let j = 1; j < stockQuantityTrendByCategoryData.getNumberOfColumns(); j++) {
+                if (stockQuantityTrendByCategoryData.getValue(i, j) < minQuantity) {
+                    minQuantity = stockQuantityTrendByCategoryData.getValue(i, j);
+                }
+            }
+        }
+        let adjustedMinValue = Math.max(0, minQuantity - 10);
+
+        var options = {
+            title: ' ',
+            curveType: 'function',
+            legend: { position: 'bottom' },
+            hAxis: {
+                title: 'Date',
+                format: 'MMM dd, yyyy'
+            },
+            vAxis: {
+                title: 'Total quantity',
+                minValue: adjustedMinValue,
+                viewWindow: { min: adjustedMinValue }
+            },
+            pointSize: 5,
+            tooltip: { isHtml: true },
+            width: '100%',
+            height: '100%',
+            chartArea: { left: '10%', top: '10%', width: '80%', height: '70%' }
+        };
+
+        if (!stockQuantityTrendByCategoryChart) {
+            stockQuantityTrendByCategoryChart = new google.visualization.LineChart(chartDiv);
+        }
+        stockQuantityTrendByCategoryChart.draw(stockQuantityTrendByCategoryData, options);
     }
-    */
 
-    // Example partial view: app/Views/reports/partials/current_stock_table.php
-    /*
-    <table class="table table-striped table-bordered">
-        <thead>
-            <tr>
-                <th>Code</th>
-                <th>Item Name</th>
-                <th>Category</th>
-                <th>Brand</th>
-                <th>Current Qty</th>
-                <th>Unit Price</th>
-                <th>Total Value</th>
-                <th>Location</th>
-                <th>Min Stock</th>
-                <th>Reorder Qty</th>
-                <th>Last Incoming</th>
-            </tr>
-        </thead>
-        <tbody>
-            <?php if (!empty($items)): ?>
-                <?php foreach ($items as $item): ?>
-                    <tr>
-                        <td><?= esc($item->code) ?></td>
-                        <td><?= esc($item->title) ?></td>
-                        <td><?= esc($item->category) ?></td>
-                        <td><?= esc($item->brand_name) ?></td>
-                        <td><?= esc($item->current_quantity) ?></td>
-                        <td><?= esc(number_format($item->price, 2)) ?></td>
-                        <td><?= esc(number_format($item->total_value, 2)) ?></td>
-                        <td><?= esc($item->location) ?></td>
-                        <td><?= esc($item->minimum_stock) ?></td>
-                        <td><?= esc($item->reorder_quantity) ?></td>
-                        <td><?= esc($item->last_incoming_date) ?></td>
-                    </tr>
-                <?php endforeach; ?>
-            <?php else: ?>
-                <tr><td colspan="11" class="text-center">No current stock items found.</td></tr>
-            <?php endif; ?>
-        </tbody>
-    </table>
-    */
+    // NEW FUNCTION: Function to draw Current Stock Quantity by Category Chart (Column Chart)
+      // NEW FUNCTION: Function to draw Current Stock Quantity by Category Chart (Material Column Chart)
+function drawCurrentStockByCategoryChart() {
+    const chartDiv = document.getElementById('current_stock_by_category_chart_div');
+    if (!chartDiv || !currentStockByCategoryData) return;
 
-// 
-flatpickr("#start_date", {
+    var options = {
+        // Material charts often place titles in HTML, or you can use options.title
+        // If you want a title, uncomment below:
+        // title: 'Current Stock Quantity by Category', // Chart title
+        chart: { // Material chart options are nested under 'chart' or 'bars'
+            title: 'Current stock quantity by category', // For Material charts, title goes here
+            subtitle: 'Total items currently in stock for each category' // Optional subtitle
+        },
+        legend: { position: 'none' }, // No legend needed for single series columns
+        bars: 'vertical', // This explicitly makes it a vertical column chart
+        // hAxis settings for Material Chart (now under axes.x)
+        axes: {
+            x: {
+                title: 'Product category',
+                titleTextStyle: { color: '#333' }
+            },
+            y: { // vAxis settings for Material Chart (now under axes.y)
+                title: 'Total quantity',
+                minValue: 0,
+                viewWindow: { min: 0 }
+            }
+        },
+        bar: { groupWidth: '80%' }, // Make bars wider (this option is still valid)
+        width: '100%',
+        height: '100%',
+        chartArea: { left: '15%', top: '10%', width: '70%', height: '70%' }, // Adjust as needed
+        colors: ['#3366CC'] // Material blue color for bars (optional)
+    };
+
+    if (!currentStockByCategoryChart) {
+        // Use google.charts.Column for a Material Design Column Chart
+        currentStockByCategoryChart = new google.charts.Bar(chartDiv);
+    }
+    currentStockByCategoryChart.draw(currentStockByCategoryData, options);
+}
+
+    // --- RESPONSIVE CODE ---
+    let resizeTimer;
+    window.addEventListener('resize', function() {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(function() {
+            if (inventoryValueTrendData) { drawInventoryValueTrendChart(); }
+            if (stockQuantityTrendByCategoryData) { drawStockQuantityTrendByCategoryChart(); }
+            if (currentStockByCategoryData) { drawCurrentStockByCategoryChart(); } // NEW CHART REDRAW
+        }, 250);
+    });
+
+    google.charts.setOnLoadCallback(function() {
+        if (inventoryValueTrendData) { drawInventoryValueTrendChart(); }
+        if (stockQuantityTrendByCategoryData) { drawStockQuantityTrendByCategoryChart(); }
+        if (currentStockByCategoryData) { drawCurrentStockByCategoryChart(); } // NEW CHART INITIAL DRAW
+    });
+
+</script>
+
+<script>
+    
+    flatpickr("#start_date", {
     enableTime: false,    // Disable time selection (date only)
     dateFormat: "Y-m-d",  // Format as YYYY-MM-DD
     minDate: "",
@@ -259,9 +348,6 @@ flatpickr("#end_date", {
     "firstDayOfWeek": 1 
     },
   });
-
-
-
 </script>
 
 <?php $this->endSection() ?>

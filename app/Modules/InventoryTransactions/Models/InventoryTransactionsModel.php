@@ -8,6 +8,7 @@ class InventoryTransactionsModel extends Model
 {
     protected $table = 'inventory_transactions';
     protected $primaryKey = 'id';
+    protected $returnType     = 'object';
     protected $allowedFields = [
         'transaction_type',
         'reference_id',

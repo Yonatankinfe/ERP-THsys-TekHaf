@@ -28,6 +28,8 @@ class InventoryReportsModel extends Model
      * @param string $endDate   'YYYY-MM-DD'
      * @return array Google Chart compatible data array
      */
+    
+
     /**
      * Fetches data for the Inventory Value Trend Over Time chart.
      *
@@ -37,84 +39,88 @@ class InventoryReportsModel extends Model
      */
     public function getInventoryValueTrend(string $startDate, string $endDate): array
     {
-        // Initialize chart data with headers
         $chartData = [['Date', 'Inventory value']];
 
-        // Convert string dates to Time objects for manipulation
         $start = Time::parse($startDate)->setTime(0, 0, 0);
         $end   = Time::parse($endDate)->setTime(23, 59, 59);
 
-        // --- Step 1: Calculate initial inventory quantities at the very start of your data or earliest relevant date ---
-        $initialItemQuantities = [];
-        $items = $this->itemModel->select('id, opening_balance, price')->findAll();
+        $itemCosts = [];
+        $items = $this->itemModel->select('id, weighted_average_cost')->findAll();
         foreach ($items as $item) {
-            $initialItemQuantities[$item->id] = (int) $item->opening_balance; // Ensure integer
+            $itemCosts[$item->id] = (float) $item->weighted_average_cost;
         }
 
-        // Apply all transactions *before* the actual $start date to get the true starting quantities
-        $transactionsBeforeStartDate = $this->inventoryTransactionModel
-            ->where("STR_TO_DATE(transaction_date, '%m-%d-%y') <=", $start->toDateString())
-            ->orderBy("STR_TO_DATE(transaction_date, '%m-%d-%y')", 'asc', false) // <--- FIX HERE
+        $runningItemQuantities = [];
+        foreach ($itemCosts as $itemId => $cost) {
+            $runningItemQuantities[$itemId] = 0;
+        }
+
+        // CORRECTED: Direct date comparison for YYYY-MM-DD format
+        $transactionsUpToStartDate = $this->inventoryTransactionModel
+            ->where("transaction_date <", $start->toDateString())
+            ->orderBy("transaction_date", 'asc')
             ->orderBy('id', 'asc')
             ->findAll();
 
-        foreach ($transactionsBeforeStartDate as $transaction) {
-            if (isset($initialItemQuantities[$transaction->item_id])) {
-                $initialItemQuantities[$transaction->item_id] += (int) $transaction->quantity;
+        foreach ($transactionsUpToStartDate as $transaction) {
+
+            if (isset($runningItemQuantities[$transaction->item_id])) {
+                $runningItemQuantities[$transaction->item_id] += (int) $transaction->quantity;
             } else {
-                $initialItemQuantities[$transaction->item_id] = (int) $transaction->quantity;
+                // If item not in initial list, it's a new item (or historical data issue).
+                // For simplicity, we assume all relevant items exist in $itemCosts and are active.
+                // In a real system, you might fetch the item or default its quantity.
             }
         }
-        
-        // --- Step 2: Simulate inventory day-by-day and calculate value ---
+
+        $currentInventoryValue = 0;
+        foreach ($runningItemQuantities as $itemId => $quantity) {
+            if (isset($itemCosts[$itemId]) && $itemCosts[$itemId] > 0) {
+                $currentInventoryValue += max(0, $quantity) * $itemCosts[$itemId];
+            }
+        }
+        $chartData[] = [$start->format('Y-m-d'), $currentInventoryValue];
+
         $currentDate = clone $start;
-        $runningItemQuantities = $initialItemQuantities; 
-        
-        // Fetch all relevant transactions once for the entire period to optimize
+        // CORRECTED: Direct date comparison for YYYY-MM-DD format
         $allTransactionsInPeriod = $this->inventoryTransactionModel
-            ->where("STR_TO_DATE(transaction_date, '%m-%d-%y') >=", $start->toDateString())
-            ->where("STR_TO_DATE(transaction_date, '%m-%d-%y') <=", $end->toDateString())
-            ->orderBy("STR_TO_DATE(transaction_date, '%m-%d-%y')", 'asc', false) // <--- FIX HERE
+            ->where("transaction_date >=", $start->toDateString())
+            ->where("transaction_date <=", $end->toDateString())
+            ->orderBy("transaction_date", 'asc')
             ->orderBy('id', 'asc')
             ->findAll();
         
         $transactionPointer = 0; 
 
+        $currentDate->addDays(1); 
         while ($currentDate->getTimestamp() <= $end->getTimestamp()) {
             $currentDateString = $currentDate->toDateString(); 
 
-            // Apply transactions for the current day
             while ($transactionPointer < count($allTransactionsInPeriod)) {
                 $transaction = $allTransactionsInPeriod[$transactionPointer];
-                $transactionDate = Time::createFromFormat('m-d-y', $transaction->transaction_date)->toDateString();
+                // CORRECTED: Direct use of $transaction->transaction_date as it's already YYYY-MM-DD
+                $transactionDateString = $transaction->transaction_date; 
 
-                if ($transactionDate == $currentDateString) {
+                if ($transactionDateString <= $currentDateString) { // Logic: <= current day
                     if (isset($runningItemQuantities[$transaction->item_id])) {
                         $runningItemQuantities[$transaction->item_id] += (int) $transaction->quantity;
                     } else {
                         $runningItemQuantities[$transaction->item_id] = (int) $transaction->quantity;
                     }
                     $transactionPointer++;
-                } else if ($transactionDate < $currentDateString) {
-                    $transactionPointer++; 
                 } else {
                     break;
                 }
             }
 
-            // Calculate current inventory value based on running quantities
-            $dailyInventoryValue = 0;
+            $currentInventoryValue = 0;
             foreach ($runningItemQuantities as $itemId => $quantity) {
-                $item = $this->itemModel->select('price')->find($itemId);
-                if ($item) {
-                    $dailyInventoryValue += max(0, $quantity) * $item->price;
+                if (isset($itemCosts[$itemId]) && $itemCosts[$itemId] > 0) {
+                    $currentInventoryValue += max(0, $quantity) * $itemCosts[$itemId];
                 }
             }
 
-            // Add to chart data (format date for Google Charts: YYYY-MM-DD string or JS Date object)
-            $chartData[] = [$currentDate->format('Y-m-d'), $dailyInventoryValue];
-
-            // Move to the next day
+            $chartData[] = [$currentDate->format('Y-m-d'), $currentInventoryValue];
             $currentDate = $currentDate->addDays(1);
         }
 
@@ -135,34 +141,28 @@ class InventoryReportsModel extends Model
         $start = Time::parse($startDate)->setTime(0, 0, 0);
         $end   = Time::parse($endDate)->setTime(23, 59, 59);
 
-        // Get the hardcoded category types from the ItemModel instance
-        // Assuming ItemModel has a method like getCategoryTypes() or the property is public
-        // If it's protected, you might need a public getter method in ItemModel:
-        // public function getCategoryTypes() { return $this->itemCategoryTypes; }
-        $itemCategoryTypes = $this->itemModel->itemCategoryTypes; // Accessing the public property directly
+        $itemCategoryTypes = $this->itemModel->itemCategoryTypes;
 
-        // Prepare chart headers: ['Date', 'Category A', 'Category B', ...]
         $chartHeaders = ['Date'];
-        $categoryKeys = []; // To maintain order and map for the chart
+        $categoryKeys = [];
         foreach ($itemCategoryTypes as $key => $label) {
-            $chartHeaders[] = $label . ' Quantity';
-            $categoryKeys[] = $key; // Store the key for mapping
+            $chartHeaders[] = $label . ' quantity';
+            $categoryKeys[] = $key;
         }
         $chartData = [$chartHeaders];
 
-        // Fetch all items with their initial quantities (opening_balance) and category_type (the string key).
-        $initialItemQuantities = []; // [item_id => quantity]
-        $itemCategoryTypesMap = [];  // [item_id => category_type_key_string]
-        $items = $this->itemModel->select('id, opening_balance, category_type')->findAll(); // Assuming 'category_type' column stores the string key
+        $initialItemQuantities = [];
+        $itemCategoryTypesMap = [];
+        $items = $this->itemModel->select('id, opening_balance, category_type')->findAll();
         foreach ($items as $item) {
             $initialItemQuantities[$item->id] = (int) $item->opening_balance;
-            $itemCategoryTypesMap[$item->id] = $item->category_type; // Store the string key
+            $itemCategoryTypesMap[$item->id] = $item->category_type;
         }
 
-        // Apply all transactions BEFORE the start date to get the true initial quantities for the period
+        // CORRECTED: Direct date comparison for YYYY-MM-DD format
         $transactionsUpToStartDate = $this->inventoryTransactionModel
-            ->where("STR_TO_DATE(transaction_date, '%m-%d-%y') <", $start->toDateString())
-            ->orderBy("STR_TO_DATE(transaction_date, '%m-%d-%y')", 'asc', false)
+            ->where("transaction_date <", $start->toDateString())
+            ->orderBy("transaction_date", 'asc')
             ->orderBy('id', 'asc')
             ->findAll();
 
@@ -171,10 +171,9 @@ class InventoryReportsModel extends Model
             if (isset($runningQuantitiesByItem[$transaction->item_id])) {
                 $runningQuantitiesByItem[$transaction->item_id] += (int) $transaction->quantity;
             } else {
-                // If item not in initial list, add it and attempt to get its category type.
                 $runningQuantitiesByItem[$transaction->item_id] = (int) $transaction->quantity;
                 if (!isset($itemCategoryTypesMap[$transaction->item_id])) {
-                    $item = $this->itemModel->select('category_type')->find($transaction->item_id); // Fetch category_type
+                    $item = $this->itemModel->select('category_type')->find($transaction->item_id);
                     if ($item) {
                         $itemCategoryTypesMap[$transaction->item_id] = $item->category_type;
                     }
@@ -182,31 +181,29 @@ class InventoryReportsModel extends Model
             }
         }
         
-        // Fetch all transactions within the reporting period for optimization
+        // CORRECTED: Direct date comparison for YYYY-MM-DD format
         $allTransactionsInPeriod = $this->inventoryTransactionModel
-            ->where("STR_TO_DATE(transaction_date, '%m-%d-%y') >= ", $start->toDateString())
-            ->where("STR_TO_DATE(transaction_date, '%m-%d-%y') <= ", $end->toDateString())
-            ->orderBy("STR_TO_DATE(transaction_date, '%m-%d-%y')", 'asc', false)
+            ->where("transaction_date >=", $start->toDateString())
+            ->where("transaction_date <=", $end->toDateString())
+            ->orderBy("transaction_date", 'asc')
             ->orderBy('id', 'asc')
             ->findAll();
         
         $transactionPointer = 0;
 
-        // Loop through each day in the period
         $currentDate = clone $start;
         while ($currentDate->getTimestamp() <= $end->getTimestamp()) {
             $currentDateString = $currentDate->toDateString();
 
-            // Apply transactions for the current day
             while ($transactionPointer < count($allTransactionsInPeriod)) {
                 $transaction = $allTransactionsInPeriod[$transactionPointer];
-                $transactionDate = Time::createFromFormat('m-d-y', $transaction->transaction_date)->toDateString();
+                // CORRECTED: Direct use of $transaction->transaction_date as it's already YYYY-MM-DD
+                $transactionDateString = $transaction->transaction_date;
 
-                if ($transactionDate == $currentDateString) {
+                if ($transactionDateString <= $currentDateString) {
                     if (isset($runningQuantitiesByItem[$transaction->item_id])) {
                         $runningQuantitiesByItem[$transaction->item_id] += (int) $transaction->quantity;
                     } else {
-                        // New item appearing in transactions during the period
                         $runningQuantitiesByItem[$transaction->item_id] = (int) $transaction->quantity;
                         if (!isset($itemCategoryTypesMap[$transaction->item_id])) {
                             $item = $this->itemModel->select('category_type')->find($transaction->item_id);
@@ -216,40 +213,72 @@ class InventoryReportsModel extends Model
                         }
                     }
                     $transactionPointer++;
-                } else if ($transactionDate < $currentDateString) {
-                    $transactionPointer++;
-                }
-                else {
+                } else {
                     break;
                 }
             }
 
-            // Calculate current total quantity for each category
-            // Initialize daily quantities for all categories to 0
             $dailyCategoryQuantities = array_fill_keys($categoryKeys, 0);
 
             foreach ($runningQuantitiesByItem as $itemId => $quantity) {
                 if (isset($itemCategoryTypesMap[$itemId])) {
                     $categoryTypeKey = $itemCategoryTypesMap[$itemId];
-                    if (array_key_exists($categoryTypeKey, $dailyCategoryQuantities)) { // Ensure category key exists in our defined types
+                    if (array_key_exists($categoryTypeKey, $dailyCategoryQuantities)) {
                         $dailyCategoryQuantities[$categoryTypeKey] += max(0, $quantity);
                     }
                 }
             }
 
-            // Prepare row for chart data, ensuring columns match header order
             $row = [$currentDate->format('Y-m-d')];
             foreach ($categoryKeys as $key) {
                 $row[] = $dailyCategoryQuantities[$key];
             }
             $chartData[] = $row;
 
-            // Move to the next day
             $currentDate = $currentDate->addDays(1);
         }
 
         return $chartData;
     }
+
+    /**
+     * Fetches current stock quantity for each category for a Column Chart.
+     *
+     * @return array Google Chart compatible data array (e.g., [['Category', 'Quantity'], ['Tractors', 15], ...])
+     */
+    public function getCurrentStockQuantityByCategory(): array
+    {
+        // Get the hardcoded category types from the ItemModel instance
+        $itemCategoryTypes = $this->itemModel->itemCategoryTypes;
+
+        // Start with the chart headers
+        $chartData = [['Category', 'Quantity']];
+
+        // Perform a database query to sum current_quantity by category_type
+        // Assuming 'category_type' column stores the string key (e.g., 'tractors', 'spareparts')
+        $results = $this->itemModel
+                        ->select('category_type, SUM(current_quantity) as total_quantity')
+                        ->groupBy('category_type')
+                        ->orderBy('category_type', 'asc') // Order for consistent chart display
+                        ->findAll();
+
+        // Create a map from category_type key to its total quantity
+        $categoryQuantities = [];
+        foreach ($results as $row) {
+            // Ensure $row is treated as an array if InventoryModel returns arrays, or object if it returns objects
+            $categoryKey = is_array($row) ? $row['category_type'] : $row->category_type;
+            $totalQuantity = is_array($row) ? (int)$row['total_quantity'] : (int)$row->total_quantity;
+            $categoryQuantities[$categoryKey] = max(0, $totalQuantity); // Ensure non-negative
+        }
+
+        // Now, populate the chart data using your defined order from $itemCategoryTypes
+        foreach ($itemCategoryTypes as $key => $label) {
+            $quantity = $categoryQuantities[$key] ?? 0; // Use 0 if no items for this category
+            $chartData[] = [$label, $quantity];
+        }
+
+        return $chartData;
+    }    
 
 
 

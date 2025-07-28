@@ -248,18 +248,33 @@ echo error('price');
 } ?>
 </div>
 </div>
-<div class="form-group mb-3">
+<div class="form-group mb-3 d-none">
 <label for="quantity"><?= lang('Items.itemQuantity') ?></label>
 <input type="text" hx-target="#quantity_error"
 hx-post="<?= $adminLink . 'validateField/quantity' ?>"
 id="quantity" name="quantity" class="form-control" autocomplete="quantity"
-value="<?= old('quantity', $item->quantity ?? '') ?>" readonly>
+value="<?= old('quantity', $item->quantity ?? '') ?>" rreadonly>
 <div id="quantity_error" class="text-danger">
 <?php if (has_error('quantity')) {
 echo error('quantity');
 } ?>
 </div>
 </div>
+
+
+<div class="form-group mb-3">
+<label for="opening_balance"><?= lang('Items.openingBalance') ?></label>
+<input type="text" hx-target="#opening_balance_error"
+hx-post="<?= $adminLink . 'validateField/opening_balance' ?>"
+id="opening_balance" name="opening_balance" class="form-control" autocomplete="off"
+value="<?= old('opening_balance', $item->opening_balance ?? '') ?>" rreadonly>
+<div id="opening_balance_error" class="text-danger">
+<?php if (has_error('opening_balance')) {
+echo error('opening_balance');
+} ?>
+</div>
+</div>
+
 
 <div class="row">
     <div class="form-group col-md-6 mb-3">

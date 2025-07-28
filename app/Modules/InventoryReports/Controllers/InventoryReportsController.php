@@ -32,8 +32,11 @@ class InventoryReportsController extends AdminController
      * (Note: This property is declared but not initialized in __construct or initController,
      * instead, it's instantiated directly in the 'list' method. This might be a stylistic choice.)
      */
+    protected $inventoryReportsModel;
     protected $itemModel;
     protected $inventoryTransactionModel;
+    protected $helpers = ['form', 'url']; // Ensure 'url' helper is loaded if not already
+
 
     protected $theme = 'Admin';
     protected $viewPrefix = 'App\Modules\InventoryReports\Views\\';
@@ -61,6 +64,7 @@ class InventoryReportsController extends AdminController
 
         $this->itemModel = new ItemModel();
         $this->inventoryTransactionModel = new InventoryTransactionsModel();
+        $this->inventoryReportsModel = model($this->modelPrefix . 'InventoryReportsModel');
 
         $this->adminLink = site_url(ADMIN_AREA . '/reports/inventory/');
     }
@@ -90,11 +94,14 @@ class InventoryReportsController extends AdminController
         }
 
 
-        $inventoryReportsModel = model($this->modelPrefix . 'InventoryReportsModel');
+        //$inventoryReportsModel = model($this->modelPrefix . 'InventoryReportsModel');
        
        // --- Date Range Handling (already in your snippet, good to reuse) ---
-        $defaultEndDate   = Time::now()->toDateString(); // YYYY-MM-DD
+       
         $defaultStartDate = Time::now()->subMonths(3)->toDateString(); // YYYY-MM-DD, 3 months ago
+        $defaultEndDate   = Time::now()->toDateString(); // YYYY-MM-DD
+
+        $today = Time::now()->toDateString();
 
         $startDate = $this->request->getGet('start_date') ?? $defaultStartDate;
         $endDate   = $this->request->getGet('end_date')   ?? $defaultEndDate;
@@ -104,9 +111,8 @@ class InventoryReportsController extends AdminController
            $endDate = $startDate;
         }
 
-        $rangeLabel = $this->request->getGet('start_date') && $this->request->getGet('end_date')
-            ? lang('InventoryReports.customRange') // Or specific lang('InventoryReports.customRange')
-            : lang('InventoryReports.labelPast3Months'); // Or specific lang('InventoryReports.labelPast3Months')
+        $rangeLabel = $this->getRangeLabel($startDate, $endDate);
+
 
         // --- Data Fetching (Using the InventoryReportsModel) ---
         // For line charts, we'll fetch data for the chart directly.
@@ -134,10 +140,27 @@ class InventoryReportsController extends AdminController
 
             'startDate' => $startDate,
             'endDate'   => $endDate,
-            'today'     => Time::now()->toDateString(), // Consistent current date
+            'today'     => $today,
             'rangeLabel' => $rangeLabel,
             'adminLink' => $this->adminLink, 
         ]);
+    }
+
+
+    private function getRangeLabel(string $startDate, string $endDate): string
+    {
+        $start = Time::parse($startDate);
+        $end   = Time::parse($endDate);
+
+        if ($start->toDateString() == Time::now()->subMonths(3)->toDateString() && $end->toDateString() == Time::now()->toDateString()) {
+            return 'Past 3 months';
+        } elseif ($start->toDateString() == Time::now()->subMonths(6)->toDateString() && $end->toDateString() == Time::now()->toDateString()) {
+            return 'Past 6 months';
+        } elseif ($start->toDateString() == Time::now()->subYears(1)->toDateString() && $end->toDateString() == Time::now()->toDateString()) {
+            return 'Past Year';
+        } else {
+            return $start->format('M d, Y') . ' - ' . $end->format('M d, Y');
+        }
     }
 
 
@@ -151,8 +174,7 @@ class InventoryReportsController extends AdminController
         $startDate = $this->request->getGet('start_date') ?? Time::now()->subMonths(3)->toDateString();
         $endDate   = $this->request->getGet('end_date')   ?? Time::now()->toDateString();
 
-        $inventoryReportsModel = model($this->modelPrefix . 'InventoryReportsModel');
-        $chartData = $inventoryReportsModel->getInventoryValueTrend($startDate, $endDate);
+        $chartData = $this->inventoryReportsModel->getInventoryValueTrend($startDate, $endDate);
 
         return $this->response->setJSON($chartData);
     }
@@ -166,9 +188,16 @@ class InventoryReportsController extends AdminController
         $startDate = $this->request->getGet('start_date') ?? Time::now()->subMonths(3)->toDateString();
         $endDate   = $this->request->getGet('end_date')   ?? Time::now()->toDateString();
 
-        $inventoryReportsModel = model($this->modelPrefix . 'InventoryReportsModel');
-        $chartData = $inventoryReportsModel->getStockQuantityTrendByCategory($startDate, $endDate);
+        $chartData = $this->inventoryReportsModel->getStockQuantityTrendByCategory($startDate, $endDate);
 
+        return $this->response->setJSON($chartData);
+    }
+
+
+    // NEW METHOD: Fetch data for Current Stock Quantity by Category Chart
+    public function getCurrentStockByCategoryChartData()
+    {
+        $chartData = $this->inventoryReportsModel->getCurrentStockQuantityByCategory();
         return $this->response->setJSON($chartData);
     }
 
@@ -178,8 +207,7 @@ class InventoryReportsController extends AdminController
      */
     public function getCurrentStockTableData()
     {
-        $inventoryReportsModel = model($this->modelPrefix . 'InventoryReportsModel');
-        $data['items'] = $inventoryReportsModel->getCurrentStockDetailList();
+        $data['items'] = $this->inventoryReportsModel->getCurrentStockDetailList();
         // Assuming your views path for partials is 'reports/partials/'
         return view('reports/partials/current_stock_table', $data);
     }    
