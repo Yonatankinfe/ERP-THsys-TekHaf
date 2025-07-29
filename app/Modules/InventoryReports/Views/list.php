@@ -141,6 +141,29 @@
 
 </div>
 
+    <div class="col-12 col-lg-6">
+            <x-admin-box>
+                    <h5><i class="fas fa-chart-column fa-fw mr-1"></i> Top 10 most sold/quantity out items (<?= esc($rangeLabel) ?>)</h5>
+                    <p><?= esc($rangeLabel) ?> (<?= $startDate ?> to <?= $endDate ?>)</p>
+                    <div id="top_10_quantity_out_items_chart_div"
+                         hx-get="<?= $adminLink . 'get-top-10-items-by-quantity-out-chart-data' ?>?start_date=<?= esc($startDate) ?>&end_date=<?= esc($endDate) ?>"
+                         hx-trigger="load, reload-charts from:body"
+                         hx-swap="innerHTML"
+                         hx-indicator="#top-10-items-spinner"
+                         class="min-h-300px d-flex justify-content-center align-items-center" style="min-height: 470px; width: 100%;">
+                        <div id="top-10-items-spinner" class="spinner-border text-warning" role="status" style="display: none;">
+                            <span class="visually-hidden">Loading chart data...</span>
+                        </div>
+                    </div>
+            </x-admin-box>
+    </div>
+
+<div class="col-12 col-lg-6">
+    <x-admin-box>
+    </x-admin-box>
+</div>            
+
+
 </div>
 
 <?php $this->endSection() ?>
@@ -152,18 +175,20 @@
     
     
 
-        google.charts.load('current', {'packages':['line']});
-        google.charts.load('current', {'packages':['bar']});
-        google.charts.load('current', {'packages':['corechart']});
+       
+
+    google.charts.load('current', {'packages':['corechart','line', 'table', 'bar']});
 
     // Global variables to store chart instances and data
     let inventoryValueTrendChart;
     let stockQuantityTrendByCategoryChart;
-    let currentStockByCategoryChart; // NEW CHART VARIABLE
+    let currentStockByCategoryChart;
+     let top10ItemsByQuantityOutChart; // NEW CHART VARIABLE
 
     let inventoryValueTrendData;
     let stockQuantityTrendByCategoryData;
-    let currentStockByCategoryData; // NEW CHART DATA VARIABLE
+    let currentStockByCategoryData;
+    let top10ItemsByQuantityOutData; // NEW CHART DATA VARIABLE
 
 
     document.addEventListener('htmx:afterSwap', function(event) {
@@ -177,9 +202,12 @@
             } else if (targetId === 'stock_quantity_trend_by_category_chart_div') {
                 stockQuantityTrendByCategoryData = google.visualization.arrayToDataTable(chartData);
                 drawStockQuantityTrendByCategoryChart();
-            } else if (targetId === 'current_stock_by_category_chart_div') { // NEW CHART HANDLING
+            } else if (targetId === 'current_stock_by_category_chart_div') {
                 currentStockByCategoryData = google.visualization.arrayToDataTable(chartData);
                 drawCurrentStockByCategoryChart();
+            } else if (targetId === 'top_10_quantity_out_items_chart_div') { // NEW CHART HANDLING
+                top10ItemsByQuantityOutData = google.visualization.arrayToDataTable(chartData);
+                drawTop10ItemsByQuantityOutChart();
             }
             // For tables, no chart drawing needed if backend returns HTML directly.
 
@@ -264,9 +292,9 @@
         stockQuantityTrendByCategoryChart.draw(stockQuantityTrendByCategoryData, options);
     }
 
-    // NEW FUNCTION: Function to draw Current Stock Quantity by Category Chart (Column Chart)
-      // NEW FUNCTION: Function to draw Current Stock Quantity by Category Chart (Material Column Chart)
-function drawCurrentStockByCategoryChart() {
+    
+    // Function to draw Current Stock Quantity by Category Chart (Material Column Chart)
+    function drawCurrentStockByCategoryChart() {
     const chartDiv = document.getElementById('current_stock_by_category_chart_div');
     if (!chartDiv || !currentStockByCategoryData) return;
 
@@ -306,6 +334,45 @@ function drawCurrentStockByCategoryChart() {
     currentStockByCategoryChart.draw(currentStockByCategoryData, options);
 }
 
+
+    // NEW FUNCTION: Draw Top 10 Most Sold/Quantity Out Items Chart
+    function drawTop10ItemsByQuantityOutChart() {
+        const chartDiv = document.getElementById('top_10_quantity_out_items_chart_div');
+        if (!chartDiv || !top10ItemsByQuantityOutData) return;
+
+        var options = {
+            chart: {
+                title: 'Top 10 most sold/quantity out items',
+                subtitle: 'Based on total quantity moved out in the past 3 months'
+            },
+            legend: { position: 'none' },
+            bars: 'horizontal', // Use horizontal bars as item names can be long
+            axes: {
+                x: {
+                    title: 'Total quantity out',
+                    minValue: 0,
+                    viewWindow: { min: 0 }
+                },
+                y: {
+                    title: 'Item',
+                    titleTextStyle: { color: '#333' }
+                }
+            },
+            bar: { groupWidth: '75%' },
+            width: '100%',
+            height: '100%',
+            chartArea: { left: '25%', top: '10%', width: '70%', height: '70%' }, // Adjust left for item names
+            colors: ['#FFC107'] // A warning/orange color
+        };
+        
+        // Material Bar chart (google.charts.Bar) is by default horizontal.
+        // It's good for ranking lists.
+        if (!top10ItemsByQuantityOutChart) {
+            top10ItemsByQuantityOutChart = new google.charts.Bar(chartDiv);
+        }
+        top10ItemsByQuantityOutChart.draw(top10ItemsByQuantityOutData, options);
+    }
+
     // --- RESPONSIVE CODE ---
     let resizeTimer;
     window.addEventListener('resize', function() {
@@ -313,14 +380,16 @@ function drawCurrentStockByCategoryChart() {
         resizeTimer = setTimeout(function() {
             if (inventoryValueTrendData) { drawInventoryValueTrendChart(); }
             if (stockQuantityTrendByCategoryData) { drawStockQuantityTrendByCategoryChart(); }
-            if (currentStockByCategoryData) { drawCurrentStockByCategoryChart(); } // NEW CHART REDRAW
+            if (currentStockByCategoryData) { drawCurrentStockByCategoryChart(); }
+            if (top10ItemsByQuantityOutData) { drawTop10ItemsByQuantityOutChart(); } // NEW CHART REDRAW
         }, 250);
     });
 
     google.charts.setOnLoadCallback(function() {
         if (inventoryValueTrendData) { drawInventoryValueTrendChart(); }
         if (stockQuantityTrendByCategoryData) { drawStockQuantityTrendByCategoryChart(); }
-        if (currentStockByCategoryData) { drawCurrentStockByCategoryChart(); } // NEW CHART INITIAL DRAW
+        if (currentStockByCategoryData) { drawCurrentStockByCategoryChart(); }
+        if (top10ItemsByQuantityOutData) { drawTop10ItemsByQuantityOutChart(); } // NEW CHART INITIAL DRAW
     });
 
 </script>

@@ -12,10 +12,9 @@
     // These routes will be called by HTMX requests from the frontend to fetch specific chart data as JSON.
     $routes->get('reports/inventory/get-inventory-value-trend-chart-data', 'InventoryReportsController::getInventoryValueTrendChartData');
 
-    // NEW ROUTE FOR QUANTITY TREND
     $routes->get('reports/inventory/get-stock-quantity-trend-chart-data-by-category', 'InventoryReportsController::getStockQuantityTrendChartDataByCategory');
-
     $routes->get('reports/inventory/get-current-stock-by-category-chart-data', 'InventoryReportsController::getCurrentStockByCategoryChartData');
+    $routes->get('reports/inventory/get-top-10-items-by-quantity-out-chart-data', 'InventoryReportsController::getTop10ItemsByQuantityOutChartData');
 
 
     // 

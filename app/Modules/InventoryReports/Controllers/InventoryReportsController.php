@@ -194,12 +194,25 @@ class InventoryReportsController extends AdminController
     }
 
 
-    // NEW METHOD: Fetch data for Current Stock Quantity by Category Chart
+    // Fetch data for Current Stock Quantity by Category Chart
     public function getCurrentStockByCategoryChartData()
     {
         $chartData = $this->inventoryReportsModel->getCurrentStockQuantityByCategory();
         return $this->response->setJSON($chartData);
     }
+
+
+    // NEW METHOD: Fetch data for Top 10 Most Sold/Quantity Out Items Chart
+    public function getTop10ItemsByQuantityOutChartData()
+    {
+        // Use query parameters or default to past 3 months
+        $startDate = $this->request->getGet('start_date') ?: Time::now()->subMonths(3)->toDateString();
+        $endDate   = $this->request->getGet('end_date') ?: Time::now()->toDateString();
+        
+        $chartData = $this->inventoryReportsModel->getTop10ItemsByQuantityOut($startDate, $endDate);
+        return $this->response->setJSON($chartData);
+    }
+
 
     /**
      * Example HTMX endpoint for a table report.

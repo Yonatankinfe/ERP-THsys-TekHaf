@@ -278,7 +278,41 @@ class InventoryReportsModel extends Model
         }
 
         return $chartData;
-    }    
+    }  
+
+    /**
+     * Fetches the top 10 most sold/quantity out items within a date range for a Material Bar Chart.
+     * Considers transactions with negative quantity as "quantity out".
+     *
+     * @param string $startDate 'YYYY-MM-DD'
+     * @param string $endDate   'YYYY-MM-DD'
+     * @return array Google Chart compatible data array
+     */
+    public function getTop10ItemsByQuantityOut(string $startDate, string $endDate): array
+    {
+        $chartData = [['Item name', 'Quantity out']];
+
+        $results = $this->inventoryTransactionModel
+                        ->select('items.title AS item_name, SUM(ABS(inventory_transactions.quantity)) AS total_quantity_out')
+                        ->join('items', 'items.id = inventory_transactions.item_id')
+                        ->where("inventory_transactions.transaction_date >=", $startDate)
+                        ->where("inventory_transactions.transaction_date <=", $endDate)
+                        ->where('inventory_transactions.quantity <', 0) // Only count outflows (negative quantities)
+                        ->groupBy('items.id, items.title') // Group by item ID and title
+                        ->orderBy('total_quantity_out', 'DESC')
+                        ->limit(10)
+                        ->findAll();
+
+        foreach ($results as $row) {
+            // Ensure $row is treated as an array or object based on your model's returnType
+            $itemName = is_array($row) ? $row['item_name'] : $row->item_name;
+            $itemName = mb_strtoupper(mb_strtolower($itemName));
+            $quantityOut = is_array($row) ? (int)$row['total_quantity_out'] : (int)$row->total_quantity_out;
+            $chartData[] = [$itemName, $quantityOut];
+        }
+
+        return $chartData;
+    }      
 
 
 
