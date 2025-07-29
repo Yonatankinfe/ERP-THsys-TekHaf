@@ -141,7 +141,7 @@ class InventoryReportsModel extends Model
         $start = Time::parse($startDate)->setTime(0, 0, 0);
         $end   = Time::parse($endDate)->setTime(23, 59, 59);
 
-        $itemCategoryTypes = $this->itemModel->itemCategoryTypes;
+        $itemCategoryTypes = $this->itemModel->stockItemCategoryTypes;
 
         $chartHeaders = ['Date'];
         $categoryKeys = [];
@@ -249,7 +249,7 @@ class InventoryReportsModel extends Model
     public function getCurrentStockQuantityByCategory(): array
     {
         // Get the hardcoded category types from the ItemModel instance
-        $itemCategoryTypes = $this->itemModel->itemCategoryTypes;
+        $itemCategoryTypes = $this->itemModel->stockItemCategoryTypes;
 
         // Start with the chart headers
         $chartData = [['Category', 'Quantity']];
@@ -313,6 +313,48 @@ class InventoryReportsModel extends Model
 
         return $chartData;
     }      
+
+
+
+    /**
+     * Fetches the count of low stock items for each category for a Column Chart.
+     * An item is considered low stock if current_quantity is less than minimum_stock.
+     *
+     * @return array Google Chart compatible data array (e.g., [['Category', 'Low stock count'], ['Tractors', 2], ...])
+     */
+    public function getLowStockItemsByCategory(): array
+    {
+        // Get the hardcoded category types from the ItemModel instance
+        $itemCategoryTypes = $this->itemModel->stockItemCategoryTypes;
+
+        // Start with the chart headers
+        $chartData = [['Category', 'Low stock count']];
+
+        // Perform a database query to count items where current_quantity < minimum_stock
+        $results = $this->itemModel
+                        ->select('category_type, COUNT(id) as low_stock_count')
+                        ->where('current_quantity < minimum_stock')
+                        ->where('minimum_stock >', 0) // Only consider items with a defined minimum stock
+                        ->groupBy('category_type')
+                        ->orderBy('category_type', 'asc')
+                        ->findAll();
+
+        // Create a map from category_type key to its low stock count
+        $lowStockCounts = [];
+        foreach ($results as $row) {
+            $categoryKey = is_array($row) ? $row['category_type'] : $row->category_type;
+            $count = is_array($row) ? (int)$row['low_stock_count'] : (int)$row->low_stock_count;
+            $lowStockCounts[$categoryKey] = $count;
+        }
+
+        // Now, populate the chart data using your defined order from $stockItemCategoryTypes
+        foreach ($itemCategoryTypes as $key => $label) {
+            $count = $lowStockCounts[$key] ?? 0; // Use 0 if no low stock items for this category
+            $chartData[] = [$label, $count];
+        }
+
+        return $chartData;
+    }    
 
 
 

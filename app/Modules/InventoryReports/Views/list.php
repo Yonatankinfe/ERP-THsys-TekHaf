@@ -87,23 +87,6 @@
 </x-admin-box>
 
 <x-admin-box>
-         <h5>Current stock levels</h5>
-         <p><?= esc($rangeLabel) ?> (<?= $startDate ?> to <?= $endDate ?>)</p>
-        <div id="current_stock_table_div"
-             hx-get="<?= $adminLink . 'inventory-reports/get-current-stock-table-data' ?>"
-             hx-trigger="load, reload-charts from:body"
-             hx-swap="innerHTML"
-             hx-indicator="#current-stock-spinner"
-             class="min-h-200px d-flex justify-content-center align-items-center">
-            <div id="current-stock-spinner" class="spinner-border text-secondary" role="status" style="display: none;">
-                <span class="visually-hidden">Loading table data...</span>
-            </div>
-        </div>
-
-</x-admin-box>
-
-
-<x-admin-box>
     <h5><i class="fas fa-chart-column fa-fw mr-1"></i> Current stock quantity by category</h5>
     <div id="current_stock_by_category_chart_div"
          hx-get="<?= $adminLink . 'get-current-stock-by-category-chart-data' ?>"
@@ -160,8 +143,37 @@
 
 <div class="col-12 col-lg-6">
     <x-admin-box>
+                    <h5><i class="fas fa-exclamation-triangle fa-fw mr-1"></i> Low stock items count by category</h5>
+                    <div id="low_stock_items_by_category_chart_div"
+                         hx-get="<?= $adminLink . 'get-low-stock-items-by-category-chart-data' ?>"
+                         hx-trigger="load, reload-charts from:body"
+                         hx-swap="innerHTML"
+                         hx-indicator="#low-stock-category-spinner"
+                         class="min-h-300px d-flex justify-content-center align-items-center" style="min-height: 470px; width: 100%;">
+                        <div id="low-stock-category-spinner" class="spinner-border text-danger" role="status" style="display: none;">
+                            <span class="visually-hidden">Loading chart data...</span>
+                        </div>
+                    </div>
     </x-admin-box>
-</div>            
+</div> 
+
+<div class="col-12">
+    <x-admin-box>
+         <h5>Current stock levels</h5>
+         <p><?= esc($rangeLabel) ?> (<?= $startDate ?> to <?= $endDate ?>)</p>
+        <div id="current_stock_table_div"
+             hx-get="<?= $adminLink . 'inventory-reports/get-current-stock-table-data' ?>"
+             hx-trigger="load, reload-charts from:body"
+             hx-swap="innerHTML"
+             hx-indicator="#current-stock-spinner"
+             class="min-h-200px d-flex justify-content-center align-items-center">
+            <div id="current-stock-spinner" class="spinner-border text-secondary" role="status" style="display: none;">
+                <span class="visually-hidden">Loading table data...</span>
+            </div>
+        </div>
+
+</x-admin-box>
+</div>           
 
 
 </div>
@@ -183,12 +195,15 @@
     let inventoryValueTrendChart;
     let stockQuantityTrendByCategoryChart;
     let currentStockByCategoryChart;
-     let top10ItemsByQuantityOutChart; // NEW CHART VARIABLE
+    let top10ItemsByQuantityOutChart;
+    let lowStockItemsByCategoryChart; // NEW CHART VARIABLE
 
     let inventoryValueTrendData;
     let stockQuantityTrendByCategoryData;
     let currentStockByCategoryData;
-    let top10ItemsByQuantityOutData; // NEW CHART DATA VARIABLE
+    let top10ItemsByQuantityOutData;
+    let lowStockItemsByCategoryData; // NEW CHART DATA VARIABLE
+    
 
 
     document.addEventListener('htmx:afterSwap', function(event) {
@@ -205,9 +220,12 @@
             } else if (targetId === 'current_stock_by_category_chart_div') {
                 currentStockByCategoryData = google.visualization.arrayToDataTable(chartData);
                 drawCurrentStockByCategoryChart();
-            } else if (targetId === 'top_10_quantity_out_items_chart_div') { // NEW CHART HANDLING
+            } else if (targetId === 'top_10_quantity_out_items_chart_div') {
                 top10ItemsByQuantityOutData = google.visualization.arrayToDataTable(chartData);
                 drawTop10ItemsByQuantityOutChart();
+            } else if (targetId === 'low_stock_items_by_category_chart_div') { // NEW CHART HANDLING
+                lowStockItemsByCategoryData = google.visualization.arrayToDataTable(chartData);
+                drawLowStockItemsByCategoryChart();
             }
             // For tables, no chart drawing needed if backend returns HTML directly.
 
@@ -335,7 +353,7 @@
 }
 
 
-    // NEW FUNCTION: Draw Top 10 Most Sold/Quantity Out Items Chart
+    // Draw Top 10 Most Sold/Quantity Out Items Chart
     function drawTop10ItemsByQuantityOutChart() {
         const chartDiv = document.getElementById('top_10_quantity_out_items_chart_div');
         if (!chartDiv || !top10ItemsByQuantityOutData) return;
@@ -373,7 +391,37 @@
         top10ItemsByQuantityOutChart.draw(top10ItemsByQuantityOutData, options);
     }
 
-    // --- RESPONSIVE CODE ---
+
+    // NEW FUNCTION: Draw Low stock items count by category Chart (Material Column Chart)
+    function drawLowStockItemsByCategoryChart() {
+        const chartDiv = document.getElementById('low_stock_items_by_category_chart_div');
+        if (!chartDiv || !lowStockItemsByCategoryData) return;
+
+        var options = {
+            chart: {
+                title: 'Low stock items count by category',
+                subtitle: 'Number of items below minimum stock level per category'
+            },
+            legend: { position: 'none' },
+            bars: 'vertical',
+            axes: {
+                x: { title: 'Product category', titleTextStyle: { color: '#333' } },
+                y: { title: 'Number of low stock items', minValue: 0, viewWindow: { min: 0 } }
+            },
+            bar: { groupWidth: '80%' },
+            width: '100%',
+            height: '100%',
+            chartArea: { left: '15%', top: '10%', width: '70%', height: '70%' },
+            colors: ['#DC3545'] // Red color for low stock
+        };
+
+        if (!lowStockItemsByCategoryChart) {
+            lowStockItemsByCategoryChart = new google.charts.Bar(chartDiv);
+        }
+        lowStockItemsByCategoryChart.draw(lowStockItemsByCategoryData, options);
+    }
+
+// --- RESPONSIVE CODE ---
     let resizeTimer;
     window.addEventListener('resize', function() {
         clearTimeout(resizeTimer);
@@ -381,7 +429,8 @@
             if (inventoryValueTrendData) { drawInventoryValueTrendChart(); }
             if (stockQuantityTrendByCategoryData) { drawStockQuantityTrendByCategoryChart(); }
             if (currentStockByCategoryData) { drawCurrentStockByCategoryChart(); }
-            if (top10ItemsByQuantityOutData) { drawTop10ItemsByQuantityOutChart(); } // NEW CHART REDRAW
+            if (top10ItemsByQuantityOutData) { drawTop10ItemsByQuantityOutChart(); }
+            if (lowStockItemsByCategoryData) { drawLowStockItemsByCategoryChart(); } // NEW CHART REDRAW
         }, 250);
     });
 
@@ -389,7 +438,8 @@
         if (inventoryValueTrendData) { drawInventoryValueTrendChart(); }
         if (stockQuantityTrendByCategoryData) { drawStockQuantityTrendByCategoryChart(); }
         if (currentStockByCategoryData) { drawCurrentStockByCategoryChart(); }
-        if (top10ItemsByQuantityOutData) { drawTop10ItemsByQuantityOutChart(); } // NEW CHART INITIAL DRAW
+        if (top10ItemsByQuantityOutData) { drawTop10ItemsByQuantityOutChart(); }
+        if (lowStockItemsByCategoryData) { drawLowStockItemsByCategoryChart(); } // NEW CHART INITIAL DRAW
     });
 
 </script>

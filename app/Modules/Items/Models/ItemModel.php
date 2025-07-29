@@ -20,6 +20,9 @@ class ItemModel extends Model
     public $itemCategoryTypes = [];
     public $categoriesTypesKeys = [];
 
+    public $stockItemCategoryTypes = [];
+    public $stockItemCategoriesTypesKeys = [];
+
     public $taxRates = [];
 
 
@@ -152,6 +155,16 @@ class ItemModel extends Model
             'other' => lang('Items.labelOther'),
         ];
 
+         $this->stockItemCategoryTypes = [
+            'spareparts' => lang('Items.labelSpareParts'),
+            'tractors' => lang('Items.labelTractors'),
+            'implements' => lang('Items.labelImplements'),
+            'thresher' => lang('Items.labelThresher'),
+            'tyre' => lang('Items.labelTyre'),
+            'export' => lang('Items.labelExport'),
+            'other' => lang('Items.labelOther'),
+        ];
+
         $this->itemTypes = [
             'stock_item' => lang('Items.labelStockItem'),
             'non_stock_item' => lang('Items.labelNonStockItem'),
@@ -168,6 +181,12 @@ class ItemModel extends Model
         $this->categoriesTypesKeys = implode(
             ',',
             array_keys($this->itemCategoryTypes),
+        );
+
+        // Stock item categories
+        $this->stockItemCategoriesTypesKeys = implode(
+            ',',
+            array_keys($this->stockItemCategoryTypes),
         );
 
         $this->stockingUnitMeasurementsKeys = implode(

@@ -202,7 +202,7 @@ class InventoryReportsController extends AdminController
     }
 
 
-    // NEW METHOD: Fetch data for Top 10 Most Sold/Quantity Out Items Chart
+    // Fetch data for Top 10 Most Sold/Quantity Out Items Chart
     public function getTop10ItemsByQuantityOutChartData()
     {
         // Use query parameters or default to past 3 months
@@ -210,6 +210,14 @@ class InventoryReportsController extends AdminController
         $endDate   = $this->request->getGet('end_date') ?: Time::now()->toDateString();
         
         $chartData = $this->inventoryReportsModel->getTop10ItemsByQuantityOut($startDate, $endDate);
+        return $this->response->setJSON($chartData);
+    }
+
+
+    // NEW METHOD: Fetch data for Low Stock Items Count by Category Chart
+    public function getLowStockItemsByCategoryChartData()
+    {
+        $chartData = $this->inventoryReportsModel->getLowStockItemsByCategory();
         return $this->response->setJSON($chartData);
     }
 
