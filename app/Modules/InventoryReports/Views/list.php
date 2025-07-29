@@ -92,7 +92,8 @@
          hx-get="<?= $adminLink . 'get-current-stock-by-category-chart-data' ?>"
          hx-trigger="load, reload-charts from:body"
          hx-swap="innerHTML"
-         hx-indicator="#current-stock-category-spinner" style="min-height: 470px; width: 100%;">
+         hx-indicator="#current-stock-category-spinner"
+         class="min-h-470px d-flex justify-content-center align-items-center" style="min-height: 470px; width: 100%;">
         <div id="current-stock-category-spinner" class="spinner-border text-info" role="status" style="display: none;">
             <span class="visually-hidden">Loading chart data...</span>
         </div>
@@ -113,7 +114,7 @@
              hx-trigger="load, reload-charts from:body"
              hx-swap="innerHTML"
              hx-indicator="#stock-quantity-trend-spinner"
-             class="min-h-300px d-flex justify-content-center align-items-center">
+             class="min-h-470px d-flex justify-content-center align-items-center" style="min-height: 470px; width: 100%;">
             <div id="stock-quantity-trend-spinner" class="spinner-border text-success" role="status" style="display: none;">
                 <span class="visually-hidden">Loading chart data...</span>
             </div>
@@ -125,7 +126,7 @@
 </div>
 
     <div class="col-12 col-lg-6">
-            <x-admin-box>
+        <x-admin-box>
                     <h5><i class="fas fa-chart-column fa-fw mr-1"></i> Top 10 most sold/quantity out items (<?= esc($rangeLabel) ?>)</h5>
                     <p><?= esc($rangeLabel) ?> (<?= $startDate ?> to <?= $endDate ?>)</p>
                     <div id="top_10_quantity_out_items_chart_div"
@@ -133,28 +134,28 @@
                          hx-trigger="load, reload-charts from:body"
                          hx-swap="innerHTML"
                          hx-indicator="#top-10-items-spinner"
-                         class="min-h-300px d-flex justify-content-center align-items-center" style="min-height: 470px; width: 100%;">
+                         class="min-h-470px d-flex justify-content-center align-items-center" style="min-height: 470px; width: 100%;">
                         <div id="top-10-items-spinner" class="spinner-border text-warning" role="status" style="display: none;">
                             <span class="visually-hidden">Loading chart data...</span>
                         </div>
                     </div>
-            </x-admin-box>
+        </x-admin-box>
     </div>
 
 <div class="col-12 col-lg-6">
-    <x-admin-box>
+        <x-admin-box>
                     <h5><i class="fas fa-exclamation-triangle fa-fw mr-1"></i> Low stock items count by category</h5>
                     <div id="low_stock_items_by_category_chart_div"
                          hx-get="<?= $adminLink . 'get-low-stock-items-by-category-chart-data' ?>"
                          hx-trigger="load, reload-charts from:body"
                          hx-swap="innerHTML"
                          hx-indicator="#low-stock-category-spinner"
-                         class="min-h-300px d-flex justify-content-center align-items-center" style="min-height: 470px; width: 100%;">
+                         class="min-h-470px d-flex justify-content-center align-items-center" style="min-height: 510px; width: 100%;">
                         <div id="low-stock-category-spinner" class="spinner-border text-danger" role="status" style="display: none;">
                             <span class="visually-hidden">Loading chart data...</span>
                         </div>
                     </div>
-    </x-admin-box>
+        </x-admin-box>
 </div> 
 
 
@@ -175,12 +176,21 @@
 </div>
 
 
- <div class="col-12 col-lg-6">
+<div class="col-12 col-lg-6">
                 <x-admin-box>
-                   
-
+                    <h5><i class="fas fa-chart-pie fa-fw mr-1"></i> Transaction count distribution by category (<?= esc($rangeLabel) ?>)</h5>
+                    <div id="transaction_count_distribution_by_category_chart_div"
+                         hx-get="<?= $adminLink . 'get-transaction-count-distribution-by-category-chart-data' ?>?start_date=<?= esc($startDate) ?>&end_date=<?= esc($endDate) ?>"
+                         hx-trigger="load, reload-charts from:body"
+                         hx-swap="innerHTML"
+                         hx-indicator="#transaction-count-category-spinner"
+                         class="min-h-400px d-flex justify-content-center align-items-center" style="min-height: 400px; width: 100%;">
+                        <div id="transaction-count-category-spinner" class="spinner-border text-success" role="status" style="display: none;">
+                            <span class="visually-hidden">Loading chart data...</span>
+                        </div>
+                    </div>
                 </x-admin-box>
-</div>
+            </div>
 
 
 <div class="col-12">
@@ -223,14 +233,16 @@
     let currentStockByCategoryChart;
     let top10ItemsByQuantityOutChart;
     let lowStockItemsByCategoryChart;
-    let inventoryValueDistributionChart; // NEW CHART VARIABLE
+    let inventoryValueDistributionChart;
+    let transactionCountDistributionByCategoryChart; // NEW CHART VARIABLE
 
     let inventoryValueTrendData;
     let stockQuantityTrendByCategoryData;
     let currentStockByCategoryData;
     let top10ItemsByQuantityOutData;
     let lowStockItemsByCategoryData;
-    let inventoryValueDistributionData; // NEW CHART DATA VARIABLE
+    let inventoryValueDistributionData;
+     let transactionCountDistributionByCategoryData; // NEW CHART DATA VARIABLE
     
 
 
@@ -254,9 +266,12 @@
             } else if (targetId === 'low_stock_items_by_category_chart_div') {
                 lowStockItemsByCategoryData = google.visualization.arrayToDataTable(chartData);
                 drawLowStockItemsByCategoryChart();
-            } else if (targetId === 'inventory_value_distribution_chart_div') { // NEW CHART HANDLING
+            } else if (targetId === 'inventory_value_distribution_chart_div') {
                 inventoryValueDistributionData = google.visualization.arrayToDataTable(chartData);
                 drawInventoryValueDistributionByCategoryChart();
+            } else if (targetId === 'transaction_count_distribution_by_category_chart_div') { // NEW CHART HANDLING
+                transactionCountDistributionByCategoryData = google.visualization.arrayToDataTable(chartData);
+                drawTransactionCountDistributionByCategoryChart();
             }
             // For tables, no chart drawing needed if backend returns HTML directly.
 
@@ -464,7 +479,7 @@
             pieSliceText: 'percentage', // Show percentage on slices
             // You can customize colors here if needed
             // colors: ['#4285F4', '#DB4437', '#F4B400', '#0F9D58', '#673AB7'], 
-            legend: { position: 'labeled' }, // Show labels next to slices, or 'right'
+            //legend: { position: 'labeled' }, // Show labels next to slices, or 'right'
             width: '100%',
             height: '100%',
             chartArea: { left: '5%', top: '5%', width: '90%', height: '90%' } // Adjust for labels
@@ -476,6 +491,33 @@
         inventoryValueDistributionChart.draw(inventoryValueDistributionData, options);
     }    
 
+
+    // NEW FUNCTION: Draw Transaction Count Distribution by Category Chart (Pie Chart)
+    function drawTransactionCountDistributionByCategoryChart() {
+        const chartDiv = document.getElementById('transaction_count_distribution_by_category_chart_div');
+        if (!chartDiv || !transactionCountDistributionByCategoryData) return;
+
+        var options = {
+            title: ' ',
+            is3D: false, // Optional: make it 3D
+            pieHole: 0.4, // Optional: make it a donut chart
+            pieSliceText: 'percentage', // Show percentage on slices
+            //legend: { position: 'labeled' }, // Show labels next to slices, or 'right'
+            width: '100%',
+            height: '100%',
+            chartArea: { left: '5%', top: '5%', width: '90%', height: '90%' }
+            // You can customize colors here if needed
+            // colors: ['#4CAF50', '#FF9800', '#2196F3', '#E91E63', '#607D8B'], 
+        };
+
+        if (!transactionCountDistributionByCategoryChart) {
+            transactionCountDistributionByCategoryChart = new google.visualization.PieChart(chartDiv);
+        }
+        transactionCountDistributionByCategoryChart.draw(transactionCountDistributionByCategoryData, options);
+    } 
+
+
+
     // --- RESPONSIVE CODE ---
     let resizeTimer;
     window.addEventListener('resize', function() {
@@ -486,7 +528,8 @@
             if (currentStockByCategoryData) { drawCurrentStockByCategoryChart(); }
             if (top10ItemsByQuantityOutData) { drawTop10ItemsByQuantityOutChart(); }
             if (lowStockItemsByCategoryData) { drawLowStockItemsByCategoryChart(); }
-            if (inventoryValueDistributionData) { drawInventoryValueDistributionByCategoryChart(); } // NEW CHART REDRAW
+            if (inventoryValueDistributionData) { drawInventoryValueDistributionByCategoryChart(); }
+            if (transactionCountDistributionByCategoryData) { drawTransactionCountDistributionByCategoryChart(); } // NEW CHART REDRAW
         }, 250);
     });
 
@@ -496,7 +539,8 @@
         if (currentStockByCategoryData) { drawCurrentStockByCategoryChart(); }
         if (top10ItemsByQuantityOutData) { drawTop10ItemsByQuantityOutChart(); }
         if (lowStockItemsByCategoryData) { drawLowStockItemsByCategoryChart(); }
-        if (inventoryValueDistributionData) { drawInventoryValueDistributionByCategoryChart(); } // NEW CHART INITIAL DRAW
+        if (inventoryValueDistributionData) { drawInventoryValueDistributionByCategoryChart(); }
+        if (transactionCountDistributionByCategoryData) { drawTransactionCountDistributionByCategoryChart(); } // NEW CHART INITIAL DRAW
     });
 
 </script>

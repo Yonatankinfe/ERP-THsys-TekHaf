@@ -172,6 +172,17 @@ vjH3+/2kcax5XCWJUNXQ4tfOs9lsJo0pTL7jxqS3zdW/ARQI+i1UDtdNAAAAAElFTkSuQmCC"/></b><
 </li>
 
 <li style="list-style-type: upper-roman"><p style="margin-left:54.00000000000001pt;text-indent:-36pt;text-align:justify;margin-top:0pt;margin-bottom:0pt;border:none;mso-border-left-alt:none;mso-border-top-alt:none;mso-border-right-alt:none;mso-border-bottom-alt:none;mso-border-between:none"><span style="font-family:'Times New Roman';font-size:11pt;color:#000000;mso-style-textfill-fill-color:#000000">DELIVERY TIME:</span><span style="font-family:'Times New Roman';font-size:11pt;color:#000000;mso-style-textfill-fill-color:#000000">&nbsp;</span><span style="font-family:'Times New Roman';font-size:10pt;color:#000000;mso-style-textfill-fill-color:#000000"><?= esc($deliveryTimeLabel) ?></span></p></li>
+
+<?php
+$referenceNumber = $financialDocument->reference_number;
+
+ ?>
+
+<?php if($referenceNumber == 'PI-2025-1014'): ?>
+<li style="list-style-type: upper-roman"><p style="margin-left:54.00000000000001pt;text-indent:-36pt;text-align:justify;margin-top:0pt;margin-bottom:0pt;border:none;mso-border-left-alt:none;mso-border-top-alt:none;mso-border-right-alt:none;mso-border-bottom-alt:none;mso-border-between:none"><span style="font-family:'Times New Roman';font-size:11pt;color:#000000;mso-style-textfill-fill-color:#000000">DELIVERY PLACE:</span><span style="font-family:'Times New Roman';font-size:11pt;color:#000000;mso-style-textfill-fill-color:#000000">&nbsp;</span><span style="font-family:'Times New Roman';font-size:10pt;color:#000000;mso-style-textfill-fill-color:#000000">BENISHANGUL GUMZ AGRICULTURE OFFICE ASOSA CITY</span></p></li>
+<?php endif; ?>
+
+
 <li style="list-style-type: upper-roman"><p style="margin-left:54.00000000000001pt;text-indent:-36pt;text-align:justify;margin-top:0pt;margin-bottom:0pt;border:none;mso-border-left-alt:none;mso-border-top-alt:none;mso-border-right-alt:none;mso-border-bottom-alt:none;mso-border-between:none"><span style="font-family:'Times New Roman';font-size:11pt;color:#000000;mso-style-textfill-fill-color:#000000">PAYMENT:</span><span style="font-family:'Times New Roman';font-size:11pt;color:#000000;mso-style-textfill-fill-color:#000000">&nbsp;</span><span style="font-family:'Times New Roman';font-size:10pt;color:#000000;mso-style-textfill-fill-color:#000000"><?= esc($paymentMethodLabel) ?> </span></p>
 </li>
 <li style="list-style-type: upper-roman"><p style="margin-left:54.00000000000001pt;text-indent:-36pt;text-align:justify;margin-top:0pt;margin-bottom:0pt;border:none;mso-border-left-alt:none;mso-border-top-alt:none;mso-border-right-alt:none;mso-border-bottom-alt:none;mso-border-between:none"><span style="font-family:'Times New Roman';font-size:11pt;color:#000000;mso-style-textfill-fill-color:#000000">WARRANTY PERIOD:</span><span style="font-family:'Times New Roman';font-size:11pt;color:#000000;mso-style-textfill-fill-color:#000000">&nbsp;</span><span style="font-family:'Times New Roman';font-size:10pt;color:#000000;mso-style-textfill-fill-color:#000000"><?= esc($getWarrantyPeriodLabel) ?></span></p>

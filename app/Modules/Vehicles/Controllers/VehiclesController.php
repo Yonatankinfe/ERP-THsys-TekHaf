@@ -13,8 +13,6 @@ use Bonfire\Core\AdminController;
 use CodeIgniter\I18n\Time;
 use App\Modules\Vehicles\Entities\Vehicle;
 
-//use CodeIgniter\Database\Exceptions\DataException;
-
 class VehiclesController extends AdminController
 {
     protected $vehiclesFilter;
@@ -38,8 +36,7 @@ class VehiclesController extends AdminController
     }
 
     public function list()
-    {
-      
+    {      
 
         if (!auth()->user()->can('vehicles.list')) {
             return redirect()->to(ADMIN_AREA)->with('error', lang('Bonfire.notAuthorized'));
@@ -56,11 +53,11 @@ class VehiclesController extends AdminController
             ? $this->viewPrefix . '_table'
             : $this->viewPrefix . 'list';
 
-
-        return $this->render($view, [      
-            
+        return $this->render($view, [           
             
             'vehicles' => $vehicles,
+            'vehicleTypes' => $vehicleModel->vehicleTypes,
+            'vehicleStatus' => $vehicleModel->vehicleStatus,
             'pager'         => $this->vehiclesFilter->pager,
         ]);
     }

@@ -74,5 +74,6 @@ return [
     'published'     => 'Published',
     'show_contacts' => 'Show contact block',
     'author_email'  => 'Author email',
+    'labelAll'         => 'All',
     //''       => '',
 ];

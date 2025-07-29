@@ -396,6 +396,50 @@ class InventoryReportsModel extends Model
     }    
 
 
+    /**
+     * Calculates the distribution of transaction counts by category within a date range for a Pie Chart.
+     *
+     * @param string $startDate 'YYYY-MM-DD'
+     * @param string $endDate   'YYYY-MM-DD'
+     * @return array Google Chart compatible data array (e.g., [['Category', 'Transaction Count'], ['Tractors', 120], ...])
+     */
+    public function getTransactionCountDistributionByCategory(string $startDate, string $endDate): array
+    {
+        // Get the hardcoded category types from the ItemModel instance to ensure all categories are listed
+        $itemCategoryTypes = $this->itemModel->stockItemCategoryTypes;
+
+        // Start with the chart headers
+        $chartData = [['Category', 'Transaction count']];
+
+        // Perform a database query to count transactions by category_type
+        $results = $this->inventoryTransactionModel
+                        ->select('items.category_type, COUNT(inventory_transactions.id) as transaction_count')
+                        ->join('items', 'items.id = inventory_transactions.item_id')
+                        ->where("inventory_transactions.transaction_date >=", $startDate)
+                        ->where("inventory_transactions.transaction_date <=", $endDate)
+                        ->groupBy('items.category_type')
+                        ->orderBy('items.category_type', 'asc')
+                        ->findAll();
+
+        // Create a map from category_type key to its transaction count
+        $transactionCounts = [];
+        foreach ($results as $row) {
+            $categoryKey = is_array($row) ? $row['category_type'] : $row->category_type;
+            $count = is_array($row) ? (int)$row['transaction_count'] : (int)$row->transaction_count;
+            $transactionCounts[$categoryKey] = $count;
+        }
+
+        // Now, populate the chart data using your defined order from $itemCategoryTypes
+        // This ensures all categories are present, even if their count is 0
+        foreach ($itemCategoryTypes as $key => $label) {
+            $count = $transactionCounts[$key] ?? 0; // Use 0 if no transactions for this category
+            $chartData[] = [$label, $count];
+        }
+
+        return $chartData;
+    }    
+
+
 
     /**
      * Example method for getting current stock levels for a table report.

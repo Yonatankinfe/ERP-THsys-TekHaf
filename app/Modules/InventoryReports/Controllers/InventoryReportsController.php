@@ -221,12 +221,24 @@ class InventoryReportsController extends AdminController
         return $this->response->setJSON($chartData);
     }
 
-    // NEW METHOD: Fetch data for Inventory Value Distribution by Category Chart
+    // Fetch data for Inventory Value Distribution by Category Chart
     public function getInventoryValueDistributionByCategoryChartData()
     {
         $chartData = $this->inventoryReportsModel->getInventoryValueDistributionByCategory();
         return $this->response->setJSON($chartData);
-    }    
+    }   
+
+
+    // NEW METHOD: Fetch data for Transaction Count Distribution by Category Chart
+    public function getTransactionCountDistributionByCategoryChartData()
+    {
+        // Use query parameters or default to past 3 months
+        $startDate = $this->request->getGet('start_date') ?: Time::now()->subMonths(3)->toDateString();
+        $endDate   = $this->request->getGet('end_date') ?: Time::now()->toDateString();
+        
+        $chartData = $this->inventoryReportsModel->getTransactionCountDistributionByCategory($startDate, $endDate);
+        return $this->response->setJSON($chartData);
+    }     
 
 
     /**

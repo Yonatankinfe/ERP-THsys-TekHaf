@@ -8,22 +8,52 @@
             </div>
             <?php if (auth()->user()->can('vehicles.create')): ?>
                 <div class="col-auto">
-                    <a href="<?= url_to('vehicle-new') ?>" class="btn btn-primary text-decoration-none"><?= lang('Vehicles.newVehicle') ?></a>
+                    <a href="<?= url_to('vehicle-new') ?>" class="btn btn-primary text-decoration-none px-3 rounded-pill"><?= lang('Vehicles.newVehicle') ?></a>
                 </div>
             <?php endif ?>
         </div>
     </x-page-head>
 
-    <x-admin-box>
-    <div>
-    <div class="row">
-    <div class="table-responsive">
-    <table id="vehiclesDatatable" data-order='[[ 2, "asc" ]]' class="table table-sm table-hover" width="100%" style="width:100%;"></table>
-    </div>
-    </div>
-    </div>    
 
-    </x-admin-box>
+<div class="row mb-3">
+
+<div class="col-md-2">
+<label for="vehicleTypeFilter" class="form-label"><?= lang('Vehicles.vehicleType') ?></label>
+<select id="vehicleTypeFilter" name="vehicleTypeFilter" class="form-select">
+    <option value=""><?= lang('Vehicles.labelAll') ?></option>
+    <?php foreach ($vehicleTypes as $key => $value) : ?>
+    <option value="<?= esc(ucwords(str_replace('_', ' ', $key))) ?>"><?= esc(ucwords(str_replace('_', ' ', $key))) ?></option>
+    <?php endforeach ?>
+</select> 
+</div>
+
+<div class="col-md-2">
+
+<label for="vehicleStatusFilter" class="form-label"><?= lang('Vehicles.status') ?></label>
+<select id="vehicleStatusFilter" name="vehicleStatusFilter" class="form-select">
+    <option value=""><?= lang('Vehicles.labelAll') ?></option>
+    <?php foreach ($vehicleStatus as $key => $value) : ?>
+    <option value="<?= esc(ucwords(str_replace('_', ' ', $key))) ?>"><?= esc(ucwords(str_replace('_', ' ', $key))) ?></option>
+    <?php endforeach ?>
+</select>
+
+</div>
+
+<div class="col-md-8">
+
+</div>
+</div>
+
+<x-admin-box>
+<div>
+<div class="row">
+<div class="table-responsive">
+<table id="vehiclesDatatable" data-order='[[ 2, "asc" ]]' class="table table-sm table-hover" width="100%" style="width:100%;"></table>
+</div>
+</div>
+</div>
+</x-admin-box>
+
 <?php $this->endSection() ?>
 
 <?php $this->section('scripts') ?>
@@ -56,11 +86,11 @@ $titleLink =
     $titleLink .
     '", 
 "' . esc(standardize_name($v->brand)) . '",
-"' . esc(standardize_name($v->vehicle_type)) . '",
+"' . esc(ucwords(str_replace('_', ' ', $v->vehicle_type))) . '",
 "' . esc(standardize_name($v->owner_type)) . '",
 "' . esc($v->chassis_number) . '", 
 "' . esc($v->engine_number) . '", 
-"' . esc(standardize_name($v->status)) . '", 
+"' . esc(ucwords(str_replace('_', ' ', $v->status))) . '", 
 "' . $buttons . '" ],'; ?>
 
 <?php endforeach; ?>
@@ -75,8 +105,7 @@ $(document).ready(function() {
 new DataTable('#vehiclesDatatable', {
     columns: [
         { title: '<?= lang('Vehicles.plateNumber') ?>' },
-        { title: '<?= lang('Vehicles.brand') ?>' },
-        
+        { title: '<?= lang('Vehicles.brand') ?>' },        
         { title: '<?= lang('Vehicles.vehicleType') ?>' },
         { title: '<?= lang('Vehicles.ownerType') ?>' },
         { title: '<?= lang('Vehicles.chassisNumber') ?>' },
@@ -96,6 +125,16 @@ new DataTable('#vehiclesDatatable', {
     autoWidth: false,
     data: dataSet
 });
+
+var thtable = $('#vehiclesDatatable').DataTable();
+
+$('#vehicleTypeFilter, #vehicleStatusFilter').on('change', function () {
+        thtable.column(2).search($('#vehicleTypeFilter').val());
+        thtable.column(6).search($('#vehicleStatusFilter').val());
+        thtable.draw();
+    });
+
+
 
 
 });
