@@ -214,12 +214,19 @@ class InventoryReportsController extends AdminController
     }
 
 
-    // NEW METHOD: Fetch data for Low Stock Items Count by Category Chart
+    // Fetch data for Low Stock Items Count by Category Chart
     public function getLowStockItemsByCategoryChartData()
     {
         $chartData = $this->inventoryReportsModel->getLowStockItemsByCategory();
         return $this->response->setJSON($chartData);
     }
+
+    // NEW METHOD: Fetch data for Inventory Value Distribution by Category Chart
+    public function getInventoryValueDistributionByCategoryChartData()
+    {
+        $chartData = $this->inventoryReportsModel->getInventoryValueDistributionByCategory();
+        return $this->response->setJSON($chartData);
+    }    
 
 
     /**

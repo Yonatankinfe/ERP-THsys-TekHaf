@@ -16,7 +16,7 @@
     $routes->get('reports/inventory/get-current-stock-by-category-chart-data', 'InventoryReportsController::getCurrentStockByCategoryChartData');
     $routes->get('reports/inventory/get-top-10-items-by-quantity-out-chart-data', 'InventoryReportsController::getTop10ItemsByQuantityOutChartData');
     $routes->get('reports/inventory/get-low-stock-items-by-category-chart-data', 'InventoryReportsController::getLowStockItemsByCategoryChartData');
-
+    $routes->get('reports/inventory/get-inventory-value-distribution-by-category-chart-data', 'InventoryReportsController::getInventoryValueDistributionByCategoryChartData');
     // 
     $routes->get('reports/inventory/get-stock-quantity-by-category-chart-data', 'InventoryReportsController::getStockQuantityByCategoryChartData');
     $routes->get('reports/inventory/get-top-used-spare-parts-chart-data', 'InventoryReportsController::getTopUsedSparePartsChartData');

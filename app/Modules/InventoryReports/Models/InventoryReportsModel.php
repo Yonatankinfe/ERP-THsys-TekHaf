@@ -357,6 +357,45 @@ class InventoryReportsModel extends Model
     }    
 
 
+    /**
+     * Calculates the current inventory value distribution by category for a Pie Chart.
+     * Value is based on current_quantity * weighted_average_cost.
+     *
+     * @return array Google Chart compatible data array (e.g., [['Category', 'Total Value'], ['Tractors', 150000], ...])
+     */
+    public function getInventoryValueDistributionByCategory(): array
+    {
+        // Get the hardcoded category types from the ItemModel instance
+        $itemCategoryTypes = $this->itemModel->stockItemCategoryTypes;
+
+        // Start with the chart headers
+        $chartData = [['Category', 'Total Value']];
+
+        // Perform a database query to sum (current_quantity * weighted_average_cost) by category_type
+        $results = $this->itemModel
+                        ->select('category_type, SUM(current_quantity * weighted_average_cost) as total_current_value')
+                        ->groupBy('category_type')
+                        ->orderBy('category_type', 'asc') // Order for consistent display
+                        ->findAll();
+
+        // Create a map from category_type key to its total value
+        $categoryValues = [];
+        foreach ($results as $row) {
+            $categoryKey = is_array($row) ? $row['category_type'] : $row->category_type;
+            $totalValue = is_array($row) ? (float)$row['total_current_value'] : (float)$row->total_current_value;
+            $categoryValues[$categoryKey] = $totalValue;
+        }
+
+        // Now, populate the chart data using your defined order from $itemCategoryTypes
+        foreach ($itemCategoryTypes as $key => $label) {
+            $value = $categoryValues[$key] ?? 0.00; // Use 0 if no value for this category
+            $chartData[] = [$label, $value];
+        }
+
+        return $chartData;
+    }    
+
+
 
     /**
      * Example method for getting current stock levels for a table report.

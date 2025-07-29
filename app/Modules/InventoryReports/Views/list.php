@@ -157,6 +157,32 @@
     </x-admin-box>
 </div> 
 
+
+ <div class="col-12 col-lg-6">
+                <x-admin-box>
+                    <h5><i class="fas fa-chart-pie fa-fw mr-1"></i> Inventory value distribution by category</h5>
+                    <div id="inventory_value_distribution_chart_div"
+                         hx-get="<?= $adminLink . 'get-inventory-value-distribution-by-category-chart-data' ?>"
+                         hx-trigger="load, reload-charts from:body"
+                         hx-swap="innerHTML"
+                         hx-indicator="#inventory-value-distribution-spinner"
+                         class="min-h-400px d-flex justify-content-center align-items-center" style="min-height: 400px; width: 100%;">
+                        <div id="inventory-value-distribution-spinner" class="spinner-border text-secondary" role="status" style="display: none;">
+                            <span class="visually-hidden">Loading chart data...</span>
+                        </div>
+                    </div>
+                </x-admin-box>
+</div>
+
+
+ <div class="col-12 col-lg-6">
+                <x-admin-box>
+                   
+
+                </x-admin-box>
+</div>
+
+
 <div class="col-12">
     <x-admin-box>
          <h5>Current stock levels</h5>
@@ -196,13 +222,15 @@
     let stockQuantityTrendByCategoryChart;
     let currentStockByCategoryChart;
     let top10ItemsByQuantityOutChart;
-    let lowStockItemsByCategoryChart; // NEW CHART VARIABLE
+    let lowStockItemsByCategoryChart;
+    let inventoryValueDistributionChart; // NEW CHART VARIABLE
 
     let inventoryValueTrendData;
     let stockQuantityTrendByCategoryData;
     let currentStockByCategoryData;
     let top10ItemsByQuantityOutData;
-    let lowStockItemsByCategoryData; // NEW CHART DATA VARIABLE
+    let lowStockItemsByCategoryData;
+    let inventoryValueDistributionData; // NEW CHART DATA VARIABLE
     
 
 
@@ -223,9 +251,12 @@
             } else if (targetId === 'top_10_quantity_out_items_chart_div') {
                 top10ItemsByQuantityOutData = google.visualization.arrayToDataTable(chartData);
                 drawTop10ItemsByQuantityOutChart();
-            } else if (targetId === 'low_stock_items_by_category_chart_div') { // NEW CHART HANDLING
+            } else if (targetId === 'low_stock_items_by_category_chart_div') {
                 lowStockItemsByCategoryData = google.visualization.arrayToDataTable(chartData);
                 drawLowStockItemsByCategoryChart();
+            } else if (targetId === 'inventory_value_distribution_chart_div') { // NEW CHART HANDLING
+                inventoryValueDistributionData = google.visualization.arrayToDataTable(chartData);
+                drawInventoryValueDistributionByCategoryChart();
             }
             // For tables, no chart drawing needed if backend returns HTML directly.
 
@@ -392,7 +423,7 @@
     }
 
 
-    // NEW FUNCTION: Draw Low stock items count by category Chart (Material Column Chart)
+    // Draw Low stock items count by category Chart (Material Column Chart)
     function drawLowStockItemsByCategoryChart() {
         const chartDiv = document.getElementById('low_stock_items_by_category_chart_div');
         if (!chartDiv || !lowStockItemsByCategoryData) return;
@@ -421,7 +452,31 @@
         lowStockItemsByCategoryChart.draw(lowStockItemsByCategoryData, options);
     }
 
-// --- RESPONSIVE CODE ---
+    // NEW FUNCTION: Draw Inventory Value Distribution by Category Chart (Pie Chart)
+    function drawInventoryValueDistributionByCategoryChart() {
+        const chartDiv = document.getElementById('inventory_value_distribution_chart_div');
+        if (!chartDiv || !inventoryValueDistributionData) return;
+
+        var options = {
+            title: '', // Standard Pie Chart title
+            is3D: false, // Make it a 3D pie chart (optional)
+            pieHole: 0.4, // Make it a donut chart (optional, 0.4 is a good value)
+            pieSliceText: 'percentage', // Show percentage on slices
+            // You can customize colors here if needed
+            // colors: ['#4285F4', '#DB4437', '#F4B400', '#0F9D58', '#673AB7'], 
+            legend: { position: 'labeled' }, // Show labels next to slices, or 'right'
+            width: '100%',
+            height: '100%',
+            chartArea: { left: '5%', top: '5%', width: '90%', height: '90%' } // Adjust for labels
+        };
+
+        if (!inventoryValueDistributionChart) {
+            inventoryValueDistributionChart = new google.visualization.PieChart(chartDiv);
+        }
+        inventoryValueDistributionChart.draw(inventoryValueDistributionData, options);
+    }    
+
+    // --- RESPONSIVE CODE ---
     let resizeTimer;
     window.addEventListener('resize', function() {
         clearTimeout(resizeTimer);
@@ -430,7 +485,8 @@
             if (stockQuantityTrendByCategoryData) { drawStockQuantityTrendByCategoryChart(); }
             if (currentStockByCategoryData) { drawCurrentStockByCategoryChart(); }
             if (top10ItemsByQuantityOutData) { drawTop10ItemsByQuantityOutChart(); }
-            if (lowStockItemsByCategoryData) { drawLowStockItemsByCategoryChart(); } // NEW CHART REDRAW
+            if (lowStockItemsByCategoryData) { drawLowStockItemsByCategoryChart(); }
+            if (inventoryValueDistributionData) { drawInventoryValueDistributionByCategoryChart(); } // NEW CHART REDRAW
         }, 250);
     });
 
@@ -439,7 +495,8 @@
         if (stockQuantityTrendByCategoryData) { drawStockQuantityTrendByCategoryChart(); }
         if (currentStockByCategoryData) { drawCurrentStockByCategoryChart(); }
         if (top10ItemsByQuantityOutData) { drawTop10ItemsByQuantityOutChart(); }
-        if (lowStockItemsByCategoryData) { drawLowStockItemsByCategoryChart(); } // NEW CHART INITIAL DRAW
+        if (lowStockItemsByCategoryData) { drawLowStockItemsByCategoryChart(); }
+        if (inventoryValueDistributionData) { drawInventoryValueDistributionByCategoryChart(); } // NEW CHART INITIAL DRAW
     });
 
 </script>
