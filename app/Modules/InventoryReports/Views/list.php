@@ -412,7 +412,7 @@
             width: '100%',
             height: '100%',
             chartArea: { left: '15%', top: '10%', width: '70%', height: '70%' },
-            colors: ['#DC3545'] // Red color for low stock
+            colors: ['#B71C1C']  // A distinct color (Dark Red)
         };
 
         if (!lowStockItemsByCategoryChart) {
