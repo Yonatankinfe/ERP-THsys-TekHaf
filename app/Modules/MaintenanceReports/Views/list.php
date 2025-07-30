@@ -186,7 +186,8 @@
                     minValue: 0
                 },
                 hAxis: {
-                    title: '<?= lang('MaintenanceReports.vehicle') ?>', // Horizontal axis for vehicle names
+                    title: '<?= lang('MaintenanceReports.vehicle') ?>', 
+                    // Horizontal axis for vehicle names
                     // Material charts often have auto-adjusting text, but can be configured if needed
                 },
                 legend: { position: 'none' }, // Hide legend as it's a single series
@@ -275,11 +276,13 @@
             var options = {
                 title: '',
                 pieHole: 0.4, // Optional: Makes it a donut chart (0 for full pie)
-                chartArea: {width: '80%', height: '70%'},
+                pieSliceText: 'percentage',
+                width: '100%',
+                height: '100%',
+                chartArea: { left: '10%', top: '10%', width: '90%', height: '70%' }  
                 
             };
 
-          
             var chart = new google.visualization.PieChart(document.getElementById('maintenance_cost_distribution_by_mechanic_by_cost_donut_chart'));
             chart.draw(data, options);
         }
@@ -300,8 +303,10 @@
                 title: '',
                 is3D: false,
                 pieHole: 0.4,
-                chartArea: {width: '80%', height: '70%'},
-                
+                pieSliceText: 'percentage',
+                width: '100%',
+                height: '100%',
+                chartArea: { left: '10%', top: '10%', width: '90%', height: '70%' }                
             };
 
             var chart = new google.visualization.PieChart(document.getElementById('maintenance_cost_distribution_by_maintenance_status_by_cost_donut_chart'));
@@ -322,8 +327,9 @@
                 title: '',
                 is3D: false,
                 pieHole: 0.4, // Donut chart
-                pieSliceText: 'percentage',
-                chartArea: {width: '80%', height: '70%'},
+                width: '100%',
+                height: '100%',
+                chartArea: { left: '10%', top: '10%', width: '90%', height: '70%' }
                 };
 
             var chart = new google.visualization.PieChart(document.getElementById('maintenance_cost_distribution_by_vehicle_age_group_donut_chart'));
@@ -488,7 +494,7 @@
 <x-admin-box>
 <h5><i class="fas fa-chart-pie fa-fw mr-1"></i> <?= esc($maintenanceCostDistributionByMechanicTitle) ?></h5>
 <p><?= esc($rangeLabel) ?> (<?= $startDate ?> to <?= $endDate ?>)</p>
-<div id="maintenance_cost_distribution_by_mechanic_by_cost_donut_chart" style="min-height: 450px; width: 100%;"></div>
+<div id="maintenance_cost_distribution_by_mechanic_by_cost_donut_chart" style="min-height: 460px; width: 100%;"></div>
 </x-admin-box>
 </div>
 

@@ -262,33 +262,55 @@ echo error('quantity');
 </div>
 
 
-<div class="form-group mb-3">
+<div class="row">
+<div class="form-group col-md-6 mb-3">
 <label for="opening_balance"><?= lang('Items.openingBalance') ?></label>
 <input type="text" hx-target="#opening_balance_error"
 hx-post="<?= $adminLink . 'validateField/opening_balance' ?>"
 id="opening_balance" name="opening_balance" class="form-control" autocomplete="off"
-value="<?= old('opening_balance', $item->opening_balance ?? '') ?>" rreadonly>
+value="<?= old('opening_balance', $item->opening_balance ?? '') ?>">
 <div id="opening_balance_error" class="text-danger">
 <?php if (has_error('opening_balance')) {
 echo error('opening_balance');
 } ?>
 </div>
+</div> 
+
+<div class="form-group col-md-6 mb-3">
+<label for="current_quantity"><?= lang('Items.currentStock') ?></label>
+<input type="text" id="current_quantity" name="current_quantity" class="form-control bg-light" value="<?= old('current_quantity', $item->current_quantity ?? '') ?>" readonly>
+</div>     
 </div>
 
 
 <div class="row">
     <div class="form-group col-md-6 mb-3">
 <label for="minimum_stock"><?= lang('Items.itemMinimumStock') ?></label>
-<input type="text"
+<input type="text" hx-target="#minimum_stock_error"
+hx-post="<?= $adminLink . 'validateField/minimum_stock' ?>"
 id="minimum_stock" name="minimum_stock" class="form-control" autocomplete="off"
 value="<?= old('minimum_stock', $item->minimum_stock ?? '') ?>">
+<div id="minimum_stock_error" class="text-danger">
+<?php if (has_error('minimum_stock')) {
+echo error('minimum_stock');
+} ?>
+</div>
+
 </div>
 
 <div class="form-group col-md-6 mb-3">
 <label for="reorder_quantity"><?= lang('Items.itemReOrderQuantity') ?></label>
-<input type="text" 
+<input type="text" hx-target="#reorder_quantity_error"
+hx-post="<?= $adminLink . 'validateField/reorder_quantity' ?>"
 id="reorder_quantity" name="reorder_quantity" class="form-control" autocomplete="off"
 value="<?= old('reorder_quantity', $item->reorder_quantity ?? '') ?>">
+<div id="reorder_quantity_error" class="text-danger">
+<?php if (has_error('reorder_quantity')) {
+echo error('reorder_quantity');
+} ?>
+</div>
+
+
 </div>
     
 </div>

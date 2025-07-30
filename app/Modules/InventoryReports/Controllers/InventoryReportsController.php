@@ -247,9 +247,15 @@ class InventoryReportsController extends AdminController
      */
     public function getCurrentStockTableData()
     {
-        $data['items'] = $this->inventoryReportsModel->getCurrentStockDetailList();
-        // Assuming your views path for partials is 'reports/partials/'
-        return view('reports/partials/current_stock_table', $data);
+        $stockList = $this->inventoryReportsModel->getCurrentStockDetailList();
+        $view = $this->viewPrefix . '_stock_table_partial';
+
+        return $this->render($view, [
+            'stockList' => $stockList,            
+        ]);
+
+
+        //return view('InventoryReports/partials/current_stock_table', $data);
     }    
 
     // You would add similar public methods for other charts/tables:

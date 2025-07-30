@@ -159,7 +159,7 @@ new DataTable('#itemsDatatable2', {
         { title: '<?= lang('Items.itemCategoryType') ?>' },
         { title: '<?= lang('Items.itemClass') ?>' },        
         { title: '<?= lang('Items.itemSellingPrice') ?>' },
-        { title: '<?= lang('Items.itemQuantityOnHand') ?>' },
+        { title: '<?= lang('Items.currentStock') ?>' },
         { title: '<?= lang('Items.labelAction') ?>' }
     ],
     layout: {

@@ -445,18 +445,14 @@ class InventoryReportsModel extends Model
      * Example method for getting current stock levels for a table report.
      * @return array
      */
+
     public function getCurrentStockDetailList(): array
     {
         return $this->itemModel
-                    ->select('items.code, items.title, items.category_type AS category, brands.name AS brand_name, items.current_quantity, items.price, (items.current_quantity * items.weighted_average_cost) AS total_value, items.location, items.minimum_stock, items.reorder_quantity, items.created_at AS last_incoming_date')
+                    ->select('items.code, items.title, items.category_type AS category, brands.name AS brand_name, items.current_quantity,items.selling_price, items.price, items.weighted_average_cost, (items.current_quantity * items.weighted_average_cost) AS total_value, items.location, items.minimum_stock, items.reorder_quantity, items.created_at AS last_incoming_date')
+                    ->where("items.type =", 'stock_item')
                     ->join('brands', 'brands.id = items.brand_id', 'left')
                     ->findAll();
-    }
+    }    
 
-
-    // You would add more methods for other reports here:
-    // public function getLowStockItems(string $category = null): array { ... }
-    // public function getSlowMovingItems(string $days = '90'): array { ... }
-    // public function getInventoryValueDistributionByCategory(): array { ... }
-    // ... etc.
 }

@@ -159,5 +159,16 @@ return [
     'overdueRequestsTitle' => 'Overdue Maintenance Requests',
     'noOverdueRequestsFound' => 'No overdue maintenance requests found for the selected filters.',
 
+    // Items module
+    'tableHeaderItemCode' => 'Item code',
+    'tableHeaderItemName' => 'Item name',
 
+    'tableHeaderCategory' => 'Category',
+    'tableHeaderCurrentStock' => 'Current stock',
+    'tableHeaderMinimumStock' => 'Min stock',
+    'tableHeaderWeightedAverageCost' => 'Weighted average cost (ETB)',
+    'tableHeaderSellingPrice' => 'Selling price (ETB)',
+    'tableHeaderTotalValue' => 'Total value (ETB)',
+    'tableHeaderLocation' => 'Location',
+    'tableHeaderLastIncomingDate' => 'Last incoming date',
 ];

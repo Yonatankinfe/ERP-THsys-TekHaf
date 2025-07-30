@@ -18,6 +18,7 @@ class ItemController extends AdminController
     protected $itemFilter;
     protected $itemModel;
     protected $adminLink;
+    protected $inventoryTransactionsModel;
 
     protected $theme = 'Admin';
     protected $viewPrefix = 'App\Modules\Items\Views\\';
@@ -32,6 +33,8 @@ class ItemController extends AdminController
         /** user code below */
         $this->itemFilter = model($this->modelPrefix . 'ItemFilter');
         $this->adminLink = site_url(ADMIN_AREA . '/items/');
+
+        
     }
 
     public function list()
@@ -363,6 +366,10 @@ class ItemController extends AdminController
             'primary',
             lang('Bonfire.resourceSaved', [lang('Items.item')]),
         );
+
+
+        // Recalculate and update `current_quantity`
+        $newCurrentQuantity = $itemModel->recalculateCurrentQuantity($item->id);
 
         return $this->response
             ->setHeader('HX-Redirect', $this->adminLink . $item->id)

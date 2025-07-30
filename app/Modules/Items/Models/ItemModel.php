@@ -42,7 +42,9 @@ class ItemModel extends Model
         'opening_balance',
         'current_quantity',
         'quantity',
+        'weighted_average_cost',
         'price',
+        'selling_price',
         'image',
         'item_condition',
         'color',
@@ -226,10 +228,28 @@ class ItemModel extends Model
                 'rules' => 'permit_empty|min_length[4]|max_length[250]',
             ],
             'price' => [
-                'label' => lang('Items.itemPrice'),
+                'label' => lang('Items.itemSellingPrice'),
                 'rules' =>
                     'required|numeric|greater_than_equal_to[0]|less_than[10000000]',
             ],
+
+            'opening_balance' => [
+                'label' => lang('Items.openingBalance'),
+                'rules' =>
+                    'permit_empty|numeric|greater_than_equal_to[0]|less_than[10000000]',
+            ],
+
+            'minimum_stock' => [
+                'label' => lang('Items.itemMinimumStock'),
+                'rules' =>
+                    'permit_empty|numeric|greater_than_equal_to[0]|less_than[10000000]',
+            ],            
+
+            'reorder_quantity' => [
+                'label' => lang('Items.itemReOrderQuantity'),
+                'rules' =>
+                    'permit_empty|numeric|greater_than_equal_to[0]|less_than[10000000]',
+            ],  
 
             'category_type' => [
                 'label' => lang('Items.category'),

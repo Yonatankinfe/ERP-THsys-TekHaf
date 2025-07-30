@@ -2,6 +2,8 @@
 
 <?php $this->section('main'); ?>
 
+
+
 <x-page-head>
 <div class="row align-items-center mb-4">
     <div class="col">
@@ -198,7 +200,7 @@
          <h5>Current stock levels</h5>
          <p><?= esc($rangeLabel) ?> (<?= $startDate ?> to <?= $endDate ?>)</p>
         <div id="current_stock_table_div"
-             hx-get="<?= $adminLink . 'inventory-reports/get-current-stock-table-data' ?>"
+             hx-get="<?= $adminLink . 'get-current-stock-table-data' ?>"
              hx-trigger="load, reload-charts from:body"
              hx-swap="innerHTML"
              hx-indicator="#current-stock-spinner"
@@ -207,8 +209,7 @@
                 <span class="visually-hidden">Loading table data...</span>
             </div>
         </div>
-
-</x-admin-box>
+    </x-admin-box>
 </div>           
 
 
@@ -219,11 +220,7 @@
 <?php $this->section('scripts') ?>
 
 <script type="text/javascript" src="https://www.gstatic.com/charts/loader.js"></script>
-<script type="text/javascript">
-    
-    
-
-       
+<script type="text/javascript">    
 
     google.charts.load('current', {'packages':['corechart','line', 'table', 'bar']});
 
@@ -234,7 +231,7 @@
     let top10ItemsByQuantityOutChart;
     let lowStockItemsByCategoryChart;
     let inventoryValueDistributionChart;
-    let transactionCountDistributionByCategoryChart; // NEW CHART VARIABLE
+    let transactionCountDistributionByCategoryChart;
 
     let inventoryValueTrendData;
     let stockQuantityTrendByCategoryData;
@@ -242,43 +239,110 @@
     let top10ItemsByQuantityOutData;
     let lowStockItemsByCategoryData;
     let inventoryValueDistributionData;
-     let transactionCountDistributionByCategoryData; // NEW CHART DATA VARIABLE
+    let transactionCountDistributionByCategoryData;
+     // Global variable for DataTable instance
+    let currentStockDataTable; // NEW DATATABLE VARIABLE
     
 
 
     document.addEventListener('htmx:afterSwap', function(event) {
         const targetId = event.detail.target.id;
         try {
-            const chartData = JSON.parse(event.detail.xhr.responseText);
+            // *** IMPORTANT CHANGE HERE ***
+            // Explicitly handle the table div first, as it receives HTML
+            if (targetId === 'current_stock_table_div') {
+                // If a DataTable instance already exists, destroy it before re-initializing
+                if ($.fn.DataTable.isDataTable('#currentStockTable')) {
+                    currentStockDataTable.destroy();
+                }
+                // Initialize the DataTable after the new HTML is swapped
+                // Use a slight delay to ensure the DOM is fully updated
+                setTimeout(() => {
+                    currentStockDataTable = $('#currentStockTable').DataTable({
+                        
+                        responsive: true, // Enable responsive design for the table
+                        
+                        // --- NEW DATATABLES BUTTONS CONFIGURATION ---
+                        //dom: 'Bfrtip', // 'B' for Buttons, 'f' for filter, 'r' for processing, 't' for table, 'i' for info, 'p' for pagination
+                        // --- NEW DATATABLES LAYOUT CONFIGURATION ---
+                        layout: {
+                            topStart: {
+                                search: {
+                                    placeholder: '<?= lang('MaintenanceReports.searchPlaceholder') ?? 'Search...' ?>' // Use lang for search placeholder, with a fallback
+                                }
+                            },
+                            topEnd: [ 'pageLength', 'buttons' ], // pageLength and buttons on the right top
+                            bottomStart: 'info', // Info on the left bottom
+                            bottomEnd: 'paging' // Pagination on the right bottom
+                        },
 
-            if (targetId === 'inventory_value_trend_chart_div') {
-                inventoryValueTrendData = google.visualization.arrayToDataTable(chartData);
-                drawInventoryValueTrendChart();
-            } else if (targetId === 'stock_quantity_trend_by_category_chart_div') {
-                stockQuantityTrendByCategoryData = google.visualization.arrayToDataTable(chartData);
-                drawStockQuantityTrendByCategoryChart();
-            } else if (targetId === 'current_stock_by_category_chart_div') {
-                currentStockByCategoryData = google.visualization.arrayToDataTable(chartData);
-                drawCurrentStockByCategoryChart();
-            } else if (targetId === 'top_10_quantity_out_items_chart_div') {
-                top10ItemsByQuantityOutData = google.visualization.arrayToDataTable(chartData);
-                drawTop10ItemsByQuantityOutChart();
-            } else if (targetId === 'low_stock_items_by_category_chart_div') {
-                lowStockItemsByCategoryData = google.visualization.arrayToDataTable(chartData);
-                drawLowStockItemsByCategoryChart();
-            } else if (targetId === 'inventory_value_distribution_chart_div') {
-                inventoryValueDistributionData = google.visualization.arrayToDataTable(chartData);
-                drawInventoryValueDistributionByCategoryChart();
-            } else if (targetId === 'transaction_count_distribution_by_category_chart_div') { // NEW CHART HANDLING
-                transactionCountDistributionByCategoryData = google.visualization.arrayToDataTable(chartData);
-                drawTransactionCountDistributionByCategoryChart();
+                        order: [
+                                [ 1, 'asc' ]                    
+                        ],
+
+                        buttons: [
+                            {
+                                extend: 'excelHtml5',
+                                text: '<i class="fa fa-file-excel"></i> Export to Excel', // Icon and text for the button
+                                title: 'Current Stock Detail List', // Title of the Excel file
+                                className: 'btn btn-success btn-sm me-1', // Bootstrap button styling
+                                exportOptions: {
+                                    columns: ':visible' // Only export visible columns
+                                }
+                            },
+                            {
+                                extend: 'csvHtml5',
+                                text: '<i class="fa fa-file-csv"></i> Export to CSV',
+                                title: 'Current Stock Detail List',
+                                className: 'btn btn-info btn-sm me-1',
+                                exportOptions: {
+                                    columns: ':visible'
+                                }
+                            },
+                             {
+                                extend: 'print',
+                                text: '<i class="fa fa-print"></i> Print',
+                                title: 'Current Stock Detail List',
+                                className: 'btn btn-secondary btn-sm me-1',
+                                exportOptions: {
+                                    columns: ':visible'
+                                }
+                            }
+                            // You can add more buttons here, e.g., 'pdfHtml5', 'copyHtml5'
+                        ]
+                        // --- END NEW DATATABLES BUTTONS CONFIGURATION ---
+                    });
+                }, 0); // 0ms delay, or slightly more if issues arise
+            } 
+            // Now, handle the chart divs, which expect JSON
+            else if (event.detail.xhr.getResponseHeader('Content-Type')?.includes('application/json')) {
+                const chartData = JSON.parse(event.detail.xhr.responseText); // Only parse JSON here
+
+                if (targetId === 'inventory_value_trend_chart_div') {
+                    inventoryValueTrendData = google.visualization.arrayToDataTable(chartData);
+                    drawInventoryValueTrendChart();
+                } else if (targetId === 'stock_quantity_trend_by_category_chart_div') {
+                    stockQuantityTrendByCategoryData = google.visualization.arrayToDataTable(chartData);
+                    drawStockQuantityTrendByCategoryChart();
+                } else if (targetId === 'current_stock_by_category_chart_div') {
+                    currentStockByCategoryData = google.visualization.arrayToDataTable(chartData);
+                    drawCurrentStockByCategoryChart();
+                } else if (targetId === 'top_10_quantity_out_items_chart_div') {
+                    top10ItemsByQuantityOutData = google.visualization.arrayToDataTable(chartData);
+                    drawTop10ItemsByQuantityOutChart();
+                } else if (targetId === 'low_stock_items_by_category_chart_div') {
+                    lowStockItemsByCategoryData = google.visualization.arrayToDataTable(chartData);
+                    drawLowStockItemsByCategoryChart();
+                } else if (targetId === 'inventory_value_distribution_chart_div') {
+                    inventoryValueDistributionData = google.visualization.arrayToDataTable(chartData);
+                    drawInventoryValueDistributionByCategoryChart();
+                } else if (targetId === 'transaction_count_distribution_by_category_chart_div') {
+                    transactionCountDistributionByCategoryData = google.visualization.arrayToDataTable(chartData);
+                    drawTransactionCountDistributionByCategoryChart();
+                }
             }
-            // For tables, no chart drawing needed if backend returns HTML directly.
-
         } catch (e) {
-            // This is expected for HTML table responses (e.g., current_stock_table_div),
-            // but also handles cases where chart data might not be valid JSON.
-            // console.warn("No JSON data found or error parsing for " + targetId + ":", e);
+            console.error("Error in htmx:afterSwap for target " + targetId + ":", e);
         }
     });
 
@@ -482,7 +546,7 @@
             //legend: { position: 'labeled' }, // Show labels next to slices, or 'right'
             width: '100%',
             height: '100%',
-            chartArea: { left: '5%', top: '5%', width: '90%', height: '90%' } // Adjust for labels
+            chartArea: { left: '10%', top: '10%', width: '90%', height: '70%' } // Adjust for labels
         };
 
         if (!inventoryValueDistributionChart) {
@@ -505,7 +569,7 @@
             //legend: { position: 'labeled' }, // Show labels next to slices, or 'right'
             width: '100%',
             height: '100%',
-            chartArea: { left: '5%', top: '5%', width: '90%', height: '90%' }
+            chartArea: { left: '10%', top: '10%', width: '90%', height: '70%' }
             // You can customize colors here if needed
             // colors: ['#4CAF50', '#FF9800', '#2196F3', '#E91E63', '#607D8B'], 
         };
@@ -543,7 +607,68 @@
         if (transactionCountDistributionByCategoryData) { drawTransactionCountDistributionByCategoryChart(); } // NEW CHART INITIAL DRAW
     });
 
+     
+  // Initial DataTables load for when the page first loads with content
+    $(document).ready(function() {
+        // If the table div is already populated (e.g., on first page load without HTMX filtering)
+        // Check if the table element actually exists inside the div before trying to initialize
+        if ($('#current_stock_table_div').find('#currentStockTable').length > 0) {
+             
+             currentStockDataTable = $('#currentStockTable').DataTable({                
+                responsive: true,
+                // No need for paging, searching, ordering, info here, as layout handles them
+                layout: {
+                    topStart: {
+                        search: {
+                            placeholder: '<?= lang('MaintenanceReports.searchPlaceholder') ?? 'Search...' ?>'
+                        }
+                    },
+                    topEnd: [ 'pageLength', 'buttons' ],
+                    bottomStart: 'info',
+                    bottomEnd: 'paging'
+                },
+
+                order: [
+                                [ 1, 'asc' ]                    
+                        ],
+                
+               
+                buttons: [
+                    {
+                        extend: 'excelHtml5',
+                        text: '<i class="fa fa-file-excel"></i> Export to Excel',
+                        title: 'Current stock detail list',
+                        className: 'btn btn-success btn-sm me-1',
+                        exportOptions: {
+                            columns: ':visible'
+                        }
+                    },
+                    {
+                        extend: 'csvHtml5',
+                        text: '<i class="fa fa-file-csv"></i> Export to CSV',
+                        title: 'Current stock detail list',
+                        className: 'btn btn-info btn-sm me-1',
+                        exportOptions: {
+                            columns: ':visible'
+                        }
+                    },
+                     {
+                        extend: 'print',
+                        text: '<i class="fa fa-print"></i> Print',
+                        title: 'Current stock detail list',
+                        className: 'btn btn-secondary btn-sm me-1',
+                        exportOptions: {
+                            columns: ':visible'
+                        }
+                    }
+                ]
+            });
+        }
+    });
+
+
 </script>
+
 
 <script>
     
