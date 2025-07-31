@@ -45,7 +45,7 @@ class InventoryReportsModel extends Model
         $end   = Time::parse($endDate)->setTime(23, 59, 59);
 
         $itemCosts = [];
-        $items = $this->itemModel->select('id, weighted_average_cost')->findAll();
+        $items = $this->itemModel->select('id, weighted_average_cost')->where('type = ', 'stock_item')->findAll();
         foreach ($items as $item) {
             $itemCosts[$item->id] = (float) $item->weighted_average_cost;
         }
@@ -153,7 +153,7 @@ class InventoryReportsModel extends Model
 
         $initialItemQuantities = [];
         $itemCategoryTypesMap = [];
-        $items = $this->itemModel->select('id, opening_balance, category_type')->findAll();
+        $items = $this->itemModel->select('id, opening_balance, category_type')->where('type = ', 'stock_item')->findAll();
         foreach ($items as $item) {
             $initialItemQuantities[$item->id] = (int) $item->opening_balance;
             $itemCategoryTypesMap[$item->id] = $item->category_type;

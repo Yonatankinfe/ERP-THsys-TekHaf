@@ -256,7 +256,87 @@ class InventoryReportsController extends AdminController
 
 
         //return view('InventoryReports/partials/current_stock_table', $data);
-    }    
+    }   
+
+
+ /**
+     * Displays the Low Stock / Reorder Point Items List page.
+     */
+    public function lowStockList()
+    {
+
+        $defaultStartDate = Time::now()->subMonths(3)->toDateString(); // YYYY-MM-DD, 3 months ago
+        $defaultEndDate   = Time::now()->toDateString(); // YYYY-MM-DD
+
+        $today = Time::now()->toDateString();
+
+        $startDate = $this->request->getGet('start_date') ?? $defaultStartDate;
+        $endDate   = $this->request->getGet('end_date')   ?? $defaultEndDate;
+
+        // Ensure end_date is not before start_date
+        if (strtotime($endDate) < strtotime($startDate)) {
+           $endDate = $startDate;
+        }
+
+        $rangeLabel = $this->getRangeLabel($startDate, $endDate);
+
+
+
+        $data = [
+            'head' => 'Low stock / reorder point items',
+            'tabTitle' => 'Low stock report',
+        ];
+
+        $head = $data['head'];
+        $tabTitle = $data['tabTitle'];
+
+        $view = $this->viewPrefix . 'low_stock_list';
+
+        // The initial page load might not have the table data directly
+        // We will load the table data via HTMX on page load using getLowStockTableData
+        return $this->render($view, [
+            'head' => $head,
+            'tabTitle' => $tabTitle,
+            'startDate' => $startDate,
+            'endDate'   => $endDate,
+            'today'     => $today,
+            'rangeLabel' => $rangeLabel,
+            'adminLink' => $this->adminLink,
+        ]);
+    }
+
+
+    /**
+     * Fetches Low Stock / Reorder Point Items data for the DataTables.
+     * This method is called by HTMX.
+     */
+    public function getLowStockTableData()
+    {
+
+        
+        // Adjust column names if they are different in your 'items' table
+        $lowStockItems = $this->itemModel->select('
+                title as item_name,
+                code as sku_code,
+                current_quantity,
+                reorder_quantity,
+                (reorder_quantity - current_quantity) as difference,
+                category_type as product_category,
+                weighted_average_cost
+            ')
+            ->where('current_quantity < reorder_quantity')
+            ->findAll();
+
+        
+
+        $view = $this->viewPrefix . '_low_stock_table_partial';
+
+        return $this->render($view, [
+            'lowStockItems' => $lowStockItems,            
+        ]);
+    }
+
+
 
     // You would add similar public methods for other charts/tables:
     // public function getStockQuantityByCategoryChartData() { ... }

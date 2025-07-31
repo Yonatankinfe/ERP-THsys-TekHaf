@@ -757,6 +757,7 @@ $(document).ready(function() {
 
 // Detailed vehicle maintenance history
 new DataTable('#detailed_vehicle_maintenance_history_table', {
+    responsive: true,
 
     layout: {
             topEnd: 'pageLength',
@@ -779,6 +780,7 @@ new DataTable('#detailed_vehicle_maintenance_history_table', {
 
 // Overdue maintenance requests
 new DataTable('#overdue_maintenance_requests_table', {
+                responsive: true,
                 layout: {
                     topEnd: 'pageLength',
                     topStart: {
@@ -833,6 +835,7 @@ flatpickr("#end_date", {
 <script type="text/javascript">
         $(document).ready(function() {
             new DataTable('#open_maintenance_requests_table', {
+                responsive: true,
                 layout: {
                     topEnd: 'pageLength',
                     topStart: {

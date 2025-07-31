@@ -195,16 +195,24 @@
             </div>
 
 
+<div class="d-flex justify-content-between align-items-center mt-5 mb-3">
+            <h4>Current stock levels</h4>
+            <a href="<?= $adminLink . 'low-stock-items' ?>" class="btn btn-warning btn-sm text-decoration-none">
+                <i class="fas fa-exclamation-triangle me-2"></i> View low stock items
+            </a>
+        </div>
+
+
 <div class="col-12">
     <x-admin-box>
-         <h5>Current stock levels</h5>
+         
          <p><?= esc($rangeLabel) ?> (<?= $startDate ?> to <?= $endDate ?>)</p>
+         
         <div id="current_stock_table_div"
              hx-get="<?= $adminLink . 'get-current-stock-table-data' ?>"
              hx-trigger="load, reload-charts from:body"
              hx-swap="innerHTML"
-             hx-indicator="#current-stock-spinner"
-             class="min-h-200px d-flex justify-content-center align-items-center">
+             hx-indicator="#current-stock-spinner">
             <div id="current-stock-spinner" class="spinner-border text-secondary" role="status" style="display: none;">
                 <span class="visually-hidden">Loading table data...</span>
             </div>
@@ -290,15 +298,7 @@
                                     columns: ':visible' // Only export visible columns
                                 }
                             },
-                            {
-                                extend: 'csvHtml5',
-                                text: '<i class="fa fa-file-csv"></i> Export to CSV',
-                                title: 'Current Stock Detail List',
-                                className: 'btn btn-info btn-sm me-1',
-                                exportOptions: {
-                                    columns: ':visible'
-                                }
-                            },
+                            
                              {
                                 extend: 'print',
                                 text: '<i class="fa fa-print"></i> Print',

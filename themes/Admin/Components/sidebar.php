@@ -28,6 +28,8 @@ $report_links = [
     'Status reports' => 'reports/status',
     'Proformas reports' => 'reports/proformas',
     'Sales reports' => 'reports/sales',
+    lang('InventoryReports.pageTitle') => 'reports/inventory',
+    'Low stock items report' => 'reports/inventory/low-stock-items',
     lang('MaintenanceReports.pageTitle') => 'reports/maintenance',
 ];
 
@@ -443,6 +445,11 @@ $settings_links = [
     if (window.location.href.includes('<?= site_url(ADMIN_AREA . '/') ?>reports/sales')) {
       reportsGroup.classList.add('show'); 
     }
+
+    if (window.location.href.includes('<?= site_url(ADMIN_AREA . '/') ?>reports/inventory')) {
+      reportsGroup.classList.add('show'); 
+    }
+
 
     if (window.location.href.includes('<?= site_url(ADMIN_AREA . '/') ?>reports/maintenance')) {
       reportsGroup.classList.add('show'); 

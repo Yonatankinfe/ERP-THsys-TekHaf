@@ -164,7 +164,7 @@ class ItemModel extends Model
             'thresher' => lang('Items.labelThresher'),
             'tyre' => lang('Items.labelTyre'),
             'export' => lang('Items.labelExport'),
-            'other' => lang('Items.labelOther'),
+            
         ];
 
         $this->itemTypes = [
