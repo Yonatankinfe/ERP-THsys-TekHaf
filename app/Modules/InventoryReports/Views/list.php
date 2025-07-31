@@ -192,15 +192,20 @@
                         </div>
                     </div>
                 </x-admin-box>
-            </div>
+</div>
 
 
-<div class="d-flex justify-content-between align-items-center mt-5 mb-3">
-            <h4>Current stock levels</h4>
-            <a href="<?= $adminLink . 'low-stock-items' ?>" class="btn btn-warning btn-sm text-decoration-none">
-                <i class="fas fa-exclamation-triangle me-2"></i> View low stock items
-            </a>
-        </div>
+<div class="col-lg-4">
+    <h3>Current stock levels</h3>
+</div>
+<div class="col-lg-8 text-end">
+    <a href="<?= $adminLink . 'low-stock-items' ?>" class="btn btn-warning btn-sm text-decoration-none me-2 mb-2">
+        <i class="fas fa-exclamation-triangle me-2"></i> View low stock items
+    </a>
+    <a href="<?= $adminLink . 'slow-moving-items' ?>" class="btn btn-warning btn-sm text-decoration-none mb-2">
+        <i class="fas fa-hourglass-half me-2"></i> Slow-moving items
+    </a>
+</div>
 
 
 <div class="col-12">

@@ -1,16 +1,15 @@
 <div class="table-responsive">
 
-<table id="lowStockTable" class="table table-bordered table-hover table-striped" width="100%" style="width:100%;">
+<table id="lowStockTable" class="table table-bordered table-hover table-striped dt-responsive nowrap" style="width:100%">
     <thead>
         <tr>
-            <th>Item name</th>
-            <th>Item code</th>
+            <th><?= lang('InventoryReports.tableHeaderItemCode') ?></th>
+            <th><?= lang('InventoryReports.tableHeaderItemName') ?></th>
             <th>Category</th>
             <th>Current stock</th>
             <th>Reorder point</th>
-            <th>Difference</th>
-            
-            <th>Weighted average cost</th>
+            <th>Difference</th>            
+            <th><?= lang('InventoryReports.tableHeaderWeightedAverageCost') ?></th>
         </tr>
     </thead>
     <tbody>

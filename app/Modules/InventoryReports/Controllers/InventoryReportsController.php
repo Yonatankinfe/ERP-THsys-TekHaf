@@ -11,6 +11,7 @@ use Psr\Log\LoggerInterface;
 
 use Bonfire\Core\AdminController; // Assuming Bonfire AdminController is the base
 use CodeIgniter\I18n\Time; // Although imported, not directly used in this snippet's logic
+use CodeIgniter\API\ResponseTrait; // Import ResponseTrait for setJSON method
 
 use App\Modules\Items\Models\ItemModel;
 use App\Modules\InventoryTransactions\Models\InventoryTransactionsModel;
@@ -313,7 +314,7 @@ class InventoryReportsController extends AdminController
     public function getLowStockTableData()
     {
 
-        
+
         // Adjust column names if they are different in your 'items' table
         $lowStockItems = $this->itemModel->select('
                 title as item_name,
@@ -338,9 +339,78 @@ class InventoryReportsController extends AdminController
 
 
 
-    // You would add similar public methods for other charts/tables:
-    // public function getStockQuantityByCategoryChartData() { ... }
-    // public function getTopUsedSparePartsChartData() { ... }
-    // public function getLowStockItemsTableData() { ... }
-    // etc.
+    /**
+     * Displays the Slow-moving / Idle stock detail list page.
+     */
+    public function slowMovingList()
+    {
+
+        $defaultStartDate = Time::now()->subMonths(3)->toDateString(); // YYYY-MM-DD, 3 months ago
+        $defaultEndDate   = Time::now()->toDateString(); // YYYY-MM-DD
+
+        $today = Time::now()->toDateString();
+
+        $startDate = $this->request->getGet('start_date') ?? $defaultStartDate;
+        $endDate   = $this->request->getGet('end_date')   ?? $defaultEndDate;
+
+        // Ensure end_date is not before start_date
+        if (strtotime($endDate) < strtotime($startDate)) {
+           $endDate = $startDate;
+        }
+
+        $rangeLabel = $this->getRangeLabel($startDate, $endDate);
+
+
+        $data = [
+            'head' => 'Slow-moving / idle stock detail list - in 90 days',
+            'tabTitle' => 'Slow-moving stock report',
+        ];
+        
+
+        $head = $data['head'];
+        $tabTitle = $data['tabTitle'];
+
+        $view = $this->viewPrefix . 'slow_moving_list';
+
+         return $this->render($view, [
+            'head' => $head,
+            'tabTitle' => $tabTitle,
+            'startDate' => $startDate,
+            'endDate'   => $endDate,
+            'today'     => $today,
+            'rangeLabel' => $rangeLabel,
+            'adminLink' => $this->adminLink,
+        ]);
+
+    }
+
+
+    /**
+     * Fetches Slow-moving / Idle stock detail data for the DataTables.
+     * This method will now return JSON data.
+     */
+    public function getSlowMovingTableData()
+    {
+        $slowMovingItems = $this->itemModel->getSlowMovingItems(90); // Fetch data from your model
+
+        $dataSet = [];
+        foreach ($slowMovingItems as $item) {
+            // Map the object properties to an ordered array for DataTables
+            $dataSet[] = [
+                esc(mb_strtoupper($item->item_name)),
+                esc(mb_strtoupper($item->sku_code)),
+                esc(mb_strtoupper($item->product_category)),
+                esc($item->current_quantity),                
+                esc(number_format($item->unit_cost, 2)),
+                esc(number_format($item->total_value, 2)),
+                $item->last_sale_date ? esc(date('Y-m-d', strtotime($item->last_sale_date))) : 'Never sold',
+                $item->days_since_last_sale !== null ? esc($item->days_since_last_sale) : 'N/A (Never sold)'
+            ];
+        }
+
+        // Return data in JSON format that DataTables expects
+        return $this->response->setJSON(['data' => $dataSet]);
+        
+    }
+
 }

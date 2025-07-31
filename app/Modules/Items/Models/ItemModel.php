@@ -11,6 +11,7 @@ class ItemModel extends Model
     protected $primaryKey = 'id';
 
     protected $returnType = \App\Modules\Items\Entities\Item::class; // default array
+    
     protected $useSoftDeletes = true;
 
     // should match the categories rule in_list
@@ -860,5 +861,43 @@ class ItemModel extends Model
             ->get()
             ->getResultArray();
     }  
+
+
+    /**
+     * Fetches items that have had no outgoing movements (sales) in the last X days.
+     *
+     * @param int $days Number of days to check for no sales activity.
+     * @return array Of objects/arrays representing slow-moving items.
+     */
+    public function getSlowMovingItems(int $days = 90)
+    {
+        // Subquery to find the last sale date for each item
+        $subQuery = $this->db->table('inventory_transactions')
+                             ->select('item_id, MAX(transaction_date) as last_sale_date')
+                             ->where('transaction_type', 'sale') // Filter for 'sale' transaction type
+                             ->groupBy('item_id')
+                             ->getCompiledSelect();
+
+        // Main query to get items and join with the last sale dates
+        return $this->select('
+                items.title as item_name,
+                items.code as sku_code,
+                items.current_quantity,
+                items.category_type as product_category,
+                items.weighted_average_cost as unit_cost,
+                (items.current_quantity * items.weighted_average_cost) as total_value,
+                latest_sales.last_sale_date,
+                DATEDIFF(CURRENT_DATE(), latest_sales.last_sale_date) as days_since_last_sale
+            ')
+            ->join("({$subQuery}) as latest_sales", 'items.id = latest_sales.item_id', 'left')
+            ->where('items.type', 'stock_item')
+            ->groupStart() // Start a group for the OR condition
+                // Condition 1: Item has never had a 'sale' transaction
+                ->where('latest_sales.last_sale_date IS NULL')
+                // Condition 2: Item's last 'sale' transaction was more than $days ago
+                ->orWhere("latest_sales.last_sale_date < DATE_SUB(CURRENT_DATE(), INTERVAL {$days} DAY)")
+            ->groupEnd()
+            ->findAll();
+    }    
 
 }

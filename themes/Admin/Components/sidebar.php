@@ -30,6 +30,7 @@ $report_links = [
     'Sales reports' => 'reports/sales',
     lang('InventoryReports.pageTitle') => 'reports/inventory',
     'Low stock items report' => 'reports/inventory/low-stock-items',
+    'Slow-moving / idle stock report' => 'reports/inventory/slow-moving-items',
     lang('MaintenanceReports.pageTitle') => 'reports/maintenance',
 ];
 

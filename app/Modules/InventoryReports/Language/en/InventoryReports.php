@@ -167,6 +167,7 @@ return [
     'tableHeaderCurrentStock' => 'Current stock',
     'tableHeaderMinimumStock' => 'Min stock',
     'tableHeaderWeightedAverageCost' => 'Weighted average cost (ETB)',
+    'tableHeaderWeightedAverageCostWithNoETB' => 'Weighted average cost',
     'tableHeaderSellingPrice' => 'Selling price (ETB)',
     'tableHeaderTotalValue' => 'Total value (ETB)',
     'tableHeaderLocation' => 'Location',

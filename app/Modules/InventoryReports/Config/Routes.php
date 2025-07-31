@@ -29,12 +29,15 @@
     // HTMX Endpoints for Table Data
     // These routes will be called by HTMX requests to fetch specific table data as HTML partials.
     $routes->get('reports/inventory/get-current-stock-table-data', 'InventoryReportsController::getCurrentStockTableData');
-
-
-    // --- NEW ROUTE FOR LOW STOCK REPORT ---
+    
     $routes->get('reports/inventory/low-stock-items', 'InventoryReportsController::lowStockList', ['as' => 'low-stock-report-list']);
-    // You might also need an HTMX endpoint if the table data is loaded dynamically
     $routes->get('reports/inventory/get-low-stock-table-data', 'InventoryReportsController::getLowStockTableData');
+
+
+
+    // --- NEW ROUTES FOR SLOW-MOVING STOCK REPORT ---
+    $routes->get('reports/inventory/slow-moving-items', 'InventoryReportsController::slowMovingList', ['as' => 'slow-moving-report-list']);
+    $routes->get('reports/inventory/get-slow-moving-table-data', 'InventoryReportsController::getSlowMovingTableData');    
 
 
 /*
