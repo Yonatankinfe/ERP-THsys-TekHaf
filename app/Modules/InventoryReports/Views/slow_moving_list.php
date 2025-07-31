@@ -20,7 +20,7 @@
  <table id="slowMovingTable" class="table table-bordered table-hover table-striped dt-responsive nowrap" style="width:100%">
             <thead>
                 <tr>
-                    <th>Item name</th>
+                    <th><?= lang('InventoryReports.tableHeaderItemName') ?></th>
                     <th>Item code</th>
                     <th>Category</th>
                     <th>Current stock</th>                    
