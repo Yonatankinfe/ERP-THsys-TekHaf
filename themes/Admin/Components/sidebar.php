@@ -30,9 +30,10 @@ $report_links = [
     'Sales reports' => 'reports/sales',
     lang('InventoryReports.pageTitle') => 'reports/inventory',
     'Low stock items report' => 'reports/inventory/low-stock-items',
-    'Slow-moving / idle stock report' => 'reports/inventory/slow-moving-items',
+    'Slow-moving / idle stock' => 'reports/inventory/slow-moving-items',
     'Transaction history' => 'reports/inventory/transaction-history',
     lang('MaintenanceReports.pageTitle') => 'reports/maintenance',
+    'Parts usage by vehicle' => 'reports/maintenance/parts-usage-by-vehicle'
 ];
 
 $settings_links = [

@@ -26,6 +26,7 @@
     $routes->get('reports/inventory/get-inventory-value-distribution-by-category-chart-data', 'InventoryReportsController::getInventoryValueDistributionByCategoryChartData');
     $routes->get('reports/inventory/get-inventory-quantity-distribution-by-item-condition-chart-data', 'InventoryReportsController::getInventoryQuantityDistributionByItemConditionChartData');
 
+
     // HTMX Endpoints for Table Data
     // These routes will be called by HTMX requests to fetch specific table data as HTML partials.
     $routes->get('reports/inventory/get-current-stock-table-data', 'InventoryReportsController::getCurrentStockTableData');
@@ -42,14 +43,6 @@
     $routes->get('reports/inventory/transaction-history', 'InventoryReportsController::transactionHistoryList', ['as' => 'transaction-history-list']);
     $routes->get('reports/inventory/get-transaction-history-data', 'InventoryReportsController::getTransactionHistoryTableData');    
 
-
-/*
-    $routes->get('reports/inventory/get-low-stock-items-table-data', 'InventoryReportsController::getLowStockItemsTableData');
-    $routes->get('reports/inventory/get-slow-moving-idle-stock-table-data', 'InventoryReportsController::getSlowMovingIdleStockTableData');
-    $routes->get('reports/inventory/get-inventory-transaction-history-table-data', 'InventoryReportsController::getInventoryTransactionHistoryTableData');
-    $routes->get('reports/inventory/get-spare-parts-usage-by-vehicle-table-data', 'InventoryReportsController::getSparePartsUsageByVehicleTableData');
-*/
-
-    // Add other HTMX endpoints for any other reports (column charts, pie charts, detail lists) here
-    // as you implement them.
 });
+
+

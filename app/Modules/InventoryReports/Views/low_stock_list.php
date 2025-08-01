@@ -7,6 +7,9 @@
 <x-page-head>
 <div class="row align-items-center mb-4">
     <div class="col">
+        <a href="<?= url_to('inventoryreport-list') ?>"
+class="back">&larr;
+<?= lang('InventoryReports.pageTitle') ?></a>  
         <h2><?= lang('InventoryReports.pageTitle') ?></h2>
     </div>
 

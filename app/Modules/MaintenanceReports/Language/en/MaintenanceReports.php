@@ -79,7 +79,7 @@ return [
     'partsCostVsServicesCostPercentage' =>
         'Parts cost vs. services cost percentage',
     'detailedVehicleMaintenanceHistory' =>
-        'Detailed vehicle maintenance history',
+        'Vehicle maintenance history (Detailed)',
     'currentOpenMaintenanceRequests' => 'Current open maintenance requests',
     'overdueMaintenanceRequests' => 'Overdue maintenance requests',
     'monthlyMaintenanceCosts' => 'Monthly maintenance costs',
@@ -148,7 +148,7 @@ return [
     'assignedMechanicLabel' => 'Assigned mechanic:',
     'allMechanics' => 'All mechanics',
     'noOpenRequestsFound' => 'No open maintenance requests found for the selected filters.',
-    'searchPlaceholder' => 'Search', // Add this if you haven't already for DataTables search
+    'searchPlaceholder' => 'Search...', // Add this if you haven't already for DataTables search
 
     // New table headers for this report
     'tableHeaderRequestType' => 'Request type',

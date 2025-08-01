@@ -2,8 +2,6 @@
 
 <?php $this->section('main'); ?>
 
-
-
 <x-page-head>
 <div class="row align-items-center mb-4">
     <div class="col">
@@ -196,7 +194,7 @@
 
 
 <div class="col-lg-4">
-    <h3>Current stock levels</h3>
+    <h4>Current stock levels</h4>
 </div>
 <div class="col-lg-8 text-end">
     <a href="<?= $adminLink . 'low-stock-items' ?>" class="btn btn-warning btn-sm text-decoration-none me-2 mb-2">

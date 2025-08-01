@@ -435,7 +435,7 @@ class InventoryReportsController extends AdminController
 
         $rangeLabel = $this->getRangeLabel($startDate, $endDate);        
         $data = [
-            'head' => 'Inventory transaction history (detailed)',
+            'head' => 'Inventory transaction history (Detailed)',
             'tabTitle' => 'Transaction history report',
             'transactionTypes' => $this->inventoryTransactionModel->getDistinctTransactionTypes()
             ];

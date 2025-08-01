@@ -4,6 +4,10 @@
 <x-page-head>
 <div class="row align-items-center mb-4">
     <div class="col">
+
+<a href="<?= url_to('inventoryreport-list') ?>"
+class="back">&larr;
+<?= lang('InventoryReports.pageTitle') ?></a>         
         <h2><?= lang('InventoryReports.pageTitle') ?></h2>
     </div>
 
@@ -43,8 +47,8 @@
                 </select>
             </div>
             <div class="col-md-3 d-flex align-items-end">
-                <button id="applyFilters" class="btn btn-primary me-2">Apply filters</button>
-                <button id="clearFilters" class="btn btn-secondary">Clear filters</button>
+                <button id="applyFilters" class="btn btn-primary me-2">Apply</button>
+                <button id="clearFilters" class="btn btn-secondary">Clear</button>
             </div>
         </div>
 

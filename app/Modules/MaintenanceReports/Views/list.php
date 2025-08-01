@@ -349,6 +349,8 @@
 <x-page-head>
 <div class="row align-items-center mb-4">
     <div class="col">
+
+        
         <h2><?= lang('MaintenanceReports.pageTitle') ?></h2>
     </div>
     <div class="col-auto">
@@ -682,9 +684,21 @@
 <div class="row">
     
 
+<div class="col-lg-4">
+    
+    <h4><?= lang('MaintenanceReports.detailedVehicleMaintenanceHistory') ?></h4>
+</div>
+<div class="col-lg-8 text-end">
+<?php $adminLinkNew = site_url(ADMIN_AREA . '/reports/maintenance/'); ?>    
+    <a href="<?= $adminLinkNew . 'parts-usage-by-vehicle' ?>" class="btn btn-warning btn-sm text-decoration-none mb-2">
+        <i class="fas fa-tools me-2"></i> Parts usage by vehicle
+    </a>
+</div>
+
+
 <div class="col-12 col-lg-12">
 <x-admin-box>
-<h5><i class="fas fa-table fa-fw mr-1"></i> <?= lang('MaintenanceReports.detailedVehicleMaintenanceHistory') ?></h5>
+
 <p><?= esc($rangeLabel) ?> (<?= $startDate ?> to <?= $endDate ?>)</p>
 <div class="table-responsive">
 <table class="table table-sm table-hover nowrap" id="detailed_vehicle_maintenance_history_table" width="100%" style="width:100%;">
@@ -830,6 +844,8 @@ flatpickr("#end_date", {
   });
 
 </script>
+
+
 
 
 <script type="text/javascript">

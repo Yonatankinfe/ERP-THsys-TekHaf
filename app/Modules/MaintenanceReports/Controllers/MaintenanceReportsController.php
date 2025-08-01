@@ -8,6 +8,7 @@ use CodeIgniter\HTTP\IncomingRequest; // Although imported, not directly used in
 use CodeIgniter\HTTP\RequestInterface;
 use CodeIgniter\HTTP\ResponseInterface;
 use Psr\Log\LoggerInterface;
+use CodeIgniter\API\ResponseTrait;
 
 use Bonfire\Core\AdminController; // Assuming Bonfire AdminController is the base
 use CodeIgniter\I18n\Time; // Although imported, not directly used in this snippet's logic
@@ -29,7 +30,12 @@ class MaintenanceReportsController extends AdminController
      * (Note: This property is declared but not initialized in __construct or initController,
      * instead, it's instantiated directly in the 'list' method. This might be a stylistic choice.)
      */
+    
+    use ResponseTrait;
+
     protected $reportModel;
+
+    protected $maintenanceReportModel;
 
     /**
      * @var string The name of the theme to be used for rendering views.
@@ -65,7 +71,11 @@ class MaintenanceReportsController extends AdminController
         parent::initController($request, $response, $logger);
         /** user code below */
         // Sets the base URL for admin-area links related to proforma reports.
+        
+        $this->maintenanceReportModel = new MaintenanceReportsModel();
         $this->adminLink = site_url(ADMIN_AREA . '/maintenance/reports/');
+        $this->adminLink = site_url(ADMIN_AREA . '/maintenance/reports/');
+        helper('form');
     }
 
     /**
@@ -286,7 +296,6 @@ class MaintenanceReportsController extends AdminController
         $overdueRequests = $maintenanceReportsModel->getOverdueMaintenanceRequests();
 
         $mechanics = $maintenanceReportsModel->getUsersForDropdown();
- 
 
 
 
@@ -319,7 +328,6 @@ class MaintenanceReportsController extends AdminController
             'maintenanceStatusDistributionChartData' => $maintenanceStatusDistributionChartData,            
             'maintenanceCostDistributionByMechanicTitle' => $maintenanceCostDistributionByMechanicTitle,
             'maintenanceCostDistributionByMechanicChartData' =>  $maintenanceCostDistributionByMechanicChartData,
-
             'costDistributionByMaintenanceStatusByCostTitle' =>  $costDistributionByMaintenanceStatusByCostTitle,
             'costDistributionByMaintenanceStatusByCostChartData' =>  $costDistributionByMaintenanceStatusByCostChartData,
             'costDistributionByVehicleAgeGroupByYearTitle' => $costDistributionByVehicleAgeGroupByYearTitle,
@@ -332,4 +340,72 @@ class MaintenanceReportsController extends AdminController
             'adminLink' => $this->adminLink, 
         ]);
     }
+
+
+    /**
+     * Displays the Spare Parts Usage by Vehicle page.
+     */
+    public function partsUsageByVehicleList()
+    {
+        $data = [
+            'head' => 'Spare parts usage by vehicle',
+            'tabTitle' => 'Parts usage report',
+        ];
+
+        $head = $data['head'];
+        $tabTitle = $data['tabTitle'];
+
+        // Define the view to render
+        $view = $this->viewPrefix . 'parts_usage_by_vehicle_list';
+        $adminLink = site_url(ADMIN_AREA . '/reports/maintenance/');
+
+        // Render the view with all collected report data
+        return $this->render($view, [
+            'head' => $head,
+            'tabTitle' => $tabTitle,
+            'adminLink' => $adminLink, 
+        ]);
+
+
+
+    }
+
+    /**
+     * Fetches Spare Parts Usage data for DataTables.
+     * Returns JSON data.
+     */
+    public function getPartsUsageByVehicleData()
+    {
+        $request = service('request');
+
+        // Collect filters from DataTables or custom form
+        $filters = [
+            'start_date' => $request->getGet('start_date'),
+            'end_date' => $request->getGet('end_date'),
+            'plate_number' => $request->getGet('plate_number'),
+            'part_search' => $request->getGet('part_search'),
+        ];
+
+        $usageRecords = $this->maintenanceReportModel->getPartsUsageByVehicle($filters);
+
+        $dataSet = [];
+        foreach ($usageRecords as $record) {
+            $totalAmount = $record->quantity * $record->unit_cost;
+            $dataSet[] = [
+                esc($record->order_number),
+                esc(date('Y-m-d', strtotime($record->start_date))),
+                esc($record->plate_number),
+                esc($record->vehicle_brand),
+                esc(mb_strtoupper($record->part_name)),
+                esc($record->part_number),
+                esc($record->quantity),
+                esc(number_format($record->unit_cost, 2)),
+                esc(number_format($totalAmount, 2))
+            ];
+        }
+
+        return $this->response->setJSON(['data' => $dataSet]);
+    }
+
+
 }

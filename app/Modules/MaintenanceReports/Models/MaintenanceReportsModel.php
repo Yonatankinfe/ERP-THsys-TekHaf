@@ -10,6 +10,10 @@ class MaintenanceReportsModel extends Model
     // You might not need a primaryTable here, as it's a reporting model
     // protected $table = 'maintenance_requests'; 
 
+    protected $table = 'maintenance_activities';
+    protected $primaryKey = 'id';
+    protected $returnType = 'object';
+
     public function getTotalMaintenanceCost(string $startDate, string $endDate)
     {
         return $this->db->table('maintenance_activities ma')
@@ -500,6 +504,54 @@ class MaintenanceReportsModel extends Model
                         ->get()
                         ->getResultArray();
     }
+
+    /**
+     * Fetches spare parts usage records with optional filters.
+     *
+     * @param array $filters An associative array of filters.
+     * @return array Of objects representing parts usage records.
+     */
+    public function getPartsUsageByVehicle(array $filters = [])
+    {
+        $builder = $this->db->table('maintenance_activities as ma')
+                            ->select('
+                                v.plate_number,
+                                v.brand as vehicle_brand,
+                                v.model as vehicle_model,
+                                mr.order_number,
+                                mr.start_date,
+                                mr.end_date,
+                                p.part_name,
+                                p.part_number,
+                                ma.quantity,
+                                ma.unit_cost,
+                                ma.total_amount
+                            ')
+                            ->join('maintenance_requests as mr', 'mr.id = ma.maintenance_request_id')
+                            ->join('vehicles as v', 'v.id = mr.vehicle_id')
+                            ->join('parts as p', 'p.id = ma.item_id'); // Assuming ma.item_id links to p.id
+
+        // Apply filters
+        if (!empty($filters['start_date'])) {
+            $builder->where('mr.start_date >=', $filters['start_date']);
+        }
+        if (!empty($filters['end_date'])) {
+            $builder->where('mr.end_date <=', $filters['end_date']);
+        }
+        if (!empty($filters['plate_number'])) {
+            $builder->like('v.plate_number', $filters['plate_number']);
+        }
+        if (!empty($filters['part_search'])) {
+            $builder->groupStart()
+                        ->like('p.part_name', $filters['part_search'])
+                        ->orLike('p.part_number', $filters['part_search'])
+                    ->groupEnd();
+        }
+
+        $builder->orderBy('mr.start_date', 'DESC');
+
+        return $builder->get()->getResult();
+    }    
 
 
 }

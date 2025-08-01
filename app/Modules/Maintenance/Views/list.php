@@ -289,6 +289,7 @@ $(document).ready(function() {
 
 
 new DataTable('#maintenanceRequestsDatatable', {
+    responsive: true,
     columns: [
         { title: '<?= lang('Maintenance.orderNumber') ?>' },
         { title: '<?= lang('Maintenance.plateNumber') ?>' },
@@ -312,7 +313,7 @@ new DataTable('#maintenanceRequestsDatatable', {
         },
 
     },
-    autoWidth: false,
+    //autoWidth: false,
     data: dataSet
 });
 
