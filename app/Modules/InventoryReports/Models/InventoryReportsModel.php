@@ -295,6 +295,7 @@ class InventoryReportsModel extends Model
         $results = $this->inventoryTransactionModel
                         ->select('items.title AS item_name, SUM(ABS(inventory_transactions.quantity)) AS total_quantity_out')
                         ->join('items', 'items.id = inventory_transactions.item_id')
+                        ->where('items.type = ', 'stock_item')
                         ->where("inventory_transactions.transaction_date >=", $startDate)
                         ->where("inventory_transactions.transaction_date <=", $endDate)
                         ->where('inventory_transactions.quantity <', 0) // Only count outflows (negative quantities)

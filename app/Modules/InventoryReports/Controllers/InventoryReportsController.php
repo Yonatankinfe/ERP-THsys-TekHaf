@@ -413,4 +413,85 @@ class InventoryReportsController extends AdminController
         
     }
 
+
+/**
+     * Displays the Inventory Transaction History (Detailed) page.
+     */
+    public function transactionHistoryList()
+    {
+
+        $defaultStartDate = Time::now()->subMonths(3)->toDateString(); // YYYY-MM-DD, 3 months ago
+        $defaultEndDate   = Time::now()->toDateString(); // YYYY-MM-DD
+
+        $today = Time::now()->toDateString();
+
+        $startDate = $this->request->getGet('start_date') ?? $defaultStartDate;
+        $endDate   = $this->request->getGet('end_date')   ?? $defaultEndDate;
+
+        // Ensure end_date is not before start_date
+        if (strtotime($endDate) < strtotime($startDate)) {
+           $endDate = $startDate;
+        }
+
+        $rangeLabel = $this->getRangeLabel($startDate, $endDate);        
+        $data = [
+            'head' => 'Inventory transaction history (detailed)',
+            'tabTitle' => 'Transaction history report',
+            'transactionTypes' => $this->inventoryTransactionModel->getDistinctTransactionTypes()
+            ];
+
+        $head = $data['head'];
+        $tabTitle = $data['tabTitle'];        
+        $transactionTypes = $data['transactionTypes']; 
+
+        $view = $this->viewPrefix . 'transaction_history_list';
+        //return view($view, $data);
+
+        return $this->render($view, [
+            'head' => $head,
+            'tabTitle' => $tabTitle,
+            'transactionTypes' => $transactionTypes,
+            'today' => $today,
+           'adminLink' => $this->adminLink,
+        ]);        
+
+    }
+
+    /**
+     * Fetches Inventory Transaction History data for DataTables.
+     * Returns JSON data.
+     */
+    public function getTransactionHistoryTableData()
+    {
+        $request = service('request');
+
+        // Collect filters from DataTables or custom form
+        $filters = [
+            'start_date' => $request->getGet('start_date'),
+            'end_date' => $request->getGet('end_date'),
+            'transaction_type' => $request->getGet('transaction_type'),
+            'item_search' => $request->getGet('item_search'),
+        ];
+
+        $historyRecords = $this->inventoryTransactionModel->getTransactionHistory($filters);
+
+        $dataSet = [];
+        foreach ($historyRecords as $record) {
+            $dataSet[] = [
+                esc($record->transaction_id),
+                esc(date('Y-m-d', strtotime($record->transaction_date))), // Format date nicely
+                esc(mb_strtoupper($record->item_name)),
+                esc($record->sku_code),
+                esc(standardize_name($record->transaction_type)),
+                esc($record->quantity),
+                esc($record->reference),
+                esc($record->remarks),
+                esc($record->current_item_stock),
+                esc(number_format($record->transaction_value, 2))
+            ];
+        }
+
+        return $this->response->setJSON(['data' => $dataSet]);
+    }    
+
 }

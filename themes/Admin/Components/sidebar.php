@@ -31,6 +31,7 @@ $report_links = [
     lang('InventoryReports.pageTitle') => 'reports/inventory',
     'Low stock items report' => 'reports/inventory/low-stock-items',
     'Slow-moving / idle stock report' => 'reports/inventory/slow-moving-items',
+    'Transaction history' => 'reports/inventory/transaction-history',
     lang('MaintenanceReports.pageTitle') => 'reports/maintenance',
 ];
 

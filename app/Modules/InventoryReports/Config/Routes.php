@@ -39,6 +39,9 @@
     $routes->get('reports/inventory/slow-moving-items', 'InventoryReportsController::slowMovingList', ['as' => 'slow-moving-report-list']);
     $routes->get('reports/inventory/get-slow-moving-table-data', 'InventoryReportsController::getSlowMovingTableData');    
 
+    $routes->get('reports/inventory/transaction-history', 'InventoryReportsController::transactionHistoryList', ['as' => 'transaction-history-list']);
+    $routes->get('reports/inventory/get-transaction-history-data', 'InventoryReportsController::getTransactionHistoryTableData');    
+
 
 /*
     $routes->get('reports/inventory/get-low-stock-items-table-data', 'InventoryReportsController::getLowStockItemsTableData');

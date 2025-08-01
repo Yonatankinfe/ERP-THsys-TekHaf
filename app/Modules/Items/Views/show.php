@@ -155,6 +155,13 @@ Notes</a>
 </div>
 </div>
 
+
+<div class="form-group mb-3">
+<label for="price"><?= lang('Items.averageCost') ?></label>
+<input type="text" id="weighted_average_cost" name="weighted_average_cost" class="form-control bg-light" disabled value="<?= old('weighted_average_cost', $item->weighted_average_cost ?? '') ?>">
+
+</div>
+
 <div class="row">
 <div class="form-group col-md-6 mb-3">
 <label for="opening_balance"><?= lang('Items.openingBalance') ?></label>

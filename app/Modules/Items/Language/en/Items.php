@@ -74,7 +74,8 @@ return [
     'itemSellingPrice'  => 'Selling price',
     'openingBalance'  => 'Opening balance',
     'currentStock'  => 'Current stock',
-
+    'weightedAverageCost'  => 'Weighted average cost',
+    'averageCost'  => 'Average cost',
     'labelEach'         => 'Each',
     'labelBag'         => 'Bag',
     'labelBottle'         => 'Bottle',

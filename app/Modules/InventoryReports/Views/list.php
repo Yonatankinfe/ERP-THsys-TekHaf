@@ -202,8 +202,12 @@
     <a href="<?= $adminLink . 'low-stock-items' ?>" class="btn btn-warning btn-sm text-decoration-none me-2 mb-2">
         <i class="fas fa-exclamation-triangle me-2"></i> View low stock items
     </a>
-    <a href="<?= $adminLink . 'slow-moving-items' ?>" class="btn btn-warning btn-sm text-decoration-none mb-2">
+    <a href="<?= $adminLink . 'slow-moving-items' ?>" class="btn btn-warning btn-sm text-decoration-none me-2 mb-2">
         <i class="fas fa-hourglass-half me-2"></i> Slow-moving items
+    </a>
+
+    <a href="<?= $adminLink . 'transaction-history' ?>" class="btn btn-warning btn-sm text-decoration-none mb-2">
+        <i class="fas fa-history me-2"></i> Transaction history
     </a>
 </div>
 
@@ -476,7 +480,7 @@
         var options = {
             chart: {
                 title: 'Top 10 most sold/quantity out items',
-                subtitle: 'Based on total quantity moved out in the past 3 months'
+                subtitle: 'Based on total quantity moved out in the <?= esc($rangeLabel) ?>'
             },
             legend: { position: 'none' },
             bars: 'horizontal', // Use horizontal bars as item names can be long

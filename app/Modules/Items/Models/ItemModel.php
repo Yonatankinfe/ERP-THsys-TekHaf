@@ -890,7 +890,7 @@ class ItemModel extends Model
                 DATEDIFF(CURRENT_DATE(), latest_sales.last_sale_date) as days_since_last_sale
             ')
             ->join("({$subQuery}) as latest_sales", 'items.id = latest_sales.item_id', 'left')
-            ->where('items.type', 'stock_item')
+            ->where('items.type = ', 'stock_item')
             ->groupStart() // Start a group for the OR condition
                 // Condition 1: Item has never had a 'sale' transaction
                 ->where('latest_sales.last_sale_date IS NULL')

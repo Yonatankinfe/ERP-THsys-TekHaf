@@ -236,6 +236,8 @@ echo error('location');
 } ?>
 </div>
 </div>
+
+
 <div class="form-group mb-3">
 <label for="price">Selling price</label>
 <input type="text" hx-target="#price_error" hx-trigger="keyup changed delay:500ms"
@@ -248,6 +250,22 @@ echo error('price');
 } ?>
 </div>
 </div>
+
+
+<div class="form-group mb-3">
+<label for="weighted_average_cost"><?= lang('Items.weightedAverageCost') ?></label>
+<input type="text" hx-target="#weighted_average_cost_error" hx-trigger="keyup changed delay:500ms"
+hx-post="<?= $adminLink . 'validateField/weighted_average_cost' ?>"
+id="weighted_average_cost" name="weighted_average_cost" class="form-control" autocomplete="off"
+value="<?= old('weighted_average_cost', $item->weighted_average_cost ?? '1.00') ?>">
+<div id="weighted_average_cost_error" class="text-danger">
+<?php if (has_error('weighted_average_cost')) {
+echo error('weighted_average_cost');
+} ?>
+</div>
+</div>
+
+
 <div class="form-group mb-3 d-none">
 <label for="quantity"><?= lang('Items.itemQuantity') ?></label>
 <input type="text" hx-target="#quantity_error"

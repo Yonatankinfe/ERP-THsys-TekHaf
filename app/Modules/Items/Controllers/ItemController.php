@@ -263,6 +263,7 @@ class ItemController extends AdminController
             $item->hasChanged('current_quantity') ||
             $item->hasChanged('opening_balance') ||
             $item->hasChanged('quantity') ||
+            $item->hasChanged('weighted_average_cost') ||
             $item->hasChanged('price') ||
             $item->hasChanged('image') ||
             $item->hasChanged('item_condition') ||

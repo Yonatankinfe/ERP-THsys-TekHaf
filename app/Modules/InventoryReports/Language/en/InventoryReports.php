@@ -109,7 +109,7 @@ return [
     'detailedVehicleHistoryTitle' => 'Detailed vehicle maintenance history',
     'startDateLabel' => 'Start date:',
     'endDateLabel' => 'End date:',
-    'plateNumberLabel' => 'Plate number (Optional):',
+    'plateNumberLabel' => 'Plate number (optional):',
     'plateNumberPlaceholder' => 'e.g., AB1234',
     'applyFilterButton' => 'Apply filter',
     'noDetailedHistoryFound' =>
@@ -148,7 +148,7 @@ return [
     'assignedMechanicLabel' => 'Assigned mechanic:',
     'allMechanics' => 'All mechanics',
     'noOpenRequestsFound' => 'No open maintenance requests found for the selected filters.',
-    'searchPlaceholder' => 'Search', // Add this if you haven't already for DataTables search
+    'searchPlaceholder' => 'Search...', // Add this if you haven't already for DataTables search
 
     // New table headers for this report
     'tableHeaderRequestType' => 'Request type',
