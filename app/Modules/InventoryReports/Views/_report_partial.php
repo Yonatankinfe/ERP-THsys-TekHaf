@@ -3,7 +3,7 @@
 <div class="col-12 col-lg-6 col-xl mb-3">
 <div class="card" >
 <div class="card-body">
-<h6 class="card-title">Value (<?= lang('InventoryReports.labelPast7Days') ?>)<br/><br/>
+<h6 class="card-title"><?= lang('InventoryReports.labelPast7Days') ?><br/><br/>
 <span class="h2">
 <?= number_format($past7DaysSum ?? 0, 2) ?>
 </span>
@@ -181,8 +181,7 @@
 <div class="col-12">
     <x-admin-box>
          
-         <p><?= esc($rangeLabel) ?> (<?= $startDate ?> to <?= $endDate ?>)</p>
-         
+                  
         <div id="current_stock_table_div"
              hx-get="<?= $adminLink . 'get-current-stock-table-data' ?>"
              hx-trigger="load, reload-charts from:body"
@@ -198,10 +197,9 @@
 </div>
 
 
-
-
 <script type="text/javascript" src="https://www.gstatic.com/charts/loader.js"></script>
-<script type="text/javascript">    
+<script type="text/javascript">
+    // ... (Your global chart variables here) ...
 
     google.charts.load('current', {'packages':['corechart','line', 'table', 'bar']});
 
@@ -222,89 +220,61 @@
     let inventoryValueDistributionData;
     let transactionCountDistributionByCategoryData;
      // Global variable for DataTable instance
-    let currentStockDataTable; // NEW DATATABLE VARIABLE
-
-
+    let currentStockDataTable; // NEW DATATABLE VARIABLE    
 
     // --- HTMX Event Listeners ---
-
-    // This event fires BEFORE the new HTML is swapped in.
-    // It's the perfect place to safely destroy the old DataTable instance.
-    document.addEventListener('htmx:beforeSwap', function(event) {
-        const targetId = event.detail.target.id;
-        // Check if the target for the swap is the div containing our table
-        if (targetId === 'current_stock_table_div') {
-            // Check if a DataTable instance exists and destroy it
-            // The `$.fn.DataTable.isDataTable()` check is crucial here
-            if ($.fn.DataTable.isDataTable('#currentStockTable')) {
-                currentStockDataTable.destroy();
-            }
-        }
-    });
-    
-
-
     document.addEventListener('htmx:afterSwap', function(event) {
         const targetId = event.detail.target.id;
+        
         try {
-            // *** IMPORTANT CHANGE HERE ***
-            // Explicitly handle the table div first, as it receives HTML
+            // Check if the target is the table's container
             if (targetId === 'current_stock_table_div') {
-                // If a DataTable instance already exists, destroy it before re-initializing
-               /* if ($.fn.DataTable.isDataTable('#currentStockTable')) {
-                    currentStockDataTable.destroy();
-                }
-                */
-                // Initialize the DataTable after the new HTML is swapped
-                // Use a slight delay to ensure the DOM is fully updated
-                setTimeout(() => {
-                    currentStockDataTable = $('#currentStockTable').DataTable({
-                        
-                        responsive: true, // Enable responsive design for the table                        
-                      
+                const newTableElement = document.getElementById('currentStockTable');
+                
+                if (newTableElement) {
+                    // Check if a DataTable instance exists on the new element.
+                    // This is the most critical part.
+                    if ($.fn.DataTable.isDataTable(newTableElement)) {
+                        // If it somehow already has an instance, destroy it.
+                        // This handles edge cases and external script issues.
+                        $(newTableElement).DataTable().destroy();
+                    }
+                    
+                    // Now, re-initialize the new table. We're sure it's clean.
+                    $(newTableElement).DataTable({
+                        responsive: true,
                         layout: {
                             topStart: {
                                 search: {
-                                    placeholder: '<?= lang('MaintenanceReports.searchPlaceholder') ?? 'Search...' ?>' // Use lang for search placeholder, with a fallback
+                                    placeholder: '<?= lang('MaintenanceReports.searchPlaceholder') ?? 'Search...' ?>'
                                 }
                             },
-                            topEnd: [ 'pageLength', 'buttons' ], // pageLength and buttons on the right top
-                            bottomStart: 'info', // Info on the left bottom
-                            bottomEnd: 'paging' // Pagination on the right bottom
+                            topEnd: [ 'pageLength', 'buttons' ],
+                            bottomStart: 'info',
+                            bottomEnd: 'paging'
                         },
-
-                        order: [
-                                [ 1, 'asc' ]                    
-                        ],
-
+                        order: [ [ 1, 'asc' ] ],
                         buttons: [
                             {
                                 extend: 'excelHtml5',
-                                text: '<i class="fa fa-file-excel"></i> Export to Excel', // Icon and text for the button
-                                title: 'Current Stock Detail List', // Title of the Excel file
-                                className: 'btn btn-success btn-sm me-1', // Bootstrap button styling
-                                exportOptions: {
-                                    columns: ':visible' // Only export visible columns
-                                }
+                                text: '<i class="fa fa-file-excel"></i> Export to Excel',
+                                title: 'Current Stock Detail List',
+                                className: 'btn btn-success btn-sm me-1',
+                                exportOptions: { columns: ':visible' }
                             },
-                            
-                             {
+                            {
                                 extend: 'print',
                                 text: '<i class="fa fa-print"></i> Print',
                                 title: 'Current Stock Detail List',
                                 className: 'btn btn-secondary btn-sm me-1',
-                                exportOptions: {
-                                    columns: ':visible'
-                                }
+                                exportOptions: { columns: ':visible' }
                             }
-                            // You can add more buttons here, e.g., 'pdfHtml5', 'copyHtml5'
                         ]
-                        // --- END NEW DATATABLES BUTTONS CONFIGURATION ---
                     });
-                }, 0); // 0ms delay, or slightly more if issues arise
-            } 
-            // Now, handle the chart divs, which expect JSON
-            else if (event.detail.xhr.getResponseHeader('Content-Type')?.includes('application/json')) {
+                }
+            }
+            // ... (Your existing chart initialization logic below) ...
+                       else if (event.detail.xhr.getResponseHeader('Content-Type')?.includes('application/json')) {
                 const chartData = JSON.parse(event.detail.xhr.responseText); // Only parse JSON here
 
                 if (targetId === 'inventory_value_trend_chart_div') {
@@ -330,18 +300,13 @@
                     drawTransactionCountDistributionByCategoryChart();
                 }
             }
-            // ... (your existing chart initialization logic below) ...
-            else if (event.detail.xhr.getResponseHeader('Content-Type')?.includes('application/json')) {
-                // ... (your chart JSON parsing and drawing functions) ...
-            }
         } catch (e) {
             console.error("Error in htmx:afterSwap for target " + targetId + ":", e);
         }
     });
 
 
-
-    // Function to draw Inventory Value Trend Chart
+// Function to draw Inventory Value Trend Chart
     function drawInventoryValueTrendChart() {
         const chartDiv = document.getElementById('inventory_value_trend_chart_div');
         if (!chartDiv || !inventoryValueTrendData) return;
@@ -602,8 +567,31 @@
         if (transactionCountDistributionByCategoryData) { drawTransactionCountDistributionByCategoryChart(); } // NEW CHART INITIAL DRAW
     });
 
-     
- </script>
+</script>
 
 
 
+<script>
+    
+    flatpickr("#start_date", {
+    enableTime: false,    // Disable time selection (date only)
+    dateFormat: "Y-m-d",  // Format as YYYY-MM-DD
+    minDate: "",
+    maxDate: "<?= $today ?>",
+    disableMobile: "true",
+    "locale": {
+    "firstDayOfWeek": 1 
+    },
+  });
+
+flatpickr("#end_date", {
+    enableTime: false,    // Disable time selection (date only)
+    dateFormat: "Y-m-d",  // Format as YYYY-MM-DD
+    minDate: "",
+    maxDate: "<?= $today ?>",
+    disableMobile: "true",
+    "locale": {
+    "firstDayOfWeek": 1 
+    },
+  });
+</script>

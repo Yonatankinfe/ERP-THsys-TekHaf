@@ -26,7 +26,7 @@
     <!-- Report content start here -->
     <div id="report_content">
 
-          <?= $this->include('App\Modules\InventoryReports\Views\_list') ?>
+          <?= $this->include('App\Modules\InventoryReports\Views\_report_partial') ?>
 
     </div>    
 
