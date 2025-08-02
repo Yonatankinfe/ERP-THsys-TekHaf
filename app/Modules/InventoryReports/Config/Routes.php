@@ -8,6 +8,10 @@
     // This will load the initial view with all the HTMX placeholders
     $routes->match(['GET', 'POST'],'reports/inventory', 'InventoryReportsController::list', ['as' => 'inventoryreport-list']);
 
+     // --- NEW ROUTE FOR HTMX PARTIAL VIEW ---
+    $routes->get('reports/inventory/render-report-partial', 'InventoryReportsController::renderReportPartial');
+    
+
     // HTMX Endpoints for Chart Data
     // These routes will be called by HTMX requests from the frontend to fetch specific chart data as JSON.
     $routes->get('reports/inventory/get-inventory-value-trend-chart-data', 'InventoryReportsController::getInventoryValueTrendChartData');

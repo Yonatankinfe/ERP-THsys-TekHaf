@@ -129,8 +129,63 @@ class InventoryReportsController extends AdminController
         // Define the view to render
         $view = $this->viewPrefix . 'list';
 
+
+        // Check if this is an HTMX request
+    if ($this->request->getHeaderLine('HX-Request') === 'true') {
+
+        $view = $this->viewPrefix . '_list';
+                return $this->render($view, [
+            'startDate' => $startDate,
+            'endDate'   => $endDate,
+            'today'     => $today,
+            'rangeLabel' => $rangeLabel,
+            'adminLink' => $this->adminLink, 
+        ]);
+    }
+
+
+
         // Render the view with all collected report data
         return $this->render($view, [
+            
+            'startDate' => $startDate,
+            'endDate'   => $endDate,
+            'today'     => $today,
+            'rangeLabel' => $rangeLabel,
+            'adminLink' => $this->adminLink, 
+        ]);
+    }
+
+
+/**
+     * This method is only for HTMX requests. It fetches data and returns
+     * ONLY the partial view for the report table.
+     */
+    public function renderReportPartial()
+    {
+
+        $defaultStartDate = Time::now()->subMonths(3)->toDateString(); // YYYY-MM-DD, 3 months ago
+        $defaultEndDate   = Time::now()->toDateString(); // YYYY-MM-DD
+
+        $today = Time::now()->toDateString();
+
+        $startDate = $this->request->getGet('start_date') ?? $defaultStartDate;
+        $endDate   = $this->request->getGet('end_date')   ?? $defaultEndDate;
+
+        // Ensure end_date is not before start_date
+        if (strtotime($endDate) < strtotime($startDate)) {
+           $endDate = $startDate;
+        }
+
+        $rangeLabel = $this->getRangeLabel($startDate, $endDate);
+
+
+        $view = $this->viewPrefix . '_report_partial';
+
+        // Fetch your report data here based on the dates
+        // $reportData = $this->inventoryReportsModel->getReportData($startDate, $endDate);
+
+            return $this->render($view, [
             // Pass any fixed summary data if you calculate it here
             // 'past7DaysCount' => $past7DaysCount,
             // 'past30DaysCount' => $past30DaysCount,
@@ -145,7 +200,12 @@ class InventoryReportsController extends AdminController
             'rangeLabel' => $rangeLabel,
             'adminLink' => $this->adminLink, 
         ]);
+
+        // Render just the partial view
+        //return view('App\Modules\InventoryReports\Views\_report_partial'); // Pass your data here
     }
+
+
 
 
     private function getRangeLabel(string $startDate, string $endDate): string
@@ -158,9 +218,10 @@ class InventoryReportsController extends AdminController
         } elseif ($start->toDateString() == Time::now()->subMonths(6)->toDateString() && $end->toDateString() == Time::now()->toDateString()) {
             return 'Past 6 months';
         } elseif ($start->toDateString() == Time::now()->subYears(1)->toDateString() && $end->toDateString() == Time::now()->toDateString()) {
-            return 'Past Year';
+            return 'Past year';
         } else {
-            return $start->format('M d, Y') . ' - ' . $end->format('M d, Y');
+            //return $start->format('M d, Y') . ' - ' . $end->format('M d, Y');
+            return 'Custom range';
         }
     }
 

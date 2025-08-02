@@ -163,8 +163,6 @@ class ItemModel extends Model
             'tractors' => lang('Items.labelTractors'),
             'implements' => lang('Items.labelImplements'),
             'thresher' => lang('Items.labelThresher'),
-            'tyre' => lang('Items.labelTyre'),
-            'export' => lang('Items.labelExport'),
             
         ];
 
