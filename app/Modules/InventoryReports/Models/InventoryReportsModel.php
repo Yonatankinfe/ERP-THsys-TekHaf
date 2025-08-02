@@ -52,7 +52,7 @@ class InventoryReportsModel extends Model
 
         $runningItemQuantities = [];
         foreach ($itemCosts as $itemId => $cost) {
-            $runningItemQuantities[$itemId] = 0;
+            $runningItemQuantities[$itemId] = 1;
         }
 
         // CORRECTED: Direct date comparison for YYYY-MM-DD format
