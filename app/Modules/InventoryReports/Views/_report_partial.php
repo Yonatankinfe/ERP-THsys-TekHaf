@@ -1,4 +1,4 @@
-<div class="row mb-3">
+<div class="row mb-3 d-none">
 
 <div class="col-12 col-lg-6 col-xl mb-3">
 <div class="card" >
