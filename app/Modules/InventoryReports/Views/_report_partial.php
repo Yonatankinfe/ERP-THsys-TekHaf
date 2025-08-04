@@ -1,12 +1,10 @@
-<div class="row mb-3 d-none">
+<div class="row mb-3">
 
 <div class="col-12 col-lg-6 col-xl mb-3">
 <div class="card" >
 <div class="card-body">
-<h6 class="card-title"><?= lang('InventoryReports.labelPast7Days') ?><br/><br/>
-<span class="h2">
-<?= number_format($past7DaysSum ?? 0, 2) ?>
-</span>
+<h6 class="card-title"><?= lang('InventoryReports.totalValueIssued') ?> (<?= lang('InventoryReports.labelPast7Days') ?>)<br/><br/>
+ <p class="card-text fs-3"><?= esc(short_number($value7Days)) ?></p>
 </h6>
 </div>
 </div>
@@ -15,10 +13,8 @@
 <div class="col-12 col-lg-6 col-xl mb-3">
 <div class="card" >
 <div class="card-body">
-<h6 class="card-title"><?= lang('InventoryReports.labelPast30Days') ?><br/><br/>
-<span class="h2">
-<?= number_format($past7DaysSum ?? 0, 2) ?>
-</span>
+<h6 class="card-title"><?= lang('InventoryReports.totalValueIssued') ?> (<?= lang('InventoryReports.labelPast30Days') ?>)<br/><br/>
+<p class="card-text fs-3"><?= esc(short_number($value30Days)) ?></p>
 </h6>
 </div>
 </div>
@@ -27,10 +23,8 @@
 <div class="col-12 col-lg-6 col-xl mb-3">
 <div class="card" >
 <div class="card-body">
-<h6 class="card-title"><?= esc($rangeLabel) ?> (<?= $startDate ?> to <?= $endDate ?>)<br/><br/>
-<span class="h2">
-<?= number_format($past7DaysSum ?? 0, 2) ?>
-</span>
+<h6 class="card-title"><?= lang('InventoryReports.totalValueIssued') ?> (<?= esc($rangeLabel) ?>)<br/><br/>
+<p class="card-text fs-3"><?= esc(short_number($value3Months)) ?></p>
 </h6>
 </div>
 </div>
@@ -595,3 +589,4 @@ flatpickr("#end_date", {
     },
   });
 </script>
+

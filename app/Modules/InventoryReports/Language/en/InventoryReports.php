@@ -172,4 +172,5 @@ return [
     'tableHeaderTotalValue' => 'Total value (ETB)',
     'tableHeaderLocation' => 'Location',
     'tableHeaderLastIncomingDate' => 'Last incoming date',
+    'totalValueIssued' => 'Total value issued',
 ];

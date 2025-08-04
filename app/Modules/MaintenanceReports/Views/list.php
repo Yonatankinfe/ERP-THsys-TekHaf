@@ -550,7 +550,7 @@
 </div>
 </div>
 
-<div class="table-responsive">
+<div class="table-reesponsive">
 
 <?php if (empty($openRequests)): ?>
         <p class="no-data"><?= lang('MaintenanceReports.noOpenRequestsFound') ?></p>
@@ -772,7 +772,6 @@ $(document).ready(function() {
 // Detailed vehicle maintenance history
 new DataTable('#detailed_vehicle_maintenance_history_table', {
     responsive: true,
-
     layout: {
             topEnd: 'pageLength',
         topStart: {

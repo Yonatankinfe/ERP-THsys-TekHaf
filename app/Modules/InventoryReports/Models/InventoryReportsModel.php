@@ -456,4 +456,33 @@ class InventoryReportsModel extends Model
                     ->findAll();
     }    
 
+
+
+
+    /**
+     * Calculates the total monetary value of all issued inventory within a date range.
+     * Assumes you have a `inventory_transactions` table and an `items` table.
+     * `transaction_type` should be 'sale',.
+     *
+     * @param string $startDate
+     * @param string $endDate
+     * @return float The total value.
+     */
+    public function getTotalIssuedValue(string $startDate, string $endDate): float
+    {
+        $builder = $this->db->table('inventory_transactions as transactions');
+
+        $builder->select('SUM(transactions.quantity * items.weighted_average_cost) as total_issued_value', false);        
+        $builder->join('items', 'items.id = transactions.item_id');       
+        
+        $builder->where('transactions.transaction_date >=', $startDate);
+        $builder->where('transactions.transaction_date <=', $endDate);    
+        $builder->where('transactions.transaction_type', 'sale');
+        
+        $query = $builder->get();
+        $result = $query->getRow();
+        
+        return $result->total_issued_value ?? 0.00;
+    }   
+
 }

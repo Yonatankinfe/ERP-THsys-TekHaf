@@ -115,34 +115,20 @@ class InventoryReportsController extends AdminController
         $rangeLabel = $this->getRangeLabel($startDate, $endDate);
 
 
-        // --- Data Fetching (Using the InventoryReportsModel) ---
-        // For line charts, we'll fetch data for the chart directly.
-        // The HTMX requests will target specific methods in the controller that call the model.
+    
+        $startDate7Days   = Time::now()->subDays(7)->toDateString();
+        $startDate30Days  = Time::now()->subDays(30)->toDateString();
+        $startDate3Months = Time::now()->subMonths(3)->toDateString();
+    
+    
+    
+        $value7Days  = $this->inventoryReportsModel->getTotalIssuedValue($startDate7Days, $endDate);
+        $value30Days = $this->inventoryReportsModel->getTotalIssuedValue($startDate30Days, $endDate);
+        $value3Months = $this->inventoryReportsModel->getTotalIssuedValue($startDate3Months, $endDate);
 
-        // Example for summary statistics (though you marked them 0, this is where you'd call model methods)
-        // $past7DaysSum  = $inventoryReportsModel->getInventorySummaryValue(Time::now()->subDays(7)->toDateString(), $defaultEndDate);
-        // $past30DaysSum = $inventoryReportsModel->getInventorySummaryValue(Time::now()->subDays(30)->toDateString(), $defaultEndDate);
-        // $past90DaysSum = $inventoryReportsModel->getInventorySummaryValue(Time::now()->subDays(90)->toDateString(), $defaultEndDate);
-        // ... and counts if needed. 
-
-       
+           
         // Define the view to render
         $view = $this->viewPrefix . 'list';
-
-
-        // Check if this is an HTMX request
-    if ($this->request->getHeaderLine('HX-Request') === 'true') {
-
-        $view = $this->viewPrefix . '_list';
-                return $this->render($view, [
-            'startDate' => $startDate,
-            'endDate'   => $endDate,
-            'today'     => $today,
-            'rangeLabel' => $rangeLabel,
-            'adminLink' => $this->adminLink, 
-        ]);
-    }
-
 
 
         // Render the view with all collected report data
@@ -151,23 +137,34 @@ class InventoryReportsController extends AdminController
             'startDate' => $startDate,
             'endDate'   => $endDate,
             'today'     => $today,
+            'value7Days'   => abs($value7Days),
+            'value30Days'  => abs($value30Days),
+            'value3Months' => abs($value3Months),
             'rangeLabel' => $rangeLabel,
             'adminLink' => $this->adminLink, 
         ]);
     }
 
 
-/**
+
+    /**
      * This method is only for HTMX requests. It fetches data and returns
      * ONLY the partial view for the report table.
      */
     public function renderReportPartial()
     {
+        // These defaults should be calculated correctly as objects first
+        $defaultStartDate = Time::now()->subMonths(3)->toDateString();
+        $defaultEndDate   = Time::now()->toDateString();
 
-        $defaultStartDate = Time::now()->subMonths(3)->toDateString(); // YYYY-MM-DD, 3 months ago
-        $defaultEndDate   = Time::now()->toDateString(); // YYYY-MM-DD
-
-        $today = Time::now()->toDateString();
+        // Calculate the summary report dates correctly, as Time objects
+        // The toDateString() call is the last step
+        $startDate7Days   = Time::now()->subDays(7)->toDateString();
+        $startDate30Days  = Time::now()->subDays(30)->toDateString();
+        $startDate3Months = Time::now()->subMonths(3)->toDateString();
+        
+        // The end date for the summary reports is today's date, as a string
+        $today_string = Time::now()->toDateString();
 
         $startDate = $this->request->getGet('start_date') ?? $defaultStartDate;
         $endDate   = $this->request->getGet('end_date')   ?? $defaultEndDate;
@@ -179,31 +176,24 @@ class InventoryReportsController extends AdminController
 
         $rangeLabel = $this->getRangeLabel($startDate, $endDate);
 
+        // Get the total issued value for each period using the model
+        $value7Days   = $this->inventoryReportsModel->getTotalIssuedValue($startDate7Days, $today_string);
+        $value30Days  = $this->inventoryReportsModel->getTotalIssuedValue($startDate30Days, $today_string);
+        $value3Months = $this->inventoryReportsModel->getTotalIssuedValue($startDate, $today_string);
 
         $view = $this->viewPrefix . '_report_partial';
 
-        // Fetch your report data here based on the dates
-        // $reportData = $this->inventoryReportsModel->getReportData($startDate, $endDate);
-
-            return $this->render($view, [
-            // Pass any fixed summary data if you calculate it here
-            // 'past7DaysCount' => $past7DaysCount,
-            // 'past30DaysCount' => $past30DaysCount,
-            // 'past90DaysCount' => $past90DaysCount,
-            // 'past7DaysSum' => $past7DaysSum,
-            // 'past30DaysSum' => $past30DaysSum,
-            // 'past90DaysSum' => $past90DaysSum,
-
+        return $this->render($view, [
             'startDate' => $startDate,
             'endDate'   => $endDate,
-            'today'     => $today,
+            'today'     => $today_string, // Use the string version of today's date
+            'value7Days'   => abs($value7Days),
+            'value30Days'  => abs($value30Days),
+            'value3Months' => abs($value3Months),
             'rangeLabel' => $rangeLabel,
-            'adminLink' => $this->adminLink, 
+            'adminLink' => $this->adminLink,
         ]);
-
-        // Render just the partial view
-        //return view('App\Modules\InventoryReports\Views\_report_partial'); // Pass your data here
-    }
+    }    
 
 
 
@@ -553,6 +543,9 @@ class InventoryReportsController extends AdminController
         }
 
         return $this->response->setJSON(['data' => $dataSet]);
-    }    
+    } 
+
+
+
 
 }
