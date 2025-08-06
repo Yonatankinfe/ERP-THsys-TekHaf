@@ -451,7 +451,7 @@ class InventoryReportsModel extends Model
     {
         return $this->itemModel
                     ->select('items.code, items.title, items.category_type AS category, brands.name AS brand_name, items.current_quantity,items.selling_price, items.price, items.weighted_average_cost, (items.current_quantity * items.weighted_average_cost) AS total_value, items.location, items.minimum_stock, items.reorder_quantity, items.created_at AS last_incoming_date')
-                    ->where("items.type =", 'stock_item')
+                    ->where("items.type = ", 'stock_item')
                     ->join('brands', 'brands.id = items.brand_id', 'left')
                     ->findAll();
     }    
@@ -474,7 +474,7 @@ class InventoryReportsModel extends Model
 
         $builder->select('SUM(transactions.quantity * items.weighted_average_cost) as total_issued_value', false);        
         $builder->join('items', 'items.id = transactions.item_id');       
-        
+        $builder->where("items.type = ", 'stock_item');
         $builder->where('transactions.transaction_date >=', $startDate);
         $builder->where('transactions.transaction_date <=', $endDate);    
         $builder->where('transactions.transaction_type', 'sale');

@@ -51,6 +51,7 @@ $settings_links = [
 ];
 ?> 
 
+<!-- margin-top: -48px; padding-top: 48px; -->
 
 
 <a class="px-3 d-block fs-3 text-light text-decoration-none me-0" href="<?= site_url(ADMIN_AREA) ?>">
@@ -129,13 +130,15 @@ $settings_links = [
             <a class="nav-link  <?= url_is(ADMIN_AREA . '/customers') ? 'active' : '' ?><?= url_is(ADMIN_AREA . '/customers/' . '*') ? 'active' : '' ?>" data-bs-toggle="collapse" href="#crmGroup" role="button">
                 <i class="fas fa-users"></i> <span>CRM<i class="fas fa-angle-down float-end"></i></span>
             </a>
-            <div class="collapse" id="crmGroup">
+            
+                <div class="collapse <?= is_active_collapse(['customers']) ?>" id="crmGroup">
                 <ul class="nav flex-column px-0">                 
 
                     <li class="nav-item">
                         <a class="nav-link <?= url_is(ADMIN_AREA . '/customers') ? 'active' : '' ?><?= url_is(ADMIN_AREA . '/customers/' . '*') ? 'active' : '' ?>" href="<?= site_url(ADMIN_AREA . '/customers') ?>">
                            <span><?= lang('Clients.clientName') ?></span>
                         </a>
+                       
                     </li>
 
                     <li class="nav-item">
@@ -165,14 +168,18 @@ $settings_links = [
 
         <!-- Transactions Group -->
         <li class="nav-item">
-            <a class="nav-link <?= url_is(ADMIN_AREA . '/proformas') ? 'active' : '' ?><?= url_is(ADMIN_AREA . '/proformas/' . '*') ? 'active' : '' ?><?= url_is(ADMIN_AREA . '/sales-invoices') ? 'active' : '' ?><?= url_is(ADMIN_AREA . '/sales-invoices/' . '*') ? 'active' : '' ?>" data-bs-toggle="collapse" href="#transactionsGroup" role="button">
-                <i class="fas fa-credit-card"></i> <span>Transactions
-                <i class="fas fa-angle-down float-end"></i></span>
+            <a class="nav-link <?= is_active_url(['proformas', 'sales-invoices']) ?>" data-bs-toggle="collapse" href="#transactionsGroup" role="button">
+                <i class="fas fa-credit-card"></i> <span>Transactions <i class="fas fa-angle-down float-end"></i></span>
             </a>
-            <div class="collapse" id="transactionsGroup">
+
+
+
+
+            
+                <div class="collapse <?= is_active_collapse(['proformas', 'sales-invoices']) ?>" id="transactionsGroup">
                 <ul class="nav flex-column px-0">
                     <li class="nav-item">
-                        <a class="nav-link <?= url_is(ADMIN_AREA . '/proformas') ? 'active' : '' ?><?= url_is(ADMIN_AREA . '/proformas/' . '*') ? 'active' : '' ?>" href="<?= site_url(ADMIN_AREA . '/proformas') ?>">
+                        <a class="nav-link <?= is_active_url(['proformas']) ?>" href="<?= site_url(ADMIN_AREA . '/proformas') ?>">
                             <span><?= lang('FinancialDocuments.quoteTitle') ?></span>
                         </a>
                     </li>
@@ -183,7 +190,7 @@ $settings_links = [
                         </a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link <?= url_is(ADMIN_AREA . '/sales-invoices') ? 'active' : '' ?><?= url_is(ADMIN_AREA . '/sales-invoices/' . '*') ? 'active' : '' ?>" href="<?= site_url(ADMIN_AREA . '/sales-invoices') ?>">
+                        <a class="nav-link <?= is_active_url(['sales-invoices']) ?><?= url_is(ADMIN_AREA . '/sales-invoices/' . '*') ? 'active' : '' ?>" href="<?= site_url(ADMIN_AREA . '/sales-invoices') ?>">
                             <span><?= lang('FinancialDocuments.salesInvoiceTitle') ?></span>
                         </a>
                     </li>
@@ -200,15 +207,12 @@ $settings_links = [
 
         <!-- Maintenance Group -->
         <li class="nav-item">
-        <a class="nav-link collapsed 
-            <?= url_is(ADMIN_AREA . '/maintenance/requests') ? 'active' : '' ?>
-            <?= url_is(ADMIN_AREA . '/maintenance/requests/new') ? 'active' : '' ?>
-            <?= url_is(ADMIN_AREA . '/maintenance/activities') ? 'active' : '' ?>
-            <?= url_is(ADMIN_AREA . '/maintenance/schedule') ? 'active' : '' ?>" data-bs-toggle="collapse" href="#maintenanceGroup" role="button" aria-expanded="false" aria-controls="maintenanceGroup">
+        <a class="nav-link <?= is_active_url(['maintenance']) ?> 
+           " data-bs-toggle="collapse" href="#maintenanceGroup" role="button" aria-expanded="false" aria-controls="maintenanceGroup">
         <i class="fas fa-wrench"></i> <span><?= lang('Maintenance.maintenanceTitle') ?>
         <i class="fas fa-angle-down float-end"></i></span>
         </a>
-        <div class="collapse" id="maintenanceGroup">
+        <div class="collapse <?= is_active_collapse(['maintenance']) ?>" id="maintenanceGroup">
         <ul class="nav flex-column px-0">
             <?php foreach ($maintenance_links as $maintenance => $url): ?>  <li class="nav-item">
                     <a class="nav-link <?= url_is(ADMIN_AREA . '/' . $url) ? 'active' : '' ?>" href="<?= site_url(ADMIN_AREA . '/' . $url) ?>">
@@ -321,20 +325,18 @@ $settings_links = [
 
         <!-- Reports Group -->
         <li class="nav-item">
-        <a class="nav-link collapsed 
-            <?= url_is(ADMIN_AREA . '/reports/snapshot') ? 'active' : '' ?>
-            <?= url_is(ADMIN_AREA . '/reports/status') ? 'active' : '' ?>
-            <?= url_is(ADMIN_AREA . '/reports/proformas') ? 'active' : '' ?>
-            <?= url_is(ADMIN_AREA . '/reports/sales') ? 'active' : '' ?>
-            <?= url_is(ADMIN_AREA . '/reports/maintenance') ? 'active' : '' ?>
-            <?= url_is(ADMIN_AREA . '/reports/inventory') ? 'active' : '' ?>" data-bs-toggle="collapse" href="#reportsGroup" role="button" aria-expanded="false" aria-controls="reportsGroup">
+        <a class="nav-link 
+         <?= is_active_url(['reports', 'status-reports', 'reports/snapshot', 'reports/status', 'reports/proformas', 'reports/sales', 'reports/inventory', 'reports/maintenance']) ?> 
+            >" data-bs-toggle="collapse" href="#reportsGroup" role="button" aria-expanded="false" aria-controls="reportsGroup">
         <i class="fas fa-chart-column"></i> <span>Reports
         <i class="fas fa-angle-down float-end"></i></span>
         </a>
-        <div class="collapse" id="reportsGroup">
+        
+        <div class="collapse <?= is_active_collapse(['reports', 'status-reports','proforma-reports','reports/snapshot', 'reports/status', 'reports/proformas', 'reports/sales', 'reports/inventory', 'reports/maintenance']) ?>" id="reportsGroup">
+
         <ul class="nav flex-column px-0">
             <?php foreach ($report_links as $report => $url): ?>  <li class="nav-item">
-                    <a class="nav-link <?= url_is(ADMIN_AREA . '/' . $url) ? 'active' : '' ?>" href="<?= site_url(ADMIN_AREA . '/' . $url) ?>">
+                    <a class="nav-link  <?= url_is(ADMIN_AREA . '/' . $url) ? 'active' : '' ?>" href="<?= site_url(ADMIN_AREA . '/' . $url) ?>">
                         <span><?= $report ?></span>
                     </a>
                 </li>
@@ -345,23 +347,14 @@ $settings_links = [
 
         <!-- Settings Group -->
         <li class="nav-item">
-        <a class="nav-link collapsed 
-            <?= url_is(ADMIN_AREA . '/settings/banks') ? 'active' : '' ?>
-            <?= url_is(ADMIN_AREA . '/settings/consent') ? 'active' : '' ?>
-            <?= url_is(ADMIN_AREA . '/settings/departments') ? 'active' : '' ?>
-            <?= url_is(ADMIN_AREA . '/settings/email') ? 'active' : '' ?>
-            <?= url_is(ADMIN_AREA . '/settings/general') ? 'active' : '' ?>
-            <?= url_is(ADMIN_AREA . '/settings/predefined-feedback') ? 'active' : '' ?>
-            <?= url_is(ADMIN_AREA . '/settings/qpmitems') ? 'active' : '' ?>
-            <?= url_is(ADMIN_AREA . '/settings/tax-rates') ? 'active' : '' ?>
-            <?= url_is(ADMIN_AREA . '/settings/groups') ? 'active' : '' ?>
-            <?= url_is(ADMIN_AREA . '/settings/users') ? 'active' : '' ?>
-            <?= url_is(ADMIN_AREA . '/settings/widgets') ? 'active' : '' ?>
-            " data-bs-toggle="collapse" href="#settingsGroup" role="button" aria-expanded="false" aria-controls="settingsGroup">
+        <a class="nav-link  
+        <?= is_active_url(['settings/banks', 'settings/consent', 'settings/departments', 'settings/email', 'settings/general', 'settings/predefined-feedback', 'settings/qpmitems', 'settings/tax-rates', 'settings/groups', 'settings/users', 'settings/widgets']) ?>" data-bs-toggle="collapse" href="#settingsGroup" role="button" aria-expanded="false" aria-controls="settingsGroup">
+          
         <i class="fas fas fa-cog"></i> <span>Settings
         <i class="fas fa-angle-down float-end"></i></span>
         </a>
-        <div class="collapse" id="settingsGroup">
+        
+         <div class="collapse <?= is_active_collapse(['settings/banks', 'settings/consent', 'settings/departments', 'settings/email', 'settings/general', 'settings/predefined-feedback', 'settings/qpmitems', 'settings/tax-rates', 'settings/groups', 'settings/users', 'settings/widgets']) ?>" id="settingsGroup">            
         <ul class="nav flex-column px-0">
             <?php foreach ($settings_links as $setting => $url): ?>  <li class="nav-item">
                     <a class="nav-link <?= url_is(ADMIN_AREA . '/' . $url) ? 'active' : '' ?>" href="<?= site_url(ADMIN_AREA . '/' . $url) ?>">
@@ -380,131 +373,3 @@ $settings_links = [
 <!-- My code end -->
    
 </div>
-
-<script>
-  // Optional: You can add some JavaScript to handle initial collapse state if needed.
-  // For instance, if you want the CRM group to be open by default on certain pages.
-    // vehiclesGroup
-  document.addEventListener('DOMContentLoaded', function() {
-    const crmGroup = document.getElementById('crmGroup');
-    const transactionsGroup = document.getElementById('transactionsGroup');
-    const inventoryGroup = document.getElementById('inventoryGroup');
-    const reportsGroup = document.getElementById('reportsGroup');
-    const settingsGroup = document.getElementById('settingsGroup');
-    const vehiclesGroup = document.getElementById('vehiclesGroup');
-    const maintenanceGroup = document.getElementById('maintenanceGroup');
-    const usersGroup = document.getElementById('usersGroup');
-    const qpmmetricsGroup = document.getElementById('qpmmetricsGroup');
-    
-    
-    if (window.location.href.includes('<?= site_url(ADMIN_AREA . '/') ?>customers')) {
-      crmGroup.classList.add('show'); 
-    }
-
-    if (window.location.href.includes('<?= site_url(ADMIN_AREA . '/') ?>proformas')) {
-      transactionsGroup.classList.add('show'); 
-    }
-
-    if (window.location.href.includes('<?= site_url(ADMIN_AREA . '/') ?>sales-invoices')) {
-      transactionsGroup.classList.add('show'); 
-    }
-
-    if (window.location.href.includes('<?= site_url(ADMIN_AREA . '/') ?>items')) {
-      inventoryGroup.classList.add('show'); 
-    }
-    
-    if (window.location.href.includes('<?= site_url(ADMIN_AREA . '/') ?>parts')) {
-      inventoryGroup.classList.add('show'); 
-    }
-
-    if (window.location.href.includes('<?= site_url(ADMIN_AREA . '/') ?>tractors')) {
-      inventoryGroup.classList.add('show'); 
-    }
-
-    if (window.location.href.includes('<?= site_url(ADMIN_AREA . '/') ?>vehicles')) {
-      vehiclesGroup.classList.add('show'); 
-    }
-
-    if (window.location.href.includes('<?= site_url(ADMIN_AREA . '/') ?>users')) {
-      usersGroup.classList.add('show'); 
-    }
-
-    if (window.location.href.includes('<?= site_url(ADMIN_AREA . '/') ?>qpmmetrics')) {
-      qpmmetricsGroup.classList.add('show'); 
-    }
-
-    if (window.location.href.includes('<?= site_url(ADMIN_AREA . '/') ?>reports/snapshot')) {
-      reportsGroup.classList.add('show'); 
-    }
-
-    if (window.location.href.includes('<?= site_url(ADMIN_AREA . '/') ?>reports/status')) {
-      reportsGroup.classList.add('show'); 
-    }
-
-    if (window.location.href.includes('<?= site_url(ADMIN_AREA . '/') ?>reports/proformas')) {
-      reportsGroup.classList.add('show'); 
-    }
-
-    if (window.location.href.includes('<?= site_url(ADMIN_AREA . '/') ?>reports/sales')) {
-      reportsGroup.classList.add('show'); 
-    }
-
-    if (window.location.href.includes('<?= site_url(ADMIN_AREA . '/') ?>reports/inventory')) {
-      reportsGroup.classList.add('show'); 
-    }
-
-
-    if (window.location.href.includes('<?= site_url(ADMIN_AREA . '/') ?>reports/maintenance')) {
-      reportsGroup.classList.add('show'); 
-    }
-
-    if (window.location.href.includes('<?= site_url(ADMIN_AREA . '/maintenance/') ?>requests')) {
-      maintenanceGroup.classList.add('show'); 
-    }
-
-    if (window.location.href.includes('<?= site_url(ADMIN_AREA . '/settings/') ?>banks')) {
-      settingsGroup.classList.add('show'); 
-    }
-
-    if (window.location.href.includes('<?= site_url(ADMIN_AREA . '/settings/') ?>consent')) {
-      settingsGroup.classList.add('show'); 
-    }
-
-    if (window.location.href.includes('<?= site_url(ADMIN_AREA . '/settings/') ?>departments')) {
-      settingsGroup.classList.add('show'); 
-    }
-
-    if (window.location.href.includes('<?= site_url(ADMIN_AREA . '/settings/') ?>email')) {
-      settingsGroup.classList.add('show'); 
-    }
-
-    if (window.location.href.includes('<?= site_url(ADMIN_AREA . '/settings/') ?>general')) {
-      settingsGroup.classList.add('show'); 
-    }
-
-    if (window.location.href.includes('<?= site_url(ADMIN_AREA . '/settings/') ?>predefined-feedback')) {
-      settingsGroup.classList.add('show'); 
-    }
-    
-    if (window.location.href.includes('<?= site_url(ADMIN_AREA . '/settings/') ?>groups')) {
-      settingsGroup.classList.add('show'); 
-    }
-
-    if (window.location.href.includes('<?= site_url(ADMIN_AREA . '/settings/') ?>users')) {
-      settingsGroup.classList.add('show'); 
-    }
-
-    if (window.location.href.includes('<?= site_url(ADMIN_AREA . '/settings/') ?>widgets')) {
-      settingsGroup.classList.add('show'); 
-    }
-
-    if (window.location.href.includes('<?= site_url(ADMIN_AREA . '/settings/') ?>tax-rates')) {
-      settingsGroup.classList.add('show'); 
-    }
-
-    if (window.location.href.includes('<?= site_url(ADMIN_AREA . '/settings/') ?>qpmitems')) {
-      settingsGroup.classList.add('show'); 
-    }
-
-  });
-</script>

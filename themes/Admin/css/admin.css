@@ -79,8 +79,11 @@ a:hover {
 }
 
 .sidebar-wrap {
+    height: 100%;
     padding-bottom: 50px;
     width: 220px;
+    /* This is the key change. It makes the content scrollable. */
+    overflow-y: auto;
 }
 
 .sidebar-wrap .sidebar-toggle {

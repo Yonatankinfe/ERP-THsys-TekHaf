@@ -772,22 +772,38 @@ $(document).ready(function() {
 // Detailed vehicle maintenance history
 new DataTable('#detailed_vehicle_maintenance_history_table', {
     responsive: true,
-    layout: {
-            topEnd: 'pageLength',
-        topStart: {
-            search: {
-                placeholder: '<?= lang('MaintenanceReports.searchPlaceholder') ?>'
-            }
-        },
-
-    },
-    autoWidth: false,
-
+                        layout: {
+                            topStart: {
+                                search: {
+                                    placeholder: '<?= lang('MaintenanceReports.searchPlaceholder') ?? 'Search...' ?>'
+                                }
+                            },
+                            topEnd: [ 'pageLength', 'buttons' ],
+                            bottomStart: 'info',
+                            bottomEnd: 'paging'
+                        },
+    
      order: [
         [ 4, 'desc' ],  // Primary sort by 'Req. Date' (index 5) in descending order
         [ 11, 'desc' ]  // Secondary sort by 'Activity Date' (index 12) in descending order
-    ]
-    
+    ],
+    buttons: [
+        {
+            extend: 'excelHtml5',
+            text: '<i class="fa fa-file-excel"></i> Export to Excel',
+            title: 'Current Stock Detail List',
+            className: 'btn btn-success btn-sm me-1',
+            exportOptions: { columns: ':visible' }
+        },
+        {
+            extend: 'print',
+            text: '<i class="fa fa-print"></i> Print',
+            title: 'Current Stock Detail List',
+            className: 'btn btn-secondary btn-sm me-1',
+            exportOptions: { columns: ':visible' }
+        }
+    ]    
+
 });
 
 
