@@ -336,7 +336,7 @@ $settings_links = [
 
         <ul class="nav flex-column px-0">
             <?php foreach ($report_links as $report => $url): ?>  <li class="nav-item">
-                    <a class="nav-link  <?= url_is(ADMIN_AREA . '/' . $url) ? 'active' : '' ?>" href="<?= site_url(ADMIN_AREA . '/' . $url) ?>">
+                    <a class="nav-link <?= url_is(ADMIN_AREA . '/' . $url) ? 'active' : '' ?>" href="<?= site_url(ADMIN_AREA . '/' . $url) ?>">
                         <span><?= $report ?></span>
                     </a>
                 </li>
