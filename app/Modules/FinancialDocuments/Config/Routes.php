@@ -46,5 +46,4 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\FinancialDocuments\Contr
     $routes->get('proformas/showApprovalModal/(:any)', 'QuoteController::showApprovalModal/$1', ['as' => 'quote-show-modal']);
     $routes->post('proformas/approveQuote', 'QuoteController::approveQuote');
 
-
 });

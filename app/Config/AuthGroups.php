@@ -132,19 +132,31 @@ class AuthGroups extends BonfireAuthGroups
         'maintenance_manager' => [
             'title' => 'Maintenance Manager',
             'description' =>
-                'Can schedule maintenance tasks, approve work orders.',
+                'Oversees all maintenance activities for the companys vehicles and equipment. This role involves scheduling preventive maintenance, managing the maintenance budget, leading the team of mechanics, and ensuring that all work is completed efficiently and to a high standard. The manager is responsible for developing and implementing maintenance strategies to extend the lifespan of assets, minimize operational disruptions, and maintain compliance with safety and environmental regulations.',
         ],
+
+        'maintenance_officer' => [
+            'title' => 'Maintenance Officer',
+            'description' =>
+                'Provides administrative and operational support to the Maintenance Manager. This role is responsible for the logistical aspects of maintenance, including creating and scheduling maintenance activities, assigning tasks to mechanics, and tracking progress. The officer helps to ensure all maintenance-related records are accurate and up-to-date, but does not perform hands-on mechanical repairs or diagnostics.',
+        ],           
 
         'maintenance_team_manager' => [
             'title' => 'Maintenance Team Manager',
             'description' =>
-                'Follow-up mechanic for maintenance, approve work orders.',
+                'Directly supervises and coordinates the daily activities of the maintenance team, including mechanics and technicians. This role involves assigning tasks, monitoring workflow, ensuring adherence to schedules, and upholding high standards of workmanship and safety. The manager provides technical guidance, resolves immediate operational issues, and acts as the primary point of communication between the maintenance crew and the broader management team.',
         ],
 
         'maintenance_team_leader' => [
             'title' => 'Maintenance Team Leader',
             'description' => 'Follow-up mechanic.',
         ],
+
+        'mechanic' => [
+            'title' => 'Mechanic',
+            'description' => 'Responsible for the maintenance, repair, and diagnostics of the company fleet of vehicles and equipment. This role involves performing routine inspections, troubleshooting technical issues, and executing necessary repairs to ensure all assets are in optimal working condition. The mechanic works to minimize downtime, ensure compliance with safety standards, and maintain accurate service records. The role requires a strong understanding of mechanical, electrical, and hydraulic systems.',
+        ],
+
 
         'transport_operation_manager' => [
             'title' => 'Transport Operations Manager',
@@ -812,6 +824,28 @@ class AuthGroups extends BonfireAuthGroups
             'maintenancereport.*',
         ],
 
+            'maintenance_officer' => [
+            'admin.access',
+            'me.security',
+            'maintenancerequest.list',
+            'maintenancerequest.settings',
+            'maintenancerequest.view',
+            'maintenancerequest.start',
+            'maintenanceactivity.*',
+            'maintenanceactivity.list',
+            'maintenanceactivity.settings',
+            'maintenancerequest.view',
+            'maintenancereport.list',
+            'maintenancereport.settings',
+            'maintenancereport.view',
+            'vehicles.list',
+            'vehicles.settings',
+            'vehicles.view',
+            'parts.list',
+            'parts.settings',
+            'parts.view',            
+        ],
+
         'maintenance_team_manager' => [
             'admin.access',
             'me.security',
@@ -831,5 +865,7 @@ class AuthGroups extends BonfireAuthGroups
             'parts.settings',
             'parts.view',
         ],
+
+        'mechanic' => ['admin.access', 'me.edit', 'me.security'],
     ];
 }

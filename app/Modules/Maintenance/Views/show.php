@@ -40,18 +40,22 @@ $reportedByFullName = $reportedByFirstName . ' ' . $reportedByLastName;
 
 
 <div class="col-auto">
-<?php if (auth()->user()->can('maintenanceactivity.create') && $request->status == 'in_progress'): ?>
 
-<a class="btn btn-primary text-decoration-none px-3 rounded-pill me-1 mb-1"
-hx-get="<?= url_to('maintenance-activity-new' , $request->hash_id); ?>"
-hx-target="#modals-container"
-hx-trigger="click"
-hx-swap="innerHTML"
-_="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-<?= lang('Maintenance.newActivity') ?>
-</a>
-
+<?php 
+// Refactored the conditional statement for better readability.
+// The `can('maintenanceactivity.create')` check is now factored out.
+if (auth()->user()->can('maintenanceactivity.create') && ($request->status == 'in_progress' || $request->status == 'completed')): ?>
+    <!-- new activity active for completed for temporary until everything is settled -->
+    <a class="btn btn-primary text-decoration-none px-3 rounded-pill me-1 mb-1"
+        hx-get="<?= url_to('maintenance-activity-new', $request->hash_id); ?>"
+        hx-target="#modals-container"
+        hx-trigger="click"
+        hx-swap="innerHTML"
+        _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
+        <?= lang('Maintenance.newActivity') ?>
+    </a>
 <?php endif; ?>
+
 
 <?php if (auth()->user()->can('maintenancerequest.start') && $request->status == 'requested'): ?>
 <button type="button" class="btn btn-primary px-3 rounded-pill me-1 mb-1" 

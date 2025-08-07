@@ -210,9 +210,19 @@ class="back">&larr;
 
 
 <script>
-    document.addEventListener('htmx:afterRequest', function (event) {
-        const response = event.detail.xhr.response;
-        if (response) {
+document.addEventListener('htmx:afterRequest', function (event) {
+    const xhr = event.detail.xhr;
+    const response = xhr.response;
+    const contentType = xhr.getResponseHeader('Content-Type');
+
+    if (!response) {
+        document.querySelector('#response-container').innerHTML = `<div class="alert alert-danger">No response received from server.</div>`;
+        return;
+    }
+
+    // Check if response is JSON
+    if (contentType && contentType.includes('application/json')) {
+        try {
             const data = JSON.parse(response);
             if (data.status === 'success' && data.redirect) {
                 // Display success message and redirect
@@ -224,10 +234,17 @@ class="back">&larr;
                 // Display error message
                 document.querySelector('#response-container').innerHTML = `<div class="alert alert-danger">${data.message}</div>`;
             }
+        } catch (e) {
+            // Handle JSON parsing error
+            document.querySelector('#response-container').innerHTML = `<div class="alert alert-danger">Invalid JSON response from server.</div>`;
         }
-    });
-</script>
+    } else {
+        // Handle non-JSON response (e.g., HTML or plain text)
+      //  document.querySelector('#response-container').innerHTML = `<div class="alert alert-danger">Unexpected response format: ${contentType}</div>`;
+    }
+});
 
+</script>
 
 
 
