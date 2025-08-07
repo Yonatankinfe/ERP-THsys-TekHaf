@@ -559,11 +559,11 @@ class MaintenanceRequestController extends AdminController
                 ->orderBy('first_name', 'asc')
                 ->find($request->assigned_mechanic);
         } else {
-            $mechanic = $userModel->orderBy('first_name', 'asc')->findAll();
+            $mechanic = $maintenanceRequestModel->getUsersForDropdown();
         }
 
         $vehicle = $vehiclesModel->find($request->vehicle_id);
-
+        
         return $this->render(
             $this->viewPrefix . 'form_start_maintenance_modal',
             [

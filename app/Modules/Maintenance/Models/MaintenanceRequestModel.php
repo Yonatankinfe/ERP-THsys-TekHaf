@@ -395,4 +395,30 @@ class MaintenanceRequestModel extends Model
             ])
             ->update();
     }
+
+
+
+    /**
+     * Helper method to get a list of users (mechanics) for filter dropdowns.
+     * @return array An array of users (id, first_name, last_name).
+     */
+    public function getUsersForDropdown(): array
+    {
+        return $this->db->table('users u')
+            ->select('u.id, u.first_name, u.last_name')
+            ->join('auth_groups_users agu', 'agu.user_id = u.id')
+            ->where('u.deleted_at IS NULL')
+            ->whereIn('agu.group', [
+                'maintenance_manager',
+                'maintenance_officer',
+                'maintenance_team_manager',
+                'maintenance_team_leader',
+                'mechanic'
+            ])
+            ->orderBy('u.first_name', 'ASC')
+            ->get()
+            ->getResultArray();
+    }
+
+    
 }

@@ -19,9 +19,12 @@ $reportedByFullName = $reportedByFirstName . ' ' . $reportedByLastName;
 <?php $this->endSection() ?>
 
 <script>
+    /*
     $('#mechanic_id').select2({
         dropdownParent: $('#modal')        
     });
+
+    */
 </script>
 
 
@@ -81,7 +84,7 @@ $reportedByFullName = $reportedByFirstName . ' ' . $reportedByLastName;
             <option value=""><?= lang('Maintenance.selectTeamLeader') ?></option>
             <?php // Fetch mechanics from your database and populate the options ?>
             <?php foreach ($mechanic as $mech): ?>
-            <option value="<?= $mech->id ?>"><?= $mech->first_name ?> <?= $mech->last_name ?></option>
+            <option value="<?= $mech['id'] ?>"><?= $mech['first_name'] ?> <?= $mech['last_name'] ?></option>
             <?php endforeach; ?>
             </select>
             </div>                  
