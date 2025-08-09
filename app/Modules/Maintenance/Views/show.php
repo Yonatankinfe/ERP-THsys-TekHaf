@@ -1,6 +1,3 @@
-
-
-
 <?php
 use CodeIgniter\I18n\Time;
 use Bonfire\Users\Models\UserModel;

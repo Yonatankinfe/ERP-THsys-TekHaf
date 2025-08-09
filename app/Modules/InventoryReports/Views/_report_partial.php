@@ -1,3 +1,4 @@
+
 <div class="row mb-3">
 
 <div class="col-12 col-lg-6 col-xl mb-3">
@@ -191,11 +192,21 @@
 </div>
 
 
+
 <script type="text/javascript" src="https://www.gstatic.com/charts/loader.js"></script>
+
 <script type="text/javascript">
     // ... (Your global chart variables here) ...
 
-    google.charts.load('current', {'packages':['corechart','line', 'table', 'bar']});
+    // Set up Google Charts loader to use callback function to execute once loaded.
+    google.charts.load('current', {
+        'packages': ['corechart', 'line', 'table', 'bar'],
+        callback: function() {
+            // This function runs once the Google Charts library is ready.
+            // It will then be used to draw all the charts.
+            initializeCharts();
+        }
+    });
 
     // Global variables to store chart instances and data
     let inventoryValueTrendChart;
@@ -213,28 +224,47 @@
     let lowStockItemsByCategoryData;
     let inventoryValueDistributionData;
     let transactionCountDistributionByCategoryData;
-     // Global variable for DataTable instance
-    let currentStockDataTable; // NEW DATATABLE VARIABLE    
+    let currentStockDataTable;
+
+    // A single function to draw all charts.
+    // This is a much cleaner way to handle drawing all charts at once.
+    function initializeCharts() {
+        if (inventoryValueTrendData) {
+            drawInventoryValueTrendChart();
+        }
+        if (stockQuantityTrendByCategoryData) {
+            drawStockQuantityTrendByCategoryChart();
+        }
+        if (currentStockByCategoryData) {
+            drawCurrentStockByCategoryChart();
+        }
+        if (top10ItemsByQuantityOutData) {
+            drawTop10ItemsByQuantityOutChart();
+        }
+        if (lowStockItemsByCategoryData) {
+            drawLowStockItemsByCategoryChart();
+        }
+        if (inventoryValueDistributionData) {
+            drawInventoryValueDistributionByCategoryChart();
+        }
+        if (transactionCountDistributionByCategoryData) {
+            drawTransactionCountDistributionByCategoryChart();
+        }
+    }
 
     // --- HTMX Event Listeners ---
     document.addEventListener('htmx:afterSwap', function(event) {
         const targetId = event.detail.target.id;
         
         try {
-            // Check if the target is the table's container
             if (targetId === 'current_stock_table_div') {
                 const newTableElement = document.getElementById('currentStockTable');
                 
                 if (newTableElement) {
-                    // Check if a DataTable instance exists on the new element.
-                    // This is the most critical part.
                     if ($.fn.DataTable.isDataTable(newTableElement)) {
-                        // If it somehow already has an instance, destroy it.
-                        // This handles edge cases and external script issues.
                         $(newTableElement).DataTable().destroy();
                     }
                     
-                    // Now, re-initialize the new table. We're sure it's clean.
                     $(newTableElement).DataTable({
                         responsive: true,
                         layout: {
@@ -243,11 +273,11 @@
                                     placeholder: '<?= lang('MaintenanceReports.searchPlaceholder') ?? 'Search...' ?>'
                                 }
                             },
-                            topEnd: [ 'pageLength', 'buttons' ],
+                            topEnd: ['pageLength', 'buttons'],
                             bottomStart: 'info',
                             bottomEnd: 'paging'
                         },
-                        order: [ [ 1, 'asc' ] ],
+                        order: [[1, 'asc']],
                         buttons: [
                             {
                                 extend: 'excelHtml5',
@@ -267,13 +297,13 @@
                     });
                 }
             }
-            // ... (Your existing chart initialization logic below) ...
-                       else if (event.detail.xhr.getResponseHeader('Content-Type')?.includes('application/json')) {
-                const chartData = JSON.parse(event.detail.xhr.responseText); // Only parse JSON here
+            else if (event.detail.xhr.getResponseHeader('Content-Type')?.includes('application/json')) {
+                const chartData = JSON.parse(event.detail.xhr.responseText);
 
+                // Update the data variables based on the target ID
                 if (targetId === 'inventory_value_trend_chart_div') {
                     inventoryValueTrendData = google.visualization.arrayToDataTable(chartData);
-                    drawInventoryValueTrendChart();
+                    drawInventoryValueTrendChart(); // Now draw the specific chart immediately
                 } else if (targetId === 'stock_quantity_trend_by_category_chart_div') {
                     stockQuantityTrendByCategoryData = google.visualization.arrayToDataTable(chartData);
                     drawStockQuantityTrendByCategoryChart();
@@ -299,8 +329,8 @@
         }
     });
 
+    
 
-// Function to draw Inventory Value Trend Chart
     function drawInventoryValueTrendChart() {
         const chartDiv = document.getElementById('inventory_value_trend_chart_div');
         if (!chartDiv || !inventoryValueTrendData) return;
@@ -332,8 +362,7 @@
         }
         inventoryValueTrendChart.draw(inventoryValueTrendData, options);
     }
-
-    // Function to draw Stock Quantity Trend by Category Chart
+    
     function drawStockQuantityTrendByCategoryChart() {
         const chartDiv = document.getElementById('stock_quantity_trend_by_category_chart_div');
         if (!chartDiv || !stockQuantityTrendByCategoryData) return;
@@ -374,50 +403,41 @@
         stockQuantityTrendByCategoryChart.draw(stockQuantityTrendByCategoryData, options);
     }
 
-    
-    // Function to draw Current Stock Quantity by Category Chart (Material Column Chart)
     function drawCurrentStockByCategoryChart() {
-    const chartDiv = document.getElementById('current_stock_by_category_chart_div');
-    if (!chartDiv || !currentStockByCategoryData) return;
+        const chartDiv = document.getElementById('current_stock_by_category_chart_div');
+        if (!chartDiv || !currentStockByCategoryData) return;
 
-    var options = {
-        // Material charts often place titles in HTML, or you can use options.title
-        // If you want a title, uncomment below:
-        // title: 'Current Stock Quantity by Category', // Chart title
-        chart: { // Material chart options are nested under 'chart' or 'bars'
-            title: 'Current stock quantity by category', // For Material charts, title goes here
-            subtitle: 'Total items currently in stock for each category' // Optional subtitle
-        },
-        legend: { position: 'none' }, // No legend needed for single series columns
-        bars: 'vertical', // This explicitly makes it a vertical column chart
-        // hAxis settings for Material Chart (now under axes.x)
-        axes: {
-            x: {
-                title: 'Product category',
-                titleTextStyle: { color: '#333' }
+        var options = {
+            chart: {
+                title: 'Current stock quantity by category',
+                subtitle: 'Total items currently in stock for each category'
             },
-            y: { // vAxis settings for Material Chart (now under axes.y)
-                title: 'Total quantity',
-                minValue: 0,
-                viewWindow: { min: 0 }
-            }
-        },
-        bar: { groupWidth: '80%' }, // Make bars wider (this option is still valid)
-        width: '100%',
-        height: '100%',
-        chartArea: { left: '15%', top: '10%', width: '70%', height: '70%' }, // Adjust as needed
-        colors: ['#3366CC'] // Material blue color for bars (optional)
-    };
+            legend: { position: 'none' },
+            bars: 'vertical',
+            axes: {
+                x: {
+                    title: 'Product category',
+                    titleTextStyle: { color: '#333' }
+                },
+                y: {
+                    title: 'Total quantity',
+                    minValue: 0,
+                    viewWindow: { min: 0 }
+                }
+            },
+            bar: { groupWidth: '80%' },
+            width: '100%',
+            height: '100%',
+            chartArea: { left: '15%', top: '10%', width: '70%', height: '70%' },
+            colors: ['#3366CC']
+        };
 
-    if (!currentStockByCategoryChart) {
-        // Use google.charts.Column for a Material Design Column Chart
-        currentStockByCategoryChart = new google.charts.Bar(chartDiv);
+        if (!currentStockByCategoryChart) {
+            currentStockByCategoryChart = new google.charts.Bar(chartDiv);
+        }
+        currentStockByCategoryChart.draw(currentStockByCategoryData, options);
     }
-    currentStockByCategoryChart.draw(currentStockByCategoryData, options);
-}
 
-
-    // Draw Top 10 Most Sold/Quantity Out Items Chart
     function drawTop10ItemsByQuantityOutChart() {
         const chartDiv = document.getElementById('top_10_quantity_out_items_chart_div');
         if (!chartDiv || !top10ItemsByQuantityOutData) return;
@@ -428,7 +448,7 @@
                 subtitle: 'Based on total quantity moved out in the <?= esc($rangeLabel) ?>'
             },
             legend: { position: 'none' },
-            bars: 'horizontal', // Use horizontal bars as item names can be long
+            bars: 'horizontal',
             axes: {
                 x: {
                     title: 'Total quantity out',
@@ -443,20 +463,16 @@
             bar: { groupWidth: '75%' },
             width: '100%',
             height: '100%',
-            chartArea: { left: '25%', top: '10%', width: '70%', height: '70%' }, // Adjust left for item names
-            colors: ['#FFC107'] // A warning/orange color
+            chartArea: { left: '25%', top: '10%', width: '70%', height: '70%' },
+            colors: ['#FFC107']
         };
         
-        // Material Bar chart (google.charts.Bar) is by default horizontal.
-        // It's good for ranking lists.
         if (!top10ItemsByQuantityOutChart) {
             top10ItemsByQuantityOutChart = new google.charts.Bar(chartDiv);
         }
         top10ItemsByQuantityOutChart.draw(top10ItemsByQuantityOutData, options);
     }
 
-
-    // Draw Low stock items count by category Chart (Material Column Chart)
     function drawLowStockItemsByCategoryChart() {
         const chartDiv = document.getElementById('low_stock_items_by_category_chart_div');
         if (!chartDiv || !lowStockItemsByCategoryData) return;
@@ -476,7 +492,7 @@
             width: '100%',
             height: '100%',
             chartArea: { left: '15%', top: '10%', width: '70%', height: '70%' },
-            colors: ['#B71C1C']  // A distinct color (Dark Red)
+            colors: ['#B71C1C']
         };
 
         if (!lowStockItemsByCategoryChart) {
@@ -485,80 +501,51 @@
         lowStockItemsByCategoryChart.draw(lowStockItemsByCategoryData, options);
     }
 
-    // NEW FUNCTION: Draw Inventory Value Distribution by Category Chart (Pie Chart)
     function drawInventoryValueDistributionByCategoryChart() {
         const chartDiv = document.getElementById('inventory_value_distribution_chart_div');
         if (!chartDiv || !inventoryValueDistributionData) return;
 
         var options = {
-            title: '', // Standard Pie Chart title
-            is3D: false, // Make it a 3D pie chart (optional)
-            pieHole: 0.4, // Make it a donut chart (optional, 0.4 is a good value)
-            pieSliceText: 'percentage', // Show percentage on slices
-            // You can customize colors here if needed
-            // colors: ['#4285F4', '#DB4437', '#F4B400', '#0F9D58', '#673AB7'], 
-            //legend: { position: 'labeled' }, // Show labels next to slices, or 'right'
+            title: ' ',
+            is3D: false,
+            pieHole: 0.4,
+            pieSliceText: 'percentage',
             width: '100%',
             height: '100%',
-            chartArea: { left: '10%', top: '10%', width: '90%', height: '70%' } // Adjust for labels
+            chartArea: { left: '10%', top: '10%', width: '90%', height: '70%' }
         };
 
         if (!inventoryValueDistributionChart) {
             inventoryValueDistributionChart = new google.visualization.PieChart(chartDiv);
         }
         inventoryValueDistributionChart.draw(inventoryValueDistributionData, options);
-    }    
+    }
 
-
-    // NEW FUNCTION: Draw Transaction Count Distribution by Category Chart (Pie Chart)
     function drawTransactionCountDistributionByCategoryChart() {
         const chartDiv = document.getElementById('transaction_count_distribution_by_category_chart_div');
         if (!chartDiv || !transactionCountDistributionByCategoryData) return;
 
         var options = {
             title: ' ',
-            is3D: false, // Optional: make it 3D
-            pieHole: 0.4, // Optional: make it a donut chart
-            pieSliceText: 'percentage', // Show percentage on slices
-            //legend: { position: 'labeled' }, // Show labels next to slices, or 'right'
+            is3D: false,
+            pieHole: 0.4,
+            pieSliceText: 'percentage',
             width: '100%',
             height: '100%',
             chartArea: { left: '10%', top: '10%', width: '90%', height: '70%' }
-            // You can customize colors here if needed
-            // colors: ['#4CAF50', '#FF9800', '#2196F3', '#E91E63', '#607D8B'], 
         };
 
         if (!transactionCountDistributionByCategoryChart) {
             transactionCountDistributionByCategoryChart = new google.visualization.PieChart(chartDiv);
         }
         transactionCountDistributionByCategoryChart.draw(transactionCountDistributionByCategoryData, options);
-    } 
-
-
+    }
 
     // --- RESPONSIVE CODE ---
     let resizeTimer;
     window.addEventListener('resize', function() {
         clearTimeout(resizeTimer);
-        resizeTimer = setTimeout(function() {
-            if (inventoryValueTrendData) { drawInventoryValueTrendChart(); }
-            if (stockQuantityTrendByCategoryData) { drawStockQuantityTrendByCategoryChart(); }
-            if (currentStockByCategoryData) { drawCurrentStockByCategoryChart(); }
-            if (top10ItemsByQuantityOutData) { drawTop10ItemsByQuantityOutChart(); }
-            if (lowStockItemsByCategoryData) { drawLowStockItemsByCategoryChart(); }
-            if (inventoryValueDistributionData) { drawInventoryValueDistributionByCategoryChart(); }
-            if (transactionCountDistributionByCategoryData) { drawTransactionCountDistributionByCategoryChart(); } // NEW CHART REDRAW
-        }, 250);
-    });
-
-    google.charts.setOnLoadCallback(function() {
-        if (inventoryValueTrendData) { drawInventoryValueTrendChart(); }
-        if (stockQuantityTrendByCategoryData) { drawStockQuantityTrendByCategoryChart(); }
-        if (currentStockByCategoryData) { drawCurrentStockByCategoryChart(); }
-        if (top10ItemsByQuantityOutData) { drawTop10ItemsByQuantityOutChart(); }
-        if (lowStockItemsByCategoryData) { drawLowStockItemsByCategoryChart(); }
-        if (inventoryValueDistributionData) { drawInventoryValueDistributionByCategoryChart(); }
-        if (transactionCountDistributionByCategoryData) { drawTransactionCountDistributionByCategoryChart(); } // NEW CHART INITIAL DRAW
+        resizeTimer = setTimeout(initializeCharts, 250); // Calls the single function to draw all charts
     });
 
 </script>

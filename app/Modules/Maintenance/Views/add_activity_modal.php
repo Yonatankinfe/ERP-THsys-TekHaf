@@ -129,18 +129,19 @@ asort($activityTypes);
 
             <div class="col-md-6 mb-3">
             <label for="quantity" class="form-label"><?= lang('Maintenance.quantity') ?></label>
+                
+
                 <select class="form-select" id="quantity" name="quantity" required>
+                <!-- This is the default, unselected option -->
                 <option value=""><?= lang('Maintenance.selectQuantity') ?></option>
-                <option value="1">1</option>
-                <option value="2">2</option>
-                <option value="3">3</option>
-                <option value="4">4</option>
-                <option value="5">5</option>
-                <option value="6">6</option>
-                <option value="7">7</option>
-                <option value="8">8</option>
-                <option value="9">9</option>
-                <option value="10">10</option>
+
+                <?php
+                // Use a for loop to generate the options from 1 to 50
+                for ($i = 1; $i <= 50; $i++):
+                ?>
+                <option value="<?= $i ?>"><?= $i ?></option>
+                <?php endfor; ?>
+
                 </select>
 
             </div>

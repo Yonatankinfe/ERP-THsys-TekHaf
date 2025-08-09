@@ -22,7 +22,6 @@
 </div>
 </x-page-head>
 
-
     <!-- Report content start here -->
     <div id="report_content">
 

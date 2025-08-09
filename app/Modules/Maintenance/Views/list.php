@@ -1,10 +1,11 @@
 <?php
+use App\Modules\Maintenance\Models\MaintenanceActivityModel;
 use Bonfire\Users\Models\UserModel;
 use App\Modules\Vehicles\Models\VehiclesModel;
 
+$activityModel = new MaintenanceActivityModel();
 $userModel = new UserModel();
 $vehicleModel = new VehiclesModel();
-
 
 $this->extend('master') ?>
 
@@ -200,6 +201,9 @@ $maintenanceStatus = ucwords(str_replace('_', ' ', esc($mr->status)));
 
 $status = getMaintenanceRequestStatusBadge($maintenanceStatus);
 
+$maintenanceTotalAmount = $activityModel->getTotalAmountByRequestId($id);
+$maintenanceTotalAmount = number_format($maintenanceTotalAmount, 2);
+
 // Show link
 $showLink =
     "<li><a class='dropdown-item' href='" .
@@ -269,6 +273,7 @@ echo
 "' . standardize_name($severity) . '",
 "' . $problemDescription . '",
 "' . $requestedDate . '",
+"' . $maintenanceTotalAmount . '",
 "' . $requesterFullName . '",
 "' . $mechanicFullName . '",
 "' . $startDate . '",
@@ -296,7 +301,8 @@ new DataTable('#maintenanceRequestsDatatable', {
         { title: '<?= lang('Maintenance.type') ?>' },
         { title: '<?= lang('Maintenance.severity') ?>' },
         { title: '<?= lang('Maintenance.problemDescription') ?>' },
-        { title: '<?= lang('Maintenance.requestedDate') ?>' },   
+        { title: '<?= lang('Maintenance.requestedDate') ?>' },
+        { title: '<?= lang('Maintenance.labelTotalCost') ?>' },
         { title: '<?= lang('Maintenance.requestedBy') ?>' },             
         { title: '<?= lang('Maintenance.assignedMechanic') ?>' },
         { title: '<?= lang('Maintenance.startDate') ?>' },
@@ -308,7 +314,7 @@ new DataTable('#maintenanceRequestsDatatable', {
             topEnd: 'pageLength',
         topStart: {
             search: {
-                placeholder: 'Search'
+                placeholder: '<?= lang('Maintenance.labelSearch') ?>'
             }
         },
 
@@ -326,7 +332,7 @@ $(document).ready(function () {
    
 
 $('#statusFilter, #typeFilter, #severityFilter').on('change', function () {
-        thtable.column(10).search($('#statusFilter').val());
+        thtable.column(11).search($('#statusFilter').val());
         thtable.column(2).search($('#typeFilter').val());
         thtable.column(3).search($('#severityFilter').val());
         thtable.draw();
