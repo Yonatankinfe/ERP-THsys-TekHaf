@@ -246,6 +246,9 @@
                 width: '100%',
                 height: 430,
                 legend: { position: "none" },
+                series: {
+                    0: { color: '#3366CC' } // Google Blue (#3366CC)
+                }, 
                 hAxis: {
                     title: ''
                 },
@@ -283,6 +286,9 @@
                 width: '100%',
                 height: 430,
                 legend: { position: "none" },
+                series: {
+                    0: { color: '#3366CC' } // Google Blue (#3366CC)
+                }, 
                 hAxis: {
                     title: ''
                 },
@@ -323,6 +329,9 @@
           title: '<?= lang('FinancialDocumentsReports.topPerformingProductsByRevenuePotential') ?>',
           width: 'auto',
           legend: { position: 'none' },
+          series: {
+                    0: { color: '#3366CC' } // Google Blue (#3366CC)
+                }, 
          
           bars: 'horizontal',  
           axes: {
@@ -365,6 +374,9 @@
           title: '<?= lang('FinancialDocumentsReports.topPerformingProductsByRevenuePotential') ?>',
           width: 'auto',
           legend: { position: 'none' },
+          series: {
+                    0: { color: '#3366CC' } // Google Blue (#3366CC)
+                }, 
          
           bars: 'horizontal',  
           axes: {
@@ -411,7 +423,10 @@
             title: ' ',
             subtitle: '',
           },
-          legend: { position: 'none' }
+          legend: { position: 'none' },
+          series: {
+                    0: { color: '#3366CC' } // Google Blue (#3366CC)
+                }
         };
 
         var chart = new google.charts.Bar(document.getElementById('monthly_comparisons_of_proforma_invoice_generation_column_chart'));
@@ -444,7 +459,9 @@
           title: '<?= lang('FinancialDocumentsReports.topPerformingProductsByRevenuePotential') ?>',
           width: 'auto',
           legend: { position: 'none' },
-         
+          series: {
+                    0: { color: '#3366CC' } // Google Blue (#3366CC)
+                },          
           bars: 'horizontal',  
           axes: {
             x: {

@@ -218,6 +218,9 @@
           title: 'Customer lead by regions',
           width: 'auto',
           legend: { position: 'none' },
+          series: {
+                    0: { color: '#3366CC' } // Google Blue (#3366CC)
+                }, 
          
           bars: 'horizontal', // Required for Material Bar Charts.
           axes: {
@@ -328,6 +331,9 @@ google.charts.load("current", {packages:["corechart"]});
             },
 
         legend: { position: 'none' },
+        series: {
+                    0: { color: '#3366CC' } // Google Blue (#3366CC)
+                }, 
        
         axes: {
         x: {
@@ -402,6 +408,9 @@ google.charts.load("current", {packages:["corechart"]});
             },
 
         legend: { position: 'none' },
+        series: {
+                    0: { color: '#3366CC' } // Google Blue (#3366CC)
+                }, 
         
         axes: {
         x: {

@@ -55,6 +55,9 @@ function drawSalesChart() {
     width: "100%",
     height: 430,
     legend: { position: "none" },
+    series: {
+                    0: { color: '#3366CC' } // Google Blue (#3366CC)
+                }, 
     hAxis: {
       title: "Date",
     },

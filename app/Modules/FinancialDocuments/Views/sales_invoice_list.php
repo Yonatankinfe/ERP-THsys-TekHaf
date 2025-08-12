@@ -162,13 +162,23 @@ columns: [
 { title: '<?= lang('FinancialDocuments.labelAction') ?>' }
 ],
 layout: {
-topEnd: 'pageLength',
+topEnd: ['pageLength', 'buttons'],
 topStart: {
 search: {
 placeholder: 'Search'
 }
 },
 },
+buttons: [
+    {
+        extend: 'excelHtml5',
+        text: '<i class="fa fa-file-excel"></i> Export to Excel',
+        title: 'Sales invoices list',
+        className: 'btn btn-success btn-sm me-1',
+        exportOptions: { columns: ':visible' }
+    }
+
+],
 autoWidth: false,
 data: dataSet
 });
