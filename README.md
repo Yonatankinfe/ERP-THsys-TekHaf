@@ -1,4 +1,4 @@
-# Project title: Sales Operation Management System
+# THSys: Unified Business Operations Platform
 
 **A powerful CodeIgniter-based application for managing your sales, orders, proforma and inventory items.**
 
