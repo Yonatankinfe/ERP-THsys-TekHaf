@@ -1,6 +1,6 @@
 # THSys: Unified Business Operations Platform
 
-**A powerful CodeIgniter-based application for managing your sales, orders, proforma and inventory items.**
+**Streamline Your Entire Workflow from Quote to Cash.**
 
 ## Description
 
