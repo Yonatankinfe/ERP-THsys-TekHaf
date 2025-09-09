@@ -4,7 +4,7 @@
 
 ## Description
 
-This project is a sales management system built using CodeIgniter. It allows users to create, organize, and track their sales and related efficiently.
+THSys is a powerful, integrated business management platform built on CodeIgniter. It seamlessly combines CRM, Sales, Inventory & Warehouse Management, Procurement, and Advanced Reporting into a single, cohesive system, eliminating data silos and providing a single source of truth for your entire operation.
 
 ## Technologies used
 
