@@ -135,6 +135,9 @@ class="back">&larr;
       </div>
     </div>
 
+
+        
+
     <!-- Invoice Table -->
     <div class="table-responsive">
 
@@ -147,6 +150,23 @@ class="back">&larr;
 <div class="mb-1"><?= lang('FinancialDocuments.labelWarrantyPeriod') ?>: <?= esc($getWarrantyPeriodLabel) ?></div>
 <div class="mb-1"><?= lang('FinancialDocuments.labelAfterSalesService') ?>: <?= esc($financialDocument->after_sales_service_text) ?></div>
 <div class="mb-1"><?= lang('FinancialDocuments.labelTraining') ?>: <?= esc($financialDocument->training_text) ?></div>
+
+<span style="display: none;">
+<div class="mb-1">
+<span>PRICE CONDITION: <?= esc($financialDocument->price_condition  ?? 'DELIVERY DUTY UNPAID (DDU) PRICE OF TRACTOR AT TEKHAF ADDIS ABABA KALTIY WAREHOUSE') ?></span>
+</div>
+<div class="mb-1">
+<span>MANUFACTURER: <u><?= esc($financialDocument->manufacturer ?? 'ITL') ?></u></span>
+</div>
+<div class="mb-1">
+<span>COUNTRY OF ORIGIN: <u><?= esc(mb_strtoupper($financialDocument->country_of_origin) ?? 'INDIA') ?></u></span>
+</div>
+<div class="mb-2">
+<span>YEAR OF MANUFACTURE: <?= esc($financialDocument->year_of_manufacture ?? '2024') ?></span>
+</div>
+</span>
+
+
 
 </x-admin-box>
 

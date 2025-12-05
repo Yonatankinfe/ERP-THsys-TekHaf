@@ -1,0 +1,240 @@
+<?php $this->extend('master') ?>
+
+<?php $this->section('main') ?>
+    <x-page-head>
+        <div class="row">
+            <div class="col">
+                <h2 class="text-2xl font-semibold"><?= lang('Purchasing.purchaseRequisitionsTitle') ?></h2>
+            </div>
+            <?php if (auth()->user()->can('purchaserequisitions.create')): ?>
+                <div class="col-auto">          
+
+            <a href="<?= url_to('purchaserequisition-new') ?>" class="d-inline-flex align-items-center btn btn-primary text-decoration-none px-3 rounded-pill"><?= lang(
+    'Purchasing.newPurchaseRequisitionPage',
+) ?></a>
+                </div>
+            <?php endif ?>
+        </div>
+    </x-page-head>
+
+
+<div class="row mb-4">
+<div class="col-12 col-md-6 col-xl d-none d-lg-block mb-3">
+<div class="card border rounded-3 shadow-sm">
+<div class="card-body">
+<h6 class="card-title"><?= lang('Purchasing.labelRequisitions') ?>  <br><span class="card-subtitle font-weight-light text-sm"><?= lang('Purchasing.labelToday') ?></span>  
+<br>
+<span class="h2"><?= $requisitionsToday ?></span>
+</h6>
+</div>
+</div>
+</div>
+<div class="col-12 col-md-6 col-xl d9-none d9-lg-block mb-3">
+<div class="card border rounded-3 shadow-sm">
+<div class="card-body">
+<h6 class="card-title"><?= lang('Purchasing.labelRequisitions') ?>  
+<br><span class="card-subtitle font-weight-light text-sm"><?= lang('Purchasing.labelPast7Days') ?></span>  
+<br>
+<span class="h2"><?= $requisitions7Days ?></span>
+</h6>
+</div>
+</div>
+</div>
+
+<div class="col-12 col-md-6 col-xl d9-none d9-lg-block mb-3">
+<div class="card border rounded-3 shadow-sm">
+<div class="card-body">
+<h6 class="card-title mb-1"><?= lang('Purchasing.labelRequisitions') ?> 
+<br>
+<span class="font-weight-light text-sm"><?= lang('Purchasing.labelPast30Days') ?></span>
+<br>
+<span class="h2"><?= $requisitions30Days ?></span>
+</h6>
+</div>
+</div>
+</div>
+</div>
+
+
+<x-admin-box>
+
+
+<div x-data="{ filtersOpen: false }">
+                <!-- Filter Toggle Button -->
+                <div class="d-flex justify-content-end mb-3">
+                    <button 
+                        @click="filtersOpen = !filtersOpen" 
+                        :class="{ 'collapsed': !filtersOpen }"
+                        class="btn filter-toggle-btn btn-outline-dark d-flex align-items-center"
+                        type="button"
+                    >
+                        <span x-text="filtersOpen ? 'Hide Filters' : 'Show Filters'"></span>
+                        <span class="ms-2">
+                            <svg x-show="!filtersOpen" xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-chevron-down" viewBox="0 0 16 16">
+                                <path fill-rule="evenodd" d="M1.646 4.646a.5.5 0 0 1 .708 0L8 10.293l5.646-5.647a.5.5 0 0 1 .708.708l-6 6a.5.5 0 0 1-.708 0l-6-6a.5.5 0 0 1 0-.708z"/>
+                            </svg>
+                            <svg x-show="filtersOpen" xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-chevron-up" viewBox="0 0 16 16">
+                                <path fill-rule="evenodd" d="M7.646 4.646a.5.5 0 0 1 .708 0l6 6a.5.5 0 0 1-.708.708L8 5.707l-5.646 5.647a.5.5 0 0 1-.708-.708l6-6z"/>
+                            </svg>
+                        </span>
+                    </button>
+                </div>
+
+                <!-- Filter Section -->
+                <div x-show="filtersOpen" x-collapse.duration.300ms class="filter-container">
+                    <div class="row mb-4 border-bottom pb-4">
+                        <div class="col-md-2">
+                            <label for="startDate" class="form-label">Start date:</label>
+                            <input type="text" class="form-control" id="startDate" autocomplete="off">
+                        </div>
+                        <div class="col-md-2">
+                            <label for="endDate" class="form-label">End date:</label>
+                            <input type="text" class="form-control" id="endDate" autocomplete="off">
+                        </div>
+                        <div class="col-md-2">
+                            <label for="priority" class="form-label">Priority</label>
+                            <select class="form-control" id="priority" name="priority">
+                                <option value="">All</option>
+                                <option value="low">Low</option>
+                                <option value="medium">Medium</option>
+                                <option value="high">High</option>
+                                <option value="urgent">Urgent</option>
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <label for="approvalStatus" class="form-label">Status</label>
+                            <select class="form-control" id="approvalStatus" name="approvalStatus">
+                                <option value="">All</option>
+                                <option value="draft">Draft</option>
+                                <option value="pending">Pending</option>
+                                <option value="approved">Approved</option>
+                                <option value="converted_to_po">Converted to PO</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3 d-flex align-items-end">
+                            <button id="applyFilters" class="btn btn-dark me-2">Apply</button>
+                            <button id="clearFilters" class="btn btn-outline-dark">Clear</button>
+                        </div>
+                    </div>
+                </div>        
+
+
+<div class="table-responsive mt-4">
+
+<table id="purchasingRequisitionsTable" class="table table-sm table-hover nowrap" style="width:100%">
+            <thead>
+                <tr>
+                    <th><?= lang('Purchasing.labelPRNumber') ?></th>
+                    <th><?= lang('Purchasing.labelDate') ?></th>
+                    <th><?= lang('Purchasing.labelQty') ?></th>
+                    <th><?= lang('Purchasing.labelRequestedBy') ?></th>
+                    <th><?= lang('Purchasing.labelDepartment') ?></th>
+                    <th><?= lang('Purchasing.labelPriority') ?></th>
+                    <th><?= lang('Purchasing.labelStatus') ?></th>
+                    <th><?= lang('Purchasing.labelAction') ?></th>
+                </tr>
+            </thead>
+            </table> 
+</div>   
+
+ </div>
+
+
+</x-admin-box>
+
+
+<?php $this->endSection() ?>
+
+
+<?php $this->section('scripts') ?>
+
+<script type="text/javascript">
+    let purchasingRequisitionsTable;
+
+    $(document).ready(function() {
+        purchasingRequisitionsTable = $('#purchasingRequisitionsTable').DataTable({
+            responsive: false,
+            processing: false, // Show processing indicator
+            serverSide: false, // Set to true if you ever switch to server-side processing for large datasets
+            ajax: {
+                url: '<?= $adminLink . 'get-purchase-requisitions-data' ?>',
+                dataSrc: 'data', // Expects data in a 'data' key from the JSON response
+                data: function (d) {
+                    // Pass filter values to the server
+                    d.start_date = $('#startDate').val();
+                    d.end_date = $('#endDate').val();
+                    d.priority = $('#priority').val();
+                    d.approvalStatus = $('#approvalStatus').val();
+                    // d.item_search is handled by DataTables' default search input
+                }
+            },
+            
+            order: [[1, 'desc']], // Default sort by Transaction Date descending
+            layout: {
+                topStart: {
+                    search: {
+                        placeholder: '<?= lang('Purchasing.searchPlaceholder') ?? 'Search' ?>' // Custom search placeholder
+                    }
+                },
+                topEnd: ['pageLength', 'buttons'],
+                bottomStart: 'info',
+                bottomEnd: 'paging'
+            },
+            buttons: [
+                {
+                    extend: 'excelHtml5',
+                    text: '<i class="fa fa-file-excel"></i> Export to Excel',
+                    title: 'Purchase requisitions list',
+                    className: 'btn btn-success btn-sm me-1',
+                    exportOptions: {
+                        columns: ':visible'
+                    }
+                }
+
+            ]
+        });
+
+        // Event listener for filter buttons
+        $('#applyFilters').on('click', function() {
+            purchasingRequisitionsTable.ajax.reload(); // Reloads table data with current filter values
+        });
+
+        $('#clearFilters').on('click', function() {
+            $('#startDate').val('');
+            $('#endDate').val('');
+            $('#priority').val('');
+            $('#approvalStatus').val('');
+            purchasingRequisitionsTable.search('').columns().search('').ajax.reload(); // Clear DataTables internal search as well
+        });
+    });
+</script>
+
+
+<script>
+    
+    flatpickr("#startDate", {
+    enableTime: false,    // Disable time selection (date only)
+    dateFormat: "Y-m-d",  // Format as YYYY-MM-DD
+    minDate: "",
+    maxDate: "",
+    disableMobile: "true",
+    "locale": {
+    "firstDayOfWeek": 1 
+    },
+  });
+
+flatpickr("#endDate", {
+    enableTime: false,    // Disable time selection (date only)
+    dateFormat: "Y-m-d",  // Format as YYYY-MM-DD
+    minDate: "",
+    maxDate: "",
+    disableMobile: "true",
+    "locale": {
+    "firstDayOfWeek": 1 
+    },
+  });
+</script>
+
+
+
+<?= $this->endSection() ?>

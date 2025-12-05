@@ -328,6 +328,7 @@ class MaintenanceReportsModel extends Model
             v.year as vehicle_year,
             mr.order_number,
             mr.requested_date,
+            mr.type,
             mr.problem_description,
             mr.status as request_status,
             mr.start_date as request_start_date,

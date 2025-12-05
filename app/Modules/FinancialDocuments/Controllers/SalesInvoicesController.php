@@ -76,7 +76,7 @@ class SalesInvoicesController extends AdminController
         $salesRepFirstName = esc($user->first_name);
         $salesRepLastName = esc($user->last_name);
 
-        if (!$user->inGroup('admin', 'superadmin', 'finance') && !$itsMe) {
+        if (!$user->inGroup('admin', 'superadmin', 'financemanager', 'finance', 'management', 'general_manager', 'marketing') && !$itsMe) {
             return redirect()
                 ->to(ADMIN_AREA)
                 ->with('error', lang('Bonfire.notAuthorized'));
@@ -106,7 +106,7 @@ class SalesInvoicesController extends AdminController
                 'credit_sales_invoice',
             );
 
-        if ($user->inGroup('admin', 'superadmin', 'finance')) {
+        if ($user->inGroup('admin', 'superadmin', 'financemanager', 'finance', 'management', 'general_manager', 'marketing')) {
             //$salesInvoiceModel = model($this->modelPrefix . 'InvoiceModel');
             $salesInvoice = $financialDocumentModel
                 ->where('type', 'sales_invoice')
@@ -197,7 +197,7 @@ class SalesInvoicesController extends AdminController
         // Check if the type is a sales invoice
         $itsSales = in_array($financialDocument->type, $salesInvoiceTypes);
 
-        if (!$user->inGroup('admin', 'superadmin', 'finance') && !$itsMe) {
+        if (!$user->inGroup('admin', 'superadmin', 'financemanager', 'finance', 'management', 'general_manager', 'marketing') && !$itsMe) {
             return redirect()
                 ->to(ADMIN_AREA)
                 ->with('error', lang('Bonfire.notAuthorized'));
@@ -759,7 +759,7 @@ class SalesInvoicesController extends AdminController
         // Check if the type is a sales invoice
         $itsSales = in_array($financialDocument->type, $salesInvoiceTypes);
 
-        if (!$user->inGroup('admin', 'superadmin', 'finance') && !$itsMe) {
+        if (!$user->inGroup('admin', 'superadmin', 'financemanager', 'finance', 'management', 'general_manager', 'marketing') && !$itsMe) {
             return redirect()
                 ->to(ADMIN_AREA)
                 ->with('error', lang('Bonfire.notAuthorized'));
@@ -1111,7 +1111,8 @@ class SalesInvoicesController extends AdminController
             foreach ($clients as $client) {
                 $data[] = [
                     'id' => $client->id,
-                    'value' => strtoupper(strtolower($client->title)),
+                    'value' => mb_strtoupper(strtolower($client->title)),
+                    'title' => mb_strtoupper(strtolower($client->title)) . ' ' . $client->phone,
                     'tin' => $client->tin,
                     'phone' => $client->phone,
                 ];

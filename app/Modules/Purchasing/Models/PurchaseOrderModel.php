@@ -1,0 +1,1227 @@
+<?php
+
+namespace App\Modules\Purchasing\Models;
+
+use CodeIgniter\Model;
+use CodeIgniter\I18n\Time;
+
+class PurchaseOrderModel extends Model
+{
+    protected $table = 'purchase_orders';
+    protected $primaryKey = 'id';
+    protected $useAutoIncrement = true;
+    protected $returnType = \App\Modules\Purchasing\Entities\PurchaseOrder::class;
+    protected $useSoftDeletes = false;
+    protected $protectFields = true;
+    protected $allowedFields = [
+        'hash_id',
+        'user_id',
+        'reference_number',
+        'supplier_id',
+        'purchase_requisition_id',
+        'item_type',
+        'order_date',
+        'delivery_date',
+        'sub_total_amount',
+        'tax_amount',
+        'grand_total_amount',
+        'approval_status',
+        'terms',
+        'ship_to_address_id',
+        'bill_to_address_id',
+        'memos',
+        'notes',
+        'created_by',
+        'approved_by',
+        'approved_at',
+        'rejected_by',
+        'rejected_at',
+    ];
+
+    protected $useTimestamps = true;
+    protected $dates = ['delivery_date'];
+    protected $dateFormat = 'datetime';
+    protected $createdField = 'created_at';
+    protected $updatedField = 'updated_at';
+    protected $deletedField = 'deleted_at';
+
+    // approval_status ENUM 'draft','pending','sent','received','cancelled'
+
+    // Add before update/insert handling
+    protected $beforeInsert = ['handleNullDate'];
+    protected $beforeUpdate = ['handleNullDate'];
+
+    // Callback to generate the PO number
+    //protected $beforeInsert = ['generateRequisitionNumber'];
+
+    protected function handleNullDate(array $data)
+    {
+        if (
+            isset($data['data']['delivery_date']) &&
+            empty($data['data']['delivery_date'])
+        ) {
+            $data['data']['delivery_date'] = null;
+        }
+        return $data;
+    }
+
+    /**
+     * Automatically generates a unique PO number before a new record is inserted.
+     * Format: PO-YYYY-MM-0001
+     */
+    protected function generateRequisitionNumber(array $data)
+    {
+        //$yearMonth = date('Y-m');
+        $year = date('Y');
+        $prefix = 'PO-' . $year . '-';
+        $lastPO = $this->select('reference_number')
+            ->like('reference_number', $prefix, 'after')
+            ->orderBy('id', 'DESC')
+            ->first();
+        $number = 1;
+        if ($lastPO) {
+            $lastNumber = explode('-', $lastPO->reference_number);
+            $number = intval(end($lastNumber)) + 1;
+        }
+        $data['data']['reference_number'] = $prefix . sprintf('%04d', $number);
+        $data['data']['status'] = 'pending';
+        return $data;
+    }
+
+    /**
+     * Retrieve an requisition by its hash ID.
+     *
+     * This method queries the database to find a single record
+     * that matches the provided hash ID. If found, it returns
+     * the requisition; otherwise, it returns null.
+     *
+     * @param string $hashId The hash ID of the requisition to retrieve.
+     * @return object|null The retrieved requisition object or null if not found.
+     */
+    public function getOrdersByHashId(string $hashId)
+    {
+        return $this->where('hash_id', $hashId)->first();
+    }
+
+
+
+    /**
+     * Fetches inventory transaction history with optional filters.
+     *
+     * @param array $filters An associative array of filters (e.g., 'order_date', 'end_date', 'transaction_type', 'item_search').
+     * @return array Of objects representing transaction records.
+     */
+    public function getOrdersByFilters(array $filters = [])
+    {
+        $builder = $this->db
+            ->table('purchase_orders as po')
+            ->select(
+                '
+                                po.*,
+                                s.name as supp_name, SUM(poi.quantity * poi.unit_price) AS purchase_order_total                                                           
+                                                            
+                            ',
+            )
+            ->join(
+                'purchase_order_items as poi',
+                'poi.purchase_order_id = po.id',
+                'left',
+            )
+            ->join(
+                'purchase_requisitions as pr',
+                'pr.id = po.purchase_requisition_id',
+                'left',
+            )
+        
+            ->join('suppliers as s', 's.id = po.supplier_id', 'left');
+
+        // Apply filters
+        if (!empty($filters['start_date'])) {
+            $builder->where('po.order_date >=', $filters['start_date']);
+        }
+
+        if (!empty($filters['end_date'])) {
+            $builder->where('po.order_date <=', $filters['end_date']);
+        }
+
+        if (!empty($filters['supplier_name'])) {
+            if (is_array($filters['supplier_name'])) {
+                $builder->whereIn('s.name', $filters['supplier_name']);
+            } else {
+                $builder->where('s.name', $filters['supplier_name']);
+            }
+        }        
+
+        if (!empty($filters['approval_status'])) {
+            if (is_array($filters['approval_status'])) {
+                $builder->whereIn('po.approval_status', $filters['approval_status']);
+            } else {
+                $builder->where('po.approval_status', $filters['approval_status']);
+            }
+        }
+
+        if (!empty($filters['item_search'])) {
+            $search = $filters['item_search'];
+
+            $builder
+                ->groupStart()
+                ->like('s.name', $search)
+                ->orLike('po.reference_number', $search)
+                ->orLike('po.approval_status', $search)
+                ->orLike('po.memos', $search)
+                ->orLike('po.terms', $search)
+               ->groupEnd();
+        }
+
+        $builder->groupBy('po.id'); // Group by purchase_order_id
+        // Default order
+        $builder->orderBy('po.order_date', 'DESC');
+
+        return $builder->get()->getResult();
+    }
+
+
+
+     /**
+     * Fetches inventory transaction history with optional filters.
+     *
+     * @param array $filters An associative array of filters (e.g., 'order_date', 'end_date', 'transaction_type', 'item_search').
+     * @return array Of objects representing transaction records.
+     */
+    public function getOrdersBySupplierIdByFilters(array $filters = [], int $supplierId = 0)
+    {
+        $builder = $this->db
+            ->table('purchase_orders as po')
+            ->select(
+                '
+                                po.*,
+                                s.name as supp_name, SUM(poi.quantity * poi.unit_price) AS purchase_order_total                                                           
+                                                            
+                            ',
+            )
+            ->join(
+                'purchase_order_items as poi',
+                'poi.purchase_order_id = po.id',
+                'left',
+            )
+            ->join(
+                'purchase_requisitions as pr',
+                'pr.id = po.purchase_requisition_id',
+                'left',
+            )
+            ->join('suppliers as s', 's.id = po.supplier_id', 'left');
+
+
+        $builder->where('po.supplier_id =', $supplierId);
+        $builder->where('po.approval_status =', 'approved');
+
+        // Apply filters
+        if (!empty($filters['start_date'])) {
+            $builder->where('po.order_date >=', $filters['start_date']);
+        }
+
+        if (!empty($filters['end_date'])) {
+            $builder->where('po.order_date <=', $filters['end_date']);
+        }
+
+
+
+        if (!empty($filters['item_search'])) {
+            $builder
+                ->groupStart()
+                ->like('u.first_name', $filters['item_search'])
+                ->orLike('u.last_name', $filters['item_search'])
+                ->orLike('s.name', $filters['item_search'])
+                ->groupEnd();
+        }
+
+
+
+        $builder->groupBy('po.id'); // Group by purchase_order_id
+        // Default order
+        $builder->orderBy('po.order_date', 'DESC');
+
+        return $builder->get()->getResult();
+    }
+
+
+
+    /**
+     * Calculates the total monetary value of all issued inventory within a date range.
+     * Assumes you have a `inventory_transactions` table and an `items` table.
+     * `transaction_type` should be 'sale',.
+     *
+     * @param string $startDate
+     * @param string $endDate
+     * @return float The total value.
+     */
+    public function getTotalOrdersQuantity(
+        string $startDate,
+        string $endDate,
+    ): int {
+        $builder = $this->db->table('purchase_orders as orders');
+
+        $builder->select('COUNT(orders.id) as total_ordered_quantity', false);
+        $builder->where('orders.request_date >=', $startDate);
+        $builder->where('orders.request_date <=', $endDate);
+
+        $query = $builder->get();
+        $result = $query->getRow();
+
+        return $result->total_ordered_quantity ?? 0;
+    }
+
+    /**
+     * Gets the count of orders created today.
+     */
+    public function getOrdersToday(): int
+    {
+        $today = Time::today()->toDateString();
+
+        return $this->where('DATE(order_date)', $today)
+            ->where('approval_status', 'approved')
+            ->countAllResults();
+    }
+
+    /**
+     * Gets the count of orders created in the last 7 days.
+     */
+    public function getOrdersLast7Days(): int
+    {
+        $sevenDaysAgo = Time::now()->subDays(7)->toDateString();
+
+        return $this->where('DATE(order_date) >=', $sevenDaysAgo)
+            ->where('approval_status', 'approved')
+            ->countAllResults();
+    }
+
+    /**
+     * Gets the count of orders created in the last 30 days.
+     */
+    public function getOrdersLast30Days(): int
+    {
+        $thirtyDaysAgo = Time::now()->subDays(30)->toDateString();
+
+        return $this->where('DATE(order_date) >=', $thirtyDaysAgo)
+            ->where('approval_status', 'approved')
+            ->countAllResults();
+    }
+
+    /**
+     * Gets the count of purchase orders by approval status.
+     *
+     * @param string $status The approval status to filter by (e.g., 'pending', 'approved', 'rejected').
+     * @return int The count of purchase orders with the specified status.
+     */
+    public function getPurchaseOrdersCountByApprovalStatus(string $status): int
+    {
+        return $this->where('approval_status', $status)->countAllResults();
+    }
+
+    /**
+     * Gets a list of orders formatted for a select dropdown.
+     *
+     * @return array An associative array of order IDs and their reference numbers.
+     */
+    public function getOrdersForSelect()
+    {
+        // Fetch all orders and order them by the 'reference_number' column in ascending order.
+        $orders = $this->orderBy('reference_number', 'DESC')->findAll();
+
+        $ordersForSelect = [];
+        foreach ($orders as $order) {
+            $ordersForSelect[$order->id] = $order->reference_number;
+        }
+
+        return $ordersForSelect;
+    }
+
+
+
+    /**
+     * 
+     *
+     */
+    public function getSuppliersForFilters()
+    {
+        return $this->db->table('purchase_orders po')
+            ->distinct()
+            ->select('po.supplier_id, s.name as supp_name')
+            ->join('suppliers s', 's.id = po.supplier_id', 'left')
+            ->where('po.supplier_id IS NOT NULL')
+            ->orderBy('s.name', 'ASC')
+            ->get()
+            ->getResult();
+    }  
+
+
+
+
+    /**
+     * Gets the count of purchase orders created in the last 365 days.
+     */
+    public function getOrdersLast365Days(): int
+    {
+        $oneYearAgo = Time::now()->subDays(365)->toDateString();
+
+        return $this->where(
+            'DATE(order_date) >=',
+            $oneYearAgo,
+        )->countAllResults();
+    }
+
+    /**
+     * Gets the count of purchase orders created in the current month.
+     */
+    public function getOrdersCurrentMonth(): int
+    {
+        return $this->where(
+            'DATE_FORMAT(created_at, "%Y-%m") =',
+            date('Y-m'),
+        )->countAllResults();
+    }
+
+    /**
+     * Gets the count of purchase orders created in the current year.
+     */
+    public function getOrdersCurrentYear(): int
+    {
+        return $this->where('YEAR(created_at)', date('Y'))->countAllResults();
+    }
+
+    /**
+     * Gets the count of purchase orders created in the last month.
+     */
+    public function getOrdersLastMonth(): int
+    {
+        $lastMonth = Time::now()->subMonths(1)->toDateString();
+
+        return $this->where(
+            'DATE_FORMAT(created_at, "%Y-%m") =',
+            date('Y-m', strtotime($lastMonth)),
+        )->countAllResults();
+    }
+
+    /**
+     * Gets the count of purchase orders created in the last year.
+     */
+    public function getOrdersLastYear(): int
+    {
+        $lastYear = Time::now()->subYears(1)->toDateString();
+
+        return $this->where(
+            'YEAR(created_at)',
+            date('Y', strtotime($lastYear)),
+        )->countAllResults();
+    }
+
+    /**
+     * Gets the count of all purchase orders.
+     */
+    public function getAllOrdersCount(): int
+    {
+        return $this->countAllResults();
+    }
+
+    /**
+     * Gets the count of purchase orders by creation period.
+     *
+     * @param string $period The period to filter by ('today', 'last7days', 'last30days', 'last365days', 'currentmonth', 'currentyear', 'lastmonth', 'lastyear', 'all').
+     * @return int The count of purchase orders created within the specified period.
+     */
+    public function getOrdersCountByPeriod(string $period): int
+    {
+        switch ($period) {
+            case 'today':
+                return $this->getOrdersToday();
+            case 'last7days':
+                return $this->getOrdersLast7Days();
+            case 'last30days':
+                return $this->getOrdersLast30Days();
+            case 'last365days':
+                return $this->getOrdersLast365Days();
+            case 'currentmonth':
+                return $this->getOrdersCurrentMonth();
+            case 'currentyear':
+                return $this->getOrdersCurrentYear();
+            case 'lastmonth':
+                return $this->getOrdersLastMonth();
+            case 'lastyear':
+                return $this->getOrdersLastYear();
+            case 'all':
+                return $this->getAllOrdersCount();
+            default:
+                return 0;
+        }
+    }
+
+    /**
+     * Gets the count of purchase orders by status.
+     *
+     * @param string $status The status to filter by ('active', 'inactive').
+     * @return int The count of purchase orders with the specified status.
+     */
+    public function getPurchaseOrdersCountByStatus(string $status): int
+    {
+        if ($status === 'active') {
+            return $this->where('deleted_at', null)->countAllResults();
+        } elseif ($status === 'inactive') {
+            return $this->onlyDeleted()->countAllResults();
+        }
+        return 0;
+    }
+
+    /**
+     * Retrieves a purchase order along with its associated items.
+     *
+     * @param int $id The ID of the purchase order.
+     * @return object|null The purchase order object with an 'items' property, or null if not found.
+     */
+    public function getPurchaseOrderWithItems(int $id)
+    {
+        $purchaseOrder = $this->find($id);
+
+        if (!$purchaseOrder) {
+            return null;
+        }
+
+        $itemModel = new PurchaseOrderItemModel();
+        $purchaseOrder->items = $itemModel->getItemsForOrder($id);
+
+        return $purchaseOrder;
+    }
+
+    /**
+     * Retrieves a purchase order along with its associated items and supplier information.
+     *
+     * @param int $id The ID of the purchase order.
+     * @return object|null The purchase order object with 'items' and 'supplier' properties, or null if not found.
+     */
+    public function getPurchaseOrderDetails(int $id)
+    {
+        $purchaseOrder = $this->select(
+            'purchase_orders.*, suppliers.name as supplier_name, suppliers.phone as supplier_phone, suppliers.primary_email as supplier_email, suppliers.address as supplier_address',
+        )
+            ->join(
+                'suppliers',
+                'suppliers.id = purchase_orders.supplier_id',
+                'left',
+            )
+            ->find($id);
+
+        if (!$purchaseOrder) {
+            return null;
+        }
+
+        $itemModel = new PurchaseOrderItemModel();
+        $purchaseOrder->items = $itemModel->getItemsForOrder($id);
+
+        return $purchaseOrder;
+    }
+
+    /**
+     * Updates the approval status of a purchase order.
+     *
+     * @param int $id The ID of the purchase order to update.
+     * @param string $status The new approval status (e.g., 'approved', 'rejected', 'pending').
+     * @param int $userId The ID of the user performing the approval/rejection.
+     * @return bool True if the update was successful, false otherwise.
+     */
+    public function updateApprovalStatus(
+        int $id,
+        string $status,
+        int $userId,
+    ): bool {
+        $data = [
+            'approval_status' => $status,
+        ];
+
+        if ($status === 'approved') {
+            $data['approved_by'] = $userId;
+            $data['approved_at'] = Time::now()->toDateTimeString();
+            $data['rejected_by'] = null;
+            $data['rejected_at'] = null;
+        } elseif ($status === 'rejected') {
+            $data['rejected_by'] = $userId;
+            $data['rejected_at'] = Time::now()->toDateTimeString();
+            $data['approved_by'] = null;
+            $data['approved_at'] = null;
+        } elseif ($status === 'pending') {
+            $data['approved_by'] = null;
+            $data['approved_at'] = null;
+            $data['rejected_by'] = null;
+            $data['rejected_at'] = null;
+        }
+
+        return $this->update($id, $data);
+    }
+
+    /**
+     * Retrieves a purchase order by its reference number.
+     *
+     * @param string $referenceNumber The reference number of the purchase order to retrieve.
+     * @return object|null The retrieved purchase order object or null if not found.
+     */
+    public function getPurchaseOrderByReferenceNumber(string $referenceNumber)
+    {
+        return $this->where('reference_number', $referenceNumber)->first();
+    }
+
+    /**
+     * Checks if a reference number already exists, excluding the current record if an ID is provided.
+     *
+     * @param string $referenceNumber The reference number to check.
+     * @param int|null $id The ID of the current record to exclude from the check (for updates).
+     * @return bool True if the reference number exists, false otherwise.
+     */
+    public function isReferenceNumberExists(
+        string $referenceNumber,
+        ?int $id = null,
+    ): bool {
+        $builder = $this->builder();
+        $builder->where('reference_number', $referenceNumber);
+        if ($id !== null) {
+            $builder->where('id !=', $id);
+        }
+        return $builder->countAllResults() > 0;
+    }
+
+    /**
+     * Retrieves a purchase order along with its associated items and supplier information.
+     *
+     * @param int $id The ID of the purchase order.
+     * @return object|null The purchase order object with 'items' and 'supplier' properties, or null if not found.
+     */
+    public function getPurchaseOrderWithAllDetails(int $id)
+    {
+        $purchaseOrder = $this->select(
+            '
+                                purchase_orders.*, 
+                                suppliers.name as supplier_name, 
+                                suppliers.phone as supplier_phone, 
+                                suppliers.primary_email as supplier_email, 
+                                suppliers.address as supplier_address,
+                                users.first_name as created_by_first_name,
+                                users.last_name as created_by_last_name,
+                                approved_user.first_name as approved_by_first_name,
+                                approved_user.last_name as approved_by_last_name,
+                                rejected_user.first_name as rejected_by_first_name,
+                                rejected_user.last_name as rejected_by_last_name
+                            ',
+        )
+            ->join(
+                'suppliers',
+                'suppliers.id = purchase_orders.supplier_id',
+                'left',
+            )
+            ->join('users', 'users.id = purchase_orders.created_by', 'left')
+            ->join(
+                'users as approved_user',
+                'approved_user.id = purchase_orders.approved_by',
+                'left',
+            )
+            ->join(
+                'users as rejected_user',
+                'rejected_user.id = purchase_orders.rejected_by',
+                'left',
+            )
+            ->find($id);
+
+        if (!$purchaseOrder) {
+            return null;
+        }
+
+        $itemModel = new PurchaseOrderItemModel();
+        $purchaseOrder->items = $itemModel->getItemsForOrder($id);
+
+        return $purchaseOrder;
+    }
+
+    /**
+     * Retrieves the latest purchase orders.
+     *
+     * @param int $limit The maximum number of latest purchase orders to retrieve.
+     * @return array An array of the latest purchase order objects.
+     */
+    public function getLatestPurchaseOrders(int $limit = 5): array
+    {
+        return $this->orderBy('created_at', 'DESC')->limit($limit)->findAll();
+    }
+
+    /**
+     * Retrieves the total amount of all purchase orders.
+     *
+     * @return float The total amount of all purchase orders.
+     */
+    public function getTotalPurchaseOrderAmount(): float
+    {
+        return $this->selectSum('grand_total_amount')->first()
+            ->grand_total_amount ?? 0.0;
+    }
+
+    /**
+     * Retrieves the total amount of purchase orders for a specific period.
+     *
+     * @param string $startDate The start date of the period (YYYY-MM-DD).
+     * @param string $endDate The end date of the period (YYYY-MM-DD).
+     * @return float The total amount of purchase orders within the specified period.
+     */
+    public function getTotalPurchaseOrderAmountByPeriod(
+        string $startDate,
+        string $endDate,
+    ): float {
+        return $this->selectSum('grand_total_amount')
+            ->where('order_date >=', $startDate)
+            ->where('order_date <=', $endDate)
+            ->where('approval_status', 'approved')
+            ->first()->grand_total_amount ?? 0.0;
+    }
+
+    /**
+     * Retrieves the total amount of purchase orders by approval status.
+     *
+     * @param string $status The approval status to filter by (e.g., 'approved', 'pending', 'rejected').
+     * @return float The total amount of purchase orders with the specified status.
+     */
+    public function getTotalPurchaseOrderAmountByStatus(string $status): float
+    {
+        return $this->selectSum('grand_total_amount')
+            ->where('approval_status', $status)
+            ->first()->grand_total_amount ?? 0.0;
+    }
+
+    /**
+     * Retrieves the total amount of purchase orders for a specific supplier.
+     *
+     * @param int $supplierId The ID of the supplier.
+     * @return float The total amount of purchase orders for the specified supplier.
+     */
+    public function getTotalPurchaseOrderAmountBySupplier(
+        int $supplierId,
+    ): float {
+        return $this->selectSum('grand_total_amount')
+            ->where('supplier_id', $supplierId)
+            ->first()->grand_total_amount ?? 0.0;
+    }
+
+    /**
+     * Retrieves the total amount of purchase orders for a specific raw material.
+     *
+     * @param int $rawMaterialId The ID of the raw material.
+     * @return float The total amount of purchase orders containing the specified raw material.
+     */
+    public function getTotalPurchaseOrderAmountByRawMaterial(
+        int $rawMaterialId,
+    ): float {
+        $result = $this->db
+            ->table('purchase_orders as po')
+            ->selectSum('poi.line_total_amount')
+            ->join(
+                'purchase_order_items as poi',
+                'poi.purchase_order_id = po.id',
+            )
+            ->where('poi.raw_material_id', $rawMaterialId)
+            ->get()
+            ->getRow();
+
+        return (float) ($result->line_total_amount ?? 0.0);
+    }
+
+    /**
+     * Retrieves the total amount of purchase orders for a specific item type.
+     *
+     * @param string $itemType The type of item (e.g., 'raw_material', 'finished_goods', 'consumable', 'equipment').
+     * @return float The total amount of purchase orders containing the specified item type.
+     */
+    public function getTotalPurchaseOrderAmountByItemType(
+        string $itemType,
+    ): float {
+        $result = $this->db
+            ->table('purchase_orders as po')
+            ->selectSum('poi.line_total_amount')
+            ->join(
+                'purchase_order_items as poi',
+                'poi.purchase_order_id = po.id',
+            )
+            ->where('poi.item_type', $itemType)
+            ->get()
+            ->getRow();
+
+        return (float) ($result->line_total_amount ?? 0.0);
+    }
+
+    /**
+     * Retrieves the total amount of purchase orders for a specific user (creator).
+     *
+     * @param int $userId The ID of the user who created the purchase orders.
+     * @return float The total amount of purchase orders created by the specified user.
+     */
+    public function getTotalPurchaseOrderAmountByUser(int $userId): float
+    {
+        return $this->selectSum('grand_total_amount')
+            ->where('created_by', $userId)
+            ->first()->grand_total_amount ?? 0.0;
+    }
+
+    /**
+     * Retrieves the total amount of purchase orders for a specific purchase requisition.
+     *
+     * @param int $requisitionId The ID of the purchase requisition.
+     * @return float The total amount of purchase orders linked to the specified requisition.
+     */
+    public function getTotalPurchaseOrderAmountByRequisition(
+        int $requisitionId,
+    ): float {
+        return $this->selectSum('grand_total_amount')
+            ->where('purchase_requisition_id', $requisitionId)
+            ->first()->grand_total_amount ?? 0.0;
+    }
+
+    /**
+     * Retrieves the total amount of purchase orders for a specific department (based on the requisition's department).
+     *
+     * @param int $departmentId The ID of the department.
+     * @return float The total amount of purchase orders linked to requisitions from the specified department.
+     */
+    public function getTotalPurchaseOrderAmountByDepartment(
+        int $departmentId,
+    ): float {
+        $result = $this->db
+            ->table('purchase_orders as po')
+            ->selectSum('po.grand_total_amount')
+            ->join(
+                'purchase_requisitions as pr',
+                'pr.id = po.purchase_requisition_id',
+            )
+            ->where('pr.department_id', $departmentId)
+            ->get()
+            ->getRow();
+
+        return (float) ($result->grand_total_amount ?? 0.0);
+    }
+
+    /**
+     * Retrieves the total amount of purchase orders for a specific priority (based on the requisition's priority).
+     *
+     * @param string $priority The priority level (e.g., 'low', 'medium', 'high', 'urgent').
+     * @return float The total amount of purchase orders linked to requisitions with the specified priority.
+     */
+    public function getTotalPurchaseOrderAmountByPriority(
+        string $priority,
+    ): float {
+        $result = $this->db
+            ->table('purchase_orders as po')
+            ->selectSum('po.grand_total_amount')
+            ->join(
+                'purchase_requisitions as pr',
+                'pr.id = po.purchase_requisition_id',
+            )
+            ->where('pr.priority', $priority)
+            ->get()
+            ->getRow();
+
+        return (float) ($result->grand_total_amount ?? 0.0);
+    }
+
+    /**
+     * Retrieves the total amount of purchase orders for a specific approval status and period.
+     *
+     * @param string $status The approval status to filter by.
+     * @param string $startDate The start date of the period (YYYY-MM-DD).
+     * @param string $endDate The end date of the period (YYYY-MM-DD).
+     * @return float The total amount of purchase orders with the specified status within the period.
+     */
+    public function getTotalPurchaseOrderAmountByStatusAndPeriod(
+        string $status,
+        string $startDate,
+        string $endDate,
+    ): float {
+        return $this->selectSum('grand_total_amount')
+            ->where('approval_status', $status)
+            ->where('order_date >=', $startDate)
+            ->where('order_date <=', $endDate)
+            ->first()->grand_total_amount ?? 0.0;
+    }
+
+    /**
+     * Retrieves the total amount of purchase orders for a specific supplier and period.
+     *
+     * @param int $supplierId The ID of the supplier.
+     * @param string $startDate The start date of the period (YYYY-MM-DD).
+     * @param string $endDate The end date of the period (YYYY-MM-DD).
+     * @return float The total amount of purchase orders for the specified supplier within the period.
+     */
+    public function getTotalPurchaseOrderAmountBySupplierAndPeriod(
+        int $supplierId,
+        string $startDate,
+        string $endDate,
+    ): float {
+        return $this->selectSum('grand_total_amount')
+            ->where('supplier_id', $supplierId)
+            ->where('order_date >=', $startDate)
+            ->where('order_date <=', $endDate)
+            ->first()->grand_total_amount ?? 0.0;
+    }
+
+    /**
+     * Retrieves the total amount of purchase orders for a specific raw material and period.
+     *
+     * @param int $rawMaterialId The ID of the raw material.
+     * @param string $startDate The start date of the period (YYYY-MM-DD).
+     * @param string $endDate The end date of the period (YYYY-MM-DD).
+     * @return float The total amount of purchase orders containing the specified raw material within the period.
+     */
+    public function getTotalPurchaseOrderAmountByRawMaterialAndPeriod(
+        int $rawMaterialId,
+        string $startDate,
+        string $endDate,
+    ): float {
+        $result = $this->db
+            ->table('purchase_orders as po')
+            ->selectSum('poi.line_total_amount')
+            ->join(
+                'purchase_order_items as poi',
+                'poi.purchase_order_id = po.id',
+            )
+            ->where('poi.raw_material_id', $rawMaterialId)
+            ->where('po.order_date >=', $startDate)
+            ->where('po.order_date <=', $endDate)
+            ->get()
+            ->getRow();
+
+        return (float) ($result->line_total_amount ?? 0.0);
+    }
+
+    /**
+     * Retrieves the total amount of purchase orders for a specific item type and period.
+     *
+     * @param string $itemType The type of item (e.g., 'raw_material', 'finished_goods', 'consumable', 'equipment').
+     * @param string $startDate The start date of the period (YYYY-MM-DD).
+     * @param string $endDate The end date of the period (YYYY-MM-DD).
+     * @return float The total amount of purchase orders containing the specified item type within the period.
+     */
+    public function getTotalPurchaseOrderAmountByItemTypeAndPeriod(
+        string $itemType,
+        string $startDate,
+        string $endDate,
+    ): float {
+        $result = $this->db
+            ->table('purchase_orders as po')
+            ->selectSum('poi.line_total_amount')
+            ->join(
+                'purchase_order_items as poi',
+                'poi.purchase_order_id = po.id',
+            )
+            ->where('poi.item_type', $itemType)
+            ->where('po.order_date >=', $startDate)
+            ->where('po.order_date <=', $endDate)
+            ->get()
+            ->getRow();
+
+        return (float) ($result->line_total_amount ?? 0.0);
+    }
+
+    /**
+     * Retrieves the total amount of purchase orders for a specific user (creator) and period.
+     *
+     * @param int $userId The ID of the user who created the purchase orders.
+     * @param string $startDate The start date of the period (YYYY-MM-DD).
+     * @param string $endDate The end date of the period (YYYY-MM-DD).
+     * @return float The total amount of purchase orders created by the specified user within the period.
+     */
+    public function getTotalPurchaseOrderAmountByUserAndPeriod(
+        int $userId,
+        string $startDate,
+        string $endDate,
+    ): float {
+        return $this->selectSum('grand_total_amount')
+            ->where('created_by', $userId)
+            ->where('order_date >=', $startDate)
+            ->where('order_date <=', $endDate)
+            ->first()->grand_total_amount ?? 0.0;
+    }
+
+    /**
+     * Retrieves the total amount of purchase orders for a specific purchase requisition and period.
+     *
+     * @param int $requisitionId The ID of the purchase requisition.
+     * @param string $startDate The start date of the period (YYYY-MM-DD).
+     * @param string $endDate The end date of the period (YYYY-MM-DD).
+     * @return float The total amount of purchase orders linked to the specified requisition within the period.
+     */
+    public function getTotalPurchaseOrderAmountByRequisitionAndPeriod(
+        int $requisitionId,
+        string $startDate,
+        string $endDate,
+    ): float {
+        return $this->selectSum('grand_total_amount')
+            ->where('purchase_requisition_id', $requisitionId)
+            ->where('order_date >=', $startDate)
+            ->where('order_date <=', $endDate)
+            ->first()->grand_total_amount ?? 0.0;
+    }
+
+    /**
+     * Retrieves the total amount of purchase orders for a specific department and period.
+     *
+     * @param int $departmentId The ID of the department.
+     * @param string $startDate The start date of the period (YYYY-MM-DD).
+     * @param string $endDate The end date of the period (YYYY-MM-DD).
+     * @return float The total amount of purchase orders linked to requisitions from the specified department within the period.
+     */
+    public function getTotalPurchaseOrderAmountByDepartmentAndPeriod(
+        int $departmentId,
+        string $startDate,
+        string $endDate,
+    ): float {
+        $result = $this->db
+            ->table('purchase_orders as po')
+            ->selectSum('po.grand_total_amount')
+            ->join(
+                'purchase_requisitions as pr',
+                'pr.id = po.purchase_requisition_id',
+            )
+            ->where('pr.department_id', $departmentId)
+            ->where('po.order_date >=', $startDate)
+            ->where('po.order_date <=', $endDate)
+            ->get()
+            ->getRow();
+
+        return (float) ($result->grand_total_amount ?? 0.0);
+    }
+
+    /**
+     * Retrieves the total amount of purchase orders for a specific priority and period.
+     *
+     * @param string $priority The priority level (e.g., 'low', 'medium', 'high', 'urgent').
+     * @param string $startDate The start date of the period (YYYY-MM-DD).
+     * @param string $endDate The end date of the period (YYYY-MM-DD).
+     * @return float The total amount of purchase orders linked to requisitions with the specified priority within the period.
+     */
+    public function getTotalPurchaseOrderAmountByPriorityAndPeriod(
+        string $priority,
+        string $startDate,
+        string $endDate,
+    ): float {
+        $result = $this->db
+            ->table('purchase_orders as po')
+            ->selectSum('po.grand_total_amount')
+            ->join(
+                'purchase_requisitions as pr',
+                'pr.id = po.purchase_requisition_id',
+            )
+            ->where('pr.priority', $priority)
+            ->where('po.order_date >=', $startDate)
+            ->where('po.order_date <=', $endDate)
+            ->get()
+            ->getRow();
+
+        return (float) ($result->grand_total_amount ?? 0.0);
+    }
+
+    /**
+     * Retrieves the total amount of all purchase orders for a given year.
+     *
+     * @param int $year The year to filter by.
+     * @return float The total amount of purchase orders for the specified year.
+     */
+    public function getTotalPurchaseOrderAmountByYear(int $year): float
+    {
+        return $this->selectSum('grand_total_amount')
+            ->where('YEAR(order_date)', $year)
+            ->first()->grand_total_amount ?? 0.0;
+    }
+
+    /**
+     * Retrieves the total amount of all purchase orders for a given month and year.
+     *
+     * @param int $month The month to filter by (1-12).
+     * @param int $year The year to filter by.
+     * @return float The total amount of purchase orders for the specified month and year.
+     */
+    public function getTotalPurchaseOrderAmountByMonth(
+        int $month,
+        int $year,
+    ): float {
+        return $this->selectSum('grand_total_amount')
+            ->where('MONTH(order_date)', $month)
+            ->where('YEAR(order_date)', $year)
+            ->first()->grand_total_amount ?? 0.0;
+    }
+
+    /**
+     * Retrieves the total amount of all purchase orders for a given quarter and year.
+     *
+     * @param int $quarter The quarter to filter by (1-4).
+     * @param int $year The year to filter by.
+     * @return float The total amount of purchase orders for the specified quarter and year.
+     */
+    public function getTotalPurchaseOrderAmountByQuarter(
+        int $quarter,
+        int $year,
+    ): float {
+        return $this->selectSum('grand_total_amount')
+            ->where('QUARTER(order_date)', $quarter)
+            ->where('YEAR(order_date)', $year)
+            ->first()->grand_total_amount ?? 0.0;
+    }
+
+    /**
+     * Retrieves the total amount of all purchase orders for a given day, month, and year.
+     *
+     * @param int $day The day to filter by (1-31).
+     * @param int $month The month to filter by (1-12).
+     * @param int $year The year to filter by.
+     * @return float The total amount of purchase orders for the specified day, month, and year.
+     */
+    public function getTotalPurchaseOrderAmountByDay(
+        int $day,
+        int $month,
+        int $year,
+    ): float {
+        return $this->selectSum('grand_total_amount')
+            ->where('DAY(order_date)', $day)
+            ->where('MONTH(order_date)', $month)
+            ->where('YEAR(order_date)', $year)
+            ->first()->grand_total_amount ?? 0.0;
+    }
+
+    /**
+     * Retrieves the total amount of purchase orders grouped by month for a given year.
+     *
+     * @param int $year The year to filter by.
+     * @return array An associative array where keys are month numbers (1-12) and values are total amounts.
+     */
+    public function getMonthlyPurchaseOrderAmounts(int $year): array
+    {
+        $results = $this->select(
+            'MONTH(order_date) as month, SUM(grand_total_amount) as total_amount',
+        )
+            ->where('YEAR(order_date)', $year)
+            ->groupBy('month')
+            ->orderBy('month', 'ASC')
+            ->findAll();
+
+        $monthlyAmounts = array_fill(1, 12, 0.0); // Initialize all months with 0.00
+        foreach ($results as $row) {
+            $monthlyAmounts[(int) $row->month] = (float) $row->total_amount;
+        }
+        return $monthlyAmounts;
+    }
+
+    /**
+     * Retrieves the total amount of purchase orders grouped by supplier for a given period.
+     *
+     * @param string $startDate The start date of the period (YYYY-MM-DD).
+     * @param string $endDate The end date of the period (YYYY-MM-DD).
+     * @return array An array of objects, each containing supplier_id, supplier_name, and total_amount.
+     */
+    public function getPurchaseOrderAmountsBySupplier(
+        string $startDate,
+        string $endDate,
+    ): array {
+        return $this->select(
+            'suppliers.id as supplier_id, suppliers.name as supplier_name, SUM(purchase_orders.grand_total_amount) as total_amount',
+        )
+            ->join('suppliers', 'suppliers.id = purchase_orders.supplier_id')
+            ->where('purchase_orders.order_date >=', $startDate)
+            ->where('purchase_orders.order_date <=', $endDate)
+            ->groupBy('suppliers.id, suppliers.name')
+            ->orderBy('total_amount', 'DESC')
+            ->findAll();
+    }
+
+    /**
+     * Retrieves the total amount of purchase orders grouped by approval status for a given period.
+     *
+     * @param string $startDate The start date of the period (YYYY-MM-DD).
+     * @param string $endDate The end date of the period (YYYY-MM-DD).
+     * @return array An array of objects, each containing approval_status and total_amount.
+     */
+    public function getPurchaseOrderAmountsByStatus(
+        string $startDate,
+        string $endDate,
+    ): array {
+        return $this->select(
+            'approval_status, SUM(grand_total_amount) as total_amount',
+        )
+            ->where('order_date >=', $startDate)
+            ->where('order_date <=', $endDate)
+            ->groupBy('approval_status')
+            ->findAll();
+    }
+
+    /**
+     * Retrieves the total amount of purchase orders grouped by item type for a given period.
+     *
+     * @param string $startDate The start date of the period (YYYY-MM-DD).
+     * @param string $endDate The end date of the period (YYYY-MM-DD).
+     * @return array An array of objects, each containing item_type and total_amount.
+     */
+    public function getPurchaseOrderAmountsByItemType(
+        string $startDate,
+        string $endDate,
+    ): array {
+        return $this->db
+            ->table('purchase_orders as po')
+            ->select(
+                'poi.item_type, SUM(poi.line_total_amount) as total_amount',
+            )
+            ->join(
+                'purchase_order_items as poi',
+                'poi.purchase_order_id = po.id',
+            )
+            ->where('po.order_date >=', $startDate)
+            ->where('po.order_date <=', $endDate)
+            ->groupBy('poi.item_type')
+            ->findAll();
+    }
+
+    /**
+     * Retrieves the total amount of purchase orders grouped by raw material for a given period.
+     *
+     * @param string $startDate The start date of the period (YYYY-MM-DD).
+     * @param string $endDate The end date of the period (YYYY-MM-DD).
+     * @return array An array of objects, each containing raw_material_id, raw_material_name, and total_amount.
+     */
+    public function getPurchaseOrderAmountsByRawMaterial(
+        string $startDate,
+        string $endDate,
+    ): array {
+        return $this->db
+            ->table('purchase_orders as po')
+            ->select(
+                'rm.id as raw_material_id, rm.name as raw_material_name, SUM(poi.line_total_amount) as total_amount',
+            )
+            ->join(
+                'purchase_order_items as poi',
+                'poi.purchase_order_id = po.id',
+            )
+            ->join('raw_materials as rm', 'rm.id = poi.raw_material_id', 'left')
+            ->where('po.order_date >=', $startDate)
+            ->where('po.order_date <=', $endDate)
+            ->groupBy('rm.id, rm.name')
+            ->findAll();
+    }
+
+    /**
+     * Retrieves the total amount of purchase orders grouped by user (creator) for a given period.
+     *
+     * @param string $startDate The start date of the period (YYYY-MM-DD).
+     * @param string $endDate The end date of the period (YYYY-MM-DD).
+     * @return array An array of objects, each containing user_id, user_name, and total_amount.
+     */
+    public function getPurchaseOrderAmountsByUser(
+        string $startDate,
+        string $endDate,
+    ): array {
+        return $this->select(
+            'users.id as user_id, CONCAT(users.first_name, " ", users.last_name) as user_name, SUM(purchase_orders.grand_total_amount) as total_amount',
+        )
+            ->join('users', 'users.id = purchase_orders.created_by')
+            ->where('purchase_orders.order_date >=', $startDate)
+            ->where('purchase_orders.order_date <=', $endDate)
+            ->groupBy('users.id, user_name')
+            ->findAll();
+    }
+}

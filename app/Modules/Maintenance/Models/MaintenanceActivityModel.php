@@ -274,11 +274,7 @@ class MaintenanceActivityModel extends Model
      */
     public function getTotalAmountByRequestId(int $maintenanceRequestId): float
     {
-        /*return $this->selectSum('quantity * unit_cost', 'total_amount')
-                    ->where('maintenance_request_id', $maintenanceRequestId)
-                    ->first();
-                    */
-
+        
         $activities = $this->where(
             'maintenance_request_id',
             $maintenanceRequestId,

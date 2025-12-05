@@ -50,13 +50,13 @@ class="back">&larr;
         <div class="col-md-6">
 
                             
-                <div class="mb-3 row">
+                <div class="mb-2 row">
                     <label for="company_name" class="col-md-4 form-label"><?= lang('FinancialDocuments.labelCustomerName') ?></label>
                     <div class="col-md-8">
                        <input type="text" class="form-control" id="company_name" name="company_name" value="<?= !is_null($financialDocument->client_id) ? mb_strtoupper($client->title) : '' ?>" required>  
                     </div>
                 </div>
-                <div class="mb-3 row">
+                <div class="mb-2 row">
                     <label for="tin" class="col-md-4 form-label"><?= lang('Clients.labelClientTIN') ?></label>
                     <div class="col-md-8">
                     <input type="text" class="form-control" id="tin" name="tin" value="<?= !is_null($financialDocument->client_id) ? $client->tin : '' ?>">
@@ -363,7 +363,7 @@ flatpickr("#valid_until", {
                     success: function (data) {
                         response($.map(data, function (item) {
                             return {
-                                label: item.value, // Display name
+                                label: item.title, // Display name
                                 value: item.value, // Input value
                                 id: item.id,       // Client ID
                                 tin: item.tin, 

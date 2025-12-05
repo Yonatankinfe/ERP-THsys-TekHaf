@@ -133,7 +133,7 @@ $titleLink =
     getItemTypeName(esc($item->type)) .
     '",
 "' .
-    esc($item->price) .
+    esc(number_format($item->price)) .
     '", 
 "' .
     esc($item->current_quantity) .
@@ -162,17 +162,31 @@ new DataTable('#itemsDatatable2', {
         { title: '<?= lang('Items.currentStock') ?>' },
         { title: '<?= lang('Items.labelAction') ?>' }
     ],
-    layout: {
-            topEnd: 'pageLength',
-        topStart: {
-            search: {
-                placeholder: 'Search'
-            }
-        },
+                layout: {
+                topStart: {
+                    search: {
+                        placeholder: 'Search' // Custom search placeholder
+                    }
+                },
+                topEnd: ['pageLength', 'buttons'],
+                bottomStart: 'info',
+                bottomEnd: 'paging'
+            },
+        buttons: [
+                {
+                    extend: 'excelHtml5',
+                    text: '<i class="fa fa-file-excel"></i> Export to Excel',
+                    title: 'Items list',
+                    className: 'btn btn-success btn-sm me-1',
+                    exportOptions: {
+                        columns: ':visible'
+                    }
+                }
 
-    },
+            ],
     autoWidth: false,
     data: dataSet
+
 });
 
 

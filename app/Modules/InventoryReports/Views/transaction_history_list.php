@@ -76,6 +76,8 @@ class="back">&larr;
 
 <?= $this->endSection() ?>
 
+
+
 <?php $this->section('scripts') ?>
 
 <script type="text/javascript">

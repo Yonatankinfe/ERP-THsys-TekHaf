@@ -697,9 +697,29 @@
 
 
 <div class="col-12 col-lg-12">
+
 <x-admin-box>
 
 <p><?= esc($rangeLabel) ?> (<?= $startDate ?> to <?= $endDate ?>)</p>
+
+<div class="row mb-2">
+
+<div class="col-md-3">
+<label for="detailed_vehicle_maintenance_history_overdue_assigned_mechanic_id"><?= lang('MaintenanceReports.assignedMechanicLabel') ?></label>
+<select id="detailed_vehicle_maintenance_history_overdue_assigned_mechanic_id" name="detailed_vehicle_maintenance_history_overdue_assigned_mechanic_id" class="form-select">
+<option value=""><?= lang('MaintenanceReports.allMechanics') ?></option>
+<option value="Unassigned">Unassigned</option>
+<?php foreach ($mechanics as $mechanic): ?>
+<option value="<?= esc($mechanic['first_name'] . ' ' . $mechanic['last_name']) ?>">
+<?= esc($mechanic['first_name'] . ' ' . $mechanic['last_name']) ?>
+</option>
+<?php endforeach; ?>
+
+</select>
+</div>
+</div>
+
+
 <div class="table-responsive">
 <table class="table table-sm table-hover nowrap" id="detailed_vehicle_maintenance_history_table" width="100%" style="width:100%;">
 <thead>
@@ -709,6 +729,7 @@
 <th><?= lang('MaintenanceReports.tableHeaderYear') ?></th>
 <th><?= lang('MaintenanceReports.tableHeaderRequestOrderNum2') ?></th>
 <th><?= lang('MaintenanceReports.tableHeaderRequestDate') ?></th>
+<th><?= lang('MaintenanceReports.tableMaintenanceTypeShort') ?></th>
 <th><?= lang('MaintenanceReports.tableHeaderProblemDesc') ?></th>
 <th><?= lang('MaintenanceReports.tableHeaderRequestStatus') ?></th>
 <th><?= lang('MaintenanceReports.tableHeaderRequestStartDate') ?></th>
@@ -729,27 +750,28 @@
 
  <?php foreach ($vehicleMaintenanceHistory as $activity): ?>    
 
-                    <tr>
-                        <td><?= esc($activity['plate_number'] ?? 'N/A') ?></td>
-                        <td><?= esc($activity['vehicle_brand'] ?? 'N/A') ?></td>
-                        <td><?= esc($activity['vehicle_year'] ?? 'N/A') ?></td>
-                        <td><?= esc($activity['order_number'] ?? 'N/A') ?></td>
-                        <td><?= esc($activity['requested_date'] ?? 'N/A') ?></td>
-                        <td><?= esc($activity['problem_description'] ?? 'N/A') ?></td>
-                        <td><?= esc(ucwords(str_replace('_', ' ', $activity['request_status'] ?? 'N/A'))) ?></td>
-                        <td><?= esc($activity['request_start_date'] ?? 'N/A') ?></td>
-                        <td><?= esc($activity['request_end_date'] ?? 'N/A') ?></td>
-                        <td><?= esc($activity['assigned_mechanic_name'] ?? 'Unassigned') ?></td>
-                        <td><?= esc(ucwords(str_replace('_', ' ', $activity['activity_type'] ?? 'N/A'))) ?></td>
-                        <td><?= esc($activity['activity_date'] ?? 'N/A') ?></td>
-                        <td><?= esc($activity['activity_description'] ?? 'N/A') ?></td>
-                        <td><?= esc($activity['part_number'] ?? '-') ?></td>
-                        <td><?= esc($activity['part_name'] ?? '-') ?></td>
-                        <td><?= esc($activity['quantity'] ?? '0') ?></td>
-                        <td>$<?= esc(number_format($activity['unit_cost'] ?? 0, 2)) ?></td>
-                        <td>$<?= esc(number_format($activity['total_amount'] ?? 0, 2)) ?></td>
-                        
-                    </tr>
+    <tr>
+        <td><?= esc($activity['plate_number'] ?? 'N/A') ?></td>
+        <td><?= esc($activity['vehicle_brand'] ?? 'N/A') ?></td>
+        <td><?= esc($activity['vehicle_year'] ?? 'N/A') ?></td>
+        <td><?= esc($activity['order_number'] ?? 'N/A') ?></td>
+        <td><?= esc($activity['requested_date'] ?? 'N/A') ?></td>
+        <td><?= esc(ucwords($activity['type']) ?? 'N/A') ?></td>
+        <td><?= esc($activity['problem_description'] ?? 'N/A') ?></td>
+        <td><?= esc(ucwords(str_replace('_', ' ', $activity['request_status'] ?? 'N/A'))) ?></td>
+        <td><?= esc($activity['request_start_date'] ?? 'N/A') ?></td>
+        <td><?= esc($activity['request_end_date'] ?? 'N/A') ?></td>
+        <td><?= esc($activity['assigned_mechanic_name'] ?? 'Unassigned') ?></td>
+        <td><?= esc(ucwords(str_replace('_', ' ', $activity['activity_type'] ?? 'N/A'))) ?></td>
+        <td><?= esc($activity['activity_date'] ?? 'N/A') ?></td>
+        <td><?= esc($activity['activity_description'] ?? 'N/A') ?></td>
+        <td><?= esc($activity['part_number'] ?? '-') ?></td>
+        <td><?= esc($activity['part_name'] ?? '-') ?></td>
+        <td><?= esc($activity['quantity'] ?? '0') ?></td>
+        <td>$<?= esc(number_format($activity['unit_cost'] ?? 0, 2)) ?></td>
+        <td>$<?= esc(number_format($activity['total_amount'] ?? 0, 2)) ?></td>
+        
+    </tr>
 <?php endforeach; ?>
    
 </tbody>
@@ -775,7 +797,7 @@ new DataTable('#detailed_vehicle_maintenance_history_table', {
                         layout: {
                             topStart: {
                                 search: {
-                                    placeholder: '<?= lang('MaintenanceReports.searchPlaceholder') ?? 'Search...' ?>'
+                                    placeholder: '<?= lang('MaintenanceReports.searchPlaceholder') ?? 'Search' ?>'
                                 }
                             },
                             topEnd: [ 'pageLength', 'buttons' ],
@@ -785,26 +807,34 @@ new DataTable('#detailed_vehicle_maintenance_history_table', {
     
      order: [
         [ 4, 'desc' ],  // Primary sort by 'Req. Date' (index 5) in descending order
-        [ 11, 'desc' ]  // Secondary sort by 'Activity Date' (index 12) in descending order
+        [ 12, 'desc' ]  // Secondary sort by 'Activity Date' (index 12) in descending order
     ],
     buttons: [
         {
             extend: 'excelHtml5',
             text: '<i class="fa fa-file-excel"></i> Export to Excel',
-            title: 'Current Stock Detail List',
+            title: 'Vehicle maintenance history',
             className: 'btn btn-success btn-sm me-1',
             exportOptions: { columns: ':visible' }
         },
         {
             extend: 'print',
             text: '<i class="fa fa-print"></i> Print',
-            title: 'Current Stock Detail List',
+            title: 'Vehicle maintenance history',
             className: 'btn btn-secondary btn-sm me-1',
             exportOptions: { columns: ':visible' }
         }
     ]    
 
 });
+
+
+var vehiclemaintenancehistorythtable = $('#detailed_vehicle_maintenance_history_table').DataTable();
+
+$('#detailed_vehicle_maintenance_history_overdue_assigned_mechanic_id').on('change', function () {
+        vehiclemaintenancehistorythtable.column(10).search($('#detailed_vehicle_maintenance_history_overdue_assigned_mechanic_id').val());
+        vehiclemaintenancehistorythtable.draw();
+    });
 
 
 // Overdue maintenance requests

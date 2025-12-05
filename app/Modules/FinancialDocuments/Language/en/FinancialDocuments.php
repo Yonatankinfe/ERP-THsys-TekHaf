@@ -171,6 +171,7 @@ return [
     'print' => 'Print',
     'edit' => 'Edit',
     'copy' => 'Copy',
+    'show' => 'Show',
     'processing' => 'Processing...',
     
     'new' => 'New',

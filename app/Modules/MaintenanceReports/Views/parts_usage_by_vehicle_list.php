@@ -21,8 +21,8 @@ class="back">&larr;
 
 
 <div class="card shadow-sm">
-    <div class="card-header">
-        <h3 class="card-title"><?= esc($head) ?></h3>
+    <div class="card-header bg-transparent border-0">
+        <h4 class="card-title"><?= esc($head) ?></h4>
         </div>
     <div class="card-body">
         <div class="row mb-4">
@@ -48,21 +48,7 @@ class="back">&larr;
             </div>
         </div>
 
-        <table id="partsUsageTable" class="table table-bordered table-hover table-striped dt-responsive nowrap" style="width:100%">
-            <thead>
-                <tr>
-                    <th>Req. No.</th>
-                    <th>Date</th>
-                    <th>Plate No.</th>
-                    <th>Brand</th>
-                    <th>Part Name</th>
-                    <th>Part No.</th>
-                    <th>Quantity</th>
-                    <th>Unit Cost</th>
-                    <th>Total Cost</th>
-                </tr>
-            </thead>
-            </table>
+        <table id="partsUsageTable" class="table table-sm table-bordereed table-hover dt-responsive nowrap" style="width:100%"></table>
     </div>
 </div>
 
@@ -111,7 +97,7 @@ class="back">&larr;
                 {
                     extend: 'excelHtml5',
                     text: '<i class="fa fa-file-excel"></i> Export to Excel',
-                    title: 'Spare Parts Usage by Vehicle',
+                    title: 'Spare parts usage by vehicle',
                     className: 'btn btn-success btn-sm me-1',
                     exportOptions: {
                         columns: ':visible'
@@ -121,7 +107,7 @@ class="back">&larr;
                  {
                     extend: 'print',
                     text: '<i class="fa fa-print"></i> Print',
-                    title: 'Spare Parts Usage by Vehicle',
+                    title: 'Spare parts usage by vehicle',
                     className: 'btn btn-secondary btn-sm me-1',
                     exportOptions: {
                         columns: ':visible'

@@ -33,8 +33,7 @@
 </div>
 
 
-
- <div class="row">
+<div class="row">
 <div class="col-12 col-lg-7">
 <x-admin-box>
 

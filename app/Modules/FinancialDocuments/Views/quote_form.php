@@ -7,8 +7,7 @@
 <a href="<?= site_url(ADMIN_AREA . '/proformas') ?>"
 class="back">&larr;
 <?= lang('FinancialDocuments.quoteTitle') ?></a>
-<h2><?= ! is_null($financialDocument->id) ? lang('FinancialDocuments.editQuote') : lang('FinancialDocuments.newQuote') ?>
-</h2>
+<h2><?= ! is_null($financialDocument->id) ? lang('FinancialDocuments.editQuote') : lang('FinancialDocuments.newQuote') ?></h2>
 </div>
 <?php if (is_null($financialDocument->id)) : ?>
 <div class="col-auto">
@@ -36,7 +35,7 @@ class="back">&larr;
     <input type="hidden" name="user_id" value="<?= $financialDocument->user_id ?>">
 <?php endif; ?>
 
-<input type="hidden"  id="client_id" name="client_id" value="<?= old('client_id', $financialDocument->client_id ?? '') ?>">
+
 
 <div class="card bg-white p-2 p-sm-2 mb-4 border rounded-3 shadow-sm">
   <div class="card-body"> 
@@ -44,24 +43,25 @@ class="back">&larr;
     <div class="row">
         <div class="col-md-6">
                             
-                <div class="mb-3 row">
+                <div class="mb-2 row">
                     <label for="company_name" class="col-md-4 form-label"><?= lang('Clients.labelClientNameOrPerson') ?></label>
                     <div class="col-md-8">
+                        <input type="hidden"  id="client_id" name="client_id" value="<?= old('client_id', $financialDocument->client_id ?? '') ?>">
                    
                     <input type="text" class="form-control" id="company_name" name="company_name" value="<?= !is_null($financialDocument->client_id) ? mb_strtoupper($client->title) : '' ?>" required>              
                         </div>
                 </div>
-                <div class="mb-3 row">
+                <div class="mb-2 row">
                     <label for="tin" class="col-md-4 form-label"><?= lang('Clients.labelClientTIN') ?></label>
                     <div class="col-md-8">
-                    <input type="text" class="form-control" id="tin" name="tin" value="<?= !is_null($financialDocument->client_id) ? $client->tin : '' ?>">
+                    <input type="text" class="form-control" id="tin" name="tin" value="<?= !is_null($financialDocument->client_id) ? $client->tin : '' ?>" readonly>
                     </div>
                 </div>
                 
                 <div class="mb-2 row">
                     <label for="phone" class="col-md-4 form-label"><?= lang('Clients.labelClientCellPhone') ?></label>
                     <div class="col-md-8">
-                    <input type="tel" class="form-control" id="phone" name="phone" value="<?= !is_null($financialDocument->client_id) ? $client->phone : '' ?>">
+                    <input type="tel" class="form-control" id="phone" name="phone" value="<?= !is_null($financialDocument->client_id) ? $client->phone : '' ?>" readonly>
                     </div>
                 </div>
 
@@ -140,8 +140,7 @@ class="back">&larr;
 <div id="invoice-items">
     <div class="row pb-2 mb-2">
          
-        <div class="col-md-5"><label class="form-label"><?= mb_strtoupper(lang('FinancialDocuments.labelItemDescription')) ?></label></div>
-       
+        <div class="col-md-5"><label class="form-label"><?= mb_strtoupper(lang('FinancialDocuments.labelItemDescription')) ?></label></div>       
         <div class="col-md-2"><label class="form-label"><?= mb_strtoupper(lang('FinancialDocuments.labelItemUnitPrice')) ?></label></div>
          <div class="col-md-2"><label class="form-label"><?= mb_strtoupper(lang('FinancialDocuments.labelItemQuantity')) ?></label></div>
         <div class="col-md-2"><label class="form-label"><?= mb_strtoupper(lang('FinancialDocuments.labelItemLineTotal')) ?></label></div>
@@ -150,8 +149,9 @@ class="back">&larr;
 
 
 
-<?php if (!empty($items)): ?>
+        <?php if (!empty($items)): ?>
         <?php foreach ($items as $index => $item): ?>
+
             <span id="row<?= $index + 1 ?>">
             <div class="row tr_input">
                 <div class="col-md-5 mb-2">                    
@@ -180,7 +180,7 @@ class="back">&larr;
             </div>
             </span>
         <?php endforeach; ?>
-    <?php else: ?>
+        <?php else: ?>
         <!-- Default row if no items are available -->
         <div class="row tr_input">
             <div class="col-md-5 mb-2">                
@@ -266,23 +266,24 @@ class="back">&larr;
 
                     </div>
                 </div>
-                <div class="row mb-3">
-                    <label for="delivery_time" class="col-md-4 form-label">IV. <?= lang('FinancialDocuments.labelDeliveryTime') ?></label>
-                    <div class="col-md-8">
-                    <select class="form-select" id="delivery_time" name="delivery_time" required>
-                    <option value="">Select delivery</option>
-                    <option value="1_2_days" <?= old('delivery_time', $financialDocument->delivery_time ?? '') == '1_2_days' ? 'selected' : '' ?>>1-2 days</option>
-                    <option value="2_3_days" <?= old('delivery_time', $financialDocument->delivery_time ?? '') == '2_3_days' ? 'selected' : '' ?>>2-3 days</option>
-                    <option value="3_5_days" <?= old('delivery_time', $financialDocument->delivery_time ?? '') == '3_5_days' ? 'selected' : '' ?>>3-5 days</option>
-                    <option value="5_7_days" <?= old('delivery_time', $financialDocument->delivery_time ?? '') == '5_7_days' ? 'selected' : '' ?>>5-7 days</option>
-                    <option value="7_10_days" <?= old('delivery_time', $financialDocument->delivery_time ?? '') == '7_10_days' ? 'selected' : '' ?>>7-10 days</option>
-                    <option value="10_14_days" <?= old('delivery_time', $financialDocument->delivery_time ?? '') == '10_14_days' ? 'selected' : '' ?>>10-14 days</option>
-                    <option value="2_4_weeks" <?= old('delivery_time', $financialDocument->delivery_time ?? '') == '2_4_weeks' ? 'selected' : '' ?>>2-4 weeks</option>
-
-                     <option value="from_stock" <?= old('delivery_time', $financialDocument->delivery_time ?? '') == 'from_stock' ? 'selected' : '' ?>>From stock</option>
-                    
-                    </select>
-                    </div>
+        <div class="row mb-3">
+            <label for="delivery_time" class="col-md-4 form-label">IV. <?= lang('FinancialDocuments.labelDeliveryTime') ?></label>
+            <div class="col-md-8">
+            <select class="form-select" id="delivery_time" name="delivery_time" required>
+            <option value="">Select delivery</option>
+            <option value="1_2_days" <?= old('delivery_time', $financialDocument->delivery_time ?? '') == '1_2_days' ? 'selected' : '' ?>>1-2 days</option>
+            <option value="2_3_days" <?= old('delivery_time', $financialDocument->delivery_time ?? '') == '2_3_days' ? 'selected' : '' ?>>2-3 days</option>
+            <option value="3_5_days" <?= old('delivery_time', $financialDocument->delivery_time ?? '') == '3_5_days' ? 'selected' : '' ?>>3-5 days</option>
+            <option value="5_7_days" <?= old('delivery_time', $financialDocument->delivery_time ?? '') == '5_7_days' ? 'selected' : '' ?>>5-7 days</option>
+            <option value="7_10_days" <?= old('delivery_time', $financialDocument->delivery_time ?? '') == '7_10_days' ? 'selected' : '' ?>>7-10 days</option>
+            <option value="10_14_days" <?= old('delivery_time', $financialDocument->delivery_time ?? '') == '10_14_days' ? 'selected' : '' ?>>10-14 days</option>
+            <option value="2_4_weeks" <?= old('delivery_time', $financialDocument->delivery_time ?? '') == '2_4_weeks' ? 'selected' : '' ?>>2-4 weeks</option>        
+            <option value="1_2_months" <?= old('delivery_time', $financialDocument->delivery_time ?? '') == '1_2_months' ? 'selected' : '' ?>>1-2 months</option>
+            <option value="2_4_months" <?= old('delivery_time', $financialDocument->delivery_time ?? '') == '2_4_months' ? 'selected' : '' ?>>2-4 months</option>
+             <option value="from_stock" <?= old('delivery_time', $financialDocument->delivery_time ?? '') == 'from_stock' ? 'selected' : '' ?>>From stock</option>
+            
+            </select>
+            </div>
                 </div>
 
                   <div class="row mb-3">
@@ -407,7 +408,7 @@ $(document).ready(function () {
           response(
             $.map(data, function (item) {
               return {
-                label: item.value, // Display name
+                label: item.title, // Display name
                 value: item.value, // Input value
                 id: item.id, // Client ID
                 tin: item.tin,

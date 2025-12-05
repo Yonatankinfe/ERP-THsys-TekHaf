@@ -57,7 +57,7 @@ class DepartmentsModel extends Model
             ],
             'description'  => [
                 'label' => lang('Departments.description'),
-                'rules' => 'required|min_length[100]'
+                'rules' => 'required|min_length[6]'
             ],
             'head_of_department' => [
                 'label' => lang('Departments.head_of_department'),

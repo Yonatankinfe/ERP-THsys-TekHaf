@@ -1168,7 +1168,8 @@ class QuoteController extends AdminController
             foreach ($clients as $client) {
                 $data[] = [
                     'id' => $client->id,
-                    'value' => strtoupper(strtolower($client->title)),
+                    'value' => mb_strtoupper(strtolower($client->title)),
+                    'title' => mb_strtoupper(strtolower($client->title)) . ' ' . $client->phone,
                     'tin' => $client->tin,
                     'phone' => $client->phone,
                 ];
@@ -1246,7 +1247,7 @@ class QuoteController extends AdminController
 
             // Search items matching the term
             $items = $itemModel
-                ->like('code', $searchTerm)
+                ->where('code', $searchTerm)
                 ->orderBy('title', 'ASC')
                 ->findAll(10); // Limit to 10 results
 

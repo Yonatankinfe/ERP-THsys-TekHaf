@@ -42,6 +42,8 @@ href="<?= url_to('recycler-restore', 'salesrep', $client->id) ?>"><?= lang('Clie
 <x-admin-box>
 
 <?= csrf_field() ?>
+
+
 <?php if (! is_null($client->id)) : ?>
 <input type="hidden" name="id" value="<?= $client->id ?>">
 <?php endif; ?>
@@ -53,9 +55,9 @@ href="<?= url_to('recycler-restore', 'salesrep', $client->id) ?>"><?= lang('Clie
 <input type="hidden" id="user_id" name="user_id" value="<?= old('user_id', $client->user_id ?? auth()->id()) ?>">
 <input type="hidden" id="customer_status" name="customer_status" value="<?= old('customer_status', $client->customer_status ?? 'lead') ?>">
 
-<div class="mb-3 row">
+<div class="row">
              
-<div class="col-md-11"> 
+<div class="col-md-12"> 
 <div class="mb-3 row d-none">
 <label for="code" class="col-sm-2 form-label">Code</label>
 <div class="col-sm-10">
@@ -73,7 +75,7 @@ echo error('code');
 </div>
 </div>
 <div class="mb-3 row">
-<label for="title" class="col-sm-3 form-label"><?= lang('Clients.labelClientNameOrPerson') ?></label>
+<label for="title" class="col-sm-3 form-label required"><?= lang('Clients.labelClientNameOrPerson') ?></label>
 <div class="col-sm-9">
 
 <input type="text" onblur="this.value=this.value.toUpperCase()" hx-target="#title_error" hx-trigger="keyup changed delay:500ms"
@@ -91,13 +93,12 @@ echo error('title');
 </div>
 
 </div>
+
 </x-admin-box>
 
 <x-admin-box>
-
 <fieldset class="first">
-
-<div class="row mt-3">
+<div class="row">
 
 <div class="col-12 col-sm-6">
 
@@ -239,8 +240,8 @@ echo error('primary_email');
 
 </div>
 </div>  
-        
 </fieldset>
+        
 
 <x-button-container>
 <x-button><?= lang('Clients.save') ?></x-button>

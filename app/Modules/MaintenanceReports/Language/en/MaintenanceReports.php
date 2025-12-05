@@ -158,6 +158,8 @@ return [
 
     'overdueRequestsTitle' => 'Overdue Maintenance Requests',
     'noOverdueRequestsFound' => 'No overdue maintenance requests found for the selected filters.',
+    'tableMaintenanceType' => 'Maintenance type',
+    'tableMaintenanceTypeShort' => 'Maint. type',
 
 
 ];

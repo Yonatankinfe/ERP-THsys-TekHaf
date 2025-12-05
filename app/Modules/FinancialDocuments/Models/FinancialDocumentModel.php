@@ -239,9 +239,15 @@ public function getQuotesByUser2($userId)
                 return '7-10 days';
             case '10_14_days':
                 return '10-14 days';
-
             case '2_4_weeks':
                 return '2-4 weeks';
+
+            case '1_2_months':
+                return '1-2 months';
+
+            case '2_4_months':
+                return '2-4 months';   
+
             case 'from_stock':
                 return 'From stock';
             default:

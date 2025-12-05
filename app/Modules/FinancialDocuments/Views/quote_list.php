@@ -64,14 +64,12 @@ $clientModel = new ClientModel();
 </div>
 
 
-
-
 <div class="row mb-3">
 
 <div class="col-md-2">
 <label for="distinctCreatorsFilter" class="form-label"><?= lang('FinancialDocuments.labelCreatedBy') ?></label>    
 <select id="distinctCreatorsFilter" class="form-select">
-    <option value="">All</option>
+<option value="">All</option>
 <?php if (isset($creators_list) && count($creators_list)): ?>
 
 <?php foreach ($creators_list as $creators_item): ?>  
@@ -79,7 +77,6 @@ $clientModel = new ClientModel();
 <?php
 $creatorFullname = esc($creators_item['first_name'] . ' ' . $creators_item['last_name']);
 $creatorFullname = standardize_name($creatorFullname);
-
 ?>
 
 <option value="<?= $creatorFullname ?>"><?= $creatorFullname ?></option>    
@@ -98,7 +95,6 @@ $creatorFullname = standardize_name($creatorFullname);
     <option value="">All</option>
     <option value="Pending">Pending</option>
     <option value="Approved">Approved</option>
-   
 </select>
 
 </div>

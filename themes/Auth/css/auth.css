@@ -11,6 +11,14 @@
     --warning: #f0ad4e;
     --danger: #d9534f;
     --dark: #292b2c;
+    
+    /* New */
+    --primary-color: #5b8fb9;
+    --secondary-color: #6bc5b2;
+    --accent-color: #fd7e50;
+    --light-bg: #f8f9fa;
+    --card-bg: #ffffff;
+    --text-color: #4a5568;    
 }
 
 /*
@@ -192,4 +200,72 @@ div#pass-meter.str-3 .segment:nth-child(4) {
 
 .text-success {
     color: var(--bf-success);
+}
+
+
+
+
+.required:after {
+    content: " *";
+    color: var(--accent-color);
+}        
+
+
+.status-badge {
+    padding: 5px 12px;
+    border-radius: 20px;
+    font-weight: 600;
+    font-size: 0.85rem;
+}
+
+.status-completed {
+    background-color: #e6f7f3;
+    color: #0d7c68;
+    border: 1px solid #b8e6db;
+}
+
+.status-pending {
+    background-color: #fff4e6;
+    color: #cc7a00;
+    border: 1px solid #ffd8b3;
+}
+
+.status-partial {
+    background-color: #e6f0ff;
+    color: #0066cc;
+    border: 1px solid #b3d1ff;
+}
+
+.status-draft {
+    background-color: #6c757d;
+    color: white;
+    border: 1px solid #6c757d;
+}        
+
+.product-image {
+    width: 60px;
+    height: 60px;
+    object-fit: cover;
+    border-radius: 8px;
+    border: 1px solid #e2e8f0;
+    background-color: #f8fafc;
+}
+
+       
+.form-control {
+    border-radius: 8px;
+    border: 1px solid #e2e8f0;
+    padding: 10px 12px;
+    transition: all 0.3s;
+}
+
+.form-control:focus, .form-select:focus {
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 0.25rem rgba(91, 143, 185, 0.25);
+}
+
+.form-label {
+    font-weight: 500;
+    margin-bottom: 8px;
+    color: var(--text-color);
 }

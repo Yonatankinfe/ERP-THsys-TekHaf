@@ -12,4 +12,5 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Pages\Controllers'], sta
     $routes->post('pages/delete-batch', 'PagesController::deleteBatch');
     $routes->post('pages/validateField/(:any)', 'PagesController::validateField/$1');
     
+    
 });

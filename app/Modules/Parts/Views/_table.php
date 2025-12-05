@@ -21,13 +21,13 @@ $id = $part->id;
 
 $showLink =
     "<li><a class='dropdown-item' href='" .
-    url_to('item-show', $id) .
+    url_to('part-show', $id) .
     "'>Show</a></li>";    
 
 
 $editLink =
         "<li><hr class='dropdown-divider'></li><li><a class='dropdown-item' href='" .
-        url_to('item-edit', $id) .
+        url_to('part-edit', $id) .
         "'>" .
         lang('Bonfire.edit') .
         '</a></li>';    

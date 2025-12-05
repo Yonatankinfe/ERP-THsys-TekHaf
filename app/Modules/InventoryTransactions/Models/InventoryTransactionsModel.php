@@ -8,18 +8,28 @@ class InventoryTransactionsModel extends Model
 {
     protected $table = 'inventory_transactions';
     protected $primaryKey = 'id';
+    protected $useAutoIncrement = true;
     protected $returnType = 'object';
     protected $useSoftDeletes = false;
+    protected $protectFields    = true;
     protected $allowedFields = [
         'item_id',
+        'raw_material_batch_id',
         'quantity',
         'transaction_type',
         'reference_id',
         'reference',
         'transaction_date',
         'remarks',
-        'created_at',
+        'warehouse_location_id',
+        'purchase_order_id',
     ];
+
+    // Dates
+    protected $useTimestamps = true;
+    protected $dateFormat    = 'datetime';
+    protected $createdField  = 'created_at';
+    
 
     // Relationships with the Items model
     public function getItemTransactions($itemId)

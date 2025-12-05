@@ -50,11 +50,11 @@ if (!function_exists('getFollowUpStatus')) {
         $oneWeekLater = date('Y-m-d', strtotime('+7 days'));
 
         if ($nextFollowUpDate < $currentDate) {
-            return "<span class='badge rounded-pill bg-danger'>Overdue</span>";
+            return "<span class='badge rounded-pill bg-danger text-bg-danger'>Overdue</span>";
         } elseif ($nextFollowUpDate <= $oneWeekLater) {
-            return "<span class='badge rounded-pill bg-warning'>Due soon</span>";
+            return "<span class='badge rounded-pill bg-warning text-bg-warning'>Due soon</span>";
         } else {
-            return "<span class='badge rounded-pill bg-success'>Upcoming</span>";
+            return "<span class='badge rounded-pill bg-success text-bg-success'>Upcoming</span>";
         }
     }
 }
@@ -64,17 +64,17 @@ if (!function_exists('getApprovalBadge')) {
     {
         // Define the badge classes for each status
         $badgeClasses = [
-            'draft' => 'bg-secondary',
-            'pending' => 'bg-warning',
-            'approved' => 'bg-success',
-            'declined' => 'bg-danger',
+            'draft' => 'bg-secondary text-bg-secondary',
+            'pending' => 'bg-warning text-bg-warning',
+            'approved' => 'bg-success text-bg-success',
+            'declined' => 'bg-danger text-bg-danger',
         ];
 
         // Get the class for the given status or fallback to 'bg-light'
-        $badgeClass = $badgeClasses[$approvalStatus] ?? 'bg-secondary';
+        $badgeClass = $badgeClasses[$approvalStatus] ?? 'bg-secondary text-bg-secondary';
 
         // Return the formatted badge HTML
-        return "<span class='badge badge rounded-pill " .
+        return "<span class='badge rounded-pill " .
             $badgeClass .
             "'>" .
             ucfirst($approvalStatus) .
@@ -87,21 +87,21 @@ if (!function_exists('getMaintenanceRequestStatusBadge')) {
     {
         // Define the badge classes for each status
         $badgeClasses = [
-            'requested' => 'bg-secondary',
-            'Requested' => 'bg-secondary',
-            'in_progress' => 'bg-warning',
-            'In progress' => 'bg-warning',
-            'In Progress' => 'bg-warning',
-            'completed' => 'bg-success',
-            'Completed' => 'bg-success',
-            'cancelled' => 'bg-danger',
+            'requested' => 'bg-secondary text-bg-secondary',
+            'Requested' => 'bg-secondary text-bg-secondary',
+            'in_progress' => 'bg-warning text-dark',
+            'In progress' => 'bg-warning text-dark',
+            'In Progress' => 'bg-warning text-dark',
+            'completed' => 'bg-success text-bg-success',
+            'Completed' => 'bg-success text-bg-success',
+            'cancelled' => 'bg-danger text-bg-danger',
         ];
 
         // Get the class for the given status or fallback to 'bg-light'
-        $badgeClass = $badgeClasses[$status] ?? 'bg-secondary';
+        $badgeClass = $badgeClasses[$status] ?? 'bg-secondary text-bg-secondary';
 
         // Return the formatted badge HTML
-        return "<span class='badge badge rounded-pill " .
+        return "<span class='badge rounded-pill " .
             $badgeClass .
             "'>" .
             ucfirst($status) .

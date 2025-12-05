@@ -1,0 +1,111 @@
+<?php $this->extend('master') ?>
+
+<?php $this->section('main') ?>
+    <x-page-head>
+        <div class="row">
+            <div class="col">
+                <h2 class="text-2xl font-semibold"><?= lang('Purchasing.suppliersTitle') ?></h2>
+            </div>
+            <?php if (auth()->user()->can('suppliers.create')): ?>
+                <div class="col-auto">          
+
+            <a href="<?= url_to('supplier-new') ?>" class="d-inline-flex align-items-center btn btn-primary text-decoration-none px-3 rounded-pill"><?= lang(
+    'Purchasing.newSupplierPage',
+) ?></a>
+                </div>
+            <?php endif ?>
+        </div>
+    </x-page-head>
+
+
+<x-admin-box>
+
+<div class="table-responsive mt-4">
+
+<table id="suppliersTable" class="table table-sm table-hover nowrap" style="width:100%">
+            <thead>
+                <tr>
+                    <th><?= lang('Purchasing.labelSupplierName') ?></th>
+                    <th><?= lang('Purchasing.labelTin') ?></th>
+                    <th><?= lang('Purchasing.labelContactPerson') ?></th>
+                    <th><?= lang('Purchasing.labelPhone') ?></th>
+                    <th><?= lang('Purchasing.headingCreated') ?></th>
+                    <th><?= lang('Purchasing.labelAction') ?></th>
+                </tr>
+            </thead>
+            </table> 
+</div>   
+
+</x-admin-box>
+
+
+<?php $this->endSection() ?>
+
+
+<?php $this->section('scripts') ?>
+
+<script type="text/javascript">
+    let suppliersTable;
+
+    $(document).ready(function() {
+        suppliersTable = $('#suppliersTable').DataTable({
+            responsive: false,
+            processing: false, // Show processing indicator
+            serverSide: false, // Set to true if you ever switch to server-side processing for large datasets
+            ajax: {
+                url: '<?= $adminLink . 'get-suppliers-data' ?>',
+                dataSrc: 'data', // Expects data in a 'data' key from the JSON response
+                data: function (d) {
+                    // Pass filter values to the server
+                    d.start_date = $('#startDate').val();
+                    d.end_date = $('#endDate').val();
+                    d.approval_status = $('#approvalStatus').val();
+                    d.supplier_name = $('#supplierName').val();
+                    // d.item_search is handled by DataTables' default search input
+                }
+            },
+            
+            order: [[0, 'asc']], // Default sort by Transaction Date descending
+            layout: {
+                topStart: {
+                    search: {
+                        placeholder: '<?= lang('Purchasing.searchPlaceholder') ?? 'Search' ?>' // Custom search placeholder
+                    }
+                },
+                topEnd: ['pageLength', 'buttons'],
+                bottomStart: 'info',
+                bottomEnd: 'paging'
+            },
+            buttons: [
+                {
+                    extend: 'excelHtml5',
+                    text: '<i class="fa fa-file-excel"></i> Export to Excel',
+                    title: 'Suppliers list',
+                    className: 'btn btn-success btn-sm me-1',
+                    exportOptions: {
+                        columns: ':visible'
+                    }
+                }
+
+            ]
+        });
+
+        // Event listener for filter buttons
+        $('#applyFilters').on('click', function() {
+            suppliersTable.ajax.reload(); // Reloads table data with current filter values
+        });
+
+        $('#clearFilters').on('click', function() {
+            $('#startDate').val('');
+            $('#endDate').val('');
+            $('#priority').val('');
+            $('#supplierName').val('');
+            $('#approvalStatus').val('');
+            suppliersTable.search('').columns().search('').ajax.reload(); // Clear DataTables internal search as well
+        });
+    });
+</script>
+
+
+
+<?= $this->endSection() ?>
