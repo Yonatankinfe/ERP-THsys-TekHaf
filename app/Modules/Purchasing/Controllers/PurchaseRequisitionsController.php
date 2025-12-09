@@ -12,18 +12,21 @@ use Psr\Log\LoggerInterface;
 use Bonfire\Users\Models\UserModel;
 use App\Modules\Purchasing\Models\PurchaseRequisitionModel;
 use App\Modules\Purchasing\Models\PurchaseRequisitionItemModel;
-use App\Modules\RawMaterials\Models\RawMaterialModel;
+use App\Modules\Items\Models\ItemModel;
 use App\Modules\Departments\Models\DepartmentsModel;
 
 use Bonfire\Core\AdminController;
 use CodeIgniter\I18n\Time;
+use CodeIgniter\HTTP\RedirectResponse;
+use Config\Services;
+
 use App\Modules\Purchasing\Entities\PurchaseRequisition;
 
 class PurchaseRequisitionsController extends AdminController
 {
     protected $purchaseRequisitionModel;
     protected $purchaseRequisitionItemModel;
-    protected $rawMaterialModel;
+    protected $itemModel;
     protected $departmentModel;
     protected $userModel;
     public $now;
@@ -43,7 +46,7 @@ class PurchaseRequisitionsController extends AdminController
 
         $this->purchaseRequisitionModel = new PurchaseRequisitionModel();
         $this->purchaseRequisitionItemModel = new PurchaseRequisitionItemModel();
-        $this->rawMaterialModel = new RawMaterialModel();
+        $this->itemModel = new ItemModel();
         $this->departmentModel = new DepartmentsModel();
         $this->userModel = new UserModel();
 
@@ -285,12 +288,58 @@ class PurchaseRequisitionsController extends AdminController
 
     }
 
+
+
+    /**
+     * Handles the HTMX request to add a new item row to the form.
+     */
+    public function addItemRow(): string
+    {
+        $index = (int) ($this->request->getPost('next_item_index') ?? 0);
+
+        // Use the current index for this row
+        $currentIndex = $index;
+
+        // Calculate the next index
+        $nextIndex = $index + 1;
+
+        // Fetch raw materials for dropdown
+        $rawMaterials = NULL;
+        $locations = NULL;
+
+        $view = $this->viewPrefix . 'purchase_requisitions/_item_row';
+        $data = [
+                'index' => $currentIndex,
+                'rawMaterials' => $rawMaterials,
+                'locations' => $locations,
+                ];
+
+        // Render the item row
+        $row = $this->render($view, $data);
+
+        // Send an "out of band" swap for hidden field (updates outside target)
+        $hidden = '<input type="hidden" id="next_item_index" name="next_item_index" value="' . $nextIndex . '" hx-swap-oob="true">';
+
+        return $row . $hidden;
+    }
+
+
+
+
+
+
     /**
      * Handles the saving of a new purchase requisition and its items.
      */
     public function save()
     {
-        $requisitionId = $this->request->getPost('id');
+        $db = \Config\Database::connect();
+        $db->transStart();
+
+        $type = 'purchase_requisitions';
+        $validation = \Config\Services::validation();
+
+        $prId = $this->request->getPost('id');
         $hashId = $this->request->getPost('hash_id');
 
         $currentUrl = $this->adminLink . ($hashId ?: 'new');
@@ -302,8 +351,8 @@ class PurchaseRequisitionsController extends AdminController
         }
 
         $requisition =
-            $requisitionId !== null
-                ? $this->purchaseRequisitionModel->find($requisitionId)
+            $prId !== null
+                ? $this->purchaseRequisitionModel->find($prId)
                 : new PurchaseRequisition();
 
         /** @phpstan-ignore-next-line */
@@ -321,25 +370,24 @@ class PurchaseRequisitionsController extends AdminController
         }
 
         $requisition->fill($this->request->getPost());
-
         $purchaseRequisitionData = $this->request->getPost();
 
         $requisitionDate = $this->request->getPost('request_date');
         $requestedBy = auth()->id();
         $departmentId = $this->request->getPost('department_id');
+        //$storeRequisitionId = $this->request->getPost('store_requisition_id');
+        $storeRequisitionId = 1;
         $itemType = $this->request->getPost('item_type');
+        $sourcingType = $this->request->getPost('sourcing_type');
         $priority = $this->request->getPost('priority');
         $status = 'draft';
         $purpose = $this->request->getPost('purpose');
         $notes = $this->request->getPost('notes');
 
-        $itemIdArray = $this->request->getPost('itemid');
+            
 
-        // 'raw_material','finished_goods','consumable','equipment'
-        
-        $type = 'purchase_requisitions';
 
-        $validation = \Config\Services::validation();
+          try {
 
         /** add validation rules of meta to the model */
 
@@ -348,6 +396,7 @@ class PurchaseRequisitionsController extends AdminController
                 'label' => 'department id',
                 'rules' => 'required|integer',
             ],
+          
             'request_date' => [
                 'label' => 'Request date',
                 'rules' => 'required|valid_date',
@@ -356,41 +405,58 @@ class PurchaseRequisitionsController extends AdminController
                 'label' => 'Requisition number',
                 'rules' => 'required',
             ],
+
             'itemid.*' => [
-                'label' => 'item id',
-                'rules' => 'required|integer',
-            ],
+                'label' => 'Item ID',
+                'rules' => 'permit_empty|integer',
+            ],  
+
             'itemcode.*' => [
-                'label' => 'item code',
-                'rules' => 'required',
-            ],
+                'label' => 'Item code',
+                'rules' => 'permit_empty|string',
+            ],                      
+
             'itemdescription.*' => [
                 'label' => 'item description',
                 'rules' => 'required',
             ],
+
+            'itemunitofmeasure.*' => [
+                'label' => 'UOM',
+                'rules' => 'required|string',
+            ],  
+
             'itemquantity.*' => [
                 'label' => 'quantity',
                 'rules' => 'required|integer|greater_than[0]',
             ],
+
+           
             
         ];
 
-        if (!$this->validate($validationRules)) {
-            foreach ($validation->getErrors() as $message) {
-                echo alert('danger', "$message");
-            }
-            exit();
-        }
+            if (!$this->validate($validationRules)) {
+                $db->transRollback();
+                $errors = $validation->getErrors();
 
-        $db = \Config\Database::connect();
-        $db->transStart();
+                foreach ($errors as $field => $message) {
+                    echo alert('danger', "$field: $message");
+                }
+                exit();
+            }  
 
-        try {
+            $sivId = $this->request->getPost('id');
+            $hashId = $this->request->getPost('hash_id');
+
+
+
+
+      
             // Existing code remains the same until the database operations start
 
             if (!empty($purchaseRequisitionData['id'])) {
                 // Update existing requisition
-                $purchaseRequisitionId = $purchaseRequisitionData['id'];
+                $prId = $purchaseRequisitionData['id'];
                 $hashId = $purchaseRequisitionData['hash_id'];
                 $requisition->fill($this->request->getPost());
 
@@ -399,73 +465,101 @@ class PurchaseRequisitionsController extends AdminController
                     $requisition->hasChanged('request_date') ||
                     $requisition->hasChanged('requested_by') ||
                     $requisition->hasChanged('department_id') ||
+                    $requisition->hasChanged('store_requisition_id') ||
                     $requisition->hasChanged('item_type') ||
+                    $requisition->hasChanged('sourcing_type') ||
                     $requisition->hasChanged('priority') ||
-                    $requisition->hasChanged('status') ||
+                    $requisition->hasChanged('approval_status') ||
                     $requisition->hasChanged('purpose') ||
-                    $requisition->hasChanged('notes')
+                    $requisition->hasChanged('notes') ||
+                    $requisition->hasChanged('approved_by')
                 ) {
                     $this->purchaseRequisitionModel->save($requisition);
                 }
             } else {
-                $hashId = $this->generateUniqueHashId();
+
+                $hashId = $this->purchaseRequisitionModel->generateUniqueHashId();
                 $referenceNumber = $this->generateReferenceNumber($type);
+                $status = 'draft';
 
                 // Extract main requisition data
                 $requisitionsData = [
                     'hash_id' => $hashId,
                     'reference_number' => $referenceNumber,
-                    'request_date' => $requisitionDate,
-                    'requested_by' => $requestedBy,
-                    'department_id' => $departmentId,
-                    'item_type' => $itemType,
-                    'priority' => $priority,
+                    'request_date' => $this->request->getPost('request_date'),
+                    'requested_by' => auth()->id(),
+                    'department_id' => $this->request->getPost('department_id'),
+                    'store_requisition_id' => 1,
+                    'item_type' => $this->request->getPost('item_type'),
+                    'sourcing_type' => $this->request->getPost('sourcing_type'),
+                    'priority' => $this->request->getPost('priority'),
                     'approval_status' => $status,
-                    'purpose' => $purpose,
-                    'notes' => $notes,
+                    'purpose' => $this->request->getPost('purpose'),
+                    'notes' => $this->request->getPost('notes'),
                     'created_at' => $this->now,
                     'updated_at' => $this->now,
                 ];
                 // Create new requisition
-                $requisitionId = $this->purchaseRequisitionModel->insert(
+                $prId = $this->purchaseRequisitionModel->insert(
                     $requisitionsData,
                     true,
                 ); // Returns insert ID
             }
 
-            // Handle item rows
+            if (!$prId) {
+                $db->transRollback();
 
-            if (!empty($purchaseRequisitionData['itemdescription'])) {
-                $this->purchaseRequisitionItemModel
-                    ->where('purchase_requisition_id', $requisitionId)
-                    ->delete();
+                    throw new \RuntimeException('Failed to save main purchase requisition record.');
+            }
+
+
+
+            // Handle item rows
+            // Deleted the child
+            if ($prId) {                
+                $this->purchaseRequisitionItemModel->deleteItemsByRequisitionId($prId);
+            }   
+            
+
+            $itemIds = $this->request->getPost('itemid');
+            $itemCode = $this->request->getPost('itemcode');
+            $itemDescription = $this->request->getPost('itemdescription');
+            $itemQuantity = $this->request->getPost('itemquantity');
+            $itemUnitOfMeasure = $this->request->getPost('itemunitofmeasure');
+            $itemRemark = $this->request->getPost('itemremark');
+
+
+/*
+
+`id`, `purchase_requisition_id`, `item_type`, `item_id`, `code`, `description`, `quantity`, `unit_of_measure`, `estimated_price`, `required_date`, `specifications`, `notes`, `created_at`, `updated_at`, `deleted_at`
+
+*/
 
                 $itemData = [];
-                foreach (
-                    $purchaseRequisitionData['itemdescription']
-                    as $index => $description
-                ) {
-                    $itemData = [
-                        'purchase_requisition_id' => $requisitionId,
-                        'item_type' => $itemType,
-                        'item_id' => null,
-                        'raw_material_id' =>
-                            $purchaseRequisitionData['itemid'][$index],
-                        'description' => $description,
-                        'code' => $purchaseRequisitionData['itemcode'][$index],
-                        'quantity' =>
-                            $purchaseRequisitionData['itemquantity'][$index],
-                        'unit_of_measure' =>
-                            $purchaseRequisitionData['itemunitofmeasure'][
-                                $index
-                            ],
-                        'notes' =>
-                            $purchaseRequisitionData['itemremark'][$index],
-                    ];
 
-                    $this->purchaseRequisitionItemModel->insert($itemData);
-                }
+            foreach ($itemIds as $key => $itemId) {
+
+                $itemNoted = $itemRemark[$key] ?? '';
+
+
+                $itemData = [
+                    'purchase_requisition_id' => $prId,
+                    'item_type' => $itemType,
+                    'item_id' => $itemId,
+                    'code' => $itemCode[$key],
+                    'description' => $itemDescription[$key],
+                    'quantity' => $itemQuantity[$key],
+                    'unit_of_measure' => $itemUnitOfMeasure[$key],
+                    'notes' => $itemNoted,
+                    'created_at' => $this->now,
+                    'updated_at' => $this->now,
+                ];
+                
+                $this->purchaseRequisitionItemModel->insert($itemData);
             }
+
+
+            
 
             $db->transComplete();
 
@@ -938,7 +1032,7 @@ class PurchaseRequisitionsController extends AdminController
                 esc($requisitionTotalQuantity),
                 esc(standardize_name($record->full_name)),
                 esc(shorten_title($record->dept_name, 30)),
-                esc(ucfirst($record->priority)),
+                esc(remove_underscore($record->priority)),
                 $approvalStatus,
                 $buttons,
             ];
@@ -965,11 +1059,12 @@ class PurchaseRequisitionsController extends AdminController
             $searchTerm = $this->request->getGet('term'); // Get the search term from the request
 
             // Search items matching the input term in code, name, description, or unit_of_measure
-            $items = $this->rawMaterialModel
+            $items = $this->itemModel
                 ->like('code', $searchTerm)
-                ->orLike('name', $searchTerm)
+                ->orLike('title', $searchTerm)
                 ->orLike('description', $searchTerm)
-                ->orLike('unit_of_measure', $searchTerm)
+                ->orLike('category_type', $searchTerm)
+                ->orLike('stocking_unit_measurement', $searchTerm)
                 ->orderBy('code', 'ASC')
                 ->findAll(10); // Limit to 10 results for performance and relevance
 
@@ -977,10 +1072,10 @@ class PurchaseRequisitionsController extends AdminController
             $data = [];
             foreach ($items as $i) {
                 // Construct a friendly item label (could be used for display later)
-                $itemDescription = $i->code . ' | ' . $i->name;
-                $itemValue = strtoupper(strtolower($i->name));
+                $itemDescription = $i->code . ' | ' . $i->title;
+                $itemValue = strtoupper(strtolower($i->title));
                 $itemValueNew =
-                    $i->code . ' - ' . strtoupper(strtolower($i->name));
+                    $i->code . ' - ' . strtoupper(strtolower($i->title)) . ' - Qty: ' . $i->current_quantity;
 
                 $data[] = [
                     'id' => $i->id,
@@ -1016,17 +1111,17 @@ class PurchaseRequisitionsController extends AdminController
             $searchTerm = $this->request->getGet('searchTerm');
 
             // Search clients matching the term
-            $items = $this->rawMaterialModel
+            $items = $this->itemModel
                 ->where('code', $searchTerm)
-                ->orderBy('name', 'ASC')
+                ->orderBy('title', 'ASC')
                 ->findAll(10); // Limit to 10 results
 
             // Prepare response data
             $data = [];
             foreach ($items as $item) {
-                $value = strtoupper(strtolower($item->name));
-                $unitOfMeasure = mb_strtoupper($item->unit_of_measure);
-                $itemName = $item->name;
+                $value = strtoupper(strtolower($item->title));
+                $unitOfMeasure = mb_strtoupper($item->stocking_unit_measurement);
+                $itemName = $item->title;
                 $itemDescription = $item->description;
 
                 $data[] = [

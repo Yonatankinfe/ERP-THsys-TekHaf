@@ -92,13 +92,14 @@
                             <input type="text" class="form-control" id="endDate" autocomplete="off">
                         </div>
                         <div class="col-md-2">
+                            <!-- 'low','normal','urgent','top_urgent' -->
                             <label for="priority" class="form-label">Priority</label>
                             <select class="form-control" id="priority" name="priority">
                                 <option value="">All</option>
                                 <option value="low">Low</option>
-                                <option value="medium">Medium</option>
-                                <option value="high">High</option>
+                                <option value="normal">Normal</option>
                                 <option value="urgent">Urgent</option>
+                                <option value="top_urgent">Top urgent</option>
                             </select>
                         </div>
                         <div class="col-md-2">

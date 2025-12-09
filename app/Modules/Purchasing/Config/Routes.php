@@ -18,6 +18,7 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Purchasing\Controllers']
     $routes->post('purchasing/purchase-requisitions/validateField/(:any)', 'PurchaseRequisitionsController::validateField/$1');
 
     // Autocomplete by jQuery
+    $routes->post('purchasing/purchase-requisitions/add-item-row', 'PurchaseRequisitionsController::addItemRow');
     $routes->get('purchasing/purchase-requisitions/searchItems', 'PurchaseRequisitionsController::searchItems');
     $routes->get('purchasing/purchase-requisitions/getItemDetails', 'PurchaseRequisitionsController::getItemDetails');
     $routes->get('purchasing/purchase-requisitions/print/(:any)', 'PurchaseRequisitionsController::print/$1', ['as' => 'purchaserequisition-print']);

@@ -1,4 +1,3 @@
-<td><?= esc($department->id) ?></td>
 <td><?= esc($department->title) ?></td>
 <td><?= esc($department->head_of_department) ?></td>
 <td><?= esc($department->number_of_employees) ?></td>
@@ -14,12 +13,8 @@
                     <li><a href="<?= url_to('department-edit', $department->id) ?>" class="dropdown-item"><?= lang('Bonfire.edit') ?></a></li>
                 <?php endif ?>
                 <?php if (auth()->user()->can('departments.delete')): ?>
-                    <li><hr class="dropdown-divider"></li>
-                    <li><a href="<?= url_to('department-delete', $department->id) ?>" class="dropdown-item"
-                        onclick="return confirm(<?= lang('Bonfire.deleteResource', [lang('Pages.department')]) ?>)">
-                            <?= lang('Bonfire.delete') ?>
-                        </a>
-                    </li>
+                    
+
                 <?php endif ?>
             </ul>
         </div>

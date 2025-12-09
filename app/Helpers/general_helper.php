@@ -286,3 +286,203 @@ if (!function_exists('getItemTypeName')) {
         return $types[$name] ?? null;
     }
 }
+
+
+
+if (!function_exists('remove_underscore')) {
+    /**
+     * Remove underscores and convert to proper case
+     *
+     * @param string $string The input string with underscores
+     * @param bool $ucwords Whether to capitalize each word (default: true)
+     * @return string Formatted string
+     */
+    function remove_underscore(?string $string, bool $ucwords = true): string
+    {
+        if (empty($string)) {
+            return '';
+        }
+
+        $result = str_replace('_', ' ', $string);
+
+        return $ucwords ? ucwords($result) : $result;
+    }
+}
+
+if (!function_exists('format_text')) {
+    /**
+     * Alternative function with more formatting options
+     *
+     * @param string $string The input string
+     * @param string $replace Character to replace underscores with (default: space)
+     * @param bool $capitalize Whether to capitalize words
+     * @return string Formatted string
+     */
+    function format_text(
+        ?string $string,
+        string $replace = ' ',
+        bool $capitalize = true,
+    ): string {
+        if (empty($string)) {
+            return '';
+        }
+
+        $result = str_replace('_', $replace, $string);
+
+        return $capitalize ? ucwords($result) : $result;
+    }
+}
+
+/**
+ * Display a value if the check value is not null/empty, otherwise show default
+ * Supports both object and array access for display value
+ *
+ * @param mixed $check_value The value to check for null/empty condition
+ * @param mixed $display_value The value (or array/object) to display if check passes
+ * @param string $key The key/property to access if display_value is array/object
+ * @param mixed $default The default value to display if check fails (default: 'N/A')
+ *
+ * @return mixed Returns display value if $check_value is not empty, otherwise $default
+ */
+if (!function_exists('display_if_not_null')) {
+    function display_if_not_null(
+        $check_value,
+        $display_value,
+        $key = null,
+        $default = 'N/A',
+    ) {
+        if (empty($check_value)) {
+            return $default;
+        }
+
+        // If key is provided, access array or object
+        if ($key !== null) {
+            if (
+                is_array($display_value) &&
+                array_key_exists($key, $display_value)
+            ) {
+                return $display_value[$key];
+            } elseif (
+                is_object($display_value) &&
+                property_exists($display_value, $key)
+            ) {
+                return $display_value->$key;
+            }
+            return $default;
+        }
+
+        return $display_value;
+    }
+}
+
+/**
+ * Formats a given timestamp string into a specific format.
+ *
+ * @param string|null $timestamp The timestamp to format.
+ * @return string Returns the formatted date string, or 'N/A' if the timestamp is empty.
+ */
+if (!function_exists('format_timestamp')) {
+    function format_timestamp(?string $timestamp = null): string
+    {
+        if (empty($timestamp)) {
+            return 'N/A';
+        }
+
+        return date('H:i - d-M-y', strtotime($timestamp));
+    }
+}
+
+/**
+ * Calculates the difference between two dates and formats it into a human-readable string.
+ *
+ * @param string $startDateString The start date (e.g., 'YYYY-MM-DD HH:MM:SS').
+ * @param string $endDateString The end date (e.g., 'YYYY-MM-DD HH:MM:SS').
+ * @return string The formatted duration string.
+ */
+
+if (!function_exists('formatDuration')) {
+    function formatDuration(
+        string $startDateString,
+        string $endDateString,
+    ): string {
+        // Check if dates are valid and non-empty
+        if (
+            empty($startDateString) ||
+            empty($endDateString) ||
+            $startDateString === '0000-00-00 00:00:00'
+        ) {
+            return 'N/A';
+        }
+
+        try {
+            $start = new \DateTime($startDateString);
+            $end = new \DateTime($endDateString);
+
+            if ($start > $end) {
+                // Handle case where dates might be entered in reverse order
+                $interval = $start->diff($end);
+                $prefix = 'Past Due by ';
+            } else {
+                $interval = $start->diff($end);
+                $prefix = '';
+            }
+
+            // Extract components
+            $parts = [];
+
+            if ($interval->y > 0) {
+                $parts[] =
+                    $interval->y . ' year' . ($interval->y > 1 ? 's' : '');
+            }
+            if ($interval->m > 0) {
+                $parts[] =
+                    $interval->m . ' month' . ($interval->m > 1 ? 's' : '');
+            }
+            if ($interval->d > 0) {
+                $parts[] =
+                    $interval->d . ' day' . ($interval->d > 1 ? 's' : '');
+            }
+
+            // Only include hours if the duration is less than a day
+            if (empty($parts) && $interval->h > 0) {
+                $parts[] =
+                    $interval->h . ' hour' . ($interval->h > 1 ? 's' : '');
+            }
+
+            if (empty($parts)) {
+                // If no significant time found, return minutes/seconds
+                if ($interval->h > 0) {
+                    return $prefix .
+                        $interval->h .
+                        ' hour' .
+                        ($interval->h > 1 ? 's' : '');
+                }
+                if ($interval->i > 0) {
+                    return $prefix .
+                        $interval->i .
+                        ' minute' .
+                        ($interval->i > 1 ? 's' : '');
+                }
+                return 'Less than a minute';
+            }
+
+            // Format the output
+            if (count($parts) > 1) {
+                $last = array_pop($parts);
+                $durationString = implode(', ', $parts) . ' and ' . $last;
+            } else {
+                $durationString = $parts[0];
+            }
+
+            return $prefix . $durationString;
+        } catch (\Exception $e) {
+            // Log the error and return a safe message
+            log_message(
+                'error',
+                'Date calculation failed: ' . $e->getMessage(),
+            );
+            return 'Invalid Date Format';
+        }
+    }
+}
+

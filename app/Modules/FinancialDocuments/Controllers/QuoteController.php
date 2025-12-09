@@ -1294,6 +1294,8 @@ class QuoteController extends AdminController
         throw new \CodeIgniter\Exceptions\PageNotFoundException();
     }
 
+    
+
     private function getTinyMCE()
     {
         $viewMeta = service('viewMeta');

@@ -33,6 +33,8 @@
 
 <?php $this->endSection(); ?>
 
+
+
 <?php $this->section('scripts'); ?>
 
 <script>
@@ -110,7 +112,7 @@ new DataTable('#predefinedFeedbackDatatable', {
     data: dataSet
 });
 
-} );
+});
 
 </script>
 

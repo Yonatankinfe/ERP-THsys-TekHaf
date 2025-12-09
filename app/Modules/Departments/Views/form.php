@@ -54,7 +54,7 @@
                         class="form-label"><?= lang('Departments.description') ?></label>
                     <textarea id="description" name="description" hx-target="#description_error"
                         hx-post="<?= $adminLink . 'validateField/description' ?>"
-                        class="form-control" rows="5"
+                        class="form-control" rows="2"
                         autocomplete="description"><?= old('description', $department->description ?? '') ?></textarea>
                     <p id="description_error" class="text-danger">
                         <?php if (has_error('description')) {

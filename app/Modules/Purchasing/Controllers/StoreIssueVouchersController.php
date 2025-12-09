@@ -659,6 +659,7 @@ class StoreIssueVouchersController extends AdminController
                     $this->storeIssueVoucherModel->save($siv);
                 }
             } else {
+                
                 $hashId = $this->generateUniqueHashId();
                 $referenceNumber = $this->generateReferenceNumber($type);
                 $status = 'draft';

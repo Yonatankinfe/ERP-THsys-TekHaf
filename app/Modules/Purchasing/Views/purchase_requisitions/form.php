@@ -1,6 +1,12 @@
 <?php $this->extend('master') ?>
 <?php $this->section('main') ?>
 
+<?php
+// Set the isEditable flag based on whether the $siv variable is set and the status is 'draft'
+$isEditable = !isset($requisition) || (isset($requisition) && $requisition->approval_status === 'draft');
+?>
+
+
 <x-page-head>
 <div class="row">
 <div class="col">
@@ -31,13 +37,13 @@ class="back">&larr;
 
 
 <div id="hx_response"></div>
-<form id="myForm" method="POST" autocomplete="off" hx-post="<?= $adminLink . 'save' ?>" hx-target="#hx_response" hx-swap="innerHTML">
+<form id="myForm" method="POST" autocomplete="off" hx-post="<?= $adminLink . 'save' ?>" hx-target="#hx_response" hx-swap="innerHTML" class="needs-validation" novalidate>
 
 <?= csrf_field() ?>
 
 
 <?php if (! is_null($requisition->id)) : ?>
-    <input type="hidden" name="id" value="<?= $requisition->id ?>">
+    <input type="hidden" name="id" id="id" value="<?= $requisition->id ?>">
 <?php endif; ?>
 
 
@@ -47,7 +53,7 @@ class="back">&larr;
 
 
 <?php if (! is_null($requisition->requested_by)) : ?>
-    <input type="hidden" name="requested_by" value="<?= $requisition->requested_by ?>">
+    <input type="hidden" name="requested_by" id="requested_by" value="<?= $requisition->requested_by ?>">
 <?php endif; ?>
 
 
@@ -89,6 +95,7 @@ class="back">&larr;
 <label for="reference_number" class="form-label"><?= lang('Purchasing.labelPRNumber') ?></label>
 <input type="text" class="form-control" id="reference_number" name="reference_number" placeholder="<?= lang('Purchasing.labelRequisitionNumber') ?>" value="<?= old('reference_number', $requisition->reference_number ?? $requisitionNumber) ?>" readonly>
 </div> 
+
 </div> 
 
 </div>
@@ -97,15 +104,34 @@ class="back">&larr;
 
 <div class="row mt-3 mb-3">
 
-<div class="col-sm-5">
+
+<div class="col-sm-3">
+<div class="form-group">
+<label for="store_requisition_id" class="form-label"><?= lang('Purchasing.labelSelectStoreRequisition') ?></label>
+
+<select class="form-select" id="store_requisition_id" name="store_requisition_id"> 
+    <option value="0">Select Store requisition</option>
+    
+</select>
+
+
+
+</div>
+</div>
+
+
+<div class="col-sm-3">
 <div class="form-group">
 <label for="item_type" class="form-label"><?= lang('Purchasing.labelItemCategory') ?></label>
 
 <select class="form-select" id="item_type" name="item_type" required>
-    <option value="raw_material" <?= isset($requisition->item_type) && $requisition->item_type == 'raw_material' ? 'selected' : '' ?>>Raw Material</option>
-    <option value="finished_goods" <?= isset($requisition->item_type) && $requisition->item_type == 'finished_goods' ? 'selected' : '' ?>>Finished Goods</option>
-    <option value="consumable" <?= isset($requisition->item_type) && $requisition->item_type == 'consumable' ? 'selected' : '' ?>>Consumable</option>
+    <!-- 'consumable','spare_parts','fixed_asset','electronics_appliances','building_materials','industrial_equipment','automotive_parts','equipment','service','other' -->
+    <option value="consumable" <?= isset($requisition->item_type) && $requisition->item_type == 'consumable' ? 'selected' : '' ?>>Consumables</option>
+    <option value="spare_parts" <?= isset($requisition->item_type) && $requisition->item_type == 'spare_parts' ? 'selected' : '' ?>>Spare Parts</option>
+    <option value="fixed_asset" <?= isset($requisition->item_type) && $requisition->item_type == 'fixed_asset' ? 'selected' : '' ?>>Fixed Asset</option>
     <option value="equipment" <?= isset($requisition->item_type) && $requisition->item_type == 'equipment' ? 'selected' : '' ?>>Equipment</option>
+    <option value="electronics_appliances" <?= isset($requisition->item_type) && $requisition->item_type == 'electronics_appliances' ? 'selected' : '' ?>>Electronics & Appliances</option>    
+    <option value="other" <?= isset($requisition->item_type) && $requisition->item_type == 'other' ? 'selected' : '' ?>>Other</option>
 </select>
 
 </div>
@@ -113,14 +139,14 @@ class="back">&larr;
 
 
 
-<div class="col-sm-4">
+<div class="col-sm-3">
 <div class="form-group">
-<label for="priority" class="form-label"><?= lang('Purchasing.labelPriority') ?></label>
-<select class="form-select" id="priority" name="priority" required>
-    <option value="low" <?= isset($requisition->priority) && $requisition->priority == 'low' ? 'selected' : '' ?>>Low</option>
-    <option value="medium" <?= isset($requisition->priority) && $requisition->priority == 'medium' ? 'selected' : '' ?>>Medium</option>
-    <option value="high" <?= isset($requisition->priority) && $requisition->priority == 'high' ? 'selected' : '' ?>>High</option>
+<label for="priority" class="form-label"><?= lang('Purchasing.labelUrgentLevel') ?></label>
+<select class="form-select" id="priority" name="priority" required> 
+    <option value="top_urgent" <?= isset($requisition->priority) && $requisition->priority == 'top_urgent' ? 'selected' : '' ?>>Top Urgent</option>
     <option value="urgent" <?= isset($requisition->priority) && $requisition->priority == 'urgent' ? 'selected' : '' ?>>Urgent</option>
+    <option value="normal" <?= isset($requisition->priority) && $requisition->priority == 'normal' ? 'selected' : '' ?>>Normal</option>
+    <option value="low" <?= isset($requisition->priority) && $requisition->priority == 'low' ? 'selected' : '' ?>>Low</option>
 </select>
 </div>
 </div>
@@ -128,8 +154,15 @@ class="back">&larr;
 
 <div class="col-sm-3">
 <div class="form-group">
-<label for="purpose" class="form-label"><?= lang('Purchasing.labelPurpose') ?></label>
-<input type="text" class="form-control" id="purpose" name="purpose" placeholder="<?= lang('Purchasing.labelPurpose') ?>" value="<?= old('purpose', $requisition->purpose ?? '') ?>">
+<label for="sourcing_type" class="form-label"><?= lang('Purchasing.lableSourcingType') ?></label>
+
+<!-- 'local','foreign' -->
+<select class="form-select" id="sourcing_type" name="sourcing_type" required> 
+    <option value="local" <?= isset($requisition->sourcing_type) && $requisition->sourcing_type == 'local' ? 'selected' : '' ?>>Local</option>
+    <option value="foreign" <?= isset($requisition->sourcing_type) && $requisition->sourcing_type == 'foreign' ? 'selected' : '' ?>>Foreign</option>
+</select>
+
+
 </div>
 </div>
 
@@ -141,43 +174,52 @@ class="back">&larr;
 <div id="requisition-items">
 
 <div class="row pb-2 mb-2">
-<div class="col-md-2"><label class="form-label text-uppercase"><?= lang('Purchasing.labelMaterialCode') ?></label></div>        
-<div class="col-md-4"><label class="form-label text-uppercase"><?= lang('Purchasing.labelMaterialDescription') ?></label></div>       
-<div class="col-md-1"><label class="form-label text-uppercase"><?= lang('Purchasing.labelMaterialUM') ?></label></div>            
-<div class="col-md-1"><label class="form-label text-uppercase"><?= lang('Purchasing.labelMaterialQty') ?></label></div>           
-<div class="col-md-3"><label class="form-label text-uppercase"><?= lang('Purchasing.labelRemark') ?></label></div>
+<div class="col-md-2"><label class="form-label text-uppercase"><?= lang('Purchasing.labelCode') ?></label></div>
+<div class="col-md-4"><label class="form-label text-uppercase"><?= lang('Purchasing.labelDescription') ?></label></div>
+<div class="col-md-1"><label class="form-label text-uppercase"><?= lang('Purchasing.labelUnitOfMeasurementShort2') ?></label></div>            
+<div class="col-md-1"><label class="form-label text-uppercase"><?= lang('Purchasing.labelQty') ?></label></div>           
+<div class="col-md-3"><label class="form-label text-uppercase"><?= lang('Purchasing.labelPurposeOfItemOrRemark') ?></label></div>
 </div>
 
 
 
         <?php if (!empty($items)): ?>
+
+        <?php $nextIndex = count($items) + 1; ?>
+        <input type="hidden" name="next_item_index" id="next_item_index" value="<?= $nextIndex ?>">  
+
         <?php foreach ($items as $index => $item): ?>
             
             <span id="row<?= $index + 1 ?>">
 
             <div class="row tr_input">
-                
+
             <div class="col-md-2 mb-2">
-                <input type="hidden" class="itemid" name="itemid[]" id="itemid_<?= $index + 1 ?>" value="<?= esc($item->raw_material_id ?? '') ?>" placeholder="Item ID" readonly>
-                <input type="text" class="form-control itemcode" name="itemcode[]" id="itemcode_<?= $index + 1 ?>" placeholder="<?= lang('Purchasing.labelMaterialCode') ?>" value="<?= esc($item->code ?? '') ?>" required>
+            <input type="hidden" class="itemid" name="itemid[<?= esc($index) ?>]" id="itemid_<?= $index + 1 ?>" value="<?= esc($item->item_id ?? '') ?>" placeholder="Item ID" readonly>
+            <input type="text" class="form-control itemcode" name="itemcode[<?= esc($index) ?>]" id="itemcode_<?= $index + 1 ?>" placeholder="<?= lang('Purchasing.labelMaterialCode') ?>" value="<?= esc($item->code ?? '') ?>">
+            </div>                
+
+            <div class="col-md-4 mb-2">                    
+            <input type="text" class="form-control itemdescription" name="itemdescription[<?= esc($index) ?>]" id="itemdescription_<?= $index + 1 ?>" placeholder="<?= lang('Purchasing.labelItemDescription') ?>" value="<?= esc($item->description ?? '') ?>" required>               
             </div>
 
-                <div class="col-md-4 mb-2">                    
-                <input type="text" class="form-control itemdescription" name="itemdescription[]" id="itemdescription_<?= $index + 1 ?>" placeholder="<?= lang('Purchasing.labelMaterialDescription') ?>" value="<?= esc($item->description ?? '') ?>" required>               
-                </div>
-                <div class="col-md-1 mb-2">
-                <input type="text" class="form-control itemunitofmeasure" name="itemunitofmeasure[]" id="itemunitofmeasure_<?= $index + 1 ?>" placeholder="<?= lang('Purchasing.labelMaterialUM') ?>" value="<?= esc($item->unit_of_measure ?? '') ?>">
-                </div>
-                <div class="col-md-1 mb-2">
-                <input type="text" class="form-control itemquantity" name="itemquantity[]" id="itemquantity_<?= $index + 1 ?>" placeholder="<?= lang('Purchasing.labelMaterialQty') ?>" value="<?= esc(intval($item->quantity) ?? '1') ?>" min="1" required>
-                </div>
-                <div class="col-md-3 mb-2">
-                <input type="text" class="form-control itemremark" name="itemremark[]" id="itemremark_<?= $index + 1 ?>" placeholder="<?= lang('Purchasing.labelRemark') ?>" value="<?= esc($item->notes ?? '') ?>">                             
-                </div>
-                <div class="col-md-1 mb-2">
-                <span name="remove" id="<?= $index + 1 ?>" class="text-danger remove"><span class="fas fa-trash-alt"></span></span>
-                </div>
-                </div>
+            <div class="col-md-1 mb-2">
+            <input type="text" class="form-control itemunitofmeasure" name="itemunitofmeasure[<?= esc($index) ?>]" id="itemunitofmeasure_<?= $index + 1 ?>" placeholder="<?= lang('Purchasing.labelUnitOfMeasurementShort2') ?>" value="<?= esc($item->unit_of_measure ?? '') ?>">
+            </div>
+
+            <div class="col-md-1 mb-2">
+            <input type="text" class="form-control itemquantity" name="itemquantity[<?= esc($index) ?>]" id="itemquantity_<?= $index + 1 ?>" placeholder="<?= lang('Purchasing.labelMaterialQty') ?>" value="<?= esc(intval($item->quantity) ?? '1') ?>" min="1" required>
+            </div>
+
+            <div class="col-md-3 mb-2">
+            <input type="text" class="form-control itemremark" name="itemremark[<?= esc($index) ?>]" id="itemremark_<?= $index + 1 ?>" placeholder="<?= lang('Purchasing.labelPurposeOfItemOrRemark') ?>" value="<?= esc($item->notes ?? '') ?>">                             
+            </div>
+
+            <div class="col-md-1 mb-2">
+            <span name="remove" id="<?= $index + 1 ?>" class="text-danger remove" onclick="this.closest('.row').remove();"><span class="fas fa-trash-alt"></span></span>
+            </div>
+
+            </div>
 
             </span>
 
@@ -186,17 +228,19 @@ class="back">&larr;
 
         <!-- Default row if no items are available -->
         <div class="row tr_input">
-            <div class="col-md-2 mb-2">
-                <input type="hidden" class="itemid" name="itemid[]" id="itemid_1">
-                <input type="text" class="form-control itemcode" name="itemcode[]" id="itemcode_1" placeholder="<?= lang('Purchasing.labelMaterialCode') ?>" required>
 
-            </div>
-            <div class="col-md-4 mb-2">                    
-                <input type="text" class="form-control itemdescription" name="itemdescription[]" id="itemdescription_1" placeholder="<?= lang('Purchasing.labelMaterialDescription') ?>" required>
+            <div class="col-md-2 mb-2">
+                <input type="hidden" placeholder="Id" class="form-control itemid" name="itemid[]" id="itemid_1" readonly>
+                <input type="text" class="form-control itemcode" name="itemcode[]" id="itemcode_1" placeholder="<?= lang('Purchasing.labelCode') ?>">
+
+            </div>            
+
+            <div class="col-md-4 mb-2">                
+                <input type="text" class="form-control itemdescription" name="itemdescription[]" id="itemdescription_1" placeholder="<?= lang('Purchasing.labelDescription') ?>" required>                
             </div>
 
             <div class="col-md-1 mb-2">                    
-                <input type="text" class="form-control itemunitofmeasure" name="itemunitofmeasure[]" id="itemunitofmeasure_1" placeholder="<?= lang('Purchasing.labelMaterialUM') ?>">
+                <input type="text" class="form-control itemunitofmeasure" name="itemunitofmeasure[]" id="itemunitofmeasure_1" placeholder="<?= lang('Purchasing.labelUnitOfMeasurementShort2') ?>" value="EACH">
             </div>
 
 
@@ -205,23 +249,31 @@ class="back">&larr;
             </div>          
 
             <div class="col-md-3 mb-2">
-                <input type="text" class="form-control itemremark" name="itemremark[]" id="itemremark_1" placeholder="<?= lang('Purchasing.labelRemark') ?>">
+                <input type="text" class="form-control itemremark" name="itemremark[]" id="itemremark_1" placeholder="<?= lang('Purchasing.labelPurposeOfItemOrRemark') ?>">
             </div>
             <div class="col-md-1 mb-2"> </div>
         </div>
 
+    <input type="hidden" name="next_item_index" id="next_item_index" value="2">
     <?php endif; ?>
 
 </div>
 
-<span id="span_item_details"></span>
 
-
-    <!-- Add New Item Button -->
-    <div class="mt-3 text-center">
-        <button name="addmore" id='addmore' type="button" class="d-inline-flex align-items-center btn btn-light text-decoration-none px-4 rounded-pill"><span class="fas fa-plus me-2"></span><?= lang('Purchasing.labelAddItem') ?></button>  
-
-    </div>  
+<div class="mt-3 text-center">
+<button
+type="button"
+class="d-inline-flex align-items-center btn btn-light text-decoration-none px-4 rounded-pill"
+hx-post="<?= $adminLink . 'add-item-row' ?>"
+hx-target="#requisition-items"
+hx-boost="true"
+hx-swap="beforeend"
+hx-include="#next_item_index"
+>
+<span class="fas fa-plus me-2"></span><?= lang('Purchasing.labelAddItem') ?>
+</button>
+</div>
+ 
 
 
 <x-button-container>
@@ -235,10 +287,7 @@ class="back">&larr;
 
 </form>        
 
-
-
 <?php $this->endSection() ?>
-
 
 <?php $this->section('scripts') ?>
 
@@ -292,8 +341,7 @@ class="back">&larr;
             document.getElementById("itemid_" + index).value = itemid;
             document.getElementById("itemcode_" + index).value = itemcode;
             document.getElementById("itemdescription_" + index).value = itemdescription;             
-            document.getElementById("itemunitofmeasure_" + index).value = itemunitofmeasure;
-           
+            document.getElementById("itemunitofmeasure_" + index).value = itemunitofmeasure;           
             
             }
           },
@@ -303,47 +351,6 @@ class="back">&larr;
     });
   });
 
-
-  // Add more
-  $("#addmore").click(function () {
-    // Get last id
-    var lastname_id = $(".tr_input input[type=text]:nth-child(1)")
-      .last()
-      .attr("id");
-    var split_id = lastname_id.split("_");
-    // New index
-    var index = Number(split_id[1]) + 1;
-    // Create row with input elements
-    var html = "";
-    var html =
-      "<span id='row" +
-      index +
-      "'><div class='row tr_input'><div class='form-group col-md-2 mb-2'><input type='hidden' placeholder='ITEM ID' class='form-control itemid' name='itemid[]'  id='itemid_" +
-      index +
-      "'><input required type='text' placeholder='<?= lang('Purchasing.labelMaterialCode') ?>' class='form-control itemcode mb-1' name='itemcode[]' id='itemcode_" +
-      index +
-      "'></div><div class='form-group col-md-4 mb-2'><input required type='text' placeholder='<?= lang('Purchasing.labelMaterialDescription') ?>' class='form-control itemdescription mb-1' name='itemdescription[]' id='itemdescription_" +      
-      index +
-      "' ></div><div class='form-group col-md-1 mb-2'><input required type='text' placeholder='<?= lang('Purchasing.labelMaterialUM') ?>' value='' class='form-control itemunitofmeasure mb-1' name='itemunitofmeasure[]' id='itemunitofmeasure_" +
-      index +
-      "'></div><div class='form-group col-md-1 mb-2'><input required type='number' placeholder='<?= lang('Purchasing.labelMaterialQty') ?>' value='1' class='form-control itemquantity mb-1' name='itemquantity[]' id='itemquantity_" +
-      index +
-      "'></div><div class='form-group col-md-3 mb-2'><input type='text' placeholder='<?= lang('Purchasing.labelRemark') ?>' value='' class='form-control itemremark mb-1' name='itemremark[]' id='itemremark_" +
-      index +
-      "'></div>";
-    html +=
-      " <div class='form-group col-md-1 mb-2'><span name='remove' id=" +
-      index +
-      " class='text-danger remove'><span class='fas fa-trash-alt'></span></span></div></div>";
-    $("#span_item_details").append(html);
-  });
-
-
-$(document).on("click", ".remove", function () {
-  var row_no = $(this).attr("id");
-  $("#row" + row_no).remove();
-  
-});
 
 });
 

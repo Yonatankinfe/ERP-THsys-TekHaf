@@ -9,7 +9,7 @@ class PurchaseRequisitionModel extends Model
     protected $primaryKey = 'id';
     protected $useAutoIncrement = true;
     protected $returnType = \App\Modules\Purchasing\Entities\PurchaseRequisition::class;
-    protected $useSoftDeletes = true;
+    protected $useSoftDeletes = false;
     protected $protectFields = true;
     protected $allowedFields = [
         'hash_id',
@@ -17,7 +17,9 @@ class PurchaseRequisitionModel extends Model
         'request_date',
         'requested_by',
         'department_id',
+        'store_requisition_id',
         'item_type',
+        'sourcing_type',
         'priority',
         'approval_status',
         'purpose',
@@ -25,7 +27,6 @@ class PurchaseRequisitionModel extends Model
         'approved_by',
         'approved_at',
     ];
-
 
     // Dates
     protected $useTimestamps = true;
@@ -37,44 +38,46 @@ class PurchaseRequisitionModel extends Model
     // Callbacks to generate the requisition number (no need for now)
     //protected $beforeInsert = ['generateRequisitionNumber'];
 
-    // 'raw_material','finished_goods','consumable','equipment'
-
+    // consumable,spare_parts,fixed_asset,electronics_appliances,building_materials,industrial_equipment,automotive_parts,equipment,service,other
 
     protected $validationRules = [
-        'reference_number' => 'required|is_unique[purchase_requisitions.reference_number]',
+        'reference_number' =>
+            'required|is_unique[purchase_requisitions.reference_number]',
         'request_date' => 'required|valid_date',
         'requested_by' => 'required|numeric',
         'department_id' => 'required|numeric',
-        'item_type' => 'required|in_list[raw_material,finished_goods,consumable,equipment]',
-        'priority' => 'required|in_list[low,medium,high,urgent]',
-        'approval_status' => 'required|in_list[draft,pending,approved,rejected,converted_to_po]'
+        'store_requisition_id' => 'permit_empty|numeric',
+        'item_type' =>
+            'required|in_list[consumable,spare_parts,fixed_asset,electronics_appliances,building_materials,industrial_equipment,automotive_parts,equipment,service,other]',
+        'sourcing_type' => 'required|in_list[local,foreign]',
+        'priority' => 'required|in_list[low,normal,urgent,top_urgent]',
+        'approval_status' => 'required|in_list[draft,pending,approved,rejected,converted_to_po]',
     ];
 
-
-
     /**
-     * 
-     * 
+     *
+     *
      */
     public function getRequisitions($conditions = [])
     {
         $builder = $this->db->table('purchase_requisitions pr');
-        $builder->select('pr.*, u.username as requester, d.title as department');
+        $builder->select(
+            'pr.*, u.username as requester, d.title as department',
+        );
         $builder->join('users u', 'u.id = pr.requested_by');
         $builder->join('departments d', 'd.id = pr.department_id');
-        
+
         if (!empty($conditions)) {
             $builder->where($conditions);
         }
-        
+
         //return $builder->get()->getResultArray();
         return $builder->get()->getResult();
-    }    
-
+    }
 
     /**
-     * 
-     * 
+     *
+     *
      */
     public function getRequisitionWithItems($id)
     {
@@ -82,9 +85,11 @@ class PurchaseRequisitionModel extends Model
         if (!$requisition) {
             return null;
         }
-        
-        $items = $this->db->table('purchase_requisition_items pri')
-            ->select('pri.*, 
+
+        $items = $this->db
+            ->table('purchase_requisition_items pri')
+            ->select(
+                'pri.*, 
                 CASE 
                     WHEN pri.item_type = "raw_material" THEN rm.name
                     WHEN pri.item_type = "finished_goods" THEN i.title
@@ -94,23 +99,30 @@ class PurchaseRequisitionModel extends Model
                     WHEN pri.item_type = "raw_material" THEN rm.code
                     WHEN pri.item_type = "finished_goods" THEN i.code
                     ELSE ""
-                END as item_code')
-            ->join('raw_materials rm', 'rm.id = pri.item_id AND pri.item_type = "raw_material"', 'left')
-            ->join('items i', 'i.id = pri.item_id AND pri.item_type = "finished_goods"', 'left')
+                END as item_code',
+            )
+            ->join(
+                'raw_materials rm',
+                'rm.id = pri.item_id AND pri.item_type = "raw_material"',
+                'left',
+            )
+            ->join(
+                'items i',
+                'i.id = pri.item_id AND pri.item_type = "finished_goods"',
+                'left',
+            )
             ->where('pri.purchase_requisition_id', $id)
             ->get()
             ->getResultArray();
-            
+
         $requisition['items'] = $items;
         return $requisition;
     }
 
-
-
     /**
      * Automatically generates a unique requisition number before a new record is inserted.
      * Format: PR-YYYY-MM-0001
-     */   
+     */
 
     protected function generateRequisitionNumber(array $data)
     {
@@ -129,14 +141,11 @@ class PurchaseRequisitionModel extends Model
             $number = intval(end($lastNumber)) + 1;
         }
 
-        $data['data']['reference_number'] =
-            $prefix . sprintf('%04d', $number);
+        $data['data']['reference_number'] = $prefix . sprintf('%04d', $number);
         $data['data']['approval_status'] = 'draft'; // Set default status
 
         return $data;
     }
-
-
 
     /**
      * Retrieve an requisition by its hash ID.
@@ -153,9 +162,7 @@ class PurchaseRequisitionModel extends Model
         return $this->where('hash_id', $hashId)->first();
     }
 
-
-
-     /**
+    /**
      * Fetches inventory transaction history with optional filters.
      *
      * @param array $filters An associative array of filters (e.g., 'request_date', 'end_date', 'transaction_type', 'item_search').
@@ -163,18 +170,24 @@ class PurchaseRequisitionModel extends Model
      */
     public function getRequisitionsByFilters(array $filters = [])
     {
-        $builder = $this->db->table('purchase_requisitions as pr')
-                            ->select('
+        $builder = $this->db
+            ->table('purchase_requisitions as pr')
+            ->select(
+                '
                                 pr.*,
                                 u.first_name,
                                 u.last_name,
                                 CONCAT(u.first_name, " " , u.last_name) AS full_name,
                                 d.title as dept_name                                                           
                                                             
-                            ')
-                            ->join('purchase_requisition_items as pri', 'pri.purchase_requisition_id = pr.id')
-                            ->join('users as u', 'u.id = pr.requested_by')
-                            ->join('departments as d', 'd.id = pr.department_id');
+                            ',
+            )
+            ->join(
+                'purchase_requisition_items as pri',
+                'pri.purchase_requisition_id = pr.id',
+            )
+            ->join('users as u', 'u.id = pr.requested_by')
+            ->join('departments as d', 'd.id = pr.department_id');
 
         // Apply filters
         if (!empty($filters['start_date'])) {
@@ -194,33 +207,36 @@ class PurchaseRequisitionModel extends Model
             }
         }
 
-
-                if (!empty($filters['approval_status'])) {
+        if (!empty($filters['approval_status'])) {
             // Allow multiple types if passed as an array
             if (is_array($filters['approval_status'])) {
-                $builder->whereIn('pr.approval_status', $filters['approval_status']);
+                $builder->whereIn(
+                    'pr.approval_status',
+                    $filters['approval_status'],
+                );
             } else {
-                $builder->where('pr.approval_status', $filters['approval_status']);
+                $builder->where(
+                    'pr.approval_status',
+                    $filters['approval_status'],
+                );
             }
         }
 
         if (!empty($filters['item_search'])) {
-            $builder->groupStart()
-                        ->like('u.first_name', $filters['item_search'])
-                        ->orLike('u.last_name', $filters['item_search'])
-                        ->orLike('d.title', $filters['item_search'])
-                    ->groupEnd();
+            $builder
+                ->groupStart()
+                ->like('u.first_name', $filters['item_search'])
+                ->orLike('u.last_name', $filters['item_search'])
+                ->orLike('d.title', $filters['item_search'])
+                ->groupEnd();
         }
 
-        
         $builder->groupBy('purchase_requisition_id'); // Group by purchase_requisition_id
         // Default order
         $builder->orderBy('pr.request_date', 'DESC');
 
         return $builder->get()->getResult();
     }
-
-
 
     /**
      * Calculates the total monetary value of all issued inventory within a date range.
@@ -231,21 +247,24 @@ class PurchaseRequisitionModel extends Model
      * @param string $endDate
      * @return float The total value.
      */
-    public function getTotalRequestedQuantity(string $startDate, string $endDate): int
-    {
+    public function getTotalRequestedQuantity(
+        string $startDate,
+        string $endDate,
+    ): int {
         $builder = $this->db->table('purchase_requisitions as requisitions');
 
-        $builder->select('COUNT(requisitions.id) as total_requested_quantity', false);        
+        $builder->select(
+            'COUNT(requisitions.id) as total_requested_quantity',
+            false,
+        );
         $builder->where('requisitions.request_date >=', $startDate);
-        $builder->where('requisitions.request_date <=', $endDate);    
-                
+        $builder->where('requisitions.request_date <=', $endDate);
+
         $query = $builder->get();
         $result = $query->getRow();
-        
+
         return $result->total_issued_value ?? 0;
     }
-
-
 
     /**
      * Gets the count of requisitions created today.
@@ -254,8 +273,7 @@ class PurchaseRequisitionModel extends Model
     {
         $today = Time::today()->toDateString();
 
-        return $this->where('DATE(request_date)', $today)
-                    ->countAllResults();
+        return $this->where('DATE(request_date)', $today)->countAllResults();
     }
 
     /**
@@ -265,8 +283,10 @@ class PurchaseRequisitionModel extends Model
     {
         $sevenDaysAgo = Time::now()->subDays(7)->toDateString();
 
-        return $this->where('DATE(request_date) >=', $sevenDaysAgo)
-                    ->countAllResults();
+        return $this->where(
+            'DATE(request_date) >=',
+            $sevenDaysAgo,
+        )->countAllResults();
     }
 
     /**
@@ -275,11 +295,12 @@ class PurchaseRequisitionModel extends Model
     public function getRequisitionsLast30Days(): int
     {
         $thirtyDaysAgo = Time::now()->subDays(30)->toDateString();
-        
-        return $this->where('DATE(request_date) >=', $thirtyDaysAgo)
-                    ->countAllResults();
-    }  
 
+        return $this->where(
+            'DATE(request_date) >=',
+            $thirtyDaysAgo,
+        )->countAllResults();
+    }
 
     /**
      * Gets a list of requisitions formatted for a select dropdown.
@@ -293,11 +314,27 @@ class PurchaseRequisitionModel extends Model
 
         $requisitionsForSelect = [];
         foreach ($requisitions as $requisition) {
-            $requisitionsForSelect[$requisition->id] = $requisition->reference_number;
+            $requisitionsForSelect[$requisition->id] =
+                $requisition->reference_number;
         }
 
         return $requisitionsForSelect;
     }
 
-    
+    /**
+     * Generate unique hash id
+     */
+    public function generateUniqueHashId()
+    {
+        // Generate 16 random bytes of binary data
+        $randomBytes = random_bytes(9);
+
+        // Convert the binary data to a hexadecimal string
+        $hashId = bin2hex($randomBytes);
+
+        return $hashId;
+    }
+
+
+
 }

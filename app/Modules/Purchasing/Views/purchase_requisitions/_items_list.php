@@ -3,10 +3,10 @@
         <tr>
           <th>#</th>
           <th><?= mb_strtoupper(lang('Purchasing.labelMaterialCode')) ?></th>
-          <th><?= mb_strtoupper(lang('Purchasing.labelMaterialDescription')) ?></th>
-          <th><?= mb_strtoupper(lang('Purchasing.labelMaterialUM')) ?></th>
+          <th><?= mb_strtoupper(lang('Purchasing.labelDescription')) ?></th>
+          <th><?= mb_strtoupper(lang('Purchasing.labelUnitOfMeasurementShort2')) ?></th>
           <th><?= mb_strtoupper(lang('Purchasing.labelMaterialQuantity')) ?></th>
-          <th><?= mb_strtoupper(lang('Purchasing.labelRemark')) ?></th>
+          <th><?= mb_strtoupper(lang('Purchasing.labelPurposeOfItemOrRemark')) ?></th>
         </tr>
       </thead>
       <tbody>

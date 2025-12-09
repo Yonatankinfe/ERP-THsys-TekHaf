@@ -53,15 +53,15 @@ class DepartmentsModel extends Model
             ],
             'title'    => [
                 'label' => lang('Departments.title'),
-                'rules' => 'required|min_length[6]|max_length[250]'
+                'rules' => 'required|min_length[6]|max_length[100]'
             ],
             'description'  => [
                 'label' => lang('Departments.description'),
-                'rules' => 'required|min_length[6]'
+                'rules' => 'permit_empty|min_length[6]'
             ],
             'head_of_department' => [
                 'label' => lang('Departments.head_of_department'),
-                'rules' => 'min_length[6]|max_length[250]'
+                'rules' => 'permit_empty|min_length[6]|max_length[250]'
             ],
             
             

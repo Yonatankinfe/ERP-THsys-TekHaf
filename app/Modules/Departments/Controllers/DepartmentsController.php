@@ -46,6 +46,11 @@ class DepartmentsController extends AdminController
         // will need to replace next with
         $this->pagesFilter->filter($this->request->getPost('filters'));
 
+        $departmentModel = model($this->modelPrefix . 'DepartmentsModel');
+        $departments = $departmentModel
+            ->orderBy('title', 'ASC')
+            ->findAll();        
+
         $view = $this->request->is('post')
             ? $this->viewPrefix . '_table'
             : $this->viewPrefix . 'list';
@@ -53,16 +58,15 @@ class DepartmentsController extends AdminController
 
         return $this->render($view, [
             'headers' => [
-                'id'            => lang('Departments.id'),
                 'title'         => lang('Departments.title'),
                 'head_of_department'       => lang('Departments.headOfDepartment'),
                 'number_of_employees'       => lang('Departments.numberOfStaff'),
                 'budget'       => lang('Departments.budget'),
                 'updated_at'    => lang('Departments.updated'),
             ],
-            'showSelectAll' => false,
-            'departments'         => $this->pagesFilter->paginate(setting('Site.perPage')),
-            'pager'         => $this->pagesFilter->pager,
+            
+            'departments'         => $departments,
+            
         ]);
     }
 

@@ -54,4 +54,6 @@ class StoreIssueVoucherItemModel extends Model
     {
         return $this->where('siv_id', $sivId)->delete();
     }
+
+    
 }

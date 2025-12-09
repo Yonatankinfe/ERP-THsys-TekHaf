@@ -1,15 +1,11 @@
 <div class="table-responsive">
-    <table class="table table-hover">
+    <table class="table table-hover" id="departmentsDatatable" name="departmentsDatatable">
         <?= $this->include('_table_head') ?>
         <tbody>
         <?php if (isset($departments) && count($departments)) : ?>
             <?php foreach ($departments as $department) : ?>
                 <tr>
-                    <?php if (auth()->user()->can('departments.delete')): ?>
-                        <td>
-                            <input type="checkbox" name="selects[<?= $department->id ?>]" class="form-check">
-                        </td>
-                    <?php endif ?>
+
                     <?= view('App\Modules\Departments\Views\_row_info', ['department' => $department]) ?>
                 </tr>
             <?php endforeach ?>
@@ -20,6 +16,26 @@
 
 
 
-<div class="text-center">
-    <?= $pager->links('default', 'bonfire_full') ?>
-</div>
+<script>
+    
+$(document).ready(function() {
+
+
+new DataTable('#departmentsDatatable', {
+
+    layout: {
+            topEnd: 'pageLength',
+        topStart: {
+            search: {
+                placeholder: 'Search'
+            }
+        },
+
+    },
+    autoWidth: false,
+    data: dataSet
+});
+
+});
+
+</script>

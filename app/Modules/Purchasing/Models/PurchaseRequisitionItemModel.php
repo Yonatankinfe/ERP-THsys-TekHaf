@@ -9,13 +9,12 @@ class PurchaseRequisitionItemModel extends Model
     protected $primaryKey = 'id';
     protected $useAutoIncrement = true;
     protected $returnType = 'object';
-    protected $useSoftDeletes = true;
+    protected $useSoftDeletes = false;
     protected $protectFields = true;
     protected $allowedFields = [
         'purchase_requisition_id',
         'item_type',
         'item_id',
-        'raw_material_id',
         'code',
         'description',
         'quantity',
@@ -90,6 +89,10 @@ class PurchaseRequisitionItemModel extends Model
     {
         return $this->where('purchase_requisition_id', $requisitionId)->delete();
     }
+
+
+
+
 
     /**
      * Retrieves items for a given purchase requisition along with raw material details.

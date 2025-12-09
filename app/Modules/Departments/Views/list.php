@@ -8,38 +8,54 @@
             </div>
             <?php if (auth()->user()->can('departments.create')): ?>
                 <div class="col-auto">
-                    <a href="<?= url_to('department-new') ?>" class="btn btn-primary"><?= lang('Departments.newPage') ?></a>
+                    <a href="<?= url_to('department-new') ?>" class="btn btn-primary text-decoration-none px-3 rounded-pill"><?= lang('Departments.newPage') ?></a>
                 </div>
             <?php endif ?>
         </div>
     </x-page-head>
 
     <x-admin-box>
-        <div x-data="{filtered: false}">
-            <x-filter-link />
+        
+            
 
             <div class="row">
                 <!-- List Departments -->
                 <div class="col" id="department-list">
-                    <form action="<?= site_url(ADMIN_AREA . '/settings/departments/delete-batch') ?>" method="post">
-                        <?= csrf_field() ?>
 
-                        <?= $this->include('App\Modules\Departments\Views\_table') ?>
-                    </form>
+                        <?= $this->include('App\Modules\Departments\Views\_table') ?>                  
                 </div>
 
-                <!-- Filters -->
-                <div class="col-auto" x-show="filtered" x-transition.duration.240ms>
-                    <?= view_cell('Bonfire\Core\Cells\Filters::renderList', 'model=App\Modules\Departments\Models\DepartmentsFilter target=#department-list') ?>
-                </div>
+
             </div>
-        </div>
+        
 
     </x-admin-box>
 <?php $this->endSection() ?>
 
 <?php $this->section('scripts') ?>
+
 <script>
+    
+$(document).ready(function() {
+
+
+
+new DataTable('#departmentsDatatable', {
+
+    layout: {
+            topEnd: 'pageLength',
+        topStart: {
+            search: {
+                placeholder: 'Search'
+            }
+        },
+
+    },
+    autoWidth: false
+});
+
+});
 
 </script>
+
 <?php $this->endSection() ?>

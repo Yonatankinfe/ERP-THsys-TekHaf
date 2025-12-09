@@ -5,6 +5,18 @@ $crm_links = [
     lang('Clients.newClient') => 'customers/new',
 ];
 
+// Purchasing
+$purchasing_links = [
+    //'Dashboard' => 'purchasing', 
+   lang('Purchasing.purchaseRequisitionsTitle') => 'purchasing/purchase-requisitions',
+    lang('Purchasing.purchaseOrdersTitle') => 'purchasing/purchase-orders',
+    lang('Purchasing.goodsReceivingVouchersTitle') => 'purchasing/goods-receiving',
+    lang('Purchasing.storeIssueVouchersTitle') => 'purchasing/store-issues',
+    lang('Purchasing.suppliersTitle') => 'purchasing/suppliers',
+];
+
+
+
 $transactions_links = [
     lang('FinancialDocuments.quoteTitle') => 'proformas',
     lang('FinancialDocuments.newQuote') => 'proformas/new',
@@ -191,6 +203,27 @@ $settings_links = [
                 </ul>
             </div>
         </li>
+
+
+        <!-- Purchasing Group -->
+        <li class="nav-item">
+            <a class="nav-link <?= is_active_url(['purchasing']) ?>" data-bs-toggle="collapse" href="#purchasingGroup" role="button">
+                <i class="fas fa-credit-card"></i> <span>Purchasing<i class="fas fa-angle-down float-end"></i></span>
+            </a>            
+            <div class="collapse <?= is_active_collapse(['purchasing']) ?>" id="purchasingGroup">
+                <ul class="nav flex-column px-0">
+                    <?php foreach ($purchasing_links as $purchasing => $url): ?>
+                    <li class="nav-item">
+                        <a class="nav-link <?= url_is(ADMIN_AREA . '/' . $url) ? 'active' : '' ?>" href="<?= site_url(ADMIN_AREA . '/' . $url) ?>">
+                            <span><?= $purchasing ?></span>
+                        </a>
+                    </li>
+                    <?php endforeach; ?>
+                </ul>
+            </div>
+        </li> 
+
+
 
         <!-- Maintenance Group -->
         <li class="nav-item">
