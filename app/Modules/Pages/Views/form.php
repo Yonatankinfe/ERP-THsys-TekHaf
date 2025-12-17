@@ -1,6 +1,6 @@
 <?php $this->extend('master') ?>
-
 <?php $this->section('main') ?>
+
 <x-page-head>
     <a href="<?= site_url(ADMIN_AREA . '/pages') ?>"
         class="back">&larr;

@@ -20,6 +20,15 @@ class="back">&larr;
 <a href="<?= url_to('salesinvoice-new') ?>" class="btn btn-secondary text-decoration-none px-3 rounded-pill">New</a>
 </div>
 <?php endif ?>
+
+<!-- Show -->
+<?php if (! is_null($financialDocument->id)) : ?>
+<div class="col-auto">
+<a href="<?= url_to('salesinvoice-show', $financialDocument->hash_id) ?>" class="d-inline-flex align-items-center btn btn-outline-primary text-decoration-none px-3 rounded-pill"><?= lang('FinancialDocuments.show') ?></a>
+</div>
+<?php endif ?>
+
+
 </div>
 </x-page-head>
 

@@ -105,6 +105,7 @@ return [
     'labelAll'         => 'All',
     'labelHistory'         => 'History',
     'loading'         => 'Loading...',
+    'show'         => 'Show',
 
     'codeAlreadyExists'         => 'This code is already in use. Could belong to a current or a deleted item.',
     'titleAlreadyExists'         => 'This title is already in use. Could belong to a current or a deleted item.',

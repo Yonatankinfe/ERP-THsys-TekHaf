@@ -1,0 +1,62 @@
+<div class="p-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="mb-0"><?= lang('Payroll.pensionPayableSummary') ?></h5>
+        <button class="btn btn-sm btn-outline-primary" onclick="window.print()">
+            <i data-lucide="printer" class="me-1" style="width: 14px; height: 14px;"></i><?= lang('Payroll.print') ?>
+        </button>
+    </div>
+    
+    <div class="table-responsive">
+        <table class="table table-bordered table-sm">
+            <thead class="table-light">
+                <tr>
+                    <th><?= lang('Payroll.sn') ?></th>
+                    <th><?= lang('Payroll.employeeName') ?></th>
+                    <th><?= lang('Payroll.tin') ?></th>
+                    <th><?= lang('Payroll.branch') ?></th>
+                    <th class="text-end"><?= lang('Payroll.basicSalary') ?></th>
+                    <th class="text-end"><?= lang('Payroll.employeeRate') ?></th>
+                    <th class="text-end"><?= lang('Payroll.employeeAmount') ?></th>
+                    <th class="text-end"><?= lang('Payroll.employerRate') ?></th>
+                    <th class="text-end"><?= lang('Payroll.employerAmount') ?></th>
+                    <th class="text-end"><?= lang('Payroll.total') ?></th>
+                </tr>
+            </thead>
+            <tbody>
+                <?php if (!empty($sheets)): ?>
+                    <?php 
+                    $totalEmployee = 0;
+                    $totalEmployer = 0;
+                    foreach ($sheets as $index => $sheet): 
+                        $totalEmployee += $sheet->pension_employee_amount;
+                        $totalEmployer += $sheet->pension_employer_amount;
+                    ?>
+                        <tr>
+                            <td><?= $index + 1 ?></td>
+                            <td><?= esc($sheet->first_name . ' ' . $sheet->father_name) ?></td>
+                            <td><?= esc($sheet->tin_number ?? lang('Payroll.na')) ?></td>
+                            <td><?= esc($sheet->branch_name ?? lang('Payroll.na')) ?></td>
+                            <td class="text-end"><?= number_format($sheet->basic_salary, 2) ?></td>
+                            <td class="text-end"><?= number_format($sheet->pension_employee_rate, 2) ?>%</td>
+                            <td class="text-end"><?= number_format($sheet->pension_employee_amount, 2) ?></td>
+                            <td class="text-end"><?= number_format($sheet->pension_employer_rate, 2) ?>%</td>
+                            <td class="text-end"><?= number_format($sheet->pension_employer_amount, 2) ?></td>
+                            <td class="text-end"><?= number_format($sheet->pension_employee_amount + $sheet->pension_employer_amount, 2) ?></td>
+                        </tr>
+                    <?php endforeach; ?>
+                    <tr class="table-secondary fw-bold">
+                        <td colspan="6" class="text-end"><?= lang('Payroll.total') ?>:</td>
+                        <td class="text-end"><?= number_format($totalEmployee, 2) ?></td>
+                        <td></td>
+                        <td class="text-end"><?= number_format($totalEmployer, 2) ?></td>
+                        <td class="text-end"><?= number_format($totalEmployee + $totalEmployer, 2) ?></td>
+                    </tr>
+                <?php else: ?>
+                    <tr>
+                        <td colspan="10" class="text-center text-muted py-4"><?= lang('Payroll.noDataAvailable') ?></td>
+                    </tr>
+                <?php endif; ?>
+            </tbody>
+        </table>
+    </div>
+</div>

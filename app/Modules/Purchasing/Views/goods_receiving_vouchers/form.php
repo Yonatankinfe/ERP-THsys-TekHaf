@@ -332,7 +332,7 @@ class="back">&larr;
 <x-button-container>
 
     <?php if ($isEditable): ?>
-        <x-button><?= lang('Purchasing.saveGRV') ?></x-button>
+        <x-button><?= lang('Purchasing.save') ?></x-button>
     <?php endif; ?>
 
     <a href="<?= $backLink ?>" class="btn btn-light btn-lg text-decoration-none px-4 rounded-pill"><?= lang('Purchasing.cancel') ?></a>

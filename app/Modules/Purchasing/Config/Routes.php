@@ -3,37 +3,88 @@
  * @var CodeIgniter\Router\RouteCollection $routes
  */
 $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Purchasing\Controllers'], static function ($routes) {
-    
-    //  Manage Purchase Requisitions
-    $routes->match(['GET', 'POST'],'purchasing/purchase-requisitions', 'PurchaseRequisitionsController::list', ['as' => 'purchaserequisitions-list']);
-    $routes->get('purchasing/purchase-requisitions/all', 'PurchaseRequisitionsController::showAll');  
-    $routes->get('purchasing/purchase-requisitions/get-purchase-requisitions-data', 'PurchaseRequisitionsController::getRequisitionsTableData');
 
-    $routes->get('purchasing/purchase-requisitions/new', 'PurchaseRequisitionsController::create', ['as' => 'purchaserequisition-new']);
-    $routes->get('purchasing/purchase-requisitions/edit/(:any)', 'PurchaseRequisitionsController::edit/$1', ['as' => 'purchaserequisition-edit']);
-    $routes->get('purchasing/purchase-requisitions/show/(:any)', 'PurchaseRequisitionsController::show/$1', ['as' => 'purchaserequisition-show']);
-    $routes->post('purchasing/purchase-requisitions/save', 'PurchaseRequisitionsController::save');
-    $routes->get('purchasing/purchase-requisitions/(:num)/delete', 'PurchaseRequisitionsController::delete/$1', ['as' => 'purchaserequisition-delete']);
-    $routes->post('purchasing/purchase-requisitions/delete-batch', 'PurchaseRequisitionsController::deleteBatch');
-    $routes->post('purchasing/purchase-requisitions/validateField/(:any)', 'PurchaseRequisitionsController::validateField/$1');
+    // --- Store Requisitions Master Routes ---
+    $routes->group('purchasing/store-requisitions', static function ($routes) {
+
+    // Main CRUD Operations
+    $routes->match(['GET', 'POST'], '/', 'StoreRequisitionController::list', ['as' => 'storerequisitions-list']);
+    $routes->get('all', 'StoreRequisitionController::showAll');
+    $routes->get('get-store-requisitions-data', 'StoreRequisitionController::getRequisitionsTableData');
+    $routes->get('new', 'StoreRequisitionController::create', ['as' => 'storerequisition-new']);
+    $routes->get('edit/(:any)', 'StoreRequisitionController::edit/$1', ['as' => 'storerequisition-edit']);
+    $routes->get('show/(:any)', 'StoreRequisitionController::show/$1', ['as' => 'storerequisition-show']);
+    $routes->post('save', 'StoreRequisitionController::save');
+    $routes->get('delete/(:num)', 'StoreRequisitionController::delete/$1', ['as' => 'storerequisition-delete']);
+    $routes->post('delete-batch', 'StoreRequisitionController::deleteBatch');
+    $routes->post('validateField/(:any)', 'StoreRequisitionController::validateField/$1');
+
+    // Utility Routes (Autocomplete, Printing, Duplication)
+    $routes->post('add-item-row', 'StoreRequisitionController::addItemRow');
+    $routes->get('searchItems', 'StoreRequisitionController::searchItems');
+    $routes->get('getItemDetails', 'StoreRequisitionController::getItemDetails');
+    $routes->get('print/(:any)', 'StoreRequisitionController::print/$1', ['as' => 'storerequisition-print']);
+    $routes->get('duplicate/(:num)', 'StoreRequisitionController::duplicate/$1', ['as' => 'storerequisition-duplicate']);
+
+    // Workflow/Approval Routes
+    // Request for approval (Change from draft pending)
+    $routes->get('showRequisitionFormSubmitForApproval/(:any)', 'StoreRequisitionController::showRequisitionFormSubmitForApproval/$1', ['as' => 'show-store-requisition-form-submit-for-approval']);
+
+    $routes->get('showReturnToDraftForm/(:any)', 'StoreRequisitionController::showReturnToDraftForm/$1', ['as' => 'show-store-requisition-form-return-to-draft']);
+
+    $routes->get('showRequisitionFormForApproveRequisition/(:any)', 'StoreRequisitionController::showRequisitionFormForApproveRequisition/$1', ['as' => 'show-store-requisition-form-approve-requisition']);
+
+    $routes->post('submitForApproval', 'StoreRequisitionController::submitForApproval');
+    $routes->post('returnToDraft', 'StoreRequisitionController::returnToDraft');
+    $routes->post('approveRequisition', 'StoreRequisitionController::approveRequisition');
+
+    // Store Requisition Items that have item_id IS NULL (Free Text Handling)
+    $routes->get('free-text-items', 'StoreRequisitionController::getFreeTextItems', ['as' => 'store-requisition-free-text-items']);
+    $routes->get('showItemConversionModal/(:num)', 'StoreRequisitionController::showItemConversionModal/$1', ['as' => 'show-store-item-conversion-modal']);
+
+    });
+
+
+    // --- Purchase Requisitions Master Routes ---
+    $routes->group('purchasing/purchase-requisitions', static function ($routes) {
+
+    $routes->match(['GET', 'POST'],'/', 'PurchaseRequisitionsController::list', ['as' => 'purchaserequisitions-list']);
+    $routes->get('all', 'PurchaseRequisitionsController::showAll');  
+    $routes->get('get-purchase-requisitions-data', 'PurchaseRequisitionsController::getRequisitionsTableData');
+    $routes->get('new', 'PurchaseRequisitionsController::create', ['as' => 'purchaserequisition-new']);
+    $routes->get('edit/(:any)', 'PurchaseRequisitionsController::edit/$1', ['as' => 'purchaserequisition-edit']);
+    $routes->get('show/(:any)', 'PurchaseRequisitionsController::show/$1', ['as' => 'purchaserequisition-show']);
+    $routes->post('save', 'PurchaseRequisitionsController::save');
+    $routes->get('delete/(:num)', 'PurchaseRequisitionsController::delete/$1', ['as' => 'purchaserequisition-delete']);
+    $routes->post('delete-batch', 'PurchaseRequisitionsController::deleteBatch');
+    $routes->post('validateField/(:any)', 'PurchaseRequisitionsController::validateField/$1');
 
     // Autocomplete by jQuery
-    $routes->post('purchasing/purchase-requisitions/add-item-row', 'PurchaseRequisitionsController::addItemRow');
-    $routes->get('purchasing/purchase-requisitions/searchItems', 'PurchaseRequisitionsController::searchItems');
-    $routes->get('purchasing/purchase-requisitions/getItemDetails', 'PurchaseRequisitionsController::getItemDetails');
-    $routes->get('purchasing/purchase-requisitions/print/(:any)', 'PurchaseRequisitionsController::print/$1', ['as' => 'purchaserequisition-print']);
-    $routes->get('purchasing/purchase-requisitions/duplicate/(:num)', 'PurchaseRequisitionsController::duplicate/$1', ['as' => 'purchaserequisition-duplicate']);
+    $routes->post('add-item-row', 'PurchaseRequisitionsController::addItemRow');
+    $routes->get('searchItems', 'PurchaseRequisitionsController::searchItems');
+    $routes->get('getItemDetails', 'PurchaseRequisitionsController::getItemDetails');
+    $routes->get('print/(:any)', 'PurchaseRequisitionsController::print/$1', ['as' => 'purchaserequisition-print']);
+    $routes->get('duplicate/(:num)', 'PurchaseRequisitionsController::duplicate/$1', ['as' => 'purchaserequisition-duplicate']);
 
     // Request for approval (Change from draft pending)
-    $routes->get('purchasing/purchase-requisitions/showRequisitionFormSubmitForApproval/(:any)', 'PurchaseRequisitionsController::showRequisitionFormSubmitForApproval/$1', ['as' => 'show-requisition-form-submit-for-approval']);  
+    $routes->get('showRequisitionFormSubmitForApproval/(:any)', 'PurchaseRequisitionsController::showRequisitionFormSubmitForApproval/$1', ['as' => 'show-requisition-form-submit-for-approval']);  
 
-    $routes->get('purchasing/purchase-requisitions/showReturnToDraftForm/(:any)', 'PurchaseRequisitionsController::showReturnToDraftForm/$1', ['as' => 'show-requisition-form-return-to-draft']);
+    $routes->get('showReturnToDraftForm/(:any)', 'PurchaseRequisitionsController::showReturnToDraftForm/$1', ['as' => 'show-requisition-form-return-to-draft']);
     
-    $routes->get('purchasing/purchase-requisitions/showRequisitionFormForApproveRequisition/(:any)', 'PurchaseRequisitionsController::showRequisitionFormForApproveRequisition/$1', ['as' => 'show-requisition-form-approve-requisition']);
+    $routes->get('showRequisitionFormForApproveRequisition/(:any)', 'PurchaseRequisitionsController::showRequisitionFormForApproveRequisition/$1', ['as' => 'show-requisition-form-approve-requisition']);
 
-    $routes->post('purchasing/purchase-requisitions/submitForApproval', 'PurchaseRequisitionsController::submitForApproval'); 
-    $routes->post('purchasing/purchase-requisitions/returnToDraft', 'PurchaseRequisitionsController::returnToDraft');   
-    $routes->post('purchasing/purchase-requisitions/approveRequisition', 'PurchaseRequisitionsController::approveRequisition');    
+    $routes->post('submitForApproval', 'PurchaseRequisitionsController::submitForApproval'); 
+    $routes->post('returnToDraft', 'PurchaseRequisitionsController::returnToDraft');   
+    $routes->post('approveRequisition', 'PurchaseRequisitionsController::approveRequisition');
+
+    // Purchase Requisition Items that have item_id IS NULL
+    $routes->get('free-text-items', 'PurchaseRequisitionsController::getFreeTextItems', ['as' => 'requisition-free-text-items']);
+    $routes->get('showItemConversionModal/(:num)', 'PurchaseRequisitionsController::showItemConversionModal/$1', ['as' => 'show-item-conversion-modal']);
+
+    });    
+    
+    
+     
 
 
     // Manage Purchase Orders

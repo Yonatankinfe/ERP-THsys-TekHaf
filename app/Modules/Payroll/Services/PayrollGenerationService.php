@@ -1,0 +1,797 @@
+<?php
+
+namespace App\Modules\Payroll\Services;
+
+use App\Modules\Payroll\Entities\PayrollPeriod;
+use App\Modules\Payroll\Models\PayrollSheetsModel;
+use App\Modules\Employees\Models\EmployeesModel;
+use App\Models\EmployeeBenefitModel;
+use App\Models\EmployeeDeductionModel;
+
+class PayrollGenerationService
+{
+    protected $payrollSheetsModel;
+    protected $employeesModel;
+    protected $employeeBenefitModel;
+    protected $employeeDeductionModel;
+    protected $workEntriesModel;
+    protected $incomeTaxRulesModel;
+    protected $benefitTypesModel;
+    protected $deductionTypesModel;
+    protected $pensionRulesModel;
+    protected $providentFundPlansModel;
+    protected $loansModel;
+    protected $medicalExcessModel;
+    protected $companyWorkSettingsModel;
+
+    public function __construct()
+    {
+        $this->payrollSheetsModel = model('App\Modules\Payroll\Models\PayrollSheetsModel');
+        $this->employeesModel = model('App\Modules\Employees\Models\EmployeesModel');
+        $this->employeeBenefitModel = model('App\Models\EmployeeBenefitModel');
+        $this->employeeDeductionModel = model('App\Models\EmployeeDeductionModel');
+        $this->workEntriesModel = model('App\Modules\Payroll\Models\WorkEntriesModel');
+        $this->incomeTaxRulesModel = model('App\Modules\Payroll\Models\IncomeTaxRulesModel');
+        $this->benefitTypesModel = model('App\Modules\Payroll\Models\BenefitTypesModel');
+        $this->deductionTypesModel = model('App\Modules\Payroll\Models\DeductionTypesModel');
+        $this->pensionRulesModel = model('App\Modules\Payroll\Models\PensionRulesModel');
+        $this->providentFundPlansModel = model('App\Modules\Payroll\Models\ProvidentFundPlansModel');
+        $this->loansModel = model('App\Modules\Payroll\Models\LoansModel');
+        $this->medicalExcessModel = model('App\Modules\Payroll\Models\MedicalExcessModel');
+        $this->companyWorkSettingsModel = model('App\Modules\Company\Models\CompanyWorkSettingsModel');
+    }
+
+    /**
+     * Generate payroll for all active employees in a period
+     */
+    public function generatePayrollForPeriod(PayrollPeriod $period, int $preparedBy, ?int $branchId = null): array
+    {
+        $results = [
+            'success' => 0,
+            'errors' => 0,
+            'messages' => []
+        ];
+
+        // Get all active employees
+        $db = \Config\Database::connect();
+        $builder = $db->table('employees')
+            ->select('employees.*')
+            ->where('employees.deleted_at IS NULL');
+        
+        // Filter by branch if specified
+        if ($branchId !== null && $branchId > 0) {
+            $builder->where('employees.branch_id', $branchId);
+        }
+        
+        $employeesData = $builder->get()->getResultArray();
+            
+        $employees = [];
+        foreach ($employeesData as $employeeData) {
+            $employees[] = new \App\Modules\Employees\Entities\Employee($employeeData);
+        }
+
+        if (empty($employees)) {
+            $branchMsg = $branchId ? " in the selected branch" : "";
+            $results['messages'][] = "No active employees found{$branchMsg}";
+            return $results;
+        }
+
+        // Process each employee
+        foreach ($employees as $employee) {
+            try {
+                // Skip if payroll already exists
+                if ($this->payrollSheetsModel->existsForEmployeeInPeriod($employee->id, $period->id)) {
+                    $results['messages'][] = "Payroll already exists for employee {$employee->employee_code}";
+                    continue;
+                }
+
+                $payrollSheet = $this->generatePayrollForEmployee($employee, $period, $preparedBy);
+                
+                if ($payrollSheet) {
+                    $results['success']++;
+                    $results['messages'][] = "Generated payroll for employee {$employee->employee_code}";
+                } else {
+                    $results['errors']++;
+                    $results['messages'][] = "Failed to generate payroll for employee {$employee->employee_code}";
+                }
+            } catch (\Exception $e) {
+                $results['errors']++;
+                $results['messages'][] = "Error generating payroll for employee {$employee->employee_code}: " . $e->getMessage();
+            }
+        }
+
+        return $results;
+    }
+
+    /**
+     * Generate payroll sheet for a specific employee
+     */
+    public function generatePayrollForEmployee($employee, PayrollPeriod $period, int $preparedBy): ?object
+    {
+        $basicSalary = (float) $employee->basic_salary;
+        
+        if ($basicSalary <= 0) {
+            throw new \Exception("Employee {$employee->employee_code} has no basic salary set");
+        }
+
+        // Calculate all components
+        $overtimePay = $this->calculateOvertimePay($employee->id, $period);
+        $absenceCalculation = $this->calculateAbsenceDeduction($employee->id, $period, $basicSalary);
+        $taxableBenefits = $this->calculateTaxableBenefits($employee->id, $period);
+
+        // Gross pay calculation
+        $grossPay = $basicSalary - $absenceCalculation['absence_deduction'] + $overtimePay + $taxableBenefits;
+        
+        // Social security contributions
+        $pensionCalculation = $this->calculatePensionContributions($employee, $basicSalary);
+        $providentFundCalculation = $this->calculateProvidentFundContributions($employee, $basicSalary);
+
+        // Taxable income (after pension and provident fund deductions)
+        $taxableIncome = $grossPay - $pensionCalculation['employee_amount'] - $providentFundCalculation['employee_share_amount'];
+        $incomeTax = $this->calculateIncomeTax($taxableIncome);
+        $otherDeductions = $this->calculateOtherDeductions($employee->id, $period);
+
+        // Total deductions
+        $totalDeductions = $pensionCalculation['employee_amount'] + 
+                          $providentFundCalculation['employee_share_amount'] + 
+                          $incomeTax + 
+                          $otherDeductions['cost_sharing'] + 
+                          $otherDeductions['life_insurance'] + 
+                          $otherDeductions['medical_excess_deduction'] + 
+                          $otherDeductions['labour_union'] + 
+                          $otherDeductions['penalty'] + 
+                          $otherDeductions['staff_loan_short_term'] + 
+                          $otherDeductions['staff_loan_long_term'] + 
+                          $otherDeductions['telephone_excess_deduction'] + 
+                          $otherDeductions['provident_fund_bank_balance_deduction'] + 
+                          $otherDeductions['other_deductions'];
+
+        $netPay = $grossPay - $totalDeductions;
+
+        // Prepare payroll data
+        $payrollData = [
+            'payroll_period_id' => $period->id,
+            'employee_id' => $employee->id,
+            'basic_salary' => $basicSalary,
+            'absence_days' => $absenceCalculation['absence_days'],
+            'absence_deduction' => $absenceCalculation['absence_deduction'],
+            'overtime_pay' => $overtimePay,
+            'gross_pay' => $grossPay,
+            'pension_rule_code' => $pensionCalculation['rule_code'],
+            'pension_employee_rate' => $pensionCalculation['employee_rate'],
+            'pension_employer_rate' => $pensionCalculation['employer_rate'],
+            'pension_employee_amount' => $pensionCalculation['employee_amount'],
+            'pension_employer_amount' => $pensionCalculation['employer_amount'],
+            'provident_fund_plan_code' => $providentFundCalculation['plan_code'],
+            'provident_fund_employee_share_percent' => $providentFundCalculation['employee_share_percent'],
+            'provident_fund_employer_share_percent' => $providentFundCalculation['employer_share_percent'],
+            'provident_fund_employee_share_amount' => $providentFundCalculation['employee_share_amount'],
+            'provident_fund_employer_share_amount' => $providentFundCalculation['employer_share_amount'],
+            'provident_fund_total_deposited' => $providentFundCalculation['total_deposited'],
+            'income_tax' => $incomeTax,
+            'cost_sharing' => $otherDeductions['cost_sharing'],
+            'life_insurance' => $otherDeductions['life_insurance'],
+            'medical_excess_deduction' => $otherDeductions['medical_excess_deduction'],
+            'labour_union' => $otherDeductions['labour_union'],
+            'penalty' => $otherDeductions['penalty'],
+            'staff_loan_short_term' => $otherDeductions['staff_loan_short_term'],
+            'staff_loan_long_term' => $otherDeductions['staff_loan_long_term'],
+            'telephone_excess_deduction' => $otherDeductions['telephone_excess_deduction'],
+            'provident_fund_bank_balance_deduction' => $otherDeductions['provident_fund_bank_balance_deduction'],
+            'other_deductions' => $otherDeductions['other_deductions'],
+            'total_deductions' => $totalDeductions,
+            'net_pay' => $netPay,
+            'taxable_income' => $taxableIncome,
+            'status' => 'Draft',
+            'prepared_by' => $preparedBy,
+        ];
+
+        $payrollSheetId = $this->payrollSheetsModel->insert($payrollData);
+        
+        if ($payrollSheetId) {
+            return $this->payrollSheetsModel->find($payrollSheetId);
+        }
+
+        return null;
+    }
+
+    /**
+     * Calculate absence deduction based on work entries
+     */
+    protected function calculateAbsenceDeduction(int $employeeId, PayrollPeriod $period, float $basicSalary): array
+    {
+        $workEntries = $this->workEntriesModel
+            ->where('employee_id', $employeeId)
+            ->where('date >=', $period->start_date->format('Y-m-d'))
+            ->where('date <=', $period->end_date->format('Y-m-d'))
+            ->findAll();
+
+        if (empty($workEntries)) {
+            return [
+                'absence_days' => 0,
+                'absence_deduction' => 0,
+                'expected_working_days' => 0,
+                'actual_working_days' => 0
+            ];
+        }
+
+        $expectedWorkingDays = 0;
+        $absentDays = 0;
+        
+        // Count working days and absences
+        foreach ($workEntries as $entry) {
+            if (!$entry->is_weekend && !$entry->is_holiday) {
+                $expectedWorkingDays++;
+                if ($entry->absent) {
+                    $absentDays++;
+                }
+            }
+        }
+
+        $actualWorkingDays = $expectedWorkingDays - $absentDays;
+        $absenceDeduction = 0;
+
+        // Calculate deduction based on daily rate
+        if ($absentDays > 0 && $expectedWorkingDays > 0) {
+            $dailyRate = $basicSalary / $expectedWorkingDays;
+            $absenceDeduction = $dailyRate * $absentDays;
+        }
+
+        return [
+            'absence_days' => $absentDays,
+            'absence_deduction' => $absenceDeduction,
+            'expected_working_days' => $expectedWorkingDays,
+            'actual_working_days' => $actualWorkingDays
+        ];
+    }
+
+    /**
+     * Calculate overtime pay with different rates for different overtime types
+     */
+    protected function calculateOvertimePay(int $employeeId, PayrollPeriod $period): float
+    {
+        $workEntries = $this->workEntriesModel
+            ->where('employee_id', $employeeId)
+            ->where('date >=', $period->start_date->format('Y-m-d'))
+            ->where('date <=', $period->end_date->format('Y-m-d'))
+            ->where('status', 'Approved')
+            ->findAll();
+
+        if (empty($workEntries)) {
+            return 0;
+        }
+
+        // Get employee's basic salary for hourly rate calculation
+        $db = \Config\Database::connect();
+        $employeeData = $db->table('employees')
+            ->select('basic_salary')
+            ->where('id', $employeeId)
+            ->get()
+            ->getRowArray();
+            
+        if (!$employeeData) {
+            return 0;
+        }
+
+        $standardWorkingHours = $this->calculateStandardWorkingHours($period);
+        $hourlyRate = $employeeData['basic_salary'] / $standardWorkingHours;
+
+        $totalOvertimePay = 0;
+        $overtimeRates = [
+            'normal_days_overtime' => 1.5,    // 1.5x for normal days
+            'night_overtime' => 1.75,         // 1.75x for night shifts
+            'weekend_overtime' => 2.0,        // 2.0x for weekends
+            'holiday_overtime' => 2.5         // 2.5x for holidays
+        ];
+
+        // Calculate overtime for each entry
+        foreach ($workEntries as $entry) {
+            $normalOvertimeHours = $entry->normal_days_overtime ?? 0;
+            $nightOvertimeHours = $entry->night_overtime ?? 0;
+            $weekendOvertimeHours = $entry->weekend_overtime ?? 0;
+            $holidayOvertimeHours = $entry->holiday_overtime ?? 0;
+
+            if ($normalOvertimeHours > 0) {
+                $rate = $hourlyRate * $overtimeRates['normal_days_overtime'];
+                $totalOvertimePay += $normalOvertimeHours * $rate;
+            }
+
+            if ($nightOvertimeHours > 0) {
+                $rate = $hourlyRate * $overtimeRates['night_overtime'];
+                $totalOvertimePay += $nightOvertimeHours * $rate;
+            }
+
+            if ($weekendOvertimeHours > 0) {
+                $rate = $hourlyRate * $overtimeRates['weekend_overtime'];
+                $totalOvertimePay += $weekendOvertimeHours * $rate;
+            }
+
+            if ($holidayOvertimeHours > 0) {
+                $rate = $hourlyRate * $overtimeRates['holiday_overtime'];
+                $totalOvertimePay += $holidayOvertimeHours * $rate;
+            }
+        }
+
+        return $totalOvertimePay;
+    }
+
+    /**
+     * Calculate standard working hours based on company work settings
+     */
+    protected function calculateStandardWorkingHours(PayrollPeriod $period): float
+    {
+        $workSettings = $this->companyWorkSettingsModel->getWorkSettings();
+        
+        if (!$workSettings) {
+            return 176; // Default: 22 days × 8 hours
+        }
+
+        $workingDays = $this->companyWorkSettingsModel->getWorkingDaysArray();
+        $weeklyWorkingHours = 0;
+        $allDays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+        
+        // Calculate weekly hours based on company settings
+        foreach ($allDays as $day) {
+            if (in_array($day, $workingDays)) {
+                if ($this->companyWorkSettingsModel->isHalfDay($day)) {
+                    $dayHours = $this->companyWorkSettingsModel->getWorkDurationMinutes($day) / 60;
+                    $weeklyWorkingHours += $dayHours;
+                } else {
+                    $dayHours = $this->companyWorkSettingsModel->getWorkDurationMinutes() / 60;
+                    $weeklyWorkingHours += $dayHours;
+                }
+            }
+        }
+        
+        // Convert to monthly hours (4.33 weeks per month)
+        $monthlyStandardHours = $weeklyWorkingHours * 4.33;
+        
+        return $monthlyStandardHours > 0 ? $monthlyStandardHours : 176;
+    }
+
+    /**
+     * Calculate taxable benefits for an employee
+     */
+    protected function calculateTaxableBenefits(int $employeeId, PayrollPeriod $period): float
+    {
+        $totalBenefits = 0;
+
+        $db = \Config\Database::connect();
+        $benefits = $db->table('employee_benefits')
+            ->where('employee_id', $employeeId)
+            ->where('status', 'Active')
+            ->where('effective_date <=', $period->end_date->format('Y-m-d'))
+            ->groupStart()
+                ->where('end_date IS NULL')
+                ->orWhere('end_date >=', $period->start_date->format('Y-m-d'))
+            ->groupEnd()
+            ->get()
+            ->getResultArray();
+
+        foreach ($benefits as $benefit) {
+            $benefitTypeData = $db->table('benefit_types')
+                ->select('name, is_taxable, calculation_method, percentage_rate, percentage_base, default_amount')
+                ->where('id', $benefit['benefit_type_id'])
+                ->get()
+                ->getRowArray();
+                
+            if (!$benefitTypeData) {
+                continue;
+            }
+            
+            $benefitAmount = 0;
+            $calculationMethod = $benefitTypeData['calculation_method'] ?? 'Fixed';
+            
+            if ($calculationMethod === 'Percentage') {
+                $percentageRate = $benefitTypeData['percentage_rate'] ?? 0;
+                $percentageBase = $benefitTypeData['percentage_base'] ?? 'basic_salary';
+                $baseAmount = 0;
+                
+                // Get base amount for percentage calculation
+                if ($percentageBase === 'basic_salary') {
+                    $employeeData = $db->table('employees')
+                        ->select('basic_salary')
+                        ->where('id', $employeeId)
+                        ->get()
+                        ->getRowArray();
+                    $baseAmount = $employeeData['basic_salary'] ?? 0;
+                }
+                
+                $benefitAmount = ($baseAmount * $percentageRate) / 100;
+            } else {
+                $benefitAmount = $benefitTypeData['default_amount'] ?? 0;
+            }
+            
+            // Only add taxable benefits
+            if ($benefitTypeData['is_taxable']) {
+                $totalBenefits += $benefitAmount;
+            }
+        }
+
+        return $totalBenefits;
+    }
+
+    /**
+     * Calculate pension contributions (employee and employer)
+     */
+    protected function calculatePensionContributions($employee, float $basicSalary): array
+    {
+        $pensionRuleCode = $employee->pension_rule_code ?? null;
+        
+        // Default rates for active employees without specific pension rule
+        if (!$pensionRuleCode) {
+            if (isset($employee->employment_status) && strtolower($employee->employment_status) === 'active') {
+                $employeeRate = 7.00;
+                $employerRate = 11.00;
+                
+                $employeeAmount = ($basicSalary * $employeeRate) / 100;
+                $employerAmount = ($basicSalary * $employerRate) / 100;
+                
+                return [
+                    'rule_code' => 'DEFAULT',
+                    'employee_rate' => $employeeRate,
+                    'employer_rate' => $employerRate,
+                    'employee_amount' => $employeeAmount,
+                    'employer_amount' => $employerAmount,
+                ];
+            } else {
+                return [
+                    'rule_code' => null,
+                    'employee_rate' => 0,
+                    'employer_rate' => 0,
+                    'employee_amount' => 0,
+                    'employer_amount' => 0,
+                ];
+            }
+        }
+
+        // Get specific pension rule
+        $pensionRule = $this->pensionRulesModel
+            ->where('rule_code', $pensionRuleCode)
+            ->where('status', 'Active')
+            ->first();
+
+        if (!$pensionRule) {
+            return [
+                'rule_code' => $pensionRuleCode,
+                'employee_rate' => 0,
+                'employer_rate' => 0,
+                'employee_amount' => 0,
+                'employer_amount' => 0,
+            ];
+        }
+        
+        $employeeRate = $pensionRule->employee_contribution_rate;
+        $employerRate = $pensionRule->employer_contribution_rate;
+
+        $employeeAmount = ($basicSalary * $employeeRate) / 100;
+        $employerAmount = ($basicSalary * $employerRate) / 100;
+
+        return [
+            'rule_code' => $pensionRuleCode,
+            'employee_rate' => $employeeRate,
+            'employer_rate' => $employerRate,
+            'employee_amount' => $employeeAmount,
+            'employer_amount' => $employerAmount,
+        ];
+    }
+
+    /**
+     * Calculate provident fund contributions
+     */
+    protected function calculateProvidentFundContributions($employee, float $basicSalary): array
+    {
+        $planCode = $employee->provident_fund_plan_code ?? null;
+        
+        // Skip if no provident fund plan
+        if (!$planCode) {
+            return [
+                'plan_code' => null,
+                'employee_share_percent' => 0,
+                'employer_share_percent' => 0,
+                'employee_share_amount' => 0,
+                'employer_share_amount' => 0,
+                'total_deposited' => 0,
+            ];
+        }
+
+        $plan = $this->providentFundPlansModel
+            ->where('plan_code', $planCode)
+            ->first();
+
+        if (!$plan) {
+            return [
+                'plan_code' => $planCode,
+                'employee_share_percent' => 0,
+                'employer_share_percent' => 0,
+                'employee_share_amount' => 0,
+                'employer_share_amount' => 0,
+                'total_deposited' => 0,
+            ];
+        }
+        
+        $employeeSharePercent = $plan->employee_share_percent;
+        $employerSharePercent = $plan->employer_share_percent;
+
+        $employeeAmount = ($basicSalary * $employeeSharePercent) / 100;
+        $employerAmount = ($basicSalary * $employerSharePercent) / 100;
+        $totalDeposited = $employeeAmount + $employerAmount;
+
+        return [
+            'plan_code' => $planCode,
+            'employee_share_percent' => $employeeSharePercent,
+            'employer_share_percent' => $employerSharePercent,
+            'employee_share_amount' => $employeeAmount,
+            'employer_share_amount' => $employerAmount,
+            'total_deposited' => $totalDeposited,
+        ];
+    }
+
+    /**
+     * Calculate income tax using Ethiopian tax brackets
+     */
+    protected function calculateIncomeTax(float $taxableIncome): float
+    {
+        $taxRules = $this->incomeTaxRulesModel
+            ->where('status', 'Active')
+            ->where('effective_date <=', date('Y-m-d'))
+            ->orderBy('min_amount', 'ASC')
+            ->findAll();
+
+        if (empty($taxRules)) {
+            return 0;
+        }
+
+        // Find applicable tax bracket
+        $applicableRule = null;
+        foreach ($taxRules as $rule) {
+            if ($rule->max_amount === null) {
+                // Last bracket (no upper limit)
+                if ($taxableIncome >= $rule->min_amount) {
+                    $applicableRule = $rule;
+                    break;
+                }
+            } else {
+                if ($taxableIncome >= $rule->min_amount && $taxableIncome <= $rule->max_amount) {
+                    $applicableRule = $rule;
+                    break;
+                }
+            }
+        }
+
+        if (!$applicableRule) {
+            return 0;
+        }
+
+        // Ethiopian tax calculation: (Taxable Income × Tax Rate) - Fixed Deduction
+        $taxBeforeDeduction = ($taxableIncome * $applicableRule->tax_rate) / 100;
+        $finalTax = max(0, $taxBeforeDeduction - $applicableRule->fixed_deduction);
+
+        return $finalTax;
+    }
+
+    /**
+     * Calculate various other deductions
+     */
+    protected function calculateOtherDeductions(int $employeeId, PayrollPeriod $period): array
+    {
+        $deductions = [
+            'cost_sharing' => 0,
+            'life_insurance' => 0,
+            'medical_excess_deduction' => 0,
+            'labour_union' => 0,
+            'penalty' => 0,
+            'staff_loan_short_term' => 0,
+            'staff_loan_long_term' => 0,
+            'telephone_excess_deduction' => 0,
+            'provident_fund_bank_balance_deduction' => 0,
+            'other_deductions' => 0,
+        ];
+
+        $db = \Config\Database::connect();
+        $employeeDeductions = $db->table('employee_deductions')
+            ->where('employee_id', $employeeId)
+            ->where('status', 'Active')
+            ->where('deleted_at IS NULL')
+            ->where('effective_date <=', $period->end_date->format('Y-m-d'))
+            ->groupStart()
+                ->where('end_date IS NULL')
+                ->orWhere('end_date >=', $period->start_date->format('Y-m-d'))
+            ->groupEnd()
+            ->get()
+            ->getResultArray();
+
+        // Get basic salary for percentage calculations
+        $employeeData = $db->table('employees')
+            ->select('basic_salary')
+            ->where('id', $employeeId)
+            ->get()
+            ->getRowArray();
+        $basicSalary = $employeeData['basic_salary'] ?? 0;
+
+        // Process each deduction
+        foreach ($employeeDeductions as $deduction) {
+            $deductionTypeData = $db->table('deduction_types')
+                ->select('name, calculation_method, rate, fixed_amount')
+                ->where('id', $deduction['deduction_type_id'])
+                ->get()
+                ->getRowArray();
+                
+            if (!$deductionTypeData) {
+                continue;
+            }
+            
+            $deductionAmount = 0;
+            $calculationMethod = $deductionTypeData['calculation_method'] ?? 'Fixed';
+            
+            if ($calculationMethod === 'Percentage') {
+                $rate = $deductionTypeData['rate'] ?? 0;
+                $deductionAmount = ($basicSalary * $rate) / 100;
+            } else {
+                $deductionAmount = $deductionTypeData['fixed_amount'] ?? 0;
+            }
+            
+            // Map to appropriate field
+            $fieldName = $this->mapDeductionTypeToField($deductionTypeData['name']);
+            
+            if (isset($deductions[$fieldName])) {
+                $deductions[$fieldName] += $deductionAmount;
+            } else {
+                $deductions['other_deductions'] += $deductionAmount;
+            }
+        }
+
+        // Add loan and medical deductions
+        $loanDeductions = $this->calculateLoanDeductions($employeeId, $period);
+        $deductions['staff_loan_short_term'] += $loanDeductions['short_term'];
+        $deductions['staff_loan_long_term'] += $loanDeductions['long_term'];
+        $deductions['medical_excess_deduction'] = $this->calculateMedicalExcessDeduction($employeeId, $period);
+
+        return $deductions;
+    }
+
+    /**
+     * Map deduction type name to payroll sheet field
+     */
+    protected function mapDeductionTypeToField(string $deductionTypeName): string
+    {
+        $mapping = [
+            'Cost Sharing' => 'cost_sharing',
+            'Life Insurance' => 'life_insurance',
+            'Labour Union' => 'labour_union',
+            'Penalty' => 'penalty',
+            'Telephone Excess' => 'telephone_excess_deduction',
+            'Provident Fund Bank Balance' => 'provident_fund_bank_balance_deduction',
+        ];
+
+        return $mapping[$deductionTypeName] ?? 'other_deductions';
+    }
+
+    /**
+     * Calculate loan deductions and update loan records
+     */
+    protected function calculateLoanDeductions(int $employeeId, PayrollPeriod $period): array
+    {
+        $deductions = [
+            'short_term' => 0,
+            'long_term' => 0,
+        ];
+
+        $db = \Config\Database::connect();
+        $loans = $db->table('loans')
+            ->where('employee_id', $employeeId)
+            ->where('status', 'Active')
+            ->where('start_date <=', $period->end_date->format('Y-m-d'))
+            ->get()
+            ->getResultArray();
+
+        foreach ($loans as $loan) {
+            $monthlyPayment = $loan['monthly_payment'] ?? 0;
+            $loanType = $loan['loan_type'] ?? '';
+            $totalInstallments = $loan['total_installments'] ?? 0;
+            $paidInstallments = $loan['paid_installments'] ?? 0;
+            $loanId = $loan['id'];
+            $principalAmount = $loan['principal_amount'] ?? 0;
+            
+            $newPaidInstallments = $paidInstallments + 1;
+            
+            // Calculate interest and principal portions
+            $totalAmount = $monthlyPayment * $totalInstallments;
+            $totalInterest = $totalAmount - $principalAmount;
+            $interestPerInstallment = $totalInstallments > 0 ? ($totalInterest / $totalInstallments) : 0;
+            $principalPerInstallment = $monthlyPayment - $interestPerInstallment;
+            
+            $remainingInstallments = $totalInstallments - $newPaidInstallments;
+            $remainingBalance = $remainingInstallments * $monthlyPayment;
+            
+            // Categorize by loan type
+            if ($loanType === 'Short-term Loan' || $loanType === 'Emergency Advance') {
+                $deductions['short_term'] += $monthlyPayment;
+            } else {
+                $deductions['long_term'] += $monthlyPayment;
+            }
+            
+            // Record loan transaction
+            $transactionData = [
+                'hash_id' => md5(uniqid('loan_txn_', true)),
+                'loan_id' => $loanId,
+                'payroll_period_id' => $period->id,
+                'transaction_date' => $period->end_date->format('Y-m-d'),
+                'installment_number' => $newPaidInstallments,
+                'payment_amount' => $monthlyPayment,
+                'principal_paid' => $principalPerInstallment,
+                'interest_paid' => $interestPerInstallment,
+                'remaining_balance' => $remainingBalance,
+                'transaction_type' => 'Payroll Deduction',
+                'notes' => "Payroll period: {$period->period_name}",
+                'created_at' => date('Y-m-d H:i:s'),
+                'updated_at' => date('Y-m-d H:i:s'),
+            ];
+            
+            $db->table('loan_transactions')->insert($transactionData);
+            
+            // Update paid installments count
+            $db->table('loans')
+                ->where('id', $loanId)
+                ->update(['paid_installments' => $newPaidInstallments]);
+            
+            // Mark as paid if all installments completed
+            if ($newPaidInstallments >= $totalInstallments) {
+                $db->table('loans')
+                    ->where('id', $loanId)
+                    ->update(['status' => 'Paid']);
+            }
+        }
+
+        return $deductions;
+    }
+
+    /**
+     * Calculate medical excess deduction (10% of balance or minimum 100 ETB)
+     */
+    protected function calculateMedicalExcessDeduction(int $employeeId, PayrollPeriod $period): float
+    {
+        $db = \Config\Database::connect();
+        $medicalExcess = $db->table('medical_excess')
+            ->where('employee_id', $employeeId)
+            ->get()
+            ->getRowArray();
+
+        if (!$medicalExcess) {
+            return 0;
+        }
+
+        $currentBalance = $medicalExcess['current_balance'] ?? 0;
+        
+        if ($currentBalance <= 0) {
+            return 0;
+        }
+
+        $monthlyDeduction = max(100, $currentBalance * 0.10);
+        $actualDeduction = min($monthlyDeduction, $currentBalance);
+
+        return $actualDeduction;
+    }
+
+    /**
+     * Regenerate payroll for a specific employee in a period
+     */
+    public function regeneratePayrollForEmployee(int $employeeId, PayrollPeriod $period, int $preparedBy): ?object
+    {
+        $existingSheet = $this->payrollSheetsModel
+            ->where('employee_id', $employeeId)
+            ->where('payroll_period_id', $period->id)
+            ->first();
+
+        if ($existingSheet) {
+            $this->payrollSheetsModel->delete($existingSheet->id);
+        }
+
+        $employee = $this->employeesModel->find($employeeId);
+        if (!$employee) {
+            throw new \Exception("Employee not found");
+        }
+
+        return $this->generatePayrollForEmployee($employee, $period, $preparedBy);
+    }
+}

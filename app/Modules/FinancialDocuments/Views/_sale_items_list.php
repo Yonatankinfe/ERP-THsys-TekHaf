@@ -1,7 +1,13 @@
+<?php
+use App\Modules\Items\Models\ItemModel;
+$itemModel = new ItemModel();
+?>
+
 <table class="table table-bordered table-hover table-sm">
       <thead class="table-light">
         <tr>
           <th>#</th>
+          <th class="text-uppercase"><?= lang('FinancialDocuments.labelCode') ?></th>
           <th><?= mb_strtoupper(lang('FinancialDocuments.labelItemDescription')) ?></th>
           <th><?= mb_strtoupper(lang('FinancialDocuments.labelItemQuantity')) ?></th>
           <th><?= mb_strtoupper(lang('FinancialDocuments.labelItemUnitPrice2')) ?></th>
@@ -9,18 +15,20 @@
         </tr>
       </thead>
       <tbody>
-    <?php if (isset($items) && count($items)) : ?>
-    <?php $serialNumber = 1; // Start the serial number from 1 ?>
-    <?php foreach ($items as $item) :
+    <?php if (isset($items) && count($items)): ?>
+    <?php $serialNumber = 1; ?>
+    <?php foreach ($items as $item): ?>
+    <?php
 
+    $itemId = $item['item_id'];
+    $itemCode = $itemModel->getCodeById($itemId);
 
-     // Fetch vehicle details based on vehicle_identification_id
     $vehicle = $vehicleModel->getVehicleById($item['vehicle_identification_id']); 
-     ?>
-     
+    ?>     
 
         <tr>
           <td><?= $serialNumber ?></td>
+          <td><?= $itemCode ?></td>
           <td><?= esc(mb_strtoupper($item['item_description'])) ?>
             <?php if (!empty($vehicle)) : ?>
             <br>
@@ -45,15 +53,15 @@
       </tbody>
       <tfoot>
         <tr>
-          <td colspan="4" class="text-end"><strong>SUB TOTAL</strong></td>
+          <td colspan="5" class="text-end"><strong>SUB TOTAL</strong></td>
           <td><?= formatDecimal($financialDocument->sub_total_amount) ?></td>
         </tr>
         <tr>
-          <td colspan="4" class="text-end"><strong>VAT - 15%</strong></td>
+          <td colspan="5" class="text-end"><strong>VAT - 15%</strong></td>
           <td><?= formatDecimal($financialDocument->tax_amount) ?></td>
         </tr>
         <tr>
-          <td colspan="4" class="text-end"><strong>GRAND TOTAL</strong></td>
+          <td colspan="5" class="text-end"><strong>GRAND TOTAL</strong></td>
           <td><?= formatDecimal($financialDocument->grand_total_amount) ?></td>
         </tr>
       </tfoot>

@@ -5,10 +5,27 @@ $crm_links = [
     lang('Clients.newClient') => 'customers/new',
 ];
 
+// HR
+
+$hr_links = [
+    lang('Hr.employeeTitle') => 'hr/employees',
+    lang('Hr.leavesTitle') => 'hr/leaves',
+    lang('Hr.jobsTitle') => 'hr/jobs',
+    lang('Hr.recruitmentsTitle') => 'hr/trainings',
+    lang('Hr.performancesTitle') => 'hr/performances',
+    lang('Hr.transfersTitle') => 'hr/transfers',
+    lang('Hr.personnelsTitle') => 'hr/personnels',
+    lang('Hr.grievancessTitle') => 'hr/grievances',
+    lang('Hr.disciplinesTitle') => 'hr/disciplines',
+
+];
+
+
 // Purchasing
 $purchasing_links = [
     //'Dashboard' => 'purchasing', 
-   lang('Purchasing.purchaseRequisitionsTitle') => 'purchasing/purchase-requisitions',
+    lang('Purchasing.storeRequisitionsTitle') => 'purchasing/store-requisitions',
+    lang('Purchasing.purchaseRequisitionsTitle') => 'purchasing/purchase-requisitions',
     lang('Purchasing.purchaseOrdersTitle') => 'purchasing/purchase-orders',
     lang('Purchasing.goodsReceivingVouchersTitle') => 'purchasing/goods-receiving',
     lang('Purchasing.storeIssueVouchersTitle') => 'purchasing/store-issues',
@@ -168,6 +185,25 @@ $settings_links = [
                 </ul>
             </div>
         </li>
+
+
+      <!-- HR Group -->
+        <li class="nav-item">
+            <a class="nav-link <?= is_active_url(['hr']) ?>" data-bs-toggle="collapse" href="#hrGroup" role="button">
+                <i class="fas fa-id-card"></i> <span>HR<i class="fas fa-angle-down float-end"></i></span>
+            </a>            
+            <div class="collapse <?= is_active_collapse(['hr']) ?>" id="hrGroup">
+                <ul class="nav flex-column px-0">
+                    <?php foreach ($hr_links as $hr => $url): ?>
+                    <li class="nav-item">
+                        <a class="nav-link <?= url_is(ADMIN_AREA . '/' . $url) ? 'active' : '' ?>" href="<?= site_url(ADMIN_AREA . '/' . $url) ?>">
+                            <span><?= $hr ?></span>
+                        </a>
+                    </li>
+                    <?php endforeach; ?>
+                </ul>
+            </div>
+        </li>        
 
         <!-- Transactions Group -->
         <li class="nav-item">

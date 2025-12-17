@@ -1,8 +1,8 @@
 <?php
 
-namespace App\Modules\Employees\Models;
+namespace App\Modules\Hr\Models;
 
-use App\Modules\Employees\Entities\Employee;
+use App\Modules\Hr\Entities\Employee;
 use CodeIgniter\Model;
 
 

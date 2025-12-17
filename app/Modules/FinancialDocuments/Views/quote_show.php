@@ -31,6 +31,7 @@ class="back">&larr;
 <?php if ($financialDocument->approval_status === 'draft'): ?>
 <button 
   class="btn btn-primary px-3 rounded-pill mb-1"
+    hx-boost="true"
     hx-get="<?= url_to('quote-show-approval-request-modal', $financialDocument->hash_id) ?>" 
     hx-target='#modals-container' 
     hx-trigger="click" 
@@ -42,14 +43,13 @@ class="back">&larr;
 
 
 <?php if ($user->inGroup('superadmin', 'marketing') && auth()->user()->can('quotes.edit') && $financialDocument->approval_status === 'pending'): ?>
-
-<a class='btn btn-primary text-decoration-none px-3 rounded-pill mb-1 me-1 d-nnone' hx-get='<?= url_to('quote-show-return-to-draft-modal', $financialDocument->hash_id) ?>' hx-target='#modals-container' hx-trigger='click' hx-swap='innerHTML' _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop'>
+<a class='btn btn-primary text-decoration-none px-3 rounded-pill mb-1 me-1' hx-boost="true" hx-get='<?= url_to('quote-show-return-to-draft-modal', $financialDocument->hash_id) ?>' hx-target='#modals-container' hx-trigger='click' hx-swap='innerHTML' _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop'>
 <?= lang('FinancialDocuments.labelReturnToDraft') ?>
 </a>
 
 
 
-<a class='btn btn-primary text-decoration-none px-3 rounded-pill mb-1 me-2' hx-get='<?= url_to('quote-show-modal', $financialDocument->hash_id) ?>' hx-target='#modals-container' hx-trigger='click' hx-swap='innerHTML' _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop'><?= lang('FinancialDocuments.labelApprove') ?></a>
+<a class='btn btn-primary text-decoration-none px-3 rounded-pill mb-1 me-2' hx-boost="true" hx-get='<?= url_to('quote-show-modal', $financialDocument->hash_id) ?>' hx-target='#modals-container' hx-trigger='click' hx-swap='innerHTML' _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop'><?= lang('FinancialDocuments.labelApprove') ?></a>
 <?php endif ?>
 
 <?php if (auth()->user()->can('quotes.edit') && $financialDocument->approval_status === 'draft'): ?>
@@ -127,7 +127,6 @@ class="back">&larr;
         <p class="mb-1"><?= lang('FinancialDocuments.labelIssuedBy') ?>: <?= $agent->first_name ?> <?= $agent->last_name ?></p>
 
         <?php if($financialDocument->approval_status === 'approved' &&  isset($approver)): ?>
-
          <p class="mb-1"><?= lang('FinancialDocuments.labelApprovedBy') ?>: <?= $approver->first_name ?> <?= $approver->last_name ?></p>
        <?php endif ?>
 
@@ -135,9 +134,11 @@ class="back">&larr;
       </div>
     </div>
 
-
+</x-admin-box>
         
+<x-admin-box>
 
+<h4 class="mb-3">Items</h4>
     <!-- Invoice Table -->
     <div class="table-responsive">
 

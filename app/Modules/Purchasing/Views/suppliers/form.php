@@ -226,7 +226,7 @@ echo error('primary_email');
 </fieldset>
 
 <x-button-container>
-<button type="submit" id="saveProformaBtn" class="d-inline-flex align-items-center btn btn-primary btn-lg text-decoration-none px-4 rounded-pill"><?= lang('Purchasing.saveSupplier') ?></button>
+<button type="submit" id="saveProformaBtn" class="d-inline-flex align-items-center btn btn-primary btn-lg text-decoration-none px-4 rounded-pill"><?= lang('Purchasing.save') ?></button>
 </x-button-container>
 
 </x-admin-box>

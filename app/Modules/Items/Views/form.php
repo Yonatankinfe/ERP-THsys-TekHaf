@@ -2,11 +2,25 @@
 <?php $this->section('main') ?>
 
 <x-page-head>
+<div class="row">  
+
+<div class="col">  
 <a href="<?= site_url(ADMIN_AREA . '/items') ?>"
 class="back">&larr;
 <?= lang('Items.itemTitle') ?></a>
 <h2><?= ! is_null($item->id) ? lang('Items.editItem') : lang('Items.newItem') ?>
 </h2>
+</div>
+
+
+<?php if (isset($item->id)): ?>
+<div class="col-auto">
+<a href="<?= url_to('item-show', $item->id) ?>" class="d-inline-flex align-items-center btn btn-outline-primary text-decoration-none px-3 rounded-pill"><?= lang('Items.show') ?></a>
+</div>
+<?php endif ?>
+
+</div>
+
 </x-page-head>
 <?php if (isset($item) && $item->deleted_at !== null) : ?>
 <div class="alert danger">
@@ -15,6 +29,7 @@ class="back">&larr;
 href="<?= url_to('recycler-restore', 'items', $item->id) ?>"><?= lang('Items.restoreItem')?></a>
 </div>
 <?php endif; ?>
+
 
 
 <div id="hx_response"></div>

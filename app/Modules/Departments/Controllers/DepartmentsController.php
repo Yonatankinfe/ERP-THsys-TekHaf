@@ -11,9 +11,9 @@ use Psr\Log\LoggerInterface;
 
 use Bonfire\Core\AdminController;
 use CodeIgniter\I18n\Time;
-use App\Modules\Departments\Entities\Department;
 
-//use CodeIgniter\Database\Exceptions\DataException;
+use App\Modules\Departments\Models\DepartmentsModel;
+use App\Modules\Departments\Entities\Department;
 
 class DepartmentsController extends AdminController
 {
@@ -32,10 +32,15 @@ class DepartmentsController extends AdminController
         LoggerInterface $logger
     ) {
         parent::initController($request, $response, $logger);
-        /** user code below */
-        $this->pagesFilter = model($this->modelPrefix . 'DepartmentsFilter');
+        
+        // $this->pagesFilter = model($this->modelPrefix . 'DepartmentsFilter');
+        $this->departmentsModel = new DepartmentsModel();
         $this->adminLink = site_url(ADMIN_AREA . '/settings/departments/');
     }
+
+    /**
+     * Display the "new department" form.
+     */  
 
     public function list()
     {
@@ -43,13 +48,7 @@ class DepartmentsController extends AdminController
             return redirect()->to(ADMIN_AREA)->with('error', lang('Bonfire.notAuthorized'));
         }
 
-        // will need to replace next with
-        $this->pagesFilter->filter($this->request->getPost('filters'));
-
-        $departmentModel = model($this->modelPrefix . 'DepartmentsModel');
-        $departments = $departmentModel
-            ->orderBy('title', 'ASC')
-            ->findAll();        
+        $departments = $this->departmentsModel->getSortedDepartments();
 
         $view = $this->request->is('post')
             ? $this->viewPrefix . '_table'
@@ -59,12 +58,8 @@ class DepartmentsController extends AdminController
         return $this->render($view, [
             'headers' => [
                 'title'         => lang('Departments.title'),
-                'head_of_department'       => lang('Departments.headOfDepartment'),
-                'number_of_employees'       => lang('Departments.numberOfStaff'),
-                'budget'       => lang('Departments.budget'),
                 'updated_at'    => lang('Departments.updated'),
-            ],
-            
+            ],            
             'departments'         => $departments,
             
         ]);
@@ -80,19 +75,13 @@ class DepartmentsController extends AdminController
             return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized'));
         }
 
-        $departmentsModel = model($this->modelPrefix . 'DepartmentsModel');
         $department       = new Department();
-        //dd($department->id);
-        // TODO: transfer this to templates / views and make automatic
-        // $viewMeta = service('viewMeta');
-        // $viewMeta->setTitle('Sukurti puslapį' . ' | ' . setting('Site.siteName'));
 
-        $this->getTinyMCE();
-
+        
         return $this->render($this->viewPrefix . 'form', [
             'department' => $department,
             'adminLink' => $this->adminLink,
-           // 'departmentCategories' => $departmentsModel->departmentCategories,
+           
         ]);
     }
 
@@ -107,20 +96,16 @@ class DepartmentsController extends AdminController
             return redirect()->back()->with('error', lang('Bonfire.notAuthorized'));
         }
 
-        $departmentsModel = model($this->modelPrefix . 'DepartmentsModel');
-
-        $department = $departmentsModel->withDeleted()->find($departmentId);
+        $department = $this->departmentsModel->withDeleted()->find($departmentId);
         if ($department === null) {
             return redirect()->back()->with('error', lang('Bonfire.resourceNotFound', [lang('Departments.department')]));
         }
-
-        $this->getTinyMCE();
 
         helper('form');
         return $this->render($this->viewPrefix . 'form', [
             'department'   => $department,
             'adminLink' => $this->adminLink,
-            'departmentCategories' => $departmentsModel->departmentCategories,
+            
         ]);
     }
 
@@ -134,6 +119,7 @@ class DepartmentsController extends AdminController
     public function save()
     {
         $departmentId = $this->request->getPost('id');
+        $hashId = $this->request->getPost('hash_id');
         //need this link to use in ->to instead of ->back
         //(because it is messed up by htmx validation calls)
         $currentUrl = $this->adminLink . ($departmentId ?: 'new');
@@ -157,22 +143,17 @@ class DepartmentsController extends AdminController
             return redirect()->to($currentUrl)->withInput()->with('error', lang('Bonfire.resourceNotFound', [lang('Departments.department')]));
         }
 
-        /** set the post values to the object */
-        // foreach ($this->request->getPost() as $key => $value) {
-        //     $department->$key = $value;
-        // }
         $department->fill($this->request->getPost());
 
-        /** update slug if needed; should this go into entity? */
-        $department->slug = $this->updateSlug($department->slug, $department->title, ($department->id ?? null));
-        $department->excerpt = mb_substr(strip_tags($department->description), 0, 100) . '...';
+        if (empty($department->hash_id)) {
+            $department->hash_id = $this->departmentsModel->generateUniqueHashId();
+        }       
+
 
         $validation = \Config\Services::validation();
 
         /** add validation rules of meta to the model */
         $validation->setRules(array_merge($departmentsModel->validationRules, $department->validationRules('meta')));
-
-        //$departmentsModel->checkRules();
 
         /** attempt validate */
         if (! $validation->run($department->toArray())) {
@@ -181,7 +162,7 @@ class DepartmentsController extends AdminController
         }
 
         /** do the saving */
-        if ($department->hasChanged('title') || $department->hasChanged('slug') || $department->hasChanged('description') || $department->hasChanged('head_of_department') || $department->hasChanged('number_of_employees') || $department->hasChanged('budget') || $department->hasChanged('category')) {
+        if ($department->hasChanged('title') || $department->hasChanged('description')) {
             $departmentsModel->save($department);
         }
 
@@ -261,29 +242,6 @@ class DepartmentsController extends AdminController
     }
 
 
-    // deal with department slug; geterate unique if needed; if it is supplied, do nothing
-    private function updateSlug($inputSlug, $inputTitle, $inputId)
-    {
-        $sep = '-';
-        if (is_null($inputSlug) || empty(trim($inputSlug))) {
-            $departmentsModel = model($this->modelPrefix . 'DepartmentsModel');
-            $pgId = $inputId ?? 0;
-            $i = 0;
-            $slug = mb_url_title($inputTitle, $sep, true);
-            $list = $departmentsModel->asArray()->select('slug')->like('slug', $slug, 'after')->where('id !=', $pgId)->findAll();
-            $flatList = $this->flattenArray($list, 'slug');
-            // TODO: rewrite with text helper increment_string('file-4') function ?
-            if (in_array($slug, $flatList)) {
-                $i++;
-                while (in_array($slug . $sep . $i, $flatList)) {
-                    $i++;
-                }
-            }
-
-            return $i > 0 ? ($slug . $sep . $i) : $slug;
-        }
-        return $inputSlug;
-    }
 
     private function flattenArray($array, $key)
     {
@@ -294,18 +252,5 @@ class DepartmentsController extends AdminController
         return $result;
     }
 
-    private function getTinyMCE()
-    {
 
-        $viewMeta = service('viewMeta');
-        $viewMeta->addScript([
-            'src' => 'https://cdn.tiny.cloud/1/' . config('Departments')->tinymceApiKey . '/tinymce/6/tinymce.min.js',
-            'referrerpolicy' => 'origin'
-        ]);
-        $script = view('\App\Modules\Departments\Views\_tinymce', [
-            'locale' => $this->request->getLocale(),
-            'url' => $this->adminLink . 'validateField/description',
-        ]);
-        $viewMeta->addRawScript($script);
-    }
 }

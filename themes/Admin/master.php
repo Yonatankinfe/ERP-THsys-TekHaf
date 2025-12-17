@@ -35,6 +35,28 @@
     <?= asset_link('admin/js/idiomorph-ext.min.js', 'js') ?>
     <?= asset_link('admin/js/_hyperscript.min.js', 'js') ?>
 
+
+    <style>
+    /* Hide button by default */
+    .hover-button {
+      opacity: 0;
+      visibility: hidden;
+      transition: all 0.15s ease;
+    }
+
+    /* Show button when hovering over the row */
+    .hover-reveal-row:hover .hover-button {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    /* Keep button visible when button itself is hovered */
+    .hover-button:hover {
+      opacity: 1 !important;
+      visibility: visible !important;
+    }
+    </style>  
+
     
     <style type="text/css">
     .ui-autocomplete {
@@ -202,6 +224,8 @@
 <!-- <script src="https://cdn.datatables.net/2.1.8/js/dataTables.bootstrap5.min.js"></script> -->
 <?= asset_link('admin/datatables/dataTables.bootstrap5.min.js', 'js') ?>
 
+<script src="https://unpkg.com/lucide@latest"></script>
+
 <!-- new DT -->
 <!-- <script type="text/javascript" src="https://cdn.datatables.net/responsive/3.0.2/js/dataTables.responsive.min.js"></script>
 <script type="text/javascript" src="https://cdn.datatables.net/responsive/3.0.2/js/responsive.bootstrap5.min.js"></script> 
@@ -223,6 +247,13 @@
 <?= asset_link('admin/js/admin.js', 'js') ?>
 
 <?= $this->renderSection('scripts') ?>
+
+<?= $viewMeta->render('script') ?>
+<?= $viewMeta->render('rawScripts') ?>
+
+     <script>
+      lucide.createIcons();
+    </script>
 
 </body>
 </html>

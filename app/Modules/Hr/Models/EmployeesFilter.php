@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Modules\Employees\Models;
+namespace App\Modules\Hr\Models;
 
 use Bonfire\Core\Traits\Filterable;
 use CodeIgniter\I18n\Time;

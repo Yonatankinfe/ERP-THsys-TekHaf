@@ -17,14 +17,23 @@ class Module extends BaseModule
         // Add to the Content menu
         $sidebar = service('menus');
 
+        // Store Requisitions
+        $storeRequisitions    = new MenuItem([
+            'title'           => lang('Purchasing.storeRequisitionsTitle'),
+            'namedRoute'      => 'storerequisitions-list',
+            'fontAwesomeIcon' => 'fas fa-box',
+            'permission'      => 'storerequisitions.list',
+        ]);        
+        $sidebar->menu('sidebar')->collection('content')->addItem($storeRequisitions);        
+
         // Purchase Requisitions
-        $requisitions    = new MenuItem([
+        $purchaseRequisitions    = new MenuItem([
             'title'           => lang('Purchasing.purchaseRequisitionsTitle'),
             'namedRoute'      => 'purchaserequisitions-list',
             'fontAwesomeIcon' => 'fas fa-credit-card',
             'permission'      => 'purchaserequisitions.list',
         ]);        
-        $sidebar->menu('sidebar')->collection('content')->addItem($requisitions);
+        $sidebar->menu('sidebar')->collection('content')->addItem($purchaseRequisitions);
 
 
         // Purchase Orders

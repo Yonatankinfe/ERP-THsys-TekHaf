@@ -17,13 +17,8 @@
                 <?php if (session('message')): ?>
                     <div class="alert alert-success"><?= session('message') ?></div>
                 <?php endif; ?>
-                <form action="<?= $adminLink . 'personalGuarantorAttachment/' . esc($employee->hash_id) ?>" method="post" enctype="multipart/form-data" autocomplete="off">
+                <form action="<?= $adminLink . 'personalGuarantorAttachment/' . esc($hash_id) ?>" method="post" enctype="multipart/form-data" autocomplete="off">
                     <?= csrf_field() ?>
-
-
-                   
-
-
                     <div class="row">
                         <div class="col">
                             <div class="card h-100 text-center p-3">

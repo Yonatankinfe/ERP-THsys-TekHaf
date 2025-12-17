@@ -119,9 +119,14 @@ class="back">&larr;
       </div>
     </div>
 
-    <!-- Invoice Table -->
-    <div class="table-responsive">
+    </x-admin-box>
+        
+<x-admin-box>
 
+<h4 class="mb-3">Items</h4> 
+
+    <!-- Sales Invoice Table -->
+    <div class="table-responsive">
         <?= view('App\Modules\FinancialDocuments\Views\_sale_items_list', ['items' => $items, 'financialDocument' => $financialDocument, 'vehicleModel' => $vehicleModel]) ?>
     </div>
 

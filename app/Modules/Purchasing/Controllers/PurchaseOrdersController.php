@@ -1801,6 +1801,8 @@ class PurchaseOrdersController extends AdminController
         return $invoiceNumber;
     }
 
+
+
     /**
      * Generate the next sequential reference number for a Purchase Requisition (PR) for the current year.
      *

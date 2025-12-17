@@ -14,6 +14,14 @@ class="back">&larr;
 <a href="<?= url_to('quote-new') ?>" class="btn btn-secondary text-decoration-none px-3 rounded-pill"><?= lang('FinancialDocuments.new') ?></a>
 </div>
 <?php endif ?>
+
+<?php if (! is_null($financialDocument->id)) : ?>
+<div class="col-auto">
+<a href="<?= url_to('quote-show', $financialDocument->hash_id) ?>" class="d-inline-flex align-items-center btn btn-outline-primary text-decoration-none px-3 rounded-pill"><?= lang('FinancialDocuments.show') ?></a>
+</div>
+<?php endif ?>
+
+
 </div>
 </x-page-head>
 

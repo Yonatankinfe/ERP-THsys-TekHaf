@@ -1,8 +1,8 @@
 <?php
 
-namespace App\Modules\Employees\Entities;
+namespace App\Modules\Hr\Entities;
 
-use App\Modules\Employees\Models\EmployeesModel;
+use App\Modules\Hr\Models\EmployeesModel;
 use Bonfire\Core\Traits\HasMeta;
 use CodeIgniter\Entity\Entity;
 

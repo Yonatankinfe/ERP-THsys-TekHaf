@@ -5,7 +5,7 @@
 <x-page-head>
         <div class="row">
             <div class="col">
-                <h2><?= lang('Employees.employeeTitle') ?></h2>
+                <h2><?= lang('Hr.employeeTitle') ?></h2>
             </div>
         </div>    
 </x-page-head>
@@ -27,7 +27,7 @@
                     </div>
                     <div>
                         <h6 class="fs-2 text-dark mb-0"><?= $employeeStatusCounts ?>
-                        <h5 class="text-muted mb-1"><?= lang('Employees.totalEmployees') ?></h5>
+                        <h5 class="text-muted mb-1"><?= lang('Hr.totalEmployees') ?></h5>
                     </div>
                 </div>
             </div>
@@ -41,7 +41,7 @@
                     </div>
                     <div>
                         <h5 class="fs-2 text-dark mb-0"><?= $underPensionCount ?></h5>
-                        <h5 class="text-muted mb-1"><?= lang('Employees.underPension') ?></h5>
+                        <h5 class="text-muted mb-1"><?= lang('Hr.underPension') ?></h5>
                     </div>
                 </div>
             </div>
@@ -56,13 +56,13 @@
         <li class="nav-item" role="presentation">
             <button class="nav-link active text-dark fw-semibold" id="all-employees-tab" data-bs-toggle="tab" 
                 data-bs-target="#all-employees-pane" type="button" role="tab" aria-controls="all-employees-pane" aria-selected="true">
-                <i data-lucide="users" class="me-1 text-secondary" style="width:16px;"></i> <?= lang('Employees.employees') ?>
+                <i data-lucide="users" class="me-1 text-secondary" style="width:16px;"></i> <?= lang('Hr.employees') ?>
             </button>
         </li>
         <li class="nav-item" role="presentation">
             <button class="nav-link text-secondary fw-medium" id="probation-tab" data-bs-toggle="tab" 
                 data-bs-target="#probation-pane" type="button" role="tab" aria-controls="probation-pane" aria-selected="false">
-                <i data-lucide="user-check" class="me-1 text-muted" style="width:16px;"></i> <?= lang('Employees.probation') ?>
+                <i data-lucide="user-check" class="me-1 text-muted" style="width:16px;"></i> <?= lang('Hr.probation') ?>
             </button>
         </li>
     </ul>
@@ -90,12 +90,12 @@
                     <div id="filter-panel" class="d-none position-absolute top-100 end-0 w-100 w-md-75 w-lg-50 mt-2" style="z-index: 10;">
                         <div class="card shadow-lg">
                             <div class="card-body p-4">
-                                <h5 class="card-title mb-3"><?= lang('Employees.filterOptions') ?></h5>
+                                <h5 class="card-title mb-3"><?= lang('Hr.filterOptions') ?></h5>
                                 <div class="row g-3">
                                     <div class="col-md-3">
-                                        <label for="job-title-filter" class="form-label"><?= lang('Employees.jobTitle') ?></label>
+                                        <label for="job-title-filter" class="form-label"><?= lang('Hr.jobTitle') ?></label>
                                         <select id="job-title-filter" class="form-select">
-                                            <option value=""><?= lang('Employees.allTitles') ?></option>
+                                            <option value=""><?= lang('Hr.allTitles') ?></option>
                                             <?php foreach ($uniqueJobTitles as $title) : ?>
                                                 <option value="<?= esc($title) ?>"><?= esc($title) ?></option>
                                             <?php endforeach; ?>
@@ -103,18 +103,18 @@
                                     </div>
                                     <!-- Gender -->
                                     <div class="col-md-3">
-                                        <label for="gender-filter" class="form-label"><?= lang('Employees.gender') ?></label>
+                                        <label for="gender-filter" class="form-label"><?= lang('Hr.gender') ?></label>
                                         <select id="gender-filter" class="form-select">
                                             <option value="">All</option>
-                                            <option value="male"><?= lang('Employees.male') ?></option>
-                                            <option value="female"><?= lang('Employees.female') ?></option>
+                                            <option value="male"><?= lang('Hr.male') ?></option>
+                                            <option value="female"><?= lang('Hr.female') ?></option>
                                         </select>
                                     </div>
                                     <!-- Status Filter -->
                                     <div class="col-md-3">
-                                        <label for="status-filter" class="form-label"><?= lang('Employees.status') ?></label>
+                                        <label for="status-filter" class="form-label"><?= lang('Hr.status') ?></label>
                                         <select id="status-filter" class="form-select">
-                                            <option value=""><?= lang('Employees.allStatuses') ?></option>
+                                            <option value=""><?= lang('Hr.allStatuses') ?></option>
                                             <option value="active">Active (<?= $activeEmployeeCount ?>)</option>
                                             <option value="probation">Probation (<?= $probationEmployeeCount ?>)</option>
                                             <option value="terminated">Terminated (<?= $terminatedEmployeeCount ?>)</option>
@@ -122,17 +122,17 @@
                                         </select>
                                     </div>
                                     <div class="col-md-3">
-                                        <label for="pension-filter" class="form-label"><?= lang('Employees.allowedPension') ?></label>
+                                        <label for="pension-filter" class="form-label"><?= lang('Hr.allowedPension') ?></label>
                                         <select id="pension-filter" class="form-select">
-                                            <option value=""><?= lang('Employees.anyStatus') ?></option>
-                                            <option value="Yes"><?= lang('Employees.yes') ?></option>
-                                            <option value="No"><?= lang('Employees.no') ?></option>
+                                            <option value=""><?= lang('Hr.anyStatus') ?></option>
+                                            <option value="Yes"><?= lang('Hr.yes') ?></option>
+                                            <option value="No"><?= lang('Hr.no') ?></option>
                                         </select>
                                     </div>
 
                                     <!-- Hire Date range -->
                                     <div class="col-md-4">
-                                        <label class="form-label"><?= lang('Employees.hireDate') ?></label>
+                                        <label class="form-label"><?= lang('Hr.hireDate') ?></label>
                                         <div class="input-group">
                                             <input type="text" id="hire-from" class="form-control flatpickr" placeholder="From">
                                             <span class="input-group-text">to</span>
@@ -142,7 +142,7 @@
 
                                     <!-- Birth Date range -->
                                     <div class="col-md-4">
-                                        <label class="form-label"><?= lang('Employees.birthDate') ?></label>
+                                        <label class="form-label"><?= lang('Hr.birthDate') ?></label>
                                         <div class="input-group">
                                             <input type="text" id="birth-from" class="form-control flatpickr" placeholder="From">
                                             <span class="input-group-text">to</span>
@@ -152,7 +152,7 @@
                                     
                                     <!-- Basic Salary -->
                                     <div class="col-md-4">
-                                        <label class="form-label"><?= lang('Employees.basicSalary') ?></label>
+                                        <label class="form-label"><?= lang('Hr.basicSalary') ?></label>
                                         <div class="input-group">
                                             <select id="salary-op" class="form-select" style="max-width:80px;">
                                                 <option value="=">=</option>
@@ -168,7 +168,7 @@
                                     
                                 </div>
                                 <div class="d-flex justify-content-end gap-2 pt-4">
-                                    <button id="clear-filters-button" class="btn btn-light rounded-pill"><?= lang('Employees.clear') ?></button>
+                                    <button id="clear-filters-button" class="btn btn-light rounded-pill"><?= lang('Hr.clear') ?></button>
                                 </div>
                             </div>
                         </div>
@@ -179,12 +179,12 @@
             <table class="table table-borderless table-hover align-middle" id="employees-table">
                 <thead>
                     <tr>
-                        <th class="px-4 py-3"><?= lang('Employees.employees') ?></th>
-                        <th class="px-4 py-3"><?= lang('Employees.jobTitle') ?></th>
-                        <th class="px-4 py-3"><?= lang('Employees.hire_date_tenure') ?></th>
-                        <th class="px-4 py-3"><?= lang('Employees.status') ?></th>
-                        <th class="px-4 py-3"><?= lang('Employees.pensionStatus') ?></th>
-                        <th class="px-4 py-3 text-end"><?= lang('Employees.actions') ?></th>
+                        <th class="px-4 py-3"><?= lang('Hr.employees') ?></th>
+                        <th class="px-4 py-3"><?= lang('Hr.jobTitle') ?></th>
+                        <th class="px-4 py-3"><?= lang('Hr.hire_date_tenure') ?></th>
+                        <th class="px-4 py-3"><?= lang('Hr.status') ?></th>
+                        <th class="px-4 py-3"><?= lang('Hr.pensionStatus') ?></th>
+                        <th class="px-4 py-3 text-end"><?= lang('Hr.actions') ?></th>
                     </tr>
                 </thead>
                 <tbody>
@@ -366,7 +366,7 @@
                                         <div class="col-md-6">
                                             <label for="probation-job-title-filter" class="form-label">Job title</label>
                                             <select id="probation-job-title-filter" class="form-select">
-                                                <option value=""><? lang('Employees.allTitles') ?></option>
+                                                <option value=""><? lang('Hr.allTitles') ?></option>
                                                 <?php foreach ($uniqueJobTitles as $title) : ?>
                                                     <option value="<?= esc($title) ?>"><?= esc($title) ?></option>
                                                 <?php endforeach; ?>
@@ -374,11 +374,11 @@
                                         </div>
                                         
                                         <div class="col-md-6">
-                                            <label for="probation-is-supervisor-filter" class="form-label"><?= lang('Employees.isSupervisor') ?></label>
+                                            <label for="probation-is-supervisor-filter" class="form-label"><?= lang('Hr.isSupervisor') ?></label>
                                             <select id="probation-is-supervisor-filter" class="form-select">
-                                                <option value=""><?= lang('Employees.anyStatus') ?></option>
-                                                <option value="Yes"><?= lang('Employees.yes') ?></option>
-                                                <option value="No"><?= lang('Employees.no') ?></option>
+                                                <option value=""><?= lang('Hr.anyStatus') ?></option>
+                                                <option value="Yes"><?= lang('Hr.yes') ?></option>
+                                                <option value="No"><?= lang('Hr.no') ?></option>
                                             </select>
                                         </div>
                                     </div>
@@ -395,11 +395,11 @@
                     <table class="table table-borderless table-hover align-middle" id="probation-table">
                         <thead>
                             <tr>
-                                <th class="px-4 py-3"><?= lang('Employees.employee') ?></th>
-                                <th class="px-4 py-3"><?= lang('Employees.jobTitle') ?></th>
-                                <th class="px-4 py-3"><?= lang('Employees.hire_date_tenure') ?></th>
-                                <th class="px-4 py-3"><?= lang('Employees.isSupervisor') ?></th>
-                                <th class="px-4 py-3 text-end"><?= lang('Employees.actions') ?></th>
+                                <th class="px-4 py-3"><?= lang('Hr.employee') ?></th>
+                                <th class="px-4 py-3"><?= lang('Hr.jobTitle') ?></th>
+                                <th class="px-4 py-3"><?= lang('Hr.hire_date_tenure') ?></th>
+                                <th class="px-4 py-3"><?= lang('Hr.isSupervisor') ?></th>
+                                <th class="px-4 py-3 text-end"><?= lang('Hr.actions') ?></th>
                             </tr>
                         </thead>
                         <tbody>
@@ -500,9 +500,9 @@
                                         </td>
                                         <td class="px-4 py-2">
                                             <?php if ($employee->supervisor === 'Yes') : ?>
-                                                <span class="badge bg-success-subtle text-success-emphasis rounded-pill"><?= lang('Employees.yes') ?></span>
+                                                <span class="badge bg-success-subtle text-success-emphasis rounded-pill"><?= lang('Hr.yes') ?></span>
                                             <?php else : ?>
-                                                <span class="badge bg-secondary-subtle text-secondary-emphasis rounded-pill"><?= lang('Employees.no') ?></span>
+                                                <span class="badge bg-secondary-subtle text-secondary-emphasis rounded-pill"><?= lang('Hr.no') ?></span>
                                             <?php endif; ?>
                                         </td>
                                         <td class="text-end px-4 py-2">

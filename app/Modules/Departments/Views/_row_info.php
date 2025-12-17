@@ -1,7 +1,4 @@
 <td><?= esc($department->title) ?></td>
-<td><?= esc($department->head_of_department) ?></td>
-<td><?= esc($department->number_of_employees) ?></td>
-<td><?= esc(number_format($department->budget)) ?></td>
 <td><?= esc($department->updated_at) ?></td>
 <td class="justify-content-end">
     <?php if (auth()->user()->can('departments.edit') || auth()->user()->can('departments.delete')): ?>

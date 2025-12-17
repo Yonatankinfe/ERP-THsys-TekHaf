@@ -37,7 +37,6 @@ class PurchaseRequisitionItemModel extends Model
     *
 
     */
-
     public function getItemsForRequisition($requisitionId)
     {
         return $this->where(
@@ -45,6 +44,21 @@ class PurchaseRequisitionItemModel extends Model
             $requisitionId,
         )->findAll();
     }
+
+
+    /*
+    *
+
+    */
+    public function getPRItemWithDetails($id)
+    {
+        return $this->db->table('purchase_requisition_items pri')
+            ->select('pri.*, pr.reference_number,')
+            ->join('purchase_requisitions pr', 'pr.id = pri.purchase_requisition_id')
+            ->where('pri.id', $id)
+            ->get()
+            ->getRow();
+    }    
 
 
 
@@ -128,6 +142,20 @@ class PurchaseRequisitionItemModel extends Model
 
         return (float) $totalAmount;
     }
+
+
+/**
+     * Finds all purchase requisition items where item_id is NULL or 0.
+     *
+     * @return object
+     */
+    public function getItemsWithoutValidId()
+    {
+        // Use the 'where' method with an OR condition to check for both NULL and 0
+        $result = $this->where('item_id IS NULL')->orWhere('item_id', 0)->orderBy('id', 'DESC')->findAll();
+        
+        return $result;
+    }    
     
     
 

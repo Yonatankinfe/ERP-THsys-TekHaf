@@ -1,8 +1,8 @@
 <?php
 
-namespace App\Modules\Employees\Models;
+namespace App\Modules\Hr\Models;
 
-use App\Modules\Employees\Entities\Employee;
+use App\Modules\Hr\Entities\Employee;
 use CodeIgniter\Model;
 
 
@@ -69,6 +69,27 @@ class DocumentsModel extends Model
         ];
     }
 
+  public function getDocument(int $emplyeeID, string $documentType): ?object 
+    {
+        return $this->where('employee_id', $emplyeeID)
+                    ->where('document_type', $documentType)
+                    ->where('deleted_at', null)
+                    ->first();
+    }
+
+    /**
+     * Get the most recent document of a specific type
+     *
+     * @param string $documentType
+     * @return object|array|null
+     */
+    public function getLatestDocumentByType(string $documentType)
+    {
+        return $this->where('document_type', $documentType)
+                    ->orderBy('id', 'DESC')
+                    ->limit(1)
+                    ->first(); 
+    }
     
 
     /**

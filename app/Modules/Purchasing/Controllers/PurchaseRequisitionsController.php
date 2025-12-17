@@ -157,6 +157,51 @@ class PurchaseRequisitionsController extends AdminController
     }
 
 
+    
+
+    /**
+     * Displays all purchase requisitions items that have item_id IS NULL.
+     * 
+     */
+    public function getFreeTextItems()
+    {
+
+        $freeTextItems = $this->purchaseRequisitionItemModel->getItemsWithoutValidId();
+
+        $view = $this->viewPrefix . 'purchase_requisitions/free_text_items_list';
+
+        $data = [
+                'items' => $freeTextItems,
+                'adminLink' => $this->adminLink,
+                ];
+            
+        
+        return $this->render($view, $data);
+
+    }
+
+
+    public function showItemConversionModal($prItemId)
+    {
+        $item = $this->purchaseRequisitionItemModel->getPRItemWithDetails($prItemId);
+        
+        if (!$item) {
+            return $this->response->setStatusCode(404)->setBody('Item not found');
+        }
+
+        $view = $this->viewPrefix . 'purchase_requisitions/conversion_modal';
+        
+        $data = [
+                    'pr_item' => $item,
+                ];
+        
+        return $this->render($view, $data);
+    }
+
+
+
+
+
 
     /**
      * Displays the form for creating a new purchase requisition.
@@ -1140,6 +1185,11 @@ class PurchaseRequisitionsController extends AdminController
 
         throw new \CodeIgniter\Exceptions\PageNotFoundException();
     }
+
+
+
+
+
 
     /**
      * Generate unique hash id

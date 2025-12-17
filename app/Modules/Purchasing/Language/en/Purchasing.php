@@ -1,6 +1,17 @@
 <?php
 
 return [
+
+    // Store Requisitions Lang
+    'storeRequisitionsTitle'         => 'Store requisitions',
+    'newStoreRequisitionPage' => 'New store request',
+    'editStoreRequisitionPage' => 'Edit store request',
+    'storeRequisition'              => 'store requisition',
+    'labelSRNumber'    => 'SR number',
+    'labelStoreRequisitionNumber'    => 'Store requisition number',
+    'labelStoreRequisitionNumberShort'    => 'Store requisition #',    
+    
+    // Purchase Requisitions Lang
     'purchaseRequisitionsTitle'         => 'Purchase requisitions',
     'newPurchaseRequisitionPage' => 'New requisition',
     'editPurchaseRequisitionPage' => 'Edit requisition',
@@ -34,6 +45,7 @@ return [
     'labelIssueDate' => 'Issue date',
     'labelIssuedTo' => 'Issued to',
     'labelCreatedAt' => 'Created at',
+    'labelRequestedAt' => 'Requested at',
     'labelSIV' => 'SIV',    
     'saveSIV' => 'Save SIV',
     
@@ -157,6 +169,7 @@ return [
     'labelUnitOfMeasurementShort'       => 'U/M',
     'labelUnitOfMeasurementShort2'       => 'UOM',
     'labelUnitOfMeasurement'       => 'Unit of Measurement',
+    'labelStockingMeasurement'       => 'Stocking U/M',
     'labelMaterialQty'       => 'Qty',
     'labelMaterialQuantity'       => 'Quantity',
     'labelQuantity'       => 'Quantity',
@@ -169,6 +182,7 @@ return [
     'labelAddItem'       => 'Add item',
     'labelRequisitions'       => 'Requisitions',
     'labelRequisitionNumber'    => 'Requisition number',
+    
     'labelPRNumber'    => 'PR number',
     'labelPurchaseRequisitionNumber'    => 'Purchase requisition number',
     'labelPurchaseRequisitionNumberShort'    => 'Purchase requisition #',
@@ -182,6 +196,7 @@ return [
     'labelPriority'             => 'Priority',
     'labelUrgentLevel'             => 'Urgent level',
     'lableSourcingType'             => 'Sourcing type',
+    'labelItem'             => 'Item',
     'labelItemCategory'             => 'Item category',
     'labelStatus'               => 'Status',
     'labelAction'               => 'Action',
@@ -242,6 +257,9 @@ return [
     'labelRefNumberShort'       => 'Ref no.',
     'labelUnitCost'       => 'Unit cost',
     'labelItemCode'       => 'Item code',
+    'labelItemName'       => 'Item name',
+    'labelItemClass'       => 'Item class',
+    'labelCategory'       => 'Category',
     'notAuthorizedToPrint'       => 'Not authorized to print',
     'labelDiscountAmount'       => 'Discount amount',
     'labelShipVia'       => 'Ship via',
@@ -271,11 +289,14 @@ return [
     'labelReceivedFrom'       => 'Received from',
     'labelReceivedDate'       => 'Receipt date',
     'labelMemo'       => 'Memos',
+    'labelMemos'       => 'Memos',
     'labelWeb'       => 'Web',    
     'labelChoose'       => 'Choose...',
     'labelContactInformation'       => 'Contact information', 
     'labelWorkOrderId'       => 'Work Order ID',
     'labelWorkOrderNumber'       => 'Work order number',
+    'labelConvertToCatalogItem'       => 'Convert to Catalog Item',
+    'labelOriginalPRItem'       => 'Original PR Item',
     
     'statusUpdated'       => 'The store issue voucher status updated successfully.',
     //''       => '',
@@ -286,6 +307,8 @@ return [
     'labelSearch'       => 'Search...',
     'labelStartDate'       => 'Start date',
     'labelEndDate'       => 'End date',
+    'labelCreated'    => 'Created',
+    'labelSelect'    => 'Select',
     'updateStatus'       => 'Update status',
     'submitForApproval'       => 'Submit for approval',
     'approve'       => 'Approve',
@@ -293,4 +316,5 @@ return [
     'viewDetails'       => 'View details',
     'workOrderId'       => 'Work order ID',
     'items'         => 'Items',
+    'memo'         => 'Memo',
 ];

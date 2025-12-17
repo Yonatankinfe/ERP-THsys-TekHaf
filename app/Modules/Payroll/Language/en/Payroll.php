@@ -1,0 +1,150 @@
+<?php
+
+return [
+    'payrollTitle' => 'Payroll management',
+    'payroll' => 'Payroll',
+    'payrolls' => 'Payrolls',
+    
+    'new' => 'New payroll',
+    'create' => 'Create payroll',
+    'edit' => 'Edit payroll',
+    'update' => 'Update payroll',
+    'delete' => 'Delete payroll',
+    'show' => 'View payroll',
+    'list' => 'List payrolls',
+    
+    'id' => 'ID',
+    'title' => 'Title',
+    'description' => 'Description',
+    'status' => 'Status',
+    'approvalStatus' => 'Approval status',
+    'createdBy' => 'Created by',
+    'updated' => 'Last updated',
+    
+    'draft' => 'Draft',
+    'pending' => 'Pending approval',
+    'approved' => 'Approved',
+    'rejected' => 'Rejected',
+    
+    // Payroll Reports
+    'payrollReport' => 'Payroll report',
+    'payrollReports' => 'Payroll reports',
+    'backToReports' => 'Back to reports',
+    
+    // Tab Names
+    'payrollSheet' => 'Payroll sheet',
+    'bankSummary' => 'Bank summary',
+    'branchSummary' => 'Branch summary',
+    'incomeTax' => 'Income tax',
+    'pension' => 'Pension',
+    'providentFund' => 'Provident fund',
+    'reconciliation' => 'Reconciliation',
+    
+    // Report Titles
+    'payrollSheetTitle' => 'Payroll sheet',
+    'bankSummaryReport' => 'Bank summary report',
+    'branchSummaryReport' => 'Branch summary report',
+    'incomeTaxSummary' => 'Income tax summary',
+    'pensionPayableSummary' => 'Pension payable summary',
+    'providentFundSummary' => 'Provident fund summary',
+    'employeeBenefitsSummary' => 'Employee benefits summary',
+    'employeeDeductionsSummary' => 'Employee deductions summary',
+    
+    // Table Headers
+    'sn' => 'S/N',
+    'employeeName' => 'Employee name',
+    'tin' => 'TIN',
+    'branch' => 'Branch',
+    'department' => 'Department',
+    'accountNumber' => 'Account number',
+    'basicSalary' => 'Basic salary',
+    'overtime' => 'Overtime',
+    'grossPay' => 'Gross pay',
+    'incomeTaxAmount' => 'Income tax',
+    'taxableIncome' => 'Taxable income',
+    'pensionEmp' => 'Pension (emp)',
+    'totalDeductions' => 'Total deductions',
+    'netPay' => 'Net pay',
+    'amount' => 'Amount',
+    'taxable' => 'Taxable',
+    'employeeRate' => 'Employee rate',
+    'employeeAmount' => 'Employee amount',
+    'employerRate' => 'Employer rate',
+    'employerAmount' => 'Employer amount',
+    'employeePercent' => 'Employee %',
+    'employerPercent' => 'Employer %',
+    'total' => 'Total',
+    'bankTotal' => 'Bank total',
+    
+    // Actions
+    'print' => 'Print',
+    'exportToExcel' => 'Export to Excel',
+    'export' => 'Export',
+    'cancel' => 'Cancel',
+    
+    // Messages
+    'noDataAvailable' => 'No data available',
+    'noPayrollDataAvailable' => 'No payroll data available',
+    'noEmployeesFound' => 'No employees found with bank accounts matching the company payment bank.',
+    'noPaymentBankConfigured' => 'No payment bank configured in company settings',
+    
+    // Summary Labels
+    'companyPaymentBank' => 'Company payment bank',
+    'totalEmployees' => 'Total employees',
+    'totalNetPay' => 'Total net pay',
+    'employees' => 'Employees',
+    
+    // Export Modal
+    'exportModalTitle' => 'Export to Excel',
+    'reportType' => 'Report type',
+    'selectBranches' => 'Select branches',
+    'allBranches' => 'All branches',
+    
+    // Status Labels
+    'paid' => 'Paid',
+    'verified' => 'Verified',
+    
+    // Misc
+    'na' => 'N/A',
+
+    // Edit Period
+    'editPeriod' => 'Edit period',
+    'editPeriodInfo' => 'Edit period information',
+    'editPeriodDescription' => 'Update the details of this payroll period',
+    'updatePeriod' => 'Update period',
+
+    // Month Names (kept as proper nouns)
+    'january' => 'January',
+    'february' => 'February',
+    'march' => 'March',
+    'april' => 'April',
+    'may' => 'May',
+    'june' => 'June',
+    'july' => 'July',
+    'august' => 'August',
+    'september' => 'September',
+    'october' => 'October',
+    'november' => 'November',
+    'december' => 'December',
+
+    // Form Fields
+    'periodName' => 'Period name',
+    'periodNamePlaceholder' => 'e.g., January 2025',
+    'periodNameHelp' => 'A descriptive name for this payroll period',
+    'status' => 'Status',
+    'statusHelp' => 'Current status of the payroll period',
+    'year' => 'Year',
+    'month' => 'Month',
+    'startDate' => 'Start date',
+    'endDate' => 'End date',
+    'cancel' => 'Cancel',
+
+    // Status Options
+    'draft' => 'Draft',
+    'processing' => 'Processing',
+    'completed' => 'Completed',
+    'locked' => 'Locked',
+
+    // Validation Messages
+    'endDateAfterStart' => 'End date must be after start date',
+];

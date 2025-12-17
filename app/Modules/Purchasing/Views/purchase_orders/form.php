@@ -302,7 +302,7 @@ class="back">&larr;
 
 <x-button-container>
 
-    <x-button><?= lang('Purchasing.saveOrder') ?></x-button>
+    <x-button><?= lang('Purchasing.save') ?></x-button>
 
     <a href="<?= site_url(ADMIN_AREA . '/purchasing/purchase-orders') ?>" class="btn btn-light btn-lg text-decoration-none px-4 rounded-pill me-3"><?= lang('Purchasing.cancel') ?></a>
     

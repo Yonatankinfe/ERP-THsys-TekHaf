@@ -60,18 +60,20 @@ class Bonfire extends BonfireBonfire
      */
     public $menuWeights = [
         'customer-list' => 0,
+        'employees-list' => 0,
         'quote-list' => 1,
         'salesinvoices-list' => 2,
         'maintenancerequest-list' => 3,
-
-        'purchaserequisitions-list' => 3,
-        'purchaseorders-list' => 4,
-        'grv-list' => 5,
-        'store-issue-vouchers-list' => 6,        
-        'stocktransfer-list' => 11,
         
-        
+        // Purchasing Module
+        'storerequisitions-list' => 4,
+        'purchaserequisitions-list' => 5,
+        'purchaseorders-list' => 6,
+        'grv-list' => 7,
+        'store-issue-vouchers-list' => 8,
+        'stocktransfer-list' => 15,     
         'suppliers-list' => 22,
+
         'items-list' => 23,
         'parts-list' => 24,
         'warehouselocations-list' => 25,

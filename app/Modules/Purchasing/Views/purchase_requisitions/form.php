@@ -278,7 +278,7 @@ hx-include="#next_item_index"
 
 <x-button-container>
 
-    <x-button><?= lang('Purchasing.saveRequisition') ?></x-button>
+    <x-button><?= lang('Purchasing.save') ?></x-button>
 
         <a href="<?= site_url(ADMIN_AREA . '/purchasing/purchase-requisitions') ?>" class="btn btn-light btn-lg text-decoration-none px-4 rounded-pill me-3"><?= lang('Purchasing.cancel') ?></a>
 </x-button-container>

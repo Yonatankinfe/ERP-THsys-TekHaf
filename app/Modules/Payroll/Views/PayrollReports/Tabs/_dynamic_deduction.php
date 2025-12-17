@@ -1,0 +1,59 @@
+<div class="p-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="mb-0"><?= esc($deductionName) ?> Summary</h5>
+        <button class="btn btn-sm btn-outline-primary" onclick="window.print()">
+            <i data-lucide="printer" class="me-1" style="width: 14px; height: 14px;"></i>Print
+        </button>
+    </div>
+    
+    <div class="table-responsive">
+        <table class="table table-bordered table-sm">
+            <thead class="table-light">
+                <tr>
+                    <th>S/N</th>
+                    <th>Employee Name</th>
+                    <th>Branch</th>
+                    <th>Department</th>
+                    <th class="text-end">Amount</th>
+                </tr>
+            </thead>
+            <tbody>
+                <?php if (!empty($deductions)): ?>
+                    <?php 
+                    $total = 0;
+                    $index = 1;
+                    foreach ($deductions as $deduction):
+                        $total += $deduction->amount;
+                        $employeeName = 'N/A';
+                        $branchName = 'N/A';
+                        $deptName = 'N/A';
+                        foreach ($sheets as $sheet) {
+                            if ($sheet->employee_id == $deduction->employee_id) {
+                                $employeeName = $sheet->first_name . ' ' . $sheet->father_name . ' ' . $sheet->grand_father_name;
+                                $branchName = $sheet->branch_name ?? 'N/A';
+                                $deptName = $sheet->department_name ?? 'N/A';
+                                break;
+                            }
+                        }
+                    ?>
+                        <tr>
+                            <td><?= $index++ ?></td>
+                            <td><?= esc($employeeName) ?></td>
+                            <td><?= esc($branchName) ?></td>
+                            <td><?= esc($deptName) ?></td>
+                            <td class="text-end"><?= number_format($deduction->amount, 2) ?></td>
+                        </tr>
+                    <?php endforeach; ?>
+                    <tr class="table-secondary fw-bold">
+                        <td colspan="4" class="text-end">Total:</td>
+                        <td class="text-end"><?= number_format($total, 2) ?></td>
+                    </tr>
+                <?php else: ?>
+                    <tr>
+                        <td colspan="5" class="text-center text-muted py-4">No data available</td>
+                    </tr>
+                <?php endif; ?>
+            </tbody>
+        </table>
+    </div>
+</div>

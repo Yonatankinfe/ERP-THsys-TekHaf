@@ -2,7 +2,7 @@
 
 namespace App\Modules\Hr;
 
-use App\Modules\Hr\Models\EmployeeModel;
+use App\Modules\Hr\Models\EmployeesModel;
 use Bonfire\Core\BaseModule;
 use Bonfire\Menus\MenuItem;
 
@@ -18,7 +18,7 @@ class Module extends BaseModule
         $item    = new MenuItem([
             'title'           => lang('Hr.employeeTitle'),
             'namedRoute'      => 'employees-list',
-            'fontAwesomeIcon' => 'fas fa-id-badge',
+            'fontAwesomeIcon' => 'fas fa-id-card',
             'permission'      => 'employees.list',
         ]);
         $sidebar->menu('sidebar')->collection('content')->addItem($item);

@@ -23,6 +23,7 @@ class="back">&larr;
 
 <a class="d-inline-flex align-items-center btn btn-primary text-decoration-none px-3 rounded-pill mb-1 me-1"
 hx-get="<?= url_to('customer-new-status-followup' , $client->hash_id); ?>"
+hx-boost="true"
 hx-target="#modals-container"
 hx-trigger="click"
 hx-swap="innerHTML"
@@ -32,6 +33,7 @@ _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #moda
 
 <a class="d-inline-flex align-items-center btn btn-primary text-decoration-none px-3 rounded-pill mb-1 me-1"
 hx-get="<?= url_to('customer-new-interest' , $client->hash_id); ?>"
+hx-boost="true"
 hx-target="#modals-container"
 hx-trigger="click"
 hx-swap="innerHTML"
@@ -157,10 +159,10 @@ _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #moda
 <div class="card border rounded-3 shadow-sm h-100">
 <div class="card-body">
 <h3 class="card-title">Transactions</h3>
-
+<div class="container">
 <li>Proformas amount to date: ETB <?= number_format($proformasTotalAmountToDate, 2) ?></li>
 <li>Sales amount to date: ETB <?= number_format($salesTotalAmountToDate, 2) ?></li>
-
+</div>
 </div>
 </div>
 </div>

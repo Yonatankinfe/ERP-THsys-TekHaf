@@ -347,22 +347,15 @@ return [
     'published'     => 'Published',
     'show_contacts' => 'Show contact block',
     'author_email'  => 'Author email',
+    
+    // Menu
+    'leavesTitle'       => 'Leaves',
+    'jobsTitle'       => 'Jobs',
+    'recruitmentsTitle'       => 'Recruitments',
+    'performancesTitle'       => 'Performances',
+    'transfersTitle'       => 'Transfers',
+    'personnelsTitle'       => 'Personnels',
+    'grievancessTitle'       => 'Grievancess',
+    'disciplinesTitle'       => 'Disciplines',
     // ''       => '',
 ];
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

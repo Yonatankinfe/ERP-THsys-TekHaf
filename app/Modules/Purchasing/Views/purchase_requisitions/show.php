@@ -97,9 +97,13 @@ hx-swap='innerHTML' _='on htmx:afterOnLoad wait 5ms then add .show to #modal the
 
     <?= view('App\Modules\Purchasing\Views\purchase_requisitions\_header_info', ['department' => $department, 'requestor' => $requestor, 'approver' => $approver, 'requisition' => $requisition]) ?>
 
-    <!-- Invoice Table -->
+</x-admin-box>
+
+<x-admin-box>
+    <h4 class="mb-3"><?= lang('Purchasing.items') ?></h4>
+    <!-- Requisition Table -->
     <div class="table-responsive">
-        <?= view('App\Modules\Purchasing\Views\purchase_requisitions\_items_list', ['items' => $items]) ?>
+        <?= view('App\Modules\Purchasing\Views\purchase_requisitions\_items_list2', ['items' => $items]) ?>
     </div>
 
     <?= view('App\Modules\Purchasing\Views\purchase_requisitions\_footer_info', ['requisition' => $requisition]) ?>

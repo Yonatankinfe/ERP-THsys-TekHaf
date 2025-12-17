@@ -1,0 +1,118 @@
+<div class="table-responsive">
+    <table class="table table-borderless mb-0">
+        <thead class="bg-light">
+            <tr>
+                <th class="px-4 py-3 text-muted fw-medium" style="width: 200px;"><?= lang('WorkEntries.employee') ?></th>
+                <?php for ($day = 1; $day <= $calendarData['daysInMonth']; $day++): ?>
+                    <?php 
+                        $date = sprintf('%04d-%02d-%02d', $calendarData['year'], $calendarData['month'], $day);
+                        $dayOfWeek = date('D', strtotime($date));
+                        $isWeekend = in_array($dayOfWeek, ['Sat', 'Sun']);
+                    ?>
+                    <th class="text-center px-2 py-3 <?= $isWeekend ? 'bg-light text-muted' : '' ?>" style="min-width: 40px;">
+                        <div class="small fw-medium"><?= $day ?></div>
+                        <div class="text-muted" style="font-size: 0.75rem;"><?= $dayOfWeek ?></div>
+                    </th>
+                <?php endfor; ?>
+            </tr>
+        </thead>
+        <tbody>
+            <?php if (!empty($calendarData['employees'])): ?>
+                <?php foreach ($calendarData['employees'] as $employee): ?>
+                    <tr class="border-bottom employee-row" 
+                        data-employee-name="<?= esc($employee['name']) ?>" 
+                        data-employee-code="<?= esc($employee['employee_code'] ?? '') ?>"
+                        data-employee-number="<?= esc($employee['employee_number'] ?? '') ?>"
+                        data-department="<?= esc($employee['department_id'] ?? '') ?>"
+                        data-department-name="<?= esc($employee['department_name'] ?? '') ?>">
+                        <td class="px-4 py-2 align-middle">
+                            <div class="fw-medium"><?= esc($employee['name']) ?></div>
+                            <div class="text-muted small">
+                                <?= esc($employee['employee_code'] ?? $employee['employee_number'] ?? lang('WorkEntries.noId')) ?>
+                            </div>
+                        </td>
+                        <?php for ($day = 1; $day <= $calendarData['daysInMonth']; $day++): ?>
+                            <?php 
+                                $date = sprintf('%04d-%02d-%02d', $calendarData['year'], $calendarData['month'], $day);
+                                $dayOfWeek = date('D', strtotime($date));
+                                $isWeekend = in_array($dayOfWeek, ['Sat', 'Sun']);
+                                $entry = $employee['entries'][$day] ?? null;
+                            ?>
+                                <td class="text-center px-1 py-2 <?= $isWeekend ? 'bg-light' : '' ?>" 
+                                    style="min-width: 40px;"
+                                    data-attendance-status="<?= $entry ? $entry->getAttendanceStatus() : 'none' ?>"
+                                    data-has-overtime="<?= $entry && $entry->calculated_overtime_hours > 0 ? 'true' : 'false' ?>"
+                                    data-is-absent="<?= $entry && $entry->absent ? 'true' : 'false' ?>">                             
+                               <?php if ($entry): ?>
+                                    <div class="position-relative">
+                                        <!-- Work Entry Status Indicator -->
+                                        <?php if ($entry->isWorkingDay()): ?>
+                                            <?php if ($entry->getAttendanceStatus() === 'Present'): ?>
+                                                <div class="bg-success rounded" style="width: 30px; height: 20px; margin: 0 auto;" 
+                                                     title="<?= lang('WorkEntries.presentHours', ['hours' => number_format($entry->getTotalHours(), 1)]) ?>"
+                                                     onclick="showWorkEntry('<?= $entry->hash_id ?>')">
+                                                </div>
+                                            <?php elseif ($entry->getAttendanceStatus() === 'Clocked In'): ?>
+                                                <div class="bg-info rounded" style="width: 30px; height: 20px; margin: 0 auto;" 
+                                                     title="<?= lang('WorkEntries.clockedIn') ?>"
+                                                     onclick="showWorkEntry('<?= $entry->hash_id ?>')">
+                                                </div>
+                                            <?php elseif ($entry->absent): ?>
+                                                <div class="bg-danger rounded" style="width: 30px; height: 20px; margin: 0 auto;" 
+                                                     title="<?= lang('WorkEntries.absent') ?>"
+                                                     onclick="showWorkEntry('<?= $entry->hash_id ?>')">
+                                                </div>
+                                            <?php else: ?>
+                                                <div class="bg-secondary rounded" style="width: 30px; height: 20px; margin: 0 auto;" 
+                                                     title="<?= lang('WorkEntries.notClocked') ?>"
+                                                     onclick="showWorkEntry('<?= $entry->hash_id ?>')">
+                                                </div>
+                                            <?php endif; ?>
+                                            
+                                            <!-- Overtime Indicator -->
+                                            <?php if ($entry->calculated_overtime_hours > 0): ?>
+                                                <div class="position-absolute top-0 end-0">
+                                                    <span class="badge bg-warning rounded-pill" style="font-size: 0.6rem; padding: 1px 4px;">OT</span>
+                                                </div>
+                                            <?php endif; ?>
+                                        <?php else: ?>
+                                            <!-- Weekend/Holiday - Now Clickable for Overtime -->
+                                            <div class="position-relative" style="cursor: pointer;" onclick="showWorkEntry('<?= $entry->hash_id ?>')">
+                                                <div class="bg-light border rounded" style="width: 30px; height: 20px; margin: 0 auto; display: flex; align-items: center; justify-content: center;" 
+                                                     title="<?= $entry->is_holiday ? lang('WorkEntries.holiday') : lang('WorkEntries.weekend') ?> - Click to add overtime">
+                                                    <span class="text-muted" style="font-size: 0.75rem; font-weight: 600;">
+                                                        <?= $entry->is_holiday ? lang('WorkEntries.holidayIndicator') : ($entry->is_weekend ? lang('WorkEntries.weekendIndicator') : '') ?>
+                                                    </span>
+                                                </div>
+                                                
+                                                <!-- Overtime Indicator for Weekend/Holiday -->
+                                                <?php if ($entry->calculated_overtime_hours > 0): ?>
+                                                    <div class="position-absolute top-0 end-0">
+                                                        <span class="badge bg-warning rounded-pill" style="font-size: 0.6rem; padding: 1px 4px;">OT</span>
+                                                    </div>
+                                                <?php endif; ?>
+                                            </div>
+                                        <?php endif; ?>
+                                    </div>
+                                <?php else: ?>
+                                    <!-- No entry for this day -->
+                                    <div class="text-muted" style="font-size: 0.75rem;"><?= lang('WorkEntries.noEntry') ?></div>
+                                <?php endif; ?>
+                            </td>
+                        <?php endfor; ?>
+                    </tr>
+                <?php endforeach; ?>
+            <?php else: ?>
+                <tr>
+                    <td colspan="<?= $calendarData['daysInMonth'] + 1 ?>" class="text-center py-5 text-muted">
+                        <i data-lucide="calendar-x" class="mb-2" style="width: 48px; height: 48px;"></i>
+                        <div><?= lang('WorkEntries.noWorkEntriesFound') ?></div>
+                        <button type="button" class="btn btn-primary btn-sm mt-2" onclick="loadGenerateModal()">
+                            <?= lang('WorkEntries.generateWorkEntries') ?>
+                        </button>
+                    </td>
+                </tr>
+            <?php endif; ?>
+        </tbody>
+    </table>
+</div>

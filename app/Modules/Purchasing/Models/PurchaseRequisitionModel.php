@@ -266,6 +266,7 @@ class PurchaseRequisitionModel extends Model
         return $result->total_issued_value ?? 0;
     }
 
+
     /**
      * Gets the count of requisitions created today.
      */
@@ -301,6 +302,8 @@ class PurchaseRequisitionModel extends Model
             $thirtyDaysAgo,
         )->countAllResults();
     }
+
+    
 
     /**
      * Gets a list of requisitions formatted for a select dropdown.

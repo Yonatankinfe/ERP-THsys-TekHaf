@@ -1,6 +1,6 @@
 <?php $this->extend('master') ?>
-
 <?php $this->section('main') ?>
+
 <x-page-head>
     <a href="<?= site_url(ADMIN_AREA . '/settings/departments') ?>"
         class="back">&larr;
@@ -9,13 +9,6 @@
     </h2>
 </x-page-head>
 
-<?php if (isset($department) && $department->deleted_at !== null) : ?>
-<div class="alert danger">
-    <?= lang('Departments.departmentWasDeleted') . ' ' . CodeIgniter\I18n\Time::parse($department->deleted_at)->humanize() ?>.
-    <a
-        href="<?= url_to('recycler-restore', 'departments', $department->id) ?>"><?= lang('Departments.restorePage')?></a>
-</div>
-<?php endif; ?>
 
 <x-admin-box>
     <form action="<?= $adminLink . 'save' ?>" method="post">
@@ -25,6 +18,10 @@
         <?php if (! is_null($department->id)) : ?>
         <input type="hidden" name="id" value="<?= $department->id ?>">
         <?php endif; ?>
+
+        <?php if (! is_null($department->hash_id)) : ?>
+        <input type="hidden" name="hash_id" value="<?= $department->hash_id ?>">
+        <?php endif; ?>        
 
         <fieldset class="first">
             <!-- <legend>Main Info</legend> todo: lang -->
@@ -62,55 +59,7 @@
                         } ?>
                     </p>
                 </div>
-            </div>    
-
-
-             <div class="row">
-                <!-- Title -->
-                <div class="form-group col-12 col-lg-4">
-                    <label for="head_of_department"
-                        class="form-label"><?= lang('Departments.headOfDepartment') ?></label>
-                    <input placeholder="<?= lang('Departments.headOfDepartment') ?>" type="text" hx-target="#head_of_department_error"
-                        hx-post="<?= $adminLink . 'validateField/head_of_department' ?>"
-                        name="head_of_department" class="form-control" autocomplete="head_of_department"
-                        value="<?= old('head_of_department', $department->head_of_department ?? '') ?>">
-                    <p id="head_of_department_error" class="text-danger">
-                        <?php if (has_error('head_of_department')) {
-                            echo error('head_of_department');
-                        } ?>
-                    </p>
-                </div> 
-
-
-                  <div class="form-group col-12 col-lg-4">
-                    <label for="number_of_employees"
-                        class="form-label"><?= lang('Departments.numberOfStaff') ?></label>
-                    <input placeholder="<?= lang('Departments.numberOfStaff') ?>" type="text" 
-                        name="number_of_employees" class="form-control" autocomplete="number_of_employees"
-                        value="<?= old('number_of_employees', $department->number_of_employees ?? '') ?>">
-                    <p id="number_of_employees_error" class="text-danger">
-                        <?php if (has_error('number_of_employees')) {
-                            echo error('number_of_employees');
-                        } ?>
-                    </p>
-                </div>  
-
-                     <div class="form-group col-12 col-lg-4">
-                    <label for="budget"
-                        class="form-label"><?= lang('Departments.budget') ?></label>
-                    <input placeholder="<?= lang('Departments.budget') ?>" type="text" 
-                        name="budget" class="form-control" autocomplete="budget"
-                        value="<?= old('budget', $department->budget ?? '') ?>">
-                    <p id="budget_error" class="text-danger">
-                        <?php if (has_error('budget')) {
-                            echo error('budget');
-                        } ?>
-                    </p>
-                </div>  
-           
-          
-            </div>   
-
+            </div>          
 
         
          

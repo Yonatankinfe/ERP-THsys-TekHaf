@@ -1,22 +1,20 @@
-
-
-
 <?php $this->extend('master') ?>
 <?php $this->section('main') ?>
-<?php
-    $fullName = trim(esc($employee->first_name . ' ' . $employee->father_name . ' ' . $employee->last_name));
-    $jobTitle = esc($employee->job_title ?? 'Job Title Not Set'); // Added job title
-    $initials = !empty($employee->first_name) ? strtoupper(substr($employee->first_name, 0, 1) . substr($employee->father_name, 0, 1)) : 'N/A';
-?>
+
 <x-page-head>
     <div class="row">
         <div class="col">
-            <a href="<?= site_url(ADMIN_AREA . '/employees') ?>" class="back">← <?= lang('Employees.employeeTitle') ?></a>
+            <a href="<?= site_url(ADMIN_AREA . '/hr/employees') ?>" class="back">← <?= lang('Hr.employeeTitle') ?></a>
         </div>
     </div>
 </x-page-head>
 
 
+<?php
+    $fullName = trim(esc($employee->first_name . ' ' . $employee->father_name . ' ' . $employee->last_name));
+    $jobTitle = esc($employee->job_title ?? 'Job Title Not Set'); // Added job title
+    $initials = !empty($employee->first_name) ? strtoupper(substr($employee->first_name, 0, 1) . substr($employee->father_name, 0, 1)) : 'N/A';
+?>
 
 <x-admin-box>
     <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-start">
@@ -71,7 +69,7 @@
                             <?php endif; ?>
 
                             <?php if (!empty($employee->residual_home_number)): ?>
-                              , <?= lang('Employees.houseNo') ?>: <?= esc($employee->residual_home_number) ?>
+                              , <?= lang('Hr.houseNo') ?>: <?= esc($employee->residual_home_number) ?>
                             <?php endif; ?>
                         </a>
                     <?php endif; ?>
@@ -94,7 +92,7 @@
             <?php if (auth()->user()->can('employees.create')): ?>
                 <div class="">
                     <a href="<?= $adminLink . 'edit/' . esc($employee->hash_id) ?>" class="d-inline-flex align-items-center btn btn-primary px-4 py-2 rounded-pill">
-                        <?= lang('Employees.edit') ?>
+                        <?= lang('Hr.edit') ?>
                     </a>
                 </div>
             <?php endif ?>
@@ -111,7 +109,7 @@
                 </div>
                 <div>
                     <h4 class="fs-4 text-dark mb-0"><?= esc($employee->job_title) ?></h4>
-                    <h5 class="text-muted mb-1 pt-1"><?= lang('Employees.jobTitle') ?></h5>
+                    <h5 class="text-muted mb-1 pt-1"><?= lang('Hr.jobTitle') ?></h5>
                 </div>
             </div>
         </div>
@@ -124,7 +122,7 @@
                 </div>
                 <div>
                     <h4 class="fs-4 text-dark mb-0"><?= esc($departments) ?> 
-                    <h5 class="text-muted mb-1"><?= lang('Employees.department') ?></h5>
+                    <h5 class="text-muted mb-1"><?= lang('Hr.department') ?></h5>
                 </div>
             </div>
         </div>
@@ -134,35 +132,35 @@
 <x-admin-box>
     <div class="row g-4">
         <div class="col-12">
-            <h3 class="fs-5 fw-semibold text-dark mb-3 border-bottom pb-2"><?= lang('Employees.personalInformation') ?></h3>
+            <h3 class="fs-5 fw-semibold text-dark mb-3 border-bottom pb-2"><?= lang('Hr.personalInformation') ?></h3>
             <div class="row gy-3">
                 <?php if (!empty($employee->date_of_birth)): ?>
-                    <div class="col-sm-3 profile-info-label"><?= lang('Employees.dateOfBirth') ?></div>
+                    <div class="col-sm-3 profile-info-label"><?= lang('Hr.dateOfBirth') ?></div>
                     <div class="col-sm-9"><?= esc($employee->date_of_birth) ?></div>
                 <?php endif; ?>
 
                 <?php if (!empty($employee->gender)): ?>
-                    <div class="col-sm-3 profile-info-label"><?= lang('Employees.gender') ?></div>
+                    <div class="col-sm-3 profile-info-label"><?= lang('Hr.gender') ?></div>
                     <div class="col-sm-9"><?= esc(ucfirst($employee->gender)) ?></div>
                 <?php endif; ?>
 
                 <?php if (!empty($employee->marital_status)): ?>
-                    <div class="col-sm-3 profile-info-label"><?= lang('Employees.maritalStatus') ?></div>
+                    <div class="col-sm-3 profile-info-label"><?= lang('Hr.maritalStatus') ?></div>
                     <div class="col-sm-9"><?= esc(ucfirst($employee->marital_status)) ?></div>
                 <?php endif; ?>
 
                 <?php if (!empty($employee->nationality)): ?>
-                    <div class="col-sm-3 profile-info-label"><?= lang('Employees.nationality') ?></div>
+                    <div class="col-sm-3 profile-info-label"><?= lang('Hr.nationality') ?></div>
                     <div class="col-sm-9"><?= esc(ucfirst($employee->nationality)) ?></div>
                 <?php endif; ?>
 
                 <?php if (!empty($employee->national_id_number)): ?>
-                    <div class="col-sm-3 profile-info-label"><?= lang('Employees.nationalId') ?></div>
+                    <div class="col-sm-3 profile-info-label"><?= lang('Hr.nationalId') ?></div>
                     <div class="col-sm-9"><?= esc($employee->national_id_number) ?></div>
                 <?php endif; ?>
 
                 <?php if (!empty($employee->physical_status)): ?>
-                    <div class="col-sm-3 profile-info-label"><?= lang('Employees.physicalStatus') ?></div>
+                    <div class="col-sm-3 profile-info-label"><?= lang('Hr.physicalStatus') ?></div>
                     <div class="col-sm-9"><?= esc(ucfirst($employee->physical_status)) ?></div>
                 <?php endif; ?>
 
@@ -174,19 +172,19 @@
               <li class="nav-item" role="presentation">
                 <button class="nav-link active text-dark fw-semibold" id="contact-tab" data-bs-toggle="tab" 
                   data-bs-target="#contact-tab-pane" type="button" role="tab" aria-controls="contact-tab-pane" aria-selected="true">
-                  <i data-lucide="phone" class="me-1 text-secondary" style="width:16px;"></i> <?= lang('Employees.contactDetails') ?>
+                  <i data-lucide="phone" class="me-1 text-secondary" style="width:16px;"></i> <?= lang('Hr.contactDetails') ?>
                 </button>
               </li>
               <li class="nav-item" role="presentation">
                 <button class="nav-link text-secondary fw-medium" id="employment-tab" data-bs-toggle="tab" 
                   data-bs-target="#employment-tab-pane" type="button" role="tab" aria-controls="employment-tab-pane" aria-selected="false">
-                  <i data-lucide="briefcase" class="me-1 text-muted" style="width:16px;"></i><?= lang('Employees.employmentSalary') ?> 
+                  <i data-lucide="briefcase" class="me-1 text-muted" style="width:16px;"></i><?= lang('Hr.employmentSalary') ?> 
                 </button>
               </li>
               <li class="nav-item" role="presentation">
                 <button class="nav-link text-muted" id="additional-tab" data-bs-toggle="tab" 
                   data-bs-target="#additional-tab-pane" type="button" role="tab" aria-controls="additional-tab-pane" aria-selected="false">
-                  <i data-lucide="info" class="me-1 text-muted" style="width:16px;"></i> <?= lang('Employees.additionalInformation') ?>
+                  <i data-lucide="info" class="me-1 text-muted" style="width:16px;"></i> <?= lang('Hr.additionalInformation') ?>
                 </button>
               </li>
             </ul>
@@ -202,34 +200,34 @@
                     <div class="col-md-6">
                         <h4 class="fs-6 fw-bold d-flex align-items-center mb-3 text-dark">
                             <i data-lucide="file-badge-2" class="me-2 text-info" style="width:18px;"></i>
-                            <?= lang('Employees.officialInformation') ?>
+                            <?= lang('Hr.officialInformation') ?>
                         </h4>
                         <dl class="row">
                             <?php if (!empty($employee->company_id_number)): ?>
-                                <dt class="col-sm-5"><?= lang('Employees.companyId') ?></dt>
+                                <dt class="col-sm-5"><?= lang('Hr.companyId') ?></dt>
                                 <dd class="col-sm-7"><?= esc($employee->company_id_number) ?></dd>
                             <?php endif; ?>
 
                             <?php if (!empty($employee->file_number)): ?>
-                                <dt class="col-sm-5"><?= lang('Employees.fileNumber') ?></dt>
+                                <dt class="col-sm-5"><?= lang('Hr.fileNumber') ?></dt>
                                 <dd class="col-sm-7"><?= esc($employee->file_number) ?></dd>
                             <?php endif; ?>
 
                             <?php if (!empty($employee->contract_working_days)): ?>
-                                <dt class="col-sm-5"><?= lang('Employees.workingDays') ?></dt>
+                                <dt class="col-sm-5"><?= lang('Hr.workingDays') ?></dt>
                                 <dd class="col-sm-7"><?= esc($employee->contract_working_days) ?></dd>
                             <?php endif; ?>
 
                             <?php if (isset($employee->is_under_pension)): ?>
-                                <dt class="col-sm-5"><?= lang('Employees.underPension') ?></dt>
+                                <dt class="col-sm-5"><?= lang('Hr.underPension') ?></dt>
                                 <dd class="col-sm-7">
                                     <?php if ($employee->is_under_pension): ?>
                                         <span class="badge fs-base bg-success-subtle text-success-emphasis rounded-pill">
-                                            <i data-lucide="check" class="me-1" style="width:1em;"></i> <?= lang('Employees.yes') ?>
+                                            <i data-lucide="check" class="me-1" style="width:1em;"></i> <?= lang('Hr.yes') ?>
                                         </span>
                                     <?php else: ?>
                                         <span class="badge fs-base bg-secondary-subtle text-secondary-emphasis rounded-pill">
-                                            <i data-lucide="x" class="me-1" style="width:1em;"></i>  <?= lang('Employees.no') ?>
+                                            <i data-lucide="x" class="me-1" style="width:1em;"></i>  <?= lang('Hr.no') ?>
                                         </span>
                                     <?php endif; ?>
                                 </dd>
@@ -240,27 +238,27 @@
                     <div class="col-md-6">
                         <h4 class="fs-6 fw-bold d-flex align-items-center mb-3 text-dark">
                             <i data-lucide="contact-2" class="me-2 text-success" style="width:18px;"></i>
-                            <?= lang('Employees.contactDetails') ?>
+                            <?= lang('Hr.contactDetails') ?>
                         </h4>
                         <dl class="row">
                             <?php if (!empty($employee->telephone_number)): ?>
-                                <dt class="col-sm-5"><?= lang('Employees.telephone') ?></dt>
+                                <dt class="col-sm-5"><?= lang('Hr.telephone') ?></dt>
                                 <dd class="col-sm-7">+251 <?= esc($employee->telephone_number) ?></dd>
                             <?php endif; ?>
 
 
                             <?php if (!empty($employee->secondary_email)): ?>
-                                <dt class="col-sm-5"><?= lang('Employees.secondaryEmail') ?></dt>
+                                <dt class="col-sm-5"><?= lang('Hr.secondaryEmail') ?></dt>
                                 <dd class="col-sm-7"><?= esc($employee->secondary_email) ?></dd>
                             <?php endif; ?>
 
                             <?php if (!empty($employee->postal_address)): ?>
-                                <dt class="col-sm-5"><?= lang('Employees.postalAddress') ?></dt>
+                                <dt class="col-sm-5"><?= lang('Hr.postalAddress') ?></dt>
                                 <dd class="col-sm-7"><?= esc($employee->postal_address) ?></dd>
                             <?php endif; ?>
                             
                             <?php if (!empty($branches)): ?>
-                                <dt class="col-sm-5"><?= lang('Employees.branch') ?></dt>
+                                <dt class="col-sm-5"><?= lang('Hr.branch') ?></dt>
                                 <dd class="col-sm-7"><?= esc($branches) ?></dd>
                             <?php endif; ?>
 
@@ -273,7 +271,7 @@
                                 ]));
                             ?>
                             <?php if (!empty($placeOfBirth)): ?>
-                                <dt class="col-sm-5"><?= lang('Employees.placeOfBirth') ?></dt>
+                                <dt class="col-sm-5"><?= lang('Hr.placeOfBirth') ?></dt>
                                 <dd class="col-sm-7"><?= esc($placeOfBirth) ?></dd>
                             <?php endif; ?>
                         </dl>
@@ -287,16 +285,16 @@
                             <div class="col-md-6">
                                 <h4 class="fs-6 fw-bold d-flex align-items-center mb-3 text-dark">
                                     <i data-lucide="briefcase" class="me-2 text-primary" style="width:18px;"></i>
-                                    <?= lang('Employees.employmentDetails') ?>
+                                    <?= lang('Hr.employmentDetails') ?>
                                 </h4>
                                 <dl class="row">
-                                    <dt class="col-sm-5"><?= lang('Employees.employeeCode') ?></dt>
+                                    <dt class="col-sm-5"><?= lang('Hr.employeeCode') ?></dt>
                                     <dd class="col-sm-7"><?= esc($employee->employee_code ?? '-') ?></dd>
-                                    <dt class="col-sm-5"><?= lang('Employees.hireDate') ?></dt>
+                                    <dt class="col-sm-5"><?= lang('Hr.hireDate') ?></dt>
                                     <dd class="col-sm-7"><?= esc($employee->hire_date ?? '-') ?></dd>
                                     
                                     <?php if (!empty($employee->job_code) || !empty($employee->grade)): ?>
-                                        <dt class="col-sm-5"><?= lang('Employees.jobCodeGrade') ?></dt>
+                                        <dt class="col-sm-5"><?= lang('Hr.jobCodeGrade') ?></dt>
                                         <dd class="col-sm-7">
                                             <?php if (!empty($employee->job_code)): ?>
                                                 <?= esc($employee->job_code) ?>
@@ -308,7 +306,7 @@
                                             <?php endif; ?>
 
                                             <?php if (!empty($employee->supervisor)): ?>
-                                                <dt class="col-sm-5"><?= lang('Employees.supervisor') ?></dt>
+                                                <dt class="col-sm-5"><?= lang('Hr.supervisor') ?></dt>
                                                  <dd class="col-sm-7">
                                                     <?= esc($employee->supervisor) ?>
                                                 </dd>
@@ -317,7 +315,7 @@
                                     <?php endif; ?>
 
                                     <?php if (!empty($employee->supervisor_id)): ?>
-                                        <dt class="col-sm-5"><?= lang('Employees.supervisorId') ?></dt>
+                                        <dt class="col-sm-5"><?= lang('Hr.supervisorId') ?></dt>
                                         <dd class="col-sm-7">
                                             <?php if (!empty($employee->supervisor_id)): ?>
                                                 <?= esc(ucfirst($supervisor)) ?>
@@ -326,7 +324,7 @@
                                     <?php endif; ?>
 
                                     <?php if (!empty($employee->orientation) || !empty($employee->induction)): ?>
-                                        <dt class="col-sm-5"><?= lang('Employees.orientationInduction') ?></dt>
+                                        <dt class="col-sm-5"><?= lang('Hr.orientationInduction') ?></dt>
                                         <dd class="col-sm-7">
                                             <?php if (!empty($employee->orientation)): ?>
                                                 <?= esc(ucfirst($employee->orientation)) ?>
@@ -343,31 +341,31 @@
                             <div class="col-md-6">
                                 <h4 class="fs-6 fw-bold d-flex align-items-center mb-3 text-dark">
                                     <i data-lucide="banknote" class="me-2 text-success" style="width:18px;"></i>
-                                    <?= lang('Employees.salary') ?>
+                                    <?= lang('Hr.salary') ?>
                                 </h4>
                             <dl class="row">
                                     <?php if (!empty($employee->basic_salary)): ?>
-                                        <dt class="col-sm-5"><?= lang('Employees.basicSalary') ?></dt>
+                                        <dt class="col-sm-5"><?= lang('Hr.basicSalary') ?></dt>
                                         <dd class="col-sm-7"><?= number_format($employee->basic_salary, 2) ?> ETB</dd>
                                     <?php endif; ?>
 
                                     <?php if (!empty($employee->taxable_allowance)): ?>
-                                        <dt class="col-sm-5"><?= lang('Employees.taxableAllowances') ?></dt>
+                                        <dt class="col-sm-5"><?= lang('Hr.taxableAllowances') ?></dt>
                                         <dd class="col-sm-7"><?= number_format($employee->taxable_allowance, 2) ?> ETB</dd>
                                     <?php endif; ?>
 
                                     <?php if (!empty($employee->non_taxable_allowance)): ?>
-                                        <dt class="col-sm-5"><?= lang('Employees.nonTaxableAllowances') ?></dt>
+                                        <dt class="col-sm-5"><?= lang('Hr.nonTaxableAllowances') ?></dt>
                                         <dd class="col-sm-7"><?= number_format($employee->non_taxable_allowance, 2) ?> ETB</dd>
                                     <?php endif; ?>
 
                                     <?php if (!empty($employee->other_taxable_benefits)): ?>
-                                        <dt class="col-sm-5"><?= lang('Employees.otherTaxableBenefits') ?></dt>
+                                        <dt class="col-sm-5"><?= lang('Hr.otherTaxableBenefits') ?></dt>
                                         <dd class="col-sm-7"><?= number_format($employee->other_taxable_benefits, 2) ?> ETB</dd>
                                     <?php endif; ?>
 
                                     <?php if (!empty($employee->tin_number)): ?>
-                                        <dt class="col-sm-5"><?= lang('Employees.tinNumber') ?></dt>
+                                        <dt class="col-sm-5"><?= lang('Hr.tinNumber') ?></dt>
                                         <dd class="col-sm-7"><?= esc($employee->tin_number) ?></dd>
                                     <?php endif; ?>
                                 </dl>
@@ -382,11 +380,11 @@
                             <div class="col-md-6">
                                 <h4 class="fs-6 fw-bold d-flex align-items-center mb-3 text-dark">
                                     <i data-lucide="heart" class="me-2 text-danger" style="width:18px;"></i>
-                                    <?= lang('Employees.spouseDetails') ?>
+                                    <?= lang('Hr.spouseDetails') ?>
                                 </h4>
                                <dl class="details-list">
                                 <?php if (!empty($employee->spouse_first_name) || !empty($employee->spouse_middle_name) || !empty($employee->spouse_last_name)): ?>
-                                    <dt><?= lang('Employees.fullName') ?></dt>
+                                    <dt><?= lang('Hr.fullName') ?></dt>
                                     <dd>
                                         <?= esc($employee->spouse_first_name ?? '') ?>
                                         <?= esc($employee->spouse_middle_name ?? '') ?>
@@ -395,28 +393,28 @@
                                 <?php endif; ?>
 
                                 <?php if (!empty($employee->spouse_telephone_number)): ?>
-                                    <dt class="mt-2"><?= lang('Employees.phoneNumber') ?></dt>
+                                    <dt class="mt-2"><?= lang('Hr.phoneNumber') ?></dt>
                                     <dd><?= esc($employee->spouse_telephone_number) ?></dd>
                                 <?php endif; ?>
 
                                 <?php if (!empty($employee->spouse_pobox)): ?>
-                                    <dt class="mt-2"><?= lang('Employees.p.o.Box') ?></dt>
+                                    <dt class="mt-2"><?= lang('Hr.p.o.Box') ?></dt>
                                     <dd> <?= esc($employee->spouse_pobox) ?></dd>
                                 <?php endif; ?>
 
                                 <?php if (!empty($employee->spouse_city) || !empty($employee->spouse_woreda_kebele) || !empty($employee->spouse_home_number) || !empty($employee->spouse_pobox)): ?>
-                                    <dt class="mt-2"><?= lang('Employees.address') ?></dt>
+                                    <dt class="mt-2"><?= lang('Hr.address') ?></dt>
                                     <dd>
                                         <?php if (!empty($employee->spouse_city)): ?>
                                             <?= esc($employee->spouse_city) ?>
                                         <?php endif; ?>
 
                                         <?php if (!empty($employee->spouse_woreda_kebele)): ?>
-                                            , <?= lang('Employees.woreda/kebele')?>: <?= esc($employee->spouse_woreda_kebele) ?>
+                                            , <?= lang('Hr.woreda/kebele')?>: <?= esc($employee->spouse_woreda_kebele) ?>
                                         <?php endif; ?>
 
                                         <?php if (!empty($employee->spouse_home_number)): ?>
-                                            , <?= lang('Employees.houseNo')?>: <?= esc($employee->spouse_home_number) ?>
+                                            , <?= lang('Hr.houseNo')?>: <?= esc($employee->spouse_home_number) ?>
                                         <?php endif; ?>
 
                                         
@@ -428,11 +426,11 @@
                             <div class="col-md-6 mt-4 mt-md-0">
                                 <h4 class="fs-6 fw-bold d-flex align-items-center mb-3 text-dark">
                                     <i data-lucide="shield" class="me-2 text-info" style="width:18px;"></i>
-                                    <?= lang('Employees.emergencyContact') ?>
+                                    <?= lang('Hr.emergencyContact') ?>
                                 </h4>
                               <dl class="details-list">
                                 <?php if (!empty($employee->incident_ref_first_name) || !empty($employee->incident_ref_middle_name) || !empty($employee->incident_ref_last_name)): ?>
-                                    <dt><?= lang('Employees.emergencyFullName') ?></dt>
+                                    <dt><?= lang('Hr.emergencyFullName') ?></dt>
                                     <dd>
                                         <?= esc($employee->incident_ref_first_name ?? '') ?> 
                                         <?= esc($employee->incident_ref_middle_name ?? '') ?> 
@@ -441,27 +439,27 @@
                                 <?php endif; ?>
 
                                 <?php if (!empty($employee->incident_ref_telephone_number)): ?>
-                                    <dt class="mt-2"><?= lang('Employees.emergencyPhoneNumber') ?></dt>
+                                    <dt class="mt-2"><?= lang('Hr.emergencyPhoneNumber') ?></dt>
                                     <dd><?= esc($employee->incident_ref_telephone_number) ?></dd>
                                 <?php endif; ?>
                                 
                                 <?php if (!empty($employee->incident_ref_pobox)): ?>
-                                    <dt class="mt-2"><?= lang('Employees.emergencyPobox') ?></dt>
+                                    <dt class="mt-2"><?= lang('Hr.emergencyPobox') ?></dt>
                                     <dd><?= esc($employee->incident_ref_pobox) ?></dd>
                                 <?php endif; ?>
 
                                 <?php if (!empty($employee->incident_ref_city) || !empty($employee->incident_ref_woreda_kebele) || !empty($employee->incident_ref_home_number)): ?>
-                                    <dt class="mt-2"><?= lang('Employees.address') ?></dt>
+                                    <dt class="mt-2"><?= lang('Hr.address') ?></dt>
                                     <?php if (!empty($employee->incident_ref_city)): ?>
                                         <?= esc($employee->incident_ref_city) ?>
                                     <?php endif; ?>
 
                                     <?php if (!empty($employee->incident_ref_woreda_kebele)): ?>
-                                        , <?= lang('Employees.woreda/kebele')?>: <?= esc($employee->incident_ref_woreda_kebele) ?>
+                                        , <?= lang('Hr.woreda/kebele')?>: <?= esc($employee->incident_ref_woreda_kebele) ?>
                                     <?php endif; ?>
 
                                     <?php if (!empty($employee->incident_ref_home_number)): ?>
-                                        , <?= lang('Employees.houseNo')?>: <?= esc($employee->incident_ref_home_number) ?>
+                                        , <?= lang('Hr.houseNo')?>: <?= esc($employee->incident_ref_home_number) ?>
                                     <?php endif; ?>
                                 <?php endif; ?>
                               
@@ -540,7 +538,7 @@
     <div class="col-12">
         <!-- Section Header -->
         <div class="col d-flex justify-content-between align-items-center pb-3">
-            <h3 class="fs-5 fw-semibold text-dark mt-4 mb-3 border-bottom pb-2"><?= lang('Employees.attachments') ?></h3>
+            <h3 class="fs-5 fw-semibold text-dark mt-4 mb-3 border-bottom pb-2"><?= lang('Hr.attachments') ?></h3>
         </div>
 
         <!-- Police Certificate Display -->
@@ -553,7 +551,7 @@
                     <h4 class="fs-6 fw-bold mb-1"><?= esc(ucfirst(str_replace('_', ' ', $policeDocument->document_type))) ?></h4>
                     <p class="text-muted mb-1"><?= esc($policeDocument->document_number) ?: 'No document number' ?></p>
                     <small class="text-muted">
-                        <?= lang('Employees.uploadedAt') ?>: <?= $policeDocument->uploaded_at ? date('M d, Y', strtotime($policeDocument->uploaded_at)) : 'Unknown' ?>
+                        <?= lang('Hr.uploadedAt') ?>: <?= $policeDocument->uploaded_at ? date('M d, Y', strtotime($policeDocument->uploaded_at)) : 'Unknown' ?>
                     </small>
                 </div>
             </div>
@@ -578,7 +576,7 @@
                     <h4 class="fs-6 fw-bold mb-1"><?= esc(ucfirst(str_replace('_', ' ', $medicalDocument->document_type))) ?></h4>
                     <p class="text-muted mb-1"><?= esc($medicalDocument->document_number) ?: 'No document number' ?></p>
                     <small class="text-muted">
-                        <?= lang('Employees.uploadedAt') ?>: <?= $medicalDocument->uploaded_at ? date('M d, Y', strtotime($medicalDocument->uploaded_at)) : 'Unknown' ?>
+                        <?= lang('Hr.uploadedAt') ?>: <?= $medicalDocument->uploaded_at ? date('M d, Y', strtotime($medicalDocument->uploaded_at)) : 'Unknown' ?>
                     </small>
                 </div>
             </div>
@@ -603,7 +601,7 @@
                     <h4 class="fs-6 fw-bold mb-1"><?= esc(ucfirst(str_replace('_', ' ', $personalGuarantorDocument->document_type))) ?></h4>
                     <p class="text-muted mb-1"><?= esc($personalGuarantorDocument->document_number) ?: 'No document number' ?></p>
                     <small class="text-muted">
-                        <?= lang('Employees.uploadedAt') ?>: <?= $personalGuarantorDocument->uploaded_at ? date('M d, Y', strtotime($personalGuarantorDocument->uploaded_at)) : 'Unknown' ?>
+                        <?= lang('Hr.uploadedAt') ?>: <?= $personalGuarantorDocument->uploaded_at ? date('M d, Y', strtotime($personalGuarantorDocument->uploaded_at)) : 'Unknown' ?>
                     </small>
                 </div>
             </div>
@@ -629,7 +627,7 @@
                         <h4 class="fs-6 fw-bold mb-1"><?= esc(ucfirst(str_replace('_', ' ', $experienceDocument->document_type))) ?></h4>
                         <p class="text-muted mb-1"><?= esc($experienceDocument->document_number) ?: 'No document number' ?></p>
                         <small class="text-muted">
-                            <?= lang('Employees.uploadedAt') ?>: <?= $experienceDocument->uploaded_at ? date('M d, Y', strtotime($experienceDocument->uploaded_at)) : 'Unknown' ?>
+                            <?= lang('Hr.uploadedAt') ?>: <?= $experienceDocument->uploaded_at ? date('M d, Y', strtotime($experienceDocument->uploaded_at)) : 'Unknown' ?>
                         </small>
                     </div>
                 </div>
@@ -654,13 +652,13 @@
         <li class="nav-item" role="presentation">
             <button class="nav-link active text-dark fw-semibold" id="about-tab" data-bs-toggle="tab" 
                 data-bs-target="#about-tab-pane" type="button" role="tab" aria-controls="about-tab-pane" aria-selected="true">
-                <i data-lucide="user" class="me-1 text-secondary" style="width:16px;"></i>  <?= lang('Employees.aboutEmployee') ?>
+                <i data-lucide="user" class="me-1 text-secondary" style="width:16px;"></i>  <?= lang('Hr.aboutEmployee') ?>
             </button>
         </li>
         <li class="nav-item" role="presentation">
             <button class="nav-link text-secondary fw-medium" id="notes-tab" data-bs-toggle="tab" 
                 data-bs-target="#notes-tab-pane" type="button" role="tab" aria-controls="notes-tab-pane" aria-selected="false">
-                <i data-lucide="notebook" class="me-1 text-muted" style="width:16px;"></i> <?= lang('Employees.internalNotes') ?>
+                <i data-lucide="notebook" class="me-1 text-muted" style="width:16px;"></i> <?= lang('Hr.internalNotes') ?>
             </button>
         </li>
         <li class="nav-item" role="presentation">
@@ -673,7 +671,18 @@
         <li class="nav-item" role="presentation">
             <button class="nav-link text-secondary fw-medium" id="documents-tab" data-bs-toggle="tab" 
             data-bs-target="#documents-tab-pane" type="button" role="tab" aria-controls="documents-tab-pane" aria-selected="false">
-            <i data-lucide="file-text" class="me-1 text-muted" style="width:16px;"></i> <?= lang('Employees.documents') ?>
+            <i data-lucide="file-text" class="me-1 text-muted" style="width:16px;"></i> <?= lang('Hr.documents') ?>
+            </button>
+        </li>
+
+         <li class="nav-item" role="presentation">
+            <button class="nav-link text-secondary fw-medium" id="training-tab" 
+                data-bs-toggle="tab" 
+                data-bs-target="#training-tab-pane" 
+                type="button" 
+                role="tab">
+                <i data-lucide="graduation-cap" class="me-1 text-secondary" style="width:16px;"></i> 
+                <?= lang('Hr.training') ?>
             </button>
         </li>
         
@@ -681,10 +690,11 @@
             <li class="nav-item" role="presentation">
                 <button class="nav-link text-danger fw-medium" id="terminated-tab" data-bs-toggle="tab" 
                     data-bs-target="#terminated-tab-pane" type="button" role="tab" aria-controls="terminated-tab-pane" aria-selected="false">
-                    <i data-lucide="user-x" class="me-1 text-danger" style="width:16px;"></i> <?= lang('Employees.terminated') ?>
+                    <i data-lucide="user-x" class="me-1 text-danger" style="width:16px;"></i> <?= lang('Hr.terminated') ?>
                 </button>
             </li>
         <?php endif; ?>
+       
     </ul>
 
     <!-- Tab Content -->
@@ -692,7 +702,7 @@
         <!-- About Tab -->
         <div class="tab-pane fade show active" id="about-tab-pane" role="tabpanel" aria-labelledby="about-tab" tabindex="0">
             <div class="p-3">
-                <h6 class="fw-semibold text-dark"><?= lang('Employees.aboutEmployee') ?></h6>
+                <h6 class="fw-semibold text-dark"><?= lang('Hr.aboutEmployee') ?></h6>
                 <div class="text-muted fst-italic">
                     <?= !empty($employee->about) ? esc($employee->about) : 'No summary provided.' ?>
                 </div>
@@ -702,7 +712,7 @@
         <!-- Notes Tab -->
         <div class="tab-pane fade" id="notes-tab-pane" role="tabpanel" aria-labelledby="notes-tab" tabindex="0">
             <div class="p-3">
-                <h6 class="fw-semibold text-dark"><?= lang('Employees.internalNotes') ?></h6>
+                <h6 class="fw-semibold text-dark"><?= lang('Hr.internalNotes') ?></h6>
                 <div class="text-muted fst-italic">
                     <?= !empty($employee->notes) ? nl2br(esc($employee->notes)) : 'No internal notes have been added for this employee.' ?>
                 </div>
@@ -757,7 +767,7 @@
                             </div>
                         <?php endforeach; ?>
                     <?php else: ?>
-                        <p class="badge bg-secondary bg-opacity-10 text-secondary fw-medium"><?= lang('Employees.noLanguageAdded') ?></p>
+                        <p class="badge bg-secondary bg-opacity-10 text-secondary fw-medium"><?= lang('Hr.noLanguageAdded') ?></p>
                     <?php endif; ?>
                 </div>
             </div>
@@ -830,7 +840,7 @@
                                         <?php if ($isReady): ?>
                                             <a href="<?= $doc['link'] ?>" class="btn btn-outline-primary rounded-pill">
                                                 <i data-lucide="file-text" class="me-2" style="width:16px;"></i>
-                                                <?= lang('Employees.view') ?>
+                                                <?= lang('Hr.view') ?>
                                             </a>
                                         <?php else: ?>
                                             <button class="btn btn-secondary rounded-pill" disabled>View</button>
@@ -862,7 +872,7 @@
                         <p class="text-muted">Some information is missing to generate all documents.</p>
                         <a href="<?= $adminLink . 'edit/' . esc($employee->hash_id) ?>" class="btn btn-outline-primary rounded-pill">
                             <i data-lucide="edit-3" class="me-2" style="width:16px;"></i>
-                            <?= lang('Employees.completeProfile') ?>
+                            <?= lang('Hr.completeProfile') ?>
                         </a>
                     </div>
                 <?php endif; ?> 
@@ -912,14 +922,14 @@
                                 </div>
 
                                 <div class="flex-grow-1">
-                                    <h5 class="card-title mb-1"><?= lang('Employees.pensionForm') ?></h5>
+                                    <h5 class="card-title mb-1"><?= lang('Hr.pensionForm') ?></h5>
                                     <p class="card-text text-muted mb-0">Download and complete the pension form to start your claim.</p>
                                 </div>
 
                                 <div class="ms-4">
                                     <a href="<?= base_url('uploads/pension_form/pension_form1.pdf') ?>" class="btn btn-outline-primary rounded-pill" target="_blank">
                                         <i data-lucide="file-text" class="me-2" style="width:16px;"></i>
-                                        <?= lang('Employees.view') ?>
+                                        <?= lang('Hr.view') ?>
                                     </a>
                                 </div>
                             </div>
@@ -928,14 +938,108 @@
                 </div>
             </div>
         </div>
+        <!-- Traning tab -->
+         <div class="tab-content mt-4" id="myTabContent">
+            <div class="tab-pane fade" id="training-tab-pane" role="tabpanel" aria-labelledby="training-tab" tabindex="0">
+                <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
+                    <h5 class="card-title mb-0 fw-bold text-dark"><?= lang('Hr.trainingHistory') ?></h5>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="bg-light">
+                            <tr>
+                                <th scope="col" class="ps-4 py-3 text-secondary text-uppercase fs-7 fw-semibold" style="font-size: 0.75rem;">
+                                    <?= lang('Hr.trainingProgram') ?>
+                                </th>
+                                <th scope="col" class="py-3 text-secondary text-uppercase fs-7 fw-semibold" style="font-size: 0.75rem;">
+                                    <?= lang('Hr.duration') ?>
+                                </th>
+                                <th scope="col" class="py-3 text-secondary text-uppercase fs-7 fw-semibold" style="font-size: 0.75rem;">
+                                    <?= lang('Hr.dateCompleted') ?>
+                                </th>
+                                <th scope="col" class="py-3 text-secondary text-uppercase fs-7 fw-semibold" style="font-size: 0.75rem;">
+                                    <?= lang('Hr.status') ?>
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php if (!empty($completedTrainings)): ?>
+                                <?php foreach ($completedTrainings as $training): ?>
+                                    <?php
+                                        $icon = 'shield-check';
+                                        $bgColor = 'bg-primary-subtle text-primary';
+                                        $keywords = [
+                                            'security' => ['icon' => 'shield-check', 'color' => 'bg-primary-subtle text-primary'],
+                                            'ux'       => ['icon' => 'layout',       'color' => 'bg-info-subtle text-info-emphasis'],
+                                            'leadership' => ['icon' => 'users',      'color' => 'bg-warning-subtle text-warning-emphasis'],
+                                            'agile'    => ['icon' => 'users',         'color' => 'bg-warning-subtle text-warning-emphasis'],
+                                        ];
+                                        $lowerName = strtolower($training->training_name);
+                                        foreach ($keywords as $key => $config) {
+                                            if (strpos($lowerName, $key) !== false) {
+                                                $icon = $config['icon'];
+                                                $bgColor = $config['color'];
+                                                break;
+                                            }
+                                        }
+                                    ?>
+                                    <tr>
+                                        <td class="ps-4 py-3">
+                                            <div class="d-flex align-items-center">
+                                                <div class="<?= $bgColor ?> rounded p-2 me-3 d-flex align-items-center justify-content-center" style="width: 40px; height: 40px;">
+                                                    <i data-lucide="<?= $icon ?>" style="width:20px;"></i>
+                                                </div>
+                                                <div>
+                                                    <div class="fw-semibold text-dark"><?= esc($training->training_name) ?></div>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td class="text-secondary">
+                                            <div class="d-flex flex-column">
+                                                <span class="fs-6"><?= date('M d, Y', strtotime($training->start_date)) ?></span>
+                                                <span class="text-muted" style="font-size: 0.8rem;">
+                                                    <?= lang('Hr.startDate') ?>
+                                                </span>
+                                            </div>
+                                        </td>
+                                        <td class="text-secondary">
+                                            <div class="d-flex flex-column">
+                                                <span class="fs-6"><?= $training->end_date ? date('M d, Y', strtotime($training->end_date)) : '—' ?></span>
+                                                <span class="text-muted" style="font-size: 0.8rem;">
+                                                    <?= lang('Hr.endDate') ?>
+                                                </span>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-3 py-2">
+                                                <?= lang('Hr.completed') ?>
+                                            </span>
+                                        </td>
+                                    </tr>
+                                <?php endforeach; ?>
+                            <?php else: ?>
+                                <tr>
+                                    <td colspan="4" class="text-center py-5 text-muted">
+                                        <i data-lucide="inbox" class="mb-3" style="width:48px; height:48px; opacity:0.3;"></i>
+                                        <div><?= lang('Hr.noCompletedTrainings') ?></div>
+                                    </td>
+                                </tr>
+                            <?php endif; ?>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
 
         <!-- Termination Tab -->
         <?php if (!empty($employee->terminated_date)): ?>
             <div class="tab-pane fade" id="terminated-tab-pane" role="tabpanel" aria-labelledby="terminated-tab" tabindex="0">
                 <dl class="row mt-4">
-                    <dt class="col-sm-3"><?= lang('Employees.terminationDate') ?></dt>
+                    <dt class="col-sm-3"><?= lang('Hr.terminationDate') ?></dt>
                     <dd class="col-sm-9 fw-semibold"><?= esc($employee->terminated_date) ?></dd>
-                    <dt class="col-sm-3"><?= lang('Employees.terminationReason') ?></dt>
+                    <dt class="col-sm-3"><?= lang('Hr.terminationReason') ?></dt>
                     <dd class="col-sm-9"><?= !empty($employee->terminated_reason) ? esc($employee->terminated_reason) : 'No reason was provided.' ?></dd>
                 </dl>
             </div>
