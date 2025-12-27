@@ -96,6 +96,7 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Purchasing\Controllers']
     $routes->post('submitForApproval', 'PurchaseRequisitionsController::submitForApproval'); 
     $routes->post('returnToDraft', 'PurchaseRequisitionsController::returnToDraft');   
     $routes->post('approveRequisition', 'PurchaseRequisitionsController::approveRequisition');
+    $routes->post('approve', 'PurchaseRequisitionsController::approve');
 
     // Purchase Requisition Items that have item_id IS NULL
     $routes->get('free-text-items', 'PurchaseRequisitionsController::getFreeTextItems', ['as' => 'requisition-free-text-items']);

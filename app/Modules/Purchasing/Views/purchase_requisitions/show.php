@@ -21,12 +21,12 @@ class="back">&larr;
     hx-trigger="click" 
     hx-swap='innerHTML' 
     _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop'>
-    <?= lang('Purchasing.requestForApproval') ?>
+    <?= lang('Purchasing.requestApproval') ?>
 </button>
 <?php endif ?>
 
 
-<?php if ($user->inGroup('superadmin', 'procurement_manager', 'procurement_officer') && auth()->user()->can('purchaserequisitions.edit') && $requisition->approval_status === 'pending'): ?>
+<?php if ($user->inGroup('superadmin', 'procurement_manager') && auth()->user()->can('purchaserequisitions.approve') && $requisition->approval_status === 'pending_procurement'): ?>
 
 <a class='btn btn-primary text-decoration-none px-3 rounded-pill mb-1 me-1' 
 hx-get='<?= url_to('show-requisition-form-return-to-draft', $requisition->hash_id) ?>' 
@@ -36,9 +36,28 @@ hx-swap='innerHTML' _='on htmx:afterOnLoad wait 5ms then add .show to #modal the
 <?= lang('Purchasing.labelReturnToDraft') ?>
 </a>
 
+<a class='d-inline-flex align-items-center btn btn-primary text-decoration-none px-3 rounded-pill mb-1 me-1' hx-get='<?= url_to('show-requisition-form-submit-for-approval', $requisition->hash_id) ?>' hx-target='#modals-container' hx-trigger='click' hx-swap='innerHTML' _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop'><?= lang('Purchasing.labelVerifyAndForward') ?></a>
 
-<a class='d-inline-flex align-items-center btn btn-primary text-decoration-none px-3 rounded-pill mb-1 me-1' hx-get='<?= url_to('show-requisition-form-approve-requisition', $requisition->hash_id) ?>' hx-target='#modals-container' hx-trigger='click' hx-swap='innerHTML' _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop'><?= lang('Purchasing.labelApprove') ?></a>
 <?php endif ?>
+
+
+
+<?php if ($user->inGroup('superadmin', 'general_manager') && auth()->user()->can('purchaserequisitions.approve') && $requisition->approval_status === 'pending_gm'): ?>
+
+<a class='btn btn-primary text-decoration-none px-3 rounded-pill mb-1 me-1' 
+hx-get='<?= url_to('show-requisition-form-return-to-draft', $requisition->hash_id) ?>' 
+hx-target='#modals-container' 
+hx-trigger='click' 
+hx-swap='innerHTML' _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop'>
+<?= lang('Purchasing.labelReturnToDraft') ?>
+</a>
+
+<a class='d-inline-flex align-items-center btn btn-primary text-decoration-none px-3 rounded-pill mb-1 me-1' hx-get='<?= url_to('show-requisition-form-submit-for-approval', $requisition->hash_id) ?>' hx-target='#modals-container' hx-trigger='click' hx-swap='innerHTML' _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop'><?= lang('Purchasing.labelFinalApprove') ?></a>
+
+<?php endif ?>
+
+
+
 
 
 <!-- class="btn btn-primary text-decoration-none mb-1 me-1" -->

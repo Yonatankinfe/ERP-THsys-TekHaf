@@ -34,6 +34,7 @@ return [
     'editPurchaseRequisitionPage' => 'Edit requisition',
     'purchaseRequisition'              => 'purchase requisition',
 
+
     'purchaseOrdersTitle'       => 'Purchase orders',  
     'newPurchaseOrderPage' => 'New order',
     'editPurchaseOrderPage' => 'Edit order',
@@ -341,5 +342,16 @@ return [
     'workOrderId'       => 'Work order ID',
     'items'         => 'Items',
     'memo'         => 'Memo',
-    
+    'requestApproval'              => 'Request Approval',
+    'labelVerifyAndForward'              => 'Verify & Forward',
+    'labelFinalApprove'              => 'Final Approve',
+
+    'titleReviewDraft'        => 'Submit Draft Requisition',
+    'titleProcurementReview'  => 'Procurement Verification',
+    'titleGMApproval'         => 'Final General Manager Approval',
+    'labelRequisitionNumber'  => 'Requisition Number',    
+
+    'btnSubmitForReview' => 'Submit for Review',
+    'btnVerifyForward'   => 'Verify & Forward to GM',
+    'btnFinalApprove'    => 'Final Approve Requisition',    
 ];

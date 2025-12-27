@@ -23,6 +23,7 @@ class PurchaseRequisitionModel extends Model
         'is_converted_from_sr',
         'item_type',
         'sourcing_type',
+        'sourcing_method',
         'priority',
         'approval_status',
         'purpose',
@@ -63,7 +64,7 @@ class PurchaseRequisitionModel extends Model
             'sourcing_type' => 'required|in_list[local,foreign]',
             'priority' => 'required|in_list[low,normal,urgent,top_urgent]',
             'approval_status' =>
-                'required|in_list[draft,pending,approved,rejected,converted_to_po]',
+                'required|in_list[draft,pending,pending_procurement,pending_gm,approved,rejected,converted_to_po]',
         ];
 
         $this->now = date('Y-m-d H:i:s');
@@ -453,11 +454,11 @@ class PurchaseRequisitionModel extends Model
             // Direct mapping from SR
             'department_id' => $sr->department_id,
             'requested_by' => $sr->requested_by_user_id,
-            'requested_by_user_id' => $sr->requested_by_user_id,// The original staff member
-            'created_by'         => $storekeeperId,// THE STOREKEEPER
+            'requested_by_user_id' => $sr->requested_by_user_id, // The original staff member
+            'created_by' => $storekeeperId, // THE STOREKEEPER
 
             // Timestamps and system data
-            'requested_by_user_at' => $this->now,            
+            'requested_by_user_at' => $this->now,
             'created_at' => $this->now,
             'updated_at' => $this->now,
 
@@ -492,14 +493,13 @@ class PurchaseRequisitionModel extends Model
          * - Additional PR-specific fields (budget codes, cost centers) could be added here
          */
 
-
         foreach ($srItems as $item) {
             $prItemData = [
                 // Link to parent PR
                 'purchase_requisition_id' => $newPrId,
 
                 // Default values (could be item-category specific)
-                'item_type' => 'consumable',                
+                'item_type' => 'consumable',
 
                 // Item details from SR
                 'item_id' => $item->item_id,
@@ -507,8 +507,6 @@ class PurchaseRequisitionModel extends Model
                 'description' => $item->description,
                 'quantity' => $item->quantity,
                 'unit_of_measure' => $item->unit_of_measure,
-
-
 
                 // Optional fields to consider adding:
                 'estimated_price' => 0.0, // For budget tracking
@@ -533,10 +531,10 @@ class PurchaseRequisitionModel extends Model
             ->where('id', $srId)
             ->update([
                 'is_converted_to_pr' => 1,
-                 'converted_at' => $this->now,
+                'converted_at' => $this->now,
                 'converted_to_pr_id' => $newPrId,
                 'approval_status' => 'converted_to_pr',
-                'converted_by'       => $storekeeperId // TRACK WHO DID IT
+                'converted_by' => $storekeeperId, // TRACK WHO DID IT
             ]);
 
         // Complete transaction - automatically commits if all operations succeed
@@ -556,8 +554,6 @@ class PurchaseRequisitionModel extends Model
         return $db->transStatus() ? $hashId : false;
     }
 
-
-
     /**
      * Generate unique hash id
      */
@@ -572,8 +568,6 @@ class PurchaseRequisitionModel extends Model
         return $hashId;
     }
 
-
-
     /**
      * Get the latest reference number
      */
@@ -583,9 +577,6 @@ class PurchaseRequisitionModel extends Model
             ->orderBy('id', 'DESC')
             ->first();
     }
-
-
-
 
     /**
      * Generate the next sequential reference number for a Purchase Requisition (SR) for the current year.

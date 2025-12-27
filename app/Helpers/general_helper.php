@@ -59,33 +59,38 @@ if (!function_exists('getFollowUpStatus')) {
     }
 }
 
+
+
 if (!function_exists('getApprovalBadge')) {
     function getApprovalBadge(string $approvalStatus): string
     {
-        // Define the badge classes for each status
-        $badgeClasses = [
-            'draft' => 'bg-secondary text-bg-secondary',
-            'pending' => 'bg-warning text-bg-warning',
-            'pending_supervisor' => 'bg-warning text-dark',
-            'pending_procurement' => 'bg-primary',
-            'approved' => 'bg-success text-bg-success',
-            'approved_by_procurement' => 'bg-success text-bg-success',
-            'converted_to_pr' => 'bg-info text-bg-info',
-            'converted_to_po' => 'bg-info text-bg-info',
-            'issued' => 'bg-info text-bg-info',
-            'declined' => 'bg-danger text-bg-danger',
-            'rejected' => 'bg-danger text-bg-danger',
+        // Define settings for each status: [Class, Icon]
+        $statusSettings = [
+            'draft'               => ['bg-secondary', 'fas fa-edit'],
+            'pending'             => ['bg-warning text-dark', 'fas fa-clock'],
+            'pending_supervisor'  => ['bg-warning text-dark', 'fas fa-user-check'],
+            'pending_procurement' => ['bg-primary', 'fas fa-shopping-cart'],
+            'pending_gm'          => ['bg-info text-dark', 'fas fa-user-tie'], // GM Icon
+            'approved'            => ['bg-success', 'fas fa-check-circle'],
+            'converted_to_pr'     => ['bg-info', 'fas fa-exchange-alt'],
+            'converted_to_po'     => ['bg-info', 'fas fa-file-invoice-dollar'],
+            'issued'              => ['bg-info', 'fas fa-truck-loading'],
+            'rejected'            => ['bg-danger', 'fas fa-times-circle'],
+            'declined'            => ['bg-danger', 'fas fa-ban'],
         ];
 
-        // Get the class for the given status or fallback to 'bg-light'
-        $badgeClass = $badgeClasses[$approvalStatus] ?? 'bg-secondary text-bg-secondary';
+        // Fallback if status doesn't exist
+        $setting = $statusSettings[$approvalStatus] ?? ['bg-secondary', 'fas fa-question'];
+        
+        $class = $setting[0];
+        $icon  = $setting[1];
+        
+        // Use your remove_underscore helper and make it readable
+        $label = strtoupper(remove_underscore($approvalStatus));
 
-        // Return the formatted badge HTML
-        return "<span class='badge rounded-pill " .
-            $badgeClass .
-            "'>" .
-            ucfirst(remove_underscore($approvalStatus)) .
-            '</span>';
+        return "<span class='badge rounded-pill {$class} px-3'>
+                    <i class='{$icon} me-1'></i> {$label}
+                </span>";
     }
 }
 
