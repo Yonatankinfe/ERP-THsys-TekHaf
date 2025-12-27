@@ -41,23 +41,26 @@
         
 
     <div class="row">
-       <div class='col'>
+        <div class='col-md-1'>
+
+        </div>
+       <div class='col-md-4'>
             <input type="text" id="first_name" name="first_name" 
                 class="form-control border-0 shadow-none px-3 fw-bold"
                 placeholder="First name"  
                 value="<?= old('first_name', $user->first_name ?? '') ?>" required>
         </div>
-         <div class='col'>
+         <div class='col-md-3'>
             <input type="text" id="last_name" name="last_name" 
                 class="form-control border-0 shadow-none px-3 fw-bold"
                 placeholder="Father name"  
                 value="<?= old('last_name', $user->last_name ?? '') ?>" required>
         </div>
-            <div class='col'>  
+            <div class='col-md-3'> 
             <input type="text" id="grand_father_name" name="grand_father_name" 
                 class="form-control border-0 shadow-none px-3 fw-bold"
                 placeholder="Grand father name"  
-                value="<?= old('grand_father_name', $employee->grand_father_name ?? '') ?>">
+                value="<?= old('grand_father_name', $employee->grand_father_name ?? '----') ?>">
         </div>
     </div>
 
@@ -287,6 +290,57 @@
                         </select>
                     </div>
                 </div>
+
+ <div class="col-md-6">
+                    <label for="select_supervisor"><?= lang('Hr.Supervisor') ?> <span class="text-danger">*</span></label>
+                    <input type="hidden" id="supervisor_id" name="supervisor_id" value="<?= old('supervisor_id', '') ?>">
+                    <div class="dropdown">
+                        <button class="btn btn-light border w-100 text-start d-flex justify-content-between align-items-center" type="button" id="select_supervisor" data-bs-toggle="dropdown" aria-expanded="false">
+                            <span id="selected_supervisor_text">
+                                <?php if (empty($employee->supervisor_id)): ?>
+                                    Select a supervisor
+                                <?php else: ?>
+                                    <?= esc($supervisor) ?>
+                                <?php endif; ?>
+                            </span>
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-chevron-down text-muted" viewBox="0 0 16 16">
+                                <path fill-rule="evenodd" d="M1.646 4.646a.5.5 0 0 1 .708 0L8 10.293l5.646-5.647a.5.5 0 0 1 .708.708l-6 6a.5.5 0 0 1-.708 0l-6-6a.5.5 0 0 1 0-.708z"/>
+                            </svg>
+                        </button>
+                        <div class="dropdown-menu w-100" aria-labelledby="select_supervisor" style="max-height: 300px; overflow-y: auto;">
+                            <div class="px-2 mb-2">
+                                <input type="search"
+                                    class="form-control form-control-sm"
+                                    placeholder="Search employees by name or code..."
+                                    id="employee_search"
+                                    name="employee_search"
+                                    hx-post="<?= site_url(ADMIN_AREA . '/hr/employees/search') ?>"
+                                    hx-trigger="keyup changed delay:300ms"
+                                    hx-target="#employee_list"
+                                    hx-swap="innerHTML"
+                                    hx-include="[name='employee_search']"
+                                    hx-indicator="#search-indicator">
+                                <div id="search-indicator" class="htmx-indicator small text-muted">Searching...</div>
+                            </div>
+                            <ul id="employee_list" class="list-unstyled m-0">
+                                <?php if (empty($employees)): ?>
+                                    <li class="dropdown-item text-center text-muted py-2">No employees found</li>
+                                <?php else: ?>
+                                    <?php foreach ($employees as $employee): ?>
+                                        <li>
+                                            <a class="dropdown-item select-employee" href="#" data-value="<?= esc($employee->id) ?>" data-text="<?= esc(($employee->first_name ?? '') . ' ' . ($employee->last_name ?? '')) ?>">
+                                                <div class="fw-bold"><?= esc(($employee->first_name ?? '') . ' ' . ($employee->last_name ?? '')) ?></div>
+                                                <small class="text-muted d-block"><?= esc($employee->employee_code ?? 'N/A') ?></small>
+                                            </a>
+                                        </li>
+                                    <?php endforeach; ?>
+                                <?php endif; ?>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="invalid-feedback">The supervisor is required.</div>
+                </div> 
+
                 <div class="col-md-6">
                     <label for="branch_id" class=""><?= lang('Hr.branch') ?></label>
                     <div class="line-input-group d-flex align-items-center border-bottom">
@@ -300,16 +354,10 @@
                             <?php endforeach; ?>
                         </select>
                     </div>
-                </div>
+                </div>                
+
+<!-- Hire Date Display -->
                 <div class="col-md-6">
-                    <label for="placeOfAssignment" class=""><?= lang('Hr.placeOfAssignment') ?></label>
-                    <div class="line-input-group d-flex align-items-center border-bottom">
-                        <i class="bi bi-pin-map fs-5 text-secondary me-3"></i>
-                        <input type="text" class="form-control border-0 shadow-none px-0" id="placeOfAssignment" name="place_of_assignment" value="<?= old('place_of_assignment', $employee->place_of_assignment ?? '') ?>">
-                    </div>
-                </div>
-                <!-- Hire Date Display -->
-                <div class="col-md-6 mt-3">
                     <label for="hire_date" class=""><?= lang('Hr.hireDate') ?></label>
                     <div class="line-input-group d-flex align-items-center border-bottom">
                         <i class="bi bi-calendar-plus fs-5 text-secondary me-3"></i>
@@ -349,6 +397,25 @@
                     </div>
                     <input type="hidden" id="hire_date" name="hire_date" value="<?= esc($hireDate) ?>">
                 </div>
+
+
+
+                <div class="col-md-6">
+                    <label for="placeOfAssignment" class=""><?= lang('Hr.placeOfAssignment') ?></label>
+                    <div class="line-input-group d-flex align-items-center border-bottom">
+                        <i class="bi bi-pin-map fs-5 text-secondary me-3"></i>
+                        <input type="text" class="form-control border-0 shadow-none px-0" id="placeOfAssignment" name="place_of_assignment" value="<?= old('place_of_assignment', $employee->place_of_assignment ?? '') ?>">
+                    </div>
+                </div>
+
+                <div class="col-md-6">
+                    <label for="contract_working_days" class=""><?= lang('Hr.contractWorkingDays') ?></label>
+                    <div class="line-input-group d-flex align-items-center border-bottom">
+                        <i class="bi bi-calendar-week fs-5 text-secondary me-3"></i>
+                        <input type="number" class="form-control border-0 shadow-none px-0" id="contract_working_days" name="contract_working_days" value="<?= old('contract_working_days', $employee->contract_working_days ?? '30') ?>">
+                    </div>
+                </div>                
+                
                 
                 <div class="row pt-3">
                     <!-- Orientation -->
@@ -377,13 +444,7 @@
                         </div>
                     </div>
                 </div>
-                <div class="col-md-6">
-                    <label for="contract_working_days" class=""><?= lang('Hr.contractWorkingDays') ?></label>
-                    <div class="line-input-group d-flex align-items-center border-bottom">
-                        <i class="bi bi-calendar-week fs-5 text-secondary me-3"></i>
-                        <input type="number" class="form-control border-0 shadow-none px-0" id="contract_working_days" name="contract_working_days" value="<?= old('contract_working_days', $employee->contract_working_days ?? '') ?>">
-                    </div>
-                </div>
+
                 <div class="col-md-6">
                     <label for="basic_salary" class=""><?= lang('Hr.basicSalary') ?></label>
                     <div class="line-input-group d-flex align-items-center border-bottom">
@@ -579,55 +640,7 @@
                     </div>
                 </div>
 
-                <div class="col-md-6">
-                    <label for="select_supervisor"><?= lang('Hr.Supervisor') ?> <span class="text-danger">*</span></label>
-                    <input type="hidden" id="supervisor_id" name="supervisor_id" value="<?= old('supervisor_id', '') ?>">
-                    <div class="dropdown">
-                        <button class="btn btn-light border w-100 text-start d-flex justify-content-between align-items-center" type="button" id="select_supervisor" data-bs-toggle="dropdown" aria-expanded="false">
-                            <span id="selected_supervisor_text">
-                                <?php if (empty($employee->supervisor_id)): ?>
-                                    Select a supervisor
-                                <?php else: ?>
-                                    <?= esc($supervisor) ?>
-                                <?php endif; ?>
-                            </span>
-                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-chevron-down text-muted" viewBox="0 0 16 16">
-                                <path fill-rule="evenodd" d="M1.646 4.646a.5.5 0 0 1 .708 0L8 10.293l5.646-5.647a.5.5 0 0 1 .708.708l-6 6a.5.5 0 0 1-.708 0l-6-6a.5.5 0 0 1 0-.708z"/>
-                            </svg>
-                        </button>
-                        <div class="dropdown-menu w-100" aria-labelledby="select_supervisor" style="max-height: 300px; overflow-y: auto;">
-                            <div class="px-2 mb-2">
-                                <input type="search"
-                                    class="form-control form-control-sm"
-                                    placeholder="Search employees by name or code..."
-                                    id="employee_search"
-                                    name="employee_search"
-                                    hx-post="<?= site_url(ADMIN_AREA . '/hr/employees/search') ?>"
-                                    hx-trigger="keyup changed delay:300ms"
-                                    hx-target="#employee_list"
-                                    hx-swap="innerHTML"
-                                    hx-include="[name='employee_search']"
-                                    hx-indicator="#search-indicator">
-                                <div id="search-indicator" class="htmx-indicator small text-muted">Searching...</div>
-                            </div>
-                            <ul id="employee_list" class="list-unstyled m-0">
-                                <?php if (empty($employees)): ?>
-                                    <li class="dropdown-item text-center text-muted py-2">No employees found</li>
-                                <?php else: ?>
-                                    <?php foreach ($employees as $employee): ?>
-                                        <li>
-                                            <a class="dropdown-item select-employee" href="#" data-value="<?= esc($employee->id) ?>" data-text="<?= esc(($employee->first_name ?? '') . ' ' . ($employee->last_name ?? '')) ?>">
-                                                <div class="fw-bold"><?= esc(($employee->first_name ?? '') . ' ' . ($employee->last_name ?? '')) ?></div>
-                                                <small class="text-muted d-block"><?= esc($employee->employee_code ?? 'N/A') ?></small>
-                                            </a>
-                                        </li>
-                                    <?php endforeach; ?>
-                                <?php endif; ?>
-                            </ul>
-                        </div>
-                    </div>
-                    <div class="invalid-feedback">The supervisor is required.</div>
-                </div>
+               
 
                 <script>
                 document.addEventListener('DOMContentLoaded', function () {

@@ -11,6 +11,7 @@
 <option value="PCS">PCS</option>
 <option value="KG">KG</option>
 <option value="METER">METER</option>
+<option value="PACKET">PACKET</option>
 <option value="SET">SET</option>
 <option value="BAG">BAG</option>
 <option value="BOTTLE">BOTTLE</option>

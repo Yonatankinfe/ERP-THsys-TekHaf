@@ -7,9 +7,26 @@ return [
     'newStoreRequisitionPage' => 'New store request',
     'editStoreRequisitionPage' => 'Edit store request',
     'storeRequisition'              => 'store requisition',
+    'pendingApprovals'         => 'Pending approvals',
+    'newRequisitionPage' => 'New request',
     'labelSRNumber'    => 'SR number',
     'labelStoreRequisitionNumber'    => 'Store requisition number',
     'labelStoreRequisitionNumberShort'    => 'Store requisition #',    
+
+    'convertPr'         => 'Convert to PR',
+    'convertPRTitle'         => 'Convert to Purchase Requisition?',
+    'convertPRText'          => 'This will create a new PR draft for items that are out of stock. This action cannot be undone.',
+    'confirmButtonTextConvert' => 'Yes, Convert to PR',
+    
+    'convertedToPurchaseRequisition' => 'Converted to Purchase Requisition',
+    'srConvertedMsg'     => 'This Store Requisition has been converted to a Purchase Requisition.',
+    'viewLinkedPr'       => 'View Linked PR',
+    'convertedByOn'      => 'Converted by {0} on {1}',
+    'convertedBy'      => 'Converted by',
+    'outOfStockWarning' => 'Note: Converted to PR due to zero stock availability.',
+
+    
+
     
     // Purchase Requisitions Lang
     'purchaseRequisitionsTitle'         => 'Purchase requisitions',
@@ -87,6 +104,8 @@ return [
     'labelAddedBy'         => 'Added by',
     'labelLastEdited'         => 'Last edited',
     'labelContactDetails'         => 'Contact details',
+    'labelSupervisor'         => 'Supervisor',
+    'labelSupervisorName'         => 'Supervisor name',
 
     'pageTitle'         => 'Purchasing',
     'page'              => 'page',
@@ -121,6 +140,8 @@ return [
     'labelReturnToDraft' => 'Return to draft',
     'labelApprovalForm' => 'Approval form',
     'labelRequestReturnToDraft' => 'Request return to draft',
+    'labelRequestProcurement' => 'Request Procurement',
+    'labelForwardToProcurement' => 'Forward to Procurement',
 
     'labelDay'          => 'day',
     'labelDays'         => 'days',
@@ -203,7 +224,7 @@ return [
     'labelSelectDepartment'       => 'Select department',
     'labelSelectLocation'       => 'Select location',
     'labelWarehouseLocation'       => 'Warehouse location',
-
+    'labelUser'           => 'User',
     
     'labelOrders'       => 'Orders',  
     'labelPurpose'       => 'Purpose of request',
@@ -297,11 +318,12 @@ return [
     'labelWorkOrderNumber'       => 'Work order number',
     'labelConvertToCatalogItem'       => 'Convert to Catalog Item',
     'labelOriginalPRItem'       => 'Original PR Item',
+    'labelPendingSupervisor'       => 'Pending Supervisor',
+    'labelPendingProcurement'       => 'Pending Procurement',
     
     'statusUpdated'       => 'The store issue voucher status updated successfully.',
     //''       => '',
-    //''       => '',
-
+    
     // General
     'labelAll'       => 'All',
     'labelSearch'       => 'Search...',
@@ -312,9 +334,12 @@ return [
     'updateStatus'       => 'Update status',
     'submitForApproval'       => 'Submit for approval',
     'approve'       => 'Approve',
+    'directlyApprove'       => 'Directly approve',
+    'finalApproval'       => 'Final Approval',
     'issue'       => 'Issue',
     'viewDetails'       => 'View details',
     'workOrderId'       => 'Work order ID',
     'items'         => 'Items',
     'memo'         => 'Memo',
+    
 ];

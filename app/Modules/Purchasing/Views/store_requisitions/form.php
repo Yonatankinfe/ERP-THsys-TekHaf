@@ -17,11 +17,26 @@ class="back">&larr;
 
 </div>
 
-<?php if (is_null($requisition->id)) : ?>
 <div class="col-auto">
-<a href="<?= url_to('storerequisition-new') ?>" class="d-inline-flex align-items-center btn btn-secondary text-decoration-none px-3 rounded-pill"><?= lang('Purchasing.new') ?></a>
+<!-- 'draft','pending_supervisor','approved_by_supervisor','pending_procurement','approved_by_procurement','rejected','issued' -->
+<?php if (isset($requisition->id)): ?>
+<ul class="odoo-stepper">
+    <li class="step <?= ($requisition->approval_status == 'draft') ? 'active' : '' ?>">Draft</li>
+    <li class="step <?= ($requisition->approval_status == 'pending_supervisor') ? 'active' : '' ?>">Pending supervisor</li>
+    <li class="step <?= ($requisition->approval_status == 'pending_procurement') ? 'active' : '' ?>">Pending procurement</li>
+    <li class="step <?= ($requisition->approval_status == 'approved_by_procurement') ? 'active' : '' ?>">Approved</li>
+</ul>
+<?php else: ?>
+
+<ul class="odoo-stepper">
+    <li class="step active">Draft</li>    
+    <li class="step">Pending supervisor</li>
+    <li class="step">Pending procurement</li>
+    <li class="step">Approved</li>
+    </ul>
+<?php endif ?>
+
 </div>
-<?php endif; ?>
 
 
 <?php if (isset($requisition->id)) : ?>
@@ -32,6 +47,7 @@ class="back">&larr;
 
 </div>
 </x-page-head>
+
 
 <div id="hx_response"></div>
 <form id="myForm" method="POST" autocomplete="off" hx-post="<?= $adminLink . 'save' ?>" hx-target="#hx_response" hx-swap="innerHTML" class="needs-validation" novalidate>
@@ -49,9 +65,15 @@ class="back">&larr;
 <?php endif; ?>
 
 
-<?php if (! is_null($requisition->requested_by)) : ?>
-    <input type="hidden" name="requested_by" id="requested_by" value="<?= $requisition->requested_by ?>">
+<?php if (! is_null($requisition->requested_by_user_id)) : ?>
+    <input type="hidden" name="requested_by_user_id" id="requested_by_user_id" value="<?= $requisition->requested_by_user_id ?>">
 <?php endif; ?>
+
+<?php if (! is_null($requisition->department_id)) : ?>
+    <input type="hidden" name="department_id" id="department_id" value="<?= $requisition->department_id ?>">
+<?php endif; ?>
+
+
 
 <x-admin-box>
 
@@ -59,20 +81,18 @@ class="back">&larr;
 <div class="col-sm-5">
 
 <div class="mb-3">
-<label for="requested_by_name" class="form-label">Requested by</label>
+<label for="requested_by_name" class="form-label"><?= lang('Purchasing.labelRequestedBy') ?></label>
 <input type="text" class="form-control" id="requested_by_name" name="requested_by_name" placeholder="Requested by" value="<?= $requestor->first_name ?> <?= $requestor->last_name ?>" readonly>
 </div>
 
 <div class="mb-3">
-<label for="department_id" class="form-label"><?= lang('Purchasing.labelRequestingDepartment') ?></label>
-<select class="form-select" id="department_id" name="department_id" required>
-<option value=""><?= lang('Purchasing.labelSelectDepartment') ?></option>
-<?php foreach ($departments as $dept): ?>
-<option value="<?= $dept->id ?>" <?= isset($requisition->department_id) && $requisition->department_id == $dept->id ? 'selected' : '' ?>>
-    <?= $dept->title ?>
-</option>
-<?php endforeach; ?>
-</select>
+<label for="department_name" class="form-label"><?= lang('Purchasing.labelRequestingDepartment') ?></label>
+<input type="text" class="form-control" id="department_name" name="department_name" placeholder="Department name" value="<?= $departmentName ?>" readonly>
+
+<?php if (! is_null($departmentId)): ?>
+    <input type="hidden" class="form-control" name="department_id" id="department_id" value="<?= old('department_id', $requisition->department_id ?? $departmentId) ?>" placeholder="Department ID" readonly>
+<?php endif; ?>
+
 </div>
 
 </div>
@@ -142,6 +162,7 @@ class="back">&larr;
                 <option value="PCS" <?= ($current_uom == 'PCS') ? 'selected' : '' ?>>PCS</option>
                 <option value="KG" <?= ($current_uom == 'KG') ? 'selected' : '' ?>>KG</option>
                 <option value="METER" <?= ($current_uom == 'METER') ? 'selected' : '' ?>>METER</option>
+                <option value="PACKET" <?= ($current_uom == 'PACKET') ? 'selected' : '' ?>>PACKET</option>
                 <option value="SET" <?= ($current_uom == 'SET') ? 'selected' : '' ?>>SET</option>
                 <option value="BAG" <?= ($current_uom == 'BAG') ? 'selected' : '' ?>>BAG</option>
                 <option value="BOTTLE" <?= ($current_uom == 'BOTTLE') ? 'selected' : '' ?>>BOTTLE</option>
@@ -182,6 +203,7 @@ class="back">&larr;
                     <option value="PCS">PCS</option>
                     <option value="KG">KG</option>
                     <option value="METER">METER</option>
+                    <option value="PACKET">PACKET</option>
                     <option value="SET">SET</option>
                     <option value="BAG">BAG</option>
                     <option value="BOTTLE">BOTTLE</option>

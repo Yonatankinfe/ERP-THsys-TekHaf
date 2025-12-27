@@ -9,8 +9,13 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Purchasing\Controllers']
 
     // Main CRUD Operations
     $routes->match(['GET', 'POST'], '/', 'StoreRequisitionController::list', ['as' => 'storerequisitions-list']);
+    $routes->match(['GET', 'POST'], 'pending', 'StoreRequisitionController::pending', ['as' => 'storerequisitions-pending-list']);
+
     $routes->get('all', 'StoreRequisitionController::showAll');
     $routes->get('get-store-requisitions-data', 'StoreRequisitionController::getRequisitionsTableData');
+    $routes->get('get-pending-store-requisitions-data', 'StoreRequisitionController::getPendingRequisitionsTableData');
+    $routes->get('get-pending-count', 'StoreRequisitionController::getPendingCount');
+
     $routes->get('new', 'StoreRequisitionController::create', ['as' => 'storerequisition-new']);
     $routes->get('edit/(:any)', 'StoreRequisitionController::edit/$1', ['as' => 'storerequisition-edit']);
     $routes->get('show/(:any)', 'StoreRequisitionController::show/$1', ['as' => 'storerequisition-show']);
@@ -26,21 +31,36 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Purchasing\Controllers']
     $routes->get('print/(:any)', 'StoreRequisitionController::print/$1', ['as' => 'storerequisition-print']);
     $routes->get('duplicate/(:num)', 'StoreRequisitionController::duplicate/$1', ['as' => 'storerequisition-duplicate']);
 
-    // Workflow/Approval Routes
-    // Request for approval (Change from draft pending)
-    $routes->get('showRequisitionFormSubmitForApproval/(:any)', 'StoreRequisitionController::showRequisitionFormSubmitForApproval/$1', ['as' => 'show-store-requisition-form-submit-for-approval']);
+    // Workflow/Approval Routes draft,pending_supervisor,approved_by_supervisor,pending_procurement,approved_by_procurement
+    // approved_by_supervisor (no need)
+    
+    // Request for pending_supervisor (Change from draft to pending_supervisor)
+    $routes->get('showRequisitionFormSubmitForPendingSupervisor/(:any)', 'StoreRequisitionController::showRequisitionFormSubmitForPendingSupervisor/$1', ['as' => 'show-store-requisition-form-submit-for-pending-supervisor']);
 
+    $routes->post('submitForPendingSupervisor', 'StoreRequisitionController::submitForPendingSupervisor');
+
+    // Request for pending_procurement (Change from pending_supervisor to pending_procurement)
+    $routes->get('showRequisitionFormSubmitForPendingProcurement/(:any)', 'StoreRequisitionController::showRequisitionFormSubmitForPendingProcurement/$1', ['as' => 'show-store-requisition-form-submit-for-pending-procurement']);    
+
+    // Changer status from pending_supervisor to pending_procurement
+    // Submitted by supervisor
+    $routes->post('forwardToProcurement', 'StoreRequisitionController::forwardToProcurement');
+
+
+    // Return to draft
     $routes->get('showReturnToDraftForm/(:any)', 'StoreRequisitionController::showReturnToDraftForm/$1', ['as' => 'show-store-requisition-form-return-to-draft']);
-
-    $routes->get('showRequisitionFormForApproveRequisition/(:any)', 'StoreRequisitionController::showRequisitionFormForApproveRequisition/$1', ['as' => 'show-store-requisition-form-approve-requisition']);
-
-    $routes->post('submitForApproval', 'StoreRequisitionController::submitForApproval');
     $routes->post('returnToDraft', 'StoreRequisitionController::returnToDraft');
-    $routes->post('approveRequisition', 'StoreRequisitionController::approveRequisition');
+
+    // Request for approved_by_procurement (Change from pending_procurement to approved)
+    $routes->get('showRequisitionFormForApproveProcurement/(:any)', 'StoreRequisitionController::showRequisitionFormForApproveProcurement/$1', ['as' => 'show-store-requisition-form-for-approve-procurement']);
+    $routes->post('approveProcurementRequisition', 'StoreRequisitionController::approveProcurementRequisition');
 
     // Store Requisition Items that have item_id IS NULL (Free Text Handling)
     $routes->get('free-text-items', 'StoreRequisitionController::getFreeTextItems', ['as' => 'store-requisition-free-text-items']);
     $routes->get('showItemConversionModal/(:num)', 'StoreRequisitionController::showItemConversionModal/$1', ['as' => 'show-store-item-conversion-modal']);
+
+    // Route to convert a Store Requisition to a Purchase Requisition
+    $routes->get('convert-pr/(:num)', 'StoreRequisitionController::convertPr/$1', ['as' => 'store-requisition-convert-pr']);
 
     });
 

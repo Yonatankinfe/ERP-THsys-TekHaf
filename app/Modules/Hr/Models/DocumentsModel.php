@@ -33,8 +33,6 @@ class DocumentsModel extends Model
     ];
 
 
-    
-
     public $validationRules   = [];
     protected $allowCallbacks = true;
     protected $beforeDelete   = ['deleteMeta'];

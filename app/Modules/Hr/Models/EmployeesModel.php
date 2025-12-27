@@ -258,15 +258,170 @@ class EmployeesModel extends Model
     /**
      * Generate next employee number (simple incremental: 1, 2, 3, etc.)
      */
-    public function generateEmployeeNumber(): string
+    
+    public function generateEmployeeNumber($maxAttempts = 5)
     {
-        // Get the highest existing employee number
-        $result = $this->selectMax('employee_number')->first();
-        $lastNumber = $result->employee_number ?? 0;
-
-        // Simply increment by 1
-        $nextNumber = (int) $lastNumber + 1;
-
-        return (string) $nextNumber;
+        $attempts = 0;
+        
+        while ($attempts < $maxAttempts) {
+            // Get current max number
+            $query = $this->db->query("
+                SELECT MAX(CAST(employee_number AS UNSIGNED)) as max_number 
+                FROM employees 
+                FOR UPDATE
+            ");
+            
+            $result = $query->getRow();
+            $nextNumber = ($result->max_number ?: 0) + 1;
+            
+            // Check if this number already exists (to handle race conditions)
+            $checkQuery = $this->db->query("
+                SELECT COUNT(*) as count 
+                FROM employees 
+                WHERE employee_number = ?
+            ", [$nextNumber]);
+            
+            $checkResult = $checkQuery->getRow();
+            
+            if ($checkResult->count == 0) {
+                return (string)$nextNumber;
+            }
+            
+            $attempts++;
+            usleep(100000); // Wait 100ms before retry
+        }
+        
+        throw new \Exception('Failed to generate unique employee number after ' . $maxAttempts . ' attempts');
     }
+        
+    // New
+
+    public function getEmployeeFullName(int $employeeId): ?string
+    {
+        $employee = $this->select('users.first_name, users.last_name')
+                         ->join('users', 'users.id = employees.user_id')
+                         ->find($employeeId);
+
+        if ($employee) {
+            return $employee->first_name . ' ' . $employee->last_name;
+        }
+
+        return null;
+    }
+    
+    public function getEmployeeByUserId(int $userId): ?object
+    {
+        return $this->where('user_id', $userId)->first();
+    }
+
+    public function getEmployeeIdByUserId(int $userId): ?int
+    {
+        $employee = $this->select('id')->where('user_id', $userId)->first();
+        return $employee ? $employee->id : null;
+    }
+    
+
+    public function getEmployeeDetails(int $employeeId): ?object
+    {
+        return $this->select('employees.*, users.first_name, users.last_name, users.email, users.phone_number, departments.title as department_name, branches.branch_name')
+                    ->join('users', 'users.id = employees.user_id', 'left')
+                    ->join('departments', 'departments.id = employees.department_id', 'left')
+                    ->join('branches', 'branches.id = employees.branch_id', 'left')
+                    ->find($employeeId);
+    }
+    
+    public function getEmployeeIdByHashId(string $hashId): ?int
+    {
+        $employee = $this->select('id')->where('hash_id', $hashId)->first();
+        return $employee ? $employee->id : null;
+    }    
+
+    public function getEmployeeHashId(int $employeeId): ?string
+    {
+        $employee = $this->select('hash_id')->find($employeeId);
+        return $employee ? $employee->hash_id : null;
+    }
+
+    public function getEmployeeByEmployeeCode(string $employeeCode): ?object
+    {
+        return $this->where('employee_code', $employeeCode)->first();
+    }
+
+    public function getEmployeeByEmployeeNumber(string $employeeNumber): ?object
+    {
+        return $this->where('employee_number', $employeeNumber)->first();
+    }
+    
+    public function getEmployeeByNationalIdNumber(string $nationalIdNumber): ?object
+    {
+        return $this->where('national_id_number', $nationalIdNumber)->first();
+    }
+
+    public function getEmployeeByTinNumber(string $tinNumber): ?object
+    {
+        return $this->where('tin_number', $tinNumber)->first();
+    }
+    
+
+    public function getEmployeesByDepartment(int $departmentId): array
+    {
+        return $this->where('department_id', $departmentId)->findAll();
+    }
+
+    public function getEmployeesByBranch(int $branchId): array
+    {
+        return $this->where('branch_id', $branchId)->findAll();
+    }
+
+    public function getEmployeesByEmploymentStatus(string $status): array
+    {
+        return $this->where('employment_status', $status)->findAll();
+    }
+
+    public function getSupervisors(): array
+    {
+        return $this->where('is_supervisor', 1)->findAll();
+    }
+
+    public function getDirectReports(int $supervisorId): array
+    {
+        return $this->where('supervisor_id', $supervisorId)->findAll();
+    }
+
+    public function getEmployeesWithUpcomingBirthdays(int $days = 30): array
+    {
+        $currentDate = date('Y-m-d');
+        $futureDate = date('Y-m-d', strtotime("+{$days} days"));
+
+        return $this->where("DATE_FORMAT(date_of_birth, '%m-%d') >= DATE_FORMAT('{$currentDate}', '%m-%d')", null, false)
+                    ->where("DATE_FORMAT(date_of_birth, '%m-%d') <= DATE_FORMAT('{$futureDate}', '%m-%d')", null, false)
+                    ->findAll();
+    }
+
+    public function getEmployeesByJobTitle(string $jobTitle): array
+    {
+        return $this->where('job_title', $jobTitle)->findAll();
+    }
+
+    public function getEmployeesByGrade(string $grade): array
+    {
+        return $this->where('grade', $grade)->findAll();
+    }
+
+    public function getEmployeesByGender(string $gender): array
+    {
+        return $this->where('gender', $gender)->findAll();
+    }
+
+    public function getEmployeesByMaritalStatus(string $maritalStatus): array
+    {
+        return $this->where('marital_status', $maritalStatus)->findAll();
+    }
+
+    public function getEmployeesByHireDateRange(string $startDate, string $endDate): array
+    {
+        return $this->whereBetween('hire_date', $startDate, $endDate)->findAll();
+    }
+    
+
 }

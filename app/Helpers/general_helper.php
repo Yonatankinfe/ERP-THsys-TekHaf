@@ -66,8 +66,15 @@ if (!function_exists('getApprovalBadge')) {
         $badgeClasses = [
             'draft' => 'bg-secondary text-bg-secondary',
             'pending' => 'bg-warning text-bg-warning',
+            'pending_supervisor' => 'bg-warning text-dark',
+            'pending_procurement' => 'bg-primary',
             'approved' => 'bg-success text-bg-success',
+            'approved_by_procurement' => 'bg-success text-bg-success',
+            'converted_to_pr' => 'bg-info text-bg-info',
+            'converted_to_po' => 'bg-info text-bg-info',
+            'issued' => 'bg-info text-bg-info',
             'declined' => 'bg-danger text-bg-danger',
+            'rejected' => 'bg-danger text-bg-danger',
         ];
 
         // Get the class for the given status or fallback to 'bg-light'
@@ -77,7 +84,7 @@ if (!function_exists('getApprovalBadge')) {
         return "<span class='badge rounded-pill " .
             $badgeClass .
             "'>" .
-            ucfirst($approvalStatus) .
+            ucfirst(remove_underscore($approvalStatus)) .
             '</span>';
     }
 }

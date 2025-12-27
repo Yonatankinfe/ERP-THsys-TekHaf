@@ -21,6 +21,7 @@ return [
     'employee'        => 'Employee',
     'status'         => 'Status',
     'jobTitle'       => 'Job title',
+    'jobTitleAndDepartment'       => 'Job title & Department',
     'addDocument' => 'Add Document',
     'attachments' => 'Attachments',
     'probation'=> 'Probation',

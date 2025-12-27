@@ -797,7 +797,9 @@ class EmployeesController extends AdminController
                     ->with("error", "Invalid supervisor ID selected.");
             }
         }
+        
         $employee->fill($postData);
+
         if (
             empty($employee->date_of_birth) ||
             $employee->date_of_birth === "0000-00-00"
@@ -808,9 +810,9 @@ class EmployeesController extends AdminController
             $employee->hash_id = $this->generateUniqueHashId();
         }
         // Generate employee number for new employees
-        if (empty($employee->employee_number)) {
+        if (is_null($employee->employee_number)) {
             $employee->employee_number = $this->employeesModel->generateEmployeeNumber();
-        }
+        } 
 
         $validation = Services::validation();
         // $validation->setRules(array_merge($this->employeesModel->validationRules, $employee->validationRules('meta'), [
@@ -829,8 +831,8 @@ class EmployeesController extends AdminController
             $employee->hasChanged("first_name") ||
             $employee->hasChanged("middle_name") ||
             $employee->hasChanged("branch_id") ||
-            $employee->hasChanged("department_id") ||
             $employee->hasChanged("last_name") ||
+            $employee->hasChanged("department_id") ||
             $employee->hasChanged("gender") ||
             $employee->hasChanged("date_of_birth") ||
             $employee->hasChanged("nationality") ||

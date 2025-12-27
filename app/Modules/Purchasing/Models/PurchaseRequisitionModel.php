@@ -16,8 +16,11 @@ class PurchaseRequisitionModel extends Model
         'reference_number',
         'request_date',
         'requested_by',
+        'requested_by_user_id',
+        'requested_by_user_at',
         'department_id',
         'store_requisition_id',
+        'is_converted_from_sr',
         'item_type',
         'sourcing_type',
         'priority',
@@ -26,6 +29,7 @@ class PurchaseRequisitionModel extends Model
         'notes',
         'approved_by',
         'approved_at',
+        'created_by',
     ];
 
     // Dates
@@ -34,25 +38,37 @@ class PurchaseRequisitionModel extends Model
     protected $createdField = 'created_at';
     protected $updatedField = 'updated_at';
     protected $deletedField = 'deleted_at';
+    public $validationRules = [];
+    public $now;
+    public $today;
 
     // Callbacks to generate the requisition number (no need for now)
     //protected $beforeInsert = ['generateRequisitionNumber'];
 
     // consumable,spare_parts,fixed_asset,electronics_appliances,building_materials,industrial_equipment,automotive_parts,equipment,service,other
 
-    protected $validationRules = [
-        'reference_number' =>
-            'required|is_unique[purchase_requisitions.reference_number]',
-        'request_date' => 'required|valid_date',
-        'requested_by' => 'required|numeric',
-        'department_id' => 'required|numeric',
-        'store_requisition_id' => 'permit_empty|numeric',
-        'item_type' =>
-            'required|in_list[consumable,spare_parts,fixed_asset,electronics_appliances,building_materials,industrial_equipment,automotive_parts,equipment,service,other]',
-        'sourcing_type' => 'required|in_list[local,foreign]',
-        'priority' => 'required|in_list[low,normal,urgent,top_urgent]',
-        'approval_status' => 'required|in_list[draft,pending,approved,rejected,converted_to_po]',
-    ];
+    public function __construct()
+    {
+        parent::__construct();
+
+        $this->validationRules = [
+            'reference_number' =>
+                'required|is_unique[purchase_requisitions.reference_number]',
+            'request_date' => 'required|valid_date',
+            'requested_by' => 'required|numeric',
+            'department_id' => 'required|numeric',
+            'store_requisition_id' => 'permit_empty|numeric',
+            'item_type' =>
+                'required|in_list[consumable,spare_parts,fixed_asset,electronics_appliances,building_materials,industrial_equipment,automotive_parts,equipment,service,other]',
+            'sourcing_type' => 'required|in_list[local,foreign]',
+            'priority' => 'required|in_list[low,normal,urgent,top_urgent]',
+            'approval_status' =>
+                'required|in_list[draft,pending,approved,rejected,converted_to_po]',
+        ];
+
+        $this->now = date('Y-m-d H:i:s');
+        $this->today = date('Y-m-d');
+    }
 
     /**
      *
@@ -266,7 +282,6 @@ class PurchaseRequisitionModel extends Model
         return $result->total_issued_value ?? 0;
     }
 
-
     /**
      * Gets the count of requisitions created today.
      */
@@ -303,8 +318,6 @@ class PurchaseRequisitionModel extends Model
         )->countAllResults();
     }
 
-    
-
     /**
      * Gets a list of requisitions formatted for a select dropdown.
      *
@@ -325,6 +338,227 @@ class PurchaseRequisitionModel extends Model
     }
 
     /**
+     * Creates a Purchase Requisition from a Store Requisition
+     *
+     * This method performs the core conversion logic, transforming a Store Requisition
+     * (internal inventory request) into a Purchase Requisition (external procurement document).
+     * It operates within a database transaction to ensure data consistency and integrity.
+     *
+     * Process Flow:
+     * 1. Retrieves the source Store Requisition and its items
+     * 2. Generates a new reference number for the Purchase Requisition
+     * 3. Creates the Purchase Requisition header with mapped data
+     * 4. Copies and transforms items from SR to PR format
+     * 5. Marks the source SR as converted to prevent duplicate conversions
+     *
+     * Database Transaction Benefits:
+     * - Atomic operation: All steps succeed or fail together
+     * - Data consistency: Prevents partial conversions
+     * - Rollback capability: Automatically reverts on errors
+     * - Integrity: Maintains referential relationships between documents
+     *
+     * @param int $srId The ID of the Store Requisition to convert
+     * @return int|false Returns the new Purchase Requisition ID on success, false on failure
+     *
+     * @throws \Exception Propagates database exceptions if transaction fails
+     *
+     * Dependencies:
+     * - Relies on sequential reference number generation (getLatestReferenceNumber, generateNextReferenceNumber)
+     * - Assumes specific database schema with required fields
+     * - Requires 'is_converted_to_pr' field in store_requisitions table
+     *
+     * Data Mapping Notes:
+     * - department_id: Copied directly for organizational context
+     * - requested_by_user_id: Preserves original requester for accountability
+     * - store_requisition_id: Creates audit trail linking PR back to SR
+     * - approval_status: Set to 'draft' for Storekeeper review before submission
+     * - item_type/sourcing_type/priority: Default values can be configured based on business rules
+     */
+    public function createFromStoreRequisition($srId)
+    {
+        // Initialize database connection for transaction management
+        $db = \Config\Database::connect();
+
+        // Initialize Store Requisition model (though not used in current implementation,
+        // kept for potential future business logic validation)
+        $srModel = model(StoreRequisitionModel::class);
+
+        /**
+         * STEP 1: Retrieve Source Data
+         * Fetches the Store Requisition header and its line items.
+         * Consider adding validation here to ensure:
+         * - SR exists and is in a convertible state
+         * - SR hasn't already been converted
+         * - User has permission to convert this SR
+         */
+        /*  $sr = $db->table('store_requisitions')
+                 ->where('id', $srId)
+                 ->get()
+                 ->getRow();
+                 */
+        $sr = $srModel->getSRsById($srId);
+
+        $srItems = $db
+            ->table('store_requisition_items')
+            ->where('store_requisition_id', $srId)
+            ->get()
+            ->getResult();
+
+        // Validate that SR exists before proceeding
+        if (!$sr) {
+            throw new \Exception("Store Requisition #{$srId} not found");
+        }
+
+        // Validate that SR hasn't already been converted
+        if (!empty($sr->is_converted_to_pr)) {
+            throw new \Exception(
+                "Store Requisition #{$srId} has already been converted to a Purchase Requisition",
+            );
+        }
+
+        // Begin database transaction to ensure all operations succeed or fail together
+        $db->transStart();
+
+        /**
+         * STEP 2: Generate Reference Number
+         * Creates a sequential reference number for the new Purchase Requisition.
+         * Business Rules:
+         * - Typically follows company numbering scheme (e.g., PR-2024-00123)
+         * - Sequential for easy tracking and auditing
+         * - Should be unique and non-repeating
+         */
+        $lastReferenceNumber = $this->getLatestReferenceNumber();
+        $referenceNumber = $this->generateNextReferenceNumber(
+            $lastReferenceNumber,
+        );
+
+        $hashId = $this->generateUniqueHashId();
+        $storekeeperId = auth()->id();
+
+        /**
+         * STEP 3: Create Purchase Requisition Header
+         * Maps data from Store Requisition to Purchase Requisition with appropriate defaults.
+         * Field Mapping Strategy:
+         * - Direct copies: Data that transfers 1:1 (department_id, requested_by_user_id)
+         * - System-generated: Reference numbers, timestamps
+         * - Business logic defaults: Item type, sourcing, priority
+         * - Audit trail: Link back to original SR, conversion notes
+         */
+        $prData = [
+            // System-generated identifier
+            'hash_id' => $hashId,
+            'reference_number' => $referenceNumber,
+            'request_date' => $this->today,
+
+            // Direct mapping from SR
+            'department_id' => $sr->department_id,
+            'requested_by' => $sr->requested_by_user_id,
+            'requested_by_user_id' => $sr->requested_by_user_id,// The original staff member
+            'created_by'         => $storekeeperId,// THE STOREKEEPER
+
+            // Timestamps and system data
+            'requested_by_user_at' => $this->now,            
+            'created_at' => $this->now,
+            'updated_at' => $this->now,
+
+            // Audit trail - links PR back to source SR
+            'store_requisition_id' => $srId,
+            'is_converted_from_sr' => 1,
+
+            // Business logic defaults (consider making these configurable)
+            'approval_status' => 'draft', // Requires Storekeeper review before submission
+            'item_type' => 'consumable', // Default, could be derived from item analysis
+            'sourcing_type' => 'local', // Default, could be based on supplier analysis
+            'priority' => 'normal', // Default, could inherit from SR priority
+
+            // Informational notes for tracking
+            'notes' =>
+                'Converted from Store Requisition #' .
+                $sr->reference_number .
+                (isset($sr->purpose) ? ' - Purpose: ' . $sr->purpose : ''),
+        ];
+
+        // Insert PR header and capture the new ID for item linking
+        $db->table('purchase_requisitions')->insert($prData);
+        $newPrId = $db->insertID();
+
+        /**
+         * STEP 4: Create Purchase Requisition Items
+         * Transforms SR items to PR items with necessary field mapping.
+         * Key Considerations:
+         * - Item quantities are copied directly (no adjustment)
+         * - Descriptions are preserved for clarity
+         * - Unit of measure maintains consistency
+         * - Additional PR-specific fields (budget codes, cost centers) could be added here
+         */
+
+
+        foreach ($srItems as $item) {
+            $prItemData = [
+                // Link to parent PR
+                'purchase_requisition_id' => $newPrId,
+
+                // Default values (could be item-category specific)
+                'item_type' => 'consumable',                
+
+                // Item details from SR
+                'item_id' => $item->item_id,
+                'code' => $item->code,
+                'description' => $item->description,
+                'quantity' => $item->quantity,
+                'unit_of_measure' => $item->unit_of_measure,
+
+
+
+                // Optional fields to consider adding:
+                'estimated_price' => 0.0, // For budget tracking
+                'budget_code' => null, // For financial tracking
+                'required_date' => $this->today, // Based on delivery needs
+                // 'specifications' => $item->specifications, // If available
+            ];
+
+            $db->table('purchase_requisition_items')->insert($prItemData);
+        }
+
+        /**
+         * STEP 5: Update Source Store Requisition
+         * Marks the original SR as converted to prevent duplicate conversions.
+         * Business Rules:
+         * - The 'is_converted_to_pr' flag controls UI visibility (hides convert button)
+         * - Original SR remains as historical record
+         * - Consider also updating status field if SR lifecycle includes "converted" state
+         * 'draft','pending','pending_supervisor','pending_procurement','approved','rejected','issued','converted_to_pr','converted_to_po'
+         */
+        $db->table('store_requisitions')
+            ->where('id', $srId)
+            ->update([
+                'is_converted_to_pr' => 1,
+                 'converted_at' => $this->now,
+                'converted_to_pr_id' => $newPrId,
+                'approval_status' => 'converted_to_pr',
+                'converted_by'       => $storekeeperId // TRACK WHO DID IT
+            ]);
+
+        // Complete transaction - automatically commits if all operations succeed
+        $db->transComplete();
+
+        /**
+         * Return Results:
+         * - Success: Returns new PR ID for redirection to edit page
+         * - Failure: Returns false, transaction automatically rolls back
+         *
+         * Post-Conversion Considerations:
+         * 1. The PR is in 'draft' status and requires Storekeeper review
+         * 2. Storekeeper should add vendor details, pricing, and terms
+         * 3. Approval workflow would begin after Storekeeper submits
+         * 4. Consider triggering notifications to purchasing department
+         */
+        return $db->transStatus() ? $hashId : false;
+    }
+
+
+
+    /**
      * Generate unique hash id
      */
     public function generateUniqueHashId()
@@ -340,4 +574,74 @@ class PurchaseRequisitionModel extends Model
 
 
 
+    /**
+     * Get the latest reference number
+     */
+    public function getLatestReferenceNumber()
+    {
+        return $this->select('reference_number')
+            ->orderBy('id', 'DESC')
+            ->first();
+    }
+
+
+
+
+    /**
+     * Generate the next sequential reference number for a Purchase Requisition (SR) for the current year.
+     *
+     * The reference number follows the format: XXXXXXX
+     * - PI: A fixed prefix indicating Purchase Requisition.
+     * - YYYY: The current year.
+     * - XXXXXXX: A 7-digit incrementing number starting from 0001 each year.
+     *
+     * If a last reference number exists and is from the current year, this method increments its numeric part.
+     * If no reference exists or the last reference is from a different year, numbering starts from 0001.
+     *
+     * @param object|null $lastReference The last reference object containing `reference_number` (e.g., "PR-0005051").
+     * @return string The next formatted reference number (e.g., "PR-0005051").
+     */
+
+    public function generateNextReferenceNumber($lastReference)
+    {
+        // If there is no last reference, start from 1
+        if (!$lastReference || !$lastReference->reference_number) {
+            return sprintf('%07d', 1);
+        }
+
+        $lastReferenceNumber = $lastReference->reference_number;
+
+        // Check if the reference number is already in the 7-digit format
+        if (preg_match('/^\d{7}$/', $lastReferenceNumber)) {
+            // It's already a 7-digit number, just increment it
+            $lastNumber = (int) $lastReferenceNumber;
+            $newNumber = $lastNumber + 1;
+            return sprintf('%07d', $newNumber);
+        }
+
+        // Try to extract number from hyphen-separated format
+        $lastParts = explode('-', $lastReferenceNumber);
+
+        // If we have multiple parts, try to find the numeric part
+        if (count($lastParts) > 1) {
+            // Look for the numeric part (could be in different positions)
+            foreach ($lastParts as $part) {
+                if (is_numeric($part)) {
+                    $lastNumber = (int) $part;
+                    $newNumber = $lastNumber + 1;
+                    return sprintf('%07d', $newNumber);
+                }
+            }
+        } else {
+            // If it's not hyphen-separated, try to extract the number directly
+            if (is_numeric($lastReferenceNumber)) {
+                $lastNumber = (int) $lastReferenceNumber;
+                $newNumber = $lastNumber + 1;
+                return sprintf('%07d', $newNumber);
+            }
+        }
+
+        // Fallback: if nothing works, start from 1
+        return sprintf('%07d', 1);
+    }
 }

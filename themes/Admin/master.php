@@ -1,39 +1,89 @@
 <!doctype html>
 <html lang="<?= service('request')->getLocale() ?>">
 <head>
-    <?= $viewMeta->render('meta') ?>
+<?= $viewMeta->render('meta') ?>
 
-    <?= $viewMeta->render('title') ?>
+<?= $viewMeta->render('title') ?>
 
-    <!-- Bootstrap CSS -->
-     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
-          
-    <!-- <link rel="stylesheet" href="https://cdn.datatables.net/2.1.8/css/dataTables.bootstrap5.min.css"> -->
-    <?= asset_link('admin/datatables/dataTables.bootstrap5.min.css', 'css') ?>
-    <!-- <link rel="stylesheet" type="text/css" href="https://cdn.datatables.net/responsive/3.0.2/css/responsive.bootstrap5.min.css"/> -->
-    <?= asset_link('admin/datatables/responsive.bootstrap5.min.css', 'css') ?>
-    <!-- <link rel="stylesheet" type="text/css" href="https://cdn.datatables.net/buttons/3.0.2/css/buttons.bootstrap5.min.css"/> -->
-    <?= asset_link('admin/datatables/buttons.bootstrap5.min.css', 'css') ?>
+<!-- Bootstrap CSS -->
+ <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+      
+<!-- <link rel="stylesheet" href="https://cdn.datatables.net/2.1.8/css/dataTables.bootstrap5.min.css"> -->
+<?= asset_link('admin/datatables/dataTables.bootstrap5.min.css', 'css') ?>
+<!-- <link rel="stylesheet" type="text/css" href="https://cdn.datatables.net/responsive/3.0.2/css/responsive.bootstrap5.min.css"/> -->
+<?= asset_link('admin/datatables/responsive.bootstrap5.min.css', 'css') ?>
+<!-- <link rel="stylesheet" type="text/css" href="https://cdn.datatables.net/buttons/3.0.2/css/buttons.bootstrap5.min.css"/> -->
+<?= asset_link('admin/datatables/buttons.bootstrap5.min.css', 'css') ?>
 
 
-    <?= asset_link('admin/css/admin.css', 'css') ?>
-    <?= asset_link('other/components/font-awesome/css/all.css', 'css') ?>
+<?= asset_link('admin/css/admin.css', 'css') ?>
+<?= asset_link('other/components/font-awesome/css/all.css', 'css') ?>
 
-    <?= $this->renderSection('styles') ?>
-    <?= $viewMeta->render('style') ?>
+<?= $this->renderSection('styles') ?>
+<?= $viewMeta->render('style') ?>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js" integrity="sha512-v2CJ7UaYy4JwqLDIrZUI/4hqeoQieOmAZNXBeQyjo21dadnwR+8ZaIJVT8EE2iyI61OV8e6M8PP2/4hpQINQ/g==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+
+
+<!-- <script src="https://cdn.jsdelivr.net/npm/libphonenumber-js@1.10.10/bundle/libphonenumber-js.min.js"></script> -->
+<?= asset_link('admin/libphonenumber/libphonenumber-js.min.js', 'js') ?>
+<!-- <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css"> -->
+<?= asset_link('admin/flatpickr/flatpickr.min.css', 'css') ?>
+<!-- <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script> -->
+<?= asset_link('admin/flatpickr/flatpickr.js', 'js') ?>
+<?= asset_link('admin/js/htmx.min.js', 'js') ?>
+<?= asset_link('admin/js/idiomorph-ext.min.js', 'js') ?>
+<?= asset_link('admin/js/_hyperscript.min.js', 'js') ?>
+
+
+<style>
+
+/* Container for the steps */
+.odoo-stepper {
+    display: flex;
+    list-style: none;
+    padding: 0;
+    font-family: sans-serif;
+    font-weight: 500;
+}
+
+/* Individual step style */
+.odoo-stepper .step {
+    padding: 10px 20px 10px 35px; /* Extra padding on left for the arrow indent */
+    background-color: #e9ecef;   /* Light grey for inactive */
+    color: #495057;
+    position: relative;
+    margin-right: 5px;
+    /* This creates the arrow shape */
+    clip-path: polygon(95% 0%, 100% 50%, 95% 100%, 0% 100%, 5% 50%, 0% 0%);
+    cursor: default;
+    min-width: 120px;
+    text-align: center;
+}
+
+/* First step doesn't need the indent on the far left */
+.odoo-stepper .step:first-child {
+    clip-path: polygon(95% 0%, 100% 50%, 95% 100%, 0% 100%, 0% 0%);
+    padding-left: 20px;
+}
+
+/* Active step (The blue/green look) */
+.odoo-stepper .step.active {
+    background-color: #86c9c9ff; /* Very light teal */
+    color: #000;
+    /*border: 2px solid #2ea3a3; */
+    /* Teal border */
+    /* Note: clip-path hides actual borders, 
+       so we use a small trick with background if you want a true border, 
+       but this color change usually suffices. */
+}
+
+/* Hover effect for better UX */
+.odoo-stepper .step:hover {
+    background-color: #dee2e6;
+}    
     
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js" integrity="sha512-v2CJ7UaYy4JwqLDIrZUI/4hqeoQieOmAZNXBeQyjo21dadnwR+8ZaIJVT8EE2iyI61OV8e6M8PP2/4hpQINQ/g==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-    
-
-    <!-- <script src="https://cdn.jsdelivr.net/npm/libphonenumber-js@1.10.10/bundle/libphonenumber-js.min.js"></script> -->
-    <?= asset_link('admin/libphonenumber/libphonenumber-js.min.js', 'js') ?>
-    <!-- <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css"> -->
-    <?= asset_link('admin/flatpickr/flatpickr.min.css', 'css') ?>
-    <!-- <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script> -->
-    <?= asset_link('admin/flatpickr/flatpickr.js', 'js') ?>
-    <?= asset_link('admin/js/htmx.min.js', 'js') ?>
-    <?= asset_link('admin/js/idiomorph-ext.min.js', 'js') ?>
-    <?= asset_link('admin/js/_hyperscript.min.js', 'js') ?>
+</style>
 
 
     <style>

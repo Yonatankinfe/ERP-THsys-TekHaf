@@ -22,6 +22,7 @@ use Config\Services;
 
 use App\Modules\Purchasing\Entities\PurchaseRequisition;
 
+
 class PurchaseRequisitionsController extends AdminController
 {
     protected $purchaseRequisitionModel;
@@ -76,6 +77,119 @@ class PurchaseRequisitionsController extends AdminController
             ],
         );
     }
+
+
+    
+
+    /**
+     * Fetches Purchase Requisitions data for DataTables.
+     * Returns JSON data.
+     */
+    public function getRequisitionsTableData()
+    {
+        $request = service('request');
+
+        // Collect filters from DataTables or custom form
+        $filters = [
+            'start_date' => $request->getGet('start_date'),
+            'end_date' => $request->getGet('end_date'),
+            'priority' => $request->getGet('priority'),
+            'approval_status' => $request->getGet('approvalStatus'),
+            'item_search' => $request->getGet('item_search'),
+        ];
+
+        $requisitionRecords = $this->purchaseRequisitionModel->getRequisitionsByFilters(
+            $filters,
+        );
+
+        $dataSet = [];
+        foreach ($requisitionRecords as $record) {
+            $id = $record->id;
+            $hashId = $record->hash_id;
+
+            $requisitionTotalQuantity = $this->purchaseRequisitionItemModel->getTotalQuantityByRequisitionId(
+                $id,
+            );
+
+            $referenceNumber = 'PR-' . esc($record->reference_number);
+
+            $referenceNumberLink =
+    "<a href='" . url_to('purchaserequisition-show', $hashId) . "'>" . $referenceNumber . '</a>';
+
+
+            $statusClass = 'badge rounded-pill ';
+            switch ($record->approval_status) {
+                case 'pending':
+                    $statusClass .= 'bg-warning text-dark';
+                    break;
+                case 'approved':
+                    $statusClass .= 'bg-success';
+                    break;
+                case 'rejected':
+                    $statusClass .= 'bg-danger';
+                    break;
+                default:
+                    $statusClass .= 'bg-secondary';
+            }
+
+            // Show link
+            if (auth()->user()->can('purchaserequisitions.view')) {
+                $showLink =
+                    "<li><a class='dropdown-item' href='" .
+                    url_to('purchaserequisition-show', $hashId) .
+                    "'>Show</a></li>";
+            } else {
+                $showLink = null;
+            }
+
+            // Edit link
+            if (
+                auth()->user()->can('purchaserequisitions.edit') &&
+                $record->approval_status === 'draft'
+            ) {
+                $editLink =
+                    "<li><hr class='dropdown-divider'></li><li><a class='dropdown-item' href='" .
+                    url_to('purchaserequisition-edit', $hashId) .
+                    "'>" .
+                    lang('Bonfire.edit') .
+                    '</a></li>';
+            } else {
+                $editLink = null;
+            }
+
+            $buttons =
+                "<div class='dropdown'><button class='btn btn-default btn-sm dropdown-toggle btn-3-dots' type='button' data-bs-toggle='dropdown' aria-expanded='false'></button><ul class='dropdown-menu'>" .
+                $showLink .
+                $editLink .
+                '</ul></div>';
+
+            $approvalStatus =
+                '<span class="' .
+                $statusClass .
+                '"> ' .
+                esc(ucfirst($record->approval_status)) .
+                '</span>';
+
+            $dataSet[] = [
+                $referenceNumberLink,
+                esc($record->request_date),
+                esc($requisitionTotalQuantity),
+                esc(standardize_name($record->full_name)),
+                esc(shorten_title($record->dept_name, 30)),
+                esc(remove_underscore($record->priority)),
+                $approvalStatus,
+                $buttons,
+            ];
+        }
+
+        return $this->response->setJSON(['data' => $dataSet]);
+    }
+
+
+
+
+
+
 
     /**
      * Fetches and displays a list of all purchase requisitions.
@@ -224,16 +338,13 @@ class PurchaseRequisitionsController extends AdminController
 
         $requestor = $this->userModel->find($userId);
 
-        // Get the latest requisition reference number (for the current year)
-        $lastReferenceNumber = $this->purchaseRequisitionModel
-            ->select('reference_number')
-            ->orderBy('id', 'DESC') // Sort by id to get the latest
-            ->first();
+        // Get the latest requisition reference number
+        $lastReferenceNumber = $this->purchaseRequisitionModel->getLatestReferenceNumber();            
 
         // Extract the number part from the reference number
-        $referenceNumber = $this->generateNextReferenceNumber(
+        $referenceNumber = $this->purchaseRequisitionModel->generateNextReferenceNumber(
             $lastReferenceNumber,
-        );
+        );        
 
 
         $view = $this->viewPrefix . 'purchase_requisitions/form';
@@ -574,11 +685,6 @@ class PurchaseRequisitionsController extends AdminController
             $itemRemark = $this->request->getPost('itemremark');
 
 
-/*
-
-`id`, `purchase_requisition_id`, `item_type`, `item_id`, `code`, `description`, `quantity`, `unit_of_measure`, `estimated_price`, `required_date`, `specifications`, `notes`, `created_at`, `updated_at`, `deleted_at`
-
-*/
 
                 $itemData = [];
 
@@ -982,109 +1088,7 @@ class PurchaseRequisitionsController extends AdminController
         }
     }
 
-    
 
-    /**
-     * Fetches Purchase Requisitions data for DataTables.
-     * Returns JSON data.
-     */
-    public function getRequisitionsTableData()
-    {
-        $request = service('request');
-
-        // Collect filters from DataTables or custom form
-        $filters = [
-            'start_date' => $request->getGet('start_date'),
-            'end_date' => $request->getGet('end_date'),
-            'priority' => $request->getGet('priority'),
-            'approval_status' => $request->getGet('approvalStatus'),
-            'item_search' => $request->getGet('item_search'),
-        ];
-
-        $requisitionRecords = $this->purchaseRequisitionModel->getRequisitionsByFilters(
-            $filters,
-        );
-
-        $dataSet = [];
-        foreach ($requisitionRecords as $record) {
-            $id = $record->id;
-            $hashId = $record->hash_id;
-
-            $requisitionTotalQuantity = $this->purchaseRequisitionItemModel->getTotalQuantityByRequisitionId(
-                $id,
-            );
-
-            $referenceNumberLink =
-    "<a href='" . url_to('purchaserequisition-show', $hashId) . "'>" . esc($record->reference_number) . '</a>';
-
-
-            $statusClass = 'badge rounded-pill ';
-            switch ($record->approval_status) {
-                case 'pending':
-                    $statusClass .= 'bg-warning text-dark';
-                    break;
-                case 'approved':
-                    $statusClass .= 'bg-success';
-                    break;
-                case 'rejected':
-                    $statusClass .= 'bg-danger';
-                    break;
-                default:
-                    $statusClass .= 'bg-secondary';
-            }
-
-            // Show link
-            if (auth()->user()->can('purchaserequisitions.view')) {
-                $showLink =
-                    "<li><a class='dropdown-item' href='" .
-                    url_to('purchaserequisition-show', $hashId) .
-                    "'>Show</a></li>";
-            } else {
-                $showLink = null;
-            }
-
-            // Edit link
-            if (
-                auth()->user()->can('purchaserequisitions.edit') &&
-                $record->approval_status === 'draft'
-            ) {
-                $editLink =
-                    "<li><hr class='dropdown-divider'></li><li><a class='dropdown-item' href='" .
-                    url_to('purchaserequisition-edit', $hashId) .
-                    "'>" .
-                    lang('Bonfire.edit') .
-                    '</a></li>';
-            } else {
-                $editLink = null;
-            }
-
-            $buttons =
-                "<div class='dropdown'><button class='btn btn-default btn-sm dropdown-toggle btn-3-dots' type='button' data-bs-toggle='dropdown' aria-expanded='false'></button><ul class='dropdown-menu'>" .
-                $showLink .
-                $editLink .
-                '</ul></div>';
-
-            $approvalStatus =
-                '<span class="' .
-                $statusClass .
-                '"> ' .
-                esc(ucfirst($record->approval_status)) .
-                '</span>';
-
-            $dataSet[] = [
-                $referenceNumberLink,
-                esc($record->request_date),
-                esc($requisitionTotalQuantity),
-                esc(standardize_name($record->full_name)),
-                esc(shorten_title($record->dept_name, 30)),
-                esc(remove_underscore($record->priority)),
-                $approvalStatus,
-                $buttons,
-            ];
-        }
-
-        return $this->response->setJSON(['data' => $dataSet]);
-    }
 
     /**
      * Autocomplete item search for use in dynamic form fields.

@@ -5,7 +5,8 @@
     <?= $department->title ?><br>
     <?= $requestor->first_name ?> <?= $requestor->last_name ?><br>
     <?= $requestor->email ?><br>
-    </p>        
+    </p>
+
 
   </div>
   <div class="col-md-6 text-end">
@@ -13,6 +14,7 @@
     <p class="mb-1"><?= lang('Purchasing.labelDate') ?><?= lang('Purchasing.colon') ?> <?= date('F d, Y', strtotime($requisition->request_date)) ?></p>
     <p class="mb-1"><?= lang('Purchasing.labelRequestedBy') ?><?= lang('Purchasing.colon') ?> <?= $requestor->first_name ?> <?= $requestor->last_name ?></p>
     <p class="mb-1"><?= lang('Purchasing.labelRequestedAt') ?><?= lang('Purchasing.colon') ?> <?= format_timestamp(esc($requisition->created_at)) ?></p>
+    <p class="mb-1 d-none"><?= lang('Purchasing.labelSupervisorName') ?><?= lang('Purchasing.colon') ?> xxx</p>    
 
     <?php if($requisition->approval_status === 'approved' &&  isset($approver)): ?>
 
