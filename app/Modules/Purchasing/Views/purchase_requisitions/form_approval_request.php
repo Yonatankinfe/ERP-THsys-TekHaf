@@ -36,6 +36,14 @@ if ($requisition->approval_status === 'pending_procurement') {
 
 <div class="modal-body">
 
+<div class="row justify-content-end">
+<div class="col-auto">
+<?php if (isset($requisition->id)): ?>
+<?= renderStepper($requisition->approval_status, 'purchase_requisitions') ?>
+<?php endif ?>
+</div>
+</div>    
+
  <?= view('App\Modules\Purchasing\Views\purchase_requisitions\_header_info', ['department' => $department, 'requestor' => $requestor, 'approver' => $approver, 'requisition' => $requisition]) ?>
 
 <!-- Purchase requisitions Table -->

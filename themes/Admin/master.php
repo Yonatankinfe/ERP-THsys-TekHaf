@@ -18,6 +18,7 @@
 
 <?= asset_link('admin/css/admin.css', 'css') ?>
 <?= asset_link('other/components/font-awesome/css/all.css', 'css') ?>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
 
 <?= $this->renderSection('styles') ?>
 <?= $viewMeta->render('style') ?>
@@ -82,6 +83,26 @@
 .odoo-stepper .step:hover {
     background-color: #dee2e6;
 }    
+
+
+/* Styling for the rejected state */
+.odoo-stepper .step.rejected {
+    color: #dc3545; /* Red text */
+}
+
+.odoo-stepper .step.rejected::before {
+    background-color: #dc3545; /* Red circle */
+    border-color: #dc3545;
+    color: white;
+    content: "✕"; /* Optional: put an X in the circle */
+}
+
+/* Ensure the line connecting to a rejected step also looks correct */
+.odoo-stepper .step.rejected::after {
+    background-color: #dc3545;
+}
+
+
     
 </style>
 
@@ -192,6 +213,7 @@
       if (modal) {
         modal.classList.remove("show");
       }
+
       if (backdrop) {
         backdrop.classList.remove("show");
       }
@@ -226,6 +248,21 @@
 <aside id="alerts-wrapper">
 {alerts}
 </aside>
+
+
+<!-- Toast Container (add near end of body, before closing </body>) -->
+<div class="toast-container position-fixed top-0 end-0 p-3" style="z-index: 9999">
+    <div id="successToast" class="toast align-items-center text-white bg-success border-0" role="alert" aria-live="assertive" aria-atomic="true">
+        <div class="d-flex">
+            <div class="toast-body" id="toastMessage">
+                <!-- Message will be inserted here -->
+            </div>
+            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+        </div>
+    </div>
+</div>
+
+
 
 <?php if (site_offline()) : ?>
     <div class="alert alert-secondary alert-offline">

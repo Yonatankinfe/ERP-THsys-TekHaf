@@ -349,7 +349,7 @@ return [
     'titleReviewDraft'        => 'Submit Draft Requisition',
     'titleProcurementReview'  => 'Procurement Verification',
     'titleGMApproval'         => 'Final General Manager Approval',
-    'labelRequisitionNumber'  => 'Requisition Number',    
+    'labelRequisitionNumber'  => 'Requisition number',    
 
     'btnSubmitForReview' => 'Submit for Review',
     'btnVerifyForward'   => 'Verify & Forward to GM',

@@ -117,20 +117,6 @@ class PurchaseRequisitionsController extends AdminController
     "<a href='" . url_to('purchaserequisition-show', $hashId) . "'>" . $referenceNumber . '</a>';
 
 
-            $statusClass = 'badge rounded-pill ';
-            switch ($record->approval_status) {
-                case 'pending':
-                    $statusClass .= 'bg-warning text-dark';
-                    break;
-                case 'approved':
-                    $statusClass .= 'bg-success';
-                    break;
-                case 'rejected':
-                    $statusClass .= 'bg-danger';
-                    break;
-                default:
-                    $statusClass .= 'bg-secondary';
-            }
 
             // Show link
             if (auth()->user()->can('purchaserequisitions.view')) {
@@ -157,24 +143,20 @@ class PurchaseRequisitionsController extends AdminController
                 $editLink = null;
             }
 
+
             $buttons =
                 "<div class='dropdown'><button class='btn btn-default btn-sm dropdown-toggle btn-3-dots' type='button' data-bs-toggle='dropdown' aria-expanded='false'></button><ul class='dropdown-menu'>" .
                 $showLink .
+                
                 $editLink .
                 '</ul></div>';
 
-            $approvalStatus =
-                '<span class="' .
-                $statusClass .
-                '"> ' .
-                esc(ucfirst($record->approval_status)) .
-                '</span>';
 
             $dataSet[] = [
                 $referenceNumberLink,
                 esc($record->request_date),
                 esc($requisitionTotalQuantity),
-                esc(standardize_name($record->full_name)),
+                esc(standardize_name($record->requester_full_name)),
                 esc(shorten_title($record->dept_name, 30)),
                 esc(remove_underscore($record->priority)),
                 getApprovalBadge(esc($record->approval_status)),
@@ -1020,12 +1002,6 @@ class PurchaseRequisitionsController extends AdminController
 
         $pr = $this->purchaseRequisitionModel->getRequisitionsByHashId($hashId);
 
-    /*    
-        if (!$pr) {
-            return redirect()->back()->with('error', 'Requisition not found.');
-        }
-
-        */
 
         if (!$pr) {
             return $this->response->setJSON([
@@ -1104,10 +1080,6 @@ class PurchaseRequisitionsController extends AdminController
         //return redirect()->back()->with('error', 'Failed to update status.');
         return alert('danger', 'Failed to update status.');
     }
-
-
-
-
 
 
 
@@ -1310,6 +1282,205 @@ class PurchaseRequisitionsController extends AdminController
 
 
 
+    /**
+     * Show conversion modal for a PR item
+     * GET /item-conversion/show-modal/{pr_item_id}
+     */
+    public function itemConversionShowModal($prItemId)
+    {
+        // Get PR item details
+        $prItem = $this->prItemsModel->find($prItemId);
+
+        if (!$prItem) {
+            return $this->response->setStatusCode(404)->setBody('Item not found');
+        }
+
+        // Find similar items in master
+        $similarItems = $this->itemsMasterModel->findSimilarItems(
+            $prItem->description, 
+            60 // 60% similarity threshold
+        );
+
+        $data = [
+            'pr_item' => $prItem,
+            'similar_items' => $similarItems
+        ];
+
+        return view('procurement/modals/item_conversion_modal', $data);
+    }
+
+    /**
+     * Search items via HTMX
+     * GET /item-conversion/search?q=query
+     */
+    public function itemConversionSearchItems()
+    {
+        $query = $this->request->getGet('q');
+
+        if (strlen($query) < 2) {
+            return $this->response->setJSON([
+                'status' => 'error',
+                'message' => 'Query too short',
+                'data' => []
+            ]);
+        }
+
+        $results = $this->itemsMasterModel->searchItems($query, null, 20);
+
+        return view('procurement/partials/item_search_results', [
+            'items' => $results
+        ]);
+    }
+
+    /**
+     * Link PR item to existing master item
+     * POST /item-conversion/link-existing
+     */
+    public function itemConversionLinkExisting()
+    {
+        $prItemId = $this->request->getPost('pr_item_id');
+        $itemId = $this->request->getPost('item_id');
+
+        // Validate
+        $prItem = $this->prItemsModel->find($prItemId);
+        $masterItem = $this->itemsMasterModel->find($itemId);
+
+        if (!$prItem || !$masterItem) {
+            return $this->response->setJSON([
+                'status' => 'error',
+                'message' => 'Invalid item selection'
+            ]);
+        }
+
+        // Update PR item
+        $updateData = [
+            'item_id' => $itemId,
+            'code' => $masterItem->item_code,
+            'description' => $masterItem->item_name,
+            'unit_of_measure' => $masterItem->uom,
+            'is_matched' => 1,
+            'matched_by' => auth()->id(),
+            'matched_date' => date('Y-m-d H:i:s')
+        ];
+
+        $this->prItemsModel->update($prItemId, $updateData);
+
+        // Create alias for future matching (learning system)
+        if ($prItem->description !== $masterItem->item_name) {
+            $this->createItemAlias($itemId, $prItem->description);
+        }
+
+        // Update item usage stats
+        $this->itemsMasterModel->updateUsageStats($itemId);
+
+        // Return updated row HTML
+        $updatedItem = $this->prItemsModel->find($prItemId);
+        
+        return view('procurement/partials/pr_item_row', [
+            'pr_item' => $updatedItem,
+            'serialNumber' => $this->request->getPost('row_number') ?? 1
+        ]);
+    }
+
+    /**
+     * Create new master item and link
+     * POST /item-conversion/create-new
+     */
+    public function itemConversionCreateNew()
+    {
+        $prItemId = $this->request->getPost('pr_item_id');
+        $itemName = $this->request->getPost('item_name');
+        $itemCode = $this->request->getPost('item_code');
+        $uom = $this->request->getPost('uom');
+        $categoryId = $this->request->getPost('category_id');
+        $specifications = $this->request->getPost('specifications');
+
+        // Validate
+        if (empty($itemName) || empty($uom)) {
+            return $this->response->setJSON([
+                'status' => 'error',
+                'message' => 'Item name and UOM are required'
+            ]);
+        }
+
+        $prItem = $this->prItemsModel->find($prItemId);
+        if (!$prItem) {
+            return $this->response->setJSON([
+                'status' => 'error',
+                'message' => 'PR item not found'
+            ]);
+        }
+
+        // Generate item code if not provided
+        if (empty($itemCode)) {
+            $itemCode = $this->itemsMasterModel->generateItemCode();
+        }
+
+        // Create new master item
+        $newItemData = [
+            'item_code' => $itemCode,
+            'item_name' => $itemName,
+            'uom' => $uom,
+            'category_id' => $categoryId ?? null,
+            'specifications' => $specifications,
+            'is_active' => 1,
+            'created_by' => auth()->id(),
+            'usage_count' => 1,
+            'last_used_date' => date('Y-m-d H:i:s')
+        ];
+
+        $newItemId = $this->itemsMasterModel->insert($newItemData);
+
+        // Link to PR item
+        $updateData = [
+            'item_id' => $newItemId,
+            'code' => $itemCode,
+            'description' => $itemName,
+            'unit_of_measure' => $uom,
+            'is_matched' => 1,
+            'matched_by' => auth()->id(),
+            'matched_date' => date('Y-m-d H:i:s')
+        ];
+
+        $this->prItemsModel->update($prItemId, $updateData);
+
+        // Create alias if different
+        if ($prItem->description !== $itemName) {
+            $this->createItemAlias($newItemId, $prItem->description);
+        }
+
+        // Return updated row HTML
+        $updatedItem = $this->prItemsModel->find($prItemId);
+        
+        return view('procurement/partials/pr_item_row', [
+            'pr_item' => $updatedItem,
+            'serialNumber' => $this->request->getPost('row_number') ?? 1
+        ]);
+    }
+
+    /**
+     * Helper: Create item alias
+     */
+    private function createItemAlias($itemId, $aliasName)
+    {
+        if (empty($aliasName)) return;
+
+        $db = \Config\Database::connect();
+        
+        // Check if alias exists
+        $exists = $db->table('item_aliases')
+            ->where('item_id', $itemId)
+            ->where('alias_name', $aliasName)
+            ->countAllResults();
+
+        if ($exists === 0) {
+            $db->table('item_aliases')->insert([
+                'item_id' => $itemId,
+                'alias_name' => $aliasName,
+                'created_at' => date('Y-m-d H:i:s')
+            ]);
+        }
+    }
 
 
 

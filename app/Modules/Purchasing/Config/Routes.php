@@ -4,6 +4,18 @@
  */
 $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Purchasing\Controllers'], static function ($routes) {
 
+
+    $routes->group('purchasing/item-conversion', static function ($routes) {
+
+        $routes->get('show-modal/(:num)', 'ItemConversionController::showModal/$1', ['as' => 'item-conversion-show-modal']);
+        $routes->post('link-existing', 'ItemConversionController::linkExisting', ['as' => 'item-conversion-link-existing']);
+        $routes->post('create-new', 'ItemConversionController::createNew', ['as' => 'item-conversion-create-new']);
+        $routes->get('search', 'ItemConversionController::searchItems', ['as' => 'item-conversion-search']);
+    });
+     
+
+
+
     // --- Store Requisitions Master Routes ---
     $routes->group('purchasing/store-requisitions', static function ($routes) {
 
@@ -65,6 +77,9 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Purchasing\Controllers']
     });
 
 
+
+
+
     // --- Purchase Requisitions Master Routes ---
     $routes->group('purchasing/purchase-requisitions', static function ($routes) {
 
@@ -98,14 +113,12 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Purchasing\Controllers']
     $routes->post('approveRequisition', 'PurchaseRequisitionsController::approveRequisition');
     $routes->post('approve', 'PurchaseRequisitionsController::approve');
 
-    // Purchase Requisition Items that have item_id IS NULL
-    $routes->get('free-text-items', 'PurchaseRequisitionsController::getFreeTextItems', ['as' => 'requisition-free-text-items']);
-    $routes->get('showItemConversionModal/(:num)', 'PurchaseRequisitionsController::showItemConversionModal/$1', ['as' => 'show-item-conversion-modal']);
+});    
+    
+    
 
-    });    
-    
-    
-     
+
+
 
 
     // Manage Purchase Orders

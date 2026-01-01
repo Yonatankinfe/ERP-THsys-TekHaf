@@ -18,11 +18,15 @@ class="back">&larr;
 
 </div>
 
-<?php if (is_null($requisition->id)) : ?>
+
 <div class="col-auto">
-<a href="<?= url_to('purchaserequisition-new') ?>" class="d-inline-flex align-items-center btn btn-secondary text-decoration-none px-3 rounded-pill"><?= lang('Purchasing.new') ?></a>
-</div>
+<?php if (isset($requisition->id)): ?>
+<?= renderStepper($requisition->approval_status, 'purchase_requisitions') ?>
+
+<?php else: ?>
+<?= renderStepper('draft', 'purchase_requisitions') ?>  
 <?php endif; ?>
+</div>
 
 
 <?php if (isset($requisition->id)) : ?>
@@ -30,6 +34,7 @@ class="back">&larr;
 <a href="<?= url_to('purchaserequisition-show', $requisition->hash_id) ?>" class="d-inline-flex align-items-center btn btn-outline-primary text-decoration-none px-3 rounded-pill"><?= lang('Purchasing.show') ?></a>
 </div>
 <?php endif ?>
+
 
 </div>
 </x-page-head>

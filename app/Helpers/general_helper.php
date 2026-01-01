@@ -88,9 +88,7 @@ if (!function_exists('getApprovalBadge')) {
         // Use your remove_underscore helper and make it readable
         $label = strtoupper(remove_underscore($approvalStatus));
 
-        return "<span class='badge rounded-pill {$class} px-3'>
-                    <i class='{$icon} me-1'></i> {$label}
-                </span>";
+        return "<span class='badge rounded-pill {$class} px-3'><i class='{$icon} me-1'></i> {$label}</span>";
     }
 }
 
@@ -113,11 +111,7 @@ if (!function_exists('getMaintenanceRequestStatusBadge')) {
         $badgeClass = $badgeClasses[$status] ?? 'bg-secondary text-bg-secondary';
 
         // Return the formatted badge HTML
-        return "<span class='badge rounded-pill " .
-            $badgeClass .
-            "'>" .
-            ucfirst($status) .
-            '</span>';
+        return "<span class='badge rounded-pill " . $badgeClass ."'>" . ucfirst($status) . '</span>';
     }
 }
 
@@ -496,5 +490,68 @@ if (!function_exists('formatDuration')) {
             return 'Invalid Date Format';
         }
     }
+
+
+
+if (!function_exists('renderStepper')) {
+
+    function renderStepper($currentStatus, $type = 'purchase_requisitions')
+    {
+        $workflows = [
+
+            'proformas' => [
+                'draft'               => 'Draft',
+                'pending'  => 'Pending',
+                //'pending_supervisor'  => 'Pending Supervisor',
+                'approved'            => 'Approved',
+                'rejected'            => 'Rejected'
+            ],
+            'store_requisitions' => [
+                'draft'               => 'Draft',
+                'pending_supervisor'  => 'Pending Supervisor',
+                'pending_procurement' => 'Pending Procurement',
+                'approved'            => 'Approved',
+                'converted_to_pr'     => 'Converted to PR',
+                'rejected'            => 'Rejected' // Added this
+            ],              
+
+            'purchase_requisitions' => [
+                'draft'               => 'Draft',
+                'pending_procurement' => 'Pending Procurement',
+                'pending_gm' => 'Pending GM',
+                'approved'            => 'Approved',
+                'converted_to_po'     => 'Converted to PO',
+                'rejected'            => 'Rejected' // Added this
+            ],
+  
+
+
+        ];
+
+        $steps = $workflows[$type] ?? $workflows['purchase_requisitions'];
+
+        $html = '<div class="table-responsive">';
+        $html .= '<ul class="odoo-stepper">';
+
+        foreach ($steps as $key => $label) {
+            $class = '';
+            
+            if ($currentStatus == $key) {
+                // If the status is 'rejected', use the red class
+                // Otherwise, use the standard 'active' class
+                $class = ($key == 'rejected') ? 'active rejected' : 'active';
+            }
+
+            $html .= '<li class="step ' . $class . '">' . $label . '</li>';
+        }
+
+        $html .= '</ul>';
+        $html .= '</div>';
+
+        return $html;
+    }
+
+}
+
 }
 

@@ -49,7 +49,7 @@ hx-get='<?= url_to('show-requisition-form-return-to-draft', $requisition->hash_i
 hx-target='#modals-container' 
 hx-trigger='click' 
 hx-swap='innerHTML' _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop'>
-<?= lang('Purchasing.labelReturnToDraft') ?>
+<?= lang('Purchasing.labelReturnToDraft') ?>    
 </a>
 
 <a class='d-inline-flex align-items-center btn btn-primary text-decoration-none px-3 rounded-pill mb-1 me-1' hx-get='<?= url_to('show-requisition-form-submit-for-approval', $requisition->hash_id) ?>' hx-target='#modals-container' hx-trigger='click' hx-swap='innerHTML' _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop'><?= lang('Purchasing.labelFinalApprove') ?></a>
@@ -95,6 +95,15 @@ hx-swap='innerHTML' _='on htmx:afterOnLoad wait 5ms then add .show to #modal the
 </div>
 </x-page-head>
 
+
+<div class="row justify-content-end">
+<div class="col-auto">
+<?php if (isset($requisition->id)): ?>
+<?= renderStepper($requisition->approval_status, 'purchase_requisitions') ?>
+<?php endif ?>
+</div>
+</div>
+
 <x-admin-box>
 
 <!-- Header Section -->
@@ -104,10 +113,10 @@ hx-swap='innerHTML' _='on htmx:afterOnLoad wait 5ms then add .show to #modal the
         
       </div>
       <div class="text-end">
-        <h5>ZELAKI MANUFACTURING PLC</h5>
+        <h5>TEKHAF TRADING PLC</h5>
         <p>
-          Mekelle Adi Haki<br>
-          Email<?= lang('Purchasing.colon') ?> info@tekhafaluminium.com<br>
+          Kirkos Sub City Woreda 02<br>
+          Email<?= lang('Purchasing.colon') ?> info@tekhaftrading.com<br>
           Phone<?= lang('Purchasing.colon') ?> +251 11 470 3793
         </p>
       </div>
@@ -122,7 +131,7 @@ hx-swap='innerHTML' _='on htmx:afterOnLoad wait 5ms then add .show to #modal the
     <h4 class="mb-3"><?= lang('Purchasing.items') ?></h4>
     <!-- Requisition Table -->
     <div class="table-responsive">
-        <?= view('App\Modules\Purchasing\Views\purchase_requisitions\_items_list2', ['items' => $items]) ?>
+        <?= view('App\Modules\Purchasing\Views\purchase_requisitions\partials\pr_items_list', ['items' => $items]) ?>
     </div>
 
     <?= view('App\Modules\Purchasing\Views\purchase_requisitions\_footer_info', ['requisition' => $requisition]) ?>
@@ -225,5 +234,9 @@ document.addEventListener('htmx:afterRequest', function (event) {
 });
 
 </script>
+
+
+
+
 
 <?php $this->endSection() ?>

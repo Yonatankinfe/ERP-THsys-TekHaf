@@ -10,7 +10,7 @@ class ItemModel extends Model
     protected $table = 'items';
     protected $primaryKey = 'id';
 
-    protected $returnType = \App\Modules\Items\Entities\Item::class; // default array
+    protected $returnType = \App\Modules\Items\Entities\Item::class; 
     
     protected $useSoftDeletes = true;
 
@@ -25,8 +25,6 @@ class ItemModel extends Model
     public $stockItemCategoriesTypesKeys = [];
 
     public $taxRates = [];
-
-
 
     protected $allowedFields = [
         'account_id',
@@ -134,6 +132,8 @@ class ItemModel extends Model
         'disc_distance',
         'updated_by',
         'deleted_at',
+        'usage_count',
+        'last_used_date',
     ];
 
     public $validationRules = [];
@@ -896,6 +896,128 @@ class ItemModel extends Model
                 ->orWhere("latest_sales.last_sale_date < DATE_SUB(CURRENT_DATE(), INTERVAL {$days} DAY)")
             ->groupEnd()
             ->findAll();
-    }    
+    }
+
+
+    /**
+     * 
+     *
+     * @param 
+     * @return 
+     */
+
+    public function findSimilarItems($description, $threshold = 60)
+    {
+        $items = $this->select('id, code as item_code, title as item_name, stocking_unit_measurement as uom, category_id')
+            ->findAll(); // Returns array of Entity objects
+
+        $similar = [];
+        $descLower = strtolower(trim($description));
+
+        foreach ($items as $item) {
+            // Access entity properties correctly
+            $itemNameLower = strtolower($item->item_name);
+            
+            similar_text($descLower, $itemNameLower, $percent);
+            
+            $isSubstring = (
+                strpos($itemNameLower, $descLower) !== false ||
+                strpos($descLower, $itemNameLower) !== false
+            );
+
+            if ($percent > $threshold || $isSubstring) {
+                // Convert Entity to array and add similarity
+                $itemArray = [
+                    'id' => $item->id,
+                    'item_code' => $item->item_code,
+                    'item_name' => $item->item_name,
+                    'uom' => $item->uom,
+                    'category_id' => $item->category_id,
+                    'category_name' => $item->category_name ?? '',
+                    'similarity' => round($percent, 1)
+                ];
+                
+                $similar[] = $itemArray;
+            }
+        }
+
+        // Sort by similarity (highest first)
+        usort($similar, fn($a, $b) => $b['similarity'] <=> $a['similarity']);
+
+        return array_slice($similar, 0, 10);
+        }
+
+    /**
+     * 
+     *
+     * @param 
+     * @return 
+     */   
+
+    public function searchItems($query, $deptId = null, $limit = 15)
+    {
+        $builder = $this->select('
+                items.id,
+                items.code,
+                items.title,
+                items.stocking_unit_measurement as uom,
+                item_categories.name
+            ')
+            ->join('item_categories', 'item_categories.id = items.category_id', 'left');
+            
+
+        $builder->groupStart()
+            ->like('items.title', $query)
+            ->orLike('items.code', $query)
+            ->groupEnd();
+
+        return $builder->orderBy('items.title', 'ASC')
+            ->limit($limit)
+            ->findAll();
+    }
+
+    /**
+     * 
+     *
+     * @param 
+     * @return 
+     */    
+
+    public function updateUsageStats($itemId)
+    {
+        $this->set('usage_count', 'usage_count + 1', false)
+            ->set('last_used_date', date('Y-m-d H:i:s'))
+            ->where('id', $itemId)
+            ->update();
+    }
+
+    /**
+     * 
+     *
+     * @param 
+     * @return 
+     */   
+
+    public function generateItemCode()
+    {
+        $prefix = 'ITM';
+        $year = date('y');
+        
+        $lastCode = $this->select('code')
+            ->like('code', $prefix . $year, 'after')
+            ->orderBy('id', 'DESC')
+            ->first();
+
+        if ($lastCode) {
+            $lastNum = intval(substr($lastCode['code'], -4));
+            $newNum = $lastNum + 1;
+        } else {
+            $newNum = 1;
+        }
+
+        return $prefix . $year . str_pad($newNum, 4, '0', STR_PAD_LEFT);
+    }
+
+
 
 }

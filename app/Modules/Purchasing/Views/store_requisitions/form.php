@@ -18,22 +18,12 @@ class="back">&larr;
 </div>
 
 <div class="col-auto">
-<!-- 'draft','pending_supervisor','approved_by_supervisor','pending_procurement','approved_by_procurement','rejected','issued' -->
-<?php if (isset($requisition->id)): ?>
-<ul class="odoo-stepper">
-    <li class="step <?= ($requisition->approval_status == 'draft') ? 'active' : '' ?>">Draft</li>
-    <li class="step <?= ($requisition->approval_status == 'pending_supervisor') ? 'active' : '' ?>">Pending supervisor</li>
-    <li class="step <?= ($requisition->approval_status == 'pending_procurement') ? 'active' : '' ?>">Pending procurement</li>
-    <li class="step <?= ($requisition->approval_status == 'approved_by_procurement') ? 'active' : '' ?>">Approved</li>
-</ul>
-<?php else: ?>
 
-<ul class="odoo-stepper">
-    <li class="step active">Draft</li>    
-    <li class="step">Pending supervisor</li>
-    <li class="step">Pending procurement</li>
-    <li class="step">Approved</li>
-    </ul>
+<?php if (isset($requisition->id)): ?>
+<?= renderStepper($requisition->approval_status, 'store_requisitions') ?>
+
+<?php else: ?>
+<?= renderStepper('draft', 'store_requisitions') ?>  
 <?php endif ?>
 
 </div>

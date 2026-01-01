@@ -1534,7 +1534,7 @@ class StoreRequisitionController extends AdminController
         // 4. Run the conversion (using the model function we created earlier)
         $newPrHashId = $prModel->createFromStoreRequisition($srId);
 
-        if ($newPrId) {
+        if ($newPrHashId) {
             // Redirect the Storekeeper to the new PR so they can check it
             return redirect()->to(site_url("admin/purchasing/purchase-requisitions/edit/$newPrHashId"))
                              ->with('message', 'SR successfully converted to PR Draft.');

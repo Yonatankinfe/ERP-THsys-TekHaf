@@ -25,18 +25,13 @@
 
 <div class="row justify-content-end">
 <div class="col-auto">
-<!-- 'draft','pending_supervisor','pending_procurement','approved_by_procurement','rejected','issued' -->
+
 <?php if (isset($requisition->id)): ?>
-<ul class="odoo-stepper">
-    <li class="step <?= ($requisition->approval_status == 'draft') ? 'active' : '' ?>">Draft</li>
-    <li class="step <?= ($requisition->approval_status == 'pending_supervisor') ? 'active' : '' ?>">Pending supervisor</li>
-    <li class="step <?= ($requisition->approval_status == 'pending_procurement') ? 'active' : '' ?>">Pending procurement</li>
-    <li class="step <?= ($requisition->approval_status == 'approved') ? 'active' : '' ?>">Approved</li>
-</ul>
+<?= renderStepper($requisition->approval_status, 'store_requisitions') ?>
 <?php endif ?>
 
 </div>
-</div>       
+</div>
 
 
  <?= view('App\Modules\Purchasing\Views\store_requisitions\_header_info', ['department' => $department, 'requestor' => $requestor, 'approver' => $approver, 'requisition' => $requisition]) ?>

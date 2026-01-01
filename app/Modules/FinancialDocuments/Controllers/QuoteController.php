@@ -80,7 +80,7 @@ class QuoteController extends AdminController
         asort($groups);
 
         if (
-            !$user->inGroup('admin', 'superadmin', 'marketing', 'manager') &&
+            !$user->inGroup('admin', 'superadmin', 'marketing', 'manager', 'general_manager') &&
             !$itsMe
         ) {
             return redirect()
@@ -98,7 +98,7 @@ class QuoteController extends AdminController
             'quote',
         );
 
-        if ($user->inGroup('admin', 'superadmin', 'marketing', 'manager')) {
+        if ($user->inGroup('admin', 'superadmin', 'marketing', 'manager', 'general_manager')) {
             $todaySum = $financialDocumentModel->sumFinancialDocumentToday(
                 'quote',
             );
@@ -239,7 +239,7 @@ class QuoteController extends AdminController
             intval($financialDocument->user_id) === $currentUserId;
 
         if (
-            !$user->inGroup('admin', 'superadmin', 'marketing', 'manager') &&
+            !$user->inGroup('admin', 'superadmin', 'marketing', 'manager', 'general_manager') &&
             !$itsMe
         ) {
             return redirect()
