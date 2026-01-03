@@ -148,15 +148,22 @@ class ItemModel extends Model
         parent::__construct();
 
         $this->itemCategoryTypes = [
-            'spareparts' => lang('Items.labelSpareParts'),
-            'tractors' => lang('Items.labelTractors'),
-            'implements' => lang('Items.labelImplements'),
-            'transport' => lang('Items.labelTransport'),
-            'thresher' => lang('Items.labelThresher'),
-            'tyre' => lang('Items.labelTyre'),
+            'consumables' => lang('Items.labelConsumables'),
             'export' => lang('Items.labelExport'),
+            'furniture' => lang('Items.labelFurniture'),
+            'implements' => lang('Items.labelImplements'),
+            'it_equipment' => lang('Items.labelITEquipment'),
+            'maintenance' => lang('Items.labelMaintenance'),
+            'office_supplies' => lang('Items.labelOfficeSupplies'),
             'other' => lang('Items.labelOther'),
+            'raw_materials' => lang('Items.labelRawMaterials'),
+            'spareparts' => lang('Items.labelSpareParts'),
+            'thresher' => lang('Items.labelThresher'),
+            'tractors' => lang('Items.labelTractors'),
+            'transport' => lang('Items.labelTransport'),
+            'tyre' => lang('Items.labelTyre'),
         ];
+
 
          $this->stockItemCategoryTypes = [
             'spareparts' => lang('Items.labelSpareParts'),
@@ -172,12 +179,21 @@ class ItemModel extends Model
             'description_only' => lang('Items.labelDescriptionOnly'),
         ];
 
+
         $this->itemStockingUnitMeasurements = [
+            'Pcs' => lang('Items.labelPcs'),
+            'Box' => lang('Items.labelBox'),
+            'Set' => lang('Items.labelSet'),
+            'Mtr' => lang('Items.labelMtr'),
+            'Kg' => lang('Items.labelKg'),
+            'Ltr' => lang('Items.labelLtr'),
+            'Pkt' => lang('Items.labelPkt'),
             'Each' => lang('Items.labelEach'),
             'Bag' => lang('Items.labelBag'),
             'Bottle' => lang('Items.labelBottle'),
             'Hour' => lang('Items.labelHour'),
         ];
+
 
         $this->categoriesTypesKeys = implode(
             ',',
@@ -275,6 +291,8 @@ class ItemModel extends Model
             ],
         ];
     }
+
+
 
     /**
      * @param false|integer $id
@@ -908,7 +926,7 @@ class ItemModel extends Model
 
     public function findSimilarItems($description, $threshold = 60)
     {
-        $items = $this->select('id, code as item_code, title as item_name, stocking_unit_measurement as uom, category_id')
+        $items = $this->select('id, code as item_code, title as item_name, stocking_unit_measurement as uom, category_id, category_type')
             ->findAll(); // Returns array of Entity objects
 
         $similar = [];
@@ -933,7 +951,7 @@ class ItemModel extends Model
                     'item_name' => $item->item_name,
                     'uom' => $item->uom,
                     'category_id' => $item->category_id,
-                    'category_name' => $item->category_name ?? '',
+                    'category_name' => mb_ucfirst($item->category_type) ?? '',
                     'similarity' => round($percent, 1)
                 ];
                 
@@ -960,8 +978,9 @@ class ItemModel extends Model
                 items.id,
                 items.code,
                 items.title,
+                items.category_type,
                 items.stocking_unit_measurement as uom,
-                item_categories.name
+                item_categories.name as category_name
             ')
             ->join('item_categories', 'item_categories.id = items.category_id', 'left');
             
@@ -969,6 +988,7 @@ class ItemModel extends Model
         $builder->groupStart()
             ->like('items.title', $query)
             ->orLike('items.code', $query)
+            ->orLike('items.category_type', $query)
             ->groupEnd();
 
         return $builder->orderBy('items.title', 'ASC')
@@ -1009,7 +1029,7 @@ class ItemModel extends Model
             ->first();
 
         if ($lastCode) {
-            $lastNum = intval(substr($lastCode['code'], -4));
+            $lastNum = intval(substr($lastCode->code, -4));
             $newNum = $lastNum + 1;
         } else {
             $newNum = 1;

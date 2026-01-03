@@ -158,79 +158,128 @@
             </div>
           </div>
 
-          <!-- TAB 3: Create New Item -->
-          <div class="tab-pane fade" id="create" role="tabpanel">
-            <form id="create-new-item-form"
-                  class="create-item-form"
-                  data-pr-item-id="<?= $pr_item->id ?>"
-                  hx-post="<?= url_to('item-conversion-create-new') ?>"
-                  hx-target="#pr-item-row-<?= $pr_item->id ?>"
-                  hx-swap="outerHTML"
-                  hx-on::after-request="handleItemLinkSuccess(event)">
-              
-              <input type="hidden" name="pr_item_id" value="<?= $pr_item->id ?>">
+        <!-- TAB 3: Create New Item -->
+        
+        <div class="tab-pane fade" id="create" role="tabpanel">
+          
+          <!-- CRITICAL: Error container for validation messages -->
+          <div id="create-form-errors"></div>
+          
+        <form id="create-new-item-form"
+              class="create-item-form"
+              data-pr-item-id="<?= $pr_item->id ?>"
+              hx-post="<?= url_to('item-conversion-create-new') ?>"
+              hx-swap="none"
+              hx-indicator="#create-indicator"
+              novalidate>
+            
+            <input type="hidden" name="pr_item_id" value="<?= $pr_item->id ?>">
 
-              <div class="row">
-                <div class="col-md-8 mb-3">
-                  <label class="form-label">Item name *</label>
-                  <input 
-                    type="text" 
-                    name="item_name" 
-                    class="form-control" 
-                    value="<?= esc($pr_item->description) ?>"
-                    required>
-                </div>
+            <div class="d-grid">
 
-                <div class="col-md-4 mb-3">
-                  <label class="form-label">Code</label>
-                  <input 
-                    type="text" 
-                    name="item_code" 
-                    class="form-control" 
-                    placeholder="Auto-generated if empty"
-                    value="<?= esc($pr_item->code) ?>">
+              <div id="create-indicator" class="htmx-indicator mt-2">
+                <div class="spinner-border spinner-border-sm text-success" role="status">
+                  <span class="visually-hidden">Loading...</span>
                 </div>
+                <span class="ms-2">Creating item...</span>
+              </div>
+            </div>            
+
+            <div class="row">
+              <div class="col-md-8 mb-3">
+                <label class="form-label required">Item name *</label>
+                <input 
+                  type="text" 
+                  name="item_name" 
+                  class="form-control" 
+                  value="<?= esc($pr_item->description) ?>"
+                  required
+                  minlength="3"
+                  maxlength="255">
+                <div class="form-text">Minimum 3 characters</div>
               </div>
 
-              <div class="row">
-                <div class="col-md-6 mb-3">
-                  <label class="form-label">Unit of Measure *</label>
-                  <select name="uom" class="form-select" required>
-                    <option value="PCS" <?= $pr_item->unit_of_measure == 'PCS' ? 'selected' : '' ?>>PCS - Pieces</option>
-                    <option value="BOX" <?= $pr_item->unit_of_measure == 'BOX' ? 'selected' : '' ?>>BOX - Box</option>
-                    <option value="SET" <?= $pr_item->unit_of_measure == 'SET' ? 'selected' : '' ?>>SET - Set</option>
-                    <option value="MTR" <?= $pr_item->unit_of_measure == 'MTR' ? 'selected' : '' ?>>MTR - Meter</option>
-                    <option value="KG" <?= $pr_item->unit_of_measure == 'KG' ? 'selected' : '' ?>>KG - Kilogram</option>
-                    <option value="LTR" <?= $pr_item->unit_of_measure == 'LTR' ? 'selected' : '' ?>>LTR - Liter</option>
-                    <option value="PKT" <?= $pr_item->unit_of_measure == 'PKT' ? 'selected' : '' ?>>PKT - Packet</option>
+              <div class="col-md-4 mb-3">
+                <label class="form-label">Item code</label>
+                <input 
+                  type="text" 
+                  name="item_code" 
+                  class="form-control" 
+                  placeholder="Auto-generated if empty"
+                  value="<?= esc($pr_item->code) ?>">
+                <div class="form-text">Leave empty to auto-generate</div>
+              </div>
+            </div>
+
+            <div class="row">
+
+              <div class="col-md-4 mb-3">
+                <label class="form-label required">Item class</label>
+                  <select id="item_class" name="item_class" class="form-select">
+                  <option value="stock_item">Stock item</option>
+                  <option value="non_stock_item">Non-stock item</option>
+                  <option value="description_only">Description only</option>
                   </select>
-                </div>
-
-                <div class="col-md-6 mb-3">
-                  <label class="form-label">Category</label>
-                  <select name="category_id" class="form-select">
-                    <option value="">-- Select Category --</option>
-                    <option value="1">Office Supplies</option>
-                    <option value="2">IT Equipment</option>
-                    <option value="3">Furniture</option>
-                    <option value="4">Maintenance</option>
-                    <option value="5">Raw Materials</option>
-                    <option value="6">Consumables</option>
-                  </select>
-                </div>
               </div>
 
-              <div class="alert alert-info">
-                <i class="bi bi-info-circle"></i> This will create a new master item that can be reused in future requisitions.
+
+              <div class="col-md-4 mb-3">
+                <label class="form-label required">Unit of Measure</label>
+                <select name="stocking_unit_measurement" class="form-select" required>
+                  <option value="">-- Select UOM --</option>
+                  <option value="Pcs" <?= $pr_item->unit_of_measure == 'Pcs' ? 'selected' : '' ?>>PCS - Pieces</option>
+                  <option value="Box" <?= $pr_item->unit_of_measure == 'Box' ? 'selected' : '' ?>>BOX - Box</option>
+                  <option value="Set" <?= $pr_item->unit_of_measure == 'Set' ? 'selected' : '' ?>>SET - Set</option>
+                  <option value="Mtr" <?= $pr_item->unit_of_measure == 'Mtr' ? 'selected' : '' ?>>MTR - Meter</option>
+                  <option value="Kg" <?= $pr_item->unit_of_measure == 'Kg' ? 'selected' : '' ?>>KG - Kilogram</option>
+                  <option value="Ltr" <?= $pr_item->unit_of_measure == 'Ltr' ? 'selected' : '' ?>>LTR - Liter</option>
+                  <option value="Pkt" <?= $pr_item->unit_of_measure == 'Pkt' ? 'selected' : '' ?>>PKT - Packet</option>
+                  <option value="Each" <?= $pr_item->unit_of_measure == 'Each' ? 'selected' : '' ?>>EACH - Each</option>
+                  <option value="Bag" <?= $pr_item->unit_of_measure == 'Bag' ? 'selected' : '' ?>>BAG - Bag</option>
+                  <option value="Bottle" <?= $pr_item->unit_of_measure == 'Bottle' ? 'selected' : '' ?>>BOTTLE - Bottle</option>
+                  <option value="Hour" <?= $pr_item->unit_of_measure == 'Hour' ? 'selected' : '' ?>>HOUR - Hour</option>
+
+              </select>
               </div>
 
-              <div class="d-grid">
-                <button type="submit" class="btn btn-success btn-lg">
-                  <i class="bi bi-check-circle"></i> Create Master Item & Link
-                </button>
+
+
+              <div class="col-md-4 mb-3">
+                <label class="form-label required">Category</label>
+
+              <select name="category_type" id="category_type" class="form-select" required>
+                <option value="">-- Select Category --</option>
+                <option value="consumables">Consumables</option>
+                <option value="export">Export</option>
+                <option value="furniture">Furniture</option>
+                <option value="implements">Implements</option>
+                <option value="it_equipment">IT Equipment</option>
+                <option value="maintenance">Maintenance</option>
+                <option value="office_supplies">Office Supplies</option>
+                <option value="raw_materials">Raw Materials</option>
+                <option value="spareparts">Spare parts</option>
+                <option value="thresher">Thresher</option>
+                <option value="tractors">Tractors</option>
+                <option value="transport">Transport</option>
+                <option value="tyre">Tyre</option>
+                <option value="other">Other</option>
+              </select>         
+                     
               </div>
-            </form>
-          </div>
+            </div>
+
+            <div class="alert alert-info">
+              <i class="bi bi-info-circle"></i> This will create a new master item that can be reused in future requisitions.
+            </div>
+
+            <div class="d-grid">
+              <button type="submit" class="btn btn-success btn-lg">
+                <i class="bi bi-check-circle"></i> Create Master Item & Link
+              </button>
+            </div>
+          </form>
+        </div>
+
         </div>
       </div>
 
@@ -240,6 +289,8 @@
     </div>
   </div>
 </div>
+
+
 
 <script>
 function getRowNumber(prItemId) {
@@ -251,12 +302,16 @@ function getRowNumber(prItemId) {
 document.body.addEventListener('htmx:configRequest', function(evt) {
     const el = evt.detail.elt;
     
+    // Clear previous errors
+    const errorContainer = document.getElementById('create-form-errors');
+    if (errorContainer) {
+        errorContainer.innerHTML = '';
+    }
+    
     if (el.classList.contains('link-item-btn')) {
         evt.detail.parameters.pr_item_id = el.getAttribute('data-pr-item-id');
         evt.detail.parameters.item_id = el.getAttribute('data-item-id');
         evt.detail.parameters.row_number = getRowNumber(el.getAttribute('data-pr-item-id'));
-        
-        // DON'T modify button - just disable to prevent double-click
         el.disabled = true;
     }
     
@@ -265,43 +320,126 @@ document.body.addEventListener('htmx:configRequest', function(evt) {
     }
 });
 
-// After successful swap: Close modal immediately
-document.body.addEventListener('htmx:afterSwap', function(evt) {
+
+
+// Handle response after request completes
+// Handle response after request completes
+document.body.addEventListener('htmx:afterRequest', function(evt) {
     const el = evt.detail.elt;
     
-    // Check if this was a link button or create form
-    const triggerEl = evt.detail.requestConfig?.elt;
+    // Only handle create form responses
+    if (!el.classList.contains('create-item-form')) {
+        return;
+    }
     
-    if (triggerEl && (triggerEl.classList.contains('link-item-btn') || triggerEl.classList.contains('create-item-form'))) {
-        //console.log('✓ Item linked successfully!');
+    const responseText = evt.detail.xhr.responseText;
+    const prItemId = el.getAttribute('data-pr-item-id');
+    
+    // Check if response is a validation error
+    if (responseText.includes('id="validation-error-response"')) {
+        console.log('✗ Validation error - showing in form');
         
-        // Close modal immediately
+        const errorContainer = document.getElementById('create-form-errors');
+        if (errorContainer) {
+            const tempDiv = document.createElement('div');
+            tempDiv.innerHTML = responseText;
+            const errorContent = tempDiv.querySelector('#validation-error-response');
+            
+            if (errorContent) {
+                errorContainer.innerHTML = errorContent.innerHTML;
+            }
+        }
+        
+        // Keep modal open
+        return;
+    }
+    
+    // Otherwise, it's a success response (row HTML)
+    if (responseText.includes('<tr') && responseText.includes('pr-item-row-')) {
+        console.log('✓ Success - updating row and closing modal');
+        
+        // Find and update the table row
+        const row = document.getElementById(`pr-item-row-${prItemId}`);
+        if (row) {
+            // Extract just the <tr> from response (ignore any alerts)
+            const tempDiv = document.createElement('div');
+            tempDiv.innerHTML = responseText;
+            const newRow = tempDiv.querySelector('tr');
+            
+            if (newRow) {
+                row.outerHTML = newRow.outerHTML;
+                
+            }
+        }
+
+            if (typeof closeModal === 'function') {
+            closeModal();
+            }        
+        
+        // Show success message
+        showSuccessToast('✓ Item created and linked successfully!');
+    }
+});
+
+// Add a toast notification function
+function showSuccessToast(message) {
+    // Create toast element
+    const toastHtml = `
+        <div class="position-fixed bottom-0 end-0 p-3" style="z-index: 11">
+            <div id="successToast" class="toast align-items-center text-white bg-success border-0" role="alert" aria-live="assertive" aria-atomic="true">
+                <div class="d-flex">
+                    <div class="toast-body">
+                        <i class="bi bi-check-circle me-2"></i> ${message}
+                    </div>
+                    <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+                </div>
+            </div>
+        </div>
+    `;
+    
+    // Remove existing toasts
+    const existingToast = document.querySelector('.toast-container');
+    if (existingToast) existingToast.remove();
+    
+    // Add new toast
+    const toastContainer = document.createElement('div');
+    toastContainer.className = 'toast-container';
+    toastContainer.innerHTML = toastHtml;
+    document.body.appendChild(toastContainer);
+    
+    // Show toast
+    const toastEl = toastContainer.querySelector('.toast');
+    const toast = new bootstrap.Toast(toastEl);
+    toast.show();
+    
+    // Remove after hidden
+    toastEl.addEventListener('hidden.bs.toast', function() {
+        toastContainer.remove();
+    });
+}
+
+// Handle successful link button swaps
+document.body.addEventListener('htmx:afterSwap', function(evt) {
+    const target = evt.detail.target;
+    
+    // If table row was updated via link button, close modal
+    if (target && target.id && target.id.startsWith('pr-item-row-')) {
+        console.log('✓ Row updated via link button - closing modal');
+        
         if (typeof closeModal === 'function') {
             closeModal();
         }
-        
-        // Show alert after modal closes
-       /* setTimeout(() => {
-            alert('✓ Item linked successfully!');
-        }, 300);
-        */
     }
 });
 
-// On error: Re-enable button and show error
+// Error handlers
 document.body.addEventListener('htmx:responseError', function(evt) {
-    const el = evt.detail.elt;
-    if (el.classList.contains('link-item-btn')) {
-        el.disabled = false;
-    }
-    alert('❌ Failed to link item. Server error.');
+    console.error('Response error:', evt.detail);
+    alert('❌ Server error. Please try again.');
 });
 
 document.body.addEventListener('htmx:sendError', function(evt) {
-    const el = evt.detail.elt;
-    if (el.classList.contains('link-item-btn')) {
-        el.disabled = false;
-    }
+    console.error('Send error:', evt.detail);
     alert('❌ Network error. Please check your connection.');
 });
 </script>

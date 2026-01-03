@@ -9,23 +9,36 @@
 <?php else: ?>
   <div class="list-group">
     <?php foreach ($items as $item): ?>
+
+       
       <button 
         type="button"
-        class="list-group-item list-group-item-action"
+        class="list-group-item list-group-item-action link-item-btn position-relative"
+        data-pr-item-id="<?= $pr_item_id ?? '' ?>"
+        data-item-id="<?= $item->id ?>"
         hx-post="<?= url_to('item-conversion-link-existing') ?>"
-        hx-vals='{"pr_item_id": "<?= $pr_item->id ?? '' ?>", "item_id": "<?= $item['id'] ?>"}'
-        hx-target="#pr-item-row-<?= $pr_item->id ?? '' ?>"
+        hx-target="#pr-item-row-<?= $pr_item_id ?? '' ?>"
         hx-swap="outerHTML"
-        _="on htmx:afterRequest wait 10ms then call bootstrap.Modal.getInstance(document.getElementById('modal')).hide()">
+        hx-disabled-elt="this"
+        hx-indicator=".btn-spinner-<?= $item->id ?>">    
+        
+
+        <!-- Loading overlay -->
+        <div class="btn-spinner-<?= $item->id ?> position-absolute top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center bg-white bg-opacity-75" style="display: none !important;">
+          <div class="spinner-border spinner-border-sm text-primary" role="status">
+            <span class="visually-hidden">Linking...</span>
+          </div>
+          <span class="ms-2">Linking...</span>
+        </div>            
         
         <div class="d-flex justify-content-between">
           <div>
-            <h6 class="mb-1"><?= esc($item['item_name']) ?></h6>
+            <h6 class="mb-1"><?= mb_strtoupper(esc($item->title)) ?></h6>
             <p class="mb-1 text-muted small">
-              <span class="badge bg-secondary"><?= esc($item['item_code']) ?></span>
-              <span class="badge bg-info"><?= esc($item['uom']) ?></span>
-              <?php if (!empty($item['category_name'])): ?>
-                <span class="badge bg-light text-dark"><?= esc($item['category_name']) ?></span>
+              <span class="badge bg-secondary"><?= esc($item->code) ?></span>
+              <span class="badge bg-info"><?= esc($item->uom) ?></span>
+              <?php if (!empty($item->category_type)): ?>
+                <span class="badge bg-light text-dark"><?= mb_ucfirst(esc($item->category_type)) ?></span>
               <?php endif; ?>
             </p>
           </div>

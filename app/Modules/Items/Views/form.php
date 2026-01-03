@@ -234,9 +234,7 @@ value="<?= old('manufacturer_name', $item->manufacturer_name ?? '') ?>">
 <select class="form-select" id="stocking_unit_measurement" name="stocking_unit_measurement" class="form-select">
 <?php foreach ($itemStockingUnitMeasurements as $key => $value) : ?>
 <option value="<?= $key ?>" <?php if (isset($item) && $item->stocking_unit_measurement == $key) : ?>
-selected <?php endif ?>>
-<?= $value ?>
-</option>
+selected <?php endif ?>><?= $value ?></option>
 <?php endforeach ?>
 </select>
 </div>

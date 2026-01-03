@@ -26,6 +26,8 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js" integrity="sha512-v2CJ7UaYy4JwqLDIrZUI/4hqeoQieOmAZNXBeQyjo21dadnwR+8ZaIJVT8EE2iyI61OV8e6M8PP2/4hpQINQ/g==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 
 
+<script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
+
 <!-- <script src="https://cdn.jsdelivr.net/npm/libphonenumber-js@1.10.10/bundle/libphonenumber-js.min.js"></script> -->
 <?= asset_link('admin/libphonenumber/libphonenumber-js.min.js', 'js') ?>
 <!-- <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css"> -->
@@ -35,6 +37,7 @@
 <?= asset_link('admin/js/htmx.min.js', 'js') ?>
 <?= asset_link('admin/js/idiomorph-ext.min.js', 'js') ?>
 <?= asset_link('admin/js/_hyperscript.min.js', 'js') ?>
+
 
 
 <style>
@@ -195,11 +198,66 @@
         }
     </style>
 
+
+    <style>
+    .cursor-move {
+        cursor: move;
+        cursor: grab;
+        cursor: -moz-grab;
+        cursor: -webkit-grab;
+    }
+
+    .cursor-move:active {
+        cursor: grabbing;
+        cursor: -moz-grabbing;
+        cursor: -webkit-grabbing;
+    }
+
+    .bg-yellow-lt {
+        background-color: #fff9e6 !important;
+    }
+
+    .sortable-ghost {
+        opacity: 0.5;
+        background-color: #f8f9fa;
+    }
+
+    .sortable-chosen {
+        background-color: #fff9e6;
+    }
+
+    .sortable-drag {
+        opacity: 0.8;
+        transform: rotate(2deg);
+    }
+    </style>
+
+
     <script>
     // general config
     htmx.config.useTemplateFragments = false;
 
     htmx.onLoad(function (content) {
+
+    // paragraphs
+
+
+    // Invoices and related
+    const sortables = content.querySelectorAll('.sortable');
+    if (sortables.length) {
+        for (let i = 0; i < sortables.length; i++) {
+            const sortable = sortables[i];
+            new Sortable(sortable, {
+                handle: '.cursor-move',
+                animation: 150,
+                ghostClass: 'bg-yellow-lt'
+            });
+        }
+    }
+
+
+
+
       document.body.addEventListener("closeModal", function (ev) {
         closeModal();
       });
@@ -240,6 +298,14 @@
       });
     });
     </script>
+
+    <script>
+
+
+
+    </script>
+
+
 
 </head>
 

@@ -146,25 +146,32 @@ class="back">&larr;
 
 <!-- Quote Items -->
 <div id="invoice-items">
-    <div class="row pb-2 mb-2">
-         
-        <div class="col-md-5"><label class="form-label"><?= mb_strtoupper(lang('FinancialDocuments.labelItemDescription')) ?></label></div>       
-        <div class="col-md-2"><label class="form-label"><?= mb_strtoupper(lang('FinancialDocuments.labelItemUnitPrice')) ?></label></div>
-         <div class="col-md-2"><label class="form-label"><?= mb_strtoupper(lang('FinancialDocuments.labelItemQuantity')) ?></label></div>
-        <div class="col-md-2"><label class="form-label"><?= mb_strtoupper(lang('FinancialDocuments.labelItemLineTotal')) ?></label></div>
-        
-    </div>
 
+    <div class="row pb-2 mb-2">
+        <div class="col-md-1"><label class="form-label">&nbsp;</label></div> <!-- Drag handle column -->
+        <div class="col-md-4"><label class="form-label"><?= mb_strtoupper(lang('FinancialDocuments.labelItemDescription')) ?></label></div>       
+        <div class="col-md-2"><label class="form-label"><?= mb_strtoupper(lang('FinancialDocuments.labelItemUnitPrice')) ?></label></div>
+        <div class="col-md-2"><label class="form-label"><?= mb_strtoupper(lang('FinancialDocuments.labelItemQuantity')) ?></label></div>
+        <div class="col-md-2"><label class="form-label"><?= mb_strtoupper(lang('FinancialDocuments.labelItemLineTotal')) ?></label></div>
+        <div class="col-md-1"><label class="form-label">&nbsp;</label></div> <!-- Delete column -->
+    </div>
 
 
         <?php if (!empty($items)): ?>
         <?php foreach ($items as $index => $item): ?>
 
             <span id="row<?= $index + 1 ?>">
+           <!-- In your item rows (both in the PHP loop and JavaScript-added rows) -->
             <div class="row tr_input">
-                <div class="col-md-5 mb-2">                    
+                <!-- Add drag handle column -->
+                <div class="col-md-1 mb-2 d-flex align-items-center justify-content-center">
+                    <span class="cursor-move text-muted">
+                        <span class="fas fa-grip-vertical"></span>
+                    </span>
+                </div>
+                
+                <div class="col-md-4 mb-2"> <!-- Changed from col-md-5 to col-md-4 -->
                     <input type="text" class="form-control itemdescription" name="itemdescription[]" id="itemdescription_<?= $index + 1 ?>" placeholder="<?= lang('FinancialDocuments.labelItemDescription') ?>" value="<?= esc($item['item_description'] ?? '') ?>" required>
-
                     <input type="hidden" class="itemid" name="itemid[]" id="itemid_<?= $index + 1 ?>" value="<?= esc($item['item_id'] ?? '') ?>" placeholder="Item ID" readonly>
                 </div>
                 <div class="col-md-2 mb-2">
@@ -175,23 +182,33 @@ class="back">&larr;
                 </div>
                 <div class="col-md-2 mb-2">
                     <input type="text" class="form-control amount" name="line_total[]" id="amount_<?= $index + 1 ?>" placeholder="<?= lang('FinancialDocuments.labelItemLineTotal') ?>" value="<?= esc($item['line_amount'] ?? '0.00') ?>" readonly>
-                      
-                <input readonly type="hidden" class="form-control linetaxamount" name="line_tax_amount[]" id="line_tax_amount_<?= $index + 1 ?>" placeholder="Line tax amount" value="<?= esc($item['line_tax_amount'] ?? '') ?>" readonly>
-
-                <input readonly type="hidden" class="form-control itemdefaulttaxrateid" name="itemdefaulttaxrateid[]" id="itemdefaulttaxrateid_<?= $index + 1 ?>" placeholder="Tax rate id" value="<?= esc($item['tax_rate_id'] ?? '') ?>" readonly>
-
-                <input readonly type="hidden" class="form-control itemdefaulttaxrateamount" name="itemdefaulttaxrateamount[]" id="itemdefaulttaxrateamount_<?= $index + 1 ?>" value="<?= esc($item['tax_rate'] ?? '0.15') ?>" placeholder="Tax rate amount" readonly>
+                    <input readonly type="hidden" class="form-control linetaxamount" name="line_tax_amount[]" id="line_tax_amount_<?= $index + 1 ?>" placeholder="Line tax amount" value="<?= esc($item['line_tax_amount'] ?? '') ?>" readonly>
+                    <input readonly type="hidden" class="form-control itemdefaulttaxrateid" name="itemdefaulttaxrateid[]" id="itemdefaulttaxrateid_<?= $index + 1 ?>" placeholder="Tax rate id" value="<?= esc($item['tax_rate_id'] ?? '') ?>" readonly>
+                    <input readonly type="hidden" class="form-control itemdefaulttaxrateamount" name="itemdefaulttaxrateamount[]" id="itemdefaulttaxrateamount_<?= $index + 1 ?>" value="<?= esc($item['tax_rate'] ?? '0.15') ?>" placeholder="Tax rate amount" readonly>
                 </div>
-                <div class="col-md-1 mb-2">
-                    <span name="remove" id="<?= $index + 1 ?>" class="text-danger remove"><span class="fas fa-trash-alt"></span></span>
+                <div class="col-md-1 mb-2 d-flex align-items-center justify-content-center">
+                    <span name="remove" id="<?= $index + 1 ?>" class="text-danger remove">
+                        <span class="fas fa-trash-alt"></span>
+                    </span>
                 </div>
             </div>
             </span>
         <?php endforeach; ?>
         <?php else: ?>
         <!-- Default row if no items are available -->
+        <?php $index = 1; ?>
+         <span id="row<?= $index + 1 ?>">
+
         <div class="row tr_input">
-            <div class="col-md-5 mb-2">                
+
+                <div class="col-md-1 mb-2 d-flex align-items-center justify-content-center">
+                    <span class="cursor-move text-muted">
+                        <span class="fas fa-grip-vertical"></span>
+                    </span>
+                </div>
+                
+
+            <div class="col-md-4 mb-2">                
                 <input type="text" class="form-control itemdescription" name="itemdescription[]" id="itemdescription_1" placeholder="<?= lang('FinancialDocuments.labelItemDescription') ?>" required>
                 <input type="hidden" class="form-control" class="itemid" name="itemid[]" id="itemid_1" placeholder="Item ID" readonly>
             </div>
@@ -215,12 +232,14 @@ class="back">&larr;
                 <!-- Add buttons or icons for row actions -->
             </div>
         </div>
+        </span>
     <?php endif; ?>
 
+<span id="span_item_details"></span>
 
 </div>
 
-<span id="span_item_details"></span>
+
 
 <!-- Add New Item Button -->
 <div class="mt-3 text-center">
@@ -358,6 +377,8 @@ class="back">&larr;
 <?php $this->endSection() ?>
 
 
+
+
 <?php $this->section('scripts') ?>
 
 <?= asset_link('admin/jqueryui/jquery-ui.min.css', 'css') ?>
@@ -439,11 +460,12 @@ $(document).ready(function () {
 </script>
 
 
-
-
 <script>
+$(document).ready(function () {
+  // Variable to store Sortable instance
+  let sortableInstance = null;
 
-    $(document).ready(function () {
+  // Item autocomplete functionality
   $(document).on("keydown", ".itemdescription", function () {
     var id = this.id;
     var splitid = id.split("_");
@@ -465,9 +487,8 @@ $(document).ready(function () {
       },
 
       select: function (event, ui) {
-        $(this).val(ui.item.label); // display the selected text
-        var userid = ui.item.code; // selected id to input
-        // AJAX
+        $(this).val(ui.item.label);
+        var userid = ui.item.code;
         $.ajax({
           url: "<?= $adminLink . 'itemAutocompleteTwo/' ?>",
           type: "GET",
@@ -482,16 +503,14 @@ $(document).ready(function () {
               var itemprice = response[0]["itemprice"];
               var itemquantity = response[0]["itemquantity"];
               var itemlinetotal = response[0]["line_total"];
-
               var itemdefaulttaxrateid = response[0]["itemdefaulttaxrateid"];
               var itemdefaulttaxrateamount = response[0]["itemdefaulttaxrateamount"];              
               
               var amount = itemprice * itemquantity;
               document.getElementById("itemid_" + index).value = itemid;
-              document.getElementById("itemdescription_" + index).value =
-                itemdescription;
+              document.getElementById("itemdescription_" + index).value = itemdescription;
               document.getElementById("itemprice_" + index).value = itemprice;
-               document.getElementById("itemdefaulttaxrateid_" + index).value = itemdefaulttaxrateid;
+              document.getElementById("itemdefaulttaxrateid_" + index).value = itemdefaulttaxrateid;
               document.getElementById("itemdefaulttaxrateamount_" + index).value = itemdefaulttaxrateamount;
               document.getElementById("itemquantity_" + index).value = itemquantity;
               document.getElementById("amount_" + index).value = amount;
@@ -503,145 +522,216 @@ $(document).ready(function () {
       },
     });
   });
-  // Add more
+
+  // Function to initialize Sortable
+  function initSortable() {
+    // Find the parent container that holds all rows
+    const invoiceItemsContainer = document.getElementById('invoice-items');
+    
+    if (!invoiceItemsContainer) {
+      console.error('invoice-items container not found');
+      return;
+    }
+
+    // Destroy existing Sortable instance if it exists
+    if (sortableInstance) {
+      sortableInstance.destroy();
+      sortableInstance = null;
+    }
+
+    // Get all row spans (both existing and new)
+    const allRows = invoiceItemsContainer.querySelectorAll('span[id^="row"]');
+    
+    if (allRows.length === 0) {
+      console.log('No sortable rows found yet');
+      return;
+    }
+
+    // Create a temporary container for all sortable items
+    const sortableContainer = document.createElement('div');
+    sortableContainer.id = 'sortable-container';
+    sortableContainer.style.cssText = 'display: contents;'; // Makes it transparent in layout
+    
+    // Move all row spans into this container
+    allRows.forEach(row => {
+      sortableContainer.appendChild(row);
+    });
+    
+    // Insert the container after the header row
+    const headerRow = invoiceItemsContainer.querySelector('.row.pb-2.mb-2');
+    if (headerRow && headerRow.nextSibling) {
+      invoiceItemsContainer.insertBefore(sortableContainer, headerRow.nextSibling);
+    } else if (headerRow) {
+      headerRow.parentNode.appendChild(sortableContainer);
+    }
+
+    // Initialize Sortable on the new container
+    sortableInstance = new Sortable(sortableContainer, {
+      handle: '.cursor-move',
+      animation: 150,
+      ghostClass: 'sortable-ghost',
+      chosenClass: 'sortable-chosen',
+      dragClass: 'sortable-drag',
+      onEnd: function(evt) {
+        console.log('Item moved from index', evt.oldIndex, 'to index', evt.newIndex);
+        
+        // Recalculate totals after reordering
+        if (typeof calculateTotal === 'function') {
+          calculateTotal();
+        }
+      }
+    });
+    
+    console.log('Sortable initialized successfully with', allRows.length, 'rows');
+  }
+
+  // Add more button functionality
   $("#addmore").click(function () {
-    // Get last id
-    var lastname_id = $(".tr_input input[type=text]:nth-child(1)")
-      .last()
-      .attr("id");
-    var split_id = lastname_id.split("_");
-    // New index
-    var index = Number(split_id[1]) + 1;
+    // Get last id - look for all itemdescription inputs
+    var allInputs = $(".itemdescription");
+    var lastname_id = allInputs.last().attr("id");
+    
+    var index = 1; // default
+    if (lastname_id) {
+      var split_id = lastname_id.split("_");
+      index = Number(split_id[1]) + 1;
+    }
+
     // Create row with input elements
-    var html = "";
-    var html =
-      "<span id='row" +
-      index +
-      "'><div class='row tr_input'><div class='form-group col-md-5 mb-2'><input required type='text' placeholder='<?= lang('FinancialDocuments.labelItemDescription') ?>' class='form-control itemdescription' name='itemdescription[]' id='itemdescription_" +
-      index +
-      "'> <input type='hidden' class='form-control itemid' name='itemid[]' id='itemid_" +
-      index +
-      "' placeholder='Item ID' readonly></div><div class='form-group col-md-2 mb-2'><input required type='text' min='0' placeholder='<?= lang('FinancialDocuments.labelItemUnitPrice') ?>' class='form-control itemprice changesNo' name='itemprice[]' id='itemprice_" +
-      index +
-      "' ></div><div class='form-group col-md-2 mb-2'><input required type='text' placeholder='<?= lang('FinancialDocuments.labelItemQuantity') ?>' value='1.00' class='form-control itemquantity changesNo' name='itemquantity[]' id='itemquantity_" +
-      index +
-      "' ></div><div class='form-group col-md-2 mb-2'><input  type='text' placeholder='<?= lang('FinancialDocuments.labelItemLineTotal') ?>' class='form-control amount' name='line_total[]' readonly id='amount_" +
-      index +
-      "' ><input readonly type='hidden' value='0.00' class='form-control linetaxamount' name='line_tax_amount[]' id='line_tax_amount_" +
-       index +
-      "' placeholder='Line tax amount'><input type='hidden' placeholder='Tax rate id' class='form-control itemdefaulttaxrateid' name='itemdefaulttaxrateid[]' id='itemdefaulttaxrateid_" + index + "' readonly><input readonly type='hidden' placeholder='Tax rate amount' value='0.15' class='form-control itemdefaulttaxrateamount' name='itemdefaulttaxrateamount[]' id='itemdefaulttaxrateamount_" + index + "'></div>";
-    html +=
-      "   <div class='form-group col-md-1 mb-2'><span name='remove' id=" +
-      index +
-      " class='text-danger remove'><span class='fas fa-trash-alt'></span></span></div></div>";
+    var html = "<span id='row" + index + "'><div class='row tr_input'>" +
+        "<div class='col-md-1 mb-2 d-flex align-items-center justify-content-center'>" +
+        "<span class='cursor-move text-muted'><span class='fas fa-grip-vertical'></span></span>" +
+        "</div>" +
+        "<div class='form-group col-md-4 mb-2'>" +
+        "<input required type='text' placeholder='<?= lang('FinancialDocuments.labelItemDescription') ?>' class='form-control itemdescription' name='itemdescription[]' id='itemdescription_" + index + "'>" +
+        "<input type='hidden' class='form-control itemid' name='itemid[]' id='itemid_" + index + "' placeholder='Item ID' readonly>" +
+        "</div>" +
+        "<div class='form-group col-md-2 mb-2'>" +
+        "<input required type='text' min='0' placeholder='<?= lang('FinancialDocuments.labelItemUnitPrice') ?>' class='form-control itemprice changesNo' name='itemprice[]' id='itemprice_" + index + "'>" +
+        "</div>" +
+        "<div class='form-group col-md-2 mb-2'>" +
+        "<input required type='text' placeholder='<?= lang('FinancialDocuments.labelItemQuantity') ?>' value='1.00' class='form-control itemquantity changesNo' name='itemquantity[]' id='itemquantity_" + index + "'>" +
+        "</div>" +
+        "<div class='form-group col-md-2 mb-2'>" +
+        "<input type='text' placeholder='<?= lang('FinancialDocuments.labelItemLineTotal') ?>' class='form-control amount' name='line_total[]' readonly id='amount_" + index + "'>" +
+        "<input readonly type='hidden' value='0.00' class='form-control linetaxamount' name='line_tax_amount[]' id='line_tax_amount_" + index + "' placeholder='Line tax amount'>" +
+        "<input type='hidden' placeholder='Tax rate id' class='form-control itemdefaulttaxrateid' name='itemdefaulttaxrateid[]' id='itemdefaulttaxrateid_" + index + "' readonly>" +
+        "<input readonly type='hidden' placeholder='Tax rate amount' value='0.15' class='form-control itemdefaulttaxrateamount' name='itemdefaulttaxrateamount[]' id='itemdefaulttaxrateamount_" + index + "'>" +
+        "</div>" +
+        "<div class='form-group col-md-1 mb-2 d-flex align-items-center justify-content-center'>" +
+        "<span name='remove' id=" + index + " class='text-danger remove'><span class='fas fa-trash-alt'></span></span>" +
+        "</div>" +
+        "</div></span>";
+    
     $("#span_item_details").append(html);
+    
+    // Reinitialize Sortable after adding new row
+    setTimeout(function() {
+      initSortable();
+    }, 50);
   });
 
+  // Remove row functionality
+  $(document).on("click", ".remove", function () {
+    var row_no = $(this).attr("id");
+    $("#row" + row_no).remove();
+    calculateTotal();
+    
+    // Reinitialize Sortable after removing row
+    setTimeout(function() {
+      initSortable();
+    }, 50);
+  });
 
-$(document).on("click", ".remove", function () {
-  var row_no = $(this).attr("id");
-  $("#row" + row_no).remove();
-  calculateTotal();
-});
+  // Calculate on change
+  $(document).on("change keyup blur", ".changesNo", function () {
+    id_arr = $(this).attr("id");
+    id = id_arr.split("_");
+    quantity = $("#itemquantity_" + id[1]).val();
+    price = $("#itemprice_" + id[1]).val();
+    tax_rate_amount = $("#itemdefaulttaxrateamount_" + id[1]).val();
 
+    if (quantity != "" && price != "" && tax_rate_amount != "")
+      $("#amount_" + id[1]).val(
+        (parseFloat(price) * parseFloat(quantity)).toFixed(2),
+      );
 
-
-$(document).on("change keyup blur", ".changesNo", ".select2", function () {
-  id_arr = $(this).attr("id");
-  id = id_arr.split("_");
-  quantity = $("#itemquantity_" + id[1]).val();
-  price = $("#itemprice_" + id[1]).val();
-  tax_rate_amount = $("#itemdefaulttaxrateamount_" + id[1]).val();
-
-  if (quantity != "" && price != "" && tax_rate_amount != "")
-    $("#amount_" + id[1]).val(
-      (parseFloat(price) * parseFloat(quantity)).toFixed(2),
+    $("#line_tax_amount_" + id[1]).val(
+      (
+        parseFloat(price) *
+        parseFloat(quantity) *
+        parseFloat(tax_rate_amount)
+      ).toFixed(2),
     );
 
-  $("#line_tax_amount_" + id[1]).val(
-    (
-      parseFloat(price) *
-      parseFloat(quantity) *
-      parseFloat(tax_rate_amount)
-    ).toFixed(2),
-  );
+    calculateTotal();
+  });
 
-  calculateTotal();
+  // Calculate total function
+  window.calculateTotal = function() {
+    let x_total_amount = 0,
+        x_total_tax_amount = 0,
+        grand_total = 0;
+
+    $(".amount").each(function () {
+      let amount = parseFloat($(this).val());
+      if (!isNaN(amount)) x_total_amount += amount;
+    });
+
+    $(".linetaxamount").each(function () {
+      let taxAmount = parseFloat($(this).val());
+      if (!isNaN(taxAmount)) x_total_tax_amount += taxAmount;
+    });
+
+    $("#sub_total_amount").val(x_total_amount.toFixed(2));
+    $("#tax_amount").val(x_total_tax_amount.toFixed(2));
+    grand_total = x_total_amount + x_total_tax_amount;
+    $("#grand_total_amount").val(grand_total.toFixed(2));
+  };
+
+  // Initialize on page load
+  setTimeout(function() {
+    initSortable();
+  }, 200);
 });
+</script>
 
-
-
-// Calculate total
-function calculateTotal() {
-  let x_total_amount = 0,
-    x_total_tax_amount = 0,
-    grand_total = 0;
-
-  // Calculate total amount (subtotal)
-  $(".amount").each(function () {
-    let amount = parseFloat($(this).val());
-    if (!isNaN(amount)) x_total_amount += amount;
-  });
-
-  // Calculate total tax amount
-  $(".linetaxamount").each(function () {
-    let taxAmount = parseFloat($(this).val());
-    if (!isNaN(taxAmount)) x_total_tax_amount += taxAmount;
-  });
-
-  // Update the sub_total_amount field
-  $("#sub_total_amount").val(x_total_amount.toFixed(2));
-
-  // Update the tax_total_amount field
-  $("#tax_amount").val(x_total_tax_amount.toFixed(2));
-
-  // Calculate grand total (subtotal + tax)
-  grand_total = x_total_amount + x_total_tax_amount;
-
-  // Update the grand_total_amount field
-  $("#grand_total_amount").val(grand_total.toFixed(2));
+<style>
+/* CSS for drag and drop functionality */
+.sortable-ghost {
+  opacity: 0.4;
+  background: #f8f9fa;
 }
 
+.sortable-chosen {
+  background: #e3f2fd;
+}
 
+.sortable-drag {
+  opacity: 0.8;
+}
 
-});
+.cursor-move {
+  cursor: move;
+  cursor: grab;
+  user-select: none;
+}
 
-</script>
+.cursor-move:active {
+  cursor: grabbing;
+}
 
-<script>
-    $(document).ready(function () {
-        // Check if the issue_date input is empty
-        const issueDateInput = $('#issue_date');
-        if (!issueDateInput.val()) {
-            // Set today's date as the default value in YYYY-MM-DD format
-            const today = new Date();
-            const formattedDate = today.toISOString().split('T')[0]; // Format as YYYY-MM-DD
-            issueDateInput.val(formattedDate);
-        }
-    });
-</script>
+/* Ensure smooth transitions */
+.tr_input {
+  transition: all 0.2s ease;
+}
 
+/* Make the sortable container work seamlessly */
+#sortable-container {
+  display: contents;
+}
+</style>
 
-
-<script>
-    $(document).ready(function () {
-        $('#offer_validity').change(function () {
-            const issueDate = $('#issue_date').val(); // Get the issue date
-            const validityDays = parseInt($(this).val()); // Get the selected validity days
-
-            if (issueDate && validityDays) {
-                // Calculate valid until date
-                const issueDateObj = new Date(issueDate);
-                issueDateObj.setDate(issueDateObj.getDate() + validityDays);
-
-                const validUntil = issueDateObj.toISOString().split('T')[0]; // Format as YYYY-MM-DD
-                $('#valid_until').val(validUntil); // Set the valid until date
-            } else {
-                $('#valid_until').val(''); // Clear the valid until field if inputs are invalid
-            }
-        });
-    });
-</script>
 
 
 <script>
@@ -673,16 +763,8 @@ function calculateTotal() {
         }
         alert("An error occurred: " + event.detail.xhr.statusText);
     });
-
 </script>
 
 
-<script>
-function limitLength(element) {
-    if (element.value.length > 4) {
-        element.value = element.value.slice(0, 4); // Trim input to 4 digits
-    }
-}
-</script>
 
 <?php $this->endSection() ?>
