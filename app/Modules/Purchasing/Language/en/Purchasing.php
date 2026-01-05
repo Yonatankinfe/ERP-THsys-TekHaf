@@ -23,9 +23,7 @@ return [
     'viewLinkedPr'       => 'View Linked PR',
     'convertedByOn'      => 'Converted by {0} on {1}',
     'convertedBy'      => 'Converted by',
-    'outOfStockWarning' => 'Note: Converted to PR due to zero stock availability.',
-
-    
+    'outOfStockWarning' => 'Note: Converted to PR due to zero stock availability.',    
 
     
     // Purchase Requisitions Lang
@@ -33,6 +31,15 @@ return [
     'newPurchaseRequisitionPage' => 'New requisition',
     'editPurchaseRequisitionPage' => 'Edit requisition',
     'purchaseRequisition'              => 'purchase requisition',
+
+    'prConvertedMsg'     => 'This Purchase Requisition has been converted to a Purchase Order.',    
+    'prAlreadyConverted' => 'This purchase requisition has already been converted to a purchase order and cannot be modified.',   
+    'prConvertSuccess' => 'Purchase requisition successfully converted to purchase order.',
+    'prConvertError' => 'Failed to convert purchase requisition.',
+    'prViewConvertedPO' => 'View Purchase Order',
+    'prConvertBtn' => 'Convert to PO',
+    'prEditDisabled' => 'Editing disabled for converted requisitions.',
+    'convertedToPurchaseOrder' => 'Converted to Purchase Order',
 
 
     'purchaseOrdersTitle'       => 'Purchase orders',  
@@ -353,5 +360,6 @@ return [
 
     'btnSubmitForReview' => 'Submit for Review',
     'btnVerifyForward'   => 'Verify & Forward to GM',
-    'btnFinalApprove'    => 'Final Approve Requisition',    
+    'btnFinalApprove'    => 'Final Approve Requisition',
+    'handledByPurchasing' => 'This request is being handled by the Purchasing Department.',
 ];

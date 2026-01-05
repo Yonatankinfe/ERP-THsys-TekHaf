@@ -26,6 +26,10 @@ class PurchaseRequisitionModel extends Model
         'sourcing_method',
         'priority',
         'approval_status',
+        'is_converted_to_po',
+        'converted_at',
+        'converted_by',
+        'converted_to_po_id',
         'purpose',
         'notes',
         'approved_by',
@@ -46,7 +50,7 @@ class PurchaseRequisitionModel extends Model
     // Callbacks to generate the requisition number (no need for now)
     //protected $beforeInsert = ['generateRequisitionNumber'];
 
-    // consumable,spare_parts,fixed_asset,electronics_appliances,building_materials,industrial_equipment,automotive_parts,equipment,service,other
+    // 'consumable','spare_parts','fixed_asset','electronics_appliances','building_materials','industrial_equipment','automotive_parts','equipment','service','other'
 
     public function __construct()
     {
@@ -179,8 +183,7 @@ class PurchaseRequisitionModel extends Model
         return $this->where('hash_id', $hashId)->first();
     }
 
-
-     /**
+    /**
      * Fetches purchase requisitions with role-based visibility and optional filters.
      * Uses supervisor hierarchy from employees table for approval workflow.
      *
@@ -191,7 +194,8 @@ class PurchaseRequisitionModel extends Model
     {
         $builder = $this->db
             ->table('purchase_requisitions as pr')
-            ->select('
+            ->select(
+                '
                 pr.*,
                 requester.first_name as requester_first_name,
                 requester.last_name as requester_last_name,
@@ -204,13 +208,18 @@ class PurchaseRequisitionModel extends Model
                 emp.department_id as requester_department_id,
                 emp.supervisor_id as requester_supervisor_id,
 
-            ')
+            ',
+            )
             ->join(
                 'purchase_requisition_items as pri',
                 'pri.purchase_requisition_id = pr.id',
-                'left'
+                'left',
             )
-            ->join('users as requester', 'requester.id = pr.requested_by', 'left')
+            ->join(
+                'users as requester',
+                'requester.id = pr.requested_by',
+                'left',
+            )
             ->join('users as creator', 'creator.id = pr.created_by', 'left')
             ->join('employees as emp', 'emp.user_id = pr.requested_by', 'left')
             ->join('departments as d', 'd.id = pr.department_id', 'left');
@@ -221,95 +230,120 @@ class PurchaseRequisitionModel extends Model
 
         // Validate user authentication
         if (!$user || !$userId) {
-            log_message('error', 'Unauthorized access attempt to getRequisitionsByFilters');
+            log_message(
+                'error',
+                'Unauthorized access attempt to getRequisitionsByFilters',
+            );
             return [];
         }
 
         // Get current user's employee record (if exists)
-        $currentEmployee = $this->db->table('employees')
+        $currentEmployee = $this->db
+            ->table('employees')
             ->where('user_id', $userId)
             ->get()
             ->getRow();
 
         if ($user->inGroup('superadmin')) {
             // Superadmin: Sees ALL records without restriction
-            log_message('info', "Superadmin {$userId} accessing all requisitions");
-            
+            log_message(
+                'info',
+                "Superadmin {$userId} accessing all requisitions",
+            );
         } elseif ($user->inGroup('general_manager')) {
             // GM: Only sees PRs awaiting their approval or already approved
-            $builder->whereIn('pr.approval_status', ['pending_gm', 'approved']);
-            log_message('info', "GM {$userId} accessing pending_gm/approved requisitions");
-            
-        } elseif ($user->inGroup('procurement_manager')) {
+            $builder->whereIn('pr.approval_status', ['pending_gm', 'approved', 'converted_to_po']);
+            log_message(
+                'info',
+                "GM {$userId} accessing pending_gm/approved requisitions",
+            );
+        } elseif ($user->inGroup('procurement_manager', 'procurement_office')) {
             // Procurement Manager: Sees PRs from their stage onwards
             $builder->whereIn('pr.approval_status', [
                 'pending_procurement',
                 'pending_gm',
-                'approved'
+                'approved',
+                'converted_to_po',
             ]);
-            log_message('info', "Procurement Manager {$userId} accessing workflow requisitions");
-            
+            log_message(
+                'info',
+                "Procurement Manager {$userId} accessing workflow requisitions",
+            );
         } elseif ($currentEmployee && $currentEmployee->supervisor == 'Yes') {
             // SUPERVISOR ROLE: User is marked as supervisor in employees table
             // Sees PRs from their subordinates + their own PRs
-            
+
             // Get all subordinate user IDs
-            $subordinates = $this->db->table('employees')
+            $subordinates = $this->db
+                ->table('employees')
                 ->select('user_id')
                 //->where('supervisor_id', $currentEmployee->id)
                 ->where('supervisor_id', $userId)
                 ->where('user_id IS NOT NULL')
                 ->get()
                 ->getResult();
-            
+
             $subordinateUserIds = array_column($subordinates, 'user_id');
             $subordinateUserIds[] = $userId; // Include supervisor's own records
-            
+
             if (!empty($subordinateUserIds)) {
-                $builder->groupStart()
+                $builder
+                    ->groupStart()
                     // PRs from subordinates (exclude their drafts)
                     ->groupStart()
-                        ->whereIn('pr.requested_by', $subordinateUserIds)
-                        ->where('pr.approval_status !=', 'draft')
+                    ->whereIn('pr.requested_by', $subordinateUserIds)
+                    ->where('pr.approval_status !=', 'draft')
                     ->groupEnd()
                     // OR supervisor's own records (including their drafts)
                     ->orGroupStart()
-                        ->where('pr.created_by', $userId)
+                    ->where('pr.created_by', $userId)
                     ->groupEnd()
-                ->groupEnd();
-                
-                log_message('info', "Supervisor {$userId} accessing " . count($subordinateUserIds) . " subordinate requisitions");
+                    ->groupEnd();
+
+                log_message(
+                    'info',
+                    "Supervisor {$userId} accessing " .
+                        count($subordinateUserIds) .
+                        ' subordinate requisitions',
+                );
             } else {
                 // Supervisor with no subordinates - see only their own
-                $builder->groupStart()
+                $builder
+                    ->groupStart()
                     ->where('pr.created_by', $userId)
                     ->orWhere('pr.requested_by', $userId)
-                ->groupEnd();
-                
-                log_message('warning', "Supervisor {$userId} has no subordinates assigned");
+                    ->groupEnd();
+
+                log_message(
+                    'warning',
+                    "Supervisor {$userId} has no subordinates assigned",
+                );
             }
-            
         } else {
             // DEFAULT: Regular employees (storekeepers, requesters, etc.)
             // Can only see their own PRs
-            $builder->groupStart()
+            $builder
+                ->groupStart()
                 // Own drafts (created by them)
                 ->groupStart()
-                    ->where('pr.created_by', $userId)
+                ->where('pr.created_by', $userId)
                 ->groupEnd()
                 // OR their submitted requests (but not drafts from others)
                 ->orGroupStart()
-                    ->where('pr.requested_by', $userId)
-                    ->where('pr.approval_status !=', 'draft')
+                ->where('pr.requested_by', $userId)
+                ->where('pr.approval_status !=', 'draft')
                 ->groupEnd()
-            ->groupEnd();
-            
-            log_message('info', "User {$userId} accessing own requisitions only");
+                ->groupEnd();
+
+            log_message(
+                'info',
+                "User {$userId} accessing own requisitions only",
+            );
         }
         // --- END ROLE-BASED VISIBILITY LOGIC ---
 
         // --- START FILTER APPLICATION ---
-        
+
         // Date Range Filter
         if (!empty($filters['start_date'])) {
             $builder->where('pr.request_date >=', $filters['start_date']);
@@ -331,16 +365,25 @@ class PurchaseRequisitionModel extends Model
         // Approval Status Filter
         if (!empty($filters['approval_status'])) {
             if (is_array($filters['approval_status'])) {
-                $builder->whereIn('pr.approval_status', $filters['approval_status']);
+                $builder->whereIn(
+                    'pr.approval_status',
+                    $filters['approval_status'],
+                );
             } else {
-                $builder->where('pr.approval_status', $filters['approval_status']);
+                $builder->where(
+                    'pr.approval_status',
+                    $filters['approval_status'],
+                );
             }
         }
 
         // Department Filter
         if (!empty($filters['department_id'])) {
             if (is_array($filters['department_id'])) {
-                $builder->whereIn('pr.department_id', $filters['department_id']);
+                $builder->whereIn(
+                    'pr.department_id',
+                    $filters['department_id'],
+                );
             } else {
                 $builder->where('pr.department_id', $filters['department_id']);
             }
@@ -349,20 +392,27 @@ class PurchaseRequisitionModel extends Model
         // Search Filter (searches across multiple fields)
         if (!empty($filters['item_search'])) {
             $searchTerm = $filters['item_search'];
-            $builder->groupStart()
+            $builder
+                ->groupStart()
                 ->like('requester.first_name', $searchTerm)
                 ->orLike('requester.last_name', $searchTerm)
-                ->orLike('CONCAT(requester.first_name, " ", requester.last_name)', $searchTerm)
+                ->orLike(
+                    'CONCAT(requester.first_name, " ", requester.last_name)',
+                    $searchTerm,
+                )
                 ->orLike('d.title', $searchTerm)
                 ->orLike('pr.reference_number', $searchTerm)
                 ->orLike('pr.purpose', $searchTerm)
                 ->orLike('emp.employee_code', $searchTerm)
-            ->groupEnd();
+                ->groupEnd();
         }
 
         // Reference Number Filter (exact match)
         if (!empty($filters['reference_number'])) {
-            $builder->where('pr.reference_number', $filters['reference_number']);
+            $builder->where(
+                'pr.reference_number',
+                $filters['reference_number'],
+            );
         }
 
         // Created By Filter (for admin reports)
@@ -377,15 +427,20 @@ class PurchaseRequisitionModel extends Model
 
         // Supervisor Filter (for viewing specific supervisor's team)
         if (!empty($filters['supervisor_id'])) {
-            $builder->join('employees as emp_filter', 'emp_filter.user_id = pr.requested_by', 'left')
-                    ->where('emp_filter.supervisor_id', $filters['supervisor_id']);
+            $builder
+                ->join(
+                    'employees as emp_filter',
+                    'emp_filter.user_id = pr.requested_by',
+                    'left',
+                )
+                ->where('emp_filter.supervisor_id', $filters['supervisor_id']);
         }
 
         // --- END FILTER APPLICATION ---
 
         // Group by PR ID to avoid duplicates from LEFT JOIN
         $builder->groupBy('pr.id');
-        
+
         // Default sorting: Most recent first
         $sortField = $filters['sort_by'] ?? 'pr.request_date';
         $sortOrder = $filters['sort_order'] ?? 'DESC';
@@ -394,64 +449,76 @@ class PurchaseRequisitionModel extends Model
         // Execute query
         try {
             $results = $builder->get()->getResult();
-            log_message('info', "Retrieved " . count($results) . " requisitions for user {$userId}");
+            log_message(
+                'info',
+                'Retrieved ' .
+                    count($results) .
+                    " requisitions for user {$userId}",
+            );
             return $results;
         } catch (\Exception $e) {
-            log_message('error', "Error fetching requisitions: " . $e->getMessage());
-            log_message('error', "SQL: " . $builder->getCompiledSelect());
+            log_message(
+                'error',
+                'Error fetching requisitions: ' . $e->getMessage(),
+            );
+            log_message('error', 'SQL: ' . $builder->getCompiledSelect());
             return [];
         }
     }
 
     /**
      * Helper method: Check if current user is a supervisor
-     * 
+     *
      * @return bool
      */
     public function isSupervisor()
     {
         $userId = auth()->id();
-        
-        $employee = $this->db->table('employees')
+
+        $employee = $this->db
+            ->table('employees')
             ->where('user_id', $userId)
             ->where('supervisor', 1)
             ->get()
             ->getRow();
-        
+
         return !empty($employee);
     }
 
     /**
      * Helper method: Get all subordinates for current user
-     * 
+     *
      * @return array Array of employee objects
      */
     public function getMySubordinates()
     {
         $userId = auth()->id();
-        
+
         // Get current user's employee record
-        $currentEmployee = $this->db->table('employees')
+        $currentEmployee = $this->db
+            ->table('employees')
             ->where('user_id', $userId)
             ->get()
             ->getRow();
-        
+
         if (!$currentEmployee) {
             return [];
         }
-        
+
         // Get subordinates
-        $subordinates = $this->db->table('employees as e')
-            ->select('e.*, u.first_name, u.last_name, u.username, d.title as department_name')
+        $subordinates = $this->db
+            ->table('employees as e')
+            ->select(
+                'e.*, u.first_name, u.last_name, u.username, d.title as department_name',
+            )
             ->join('users as u', 'u.id = e.user_id', 'left')
             ->join('departments as d', 'd.id = e.department_id', 'left')
             ->where('e.supervisor_id', $currentEmployee->id)
             ->get()
             ->getResult();
-        
+
         return $subordinates;
     }
-
 
     /**
      * Calculates the total monetary value of all issued inventory within a date range.

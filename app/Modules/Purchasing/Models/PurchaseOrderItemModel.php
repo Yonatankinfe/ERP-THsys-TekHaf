@@ -14,15 +14,24 @@ class PurchaseOrderItemModel extends Model
     protected $protectFields = true;
     protected $allowedFields = [
         'purchase_order_id',
+        'pr_item_id',
         'item_type',
         'item_id',
-        'raw_material_id',
         'item_code',
         'item_description',
+        'specifications',
         'quantity',
-        'unit_price',
-        'line_total_amount',
+        'ordered_qty',
+        'received_qty',
+        'pending_qty',
         'unit_of_measure',
+        'unit_price',
+        'tax_rate',
+        'discount_percent',
+        'line_total',
+        'line_total_amount',
+        'expected_delivery_date',
+
     ];
 
     protected $useTimestamps = true;
@@ -30,8 +39,6 @@ class PurchaseOrderItemModel extends Model
     protected $createdField = 'created_at';
     protected $updatedField = 'updated_at';
     protected $deletedField = 'deleted_at';
-
-
 
     public function getItemsForOrder($orderId)
     {
@@ -77,13 +84,11 @@ class PurchaseOrderItemModel extends Model
     public function getTotalAmountByOrderId(int $orderId): float
     {
         $result = $this->selectSum('line_total_amount')
-                       ->where('purchase_order_id', $orderId)
-                       ->first();
+            ->where('purchase_order_id', $orderId)
+            ->first();
 
-        return (float) ($result->line_total_amount ?? 0.00);
+        return (float) ($result->line_total_amount ?? 0.0);
     }
-
-
 
     /**
      * Deletes all items associated with a given purchase order.
@@ -96,7 +101,6 @@ class PurchaseOrderItemModel extends Model
         return $this->where('purchase_order_id', $purchaseOrderId)->delete();
     }
 
-
     /**
      * Retrieves items for a given purchase order along with raw material details.
      *
@@ -105,10 +109,16 @@ class PurchaseOrderItemModel extends Model
      */
     public function getItemsWithRawMaterialDetails(int $orderId): array
     {
-        return $this->select('purchase_order_items.*, raw_materials.name as raw_material_name, raw_materials.code as raw_material_code')
-                    ->join('raw_materials', 'raw_materials.id = purchase_order_items.raw_material_id', 'left')
-                    ->where('purchase_order_id', $orderId)
-                    ->findAll();
+        return $this->select(
+            'purchase_order_items.*, raw_materials.name as raw_material_name, raw_materials.code as raw_material_code',
+        )
+            ->join(
+                'raw_materials',
+                'raw_materials.id = purchase_order_items.raw_material_id',
+                'left',
+            )
+            ->where('purchase_order_id', $orderId)
+            ->findAll();
     }
 
     /**
@@ -120,10 +130,9 @@ class PurchaseOrderItemModel extends Model
     public function getTotalQuantityByRawMaterial(int $rawMaterialId): float
     {
         return $this->selectSum('quantity')
-                    ->where('raw_material_id', $rawMaterialId)
-                    ->first()->quantity ?? 0.00;
+            ->where('raw_material_id', $rawMaterialId)
+            ->first()->quantity ?? 0.0;
     }
-
 
     /**
      * Retrieves the total quantity of a specific item type across all purchase orders.
@@ -134,8 +143,8 @@ class PurchaseOrderItemModel extends Model
     public function getTotalQuantityByItemType(string $itemType): float
     {
         return $this->selectSum('quantity')
-                    ->where('item_type', $itemType)
-                    ->first()->quantity ?? 0.00;
+            ->where('item_type', $itemType)
+            ->first()->quantity ?? 0.0;
     }
 
     /**
@@ -148,9 +157,9 @@ class PurchaseOrderItemModel extends Model
     public function getItemQuantityInOrder(int $orderId, int $itemId): float
     {
         return $this->selectSum('quantity')
-                    ->where('purchase_order_id', $orderId)
-                    ->where('raw_material_id', $itemId) // Assuming item_id refers to raw_material_id for simplicity
-                    ->first()->quantity ?? 0.00;
+            ->where('purchase_order_id', $orderId)
+            ->where('raw_material_id', $itemId) // Assuming item_id refers to raw_material_id for simplicity
+            ->first()->quantity ?? 0.0;
     }
 
     /**
@@ -160,9 +169,8 @@ class PurchaseOrderItemModel extends Model
      */
     public function getTotalAllItemsQuantity(): float
     {
-        return $this->selectSum('quantity')->first()->quantity ?? 0.00;
+        return $this->selectSum('quantity')->first()->quantity ?? 0.0;
     }
-
 
     /**
      * Retrieves the total quantity of items for a specific purchase order within a date range.
@@ -172,14 +180,20 @@ class PurchaseOrderItemModel extends Model
      * @param string $endDate The end date of the period (YYYY-MM-DD).
      * @return float The total quantity of items in the specified order within the date range.
      */
-    public function getTotalQuantityByOrderIdAndDateRange(int $orderId, string $startDate, string $endDate): float
-    {
+    public function getTotalQuantityByOrderIdAndDateRange(
+        int $orderId,
+        string $startDate,
+        string $endDate,
+    ): float {
         return $this->selectSum('purchase_order_items.quantity')
-                    ->join('purchase_orders', 'purchase_orders.id = purchase_order_items.purchase_order_id')
-                    ->where('purchase_order_items.purchase_order_id', $orderId)
-                    ->where('purchase_orders.order_date >=', $startDate)
-                    ->where('purchase_orders.order_date <=', $endDate)
-                    ->first()->quantity ?? 0.00;
+            ->join(
+                'purchase_orders',
+                'purchase_orders.id = purchase_order_items.purchase_order_id',
+            )
+            ->where('purchase_order_items.purchase_order_id', $orderId)
+            ->where('purchase_orders.order_date >=', $startDate)
+            ->where('purchase_orders.order_date <=', $endDate)
+            ->first()->quantity ?? 0.0;
     }
 
     /**
@@ -190,17 +204,22 @@ class PurchaseOrderItemModel extends Model
      * @param string $endDate The end date of the period (YYYY-MM-DD).
      * @return float The total quantity of the specified raw material within the date range.
      */
-    public function getTotalQuantityByRawMaterialAndDateRange(int $rawMaterialId, string $startDate, string $endDate): float
-    {
+    public function getTotalQuantityByRawMaterialAndDateRange(
+        int $rawMaterialId,
+        string $startDate,
+        string $endDate,
+    ): float {
         return $this->selectSum('purchase_order_items.quantity')
-                    ->join('purchase_orders', 'purchase_orders.id = purchase_order_items.purchase_order_id')
-                    ->where('purchase_order_items.raw_material_id', $rawMaterialId)
-                    ->where('purchase_orders.order_date >=', $startDate)
-                    ->where('purchase_orders.order_date <=', $endDate)
-                    ->first()->quantity ?? 0.00;
+            ->join(
+                'purchase_orders',
+                'purchase_orders.id = purchase_order_items.purchase_order_id',
+            )
+            ->where('purchase_order_items.raw_material_id', $rawMaterialId)
+            ->where('purchase_orders.order_date >=', $startDate)
+            ->where('purchase_orders.order_date <=', $endDate)
+            ->first()->quantity ?? 0.0;
     }
 
-    
     /**
      * Retrieves the total quantity of a specific item type within a date range across all purchase orders.
      *
@@ -209,18 +228,19 @@ class PurchaseOrderItemModel extends Model
      * @param string $endDate The end date of the period (YYYY-MM-DD).
      * @return float The total quantity of the specified item type within the date range.
      */
-    public function getTotalQuantityByItemTypeAndDateRange(string $itemType, string $startDate, string $endDate): float
-    {
+    public function getTotalQuantityByItemTypeAndDateRange(
+        string $itemType,
+        string $startDate,
+        string $endDate,
+    ): float {
         return $this->selectSum('purchase_order_items.quantity')
-                    ->join('purchase_orders', 'purchase_orders.id = purchase_order_items.purchase_order_id')
-                    ->where('purchase_order_items.item_type', $itemType)
-                    ->where('purchase_orders.order_date >=', $startDate)
-                    ->where('purchase_orders.order_date <=', $endDate)
-                    ->first()->quantity ?? 0.00;
-    }    
-    
-    
-    
-
-
+            ->join(
+                'purchase_orders',
+                'purchase_orders.id = purchase_order_items.purchase_order_id',
+            )
+            ->where('purchase_order_items.item_type', $itemType)
+            ->where('purchase_orders.order_date >=', $startDate)
+            ->where('purchase_orders.order_date <=', $endDate)
+            ->first()->quantity ?? 0.0;
+    }
 }

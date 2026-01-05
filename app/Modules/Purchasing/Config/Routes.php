@@ -5,16 +5,15 @@
 $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Purchasing\Controllers'], static function ($routes) {
 
 
+    // --- Item Conversion Master Routes ---
+
     $routes->group('purchasing/item-conversion', static function ($routes) {
 
         $routes->get('show-modal/(:num)', 'ItemConversionController::showModal/$1', ['as' => 'item-conversion-show-modal']);
         $routes->post('link-existing', 'ItemConversionController::linkExisting', ['as' => 'item-conversion-link-existing']);
         $routes->post('create-new', 'ItemConversionController::createNew', ['as' => 'item-conversion-create-new']);
         $routes->get('search', 'ItemConversionController::searchItems', ['as' => 'item-conversion-search']);
-    });
-     
-
-
+    });     
 
     // --- Store Requisitions Master Routes ---
     $routes->group('purchasing/store-requisitions', static function ($routes) {
@@ -77,9 +76,6 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Purchasing\Controllers']
     });
 
 
-
-
-
     // --- Purchase Requisitions Master Routes ---
     $routes->group('purchasing/purchase-requisitions', static function ($routes) {
 
@@ -113,47 +109,59 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Purchasing\Controllers']
     $routes->post('approveRequisition', 'PurchaseRequisitionsController::approveRequisition');
     $routes->post('approve', 'PurchaseRequisitionsController::approve');
 
+
+
 });    
+
+
+
     
-    
 
+    // Purchase Orders  Master Routes ---
 
+    $routes->group('purchasing/purchase-orders', static function ($routes) {
 
+    $routes->match(['GET', 'POST'], '/', 'PurchaseOrderController::list', ['as' => 'purchaseorders-list']);
+    $routes->get('all', 'PurchaseOrderController::showAll');
+    $routes->get('get-purchase-orders-data', 'PurchaseOrderController::getPurchaseOrdersTableData');
 
+    $routes->get('new', 'PurchaseOrderController::create', ['as' => 'purchaseorder-new']);
+    $routes->get('edit/(:any)', 'PurchaseOrderController::edit/$1', ['as' => 'purchaseorder-edit']);
+    $routes->get('show/(:any)', 'PurchaseOrderController::show/$1', ['as' => 'purchaseorder-show']);
+    $routes->get('print/(:any)', 'PurchaseOrderController::print/$1', ['as' => 'purchaseorder-print']);
 
-    // Manage Purchase Orders
-    $routes->match(['GET', 'POST'], 'purchasing/purchase-orders', 'PurchaseOrdersController::list', ['as' => 'purchaseorders-list']);
-    $routes->get('purchasing/purchase-orders/all', 'PurchaseOrdersController::showAll');
-    $routes->get('purchasing/purchase-orders/get-purchase-orders-data', 'PurchaseOrdersController::getPurchaseOrdersTableData');
-
-    $routes->get('purchasing/purchase-orders/new', 'PurchaseOrdersController::create', ['as' => 'purchaseorder-new']);
-    $routes->get('purchasing/purchase-orders/edit/(:any)', 'PurchaseOrdersController::edit/$1', ['as' => 'purchaseorder-edit']);
-    $routes->get('purchasing/purchase-orders/show/(:any)', 'PurchaseOrdersController::show/$1', ['as' => 'purchaseorder-show']);
-    $routes->get('purchasing/purchase-orders/print/(:any)', 'PurchaseOrdersController::print/$1', ['as' => 'purchaseorder-print']);
-
-    $routes->post('purchasing/purchase-orders/save', 'PurchaseOrdersController::save');
-    $routes->get('purchasing/purchase-orders/(:num)/delete', 'PurchaseOrdersController::delete/$1', ['as' => 'purchaseorder-delete']);
-    $routes->post('purchasing/purchase-orders/delete-batch', 'PurchaseOrdersController::deleteBatch');
-    $routes->post('purchasing/purchase-orders/validateField/(:any)', 'PurchaseOrdersController::validateField/$1');
+    $routes->post('save', 'PurchaseOrderController::save');
+    $routes->get('(delete/:num)', 'PurchaseOrderController::delete/$1', ['as' => 'purchaseorder-delete']);
+    $routes->post('delete-batch', 'PurchaseOrderController::deleteBatch');
+    $routes->post('validateField/(:any)', 'PurchaseOrderController::validateField/$1');
 
     // Autocomplete by jQuery
-    $routes->get('purchasing/purchase-orders/searchSupplier', 'PurchaseOrdersController::searchSupplier');
-    $routes->get('purchasing/purchase-orders/searchItems', 'PurchaseOrdersController::searchItems');
-    $routes->get('purchasing/purchase-orders/getItemDetails', 'PurchaseOrdersController::getItemDetails');
-    $routes->get('purchasing/purchase-orders/print/(:any)', 'PurchaseOrdersController::print/$1', ['as' => 'purchaseorder-print']);
-    $routes->get('purchasing/purchase-orders/duplicate/(:num)', 'PurchaseOrdersController::duplicate/$1', ['as' => 'purchaseorder-duplicate']);
+    $routes->get('searchSupplier', 'PurchaseOrderController::searchSupplier');
+    $routes->get('searchItems', 'PurchaseOrderController::searchItems');
+    $routes->get('getItemDetails', 'PurchaseOrderController::getItemDetails');
+    $routes->get('print/(:any)', 'PurchaseOrderController::print/$1', ['as' => 'purchaseorder-print']);
+    $routes->get('duplicate/(:num)', 'PurchaseOrderController::duplicate/$1', ['as' => 'purchaseorder-duplicate']);
 
     // Order status changes
-    $routes->get('purchasing/purchase-orders/showPOFormForApproval/(:any)', 'PurchaseOrdersController::showPOFormForApproval/$1', ['as' => 'show-po-form-for-approval']);
-    $routes->get('purchasing/purchase-orders/showReturnToDraftForm/(:any)', 'PurchaseOrdersController::showReturnToDraftForm/$1', ['as' => 'show-po-form-return-to-draft']);
-    $routes->get('purchasing/purchase-orders/showPOFormForApprovePO/(:any)', 'PurchaseOrdersController::showPOFormForApprovePO/$1', ['as' => 'show-po-form-approve-po']);
-    $routes->post('purchasing/purchase-orders/submitForApproval', 'PurchaseOrdersController::submitForApproval');
-    $routes->post('purchasing/purchase-orders/returnToDraft', 'PurchaseOrdersController::returnToDraft');
-    $routes->post('purchasing/purchase-orders/approvePO', 'PurchaseOrdersController::approvePO');
+    $routes->get('showPOFormForApproval/(:any)', 'PurchaseOrderController::showPOFormForApproval/$1', ['as' => 'show-po-form-for-approval']);
+    $routes->get('showReturnToDraftForm/(:any)', 'PurchaseOrderController::showReturnToDraftForm/$1', ['as' => 'show-po-form-return-to-draft']);
+    $routes->get('showPOFormForApprovePO/(:any)', 'PurchaseOrderController::showPOFormForApprovePO/$1', ['as' => 'show-po-form-approve-po']);
+    $routes->post('submitForApproval', 'PurchaseOrderController::submitForApproval');
+    $routes->post('returnToDraft', 'PurchaseOrderController::returnToDraft');
+    $routes->post('approvePO', 'PurchaseOrderController::approvePO');
 
-    $routes->get('purchasing/purchase-orders/newSupplier', 'PurchaseOrdersController::newSupplier', ['as' => 'new-supplier']);
-    $routes->post('purchasing/purchase-orders/saveSupplier', 'PurchaseOrdersController::saveSupplier');
-    $routes->post('purchasing/purchase-orders/validateSupplierField/(:any)', 'PurchaseOrdersController::validateSupplierField/$1');
+    $routes->get('newSupplier', 'PurchaseOrderController::newSupplier', ['as' => 'new-supplier']);
+    $routes->post('saveSupplier', 'PurchaseOrderController::saveSupplier');
+    $routes->post('validateSupplierField/(:any)', 'PurchaseOrderController::validateSupplierField/$1');
+
+    // Route to convert a Purchase Requisition to a Purchase Order
+    $routes->get('convert-modal/(:num)', 'PurchaseOrderController::showConvertModal/$1', ['as' => 'po-convert-modal']);  
+    $routes->post('create-from-pr', 'PurchaseOrderController::createFromPR', ['as' => 'po-create-from-pr']);
+
+    });
+
+
+
 
     // Routes for Goods Receiving Vouchers
     $routes->match(['GET', 'POST'], 'purchasing/goods-receiving', 'GoodsReceivingVouchersController::list', ['as' => 'grv-list']);
@@ -199,7 +207,7 @@ $routes->get('purchasing/goods-receiving/edit/(:any)', 'GoodsReceivingVouchersCo
     $routes->get('purchasing/suppliers/edit/(:any)', 'SupplierController::edit/$1', ['as' => 'supplier-edit']);
     $routes->post('purchasing/suppliers/save', 'SupplierController::save');
     $routes->post('purchasing/suppliers/validateField/(:any)', 'SupplierController::validateField/$1');
-    $routes->get('purchasing/suppliers/get-purchase-orders-by-supplier-id-data/(:num)', 'PurchaseOrdersController::getPurchaseOrdersBySupplierIdTableData/$1');
+    $routes->get('purchasing/suppliers/get-purchase-orders-by-supplier-id-data/(:num)', 'PurchaseOrderController::getPurchaseOrdersBySupplierIdTableData/$1');
 
     $routes->get('purchasing/suppliers/get-goods-receiving-vouchers-by-supplier-id-data/(:num)', 'GoodsReceivingVouchersController::getGoodsReceivingVouchersBySupplierIdTableData/$1');
         

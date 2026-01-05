@@ -20,7 +20,7 @@
       $itemCode = esc(mb_strtoupper($pr_item->item_code));
       $itemDescription = esc(mb_strtoupper($pr_item->item_description));
       $unitOfMeasure = esc(mb_strtoupper($pr_item->unit_of_measure));
-      $quantity = esc(number_format($pr_item->quantity, 0));
+      $quantity = esc(number_format($pr_item->ordered_qty, 0));
       $unitPrice = esc(number_format($pr_item->unit_price, 2));
       $lineTotal = $pr_item->quantity * $pr_item->unit_price;
       $lineTotal = formatDecimal($lineTotal);     

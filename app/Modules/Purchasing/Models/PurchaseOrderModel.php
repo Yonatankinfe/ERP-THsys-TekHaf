@@ -22,9 +22,15 @@ class PurchaseOrderModel extends Model
         'item_type',
         'order_date',
         'delivery_date',
+        'expected_delivery_date',
         'sub_total_amount',
         'tax_amount',
+        'discount_amount',
+        'total_amount',
         'grand_total_amount',
+        'payment_terms',
+        'delivery_terms',
+        'warranty_terms',
         'approval_status',
         'terms',
         'ship_to_address_id',
@@ -34,6 +40,8 @@ class PurchaseOrderModel extends Model
         'created_by',
         'approved_by',
         'approved_at',
+        'issued_by',
+        'issued_date',
         'rejected_by',
         'rejected_at',
     ];
@@ -44,8 +52,6 @@ class PurchaseOrderModel extends Model
     protected $createdField = 'created_at';
     protected $updatedField = 'updated_at';
     protected $deletedField = 'deleted_at';
-
-    // approval_status ENUM 'draft','pending','sent','received','cancelled'
 
     // Add before update/insert handling
     protected $beforeInsert = ['handleNullDate'];
@@ -103,8 +109,6 @@ class PurchaseOrderModel extends Model
         return $this->where('hash_id', $hashId)->first();
     }
 
-
-
     /**
      * Fetches inventory transaction history with optional filters.
      *
@@ -132,7 +136,7 @@ class PurchaseOrderModel extends Model
                 'pr.id = po.purchase_requisition_id',
                 'left',
             )
-        
+
             ->join('suppliers as s', 's.id = po.supplier_id', 'left');
 
         // Apply filters
@@ -150,13 +154,19 @@ class PurchaseOrderModel extends Model
             } else {
                 $builder->where('s.name', $filters['supplier_name']);
             }
-        }        
+        }
 
         if (!empty($filters['approval_status'])) {
             if (is_array($filters['approval_status'])) {
-                $builder->whereIn('po.approval_status', $filters['approval_status']);
+                $builder->whereIn(
+                    'po.approval_status',
+                    $filters['approval_status'],
+                );
             } else {
-                $builder->where('po.approval_status', $filters['approval_status']);
+                $builder->where(
+                    'po.approval_status',
+                    $filters['approval_status'],
+                );
             }
         }
 
@@ -170,7 +180,7 @@ class PurchaseOrderModel extends Model
                 ->orLike('po.approval_status', $search)
                 ->orLike('po.memos', $search)
                 ->orLike('po.terms', $search)
-               ->groupEnd();
+                ->groupEnd();
         }
 
         $builder->groupBy('po.id'); // Group by purchase_order_id
@@ -180,16 +190,16 @@ class PurchaseOrderModel extends Model
         return $builder->get()->getResult();
     }
 
-
-
-     /**
+    /**
      * Fetches inventory transaction history with optional filters.
      *
      * @param array $filters An associative array of filters (e.g., 'order_date', 'end_date', 'transaction_type', 'item_search').
      * @return array Of objects representing transaction records.
      */
-    public function getOrdersBySupplierIdByFilters(array $filters = [], int $supplierId = 0)
-    {
+    public function getOrdersBySupplierIdByFilters(
+        array $filters = [],
+        int $supplierId = 0,
+    ) {
         $builder = $this->db
             ->table('purchase_orders as po')
             ->select(
@@ -211,7 +221,6 @@ class PurchaseOrderModel extends Model
             )
             ->join('suppliers as s', 's.id = po.supplier_id', 'left');
 
-
         $builder->where('po.supplier_id =', $supplierId);
         $builder->where('po.approval_status =', 'approved');
 
@@ -224,8 +233,6 @@ class PurchaseOrderModel extends Model
             $builder->where('po.order_date <=', $filters['end_date']);
         }
 
-
-
         if (!empty($filters['item_search'])) {
             $builder
                 ->groupStart()
@@ -235,16 +242,12 @@ class PurchaseOrderModel extends Model
                 ->groupEnd();
         }
 
-
-
         $builder->groupBy('po.id'); // Group by purchase_order_id
         // Default order
         $builder->orderBy('po.order_date', 'DESC');
 
         return $builder->get()->getResult();
     }
-
-
 
     /**
      * Calculates the total monetary value of all issued inventory within a date range.
@@ -336,15 +339,14 @@ class PurchaseOrderModel extends Model
         return $ordersForSelect;
     }
 
-
-
     /**
-     * 
+     *
      *
      */
     public function getSuppliersForFilters()
     {
-        return $this->db->table('purchase_orders po')
+        return $this->db
+            ->table('purchase_orders po')
             ->distinct()
             ->select('po.supplier_id, s.name as supp_name')
             ->join('suppliers s', 's.id = po.supplier_id', 'left')
@@ -352,10 +354,7 @@ class PurchaseOrderModel extends Model
             ->orderBy('s.name', 'ASC')
             ->get()
             ->getResult();
-    }  
-
-
-
+    }
 
     /**
      * Gets the count of purchase orders created in the last 365 days.
@@ -1223,5 +1222,87 @@ class PurchaseOrderModel extends Model
             ->where('purchase_orders.order_date <=', $endDate)
             ->groupBy('users.id, user_name')
             ->findAll();
+    }
+
+    /**
+     * Generate unique hash id
+     */
+    public function generateUniqueHashId()
+    {
+        // Generate 16 random bytes of binary data
+        $randomBytes = random_bytes(9);
+
+        // Convert the binary data to a hexadecimal string
+        $hashId = bin2hex($randomBytes);
+
+        return $hashId;
+    }
+
+    /**
+     * Get the latest reference number
+     */
+    public function getLatestReferenceNumber()
+    {
+        return $this->select('reference_number')
+            ->orderBy('id', 'DESC')
+            ->first();
+    }
+
+    /**
+     * Generate the next sequential reference number for a Purchase Requisition (SR) for the current year.
+     *
+     * The reference number follows the format: XXXXXXX
+     * - PI: A fixed prefix indicating Purchase Requisition.
+     * - YYYY: The current year.
+     * - XXXXXXX: A 7-digit incrementing number starting from 0001 each year.
+     *
+     * If a last reference number exists and is from the current year, this method increments its numeric part.
+     * If no reference exists or the last reference is from a different year, numbering starts from 0001.
+     *
+     * @param object|null $lastReference The last reference object containing `reference_number` (e.g., "PR-0005051").
+     * @return string The next formatted reference number (e.g., "PR-0005051").
+     */
+
+    public function generateNextReferenceNumber($lastReference)
+    {
+        // If there is no last reference, start from 1
+        if (!$lastReference || !$lastReference->reference_number) {
+            return sprintf('%07d', 1);
+        }
+
+        $lastReferenceNumber = $lastReference->reference_number;
+
+        // Check if the reference number is already in the 7-digit format
+        if (preg_match('/^\d{7}$/', $lastReferenceNumber)) {
+            // It's already a 7-digit number, just increment it
+            $lastNumber = (int) $lastReferenceNumber;
+            $newNumber = $lastNumber + 1;
+            return sprintf('%07d', $newNumber);
+        }
+
+        // Try to extract number from hyphen-separated format
+        $lastParts = explode('-', $lastReferenceNumber);
+
+        // If we have multiple parts, try to find the numeric part
+        if (count($lastParts) > 1) {
+            // Look for the numeric part (could be in different positions)
+            foreach ($lastParts as $part) {
+                if (is_numeric($part)) {
+                    $lastNumber = (int) $part;
+                    $newNumber = $lastNumber + 1;
+                    return sprintf('%07d', $newNumber);
+                }
+            }
+        } else {
+            // If it's not hyphen-separated, try to extract the number directly
+            if (is_numeric($lastReferenceNumber)) {
+                $lastNumber = (int) $lastReferenceNumber;
+                $newNumber = $lastNumber + 1;
+                return sprintf('%07d', $newNumber);
+            }
+        }
+
+        // Fallback: if nothing works, start from 1
+        return sprintf('%07d', 1);
     }
 }

@@ -27,8 +27,8 @@
     <p class="mb-1">
         <?= lang('Purchasing.labelDeliveryDate') ?>
         <?= lang('Purchasing.colon') ?> 
-        <?php if (!empty($order->delivery_date) && $order->delivery_date !== '0000-00-00'): ?>
-            <?= date('d-M-Y', strtotime($order->delivery_date)) ?>
+        <?php if (!empty($order->expected_delivery_date) && $order->expected_delivery_date !== '0000-00-00'): ?>
+            <?= date('d-M-Y', strtotime($order->expected_delivery_date)) ?>
         <?php else: ?>
             N/A
         <?php endif ?>

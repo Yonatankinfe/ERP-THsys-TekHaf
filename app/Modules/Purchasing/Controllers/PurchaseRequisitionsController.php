@@ -14,6 +14,7 @@ use App\Modules\Purchasing\Models\PurchaseRequisitionModel;
 use App\Modules\Purchasing\Models\PurchaseRequisitionItemModel;
 use App\Modules\Items\Models\ItemModel;
 use App\Modules\Departments\Models\DepartmentsModel;
+use App\Modules\Purchasing\Models\PurchaseOrderModel;
 
 use Bonfire\Core\AdminController;
 use CodeIgniter\I18n\Time;
@@ -25,11 +26,12 @@ use App\Modules\Purchasing\Entities\PurchaseRequisition;
 
 class PurchaseRequisitionsController extends AdminController
 {
-    protected $purchaseRequisitionModel;
-    protected $purchaseRequisitionItemModel;
+    protected $prModel;
+    protected $prItemModel;
     protected $itemModel;
     protected $departmentModel;
     protected $userModel;
+    protected $poModel;
     public $now;
     public $today;
     protected $adminLink;
@@ -45,11 +47,12 @@ class PurchaseRequisitionsController extends AdminController
     ) {
         parent::initController($request, $response, $logger);
 
-        $this->purchaseRequisitionModel = new PurchaseRequisitionModel();
-        $this->purchaseRequisitionItemModel = new PurchaseRequisitionItemModel();
+        $this->prModel = new PurchaseRequisitionModel();
+        $this->prItemModel = new PurchaseRequisitionItemModel();
         $this->itemModel = new ItemModel();
         $this->departmentModel = new DepartmentsModel();
         $this->userModel = new UserModel();
+        $this->poModel = new PurchaseOrderModel();
 
         $this->now = date('Y-m-d H:i:s');
         $this->today = date('Y-m-d');
@@ -70,16 +73,14 @@ class PurchaseRequisitionsController extends AdminController
             $this->viewPrefix . 'purchase_requisitions/' . 'list',
             [
                 
-                'requisitionsToday'    => $this->purchaseRequisitionModel->getRequisitionsToday(),
-                'requisitions7Days'    => $this->purchaseRequisitionModel->getRequisitionsLast7Days(),
-                'requisitions30Days'   => $this->purchaseRequisitionModel->getRequisitionsLast30Days(),
+                'requisitionsToday'    => $this->prModel->getRequisitionsToday(),
+                'requisitions7Days'    => $this->prModel->getRequisitionsLast7Days(),
+                'requisitions30Days'   => $this->prModel->getRequisitionsLast30Days(),
                 'adminLink' => $this->adminLink,
             ],
         );
     }
 
-
-    
 
     /**
      * Fetches Purchase Requisitions data for DataTables.
@@ -98,7 +99,7 @@ class PurchaseRequisitionsController extends AdminController
             'item_search' => $request->getGet('item_search'),
         ];
 
-        $requisitionRecords = $this->purchaseRequisitionModel->getRequisitionsByFilters(
+        $requisitionRecords = $this->prModel->getRequisitionsByFilters(
             $filters,
         );
 
@@ -107,7 +108,7 @@ class PurchaseRequisitionsController extends AdminController
             $id = $record->id;
             $hashId = $record->hash_id;
 
-            $requisitionTotalQuantity = $this->purchaseRequisitionItemModel->getTotalQuantityByRequisitionId(
+            $requisitionTotalQuantity = $this->prItemModel->getTotalQuantityByRequisitionId(
                 $id,
             );
 
@@ -179,8 +180,8 @@ class PurchaseRequisitionsController extends AdminController
      */
     public function showAll()
     {
-        //$requisitions = $this->purchaseRequisitionModel->findAll();
-        $requisitions = $this->purchaseRequisitionModel->getRequisitionsByFilters();
+        //$requisitions = $this->prModel->findAll();
+        $requisitions = $this->prModel->getRequisitionsByFilters();
 
         return $this->render(
             $this->viewPrefix . 'purchase_requisitions/' . '_list',
@@ -206,7 +207,7 @@ class PurchaseRequisitionsController extends AdminController
                 ->with('error', lang('Bonfire.notAuthorized'));
         }
 
-        $requisition = $this->purchaseRequisitionModel->getRequisitionsByHashId(
+        $requisition = $this->prModel->getRequisitionsByHashId(
             $hashId,
         );
 
@@ -221,7 +222,7 @@ class PurchaseRequisitionsController extends AdminController
                 );
         }
 
-        $items = $this->purchaseRequisitionItemModel->getItemsForRequisition(
+        $items = $this->prItemModel->getItemsForRequisition(
             $requisition->id,
         );
 
@@ -237,14 +238,22 @@ class PurchaseRequisitionsController extends AdminController
         //  Get user details
         $user = $this->userModel->find($currentUserId);
 
+        // THE PURCHASE ORDER information
+        $purchaseOrder = $this->poModel->find($requisition->converted_to_po_id);
+
+        // THE CONVERTER information
+        $converter = $this->userModel->find($requisition->converted_by);
+
         return $this->render(
             $this->viewPrefix . 'purchase_requisitions/' . 'show',
             [
                 'hashId' => $hashId,
                 'requisition' => $requisition,
                 'items' => $items,
+                'purchaseOrder' => $purchaseOrder,                
                 'requestor' => $requestor,
                 'approver' => $approver,
+                'converter' => $converter,
                 'department' => $department,
                 'user' => $user,
                 'adminLink' => $this->adminLink,
@@ -262,7 +271,7 @@ class PurchaseRequisitionsController extends AdminController
     public function getFreeTextItems()
     {
 
-        $freeTextItems = $this->purchaseRequisitionItemModel->getItemsWithoutValidId();
+        $freeTextItems = $this->prItemModel->getItemsWithoutValidId();
 
         $view = $this->viewPrefix . 'purchase_requisitions/free_text_items_list';
 
@@ -279,7 +288,7 @@ class PurchaseRequisitionsController extends AdminController
 
     public function showItemConversionModal($prItemId)
     {
-        $item = $this->purchaseRequisitionItemModel->getPRItemWithDetails($prItemId);
+        $item = $this->prItemModel->getPRItemWithDetails($prItemId);
         
         if (!$item) {
             return $this->response->setStatusCode(404)->setBody('Item not found');
@@ -321,10 +330,10 @@ class PurchaseRequisitionsController extends AdminController
         $requestor = $this->userModel->find($userId);
 
         // Get the latest requisition reference number
-        $lastReferenceNumber = $this->purchaseRequisitionModel->getLatestReferenceNumber();            
+        $lastReferenceNumber = $this->prModel->getLatestReferenceNumber();            
 
         // Extract the number part from the reference number
-        $referenceNumber = $this->purchaseRequisitionModel->generateNextReferenceNumber(
+        $referenceNumber = $this->prModel->generateNextReferenceNumber(
             $lastReferenceNumber,
         );        
 
@@ -360,7 +369,7 @@ class PurchaseRequisitionsController extends AdminController
 
         $userId = auth()->id();
 
-        $requisition = $this->purchaseRequisitionModel->getRequisitionsByHashId(
+        $requisition = $this->prModel->getRequisitionsByHashId(
             $hashId,
         );
 
@@ -375,11 +384,24 @@ class PurchaseRequisitionsController extends AdminController
                 );
         }
 
+
+        if ($requisition->is_converted_to_po == 1) {
+
+            return redirect()
+                ->back()
+                ->with(
+                    'error',
+                    lang('Purchasing.prAlreadyConverted'),
+                );
+        }
+
+
+
         $departments = $this->departmentModel
             ->orderBy('title', 'ASC')
             ->findAll();
 
-        $items = $this->purchaseRequisitionItemModel->getItemsForRequisition(
+        $items = $this->prItemModel->getItemsForRequisition(
             $requisition->id,
         );
 
@@ -388,7 +410,7 @@ class PurchaseRequisitionsController extends AdminController
             $referenceNumber = $requisition->reference_number;
         } else {
             // Generate a new reference_number
-            $lastReferenceNumber = $this->purchaseRequisitionModel
+            $lastReferenceNumber = $this->prModel
                 ->select('reference_number')
                 ->orderBy('id', 'DESC') // Sort by id to get the latest
                 ->first();
@@ -490,7 +512,7 @@ class PurchaseRequisitionsController extends AdminController
 
         $requisition =
             $prId !== null
-                ? $this->purchaseRequisitionModel->find($prId)
+                ? $this->prModel->find($prId)
                 : new PurchaseRequisition();
 
         /** @phpstan-ignore-next-line */
@@ -520,9 +542,7 @@ class PurchaseRequisitionsController extends AdminController
         $priority = $this->request->getPost('priority');
         $status = 'draft';
         $purpose = $this->request->getPost('purpose');
-        $notes = $this->request->getPost('notes');
-
-            
+        $notes = $this->request->getPost('notes');           
 
 
           try {
@@ -585,13 +605,8 @@ class PurchaseRequisitionsController extends AdminController
 
             $sivId = $this->request->getPost('id');
             $hashId = $this->request->getPost('hash_id');
-
-
-
-
       
             // Existing code remains the same until the database operations start
-
             if (!empty($purchaseRequisitionData['id'])) {
                 // Update existing requisition
                 $prId = $purchaseRequisitionData['id'];
@@ -612,11 +627,11 @@ class PurchaseRequisitionsController extends AdminController
                     $requisition->hasChanged('notes') ||
                     $requisition->hasChanged('approved_by')
                 ) {
-                    $this->purchaseRequisitionModel->save($requisition);
+                    $this->prModel->save($requisition);
                 }
             } else {
 
-                $hashId = $this->purchaseRequisitionModel->generateUniqueHashId();
+                $hashId = $this->prModel->generateUniqueHashId();
                 $referenceNumber = $this->generateReferenceNumber($type);
                 $status = 'draft';
 
@@ -638,7 +653,7 @@ class PurchaseRequisitionsController extends AdminController
                     'updated_at' => $this->now,
                 ];
                 // Create new requisition
-                $prId = $this->purchaseRequisitionModel->insert(
+                $prId = $this->prModel->insert(
                     $requisitionsData,
                     true,
                 ); // Returns insert ID
@@ -655,7 +670,7 @@ class PurchaseRequisitionsController extends AdminController
             // Handle item rows
             // Deleted the child
             if ($prId) {                
-                $this->purchaseRequisitionItemModel->deleteItemsByRequisitionId($prId);
+                $this->prItemModel->deleteItemsByRequisitionId($prId);
             }   
             
 
@@ -688,7 +703,7 @@ class PurchaseRequisitionsController extends AdminController
                     'updated_at' => $this->now,
                 ];
                 
-                $this->purchaseRequisitionItemModel->insert($itemData);
+                $this->prItemModel->insert($itemData);
             }
 
 
@@ -726,7 +741,7 @@ class PurchaseRequisitionsController extends AdminController
     {
         $currentUserId = intval(auth()->id());
 
-        $requisition = $this->purchaseRequisitionModel->getRequisitionsByHashId(
+        $requisition = $this->prModel->getRequisitionsByHashId(
             $hashId,
         );
 
@@ -741,7 +756,7 @@ class PurchaseRequisitionsController extends AdminController
                 );
         }
 
-        $items = $this->purchaseRequisitionItemModel->getItemsForRequisition(
+        $items = $this->prItemModel->getItemsForRequisition(
             $requisition->id,
         );
 
@@ -783,7 +798,7 @@ class PurchaseRequisitionsController extends AdminController
 
         $hashId = $this->request->getPost('hash_id');
 
-        $requisition = $this->purchaseRequisitionModel->getRequisitionsByHashId(
+        $requisition = $this->prModel->getRequisitionsByHashId(
             $hashId,
         );
 
@@ -808,7 +823,7 @@ class PurchaseRequisitionsController extends AdminController
             'approval_status' => 'pending',
         ];
 
-        if ($this->purchaseRequisitionModel->update($id, $data)) {
+        if ($this->prModel->update($id, $data)) {
             session()->setFlashdata(
                 'primary',
                 'Purchase requisition ' .
@@ -833,7 +848,7 @@ class PurchaseRequisitionsController extends AdminController
     {
         $currentUserId = intval(auth()->id());
 
-        $requisition = $this->purchaseRequisitionModel->getRequisitionsByHashId(
+        $requisition = $this->prModel->getRequisitionsByHashId(
             $hashId,
         );
 
@@ -848,7 +863,7 @@ class PurchaseRequisitionsController extends AdminController
                 );
         }
 
-        $items = $this->purchaseRequisitionItemModel->getItemsForRequisition(
+        $items = $this->prItemModel->getItemsForRequisition(
             $requisition->id,
         );
 
@@ -884,7 +899,7 @@ class PurchaseRequisitionsController extends AdminController
     {
         $currentUserId = intval(auth()->id());
 
-        $requisition = $this->purchaseRequisitionModel->getRequisitionsByHashId(
+        $requisition = $this->prModel->getRequisitionsByHashId(
             $hashId,
         );
 
@@ -899,7 +914,7 @@ class PurchaseRequisitionsController extends AdminController
                 );
         }
 
-        $items = $this->purchaseRequisitionItemModel->getItemsForRequisition(
+        $items = $this->prItemModel->getItemsForRequisition(
             $requisition->id,
         );
 
@@ -934,7 +949,7 @@ class PurchaseRequisitionsController extends AdminController
         // Your code to change the status to 'approved'
 
         $hashId = $this->request->getPost('hash_id');
-        $requisition = $this->purchaseRequisitionModel->getRequisitionsByHashId(
+        $requisition = $this->prModel->getRequisitionsByHashId(
             $hashId,
         );
 
@@ -961,7 +976,7 @@ class PurchaseRequisitionsController extends AdminController
             'approved_at' => $this->now,
         ];
 
-        if ($this->purchaseRequisitionModel->update($id, $data)) {
+        if ($this->prModel->update($id, $data)) {
             session()->setFlashdata(
                 'primary',
                 'Purchase requisition ' .
@@ -1000,7 +1015,7 @@ class PurchaseRequisitionsController extends AdminController
             ])->setStatusCode(400);
         }
 
-        $pr = $this->purchaseRequisitionModel->getRequisitionsByHashId($hashId);
+        $pr = $this->prModel->getRequisitionsByHashId($hashId);
 
 
         if (!$pr) {
@@ -1061,7 +1076,7 @@ class PurchaseRequisitionsController extends AdminController
         // Perform the update
         $updateData['approval_status'] = $newStatus;
         
-        if ($this->purchaseRequisitionModel->update($id, $updateData)) {
+        if ($this->prModel->update($id, $updateData)) {
 
             $message = str_replace('_', ' ', $newStatus);
            /* return redirect()->to(site_url('admin/purchasing/purchase-requisitions'))
@@ -1072,9 +1087,6 @@ class PurchaseRequisitionsController extends AdminController
             return $this->response
                 ->setHeader('HX-Redirect', $this->adminLink)
                 ->setStatusCode(200);
-
-
-
         }
 
         //return redirect()->back()->with('error', 'Failed to update status.');
@@ -1102,7 +1114,7 @@ class PurchaseRequisitionsController extends AdminController
             ]);
         }
 
-        $requisition = $this->purchaseRequisitionModel->getRequisitionsByHashId(
+        $requisition = $this->prModel->getRequisitionsByHashId(
             $hashId,
         );
 
@@ -1138,7 +1150,7 @@ class PurchaseRequisitionsController extends AdminController
 
         // Attempt to update the document
         try {
-            if ($this->purchaseRequisitionModel->update($id, $data)) {
+            if ($this->prModel->update($id, $data)) {
                 // Set success flashdata
                 session()->setFlashdata(
                     'primary',

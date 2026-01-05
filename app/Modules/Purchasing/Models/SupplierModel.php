@@ -135,7 +135,7 @@ class SupplierModel extends Model
     public function getSuppliersForSelect()
     {
         // Fetch all suppliers and order them by the 'name' column in ascending order.
-        $suppliers = $this->orderBy('name', 'asc')->findAll();
+        $suppliers = $this->orderBy('name', 'ASC')->findAll();
 
         $suppliersForSelect = [];
         foreach ($suppliers as $supplier) {
@@ -144,6 +144,17 @@ class SupplierModel extends Model
 
         return $suppliersForSelect;
     }
+
+
+
+    public function getActiveSuppliers()
+    {
+        return $this->where('is_active', 1)
+            ->orderBy('name', 'ASC')
+            ->findAll();
+    }
+
+
 
     /**
      * Fetches suppliers with optional filters.

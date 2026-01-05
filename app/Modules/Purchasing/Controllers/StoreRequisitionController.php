@@ -1458,6 +1458,7 @@ class StoreRequisitionController extends AdminController
                     'message' => "Store requisition number {$referenceNumber} returned to draft successfully.",
                     'redirect' => $this->adminLink,
                 ]);
+                
             } else {
                 log_message(
                     'error',

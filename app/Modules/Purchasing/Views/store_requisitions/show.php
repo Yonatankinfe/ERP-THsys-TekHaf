@@ -125,7 +125,7 @@ class="back">&larr;
         <div>
             <h5 class="alert-heading mb-1"><?= lang('Purchasing.convertedToPurchaseRequisition') ?></h5>
             <p class="mb-0">
-                This request is being handled by the Purchasing Department.
+                <?= lang('Purchasing.handledByPurchasing') ?>
                 <strong>Linked PR:</strong> 
                 <a href="<?= site_url('admin/purchasing/purchase-requisitions/show/' . $purchaseRequisition->hash_id) ?>" class="alert-link">
                     <?= $purchaseRequisition->reference_number ?? 'View PR Detail' ?>
@@ -142,8 +142,6 @@ class="back">&larr;
 <?php if (auth()->user()->can('storerequisitions.print') && $requisition->approval_status === 'approved'): ?>
 <a class="d-inline-flex align-items-center btn btn-dark text-decoration-none rounded-pill me-1 d-none" target="_blank" href="<?= url_to('storerequisition-print', $requisition->hash_id) ?>"><span class="fas fa-print"></span></a>
 <?php endif ?>
-
-
 
 
 <div class="btn-group d-none">

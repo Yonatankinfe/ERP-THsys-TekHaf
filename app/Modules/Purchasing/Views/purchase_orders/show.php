@@ -13,6 +13,12 @@ class="back">&larr;
 
 <div class="col-auto">
 
+
+
+
+
+
+
 <?php if ($order->approval_status === 'draft'): ?>
 <button 
   class="d-inline-flex align-items-center btn btn-primary text-decoration-none px-3 rounded-pill me-1"
@@ -85,10 +91,10 @@ hx-swap='innerHTML' _='on htmx:afterOnLoad wait 5ms then add .show to #modal the
         
       </div>
       <div class="text-end">
-        <h5>ZELAKI MANUFACTURING PLC</h5>
+        <h5>TEKHAF TRADING PLC</h5>
         <p>
-          Mekelle Adi Haki<br>
-          Email<?= lang('Purchasing.colon') ?> info@tekhafaluminium.com<br>
+          Kirkos Sub City Woreda 02<br>
+          Email<?= lang('Purchasing.colon') ?> info@tekhaftrading.com<br>
           Phone<?= lang('Purchasing.colon') ?> +251 11 470 3793
         </p>
       </div>
