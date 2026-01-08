@@ -164,9 +164,15 @@ class="back">&larr;
 </div>
 
 
-<div class="col-sm-3">
-
-
+<!-- Add this after the item type and terms fields -->
+<div class="col-sm-6">
+    <?php if (isset($order->approval_status) && $order->approval_status !== 'draft'): ?>
+        <div class="alert alert-info">
+            <i class="fas fa-info-circle"></i>
+            <?= lang('Purchasing.itemsLockedMessage') ?> 
+            <strong><?= mb_strtoupper($order->approval_status) ?></strong>
+        </div>
+    <?php endif; ?>
 </div>
 
 </div>
@@ -187,7 +193,11 @@ class="back">&larr;
 <div class="col-md-2"><label class="form-label text-uppercase"><?= lang('Purchasing.labelLineTotal') ?></label></div>
 </div>
 
-
+        <?php 
+            $isEditable = !isset($order->approval_status) || $order->approval_status === 'draft';
+            $readonlyAttr = $isEditable ? '' : 'readonly';
+            $disabledAttr = $isEditable ? '' : 'disabled';
+        ?>    
 
         <?php if (!empty($items)): ?>
         <?php foreach ($items as $index => $item): ?>
@@ -195,32 +205,54 @@ class="back">&larr;
             <span id="row<?= $index + 1 ?>">
 
             <div class="row tr_input">
+
+
                 
             <div class="col-md-2 mb-2">
-                <input type="hidden" class="itemid" name="itemid[]" id="itemid_<?= $index + 1 ?>" value="<?= esc($item->raw_material_id ?? '') ?>" placeholder="Item ID" readonly>
-                <input type="text" class="form-control itemcode" name="itemcode[]" id="itemcode_<?= $index + 1 ?>" placeholder="<?= lang('Purchasing.labelMaterialCode') ?>" value="<?= esc($item->item_code ?? '') ?>" required>
+                <input type="hidden" class="itemid" name="itemid[]" id="itemid_<?= $index + 1 ?>" value="<?= esc($item->item_id ?? '') ?>" placeholder="Item ID" readonly>
+                <input type="text" class="form-control itemcode" name="itemcode[]" id="itemcode_<?= $index + 1 ?>" placeholder="<?= lang('Purchasing.labelCode') ?>" value="<?= esc($item->item_code ?? '') ?>" <?= $readonlyAttr ?> required>
             </div>
 
                 <div class="col-md-4 mb-2">                    
-                <input type="text" class="form-control itemdescription" name="itemdescription[]" id="itemdescription_<?= $index + 1 ?>" placeholder="<?= lang('Purchasing.labelMaterialDescription') ?>" value="<?= esc($item->item_description ?? '') ?>" required>               
+                <input type="text" class="form-control itemdescription" name="itemdescription[]" id="itemdescription_<?= $index + 1 ?>" placeholder="<?= lang('Purchasing.labelMaterialDescription') ?>" value="<?= esc($item->item_description ?? '') ?>" <?= $readonlyAttr ?> required>
+                    
+                    <!-- Add after item description field -->
+                    <div class="col-md-12 mb-2">
+                        <?php if (isset($item->pr_item_id)): ?>
+                            <small class="text-muted">
+                                <i class="fas fa-link"></i> 
+                                <?= lang('Purchasing.linkedToPR') ?>: 
+                                <?= esc($item->pr_item_id ?? 'N/A') ?>
+                            </small>
+                        <?php endif; ?>
+                    </div>                               
                 </div>
                 <div class="col-md-1 mb-2">
-                <input type="text" class="form-control itemunitofmeasure" name="itemunitofmeasure[]" id="itemunitofmeasure_<?= $index + 1 ?>" placeholder="<?= lang('Purchasing.labelMaterialUM') ?>" value="<?= esc($item->unit_of_measure ?? '') ?>">
+                <input type="text" class="form-control itemunitofmeasure" name="itemunitofmeasure[]" id="itemunitofmeasure_<?= $index + 1 ?>" placeholder="<?= lang('Purchasing.labelMaterialUM') ?>" value="<?= esc($item->unit_of_measure ?? '') ?>" <?= $readonlyAttr ?>>
                 </div>
                 <div class="col-md-1 mb-2">
-                <input type="text" class="form-control itemquantity changesNo" name="itemquantity[]" id="itemquantity_<?= $index + 1 ?>" placeholder="<?= lang('Purchasing.labelQuantity') ?>" value="<?= esc(intval($item->quantity) ?? '1') ?>" min="1" required>
+                <input type="text" class="form-control itemquantity changesNo" name="itemquantity[]" id="itemquantity_<?= $index + 1 ?>" placeholder="<?= lang('Purchasing.labelQuantity') ?>" value="<?= esc(intval($item->ordered_qty) ?? '1') ?>" min="1" <?= $readonlyAttr ?> required>
                 </div>
 
                 <div class="col-md-1 mb-2">
-                <input type="text" class="form-control itemunitprice changesNo" name="itemunitprice[]" id="itemunitprice_<?= $index + 1 ?>" placeholder="<?= lang('Purchasing.labelUnitPrice') ?>" value="<?= esc($item->unit_price) ?? '1.00' ?>" min="1" required>
+                <input type="text" class="form-control itemunitprice changesNo" name="itemunitprice[]" id="itemunitprice_<?= $index + 1 ?>" placeholder="<?= lang('Purchasing.labelUnitPrice') ?>" value="<?= esc($item->unit_price) ?? '1.00' ?>" min="1" <?= $readonlyAttr ?> required>
                 </div>  
 
                 <div class="col-md-2 mb-2">
-                <input type="text" class="form-control itemlinetotal" name="itemlinetotal[]" id="itemlinetotal_<?= $index + 1 ?>" placeholder="<?= lang('Purchasing.labelLineTotal') ?>" value="<?= esc($item->line_total_amount) ?? '0.00' ?>">                             
+                <input type="text" class="form-control itemlinetotal" name="itemlinetotal[]" id="itemlinetotal_<?= $index + 1 ?>" placeholder="<?= lang('Purchasing.labelLineTotal') ?>" value="<?= esc($item->line_total_amount) ?? '0.00' ?>" readonly>                             
                 </div>
+
+
                 <div class="col-md-1 mb-2">
-                <span name="remove" id="<?= $index + 1 ?>" class="text-danger remove"><span class="fas fa-trash-alt"></span></span>
+                    <?php if ($isEditable): ?>
+                        <span name="remove" id="<?= $index + 1 ?>" class="text-danger remove">
+                            <span class="fas fa-trash-alt"></span>
+                        </span>
+                    <?php else: ?>
+                        <span class="text-muted"><i class="fas fa-lock"></i></span>
+                    <?php endif; ?>
                 </div>
+
                 </div>
 
             </span>
@@ -254,7 +286,7 @@ class="back">&larr;
             </div>        
 
             <div class="col-md-2 mb-2">
-                <input type="text" class="form-control itemlinetotal" name="itemlinetotal[]" id="itemlinetotal_1" placeholder="<?= lang('Purchasing.labelLineTotal') ?>">
+                <input type="text" class="form-control itemlinetotal" name="itemlinetotal[]" id="itemlinetotal_1" placeholder="<?= lang('Purchasing.labelLineTotal') ?>" readonly>
             </div>
             <div class="col-md-1 mb-2"> </div>
         </div>
@@ -265,11 +297,22 @@ class="back">&larr;
 
 <span id="order_item_details"></span>
 
-    <!-- Add new item button -->
-    <div class="mt-3 text-center">
-        <button name="addmore" id='addmore' type="button" class="d-inline-flex align-items-center btn btn-light text-decoration-none px-4 rounded-pill"><span class="fas fa-plus me-2"></span><?= lang('Purchasing.labelAddItem') ?></button>  
 
-    </div>  
+    <!-- Add new item button -->
+    <?php if ($isEditable): ?>
+    <div class="mt-3 text-center">
+        <button name="addmore" id='addmore' type="button" 
+                class="d-inline-flex align-items-center btn btn-light text-decoration-none px-4 rounded-pill">
+            <span class="fas fa-plus me-2"></span>
+            <?= lang('Purchasing.labelAddItem') ?>
+        </button>
+    </div>
+    <?php else: ?>
+    <div class="mt-3 text-center text-muted">
+        <i class="fas fa-lock me-2"></i>
+        <?= lang('Purchasing.itemsLocked') ?>
+    </div>
+    <?php endif; ?>    
 
 
 
@@ -370,6 +413,31 @@ $(document).ready(function () {
 <script>
 
     $(document).ready(function () {
+
+
+    const isDraft = <?= json_encode($isEditable) ?>;
+    
+    if (!isDraft) {
+        // Disable autocomplete for non-draft orders
+        $(".itemcode").each(function() {
+            $(this).autocomplete("disable");
+        });
+        
+        // Disable all item-related inputs
+        $(".itemcode, .itemdescription, .itemunitofmeasure, .itemquantity, .itemunitprice").prop('readonly', true);
+        
+        // Hide remove buttons
+        $(".remove").hide();
+        
+        // Disable add more button
+        $("#addmore").prop('disabled', true).hide();
+        
+        // Disable calculation changes
+        $(".changesNo").off('change keyup blur');
+    }
+
+
+
     $(document).on("keydown", ".itemcode", function () {   
 
     var id = this.id;

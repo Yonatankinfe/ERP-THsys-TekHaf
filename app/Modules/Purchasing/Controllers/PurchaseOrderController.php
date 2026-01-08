@@ -80,18 +80,14 @@ class PurchaseOrderController extends AdminController
         $startDatePast30Days = date('Y-m-d', strtotime('-30 days'));
         $startDatePast90Days = date('Y-m-d', strtotime('-90 days'));
 
-
         $todayCount    = $this->poModel->getOrdersToday();
         $past7DaysCount    = $this->poModel->getOrdersLast7Days();
         $past30DaysCount   = $this->poModel->getOrdersLast30Days();
 
-
         $todaySum = $this->poModel->getTotalPurchaseOrderAmountByPeriod($this->today, $endDate);
         $past7DaysSum = $this->poModel->getTotalPurchaseOrderAmountByPeriod($startDatePast7Days, $endDate);
         $past30DaysSum = $this->poModel->getTotalPurchaseOrderAmountByPeriod($startDate, $endDate);
-        $suppliers = $this->poModel->getSuppliersForFilters();
-              
-
+        $suppliers = $this->poModel->getSuppliersForFilters();           
 
         $user = $this->userModel->find($userId);
         $groups = setting('AuthGroups.groups');
@@ -182,7 +178,6 @@ class PurchaseOrderController extends AdminController
      $referenceNumberLink =
     "<a href='" . url_to('purchaseorder-show', $hashId) . "'>" . esc($record->reference_number) . '</a>';
 
-
             $statusClass = 'badge rounded-pill ';
             switch ($record->approval_status) {
                 case 'pending':
@@ -208,8 +203,7 @@ class PurchaseOrderController extends AdminController
                 $showLink = NULL;
             }
 
-            // Edit link
-            
+            // Edit link            
             if (
                 auth()->user()->can('purchaseorders.edit') && $record->approval_status === 'draft'
             ) {
@@ -249,8 +243,6 @@ class PurchaseOrderController extends AdminController
 
         return $this->response->setJSON(['data' => $dataSet]);
     }
-
-
 
 
     /**
@@ -342,8 +334,7 @@ class PurchaseOrderController extends AdminController
             $lastReferenceNumber = $this->poModel->getLatestReferenceNumber();
             
             // Extract the number part from the reference number
-            $referenceNumber =  $this->poModel->generateNextReferenceNumber($lastReferenceNumber);   
-            
+            $referenceNumber =  $this->poModel->generateNextReferenceNumber($lastReferenceNumber);            
             
             // Create PO
             $poData = [
@@ -406,7 +397,6 @@ class PurchaseOrderController extends AdminController
                 'converted_by' => $authId,
             ];
 
-
             $this->prModel->update($prId, $prData);
             
             $db->transComplete();
@@ -435,9 +425,6 @@ class PurchaseOrderController extends AdminController
             ]);
         }
     }
-
-
-
 
     /**
      * Display the Show form for a single customer.
@@ -505,7 +492,7 @@ class PurchaseOrderController extends AdminController
     }
 
     /**
-     * Display the "new page" form.
+     * Display the "new PO" form.
      */
     public function create()
     {
@@ -519,20 +506,15 @@ class PurchaseOrderController extends AdminController
         $requisitions = $this->prModel->getRequisitionsForSelect();
         $requestor = $this->userModel->find($userId);
 
-        // Get the latest order reference number (for the current year)
-        $lastReferenceNumber = $this->poModel
-            ->select('reference_number')
-            ->orderBy('id', 'DESC') // Sort by id to get the latest
-            ->first();
-
+        // Get the latest order reference number
+        $lastReferenceNumber = $this->poModel->getLatestReferenceNumber();
+        
         // Extract the number part from the reference number
-        $referenceNumber = $this->generateNextReferenceNumber(
-            $lastReferenceNumber,
-        );
+        $referenceNumber =  $this->poModel->generateNextReferenceNumber($lastReferenceNumber);
 
-        return $this->render(
-            $this->viewPrefix . 'purchase_orders/' . 'form',
-            [
+        $view = $this->viewPrefix . 'purchase_orders/' . 'form';
+        
+        $data = [
                 'order' => $order,
                 'requisitions' => $requisitions,
                 'referenceNumber' => $referenceNumber,
@@ -540,13 +522,14 @@ class PurchaseOrderController extends AdminController
                 'now' => $this->now,
                 'today' => $this->today,
                 'adminLink' => $this->adminLink,
-            ],
-        );
+            ];
+
+        return $this->render($view, $data);
     }
 
 
     /**
-     * Display the Edit form for a single page.
+     * Display the Edit form for a single PO.
      *
      * @return \CodeIgniter\HTTP\RedirectResponse|string
      */
@@ -593,26 +576,24 @@ class PurchaseOrderController extends AdminController
 
          // Assigned HashId
         if (!empty($order->reference_number)) {
-            $referenceNumber = $order->reference_number;
-        } else {
-            // Generate a new reference_number
-            $lastReferenceNumber = $this->poModel
-                ->select('reference_number')
-                ->orderBy('id', 'DESC') // Sort by id to get the latest
-                ->first();
 
+            $referenceNumber = $order->reference_number;
+
+        } else {
+
+            // Get the latest order reference number
+            $lastReferenceNumber = $this->poModel->getLatestReferenceNumber();
+            
             // Extract the number part from the reference number
-            $referenceNumber = $this->generateNextReferenceNumber(
-                $lastReferenceNumber,
-            );
+            $referenceNumber =  $this->poModel->generateNextReferenceNumber($lastReferenceNumber);
+
         }
 
         $supplier = $this->supplierModel->find($order->supplier_id);
 
-        
-        return $this->render(
-            $this->viewPrefix . 'purchase_orders/' . 'form',
-            [
+        $view = $this->viewPrefix . 'purchase_orders/' . 'form';
+
+        $data = [
                 'order' => $order,
                 'requisitions' => $requisitions,
                 'items' => $items,
@@ -622,8 +603,10 @@ class PurchaseOrderController extends AdminController
                 'now' => $this->now,
                 'today' => $this->today,
                 'adminLink' => $this->adminLink,
-            ],
-        );
+            ];
+
+        return $this->render($view, $data);
+
     }
 
     /**
@@ -638,6 +621,19 @@ class PurchaseOrderController extends AdminController
         // Gather order data
         $purchaseOrderId = $this->request->getPost('id');
         $purchaseOrderHashId = $this->request->getPost('hash_id');
+
+
+    
+    if ($purchaseOrderId !== null) {
+        $existingOrder = $this->poModel->find($purchaseOrderId);
+        
+        // Prevent item changes if not in draft status
+        if ($existingOrder && $existingOrder->approval_status !== 'draft') {
+            echo alert('danger', lang('Purchasing.cannotEditNonDraftOrder'));
+            exit();
+        }
+
+    }   
 
         $currentUrl = $this->adminLink . ($purchaseOrderId ?: 'new');
         $currentEditUrl =
@@ -667,8 +663,7 @@ class PurchaseOrderController extends AdminController
         $referenceNumber = $this->request->getPost('reference_number');
         $approvalStatus = $this->request->getPost('approval_status');
         $itemType = $this->request->getPost('item_type');
-        $terms = $this->request->getPost('terms');
-         
+        $terms = $this->request->getPost('terms');        
 
         $subTotal = $this->request->getPost('sub_total_amount');
         $taxAmount = $this->request->getPost('tax_amount');
@@ -681,7 +676,6 @@ class PurchaseOrderController extends AdminController
         $validation = \Config\Services::validation();
 
         /** add validation rules of meta to the model */
-
         $validationRules = [
             'supplier_id' => [
                 'label' => 'supplier id',
@@ -778,7 +772,7 @@ class PurchaseOrderController extends AdminController
                     $this->poModel->save($purchaseOrder);
                 }
             } else {
-                $hashId = $this->generateUniqueHashId();
+                $hashId = $this->poModel->generateUniqueHashId();
                 $referenceNumber = $this->generateReferenceNumber($type);
 
                 // Extract main invoice data
@@ -809,12 +803,6 @@ class PurchaseOrderController extends AdminController
 
             // Handle item rows
             if (!empty($requestData['itemdescription'])) {
-
-                /*
-                $this->poItemsModel
-                    ->where('purchase_order_id', $purchaseOrderId)
-                    ->delete();
-                    */
 
                 $this->poItemsModel->deleteItemsByPurchaseOrderId($purchaseOrderId);
 
@@ -928,7 +916,7 @@ class PurchaseOrderController extends AdminController
     }
 
 
-/**
+    /**
      * From Draft to Pending
      * This method handles the initial request for approval.
      * Method Name: submitForApproval
@@ -985,7 +973,7 @@ class PurchaseOrderController extends AdminController
     }
 
 
-/**
+    /**
      * Load modal for pending to approve for approval
      */
     public function showPOFormForApprovePO($hashId)
@@ -1039,7 +1027,6 @@ class PurchaseOrderController extends AdminController
             ],
         );
     }
-
 
 
     /**
@@ -1096,8 +1083,6 @@ class PurchaseOrderController extends AdminController
             ],
         );
     }
-
-
 
     /**
      * Code to change the status to 'approved'
@@ -1156,7 +1141,6 @@ class PurchaseOrderController extends AdminController
     /**
      * Change pending purchase order to draft
      */
-
     public function returnToDraft(): ResponseInterface
     {
         // Get the hash_id from POST
@@ -1243,8 +1227,7 @@ class PurchaseOrderController extends AdminController
                     'An error occurred while updating the purchase order.',
             ]);
         }
-    }    
-
+    }
 
      /**
      * Load modal for draft order to pending for approval
@@ -1265,7 +1248,6 @@ class PurchaseOrderController extends AdminController
             ],
         );
     }
-
 
      /**
      * Creates save supplier.
@@ -1301,7 +1283,7 @@ class PurchaseOrderController extends AdminController
     }
 
     $userId = auth()->id();
-    $hashId = $this->generateUniqueHashId();
+    $hashId = $this->poModel->generateUniqueHashId();
 
     $supplierData = [
         'hash_id' => $hashId,
@@ -1329,30 +1311,19 @@ class PurchaseOrderController extends AdminController
             echo alert('danger', 'Insert failed: ' . print_r($error, true));
             exit();
         }
-
        
 
     echo '
     <input hx-swap-oob="true" type="tel" name="tin" id="tin" class="form-control" minlength="10" maxlength="10" placeholder="" autocomplete="off" value="">
-
     <input hx-swap-oob="true" type="text" class="form-control" id="city" name="city" placeholder="" value="">
-
     <input hx-swap-oob="true" type="text" class="form-control" id="place" name="place" placeholder="" value="">
-
     <input hx-swap-oob="true" type="text" class="form-control" id="address" name="address" placeholder="" value="">
-
     <input hx-swap-oob="true" type="text" class="form-control" id="position" name="position" placeholder="" autocomplete="off" value="">
-
     <input hx-swap-oob="true" type="text" id="contact_person" name="contact_person" class="form-control" placeholder="" autocomplete="off" 
     value="">
-
     <input hx-swap-oob="true" type="tel" id="phone_secondary" name="phone_secondary" class="form-control" placeholder="" autocomplete="off" value="">
-
     <input hx-swap-oob="true" type="email" id="primary_email" name="primary_email" class="form-control" placeholder="" autocomplete="off" value="">
-
    ';
-
-
         echo alert('primary', lang('Bonfire.resourceSaved', [lang('Purchasing.supplier')]));
 
     } catch (\Exception $e) {
@@ -1363,9 +1334,7 @@ class PurchaseOrderController extends AdminController
     exit();
 }
 
-
-
-/**
+    /**
      * Display the Show form for a single customer.
      *
      * @return \CodeIgniter\HTTP\RedirectResponse|string
@@ -1380,7 +1349,6 @@ class PurchaseOrderController extends AdminController
                 ->back()
                 ->with('error', lang('Bonfire.notAuthorized'));
         }
-
 
         $order = $this->poModel->getOrdersByHashId(
             $hashId,
@@ -1404,9 +1372,7 @@ class PurchaseOrderController extends AdminController
                 ->with(
                     'error',
                     lang('Purchasing.notAuthorizedToPrint'),
-                );
-
-                
+                );                
         }
 
         $items = $this->poItemsModel->getItemsForOrder(
@@ -1425,8 +1391,6 @@ class PurchaseOrderController extends AdminController
         //  Get supplier details
         $supplier = $this->supplierModel->find($order->supplier_id);
 
-
-        
         //  Get user details
         $user = $this->userModel->find($currentUserId);
 
@@ -1445,9 +1409,6 @@ class PurchaseOrderController extends AdminController
             ],
         );
     }
-
-
-
 
     /**
      * Delete the specified user.
@@ -1474,7 +1435,6 @@ class PurchaseOrderController extends AdminController
 
         return redirect()->back()->with('message', lang('Bonfire.resourceDeleted', [lang('Pages.page')]));
     }
-
 
     /**
      * Deletes multiple pages from the database.
@@ -1564,10 +1524,6 @@ class PurchaseOrderController extends AdminController
         $viewMeta->addRawScript($script);
     }
 
-
-
-
-
     /**
      * Handles supplier name autocomplete for AJAX requests.
      *
@@ -1626,8 +1582,6 @@ class PurchaseOrderController extends AdminController
 
         throw new \CodeIgniter\Exceptions\PageNotFoundException();
     }
-
-
 
     /**
      * Autocomplete item search for use in dynamic form fields.
@@ -1728,10 +1682,8 @@ class PurchaseOrderController extends AdminController
         throw new \CodeIgniter\Exceptions\PageNotFoundException();
     }
 
-
-
-
-/**
+    
+    /**
      * Fetches Purchase Orders by Supplier ID data for DataTables.
      * Returns JSON data. getPurchaseOrdersBySupplierIdTableData
      */
@@ -1860,14 +1812,7 @@ class PurchaseOrderController extends AdminController
         return $this->response->setJSON(['data' => $dataSet]);
     }
 
-
-
-
-
-
-
-
-        /**
+    /**
      * Validation for any field
      */
     public function validateSupplierField(string $fieldName): string
@@ -1883,134 +1828,5 @@ class PurchaseOrderController extends AdminController
     }
 
 
-    /**
-     * Generate unique hash id
-     */
-    public function generateUniqueHashId()
-    {
-        // Generate 16 random bytes of binary data
-        $randomBytes = random_bytes(9);
-
-        // Convert the binary data to a hexadecimal string
-        $hashId = bin2hex($randomBytes);
-
-        return $hashId;
-    }
-
-
-
-    /**
-     * Generates a unique and sequential reference number for financial documents such as requisitions.
-     *
-     * The generated reference number follows the format: PREFIX-YYYY-XXXX
-     * - PREFIX: "PR" for Purchase requisitions (Purchase Orders), "PR".
-     * - YYYY: The current year.
-     * - XXXX: A 4-digit incrementing number that resets every year per document type.
-     *
-     * The method:
-     * - Checks if there is already a number tracker entry for the given type and year.
-     * - If found, it increments the last used number and updates the tracker.
-     * - If not found, it initializes a new entry starting with 0001.
-     * - Uses a database transaction to ensure atomicity and consistency.
-     *
-     * @param string $type The document type, either 'purchase_requisition' or 'purchase_orders'. Defaults to 'purchase_requisition'.
-     * @return string The generated reference number, e.g., "PR-2025-0003" or "PO-2025-0001".
-     * @throws \RuntimeException If the database transaction fails.
-     */
-    public function generateReferenceNumber($type = 'purchase_orders')
-    {
-        $db = \Config\Database::connect();
-        $currentYear = date('Y');
-        $invoiceNumber = '';
-
-        $db->transStart();
-
-        // Check if an entry exists for the type and year
-        $query = $db
-            ->table('purchasing_number_tracker')
-            ->where(['type' => $type, 'year' => $currentYear])
-            ->get();
-
-        if ($query->getNumRows() > 0) {
-            // Increment the last number
-            $row = $query->getRow();
-            $newNumber = $row->last_number + 1;
-
-            // Update the last number
-            $db->table('purchasing_number_tracker')
-                ->where(['type' => $type, 'year' => $currentYear])
-                ->update(['last_number' => $newNumber]);
-        } else {
-            // Create an entry for the new type and year
-            $newNumber = 1;
-            $db->table('purchasing_number_tracker')->insert([
-                'type' => $type,
-                'year' => $currentYear,
-                'last_number' => $newNumber,
-            ]);
-        }
-
-        $db->transComplete();
-
-        if ($db->transStatus() === false) {
-            throw new \RuntimeException('Failed to generate reference number.');
-        }
-
-        // Format the reference number (e.g., "PR-2024-0001" or "PO-2024-0001")
-        $prefix = $type === 'purchase_orders' ? 'PO' : 'PR';
-        $invoiceNumber = sprintf(
-            '%s-%d-%04d',
-            $prefix,
-            $currentYear,
-            $newNumber,
-        );
-
-        return $invoiceNumber;
-    }
-
-
-
-    /**
-     * Generate the next sequential reference number for a Purchase Requisition (PR) for the current year.
-     *
-     * The reference number follows the format: PR-YYYY-XXXX
-     * - PI: A fixed prefix indicating Purchase Requisition.
-     * - YYYY: The current year.
-     * - XXXX: A 4-digit incrementing number starting from 0001 each year.
-     *
-     * If a last reference number exists and is from the current year, this method increments its numeric part.
-     * If no reference exists or the last reference is from a different year, numbering starts from 0001.
-     *
-     * @param object|null $lastReference The last reference object containing `reference_number` (e.g., "PR-2025-0032").
-     * @return string The next formatted reference number (e.g., "PR-2025-0033").
-     */
-
-    private function generateNextReferenceNumber($lastReference)
-    {
-        $currentYear = date('Y');
-        $invoicePrefix = 'PO'; // Prefix for Purchase Orders (e.g., "PO")
-
-        // If there is a last invoice, extract its number
-        if ($lastReference) {
-            $lastReferenceNumber = $lastReference->reference_number;
-            // Extract the numeric part after the year prefix
-            $lastParts = explode('-', $lastReferenceNumber);
-
-            // Check if last number is valid and in the same year
-            if (count($lastParts) === 3 && $lastParts[1] == $currentYear) {
-                $lastNumber = (int) $lastParts[2];
-            } else {
-                $lastNumber = 0; // If it's the first invoice of the year
-            }
-        } else {
-            $lastNumber = 0; // No invoices yet, start from 0
-        }
-
-        // Increment the last number by 1
-        $newNumber = $lastNumber + 1;
-
-        // Generate the new invoice number
-        return sprintf('%s-%d-%04d', $invoicePrefix, $currentYear, $newNumber);
-    }
 
 }
