@@ -574,6 +574,7 @@ class StoreRequisitionModel extends Model
 
         return $referenceNumber;
     }
+    
 
     /**
      * Generate the next sequential reference number for a Store Requisition (SR) for the current year.

@@ -15,13 +15,22 @@ class Module extends BaseModule
     {
         // Add to the Content menu
         $sidebar = service('menus');
-        $item    = new MenuItem([
+        $employees    = new MenuItem([
             'title'           => lang('Hr.employeeTitle'),
             'namedRoute'      => 'employees-list',
             'fontAwesomeIcon' => 'fas fa-id-card',
             'permission'      => 'employees.list',
         ]);
-        $sidebar->menu('sidebar')->collection('content')->addItem($item);
+        $sidebar->menu('sidebar')->collection('content')->addItem($employees);
+
+        //
+     $leaves    = new MenuItem([
+            'title'           => lang('Leaves.leave'),
+            'namedRoute'      => 'leaves-list',
+            'fontAwesomeIcon' => 'fas fa-solid fa-clock',
+            'permission'      => 'leaves.view',
+        ]);
+        $sidebar->menu('sidebar')->collection('content')->addItem($leaves);        
     
       
     }

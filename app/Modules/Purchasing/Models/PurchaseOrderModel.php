@@ -1305,4 +1305,83 @@ class PurchaseOrderModel extends Model
         // Fallback: if nothing works, start from 1
         return sprintf('%07d', 1);
     }
+
+
+
+    /**
+     * Generates a unique and sequential reference number for financial documents such as requisitions.
+     *
+     * The generated reference number follows the format: PREFIX-YYYY-XXXX
+     * - PREFIX: "PR" for Purchase requisitions (Purchase Orders), "PO".
+     * - YYYY: The current year.
+     * - XXXX: A 4-digit incrementing number that resets every year per document type.
+     *
+     * The method:
+     * - Checks if there is already a number tracker entry for the given type and year.
+     * - If found, it increments the last used number and updates the tracker.
+     * - If not found, it initializes a new entry starting with 0001.
+     * - Uses a database transaction to ensure atomicity and consistency.
+     *
+     * @param string $type The document type, either 'purchase_requisition' or 'purchase_orders'. Defaults to 'purchase_requisition'.
+     * @return string The generated reference number, e.g., "PR-2025-0003" or "PO-2025-0001".
+     * @throws \RuntimeException If the database transaction fails.
+     */
+   public function generateReferenceNumber(
+        string $type = 'purchase_orders',
+    ): string {
+        $db = \Config\Database::connect();
+        $referenceNumber = '';
+
+        // Start transaction to lock the tracker table row
+        $db->transStart();
+
+        // Check if an entry exists for the type and year
+        $query = $db
+            ->table('purchasing_number_tracker')
+            ->where(['type' => $type])
+            ->get();
+
+        if ($query->getNumRows() > 0) {
+            // Increment the last number
+            $row = $query->getRow();
+            $newNumber = $row->last_number + 1;
+
+            // Update the last number
+            $db->table('purchasing_number_tracker')
+                ->where(['type' => $type])
+                ->update(['last_number' => $newNumber]);
+        } else {
+            // Create an entry for the new type and year
+            $newNumber = 1;
+            $db->table('purchasing_number_tracker')->insert([
+                'type' => $type,
+                'last_number' => $newNumber,
+            ]);
+        }
+
+        $db->transComplete();
+
+        if ($db->transStatus() === false) {
+            // If the transaction failed, throw an exception
+            throw new RuntimeException(
+                'Failed to generate reference number for type: ' . $type,
+            );
+        }
+
+        // Determine the prefix based on the type
+        $prefix = match ($type) {
+            'purchase_orders' => 'PO',
+            default => 'PO', // Defaults to SR for 'store_requisitions'
+        };
+
+        // Format the reference number (e.g., "0005051")
+        $referenceNumber = sprintf('%07d', $newNumber);
+
+        return $referenceNumber;
+    }
+
+
+
+
+
 }

@@ -233,6 +233,79 @@ class AuthGroups extends BonfireAuthGroups
         'employees.delete'        => 'Can delete existing employees',
         'employees.settings'      => 'Can manage employees settings in admin area',
 
+        'grievances.list'          => 'Can view list of grievance',
+        'grievances.view'          => 'Can view grievance details',
+        'grievances.create'        => 'Can create new grievance',
+        'grievances.edit'          => 'Can edit existing grievance',
+        'grievances.delete'        => 'Can delete existing grievance',
+        'grievances.settings'      => 'Can manage grievance settings in admin area',
+
+        'performances.list'          => 'Can view list of performances',
+        'performances.view'          => 'Can view performance details',
+        'performances.create'        => 'Can create new performance',
+        'performances.edit'          => 'Can edit existing performance',
+        'performances.delete'        => 'Can delete existing performances',
+        'performances.settings'      => 'Can manage performance settings in admin area',
+
+        'personnels.list'          => 'Can view list of Personnel_Requests',
+        'personnels.view'          => 'Can view Personnel_Requests details',
+        'personnels.create'        => 'Can create new Personnel_Requests',
+        'personnels.edit'          => 'Can edit existing Personnel_Requests',
+        'personnels.delete'        => 'Can delete existing Personnel_Requests',
+        'personnels.settings'      => 'Can manage Personnel_Requests settings in admin area',
+
+        'jobs.list'          => 'Can view list of Jobs',
+        'jobs.view'          => 'Can view Jobs details',
+        'jobs.create'        => 'Can create new Jobs',
+        'jobs.edit'          => 'Can edit existing Jobs',
+        'jobs.delete'        => 'Can delete existing Jobs',
+        'jobs.settings'      => 'Can manage Jobs settings in admin area',
+
+        'recruitment.list'          => 'Can view list of Recruitment',
+        'recruitment.view'          => 'Can view Recruitment details',
+        'recruitment.create'        => 'Can create new Recruitment',
+        'recruitment.edit'          => 'Can edit existing Recruitment',
+        'recruitment.delete'        => 'Can delete existing Recruitment',
+        'recruitment.settings'      => 'Can manage Recruitment settings in admin area',
+
+        'leave.list'          => 'Can view list of Leave',
+        'leave.view'          => 'Can view Leave details',
+        'leave.create'        => 'Can create new Leave',
+        'leave.edit'          => 'Can edit existing Leave',
+        'leave.delete'        => 'Can delete existing Leave',
+        'leave.settings'      => 'Can manage Leave settings in admin area',
+
+        'transfers.list'          => 'Can view list of transfer request',
+        'transfers.view'          => 'Can view transfer request details',
+        'transfers.create'        => 'Can create new transfer',
+        'transfers.edit'          => 'Can edit existing transfer',
+        'transfers.delete'        => 'Can delete existing transfer',
+        'transfers.settings'      => 'Can manage transfer settings in admin area',
+
+        'disciplines.list'          => 'Can view list of discipline',
+        'disciplines.view'          => 'Can view discipline details',
+        'disciplines.create'        => 'Can create new discipline',
+        'disciplines.edit'          => 'Can edit existing discipline',
+        'disciplines.delete'        => 'Can delete existing discipline',
+        'disciplines.settings'      => 'Can manage discipline settings in admin area',
+
+
+        'trainings.list'          => 'Can view list of trainings',
+        'trainings.view'          => 'Can view training details',
+        'trainings.create'        => 'Can create new training',
+        'trainings.edit'          => 'Can edit existing training',
+        'trainings.delete'        => 'Can delete existing training',
+        'trainings.settings'      => 'Can manage training settings in admin area',
+
+        'payroll.list'          => 'Can view list of payroll',
+        'payroll.view'          => 'Can view payroll details',
+        'payroll.create'        => 'Can create new payroll',
+        'payroll.edit'          => 'Can edit existing payroll',
+        'payroll.delete'        => 'Can delete existing payroll',
+        'payroll.settings'      => 'Can manage payroll settings in admin area',
+        'payroll.approve'       => 'Can approve payroll',
+        'payroll.reject'        => 'Can reject payroll',
+
 
         // Clients module related permissions:
         'clients.list' => 'Can view a list of clients in the system',
@@ -669,6 +742,16 @@ class AuthGroups extends BonfireAuthGroups
             'stocktransfer.*',
             'suppliers.*',
             'employees.*',
+            'jobs.*',
+            'personnels.*',
+            'leaves.*',
+            'recruitments.*',
+            'disciplines.*',
+            'grievances.*',
+            'performances.*',
+            'payroll.*',
+            'trainings.*',
+            'transfers.*'
 
         ],
         'admin' => [
