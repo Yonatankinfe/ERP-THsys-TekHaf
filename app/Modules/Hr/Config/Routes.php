@@ -119,7 +119,7 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Hr\Controllers'], static
         $routes->get('backtodraftform/(:any)', 'LeavesController::backtoDraftForm/$1', ['as' => 'leave-backtodraftform']);
         $routes->get('rejectedform/(:any)?', 'LeavesController::rejectedForm/$1', ['as' => 'leave-rejectedform']);
         $routes->get('requestform/(:any)?', 'LeavesController::requestForm/$1', ['as' => 'leave-requestform']);
-        $routes->get('requestLeave/(:any)', 'LeavesController::requestLeave/$1');
+        $routes->get('requestLeave/(:any)', 'LeavesController::requestLeave/$1',['as' => 'leave-requestLeave']);
         $routes->post('save', 'LeavesController::save');
         $routes->get('editLeave/(:any)', 'LeavesController::editLeave/$1');
         $routes->get('leaves/(:num)/delete', 'LeavesController::delete/$1', ['as' => 'leave-delete']);
@@ -128,7 +128,32 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Hr\Controllers'], static
         $routes->get('addbalance/(:any)', 'LeavesController::addBalance/$1');
         $routes->post('validateField/(:any)', 'LeavesController::validateField/$1');
 
-        });    
+    }); 
+
+    $routes->group('hr/disciplines', static function ($routes) {
+
+        $routes->match(['GET', 'POST'], '/', 'DisciplinesController::list', ['as' => 'disciplines-list']);
+        $routes->get('new', 'DisciplinesController::create', ['as' => 'discipline-new']);
+        $routes->get('show/(:any)', 'DisciplinesController::show/$1', ['as' => 'discipline-show']);
+        $routes->get('edit/(:any)', 'DisciplinesController::edit/$1', ['as' => 'discipline-edit']);
+        $routes->post('request-approval/(:any)', 'DisciplinesController::requestApproval/$1');
+        $routes->post('approve/(:any)', 'DisciplinesController::approve/$1');
+        $routes->post('rejected/(:any)', 'DisciplinesController::rejected/$1');
+        $routes->post('backtodraft/(:any)', 'DisciplinesController::backToDraft/$1');
+        //htmx form display form
+        $routes->get('approvalform/(:any)', 'DisciplinesController::approvalForm/$1', ['as' => 'discipline-approvalform']);
+        $routes->get('showForm/(:any)', 'DisciplinesController::showForm/$1');
+        $routes->get('rejectedform/(:any)?', 'DisciplinesController::rejectedForm/$1', ['as' => 'discipline-rejectedform']);
+        $routes->get('requestform/(:any)?', 'DisciplinesController::requestForm/$1', ['as' => 'discipline-requestform']);
+        $routes->post('search', 'DisciplinesController::search');
+        $routes->post('save', 'DisciplinesController::save');
+        $routes->get('disciplines/(:num)/delete', 'DisciplinesController::delete/$1', ['as' => 'discipline-delete']);
+        $routes->post('delete-batch', 'DisciplinesController::deleteBatch');
+        $routes->post('validateField/(:any)', 'DisciplinesController::validateField/$1');
+
+
+
+    });    
 
 
 });

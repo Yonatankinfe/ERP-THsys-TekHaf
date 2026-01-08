@@ -15,7 +15,7 @@ $userModel = new UserModel();
     <div class="btn-group" role="group">
         <button 
             class="btn btn-outline-primary d-flex align-items-center gap-2"
-            hx-get="<?= $adminLink . 'requestLeave/' . $employee->hash_id ?>"
+            hx-get="<?= url_to('leave-requestLeave', $employee->hash_id) ?>"
             hx-target="#modals-container"
             hx-trigger="click"
             hx-swap="innerHTML"

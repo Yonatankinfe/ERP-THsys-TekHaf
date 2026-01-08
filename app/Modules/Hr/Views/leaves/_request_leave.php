@@ -1,23 +1,23 @@
 <div id="modal-backdrop" class="modal-backdrop fade" style="display:block;"></div>
 
 <div class="modal fade" id="modal" style="display:block;">
-    <div class="modal-dialog modal-lg"> 
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable"> 
         <form id="rejectForm" method="post" action="<?= $adminLink . 'request-approval/' . esc($employee->hash_id) ?>" enctype="multipart/form-data">
             <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title" id="approvalModalLabel"><?= lang('Leaves.leaveApplicationForm') ?></h5>
+                <div class="modal-header border-0">
+                    <h5 class="modal-title" id="approvalModalLabel"><?= lang('Hr.leaveApplicationForm') ?></h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" onclick="closeModal()"></button>
                 </div>
 
                 <div class="modal-body">
                     <div class="row g-3 mb-4">
                         <div class="col-md-6">
-                            <label for="name"><?= lang('Leaves.name') ?> <span class="text-danger">*</span></label>
+                            <label for="name"><?= lang('Hr.name') ?> <span class="text-danger">*</span></label>
                             <input type="text" class="form-control" id="name" name="name" readonly value="<?= old('name', $fullName ?? '') ?>" required>
                         </div>
                         <div class="col-md-6">
                             <label for="approver_name">
-                                <?= lang('Leaves.directoryApprover') ?> <span class="text-danger">*</span>
+                                <?= lang('Hr.directoryApprover') ?> <span class="text-danger">*</span>
                             </label>
                             <input type="text" class="form-control" id="approver_name" value="<?= old('approver_name', $supervisorFullname ?? '') ?>" readonly required>
                             <input type="hidden" id="approver" name="approver" value="<?= old('approver', $employee->supervisor_id ?? '') ?>">
@@ -26,10 +26,10 @@
 
                         <div class="col-md-6">
                             <label for="leave_type">
-                                <?= lang('Leaves.leaveType') ?> <span class="text-danger">*</span>
+                                <?= lang('Hr.leaveType') ?> <span class="text-danger">*</span>
                             </label>
                             <select class="form-select" id="leave_type" name="leave_type" required>
-                                <option value=""><?= lang('Leaves.selectLeaveType') ?></option>
+                                <option value=""><?= lang('Hr.selectLeaveType') ?></option>
                                 <?php foreach ($leaveTypes as $type): ?>
                                     <option value="<?= esc($type->id) ?>"
                                         <?= old('leave_type', $leave->leave_type ?? '') == $type->id ? 'selected' : '' ?>>
@@ -40,19 +40,19 @@
                         </div>
 
                         <div class="col-md-6">
-                            <label for="days_needed"><?= lang('Leaves.daysNeeded') ?> <span class="text-danger">*</span></label>
+                            <label for="days_needed"><?= lang('Hr.daysNeeded') ?> <span class="text-danger">*</span></label>
                             <input type="number" class="form-control" id="days_needed" name="days_needed" min="1" value="<?= old('days_needed', $leave->days_needed ?? '') ?>" required>
                         </div>
                         <div class="col-md-4">
-                            <label for="start_date"><?= lang('Jobs.startDate') ?> <span class="text-danger">*</span></label>
+                            <label for="start_date"><?= lang('Hr.startDate') ?> <span class="text-danger">*</span></label>
                             <input type="date" class="form-control" id="start_date" name="start_date" value="<?= old('start_date', $leave->start_date ?? '') ?>" required>
                         </div>
                         <div class="col-md-4">
-                            <label for="end_date"><?= lang('Jobs.endDate') ?> <span class="text-danger">*</span></label>
+                            <label for="end_date"><?= lang('Hr.endDate') ?> <span class="text-danger">*</span></label>
                             <input type="date" class="form-control" id="end_date" name="end_date" value="<?= old('end_date', $leave->end_date ?? '') ?>" required>
                         </div>
                         <div class="col-md-4">
-                            <label for="return_date"><?= lang('Leaves.returningDay') ?> <span class="text-danger">*</span></label>
+                            <label for="return_date"><?= lang('Hr.returningDay') ?> <span class="text-danger">*</span></label>
                             <input type="date" class="form-control" id="return_date" name="return_date" value="<?= old('return_date', $leave->return_date ?? '') ?>" required>
                         </div>
                     </div>
@@ -60,12 +60,12 @@
                     <ul class="nav nav-underline mb-3" id="myTab" role="tablist">
                         <li class="nav-item" role="presentation">
                             <button class="nav-link active fw-normal" id="address-tab" data-bs-toggle="tab" data-bs-target="#address-tab-pane" type="button" role="tab" aria-controls="address-tab-pane" aria-selected="true">
-                                <i data-lucide="map-pin"></i> <?= lang('Leaves.address') ?>
+                                <i data-lucide="map-pin"></i> <?= lang('Hr.address') ?>
                             </button>
                         </li>
                         <li class="nav-item" role="presentation">
                             <button class="nav-link fw-normal" id="reason-tab" data-bs-toggle="tab" data-bs-target="#reason-tab-pane" type="button" role="tab" aria-controls="reason-tab-pane" aria-selected="false">
-                                <i data-lucide="file-text"></i> <?= lang('Leaves.reason') ?>
+                                <i data-lucide="file-text"></i> <?= lang('Hr.reason') ?>
                             </button>
                         </li>
                     </ul>
@@ -73,7 +73,7 @@
                     <div class="tab-content" id="myTabContent">
                         <div class="tab-pane fade show active" id="address-tab-pane" role="tabpanel" aria-labelledby="address-tab" tabindex="0">
                             <div class="col-md-4">
-                                <label for="phone_number"><?= lang('Leaves.phoneNumber') ?> <span class="text-danger">*</span></label>
+                                <label for="phone_number"><?= lang('Hr.phoneNumber') ?> <span class="text-danger">*</span></label>
                                 <div class="input-group">
                                     <span class="input-group-text">+251</span>
                                     <input type="tel" class="form-control" id="phone_number" name="phone_number" value="<?= old('phone_number', $leave->phone_number ?? '') ?>">
@@ -81,15 +81,15 @@
                             </div>
                             <div class="row">
                                 <div class="col-md-4">
-                                    <label for="city"><?= lang('Leaves.city') ?></label>
+                                    <label for="city"><?= lang('Hr.city') ?></label>
                                     <input type="text" class="form-control" id="city" name="city" value="<?= old('city', $leave->city ?? '') ?>">
                                 </div>
                                 <div class="col-md-4">
-                                    <label for="kebele_wereda"><?= lang('Leaves.kebeleWereda') ?></label>
+                                    <label for="kebele_wereda"><?= lang('Hr.kebeleWereda') ?></label>
                                     <input type="text" class="form-control" id="kebele_wereda" name="kebele_wereda" value="<?= old('kebele_wereda', $leave->kebele_wereda ?? '') ?>">
                                 </div>
                                 <div class="col-md-4">
-                                    <label for="house_number"><?= lang('Leaves.houseNo') ?></label>
+                                    <label for="house_number"><?= lang('Hr.houseNo') ?></label>
                                     <input type="text" class="form-control" id="house_number" name="house_number" value="<?= old('house_number', $leave->house_number ?? '') ?>">
                                 </div>
                             </div>
@@ -97,7 +97,7 @@
 
                         <div class="tab-pane fade" id="reason-tab-pane" role="tabpanel" aria-labelledby="reason-tab" tabindex="0">
                             <div class="col-md-12">
-                                <label for="reason"><?= lang('Leaves.reason') ?></label>
+                                <label for="reason"><?= lang('Hr.reason') ?></label>
                                 <textarea class="form-control" id="reason" name="reason"><?= old('reason', $leave->reason ?? '') ?></textarea>
                             </div>
                         </div>
@@ -105,7 +105,7 @@
 
                     <!-- Document Upload Section -->
                     <div id="documentUploadSection" class="mt-4" style="display: none;">
-                        <label class="form-label"><?= lang('Leaves.uploadSupportingDocuments') ?> <span class="text-danger">*</span></label>
+                        <label class="form-label"><?= lang('Hr.uploadSupportingDocuments') ?> <span class="text-danger">*</span></label>
                         <div 
                             id="dropZone" 
                             class="border border-2 border-dashed rounded p-4 text-center"
@@ -120,8 +120,8 @@
                             >
                             <div id="noFilesMessage">
                                 <i data-lucide="upload" class="mb-2" style="font-size: 24px;"></i>
-                                <p><?= lang('Leaves.dragAndDropFilesHereOr') ?> <a href="#" id="browseLink" class="text-primary">browse</a></p>
-                                <small class="text-muted"><?= lang('Leaves.supportedFormats') ?></small>
+                                <p><?= lang('Hr.dragAndDropFilesHereOr') ?> <a href="#" id="browseLink" class="text-primary">browse</a></p>
+                                <small class="text-muted"><?= lang('Hr.supportedFormats') ?></small>
                             </div>
                             <div id="fileList" class="mt-2" style="display: none;">
                                 <ul class="list-group" id="fileListItems"></ul>
@@ -130,24 +130,22 @@
                     </div>
                 </div>
 
-                <div class="modal-footer">
-                    <div class="modal-footer">
+                <div class="modal-footer border-top-0">
                         <?php if ('N/B' == $supervisorFullname): ?>
                          <div class="alert alert-warning d-flex align-items-center w-100" role="alert">
                             <i data-lucide="alert-triangle" class="me-2"></i>
                             <div>
-                                <?= lang('Leaves.needApproverMessage') ?: 'You must have an assigned approver to submit a request.' ?>
+                                <?= lang('Hr.needApproverMessage') ?: 'You must have an assigned approver to submit a request.' ?>
                             </div>
                         </div>
                         <?php else: ?>
                             <button type="submit" class="btn btn-primary rounded-pill" id="confirmApprovalBtn">
-                                <?= lang('Leaves.requestButton') ?>
+                                <?= lang('Hr.requestButton') ?>
                             </button>
                         <?php endif; ?>
-                    </div>
 
                     <button type="button" class="btn btn-light rounded-pill" data-bs-dismiss="modal" onclick="closeModal()">
-                        <?= lang('Leaves.cancelButton') ?>
+                        <?= lang('Hr.cancelButton') ?>
                     </button>
                 </div>
             </div>

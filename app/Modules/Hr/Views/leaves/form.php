@@ -1,8 +1,8 @@
 <?php $this->extend('master') ?>
 <?php $this->section('main') ?>
 <x-page-head>
-    <a href="<?= site_url(ADMIN_AREA . '/leaves') ?>" class="back">&larr; <?= lang('Leaves.departmentTitle') ?></a>
-    <h2><?= ! is_null($department->id ?? null) ? lang('Leaves.editDepartment') : lang('Leaves.newDepartment') ?></h2> 
+    <a href="<?= site_url(ADMIN_AREA . '/leaves') ?>" class="back">&larr; <?= lang('Hr.departmentTitle') ?></a>
+    <h2><?= ! is_null($department->id ?? null) ? lang('Hr.editDepartment') : lang('Hr.newDepartment') ?></h2> 
 </x-page-head>
 <form action="<?= $adminLink . 'save' ?>" method="post" autocomplete="off">
     <?= csrf_field() ?>
@@ -15,7 +15,7 @@
             <div class="col mb-2">
                  <!-- Title Field -->
                     <div class="col-md-4 mb-2">
-                        <label for="title" class="form-label"><?= lang('Leaves.title') ?>
+                        <label for="title" class="form-label"><?= lang('Hr.title') ?>
                             <span class="text-danger">*</span>
                         </label>
                         <input type="text" class="form-control" id="title" name="title" value="<?= old('title', $department->title ?? '') ?>">
@@ -23,7 +23,7 @@
 
                 <!-- Description Field -->
                     <div class="row-md-8 mb-2">
-                        <label for="description" class="form-label"><?= lang('Leaves.description') ?></label>
+                        <label for="description" class="form-label"><?= lang('Hr.description') ?></label>
                         <textarea class="form-control" name="description" rows="3"><?= old('description', $department->description ?? '') ?></textarea>
                     </div>
                  </div>

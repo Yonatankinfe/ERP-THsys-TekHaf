@@ -7,8 +7,8 @@ $userModel = new UserModel();
 <?php $this->section('main') ?>
 <x-page-head>
 
-    <a href="<?= site_url(ADMIN_AREA . '/leaves') ?>" class="back">&larr; <?= lang('Leaves.leaveTitle') ?></a>
-    <h2><?= ! is_null($department->id ?? null) ? lang('Leaves.editDepartment') : lang('Leaves.overView') ?></h2> 
+    <a href="<?= $adminLink ?>" class="back">&larr; <?= lang('Hr.leaveTitle') ?></a>
+    <h2><?= ! is_null($department->id ?? null) ? lang('Hr.editDepartment') : lang('Hr.overView') ?></h2> 
 
 
 </x-page-head>
@@ -24,7 +24,7 @@ $userModel = new UserModel();
                     </div>
                     <div>
                         <h5 id="requests-week" class="fs-2 text-dark mb-0">--</h5>
-                        <h5 class="text-muted mb-1"><?= lang('Leaves.requestsThisWeek') ?></h5>
+                        <h5 class="text-muted mb-1"><?= lang('Hr.requestsThisWeek') ?></h5>
                     </div>
                 </div>
             </div>
@@ -38,7 +38,7 @@ $userModel = new UserModel();
                     </div>
                     <div>
                         <h5 id="requests-month" class="fs-2 text-dark mb-0">--</h5>
-                        <h5 class="text-muted mb-1"><?= lang('Leaves.requestsThisMonth') ?></h5>
+                        <h5 class="text-muted mb-1"><?= lang('Hr.requestsThisMonth') ?></h5>
                     </div>
                 </div>
             </div>
@@ -52,7 +52,7 @@ $userModel = new UserModel();
                     </div>
                     <div>
                         <h5 id="pending-requests" class="fs-2 text-dark mb-0">--</h5>
-                        <h5 class="text-muted mb-1"><?= lang('Leaves.pendingRequests') ?></h5>
+                        <h5 class="text-muted mb-1"><?= lang('Hr.pendingRequests') ?></h5>
                     </div>
                 </div>
             </div>
@@ -66,7 +66,7 @@ $userModel = new UserModel();
                     </div>
                     <div>
                         <h5 id="on-leave-today" class="fs-2 text-dark mb-0">--</h5>
-                        <h5 class="text-muted mb-1"><?= lang('Leaves.onLeaveToday') ?></h5>
+                        <h5 class="text-muted mb-1"><?= lang('Hr.onLeaveToday') ?></h5>
                     </div>
                 </div>
             </div>
@@ -78,7 +78,7 @@ $userModel = new UserModel();
             <div class="col">
                 <div class="card h-100 shadow-sm">
                     <div class="card-body">
-                        <h3 class="card-title h5 fw-bold text-dark"><?= lang('Leaves.leaveTypesDistribution') ?></h3>
+                        <h3 class="card-title h5 fw-bold text-dark"><?= lang('Hr.leaveTypesDistribution') ?></h3>
                         <div id="piechart" class="w-100" style="height: 320px;"></div>
                     </div>
                 </div>
@@ -88,7 +88,7 @@ $userModel = new UserModel();
             <div class="col">
             <div class="card h-100 shadow-sm">
                 <div class="card-body">
-                    <h3 class="card-title h5 fw-bold text-dark"><?= lang('Leaves.monthlyRequestTrends') ?></h3>
+                    <h3 class="card-title h5 fw-bold text-dark"><?= lang('Hr.monthlyRequestTrends') ?></h3>
                     <div id="barchart_div" class="w-100" style="height: 320px;"></div>
                 </div>
             </div>
@@ -135,11 +135,11 @@ $userModel = new UserModel();
         <div class="d-flex align-items-center mt-3 mt-sm-0 gap-3">
             <div class="d-flex align-items-center">
                 <span class="rounded-circle-2 me-2 on-leave-circle-2"></span>
-                <?= lang('Leaves.onLeave') ?>
+                <?= lang('Hr.onLeave') ?>
             </div>
             <div class="d-flex align-items-center">
                 <span class="rounded-circle-2 me-2 pending-circle-2"></span>
-                <?= lang('Leaves.pending') ?>
+                <?= lang('Hr.pending') ?>
             </div>
         </div>
     </div>
@@ -194,19 +194,19 @@ $userModel = new UserModel();
         <li class="nav-item" role="presentation">
             <button class="nav-link text-secondary fw-medium" id="on-leave-tab" data-bs-toggle="tab" 
                 data-bs-target="#on-leave-pane" type="button" role="tab" aria-controls="on-leave-pane" aria-selected="false">
-                <i data-lucide="user-check" class="me-1 text-muted" style="width:16px;"></i> <?= lang('Leaves.onLeave') ?>
+                <i data-lucide="user-check" class="me-1 text-muted" style="width:16px;"></i> <?= lang('Hr.onLeave') ?>
             </button>
         </li>
         <li class="nav-item" role="presentation">
             <button class="nav-link text-secondary fw-medium" id="pending-tab" data-bs-toggle="tab" 
                 data-bs-target="#pending-pane" type="button" role="tab" aria-controls="pending-pane" aria-selected="false">
-                <i data-lucide="clock" class="me-1 text-muted" style="width:16px;"></i> <?= lang('Leaves.pendingRequests') ?>
+                <i data-lucide="clock" class="me-1 text-muted" style="width:16px;"></i> <?= lang('Hr.pendingRequests') ?>
             </button>
         </li>
         <li class="nav-item" role="presentation">
             <button class="nav-link text-secondary fw-medium" id="leave-plan-tab" data-bs-toggle="tab" 
                 data-bs-target="#leave-plan-pane" type="button" role="tab" aria-controls="leave-plan-pane" aria-selected="false">
-                <i data-lucide="briefcase" class="me-1 text-muted" style="width:16px;"></i> <?= lang('Leaves.leavePlan') ?>
+                <i data-lucide="briefcase" class="me-1 text-muted" style="width:16px;"></i> <?= lang('Hr.leavePlan') ?>
             </button>
         </li>
     </ul>
@@ -233,10 +233,10 @@ $userModel = new UserModel();
                     <div id="general-filter-panel" class="d-none position-absolute top-100 end-0 w-100 w-md-75 w-lg-50 mt-2" style="z-index: 10;">
                         <div class="card shadow-lg">
                             <div class="card-body p-4">
-                                <h5 class="card-title mb-3"><?= lang('Leaves.filterOptions') ?></h5>
+                                <h5 class="card-title mb-3"><?= lang('Hr.filterOptions') ?></h5>
                                 <div class="row g-3">
                                     <div class="col-md-6">
-                                        <label for="general-leave-type-filter" class="form-label"><?= lang('Leaves.leaveType') ?></label>
+                                        <label for="general-leave-type-filter" class="form-label"><?= lang('Hr.leaveType') ?></label>
                                         <select id="general-leave-type-filter" class="form-select">
                                             <option value="">All Types</option>
                                             <?php foreach ($leaveTypes as $id => $name) : ?>
@@ -246,16 +246,16 @@ $userModel = new UserModel();
                                     </div>
                                    
                                     <div class="col-md-6">
-                                        <label for="general-start-date-filter" class="form-label"><?= lang('Leaves.startDate') ?></label>
+                                        <label for="general-start-date-filter" class="form-label"><?= lang('Hr.startDate') ?></label>
                                         <input type="text" id="general-start-date-filter" class="form-control flatpickr" placeholder="Select start date">
                                     </div>
                                     <div class="col-md-6">
-                                        <label for="general-end-date-filter" class="form-label"><?= lang('Leaves.endDate') ?></label>
+                                        <label for="general-end-date-filter" class="form-label"><?= lang('Hr.endDate') ?></label>
                                         <input type="text" id="general-end-date-filter" class="form-control flatpickr" placeholder="Select end date">
                                     </div>
                                 </div>
                                 <div class="d-flex justify-content-end gap-2 pt-4">
-                                    <button id="general-clear-filters-button" class="btn btn-light"><?= lang('Leaves.clearFilters') ?></button>
+                                    <button id="general-clear-filters-button" class="btn btn-light"><?= lang('Hr.clearFilters') ?></button>
                                 </div>
                             </div>
                         </div>
@@ -266,11 +266,11 @@ $userModel = new UserModel();
                 <table class="table table-borderless table-hover align-middle" id="general-table">
                     <thead>
                         <tr>
-                            <th class="px-4 py-3"><?= lang('Leaves.employee') ?></th>
-                            <th class="px-4 py-3"><?= lang('Leaves.leaveType') ?></th>
-                            <th class="px-4 py-3"><?= lang('Leaves.startDate') ?></th>
-                            <th class="px-4 py-3"><?= lang('Leaves.endDate') ?></th>
-                            <th class="px-4 py-3"><?= lang('Leaves.status') ?></th>
+                            <th class="px-4 py-3"><?= lang('Hr.employee') ?></th>
+                            <th class="px-4 py-3"><?= lang('Hr.leaveType') ?></th>
+                            <th class="px-4 py-3"><?= lang('Hr.startDate') ?></th>
+                            <th class="px-4 py-3"><?= lang('Hr.endDate') ?></th>
+                            <th class="px-4 py-3"><?= lang('Hr.status') ?></th>
                         </tr>
                     </thead>
                     <tbody>
@@ -326,12 +326,12 @@ $userModel = new UserModel();
                     <div id="on-leave-filter-panel" class="d-none position-absolute top-100 end-0 w-100 w-md-75 w-lg-50 mt-2" style="z-index: 10;">
                         <div class="card shadow-lg">
                             <div class="card-body p-4">
-                                <h5 class="card-title mb-3"><?= lang('Leaves.filterOptions') ?></h5>
+                                <h5 class="card-title mb-3"><?= lang('Hr.filterOptions') ?></h5>
                                 <div class="row g-3">
                                     <div class="col-md-6">
-                                        <label for="on-leave-type-filter" class="form-label"><?= lang('Leaves.leaveType') ?></label>
+                                        <label for="on-leave-type-filter" class="form-label"><?= lang('Hr.leaveType') ?></label>
                                         <select id="on-leave-type-filter" class="form-select">
-                                            <option value=""><?= lang('Leaves.allTypes') ?></option>
+                                            <option value=""><?= lang('Hr.allTypes') ?></option>
                                             <?php foreach ($leaveTypes as $id => $name) : ?>
                                                 <option value="<?= esc($name) ?>"><?= esc($name) ?></option>
                                             <?php endforeach; ?>
@@ -339,16 +339,16 @@ $userModel = new UserModel();
                                     </div>
                                     
                                     <div class="col-md-6">
-                                        <label for="on-leave-start-date-filter" class="form-label"><?= lang('Leaves.startDate') ?></label>
+                                        <label for="on-leave-start-date-filter" class="form-label"><?= lang('Hr.startDate') ?></label>
                                         <input type="text" id="on-leave-start-date-filter" class="form-control flatpickr" placeholder="Select start date">
                                     </div>
                                     <div class="col-md-6">
-                                        <label for="on-leave-end-date-filter" class="form-label"><?= lang('Leaves.endDate') ?></label>
+                                        <label for="on-leave-end-date-filter" class="form-label"><?= lang('Hr.endDate') ?></label>
                                         <input type="text" id="on-leave-end-date-filter" class="form-control flatpickr" placeholder="Select end date">
                                     </div>
                                 </div>
                                 <div class="d-flex justify-content-end gap-2 pt-4">
-                                    <button id="on-leave-clear-filters-button" class="btn btn-light"><?= lang('Leaves.clearFilters') ?></button>
+                                    <button id="on-leave-clear-filters-button" class="btn btn-light"><?= lang('Hr.clearFilters') ?></button>
                                 </div>
                             </div>
                         </div>
@@ -359,11 +359,11 @@ $userModel = new UserModel();
                 <table class="table table-borderless table-hover align-middle" id="on-leave-table">
                     <thead>
                         <tr>
-                            <th class="px-4 py-3"><?= lang('Leaves.employee') ?></th>
-                            <th class="px-4 py-3"><?= lang('Leaves.leaveType') ?></th>
-                            <th class="px-4 py-3"><?= lang('Leaves.startDate') ?></th>
-                            <th class="px-4 py-3"><?= lang('Leaves.endDate') ?></th>
-                            <th class="px-4 py-3"><?= lang('Leaves.status') ?></th>
+                            <th class="px-4 py-3"><?= lang('Hr.employee') ?></th>
+                            <th class="px-4 py-3"><?= lang('Hr.leaveType') ?></th>
+                            <th class="px-4 py-3"><?= lang('Hr.startDate') ?></th>
+                            <th class="px-4 py-3"><?= lang('Hr.endDate') ?></th>
+                            <th class="px-4 py-3"><?= lang('Hr.status') ?></th>
                         </tr>
                     </thead>
                     <tbody>
@@ -419,12 +419,12 @@ $userModel = new UserModel();
                     <div id="pending-filter-panel" class="d-none position-absolute top-100 end-0 w-100 w-md-75 w-lg-50 mt-2" style="z-index: 10;">
                         <div class="card shadow-lg">
                             <div class="card-body p-4">
-                                <h5 class="card-title mb-3"><?= lang('Leaves.filterOptions') ?></h5>
+                                <h5 class="card-title mb-3"><?= lang('Hr.filterOptions') ?></h5>
                                 <div class="row g-3">
                                     <div class="col-md-6">
-                                        <label for="pending-leave-type-filter" class="form-label"><?= lang('Leaves.leaveType') ?></label>
+                                        <label for="pending-leave-type-filter" class="form-label"><?= lang('Hr.leaveType') ?></label>
                                         <select id="pending-leave-type-filter" class="form-select">
-                                            <option value=""><?= lang('Leaves.allTypes') ?></option>
+                                            <option value=""><?= lang('Hr.allTypes') ?></option>
                                             <?php foreach ($leaveTypes as $id => $name) : ?>
                                                 <option value="<?= esc($name) ?>"><?= esc($name) ?></option>
                                             <?php endforeach; ?>
@@ -432,16 +432,16 @@ $userModel = new UserModel();
                                     </div>
                                     
                                     <div class="col-md-6">
-                                        <label for="pending-start-date-filter" class="form-label"><?= lang('Leaves.startDate') ?></label>
+                                        <label for="pending-start-date-filter" class="form-label"><?= lang('Hr.startDate') ?></label>
                                         <input type="text" id="pending-start-date-filter" class="form-control flatpickr" placeholder="Select start date">
                                     </div>
                                     <div class="col-md-6">
-                                        <label for="pending-end-date-filter" class="form-label"><?= lang('Leaves.endDate') ?></label>
+                                        <label for="pending-end-date-filter" class="form-label"><?= lang('Hr.endDate') ?></label>
                                         <input type="text" id="pending-end-date-filter" class="form-control flatpickr" placeholder="Select end date">
                                     </div>
                                 </div>
                                 <div class="d-flex justify-content-end gap-2 pt-4">
-                                    <button id="pending-clear-filters-button" class="btn btn-light"><?= lang('Leaves.clearFilters') ?></button>
+                                    <button id="pending-clear-filters-button" class="btn btn-light"><?= lang('Hr.clearFilters') ?></button>
                                 </div>
                             </div>
                         </div>
@@ -452,11 +452,11 @@ $userModel = new UserModel();
                 <table class="table table-borderless table-hover align-middle" id="pending-table">
                     <thead>
                         <tr>
-                            <th class="px-4 py-3"><?= lang('Leaves.employee') ?></th>
-                            <th class="px-4 py-3"><?= lang('Leaves.leaveType') ?></th>
-                            <th class="px-4 py-3"><?= lang('Leaves.startDate') ?></th>
-                            <th class="px-4 py-3"><?= lang('Leaves.endDate') ?></th>
-                            <th class="px-4 py-3"><?= lang('Leaves.status') ?></th>
+                            <th class="px-4 py-3"><?= lang('Hr.employee') ?></th>
+                            <th class="px-4 py-3"><?= lang('Hr.leaveType') ?></th>
+                            <th class="px-4 py-3"><?= lang('Hr.startDate') ?></th>
+                            <th class="px-4 py-3"><?= lang('Hr.endDate') ?></th>
+                            <th class="px-4 py-3"><?= lang('Hr.status') ?></th>
                         </tr>
                     </thead>
                     <tbody>
@@ -510,20 +510,20 @@ $userModel = new UserModel();
                     <div id="leave-plan-filter-panel" class="d-none position-absolute top-100 end-0 w-100 w-md-75 w-lg-50 mt-2" style="z-index: 10;">
                         <div class="card shadow-lg">
                             <div class="card-body p-4">
-                                <h5 class="card-title mb-3"><?= lang('Leaves.filterOptions') ?></h5>
+                                <h5 class="card-title mb-3"><?= lang('Hr.filterOptions') ?></h5>
                                 <div class="row g-3">
                                     
                                     <div class="col-md-6">
-                                        <label for="leave-plan-start-date-filter" class="form-label"><?= lang('Leaves.startDate') ?></label>
+                                        <label for="leave-plan-start-date-filter" class="form-label"><?= lang('Hr.startDate') ?></label>
                                         <input type="text" id="leave-plan-start-date-filter" class="form-control flatpickr" placeholder="Select start date">
                                     </div>
                                     <div class="col-md-6">
-                                        <label for="leave-plan-end-date-filter" class="form-label"><?= lang('Leaves.endDate') ?></label>
+                                        <label for="leave-plan-end-date-filter" class="form-label"><?= lang('Hr.endDate') ?></label>
                                         <input type="text" id="leave-plan-end-date-filter" class="form-control flatpickr" placeholder="Select end date">
                                     </div>
                                 </div>
                                 <div class="d-flex justify-content-end gap-2 pt-4">
-                                    <button id="leave-plan-clear-filters-button" class="btn btn-light"><?= lang('Leaves.clearFilters') ?></button>
+                                    <button id="leave-plan-clear-filters-button" class="btn btn-light"><?= lang('Hr.clearFilters') ?></button>
                                 </div>
                             </div>
                         </div>
@@ -534,9 +534,9 @@ $userModel = new UserModel();
                 <table class="table table-borderless table-hover align-middle" id="leave-plan-table">
                     <thead>
                         <tr>
-                            <th class="px-4 py-3"><?= lang('Leaves.employee') ?></th>
-                            <th class="px-4 py-3"><?= lang('Leaves.startDate') ?></th>
-                            <th class="px-4 py-3"><?= lang('Leaves.endDate') ?></th>
+                            <th class="px-4 py-3"><?= lang('Hr.employee') ?></th>
+                            <th class="px-4 py-3"><?= lang('Hr.startDate') ?></th>
+                            <th class="px-4 py-3"><?= lang('Hr.endDate') ?></th>
                         </tr>
                     </thead>
                     <tbody>

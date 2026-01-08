@@ -7,7 +7,7 @@ namespace App\Modules\Leaves\Libraries;
  */
 class DepartmentCells
 {
-    protected $viewPrefix = 'App\Modules\Leaves\Views\\';
+    protected $viewPrefix = 'App\Modules\Hr\Views\leaves\\';
 
     /**
      * Displays the form fields for leaves meta fields.

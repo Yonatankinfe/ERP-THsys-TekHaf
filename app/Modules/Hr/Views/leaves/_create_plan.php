@@ -75,7 +75,7 @@
               <div class="accordion-item">
                 <h2 class="accordion-header" id="heading<?= $index ?>">
                   <button class="accordion-button <?= $index === 0 ? '' : 'collapsed' ?>" type="button" data-bs-toggle="collapse" data-bs-target="#collapse<?= $index ?>" aria-expanded="<?= $index === 0 ? 'true' : 'false' ?>" aria-controls="collapse<?= $index ?>">
-                    <?= lang('Leaves.planFor') ?> <?= esc($name) ?>
+                    <?= lang('Hr.planFor') ?> <?= esc($name) ?>
                   </button>
                 </h2>
                 <div id="collapse<?= $index ?>" class="accordion-collapse collapse <?= $index === 0 ? 'show' : '' ?>" aria-labelledby="heading<?= $index ?>" data-bs-parent="#planAccordion">
@@ -85,7 +85,7 @@
                       <input type="hidden" id="balance_hidden<?= $index ?>" value="<?= $emp->balance ?>">
 
                       <div class="mb-3">
-                        <label class="form-label"><?= lang('Leaves.leaveBalance') ?></label>
+                        <label class="form-label"><?= lang('Hr.leaveBalance') ?></label>
                         <div class="stat-card">
                           <div class="stat-label"><i data-lucide="wallet"></i><span>Available Days</span></div>
                           <span class="stat-value"><?= $emp->balance ?></span>
@@ -96,14 +96,14 @@
                         <div class="date-range-row mb-2">
                           <div class="date-inputs row g-2">
                             <div class="col-md-6">
-                              <label class="form-label"><?= lang('Leaves.startDate') ?></label>
+                              <label class="form-label"><?= lang('Hr.startDate') ?></label>
                               <div class="input-group-icon">
                                 <i class="icon" data-lucide="calendar-arrow-right"></i>
                                 <input type="text" name="plans[<?= $emp->id ?>][start_dates][]" class="form-control flatpickr" required onchange="calculateTotalDays(<?= $index ?>)">
                               </div>
                             </div>
                             <div class="col-md-6">
-                              <label class="form-label"><?= lang('Leaves.endDate') ?></label>
+                              <label class="form-label"><?= lang('Hr.endDate') ?></label>
                               <div class="input-group-icon">
                                 <i class="icon" data-lucide="calendar-arrow-left"></i>
                                 <input type="text" name="plans[<?= $emp->id ?>][end_dates][]" class="form-control flatpickr" required onchange="calculateTotalDays(<?= $index ?>)">
@@ -119,14 +119,14 @@
                       </button>
 
                       <div class="mb-4">
-                        <label class="form-label"><?= lang('Leaves.summary') ?></label>
+                        <label class="form-label"><?= lang('Hr.summary') ?></label>
                         <div class="stat-card">
                           <div class="stat-label"><i data-lucide="sigma"></i><span>Total Days Planned</span></div>
                           <input type="hidden" name="plans[<?= $emp->id ?>][total_days]" id="total_days_hidden<?= $index ?>">
                           <span id="total_days_display<?= $index ?>" class="stat-value">0</span>
                         </div>
                         <div id="error_message<?= $index ?>" class="balance-error">
-                          <i data-lucide="alert-triangle" style="width:14px; height:14px; vertical-align: text-bottom;"></i> <?= lang('Leaves.totalPlannedDaysExceedAvailableBalance') ?>
+                          <i data-lucide="alert-triangle" style="width:14px; height:14px; vertical-align: text-bottom;"></i> <?= lang('Hr.totalPlannedDaysExceedAvailableBalance') ?>
                         </div>
                       </div>
                   </div>
@@ -253,7 +253,7 @@
           </script>
         </div>
         <div class="modal-footer">
-          <button type="submit" class="btn btn-primary rounded-pill"><?= lang('Leaves.save') ?></button>
+          <button type="submit" class="btn btn-primary rounded-pill"><?= lang('Hr.save') ?></button>
           <button type="button" class="btn btn-light rounded-pill" data-bs-dismiss="modal" onclick="closeModal()"><?= lang('Departments.cancel') ?></button>
         </div>
       </div>

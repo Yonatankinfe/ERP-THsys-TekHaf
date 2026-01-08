@@ -7,7 +7,7 @@ namespace App\Modules\Employees\Libraries;
  */
 class EmployeeCells
 {
-    protected $viewPrefix = 'App\Modules\Employees\Views\\';
+    protected $viewPrefix = 'App\Modules\Hr\Views\employees\\';
 
     /**
      * Displays the form fields for employees meta fields.
