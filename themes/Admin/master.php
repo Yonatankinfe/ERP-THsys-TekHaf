@@ -402,6 +402,9 @@
 <?= asset_link('admin/alpinejs/alpinejs.min.js', 'js') ?>
 <?= asset_link('admin/js/admin.js', 'js') ?>
 
+<div id="modals-container"></div>
+
+
 <?= $this->renderSection('scripts') ?>
 
 <?= $viewMeta->render('script') ?>

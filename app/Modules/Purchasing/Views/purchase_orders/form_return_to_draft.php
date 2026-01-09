@@ -11,9 +11,7 @@
 
 <form id="myForm" method="post" autocomplete="off" hx-include="closest .return_to_draft_form" hx-post="<?= $adminLink . 'returnToDraft' ?>" hx-target="#response-container" hx-swap="innerHTML">
 
-
 <?= csrf_field() ?> 
-
 
 <div class="modal-header border-0">
 <h5 class="modal-title"><?= lang('Purchasing.labelRequestReturnToDraft') ?> - <?= lang('Purchasing.labelOrderNumber') ?>: <?= $order->reference_number ?></h5>
@@ -37,7 +35,7 @@
 </div>
 
 <div class="modal-footer border-top-0">
-  <input type="hidden" name="hash_id" id="hash_id" value="<?= $order->hash_id ?>">
+<input type="hidden" name="hash_id" id="hash_id" value="<?= $order->hash_id ?>">
 <input type="submit" class="btn btn-primary px-4 rounded-pill" id="btnApprove" name="btnApprove" value="<?= lang('Purchasing.labelSubmitForReturnToDraft') ?>">
 <button type="button" class="btn btn-light px-4 rounded-pill" onclick="closeModal()"><?= lang('Purchasing.cancel') ?></button>
 </div>

@@ -5,7 +5,7 @@ namespace App\Modules\Purchasing\Models;
 use CodeIgniter\Model;
 use CodeIgniter\I18n\Time;
 
-class GoodsReceivingVoucherModel extends Model
+class GoodsReceivingModel extends Model
 {
     protected $table = 'goods_receiving_vouchers';
     protected $primaryKey = 'id';

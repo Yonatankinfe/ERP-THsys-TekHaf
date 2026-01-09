@@ -12,7 +12,7 @@ use Psr\Log\LoggerInterface;
 
 use Bonfire\Users\Models\UserModel;
 use App\Modules\Purchasing\Models\PurchaseOrderModel;
-use App\Modules\Purchasing\Models\GoodsReceivingVoucherModel;
+use App\Modules\Purchasing\Models\GoodsReceivingModel;
 use App\Modules\Purchasing\Models\SupplierModel;
 use App\Modules\Regions\Models\RegionsModel;
 
@@ -25,8 +25,8 @@ class SupplierController extends AdminController
     protected $supplierModel;
     protected $regionModel;
     protected $userModel;
-    protected $purchaseOrderModel;
-    protected $goodsReceivingVoucherModel;
+    protected $poModel;
+    protected $grvModel;
 
     public $now;
     public $today;
@@ -47,8 +47,8 @@ class SupplierController extends AdminController
         $this->supplierModel = new SupplierModel();
         $this->regionModel = new RegionsModel();
         $this->userModel = new UserModel();
-        $this->purchaseOrderModel = new PurchaseOrderModel();
-        $this->goodsReceivingVoucherModel = new GoodsReceivingVoucherModel();
+        $this->poModel = new PurchaseOrderModel();
+        $this->grvModel = new GoodsReceivingModel();
 
         $this->now = date('Y-m-d H:i:s');
         $this->today = date('Y-m-d');
@@ -176,8 +176,8 @@ class SupplierController extends AdminController
         }
 
         // Get the total sum of purchasing for the supplier
-        $poTotalAmountToDate = $this->purchaseOrderModel->getTotalPurchaseOrderAmountBySupplier($supplier->id);
-        $grvTotalAmountToDate = $this->goodsReceivingVoucherModel->sumGRVsBySupplierId($supplier->id);
+        $poTotalAmountToDate = $this->poModel->getTotalPurchaseOrderAmountBySupplier($supplier->id);
+        $grvTotalAmountToDate = $this->grvModel->sumGRVsBySupplierId($supplier->id);
 
         helper('form');
         return $this->render($this->viewPrefix . 'suppliers/' . 'show', [
@@ -204,7 +204,6 @@ class SupplierController extends AdminController
         $supplier = new Supplier();
         $regions = $this->regionModel->orderBy('title', 'asc')->findAll();
         $hashId = $this->generateUniqueHashId();
-
         helper('form');
 
         return $this->render($this->viewPrefix . 'suppliers/' . 'form', [
