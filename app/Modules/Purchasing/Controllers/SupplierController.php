@@ -27,6 +27,7 @@ class SupplierController extends AdminController
     protected $userModel;
     protected $poModel;
     protected $grvModel;
+    
 
     public $now;
     public $today;
