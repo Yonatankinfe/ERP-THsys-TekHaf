@@ -97,11 +97,13 @@ public function create()
 
     $userModel      = model(UserModel::class);
     $employeesAll   = $userModel
-        ->select('users.id, users.first_name, users.last_name, employees.id as employee_id, employees.employee_code')
+        ->select('users.id, users.first_name, users.last_name, employees.id as employee_id, employees.employee_code, employees.cell_phone, employees.telephone_number')
         ->join('employees', 'employees.user_id = users.id', 'inner')
         ->where('users.deleted_at', null)
+        ->where('employees.employment_status','active')
         ->where('employees.deleted_at', null)
-        //->limit(50)
+        ->orderBy("users.first_name", "ASC")
+        ->limit(15)
         ->findAll();
 
     $this->getHugeRTE();

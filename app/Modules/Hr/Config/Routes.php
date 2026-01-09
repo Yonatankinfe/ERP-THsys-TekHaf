@@ -151,9 +151,43 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Hr\Controllers'], static
         $routes->post('delete-batch', 'DisciplinesController::deleteBatch');
         $routes->post('validateField/(:any)', 'DisciplinesController::validateField/$1');
 
-
-
     });    
+
+    $routes->group('hr/performances', static function ($routes) {
+
+        $routes->match(['GET', 'POST'], '/', 'PerformancesController::list', ['as' => 'performances-list']);
+        $routes->get('new', 'PerformancesController::create', ['as' => 'performance-new']);
+        $routes->get('newGoal/(:any)', 'PerformancesController::newGoal/$1', ['as' => 'performance-newGoal']);
+        $routes->get('show/(:any)', 'PerformancesController::show/$1', ['as' => 'performance-show']);
+        $routes->get('edit/(:any)', 'PerformancesController::edit/$1', ['as' => 'performance-edit']);
+        $routes->get('newTasks/(:any)', 'PerformancesController::newTasks/$1', ['as' => 'performance-newTasks']);
+        $routes->get('newTasks/(:any)', 'PerformancesController::newTasks/$1', ['as' => 'performance-newTasks']);
+        $routes->post('saveTask/(:any)', 'PerformancesController::saveTask/$1', ['as' => 'performance-saveTask']);  
+        $routes->get('(:num)/delete', 'PerformancesController::delete/$1', ['as' => 'performance-delete']);
+        $routes->post('delete-batch', 'PerformancesController::deleteBatch');
+        $routes->post('validateField/(:any)', 'PerformancesController::validateField/$1');
+        $routes->post('newPerformanceSave','PerformancesController::newPerformanceSave',['as' => 'performance-newPerformanceSave']);
+        $routes->post('saveScore/(:any)','PerformancesController::saveScore/$1',['as' => 'performance-saveScore']);
+        $routes->post('save', 'PerformancesController::save');
+        $routes->post('activePerformance/(:any)', 'PerformancesController::activePerformance/$1', ['as' => 'performance-activePerformance']);
+        $routes->post('submitDepartmentPerformance/(:any)','PerformancesController::submitDepartmentPerformance/$1', ['as' => 'submitDepartmentPerformance']);
+        $routes->post('saveGoalSetting/(:any)','PerformancesController::saveGoalSetting/$1');
+        $routes->post('completePerformnace/(:any)','PerformancesController::completePerformnace/$1',['as' => 'performance-completePerformnace']);
+        $routes->get('departmentShow/(:any)','PerformancesController::departmentShow/$1',['as' => 'performance-departmentShow']);
+        $routes->get('showDepartmentCEO/(:segment)/(:segment)','PerformancesController::showDepartmentCEO/$1/$2',['as' => 'performance-showDepartmentCEO']);
+        $routes->get('overView/(:any)','PerformancesController::overView/$1',['as' => 'performance-overView']);
+        $routes->post('closePerfomance/(:any)','PerformancesController::closePerfomance/$1',['as' => 'performance-closePerfomance']);
+        $routes->post('saveSubGoalScore/(:any)','PerformancesController::saveSubGoalScore/$1',['as' => 'performance-saveSubGoalScore']);
+        //htmx 
+        $routes->get('activePerformanceForm/(:any)','PerformancesController::activePerformanceForm/$1',['as' => 'performance-activePerformanceForm']);
+        $routes->get('startPerformanceForm', 'PerformancesController::startPerformanceForm', ['as' => 'performance-newPerformance']);
+        $routes->get('approvalform/(:any)', 'PerformancesController::approvalForm/$1', ['as' => 'performance-approvalform']);
+        $routes->get('backtodraftform/(:any)', 'PerformancesController::backToDraftForm/$1', ['as' => 'performance-backtodraftform']);
+        $routes->get('rejectedform/(:any)?', 'PerformancesController::rejectedForm/$1', ['as' => 'performance-rejectedform']);
+        $routes->get('requestform/(:any)?', 'PerformancesController::requestForm/$1', ['as' => 'performance-requestform']);
+        $routes->get('addScore/(:any)', 'PerformancesController::addScore/$1', ['as' => 'performance-addScore']);
+        $routes->get('addScoreForSubGoal/(:any)', 'PerformancesController::addScoreForSubGoal/$1', ['as' => 'performance-addScoreForSubGoal']);
+    }); 
 
 
 });

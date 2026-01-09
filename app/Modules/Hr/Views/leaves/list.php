@@ -258,13 +258,7 @@ $userModel = new UserModel();
 <x-admin-box>
     <!-- Tabs -->
     <ul class="nav nav-underline mb-3" id="myTab" role="tablist">
-        <li class="nav-item" role="presentation">
-            <button class="nav-link active fw-normal" id="balance-tab"
-                    data-bs-toggle="tab" data-bs-target="#balance-tab-pane"
-                    type="button" role="tab" aria-controls="balance-tab-pane" aria-selected="true">
-                <i data-lucide="wallet"></i> <?= lang('Hr.balance') ?>
-            </button>
-        </li>
+        
 
         <?php if (!empty($leaveRequest)) : ?>
             <li class="nav-item" role="presentation">
@@ -276,11 +270,19 @@ $userModel = new UserModel();
             </li>
         <?php endif; ?>
 
-        <li class="nav-item" role="presentation">
-            <button class="nav-link fw-normal" id="requests-tab"
+        <li class="nav-item-active" role="presentation">
+            <button class="nav-link active fw-normal" id="requests-tab"
                     data-bs-toggle="tab" data-bs-target="#requests-tab-pane"
                     type="button" role="tab" aria-controls="requests-tab-pane" aria-selected="false">
                 <i data-lucide="file-text"></i> <?= lang('Hr.leaveRequests') ?>
+            </button>
+        </li>
+
+        <li class="nav-item" role="presentation">
+            <button class="nav-link fw-normal" id="balance-tab"
+                    data-bs-toggle="tab" data-bs-target="#balance-tab-pane"
+                    type="button" role="tab" aria-controls="balance-tab-pane" aria-selected="true">
+                <i data-lucide="wallet"></i> <?= lang('Hr.balance') ?>
             </button>
         </li>
     </ul>
@@ -288,7 +290,7 @@ $userModel = new UserModel();
     <!-- Tab Panes -->
     <div class="tab-content" id="myTabContent">
         <!-- Balance Tab -->
-        <div class="tab-pane fade show active" id="balance-tab-pane" role="tabpanel" aria-labelledby="balance-tab" tabindex="0">
+        <div class="tab-pane fade" id="balance-tab-pane" role="tabpanel" aria-labelledby="balance-tab" tabindex="0">
             <div class="card-body p-4">
                 <?php if (!empty($Allleavebalance)): ?>
                     <ul class="list-group list-group-flush">
@@ -441,7 +443,7 @@ $userModel = new UserModel();
         <?php endif; ?>
 
         <!-- Leave Requests Tab -->
-        <div class="tab-pane fade" id="requests-tab-pane" role="tabpanel" aria-labelledby="requests-tab" tabindex="0">
+        <div class="tab-pane fade show active" id="requests-tab-pane" role="tabpanel" aria-labelledby="requests-tab" tabindex="0">
             <div class="col-md-16 pt-3 pb-3">
                 <div class="position-relative">
                     <div class="d-flex justify-content-end">

@@ -1,0 +1,115 @@
+<?php
+
+namespace App\Modules\Hr\Models;
+
+use App\Modules\Hr\Entities\Performance;
+use CodeIgniter\Model;
+
+class PerformancesEvaluationModel extends Model
+{
+    protected $table          = 'performance_evaluation';
+    protected $primaryKey     = 'id';
+    protected $returnType     = 'object'; // default array
+    protected $useSoftDeletes = true;
+
+    // should match the categories rule in_list
+    public $performanceCategories   = [];
+    public $categoriesKeys   = [];
+    protected $allowedFields = [
+        'id',
+        'hash_id',
+        'performance_assignment_id',
+        'type',
+        'task',
+        'supervisor_id',
+        'department_id',
+        'performance_id',
+        'performance_goal_id',
+        'target_weight',
+        'employee_id',
+        'achieved_weight',
+        'score',
+        'comments',
+        'attachments',
+        'evaluated_by',
+        'evaluation_date',
+        'created_by',
+        'created_at',
+        'updated_at',
+        'deleted_at'
+    ];
+
+
+ 
+
+
+    public $validationRules   = [];
+    protected $allowCallbacks = true;
+    protected $beforeDelete   = ['deleteMeta'];
+    protected $useTimestamps  = true;
+    protected $createdField   = 'created_at';
+    protected $updatedField   = 'updated_at';
+    protected $deleted_at     = 'deleted_at';
+
+    public function __construct()
+    {
+        parent::__construct();
+
+        $this->performanceCategories = [
+            'News'    => lang('Performances.labelNewsSingle'),
+            'Article' => lang('Performances.labelArticle'),
+            'Performance'    => lang('Performances.labelPerformance')];
+
+        $this->categoriesKeys = implode(',', array_keys($this->performanceCategories));
+
+        $this->validationRules = [
+            'id' => [
+                'rules' => 'permit_empty|numeric',
+            ]
+        ];
+    }
+
+   
+         /**
+         * Get evaluation by assignment and goal
+         * 
+         * @param int $assignmentId Performance assignment ID
+         * @param int $goalId Performance goal ID
+         * @return object|array|null
+         */
+        public function getEvaluationByAssignmentAndGoal($assignmentId, $goalId)
+        {
+            return $this->where('performance_assignment_id', $assignmentId)
+                        ->where('performance_goal_id', $goalId)
+                        ->first();
+        }
+
+        
+        public function deleteMeta(array $data): array
+        {
+            // if it is a soft delete, return at once
+            if (! $data['purge']) {
+                return $data;
+            }
+
+            $performance = $this->withDeleted()->find($data['id'][0]); // Retrieve the entity
+
+            if (! $performance) {
+                return $data;
+            }
+
+            if (! empty($performance->allMeta())) {
+                $performance->deleteResourceMeta();
+            }
+
+            return $data;
+        }
+        
+    }
+
+
+
+
+
+
+

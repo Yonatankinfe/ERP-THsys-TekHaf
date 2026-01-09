@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Modules\Employees\Config;
+namespace App\Modules\Hr\Config;
 
 use CodeIgniter\Config\BaseConfig;
 

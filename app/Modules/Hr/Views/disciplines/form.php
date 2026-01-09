@@ -166,9 +166,12 @@ $employees = [];
         <?php if (!empty($employeesAll)): ?>
             <?php foreach ($employeesAll as $e): 
                 $fullName = trim(($e->first_name ?? '') . ' ' . ($e->last_name ?? ''));
+                $details = trim(($e->telephone_number ?? '') . ' ' . ($e->cell_phone ?? ''));
                 $code = $e->employee_code ?? 'N/A';
             ?>
-                { label: "<?= addslashes($fullName . ' (' . $code . ')') ?>", value: "<?= $e->employee_id ?>" },
+                {   label: "<?= addslashes($fullName . ' (' . $code . ')' . (!empty($details) ? ' - +251 ' . $details : '')) ?>",   
+                    value: "<?= $e->employee_id ?>" 
+                },
             <?php endforeach; ?>
         <?php endif; ?>
     ];

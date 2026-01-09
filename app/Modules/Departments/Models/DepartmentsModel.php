@@ -87,20 +87,7 @@ class DepartmentsModel extends Model
         return $this->orderBy($orderBy, $order)->findAll();
     }
 
-    /**
-     * Event-triggered method to delete department meta info if the department is being purged
-     * from the system
-     */
-
-    /**
-     * Get all departments with approval_status = 'approved'
-     *
-     * @return array|Department[]
-     */
-    public function getApprovedDepartments()
-    {
-        return $this->where('approval_status', 'approved')->orderBy('title', 'ASC')->findAll();
-    }
+    
 
     /**
      * Get the name (title) of a department by its ID
@@ -122,6 +109,57 @@ class DepartmentsModel extends Model
             : $department->title ?? null;
     }
 
+     /**
+     * Event-triggered method to delete department meta info if the department is being purged
+     * from the system
+     */
+
+     /**
+     * Get all departments with approval_status = 'approved'
+     *
+     * @return array|Department[]
+     */
+    public function getApprovedDepartments()
+    {
+        return $this->where('approval_status', 'approved')
+                    ->orderBy('title', 'ASC')
+                    ->findAll();
+    }
+
+
+    /*
+    * get the department head that are 
+    * active not 0 or null 
+    * and not soft deleted 
+    *
+    * Get all active department heads with user and employee details
+    * @return array
+    */
+    public function getDepartmentHeadsWithDetails()
+    {
+        return $this->select('
+            departments.id AS department_id,
+            departments.title AS department_name,
+            employees.id AS employee_id,
+            employees.employee_code,
+            employees.cell_phone AS phone,
+            users.first_name,
+            users.last_name,
+            users.id AS user_id
+        ')
+        ->join('employees', 'employees.id = departments.employee_id', 'left')
+        ->join('users', 'users.id = employees.user_id', 'left')
+        ->where('departments.deleted_at', null)
+        ->where('departments.status', 'active')
+        ->where('departments.employee_id IS NOT NULL')
+        ->where('departments.employee_id !=', 0)
+        ->where('employees.user_id IS NOT NULL') // safety
+        ->findAll();
+    }
+
+    /*
+    * delete meta 
+    */
     public function deleteMeta(array $data): array
     {
         // if it is a soft delete, return at once

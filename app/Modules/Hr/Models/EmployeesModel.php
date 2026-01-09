@@ -314,9 +314,9 @@ class EmployeesModel extends Model
         return $this->where('user_id', $userId)->first();
     }
 
-    public function getEmployeeIdByUserId(int $userId): ?int
+    public function getEmployeeIdByUserId(int $userId): ?string
     {
-        $employee = $this->select('id')->where('user_id', $userId)->first();
+        $employee = $this->where('user_id', $userId)->first();
         return $employee ? $employee->id : null;
     }
     
