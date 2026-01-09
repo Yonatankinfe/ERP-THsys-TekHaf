@@ -1,8 +1,8 @@
 <?php $this->extend('master') ?>
 <?php $this->section('main') ?>
 <x-page-head>
-    <a href="<?= site_url(ADMIN_AREA . '/leaves') ?>" class="back">&larr; <?= lang('Leaves.leaveTitle') ?></a>
-    <h2><?= lang('Leaves.leaveBalanceOverview') ?></h2> 
+    <a href=" <?= $adminLink ?>" class="back">&larr; <?= lang('Hr.leaveTitle') ?></a>
+    <h2><?= lang('Hr.leaveBalanceOverview') ?></h2> 
 </x-page-head>
 
 <!-- Stats Cards -->
@@ -16,7 +16,7 @@
                 </div>
                 <div>
                     <h5 class="fs-2 text-dark mb-0"><?= $pendingCount ?></h5>
-                    <h5 class="text-muted mb-1"><?= lang('Leaves.totalPendingRequests') ?></h5>
+                    <h5 class="text-muted mb-1"><?= lang('Hr.totalPendingRequests') ?></h5>
                 </div>
             </div>
         </div>
@@ -30,7 +30,7 @@
                 </div>
                 <div>
                     <h5 class="fs-2 text-dark mb-0"><?= $rejectedCount ?></h5>
-                    <h5 class="text-muted mb-1"><?= lang('Leaves.rejected') ?></h5>
+                    <h5 class="text-muted mb-1"><?= lang('Hr.rejected') ?></h5>
                 </div>
             </div>
         </div>
@@ -44,7 +44,7 @@
                 </div>
                 <div>
                     <h5 class="fs-2 text-dark mb-0"><?= $eligibleCount ?></h5>
-                    <h5 class="text-muted mb-1"><?= lang('Leaves.eligibleForRenewal') ?></h5>
+                    <h5 class="text-muted mb-1"><?= lang('Hr.eligibleForRenewal') ?></h5>
                 </div>
             </div>
         </div>
@@ -60,19 +60,19 @@
         <li class="nav-item" role="presentation">
             <button class="nav-link active text-dark fw-semibold" id="pending-tab" data-bs-toggle="tab" 
                 data-bs-target="#pending-pane" type="button" role="tab" aria-controls="pending-pane" aria-selected="true">
-                <i data-lucide="clock" class="me-1 text-secondary" style="width:16px;"></i> <?= lang('Leaves.pendingRequests') ?>
+                <i data-lucide="clock" class="me-1 text-secondary" style="width:16px;"></i> <?= lang('Hr.pendingRequests') ?>
             </button>
         </li>
         <li class="nav-item" role="presentation">
             <button class="nav-link text-secondary fw-medium" id="eligible-tab" data-bs-toggle="tab" 
                 data-bs-target="#eligible-pane" type="button" role="tab" aria-controls="eligible-pane" aria-selected="false">
-                <i data-lucide="award" class="me-1 text-muted" style="width:16px;"></i> <?= lang('Leaves.eligibleForRenewal') ?>
+                <i data-lucide="award" class="me-1 text-muted" style="width:16px;"></i> <?= lang('Hr.eligibleForRenewal') ?>
             </button>
         </li>
         <li class="nav-item" role="presentation">
             <button class="nav-link text-danger fw-medium" id="not-requested-tab" data-bs-toggle="tab" 
                 data-bs-target="#not-requested-pane" type="button" role="tab" aria-controls="not-requested-pane" aria-selected="false">
-                <i data-lucide="alert-triangle" class="me-1 text-danger" style="width:16px;"></i><?= lang('Leaves.notRequested') ?>
+                <i data-lucide="alert-triangle" class="me-1 text-danger" style="width:16px;"></i><?= lang('Hr.notRequested') ?>
             </button>
         </li>
     </ul>
@@ -99,19 +99,19 @@
                     <div id="pending-filter-panel" class="d-none position-absolute top-100 end-0 w-100 w-md-75 w-lg-50 mt-2" style="z-index: 10;">
                         <div class="card shadow-lg">
                             <div class="card-body p-4">
-                                <h5 class="card-title mb-3"><?= lang('Leaves.filterOptions') ?></h5>
+                                <h5 class="card-title mb-3"><?= lang('Hr.filterOptions') ?></h5>
                                 <div class="row g-3">
                                     <div class="col-md-6">
-                                        <label for="pending-updated-from-filter" class="form-label"><?= lang('Leaves.updatedFrom') ?></label>
+                                        <label for="pending-updated-from-filter" class="form-label"><?= lang('Hr.updatedFrom') ?></label>
                                         <input type="text" id="pending-updated-from-filter" class="form-control flatpickr" placeholder="Select from date">
                                     </div>
                                     <div class="col-md-6">
-                                        <label for="pending-updated-to-filter" class="form-label"><?= lang('Leaves.updatedTo') ?></label>
+                                        <label for="pending-updated-to-filter" class="form-label"><?= lang('Hr.updatedTo') ?></label>
                                         <input type="text" id="pending-updated-to-filter" class="form-control flatpickr" placeholder="Select to date">
                                     </div>
                                 </div>
                                 <div class="d-flex justify-content-end gap-2 pt-4">
-                                    <button id="pending-clear-filters-button" class="btn btn-light"><?= lang('Leaves.clearFilters') ?></button>
+                                    <button id="pending-clear-filters-button" class="btn btn-light"><?= lang('Hr.clearFilters') ?></button>
                                 </div>
                             </div>
                         </div>
@@ -119,14 +119,14 @@
                 </div>
             </div>
             <div class="table-responsive">
-                <table class="table table-borderless table-hover align-middle" id="pending-table">
+                <table class="table table-border-1 table-hover align-middle" id="pending-table">
                     <thead>
                         <tr>
-                            <th class="px-4 py-3"><?= lang('Leaves.employee') ?></th>
-                            <th class="px-4 py-3"><?= lang('Leaves.updatedDate') ?></th>
-                            <th class="px-4 py-3"><?= lang('Leaves.status') ?></th>
-                            <th class="px-4 py-3"><?= lang('Leaves.currentAmount') ?></th>
-                            <th class="px-4 py-3"><?= lang('Leaves.action') ?></th>
+                            <th class="px-4 py-3"><?= lang('Hr.employee') ?></th>
+                            <th class="px-4 py-3"><?= lang('Hr.updatedDate') ?></th>
+                            <th class="px-4 py-3"><?= lang('Hr.status') ?></th>
+                            <th class="px-4 py-3"><?= lang('Hr.currentAmount') ?></th>
+                            <th class="px-4 py-3"><?= lang('Hr.action') ?></th>
                         </tr>
                     </thead>
                     <tbody>
@@ -140,7 +140,7 @@
                                     <div class="fw-medium"><?= date('M j, Y', strtotime($lb->updated_at)) ?></div>
                                 </td>
                                 <td class="px-4 py-2">
-                                    <span class="badge bg-warning-subtle text-warning-emphasis rounded-pill"><?= lang('Leaves.pending') ?></span>
+                                    <span class="badge bg-warning-subtle text-warning-emphasis rounded-pill"><?= lang('Hr.pending') ?></span>
                                 </td>
                                 <td class="px-4 py-2">
                                     <div class="fw-medium"><?= esc($lb->current_balance) ?></div>
@@ -157,7 +157,7 @@
                                                 hx-trigger="click"
                                                 hx-swap="innerHTML"
                                                 _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                                <?= lang('Leaves.approve') ?>
+                                                <?= lang('Hr.approve') ?>
                                             </a>
                                         </li>
                                         <li>
@@ -168,7 +168,7 @@
                                                 hx-swap="innerHTML"
                                                 _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop"
                                                 >
-                                                <?= lang('Leaves.reject') ?>
+                                                <?= lang('Hr.reject') ?>
                                             </a>
                                         </li>
                                     </ul>
@@ -199,19 +199,19 @@
                     <div id="eligible-filter-panel" class="d-none position-absolute top-100 end-0 w-100 w-md-75 w-lg-50 mt-2" style="z-index: 10;">
                         <div class="card shadow-lg">
                             <div class="card-body p-4">
-                                <h5 class="card-title mb-3"><?= lang('Leaves.filterOptions') ?></h5>
+                                <h5 class="card-title mb-3"><?= lang('Hr.filterOptions') ?></h5>
                                 <div class="row g-3">
                                     <div class="col-md-6">
-                                        <label for="eligible-updated-from-filter" class="form-label"><?= lang('Leaves.hiredFrom') ?></label>
+                                        <label for="eligible-updated-from-filter" class="form-label"><?= lang('Hr.hiredFrom') ?></label>
                                         <input type="text" id="eligible-updated-from-filter" class="form-control flatpickr" placeholder="Select from date">
                                     </div>
                                     <div class="col-md-6">
-                                        <label for="eligible-updated-to-filter" class="form-label"><?= lang('Leaves.hiredTo') ?></label>
+                                        <label for="eligible-updated-to-filter" class="form-label"><?= lang('Hr.hiredTo') ?></label>
                                         <input type="text" id="eligible-updated-to-filter" class="form-control flatpickr" placeholder="Select to date">
                                     </div>
                                 </div>
                                 <div class="d-flex justify-content-end gap-2 pt-4">
-                                    <button id="eligible-clear-filters-button" class="btn btn-light"><?= lang('Leaves.clearFilters') ?></button>
+                                    <button id="eligible-clear-filters-button" class="btn btn-light"><?= lang('Hr.clearFilters') ?></button>
                                 </div>
                             </div>
                         </div>
@@ -224,9 +224,9 @@
                     <table class="table table-borderless table-hover align-middle" id="eligible-table">
                         <thead>
                             <tr>
-                                <th class="px-4 py-3"><?= lang('Leaves.employeeName') ?></th>
-                                <th class="px-4 py-3"><?= lang('Leaves.hiredDate') ?></th>
-                                <th class="px-4 py-3"><?= lang('Leaves.renewedBalance') ?></th>
+                                <th class="px-4 py-3"><?= lang('Hr.employeeName') ?></th>
+                                <th class="px-4 py-3"><?= lang('Hr.hiredDate') ?></th>
+                                <th class="px-4 py-3"><?= lang('Hr.renewedBalance') ?></th>
                             </tr>
                         </thead>
                         <tbody>
@@ -249,7 +249,7 @@
                                                 step="0.5" 
                                                 min="0" 
                                                 required>
-                                            <span class="input-group-text"><?= lang('Leaves.days') ?></span>
+                                            <span class="input-group-text"><?= lang('Hr.days') ?></span>
                                         </div>
                                     </td>
                                 </tr>
@@ -259,7 +259,7 @@
                 </div>
                 <div class="d-flex justify-content-end mt-3">
                     <button type="submit" id="bulk-save-btn" class="btn btn-primary rounded-pill">
-                        <i class="fas fa-save me-1"></i><?= lang('Leaves.saveAllRenewals') ?>
+                        <i class="fas fa-save me-1"></i><?= lang('Hr.saveAllRenewals') ?>
                     </button>
                 </div>
             </form>
@@ -271,15 +271,15 @@
             <div class="modal-dialog">
                 <div class="modal-content">
                     <div class="modal-header">
-                        <h5 class="modal-title" id="bulkConfirmModalLabel"><?= lang('Leaves.confirmBulkRenewal') ?></h5>
+                        <h5 class="modal-title" id="bulkConfirmModalLabel"><?= lang('Hr.confirmBulkRenewal') ?></h5>
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" onclick="closeBulkModal()"></button>
                     </div>
                     <div class="modal-body">
                         <p>Are you sure you want to insert the fields?</p>
                     </div>
                     <div class="modal-footer">
-                        <button type="button" id="confirm-yes-btn" class="btn btn-primary rounded-pill"><?= lang('Leaves.yes') ?></button>
-                        <button type="button" class="btn btn-light rounded-pill" data-bs-dismiss="modal" onclick="closeBulkModal()"><?= lang('Leaves.cancel') ?></button>
+                        <button type="button" id="confirm-yes-btn" class="btn btn-primary rounded-pill"><?= lang('Hr.yes') ?></button>
+                        <button type="button" class="btn btn-light rounded-pill" data-bs-dismiss="modal" onclick="closeBulkModal()"><?= lang('Hr.cancel') ?></button>
                     </div>
                 </div>
             </div>
@@ -362,19 +362,19 @@
                     <div id="not-requested-filter-panel" class="d-none position-absolute top-100 end-0 w-100 w-md-75 w-lg-50 mt-2" style="z-index: 10;">
                         <div class="card shadow-lg">
                             <div class="card-body p-4">
-                                <h5 class="card-title mb-3"><?= lang('Leaves.filterOptions') ?></h5>
+                                <h5 class="card-title mb-3"><?= lang('Hr.filterOptions') ?></h5>
                                 <div class="row g-3">
                                     <div class="col-md-6">
-                                        <label for="not-requested-hired-from-filter" class="form-label"><?= lang('Leaves.hiredFrom') ?></label>
+                                        <label for="not-requested-hired-from-filter" class="form-label"><?= lang('Hr.hiredFrom') ?></label>
                                         <input type="text" id="not-requested-hired-from-filter" class="form-control flatpickr" placeholder="Select from date">
                                     </div>
                                     <div class="col-md-6">
-                                        <label for="not-requested-hired-to-filter" class="form-label"><?= lang('Leaves.hiredTo') ?></label>
+                                        <label for="not-requested-hired-to-filter" class="form-label"><?= lang('Hr.hiredTo') ?></label>
                                         <input type="text" id="not-requested-hired-to-filter" class="form-control flatpickr" placeholder="Select to date">
                                     </div>
                                 </div>
                                 <div class="d-flex justify-content-end gap-2 pt-4">
-                                    <button id="not-requested-clear-filters-button" class="btn btn-light"><?= lang('Leaves.clearFilters') ?></button>
+                                    <button id="not-requested-clear-filters-button" class="btn btn-light"><?= lang('Hr.clearFilters') ?></button>
                                 </div>
                             </div>
                         </div>
@@ -385,9 +385,9 @@
                 <table class="table table-borderless table-hover align-middle" id="not-requested-table">
                     <thead>
                         <tr>
-                            <th class="px-4 py-3"><?= lang('Leaves.employeeName') ?></th>
-                            <th class="px-4 py-3"><?= lang('Leaves.hiredDate') ?></th>
-                            <th class="px-4 py-3"><?= lang('Leaves.leaveAmount') ?></th>
+                            <th class="px-4 py-3"><?= lang('Hr.employeeName') ?></th>
+                            <th class="px-4 py-3"><?= lang('Hr.hiredDate') ?></th>
+                            <th class="px-4 py-3"><?= lang('Hr.leaveAmount') ?></th>
                         </tr>
                     </thead>
                     <tbody>

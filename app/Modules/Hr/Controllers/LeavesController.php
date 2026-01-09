@@ -191,7 +191,7 @@ class LeavesController extends AdminController
 
         helper('form');
 
-        return $this->render($this->viewPrefix . 'form', [
+        return $this->render($this->viewPrefix . 'leaves/form', [
             'leave'           => $leave,
             'adminLink'      => $this->adminLink,
             
@@ -212,7 +212,7 @@ class LeavesController extends AdminController
 
         helper('form');
 
-        return $this->render($this->viewPrefix . '_request_approval', [
+        return $this->render($this->viewPrefix . 'leaves/_request_approval', [
             'leave' => $leave,
             'adminLink' => $this->adminLink,
         ]);
@@ -262,7 +262,7 @@ class LeavesController extends AdminController
         }
         helper('form');
 
-        return $this->render($this->viewPrefix . '_request_leave', [
+        return $this->render($this->viewPrefix . 'leaves/_request_leave', [
             'employee' => $employee,
             'leaveBalance' => $leaveBalance ? $leaveBalance->current_balance : 0, // Adjust 'balance' to your actual column name
             'fullName' => $fullName,
@@ -295,7 +295,7 @@ class LeavesController extends AdminController
 
         helper('form');
 
-        return $this->render($this->viewPrefix . '_request_renewal', [
+        return $this->render($this->viewPrefix . 'leaves/_request_renewal', [
             'leaveBalance' => $leaveBalance,
             'employee' => $employee,
             'adminLink' => $this->adminLink
@@ -591,7 +591,7 @@ public function createPlan() {
 
     helper('form');
 
-    return $this->render($this->viewPrefix . '_create_plan', [
+    return $this->render($this->viewPrefix . 'leaves/_create_plan', [
         'employeesToPlan' => $employeesToPlan,
         'balances' => $allBalances, // Now an array of latest balance objects, keyed by employee ID
         'adminLink' => $this->adminLink,
@@ -621,7 +621,7 @@ public function createPlan() {
         $employeeName = $user->first_name . ' ' . $user->last_name;
 
         helper('form');
-        return $this->render($this->viewPrefix . '_show_leave', [
+        return $this->render($this->viewPrefix . 'leaves/_show_leave', [
             'leave' => $leave,
             'leaveType' => $leaveType,
             'employee' => $employee,
@@ -647,7 +647,7 @@ public function createPlan() {
 
         helper('form');
 
-        return $this->render($this->viewPrefix . '_approval', [
+        return $this->render($this->viewPrefix . 'leaves/_approval', [
             'leave' => $leave,
             'adminLink' => $this->adminLink,
         ]);
@@ -664,7 +664,7 @@ public function createPlan() {
 
         helper('form');
 
-        return $this->render($this->viewPrefix . '_back_to_draft', [
+        return $this->render($this->viewPrefix . 'leaves/_back_to_draft', [
             'leave' => $leave,
             'adminLink' => $this->adminLink,
         ]);
@@ -771,7 +771,7 @@ public function createPlan() {
             ->findAll();
 
         helper('form');
-        return $this->render($this->viewPrefix . 'show', [
+        return $this->render($this->viewPrefix . 'leaves/show', [
             'leaves' => $leaves,
             'leaveTypes' => $leaveTypesMap,
             'leavesForChart' => $leavesForChart,
@@ -804,7 +804,7 @@ public function createPlan() {
 
         helper('form');
 
-        return $this->render($this->viewPrefix . '_reject', [
+        return $this->render($this->viewPrefix . 'leaves/_reject', [
             'leave' => $leave,
             'adminLink' => $this->adminLink,
         ]);
@@ -860,7 +860,7 @@ public function createPlan() {
     helper('form');
 
     // Render the edit view with necessary data
-    return $this->render($this->viewPrefix . '_edit_Leave', [
+    return $this->render($this->viewPrefix . 'leaves/_edit_Leave', [
         'employee' => $employee,
         'leaveBalance' => $leaveBalance ? $leaveBalance->current_balance : 0,
         'fullName' => $fullName,
@@ -1059,7 +1059,7 @@ public function createPlan() {
 
         helper('form');
 
-        return $this->render($this->viewPrefix . '_request_approval', [
+        return $this->render($this->viewPrefix . 'leaves/_request_approval', [
             'leave' => $leave,
             'adminLink' => $this->adminLink,
         ]);
@@ -1095,7 +1095,7 @@ public function createPlan() {
 
         helper('form');
 
-        return $this->render($this->viewPrefix . 'form', [
+        return $this->render($this->viewPrefix . 'leaves/form', [
             'leave'           => $leave,
             'adminLink'      => $this->adminLink,
         ]);
@@ -1244,7 +1244,7 @@ public function createPlan() {
 
         helper('form');
 
-        return $this->render($this->viewPrefix . '_add_balance', [
+        return $this->render($this->viewPrefix . 'leaves/_add_balance', [
             'employee' => $employee,
             'leaveTypes' => $leaveTypes,
             'adminLink' => $this->adminLink,
@@ -1454,7 +1454,7 @@ public function createPlan() {
 
     helper('form');
 
-    return $this->render($this->viewPrefix . 'request', [
+    return $this->render($this->viewPrefix . 'leaves/request', [
         'leaveBalance' => $leaveBalance,
         'eligible' => $eligible,
         'notRequested' => $notRequested,
@@ -1477,7 +1477,7 @@ public function createPlan() {
 
         helper('form');
 
-        return $this->render($this->viewPrefix . '_approval_request', [
+        return $this->render($this->viewPrefix . 'leaves/_approval_request', [
             'leaveBalance' => $leaveBalance,
             'adminLink' => $this->adminLink,
         ]);
@@ -1573,7 +1573,7 @@ public function createPlan() {
 
         helper('form');
 
-        return $this->render($this->viewPrefix . '_reject_request', [
+        return $this->render($this->viewPrefix . 'leaves/_reject_request', [
             'leaveBalance' => $leaveBalance,
             'adminLink' => $this->adminLink,
         ]);
@@ -1635,7 +1635,7 @@ public function createPlan() {
         $user = $userModel->where('id', $employee->user_id)->first();
         $employeeName = $user->first_name . ' ' . $user->last_name;
         helper('form');
-        return $this->render($this->viewPrefix . '_show_plan', [
+        return $this->render($this->viewPrefix . 'leaves/_show_plan', [
             'plan' => $plan,
             'planDates' => $planDates,
             'employee' => $employee,
@@ -1758,7 +1758,7 @@ public function savePlan()
         
         $leave = $leavesModel->findAll();
         
-        return $this->render($this->viewPrefix . 'leaveBalance', [
+        return $this->render($this->viewPrefix . 'leaves/leaveBalance', [
             'employees'      => $employees,
             'leave'          => $leave,
             'adminLink'      => $this->adminLink,

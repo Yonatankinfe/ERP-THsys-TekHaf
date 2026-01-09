@@ -15,16 +15,16 @@
                         <div class="d-inline-flex align-items-center justify-content-center rounded-circle bg-success text-white mb-2 p-3">
                             <i class="fas fa-plus fa-2x"></i>
                         </div>
-                        <h6 class="mb-0"><?= lang('Leaves.annualLeave') ?></h6>
+                        <h6 class="mb-0"><?= lang('Hr.annualLeave') ?></h6>
                     </div>
 
                     <div class="form-floating mb-3">
                         <input type="number" class="form-control" id="amount" name="amount" placeholder="Amount (Days)" min="0" step="0.5" required>
-                        <label for="amount"><?= lang('Leaves.amountDays') ?></label>
+                        <label for="amount"><?= lang('Hr.amountDays') ?></label>
                     </div>
 
                     <div class="col-md-12 mt-3">
-                        <label for="data_date" class=""><?= lang('Leaves.dataDate') ?></label>
+                        <label for="data_date" class=""><?= lang('Hr.dataDate') ?></label>
                         <div class="line-input-group d-flex align-items-center border-bottom">
                             <i class="bi bi-calendar-event fs-5 text-secondary me-3"></i>
                             
@@ -40,21 +40,21 @@
 
                             <div class="d-flex gap-2 w-100">
                                 <select id="data_day" class="form-select border-0 shadow-none flex-fill" onchange="updateDataDate()">
-                                    <option value="" disabled <?= empty($d) ? 'selected' : '' ?>><?= lang('Leaves.day') ?></option>
+                                    <option value="" disabled <?= empty($d) ? 'selected' : '' ?>><?= lang('Hr.day') ?></option>
                                     <?php for($i=1; $i<=31; $i++): ?>
                                         <option value="<?= $i ?>" <?= (int)$d === $i ? 'selected' : '' ?>><?= $i ?></option>
                                     <?php endfor; ?>
                                 </select>
 
                                 <select id="data_month" class="form-select border-0 shadow-none flex-fill" onchange="updateDataDate()">
-                                    <option value="" disabled <?= empty($m) ? 'selected' : '' ?>><?= lang('Leaves.month') ?></option>
+                                    <option value="" disabled <?= empty($m) ? 'selected' : '' ?>><?= lang('Hr.month') ?></option>
                                     <?php foreach($months as $num => $name): ?>
                                         <option value="<?= $num ?>" <?= (int)$m === $num ? 'selected' : '' ?>><?= $name ?></option>
                                     <?php endforeach; ?>
                                 </select>
 
                                 <select id="data_year" class="form-select border-0 shadow-none flex-fill" onchange="updateDataDate()">
-                                    <option value="" disabled <?= empty($y) ? 'selected' : '' ?>><?= lang('Leaves.year') ?></option>
+                                    <option value="" disabled <?= empty($y) ? 'selected' : '' ?>><?= lang('Hr.year') ?></option>
                                     <?php for($yr=$currentYear; $yr >= $currentYear - 100; $yr--): ?>
                                         <option value="<?= $yr ?>" <?= (int)$y === $yr ? 'selected' : '' ?>><?= $yr ?></option>
                                     <?php endfor; ?>
@@ -82,12 +82,12 @@
 
                     <div class="form-floating mb-3">
                         <textarea class="form-control" placeholder="Reason for Adjustment" id="reason" name="reason" style="height: 100px"></textarea>
-                        <label for="reason"><?= lang('Leaves.reasonForAdjustmentOptional') ?></label>
+                        <label for="reason"><?= lang('Hr.reasonForAdjustmentOptional') ?></label>
                     </div>
                 </div>
 
                 <div class="modal-footer">
-                    <button type="submit" class="btn btn-primary rounded-pill"><?= lang('Leaves.add') ?></button>
+                    <button type="submit" class="btn btn-primary rounded-pill"><?= lang('Hr.add') ?></button>
                     <button type="button" class="btn btn-light rounded-pill" data-bs-dismiss="modal" onclick="closeModal()"><?= lang('Departments.cancel') ?></button>
                 </div>
             </form>

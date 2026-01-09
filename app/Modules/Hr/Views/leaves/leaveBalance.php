@@ -1,8 +1,8 @@
 <?php $this->extend('master') ?>
 <?php $this->section('main') ?>
 <x-page-head>
-    <a href="<?= site_url(ADMIN_AREA . '/leaves') ?>" class="back">&larr; <?= lang('Leaves.leaveTitle') ?></a>
-    <h2><?= lang('Leaves.addBalance') ?></h2> 
+    <a href="<?= $adminLink ?>" class="back">&larr; <?= lang('Hr.leaveTitle') ?></a>
+    <h2><?= lang('Hr.addBalance') ?></h2> 
 </x-page-head>
 
 <?php
@@ -43,9 +43,9 @@ if (!empty($employees)) {
                         <div class="row g-3">
                             <!-- Job Title Filter -->
                             <div class="col-md-6">
-                                <label for="job-title-filter" class="form-label"><?= lang('Leaves.jobTitle') ?></label>
+                                <label for="job-title-filter" class="form-label"><?= lang('Hr.jobTitle') ?></label>
                                 <select id="job-title-filter" class="form-select">
-                                    <option value=""><?= lang('Leaves.any') ?></option>
+                                    <option value=""><?= lang('Hr.any') ?></option>
                                     <?php foreach ($jobTitles as $jt): ?>
                                         <option value="<?= esc($jt) ?>"><?= esc(ucwords(str_replace('_', ' ', $jt))) ?></option>
                                     <?php endforeach; ?>
@@ -53,9 +53,9 @@ if (!empty($employees)) {
                             </div>
                             <!-- Hire Year Filter -->
                             <div class="col-md-6">
-                                <label for="hire-year-filter" class="form-label"><?= lang('Leaves.hireYear') ?></label>
+                                <label for="hire-year-filter" class="form-label"><?= lang('Hr.hireYear') ?></label>
                                 <select id="hire-year-filter" class="form-select">
-                                    <option value=""><?= lang('Leaves.any') ?></option>
+                                    <option value=""><?= lang('Hr.any') ?></option>
                                     <?php foreach ($hireYears as $year): ?>
                                         <option value="<?= esc($year) ?>"><?= esc($year) ?></option>
                                     <?php endforeach; ?>
@@ -74,14 +74,14 @@ if (!empty($employees)) {
 
 <x-admin-box>
     <div class="table-responsive">
-        <table class="table table-borderless table-hover align-middle" id="employees-table">
+        <table class="table table-border-1 table-hover align-middle" id="employees-table">
             <thead>
                 <tr>
-                    <th class="px-3 py-2"><?= lang('Leaves.employee') ?></th>
-                    <th class="px-3 py-2"><?= lang('Leaves.employeeCode') ?></th>
-                    <th class="px-3 py-2"><?= lang('Leaves.jobTitle') ?></th>
-                    <th class="px-3 py-2"><?= lang('Leaves.hiredDate') ?></th>
-                    <th class="px-3 py-2 text-end"><?= lang('Leaves.actions') ?></th>
+                    <th class="px-3 py-2"><?= lang('Hr.employee') ?></th>
+                    <th class="px-3 py-2"><?= lang('Hr.employeeCode') ?></th>
+                    <th class="px-3 py-2"><?= lang('Hr.jobTitle') ?></th>
+                    <th class="px-3 py-2"><?= lang('Hr.hiredDate') ?></th>
+                    <th class="px-3 py-2 text-end"><?= lang('Hr.actions') ?></th>
                 </tr>
             </thead>
             <tbody class="p-2">
@@ -140,7 +140,7 @@ if (!empty($employees)) {
                                                 hx-swap="innerHTML"
                                                 _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
                                                 <i class="fas fa-plus"></i>
-                                                <?= lang('Leaves.add') ?>
+                                                <?= lang('Hr.add') ?>
                                             </a>
                                         </li>
                                     </ul>

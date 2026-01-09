@@ -4,7 +4,7 @@
         <div class="modal-content border-0 shadow rounded-4">
             
             <div class="modal-header border-bottom p-4">
-                <h5 class="modal-title" id="leavePlanModalLabel"><?= lang('Leaves.planDetails') ?></h5>
+                <h5 class="modal-title" id="leavePlanModalLabel"><?= lang('Hr.planDetails') ?></h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" onclick="closeModal()"></button>
             </div>
 
@@ -18,7 +18,7 @@
                             </div>
                             <div>
                                 <h5 class="mb-1"><?= esc($employeeName) ?></h5>
-                                <p class="text-muted mb-0"><?= lang('Leaves.summaryOfScheduledLeavePeriods') ?></p>
+                                <p class="text-muted mb-0"><?= lang('Hr.summaryOfScheduledLeavePeriods') ?></p>
                             </div>
                         </div>
                     </div>
@@ -35,7 +35,7 @@
                                         </h6>
                                     </div>
                                     <span class="badge bg-primary-subtle text-primary-emphasis rounded-pill fs-6 fw-semibold">
-                                        <?= esc($date->days_taken) ?> <?= lang('Leaves.days') ?>
+                                        <?= esc($date->days_taken) ?> <?= lang('Hr.days') ?>
                                     </span>
                                 </div>
                                 
@@ -43,13 +43,13 @@
                                     <div class="col-md-6">
                                         <div class="d-flex align-items-center text-muted">
                                             <i data-lucide="clock-3" class="me-2"></i>
-                                            <span><strong><?= lang('Leaves.halfDay') ?></strong> <?= esc($date->half_day ? 'Yes' : 'No') ?></span>
+                                            <span><strong><?= lang('Hr.halfDay') ?></strong> <?= esc($date->half_day ? 'Yes' : 'No') ?></span>
                                         </div>
                                     </div>
                                     <div class="col-md-6">
                                         <div class="d-flex align-items-center text-muted">
                                             <i data-lucide="message-square" class="me-2"></i>
-                                            <span><strong><?= lang('Leaves.reason') ?></strong> <?= esc($date->reason ?? 'Not specified') ?></span>
+                                            <span><strong><?= lang('Hr.reason') ?></strong> <?= esc($date->reason ?? 'Not specified') ?></span>
                                         </div>
                                     </div>
                                 </div>
@@ -60,8 +60,8 @@
                     <div class="card border-dashed shadow-none rounded-4">
                        <div class="card-body text-center p-5">
                             <i data-lucide="calendar-off" class="text-primary mb-3" style="width:48px; height:48px;"></i>
-                            <h6 class="fw-bold"><?= lang('Leaves.noLeaveScheduled') ?></h6>
-                            <p class="text-muted mb-0"><?= lang('Leaves.noLeaveDatesRecorded') ?></p>
+                            <h6 class="fw-bold"><?= lang('Hr.noLeaveScheduled') ?></h6>
+                            <p class="text-muted mb-0"><?= lang('Hr.noLeaveDatesRecorded') ?></p>
                        </div>
                     </div>
                 <?php endif; ?>

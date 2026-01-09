@@ -23,15 +23,24 @@ class Module extends BaseModule
         ]);
         $sidebar->menu('sidebar')->collection('content')->addItem($employees);
 
-        //
-     $leaves    = new MenuItem([
-            'title'           => lang('Leaves.leave'),
-            'namedRoute'      => 'leaves-list',
-            'fontAwesomeIcon' => 'fas fa-solid fa-clock',
-            'permission'      => 'leaves.view',
+        // leaves
+        $leaves    = new MenuItem([
+                'title'           => lang('Hr.leave'),
+                'namedRoute'      => 'leaves-list',
+                'fontAwesomeIcon' => 'fas fa-solid fa-clock',
+                'permission'      => 'leaves.view',
+            ]);
+        $sidebar->menu('sidebar')->collection('content')->addItem($leaves); 
+        
+        // discipline
+        $disciplines  = new MenuItem([
+            'title'           => lang('Hr.disciplineTitle'),
+            'namedRoute'      => 'disciplines-list',
+            'fontAwesomeIcon' => 'fas fa-exclamation-triangle',
+            'permission'      => 'disciplines.view',
         ]);
-        $sidebar->menu('sidebar')->collection('content')->addItem($leaves);        
-    
+
+        $sidebar->menu('sidebar')->collection('content')->addItem($disciplines);
       
     }
 }

@@ -19,6 +19,7 @@
 <?= asset_link('admin/css/admin.css', 'css') ?>
 <?= asset_link('other/components/font-awesome/css/all.css', 'css') ?>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
+<link href="https://cdn.jsdelivr.net/npm/summernote@0.9.0/dist/summernote-bs5.min.css" rel="stylesheet">
 
 <?= $this->renderSection('styles') ?>
 <?= $viewMeta->render('style') ?>
@@ -27,6 +28,7 @@
 
 
 <script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/summernote@0.9.0/dist/summernote-bs5.min.js"></script>
 
 <!-- <script src="https://cdn.jsdelivr.net/npm/libphonenumber-js@1.10.10/bundle/libphonenumber-js.min.js"></script> -->
 <?= asset_link('admin/libphonenumber/libphonenumber-js.min.js', 'js') ?>
@@ -363,6 +365,7 @@
         </main>
     </div>
 </div>
+<div id="modals-container"></div>
 
 <!-- Bootstrap JS -->
 <script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.9.2/dist/umd/popper.min.js" integrity="sha384-IQsoLXl5PILFhosVNubq5LC7Qb9DXgDA9i+tQ8Zj3iwWAwPtgFTxbJ8NT4GN1R8p" crossorigin="anonymous"></script>

@@ -3,7 +3,7 @@
     <div class="modal-dialog modal-lg">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title" id="leaveDetailsModalLabel"><?= lang('Leaves.requestDetails') ?></h5>
+                <h5 class="modal-title" id="leaveDetailsModalLabel"><?= lang('Hr.requestDetails') ?></h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" onclick="closeModal()"></button>
             </div>
             <div class="modal-body">
@@ -18,32 +18,32 @@
                                 <h5 class="card-title mb-0">
                                     <?= esc($leaveType->name ?? 'Leave Request') ?> for <?= esc($employeeName) ?>
                                 </h5>
-                                <small class="text-muted"><?= lang('Leaves.summaryOfTheLeavePeriod') ?></small>
+                                <small class="text-muted"><?= lang('Hr.summaryOfTheLeavePeriod') ?></small>
                             </div>
                         </div>
 
                         <div class="row g-3 mt-3">
                             <div class="col-md-6">
-                                <label class="small text-muted"><?= lang('Leaves.employee') ?></label>
+                                <label class="small text-muted"><?= lang('Hr.employee') ?></label>
                                 <p class="fw-medium mb-0"><?= esc($employeeName) ?></p>
                             </div>
                             <div class="col-md-6">
-                                <label class="small text-muted"><?= lang('Leaves.leaveType') ?></label>
+                                <label class="small text-muted"><?= lang('Hr.leaveType') ?></label>
                                 <p class="fw-medium mb-0"><?= esc($leaveType->name ?? 'N/A') ?></p>
                             </div>
                             <div class="col-md-6">
-                                <label class="small text-muted"><?= lang('Leaves.startDate') ?></label>
+                                <label class="small text-muted"><?= lang('Hr.startDate') ?></label>
                                 <p class="fw-medium mb-0"><?= esc($leave->start_date) ?></p>
                             </div>
                             <div class="col-md-6">
-                                <label class="small text-muted"><?= lang('Leaves.endDate') ?></label>
+                                <label class="small text-muted"><?= lang('Hr.endDate') ?></label>
                                 <p class="fw-medium mb-0"><?= esc($leave->end_date) ?></p>
                             </div>
                         </div>
                     </div>
                 </div>
 
-                <h6 class="mb-3"><?= lang('Leaves.attachedDocuments') ?></h6>
+                <h6 class="mb-3"><?= lang('Hr.attachedDocuments') ?></h6>
                 <?php if (!empty($documents)): ?>
                     <ul class="list-group list-group-flush">
                         <?php foreach ($documents as $document): ?>
@@ -60,7 +60,7 @@
                                     download="<?= esc($document->document_name ?? 'Document_' . $document->document_number . '.pdf') ?>" 
                                     class="btn btn-sm btn-outline-primary rounded-pill">
                                     <i data-lucide="download" class="me-1" style="width:14px; height:14px;"></i>
-                                    <?= lang('Leaves.downloadDocument') ?> (<?= esc($document->document_name ?? 'Document ' . $document->document_number) ?>)
+                                    <?= lang('Hr.downloadDocument') ?> (<?= esc($document->document_name ?? 'Document ' . $document->document_number) ?>)
                                 </a>
                             </li>
                         <?php endforeach; ?>
@@ -68,7 +68,7 @@
                 <?php else: ?>
                     <div class="text-center text-muted p-4 border bg-light rounded-3">
                          <i data-lucide="folder-x" class="mb-2" style="width:32px; height:32px;"></i>
-                         <p class="mb-0"><?= lang('Leaves.noDocumentsAttached') ?></p>
+                         <p class="mb-0"><?= lang('Hr.noDocumentsAttached') ?></p>
                     </div>
                 <?php endif; ?>
 
