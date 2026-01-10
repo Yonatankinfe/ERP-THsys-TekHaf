@@ -24,7 +24,7 @@ class="back">&larr;
                 <?= lang('Purchasing.handledByPurchasing') ?>
                 <strong>Linked PO:</strong> 
                 <a href="<?= url_to('purchaseorder-show', $purchaseOrder->hash_id) ?>" class="alert-link">
-                    <?= $purchaseOrder->reference_number ?? 'View PO Detail' ?>
+                    <?= $purchaseOrder->reference_number ?? lang('Purchasing.viewPoDetail') ?>
                 </a> 
                 <span class="ms-3 text-muted">| <?= lang('Purchasing.convertedBy') ?>: <?= $converter->first_name ?> <?= $converter->last_name ?></span>
             </p>
@@ -59,8 +59,6 @@ hx-swap='innerHTML' _='on htmx:afterOnLoad wait 5ms then add .show to #modal the
 <a class='d-inline-flex align-items-center btn btn-primary text-decoration-none px-3 rounded-pill mb-1 me-1' hx-get='<?= url_to('show-requisition-form-submit-for-approval', $requisition->hash_id) ?>' hx-target='#modals-container' hx-trigger='click' hx-swap='innerHTML' _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop'><?= lang('Purchasing.labelVerifyAndForward') ?></a>
 
 <?php endif ?>
-
-
 
 <?php if ($user->inGroup('superadmin', 'general_manager') && auth()->user()->can('purchaserequisitions.approve') && $requisition->approval_status === 'pending_gm'): ?>
 

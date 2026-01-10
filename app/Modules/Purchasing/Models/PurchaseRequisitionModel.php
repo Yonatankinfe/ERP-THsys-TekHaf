@@ -819,6 +819,21 @@ class PurchaseRequisitionModel extends Model
         return $db->transStatus() ? $hashId : false;
     }
 
+
+    /**
+     * Retrieves the 'reference_number' value of purchase_requisitions based on its ID.
+     *
+     * @param int $id The ID of the purchase_requisition.
+     * @return string|null The 'reference_number' of the purchase_requisition if found, otherwise null.
+     */
+    public function getReferenceNumberById($id)
+    {
+        $record = $this->where('id', $id)->first();
+        return $record ? $record->reference_number : null;
+    }
+
+
+
     /**
      * Generate unique hash id
      */

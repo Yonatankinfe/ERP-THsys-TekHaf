@@ -13,12 +13,6 @@ class="back">&larr;
 
 <div class="col-auto">
 
-
-
-
-
-
-
 <?php if ($order->approval_status === 'draft'): ?>
 <button 
   class="d-inline-flex align-items-center btn btn-primary text-decoration-none px-3 rounded-pill me-1"
@@ -81,6 +75,14 @@ hx-swap='innerHTML' _='on htmx:afterOnLoad wait 5ms then add .show to #modal the
 
 </div>
 </x-page-head>
+
+<div class="row justify-content-end">
+<div class="col-auto">
+<?php if (isset($order->id)): ?>
+<?= renderStepper($order->approval_status, 'purchase_orders') ?>
+<?php endif ?>
+</div>
+</div>
 
 <x-admin-box>
 

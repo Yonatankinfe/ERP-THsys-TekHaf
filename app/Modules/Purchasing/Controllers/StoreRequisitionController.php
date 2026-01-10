@@ -104,8 +104,7 @@ class StoreRequisitionController extends AdminController
      * This will load the initial HTML, and an HTMX request will then populate the list.
      */
     public function pending()
-    {
-        
+    {        
         
         // Get the filtered pending results
         $requisitions = $this->storeRequisitionModel->getPendingSRsByFilters($this->request->getGet());
@@ -120,8 +119,7 @@ class StoreRequisitionController extends AdminController
                 'backLink' => $this->backLink,
             ]; 
         
-        return $this->render($view, $data);  
-
+        return $this->render($view, $data);
 
     }
 

@@ -19,26 +19,23 @@ use App\Modules\Purchasing\Models\SupplierModel;
 use App\Modules\RawMaterials\Models\RawMaterialModel;
 use App\Modules\Purchasing\Models\RawMaterialBatchModel;
 use App\Modules\Purchasing\Models\StockLedgerModel;
-
 use App\Modules\RawMaterials\Models\WarehouseLocationModel;
 use App\Modules\RawMaterials\Models\RawMaterialLedgerModel;
-
-
 use Bonfire\Core\AdminController;
 use CodeIgniter\I18n\Time;
 use App\Modules\Purchasing\Entities\GoodsReceivingVoucher;
 
 
-class GoodsReceivingVouchersController extends AdminController
+class GoodsReceivingController extends AdminController
 {
-    protected $goodsReceivingVoucherModel;
-    protected $goodsReceivingVoucherItemModel;
-    protected $purchaseOrderModel;
-    protected $purchaseOrderItemModel;
+    protected $grvModel;
+    protected $grvItemModel;
+    protected $poModel;
+    protected $poItemModel;
     protected $rawMaterialModel;
     protected $rawMaterialBatchModel;
     protected $stockLedgerModel;
-    protected $warehouseLocationModel;
+    protected $wlModel;
     protected $rawMaterialLedgerModel;
 
     public $now;
@@ -50,7 +47,6 @@ class GoodsReceivingVouchersController extends AdminController
     protected $viewPrefix = 'App\Modules\Purchasing\Views\\';
     protected $modelPrefix = 'App\Modules\Purchasing\Models\\';
 
-
     public function initController(
         RequestInterface $request,
         ResponseInterface $response,
@@ -58,17 +54,17 @@ class GoodsReceivingVouchersController extends AdminController
     ) {
         parent::initController($request, $response, $logger);
 
-        $this->goodsReceivingVoucherModel = new GoodsReceivingVoucherModel();
-        $this->goodsReceivingVoucherItemModel = new GoodsReceivingVoucherItemModel();
-        $this->purchaseOrderModel = new PurchaseOrderModel();
-        $this->purchaseOrderItemModel = new PurchaseOrderItemModel();
+        $this->grvModel = new GoodsReceivingVoucherModel();
+        $this->grvItemModel = new GoodsReceivingVoucherItemModel();
+        $this->poModel = new PurchaseOrderModel();
+        $this->poItemModel = new PurchaseOrderItemModel();
         $this->rawMaterialModel = new RawMaterialModel();
         $this->supplierModel = new SupplierModel();
         $this->userModel = new UserModel();
         $this->rawMaterialBatchModel = new RawMaterialBatchModel();
         $this->stockLedgerModel = new StockLedgerModel();
-        $this->warehouseLocationModel = new WarehouseLocationModel();
-        $this->rawMaterialLedgerModel = new RawMaterialLedgerModel();        
+        $this->wlModel = new WarehouseLocationModel();
+        $this->rawMaterialLedgerModel = new RawMaterialLedgerModel();
 
         $this->now = date('Y-m-d H:i:s');
         $this->today = date('Y-m-d');
@@ -80,7 +76,6 @@ class GoodsReceivingVouchersController extends AdminController
     }
 
 
-
     /**
      * Displays a list of all Goods Receiving Vouchers.
      */
@@ -89,13 +84,11 @@ class GoodsReceivingVouchersController extends AdminController
 
     	$itsMe = auth()->user()->can('goodsreceivingvouchers.list') && auth()->id() > 0;
         $userId = auth()->id();
-
         $startDate =
             $this->request->getGet('start_date') ??
             date('Y-m-d', strtotime('-30 days'));
 
         $endDate = $this->request->getGet('end_date') ?? $this->today;
-
         $startDatePast7Days = date('Y-m-d', strtotime('-7 days'));
         $startDatePast30Days = date('Y-m-d', strtotime('-30 days'));
         $startDatePast90Days = date('Y-m-d', strtotime('-90 days'));
@@ -120,27 +113,22 @@ class GoodsReceivingVouchersController extends AdminController
                 ->to(ADMIN_AREA)
                 ->with('error', lang('Bonfire.notAuthorized'));
         }
-
         
-        $todayCount    = $this->goodsReceivingVoucherModel->getGRVsToday();
-        $past7DaysCount    = $this->goodsReceivingVoucherModel->getGRVsLast7Days();
-        $past30DaysCount   = $this->goodsReceivingVoucherModel->getGRVsLast30Days();
+        $todayCount    = $this->grvModel->getGRVsToday();
+        $past7DaysCount    = $this->grvModel->getGRVsLast7Days();
+        $past30DaysCount   = $this->grvModel->getGRVsLast30Days();
 
-        $todaySum = $this->goodsReceivingVoucherModel->getTotalGRVAmountByPeriod($this->today, $endDate);
-        $past7DaysSum = $this->goodsReceivingVoucherModel->getTotalGRVAmountByPeriod($startDatePast7Days, $endDate);
-        $past30DaysSum = $this->goodsReceivingVoucherModel->getTotalGRVAmountByPeriod($startDate, $endDate);
-        $suppliers = $this->goodsReceivingVoucherModel->getSuppliersForFilters();
-
-
+        $todaySum = $this->grvModel->getTotalGRVAmountByPeriod($this->today, $endDate);
+        $past7DaysSum = $this->grvModel->getTotalGRVAmountByPeriod($startDatePast7Days, $endDate);
+        $past30DaysSum = $this->grvModel->getTotalGRVAmountByPeriod($startDate, $endDate);
+        $suppliers = $this->grvModel->getSuppliersForFilters();
 
        return $this->render(
             $this->viewPrefix . 'goods_receiving_vouchers/' . 'list',
-            [
-                
+            [                
                 'todayCount'    => $todayCount,
                 'past7DaysCount'    => $past7DaysCount,
                 'past30DaysCount'   => $past30DaysCount,
-
                 'todaySum'    => $todaySum,
                 'past7DaysSum'    => $past7DaysSum,
                 'past30DaysSum'   => $past30DaysSum,
@@ -149,9 +137,7 @@ class GoodsReceivingVouchersController extends AdminController
                 'adminLink' => $this->adminLink,
             ],
         );
-
     }
-
 
 
 	/**
@@ -171,7 +157,7 @@ class GoodsReceivingVouchersController extends AdminController
             'item_search' => $request->getGet('item_search'),
         ];
 
-        $grvRecords = $this->goodsReceivingVoucherModel->getGRVsByFilters(
+        $grvRecords = $this->grvModel->getGRVsByFilters(
             $filters,
         );
 
@@ -185,7 +171,7 @@ class GoodsReceivingVouchersController extends AdminController
             $totalAmount = 0;
             
             // Calculate the grand total
-            $grandTotal = $this->goodsReceivingVoucherModel->getGrandTotalAmount($id);
+            $grandTotal = $this->grvModel->getGrandTotalAmount($id);
 
 
             if ($createdById > 0 && !empty($user)) {
@@ -198,8 +184,7 @@ class GoodsReceivingVouchersController extends AdminController
                 $createdByFullName = 'Undefined';
             }
 
-
-            $ordersTotalQuantity = $this->purchaseOrderItemModel->getTotalQuantityByOrderId(
+            $ordersTotalQuantity = $this->poItemModel->getTotalQuantityByOrderId(
                 $id,
             );
 
@@ -307,16 +292,16 @@ class GoodsReceivingVouchersController extends AdminController
         $grandTotal = 0;
 
 
-        $approvedPOs = $this->purchaseOrderModel
+        $approvedPOs = $this->poModel
             ->select('id, reference_number')
             ->where('approval_status', 'approved')
             ->orderBy('reference_number', 'DESC')
             ->findAll();
 
-        $locations = $this->warehouseLocationModel->getLocations();
+        $locations = $this->wlModel->getLocations();
 
              // Get the latest order reference number (for the current year)
-        $lastReferenceNumber = $this->goodsReceivingVoucherModel
+        $lastReferenceNumber = $this->grvModel
             ->select('reference_number')
             ->orderBy('id', 'DESC') // Sort by id to get the latest
             ->first();
@@ -358,23 +343,23 @@ class GoodsReceivingVouchersController extends AdminController
 
         $userId = auth()->id();
 
-        $grv = $this->goodsReceivingVoucherModel->getGRVByHashId(
+        $grv = $this->grvModel->getGRVByHashId(
                     $hashId,
                 );
 
         $grvId = $grv->id;
 
         // Calculate the grand total using the new method
-        $grandTotal = $this->goodsReceivingVoucherModel->getGrandTotalAmount($grvId);
+        $grandTotal = $this->grvModel->getGrandTotalAmount($grvId);
 
 
-         $approvedPOs = $this->purchaseOrderModel
+         $approvedPOs = $this->poModel
             ->select('id, reference_number')
             ->where('approval_status', 'approved')
             ->orderBy('reference_number', 'DESC')
             ->findAll();
         
-        $locations = $this->warehouseLocationModel->getLocations();            
+        $locations = $this->wlModel->getLocations();            
 
         //$requestor = $this->userModel->find($userId);
 
@@ -402,7 +387,7 @@ class GoodsReceivingVouchersController extends AdminController
         */
 
 
-        $items = $this->goodsReceivingVoucherItemModel->getItemsForGRV(
+        $items = $this->grvItemModel->getItemsForGRV(
             $grv->id,
         );
 
@@ -412,7 +397,7 @@ class GoodsReceivingVouchersController extends AdminController
             $referenceNumber = $grv->reference_number;
         } else {
             // Generate a new reference_number
-            $lastReferenceNumber = $this->goodsReceivingVoucherModel
+            $lastReferenceNumber = $this->grvModel
                 ->select('reference_number')
                 ->orderBy('id', 'DESC') // Sort by id to get the latest
                 ->first();
@@ -458,17 +443,17 @@ class GoodsReceivingVouchersController extends AdminController
 
         $userId = auth()->id();
 
-        $grv = $this->goodsReceivingVoucherModel->getGRVByHashId(
+        $grv = $this->grvModel->getGRVByHashId(
                     $hashId,
                 );
 
         $grvId = $grv->id;
 
         // Calculate the grand total using the new method
-        $grandTotal = $this->goodsReceivingVoucherModel->getGrandTotalAmount($grvId);
+        $grandTotal = $this->grvModel->getGrandTotalAmount($grvId);
 
 
-         $approvedPOs = $this->purchaseOrderModel
+         $approvedPOs = $this->poModel
             ->select('id, reference_number')
             ->where('approval_status', 'approved')
             ->orderBy('reference_number', 'DESC')
@@ -497,7 +482,7 @@ class GoodsReceivingVouchersController extends AdminController
             $grv->status === 'received';
 
 
-        $items = $this->goodsReceivingVoucherItemModel->getItemsForGRV(
+        $items = $this->grvItemModel->getItemsForGRV(
             $grv->id,
         );
 
@@ -507,7 +492,7 @@ class GoodsReceivingVouchersController extends AdminController
             $referenceNumber = $grv->reference_number;
         } else {
             // Generate a new reference_number
-            $lastReferenceNumber = $this->goodsReceivingVoucherModel
+            $lastReferenceNumber = $this->grvModel
                 ->select('reference_number')
                 ->orderBy('id', 'DESC') // Sort by id to get the latest
                 ->first();
@@ -519,7 +504,7 @@ class GoodsReceivingVouchersController extends AdminController
         }
 
         $supplier = $this->supplierModel->find($grv->supplier_id);
-        $order = $this->purchaseOrderModel->find($grv->purchase_order_id);
+        $order = $this->poModel->find($grv->purchase_order_id);
 
         
         return $this->render(
@@ -556,17 +541,17 @@ class GoodsReceivingVouchersController extends AdminController
 
         $userId = auth()->id();
 
-        $grv = $this->goodsReceivingVoucherModel->getGRVByHashId(
+        $grv = $this->grvModel->getGRVByHashId(
                     $hashId,
                 );
 
         $grvId = $grv->id;
 
         // Calculate the grand total using the new method
-        $grandTotal = $this->goodsReceivingVoucherModel->getGrandTotalAmount($grvId);
+        $grandTotal = $this->grvModel->getGrandTotalAmount($grvId);
 
 
-         $approvedPOs = $this->purchaseOrderModel
+         $approvedPOs = $this->poModel
             ->select('id, reference_number')
             ->where('approval_status', 'approved')
             ->orderBy('reference_number', 'DESC')
@@ -606,7 +591,7 @@ class GoodsReceivingVouchersController extends AdminController
         */
 
 
-        $items = $this->goodsReceivingVoucherItemModel->getItemsForGRV(
+        $items = $this->grvItemModel->getItemsForGRV(
             $grv->id,
         );
 
@@ -616,7 +601,7 @@ class GoodsReceivingVouchersController extends AdminController
             $referenceNumber = $grv->reference_number;
         } else {
             // Generate a new reference_number
-            $lastReferenceNumber = $this->goodsReceivingVoucherModel
+            $lastReferenceNumber = $this->grvModel
                 ->select('reference_number')
                 ->orderBy('id', 'DESC') // Sort by id to get the latest
                 ->first();
@@ -628,7 +613,7 @@ class GoodsReceivingVouchersController extends AdminController
         }
 
         $supplier = $this->supplierModel->find($grv->supplier_id);
-        $order = $this->purchaseOrderModel->find($grv->purchase_order_id);
+        $order = $this->poModel->find($grv->purchase_order_id);
 
         
         return $this->render(
@@ -662,7 +647,7 @@ class GoodsReceivingVouchersController extends AdminController
         
         // Check if the PO ID is valid and retrieve its items
         if ($poId) {
-            $items = $this->purchaseOrderItemModel
+            $items = $this->poItemModel
                           ->where('purchase_order_id', $poId)
                           ->findAll();
                           
@@ -675,7 +660,7 @@ class GoodsReceivingVouchersController extends AdminController
                 }
             }
 
-            $locations = $this->warehouseLocationModel->getLocations();
+            $locations = $this->wlModel->getLocations();
 
             $view = $this->viewPrefix . 'goods_receiving_vouchers/_po_items';
             $data = [
@@ -719,7 +704,7 @@ class GoodsReceivingVouchersController extends AdminController
 
         $goodsReceivingVoucher =
             $grvId !== null
-                ? $this->goodsReceivingVoucherModel->find($grvId)
+                ? $this->grvModel->find($grvId)
                 : new GoodsReceivingVoucher();
 
         // Load request data
@@ -838,7 +823,7 @@ class GoodsReceivingVouchersController extends AdminController
                     $goodsReceivingVoucher->hasChanged('memos') ||
                     $goodsReceivingVoucher->hasChanged('supplier_delivery_note_number')
                 ) {
-                    $this->goodsReceivingVoucherModel->save(
+                    $this->grvModel->save(
                         $goodsReceivingVoucher,
                     );
                 }
@@ -848,7 +833,7 @@ class GoodsReceivingVouchersController extends AdminController
 
             // Get purchase order and find the supplier ID
             $purchaseOrderId = $this->request->getPost('purchase_order_id');
-            $purchaseOrder = $this->purchaseOrderModel->find($purchaseOrderId);
+            $purchaseOrder = $this->poModel->find($purchaseOrderId);
 
             if (!$purchaseOrder) {
                 $db->transRollback();
@@ -876,7 +861,7 @@ class GoodsReceivingVouchersController extends AdminController
                 ];
 
                 // Create new invoice
-                $grvId = $this->goodsReceivingVoucherModel->insert(
+                $grvId = $this->grvModel->insert(
                     $grvData,
                     true,
                 ); // Returns insert ID
@@ -888,14 +873,14 @@ class GoodsReceivingVouchersController extends AdminController
             if ($grvId) {
                 $this->rawMaterialBatchModel->deleteBatchesByGrvId($grvId);
                 // Now delete the GRV items, which no longer need to trigger a batch delete callback
-                $this->goodsReceivingVoucherItemModel->deleteItemsByGRVId($grvId);
+                $this->grvItemModel->deleteItemsByGRVId($grvId);
             }
 
 
             // Handle item rows            
             if (!empty($requestData['itemdescription'])) {
                             
-                // $this->goodsReceivingVoucherItemModel->deleteItemsByGRVId($grvId);
+                // $this->grvItemModel->deleteItemsByGRVId($grvId);
 
                 $itemData = [];
 
@@ -921,7 +906,7 @@ class GoodsReceivingVouchersController extends AdminController
                                                
                     ];
 
-                    $this->goodsReceivingVoucherItemModel->insert($itemData);
+                    $this->grvItemModel->insert($itemData);
                 }
             }
 
@@ -975,13 +960,13 @@ class GoodsReceivingVouchersController extends AdminController
         $db->transStart(); // Start transaction
 
         try {
-            $grv = $this->goodsReceivingVoucherModel->find($grvId);
+            $grv = $this->grvModel->find($grvId);
 
             if (!$grv || $grv->status !== 'received') {
                 throw new \Exception("GRV# {$grv->reference_number} is not valid or not in 'Draft' status.");
             }
 
-            $grvItems = $this->goodsReceivingVoucherModel->getGRVItems($grvId);
+            $grvItems = $this->grvModel->getGRVItems($grvId);
 
             if (empty($grvItems)) {
                 throw new \Exception("GRV# {$grv->reference_number} has no items.");
@@ -1023,7 +1008,7 @@ class GoodsReceivingVouchersController extends AdminController
             }
 
             // 4. Update the GRV header status
-            $this->goodsReceivingVoucherModel->update($grvId, ['status' => 'approved']);
+            $this->grvModel->update($grvId, ['status' => 'approved']);
 
             $db->transComplete(); // Complete transaction
 
@@ -1388,7 +1373,7 @@ class GoodsReceivingVouchersController extends AdminController
             'item_search' => $request->getGet('item_search'),
         ];
 
-        $grvRecords = $this->goodsReceivingVoucherModel->getGRVsBySupplierIdByFilters(
+        $grvRecords = $this->grvModel->getGRVsBySupplierIdByFilters(
             $filters,
             $supplierId,
         );
@@ -1403,7 +1388,7 @@ class GoodsReceivingVouchersController extends AdminController
             $totalAmount = 0;
             
             // Calculate the grand total
-            $grandTotal = $this->goodsReceivingVoucherModel->getGrandTotalAmount($id);
+            $grandTotal = $this->grvModel->getGrandTotalAmount($id);
 
 
             if ($createdById > 0) {
@@ -1417,7 +1402,7 @@ class GoodsReceivingVouchersController extends AdminController
             }
 
 
-            $ordersTotalQuantity = $this->purchaseOrderItemModel->getTotalQuantityByOrderId(
+            $ordersTotalQuantity = $this->poItemModel->getTotalQuantityByOrderId(
                 $id,
             );
 

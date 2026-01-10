@@ -2,7 +2,7 @@
 
 return [
 
-    // Store Requisitions Lang
+    // Store Requisitions (SR) Lang
     'storeRequisitionsTitle'         => 'Store requisitions',
     'newStoreRequisitionPage' => 'New store request',
     'editStoreRequisitionPage' => 'Edit store request',
@@ -11,13 +11,11 @@ return [
     'newRequisitionPage' => 'New request',
     'labelSRNumber'    => 'SR number',
     'labelStoreRequisitionNumber'    => 'Store requisition number',
-    'labelStoreRequisitionNumberShort'    => 'Store requisition #',    
-
+    'labelStoreRequisitionNumberShort'    => 'Store requisition #',
     'convertPr'         => 'Convert to PR',
     'convertPRTitle'         => 'Convert to Purchase Requisition?',
     'convertPRText'          => 'This will create a new PR draft for items that are out of stock. This action cannot be undone.',
-    'confirmButtonTextConvert' => 'Yes, Convert to PR',
-    
+    'confirmButtonTextConvert' => 'Yes, Convert to PR',    
     'convertedToPurchaseRequisition' => 'Converted to Purchase Requisition',
     'srConvertedMsg'     => 'This Store Requisition has been converted to a Purchase Requisition.',
     'viewLinkedPr'       => 'View Linked PR',
@@ -25,12 +23,11 @@ return [
     'convertedBy'      => 'Converted by',
     'outOfStockWarning' => 'Note: Converted to PR due to zero stock availability.',
     
-    // Purchase Requisitions Lang
+    // Purchase Requisitions (PR) Lang
     'purchaseRequisitionsTitle'         => 'Purchase requisitions',
     'newPurchaseRequisitionPage' => 'New requisition',
     'editPurchaseRequisitionPage' => 'Edit requisition',
     'purchaseRequisition'              => 'purchase requisition',
-
     'prConvertedMsg'     => 'This Purchase Requisition has been converted to a Purchase Order.',    
     'prAlreadyConverted' => 'This purchase requisition has already been converted to a purchase order and cannot be modified.',   
     'prConvertSuccess' => 'Purchase requisition successfully converted to purchase order.',
@@ -40,12 +37,14 @@ return [
     'prEditDisabled' => 'Editing disabled for converted requisitions.',
     'convertedToPurchaseOrder' => 'Converted to Purchase Order',
 
+    // Purchase Orders (PO) Lang
     'purchaseOrdersTitle'       => 'Purchase orders',  
     'newPurchaseOrderPage' => 'New order',
     'editPurchaseOrderPage' => 'Edit order',
     'purchaseOrder'              => 'purchase order',
+    'viewPoDetail'              => 'View PO Detail',
 
-    // Language for Goods Receiving Vouchers
+    // Goods Receiving Voucehrs (GRV) Lang
     'goodsReceivingVouchersTitle' => 'Goods Receiving',
     'newGoodsReceivingVoucherPage' => 'New GRV',
     'editGoodsReceivingVoucherPage' => 'Edit GRV',
@@ -55,14 +54,13 @@ return [
     'receiptDate' => 'Receipt date',
     'supplierDeliveryNote' => 'Supplier Delivery Note',
 
-    // Store Issue Vouchers
+    // Store Issue Vouchers (SIV) Lang
     'storeIssueVouchersTitle' => 'Store Issues',
     'storeIssueVouchersTitleSingle' => 'Store Issue',
     'newStoreIssueVoucherPage' => 'New SIV',
     'editStoreIssueVoucherPage' => 'Edit SIV',
     'newStoreIssueVoucherPageLong' => 'New Store Issue',
     'storeIssueVoucher' => 'store issue voucher',
-
     'labelSIVNumber' => 'SIV number',
     'labelSIVNumberShort' => 'SIV #',
     'labelIssueDate' => 'Issue date',
@@ -112,7 +110,6 @@ return [
     'labelSupervisor'         => 'Supervisor',
     'labelSupervisorName'         => 'Supervisor name',
 
-    
     // filter
     'headingCategory'   => 'Category',
     'headingCreated'    => 'Created',
@@ -279,11 +276,9 @@ return [
     'labelConvertToCatalogItem'       => 'Convert to Catalog Item',
     'labelOriginalPRItem'       => 'Original PR Item',
     'labelPendingSupervisor'       => 'Pending Supervisor',
-    'labelPendingProcurement'       => 'Pending Procurement',
-    
+    'labelPendingProcurement'       => 'Pending Procurement',    
     'statusUpdated'       => 'The store issue voucher status updated successfully.',
-    'formCleared'       => 'Form cleared',
-    
+    'formCleared'       => 'Form cleared',    
     
     // General
     'labelAll'       => 'All',
@@ -394,7 +389,6 @@ return [
     'cancelWarning' => 'This action cannot be undone. The order will be marked as cancelled.',
     'orderSentOn' => 'Order sent to vendor on',
     'downloadPdf' => 'Download PDF',
-
     //''       => '',
 
 ];

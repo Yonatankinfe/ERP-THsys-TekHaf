@@ -512,7 +512,7 @@ if (!function_exists('renderStepper')) {
                 'pending_procurement' => 'Pending Procurement',
                 'approved'            => 'Approved',
                 'converted_to_pr'     => 'Converted to PR',
-                'rejected'            => 'Rejected' // Added this
+                'rejected'            => 'Rejected'
             ],              
 
             'purchase_requisitions' => [
@@ -521,8 +521,16 @@ if (!function_exists('renderStepper')) {
                 'pending_gm' => 'Pending GM',
                 'approved'            => 'Approved',
                 'converted_to_po'     => 'Converted to PO',
-                'rejected'            => 'Rejected' // Added this
+                'rejected'            => 'Rejected'
             ],
+
+            'purchase_orders' => [
+                'draft'               => 'Draft',
+                'pending_procurement' => 'Pending Procurement',
+                'pending_gm' => 'Pending GM',
+                'approved'            => 'Approved',
+                'rejected'            => 'Rejected'
+            ],            
   
 
 

@@ -9,7 +9,6 @@ use CodeIgniter\HTTP\RequestInterface;
 use CodeIgniter\HTTP\ResponseInterface;
 use Psr\Log\LoggerInterface;
 
-
 use Bonfire\Users\Models\UserModel;
 use App\Modules\Purchasing\Models\StoreIssueVoucherModel;
 use App\Modules\Purchasing\Models\StoreIssueVoucherItemModel;
@@ -29,7 +28,7 @@ use App\Modules\Purchasing\Entities\StoreIssueVoucher;
 /**
  * Handles the logic for Store Issue Vouchers (SIV), including approval.
  */
-class StoreIssueVouchersController extends AdminController
+class StoreIssueController extends AdminController
 {
     protected $storeIssueVoucherModel;
     protected $storeIssueVoucherItemModel;

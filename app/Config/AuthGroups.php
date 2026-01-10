@@ -90,10 +90,9 @@ class AuthGroups extends BonfireAuthGroups
             'description' =>
                 'The Procurement team is responsible for managing and overseeing the sourcing, purchasing, and vendor management processes.',
         ],        
-        'procurement_office' => [
+        'procurement_officer' => [
             'title' => 'Procurement Officer',
-            'description' =>
-                'The Procurement team is responsible for managing and overseeing the sourcing, purchasing, and vendor management processes.',
+            'description' => 'Manages the day-to-day sourcing, purchasing, and vendor relationships under the direction of a manager.',
         ],
         'humanresources' => [
             'title' => 'Human Resources',
@@ -1109,7 +1108,7 @@ class AuthGroups extends BonfireAuthGroups
                    
         ],        
 
-        'procurement_office' => [
+        'procurement_officer' => [
             'admin.access',
             'me.edit',
             'me.security',

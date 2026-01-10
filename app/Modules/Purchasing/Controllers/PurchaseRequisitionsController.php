@@ -170,10 +170,6 @@ class PurchaseRequisitionsController extends AdminController
 
 
 
-
-
-
-
     /**
      * Fetches and displays a list of all purchase requisitions.
      * This method is designed to be called by HTMX to update a specific part of the page.

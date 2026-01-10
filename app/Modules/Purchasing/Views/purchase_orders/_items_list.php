@@ -2,8 +2,8 @@
       <thead class="table-light">
         <tr>
           <th>#</th>
-          <th><?= mb_strtoupper(lang('Purchasing.labelMaterialCode')) ?></th>
-          <th><?= mb_strtoupper(lang('Purchasing.labelMaterialDescription')) ?></th>
+          <th><?= mb_strtoupper(lang('Purchasing.labelCode')) ?></th>
+          <th><?= mb_strtoupper(lang('Purchasing.labelDescription')) ?></th>
           <th><?= mb_strtoupper(lang('Purchasing.labelMaterialUM')) ?></th>
           <th><?= mb_strtoupper(lang('Purchasing.labelQuantity')) ?></th>
           <th><?= mb_strtoupper(lang('Purchasing.labelUnitPrice')) ?></th>
@@ -22,7 +22,7 @@
       $unitOfMeasure = esc(mb_strtoupper($pr_item->unit_of_measure));
       $quantity = esc(number_format($pr_item->ordered_qty, 0));
       $unitPrice = esc(number_format($pr_item->unit_price, 2));
-      $lineTotal = $pr_item->quantity * $pr_item->unit_price;
+      $lineTotal = $pr_item->ordered_qty * $pr_item->unit_price;
       $lineTotal = formatDecimal($lineTotal);     
 
     ?>

@@ -1,5 +1,11 @@
+<?php
+use App\Modules\Purchasing\Models\PurchaseRequisitionModel;
+$prModel = new PurchaseRequisitionModel();
+?>
+
 <?php $this->extend('master') ?>
 <?php $this->section('main') ?>
+
 
 <x-page-head>
 <div class="row">
@@ -18,14 +24,11 @@ class="back">&larr;
 </div>
 <?php endif; ?>
 
-
 <?php if (isset($order->id)) : ?>
 <div class="col-auto">
 <a href="<?= url_to('purchaseorder-show', $order->hash_id) ?>" class="d-inline-flex align-items-center btn btn-outline-primary text-decoration-none px-3 rounded-pill"><?= lang('Purchasing.show') ?></a>
 </div>
 <?php endif ?>
-
-
 
 </div>
 </x-page-head>
@@ -88,16 +91,14 @@ class="back">&larr;
 <div class="col-md-3">
 
 <div class="form-floating mb-3">
-<input type="date" class="form-control" id="order_date" name="order_date" placeholder="<?= lang('Purchasing.labelDate') ?>" value="<?= old('order_date', $order->order_date ?? $today) ?>" readonly>
+<input type="text" class="form-control" id="order_date" name="order_date" placeholder="<?= lang('Purchasing.labelDate') ?>" value="<?= old('order_date', $order->order_date ?? $today) ?>" readonly>
 <label for="order_date"><?= lang('Purchasing.labelDate') ?></label>
 </div>
 
-
 <div class="form-floating mb-3">
-<input type="date" class="form-control" id="delivery_date" name="delivery_date" placeholder="<?= lang('Purchasing.labelDeliveryDate') ?>" value="<?= old('delivery_date', $order->delivery_date ?? '') ?>" readonly>
-<label for="delivery_date"><?= lang('Purchasing.labelDeliveryDate') ?></label>
+<input type="text" class="form-control" id="expected_delivery_date" name="expected_delivery_date" placeholder="<?= lang('Purchasing.labelDeliveryDate') ?>" value="<?= old('expected_delivery_date', $order->expected_delivery_date ?? '') ?>" readonly>
+<label for="expected_delivery_date"><?= lang('Purchasing.labelDeliveryDate') ?></label>
 </div> 
-
 
 </div>   
 
@@ -111,7 +112,10 @@ class="back">&larr;
 
 <div class="mb-3">
 <label for="purchase_requisition_id" class="form-text-label"><?= lang('Purchasing.labelPurchaseRequisitionNumberShort') ?></label>
-<select class="form-select" id="purchase_requisition_id" name="purchase_requisition_id" required>
+
+<input type="text" class="form-control" id="pr_number" name="pr_number" placeholder="<?= lang('Purchasing.labelPurchaseRequisitionNumber') ?>" value="<?= esc($prModel->getReferenceNumberById($order->purchase_requisition_id)) ?>" readonly>
+
+<select class="form-select d-none" id="purchase_requisition_id" name="purchase_requisition_id">
 
 <?php foreach ($requisitions as $id => $reference_number): ?>
 <option value="<?= esc($id) ?>" <?= isset($order->purchase_requisition_id) && $order->purchase_requisition_id == esc($id) ? 'selected' : '' ?>>
@@ -132,9 +136,6 @@ class="back">&larr;
 
 </x-admin-box>
 
-
-<!-- 'raw_material','finished_good','consumable','equipment','service' -->
-
 <div class="row mt-3 mb-3">
 
 <div class="col-sm-3">
@@ -151,8 +152,6 @@ class="back">&larr;
 
 </div>
 </div>
-
-
 
 <div class="col-sm-3">
 
@@ -177,16 +176,11 @@ class="back">&larr;
 
 </div>
 
-
-
-
 <x-admin-box>
-
 <div id="purchase-order-items">
-
 <div class="row pb-2 mb-2">
-<div class="col-md-2"><label class="form-label text-uppercase"><?= lang('Purchasing.labelMaterialCode') ?></label></div>        
-<div class="col-md-4"><label class="form-label text-uppercase"><?= lang('Purchasing.labelMaterialDescription') ?></label></div>       
+<div class="col-md-2"><label class="form-label text-uppercase"><?= lang('Purchasing.labelCode') ?></label></div>        
+<div class="col-md-4"><label class="form-label text-uppercase"><?= lang('Purchasing.labelDescription') ?></label></div>       
 <div class="col-md-1"><label class="form-label text-uppercase"><?= lang('Purchasing.labelMaterialUM') ?></label></div>            
 <div class="col-md-1"><label class="form-label text-uppercase"><?= lang('Purchasing.labelQuantity') ?></label></div>
 <div class="col-md-1"><label class="form-label text-uppercase"><?= lang('Purchasing.labelUnitPrice') ?></label></div>
@@ -211,6 +205,13 @@ class="back">&larr;
             <div class="col-md-2 mb-2">
                 <input type="hidden" class="itemid" name="itemid[]" id="itemid_<?= $index + 1 ?>" value="<?= esc($item->item_id ?? '') ?>" placeholder="Item ID" readonly>
                 <input type="text" class="form-control itemcode" name="itemcode[]" id="itemcode_<?= $index + 1 ?>" placeholder="<?= lang('Purchasing.labelCode') ?>" value="<?= esc($item->item_code ?? '') ?>" <?= $readonlyAttr ?> required>
+
+                <?php if (isset($item->pr_item_id)): ?>
+                <input type="hidden" class="form-control pritemid" name="pritemid[]" id="pritemid<?= $index + 1 ?>" placeholder="PR item id" value="<?= esc($item->pr_item_id ?? '0') ?>">
+                <?php else: ?>
+                <input type="hidden" class="form-control pritemid" name="pritemid[]" id="pritemid<?= $index + 1 ?>" placeholder="PR item id" value="0">
+                <?php endif ?>
+
             </div>
 
                 <div class="col-md-4 mb-2">                    
@@ -223,6 +224,7 @@ class="back">&larr;
                                 <i class="fas fa-link"></i> 
                                 <?= lang('Purchasing.linkedToPR') ?>: 
                                 <?= esc($item->pr_item_id ?? 'N/A') ?>
+                                
                             </small>
                         <?php endif; ?>
                     </div>                               
@@ -623,7 +625,7 @@ flatpickr("#order_date", {
     },
   });
 
-flatpickr("#delivery_date", {
+flatpickr("#expected_delivery_date", {
     enableTime: false,    // Disable time selection (date only)
     dateFormat: "Y-m-d",  // Format as YYYY-MM-DD
     minDate: "<?= $startDate ?>",

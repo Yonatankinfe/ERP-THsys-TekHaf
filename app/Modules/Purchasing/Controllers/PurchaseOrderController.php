@@ -14,6 +14,7 @@ use App\Modules\Purchasing\Models\PurchaseOrderModel;
 use App\Modules\Purchasing\Models\PurchaseOrderItemModel;
 use App\Modules\Purchasing\Models\SupplierModel;
 use App\Modules\Items\Models\ItemModel;
+use App\Modules\TaxRates\Models\TaxRatesModel;
 use App\Modules\Purchasing\Models\PurchaseRequisitionModel;
 use App\Modules\Purchasing\Models\PurchaseRequisitionItemModel;
 
@@ -29,6 +30,7 @@ class PurchaseOrderController extends AdminController
     protected $prModel;
     protected $prItemsModel;    
     protected $itemModel;
+    protected $taxRateModel;
     protected $supplierModel;
     protected $userModel;
     public $now;
@@ -53,6 +55,7 @@ class PurchaseOrderController extends AdminController
         $this->userModel = new UserModel();
         $this->prModel = new PurchaseRequisitionModel();
         $this->prItemsModel = new PurchaseRequisitionItemModel();
+        $this->taxRateModel = new TaxRatesModel();
         $this->now = date('Y-m-d H:i:s');
         $this->today = date('Y-m-d');
 
@@ -657,7 +660,7 @@ class PurchaseOrderController extends AdminController
         $supplierId = $this->request->getPost('supplier_id');
         $purchaseRequisitionId = $this->request->getPost('purchase_requisition_id');
         $orderDate = $this->request->getPost('order_date') ?: $this->today;
-        $deliveryDate = $this->request->getPost('delivery_date') ?: null;
+        $deliveryDate = $this->request->getPost('expected_delivery_date') ?: null;
 
 
         $referenceNumber = $this->request->getPost('reference_number');
@@ -759,6 +762,7 @@ class PurchaseOrderController extends AdminController
                     $purchaseOrder->hasChanged('purchase_requisition_id') ||
                     $purchaseOrder->hasChanged('order_date') ||
                     $purchaseOrder->hasChanged('delivery_date') ||
+                    $purchaseOrder->hasChanged('expected_delivery_date') ||
                     $purchaseOrder->hasChanged('sub_total_amount') ||
                     $purchaseOrder->hasChanged('tax_amount') ||
                     $purchaseOrder->hasChanged('grand_total_amount') ||
@@ -785,6 +789,7 @@ class PurchaseOrderController extends AdminController
                     'item_type' => $itemType,
                     'order_date' => $orderDate,
                     'delivery_date' => $deliveryDate,
+                    'expected_delivery_date' => $deliveryDate,
                     'reference_number' => $referenceNumber,
                     'sub_total_amount' => $subTotal,
                     'tax_amount' => $taxAmount,
@@ -813,15 +818,23 @@ class PurchaseOrderController extends AdminController
                 ) {
 
                     $lineAmount = $requestData['itemunitprice'][$index] * $requestData['itemquantity'][$index];
+                    $itemId = $requestData['itemid'][$index];
+
+                    $itemRows = $this->itemModel->getItemById($itemId);
+                    $itemTaxRateId = $itemRows->default_tax_rate_id;
+                    $itemTaxRate = $this->taxRateModel->getTaxRateValueById($itemTaxRateId);
+
 
                     $itemData = [
                         'purchase_order_id' => $purchaseOrderId,
+                        'pr_item_id' => $requestData['pritemid'][$index],
                         'item_id' => $requestData['itemid'][$index],
-                        'raw_material_id' => $requestData['itemid'][$index],
                         'item_code' => $requestData['itemcode'][$index],
                         'item_description' => $description,
                         'unit_price' => $requestData['itemunitprice'][$index],
+                        'tax_rate' => $itemTaxRate,
                         'quantity' => $requestData['itemquantity'][$index],
+                        'ordered_qty' => $requestData['itemquantity'][$index],
                         'line_total_amount' => $lineAmount,
                         'unit_of_measure' => $requestData['itemunitofmeasure'][$index],                       
                         
@@ -1411,118 +1424,30 @@ class PurchaseOrderController extends AdminController
     }
 
     /**
-     * Delete the specified user.
+     * Delete the specified Purchase Order.
      *
      * @return \CodeIgniter\HTTP\RedirectResponse
      */
-    public function delete(int $pageId)
+    public function delete(string $hashId)
     {
-        if (!auth()->user()->can('pages.delete')) {
+        if (!auth()->user()->can('purchaseorders.delete')) {
             return redirect()->back()->with('error', lang('Bonfire.notAuthorized'));
         }
 
-        $pagesModel = model($this->modelPrefix . 'PagesModel');
-        /** @var User|null $user */
-        $page = $pagesModel->find($pageId);
+        $order = $this->poModel->getOrdersByHashId($hashId);
 
-        if ($page === null) {
-            return redirect()->back()->with('error', lang('Bonfire.resourceNotFound', [lang('Pages.page')]));
+        if ($order === null) {
+            return redirect()->back()->with('error', lang('Bonfire.resourceNotFound', [lang('Purchasing.purchaseOrder')]));
         }
 
-        if (!$pagesModel->delete($page->id)) {
+        if (!$this->poModel->delete($order->id)) {
             return redirect()->back()->with('error', lang('Bonfire.unknownError'));
         }
 
-        return redirect()->back()->with('message', lang('Bonfire.resourceDeleted', [lang('Pages.page')]));
-    }
-
-    /**
-     * Deletes multiple pages from the database.
-     * Called via the checked() records in the table.
-     */
-    public function deleteBatch()
-    {
-        if (!auth()->user()->can('pages.delete')) {
-            return redirect()->back()->with('error', lang('Bonfire.notAuthorized'));
-        }
-
-        $ids = $this->request->getPost('selects');
-
-        if (empty($ids)) {
-            return redirect()->back()->with('error', lang('Bonfire.resourcesNotSelected', [lang('Pages.pages')]));
-        }
-        $ids = array_keys($ids);
-
-        $pagesModel = model($this->modelPrefix . 'PagesModel');
-
-        if (!$pagesModel->delete($ids)) {
-            return redirect()->back()->with('error', lang('Bonfire.unknownError'));
-        }
-
-        return redirect()->back()->with('message', lang('Bonfire.resourcesDeleted', [lang('Pages.pages')]));
-    }
-
-    /**
-     * Validation for any field
-     */
-    public function validateField(string $fieldName): string
-    {
-        $pagesModel = model($this->modelPrefix . 'PagesModel');
-        $validation = \Config\Services::validation();
-        $validation->setRules($pagesModel->getValidationRules(['only' => [$fieldName, 'id']]));
-        $validation->withRequest($this->request)->run();
-
-        return $validation->getError($fieldName);
+        return redirect()->to($this->adminLink)->with('message', lang('Bonfire.resourceDeleted', [lang('Purchasing.purchaseOrder')]));
     }
 
 
-    // deal with page slug; geterate unique if needed; if it is supplied, do nothing
-    private function updateSlug($inputSlug, $inputTitle, $inputId)
-    {
-        $sep = '-';
-        if (is_null($inputSlug) || empty(trim($inputSlug))) {
-            $pagesModel = model($this->modelPrefix . 'PagesModel');
-            $pgId = $inputId ?? 0;
-            $i = 0;
-            $slug = mb_url_title($inputTitle, $sep, true);
-            $list = $pagesModel->asArray()->select('slug')->like('slug', $slug, 'after')->where('id !=', $pgId)->findAll();
-            $flatList = $this->flattenArray($list, 'slug');
-            // TODO: rewrite with text helper increment_string('file-4') function ?
-            if (in_array($slug, $flatList)) {
-                $i++;
-                while (in_array($slug . $sep . $i, $flatList)) {
-                    $i++;
-                }
-            }
-
-            return $i > 0 ? ($slug . $sep . $i) : $slug;
-        }
-        return $inputSlug;
-    }
-
-    private function flattenArray($array, $key)
-    {
-        $result = array();
-        foreach ($array as $subarray) {
-            $result[] = $subarray[$key];
-        }
-        return $result;
-    }
-
-    private function getTinyMCE()
-    {
-
-        $viewMeta = service('viewMeta');
-        $viewMeta->addScript([
-            'src' => 'https://cdn.tiny.cloud/1/' . config('Pages')->tinymceApiKey . '/tinymce/6/tinymce.min.js',
-            'referrerpolicy' => 'origin'
-        ]);
-        $script = view('\App\Modules\Pages\Views\_tinymce', [
-            'locale' => $this->request->getLocale(),
-            'url' => $this->adminLink . 'validateField/content',
-        ]);
-        $viewMeta->addRawScript($script);
-    }
 
     /**
      * Handles supplier name autocomplete for AJAX requests.
@@ -1826,7 +1751,5 @@ class PurchaseOrderController extends AdminController
 
         return $validation->getError($fieldName);
     }
-
-
 
 }

@@ -189,6 +189,7 @@ class PurchaseOrderModel extends Model
 
         return $builder->get()->getResult();
     }
+    
 
     /**
      * Fetches inventory transaction history with optional filters.
