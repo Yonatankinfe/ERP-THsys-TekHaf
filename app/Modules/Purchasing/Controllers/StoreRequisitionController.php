@@ -733,7 +733,16 @@ class StoreRequisitionController extends AdminController
         $department = $this->departmentModel->find($requisition->department_id);
 
         // THE PURCHASE REQUISITION information
-        $purchaseRequisition = $this->purchaseRequisitionModel->find($requisition->converted_to_pr_id);
+        $purchaseRequisition = null;
+        if (!empty($requisition->converted_to_pr_id)) {
+            $purchaseRequisition = $this->purchaseRequisitionModel->find($requisition->converted_to_pr_id);
+            if (!$purchaseRequisition) {
+                 // Dangling reference found. The PR was deleted.
+                 // Treat this SR as not converted to prevent view errors.
+                 $requisition->is_converted_to_pr = 0;
+                 $requisition->converted_to_pr_id = null;
+            }
+        }
 
         //  THE USER information
         $user = $this->userModel->find($currentUserId);

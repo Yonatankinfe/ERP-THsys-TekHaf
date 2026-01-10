@@ -11,6 +11,7 @@ use Psr\Log\LoggerInterface;
 
 use Bonfire\Users\Models\UserModel;
 use App\Modules\Purchasing\Models\PurchaseRequisitionModel;
+use App\Modules\Purchasing\Models\StoreRequisitionModel;
 use App\Modules\Purchasing\Models\PurchaseRequisitionItemModel;
 use App\Modules\Items\Models\ItemModel;
 use App\Modules\Departments\Models\DepartmentsModel;
@@ -1619,4 +1620,49 @@ class PurchaseRequisitionsController extends AdminController
     }
 
 
+
+    /**
+     * Delete the specified Purchase Requisition.
+     *
+     * @return \CodeIgniter\HTTP\RedirectResponse
+     */
+    public function delete(string $hashId)
+    {
+        if (!auth()->user()->can('purchaserequisitions.delete')) {
+            return redirect()->back()->with('error', lang('Bonfire.notAuthorized'));
+        }
+
+        $requisition = $this->prModel->getRequisitionsByHashId($hashId);
+
+        if ($requisition === null) {
+            return redirect()->back()->with('error', lang('Bonfire.resourceNotFound', [lang('Purchasing.purchaseRequisition')]));
+        }
+
+        if ($requisition->approval_status !== 'draft') {
+            return redirect()->back()->with('error', lang('Purchasing.cannotDeleteNonDraftRequisition'));
+        }
+
+        // Handle Store Requisition Unlinking
+        if (!empty($requisition->is_converted_from_sr) && !empty($requisition->store_requisition_id)) {
+            $srModel = model(StoreRequisitionModel::class);
+            $sr = $srModel->find($requisition->store_requisition_id);
+            if ($sr) {
+                // Unlink and allow re-conversion
+                $srModel->update($sr->id, [
+                    'is_converted_to_pr' => 0,
+                    'converted_at' => null,
+                    'converted_to_pr_id' => null
+                ]);
+            }
+        }
+
+        // Delete items first (optional if cascade is set, but good for safety)
+        $this->prItemModel->deleteItemsByRequisitionId($requisition->id);
+
+        if (!$this->prModel->delete($requisition->id)) {
+            return redirect()->back()->with('error', lang('Bonfire.unknownError'));
+        }
+
+        return redirect()->to($this->adminLink)->with('message', lang('Bonfire.resourceDeleted', [lang('Purchasing.purchaseRequisition')]));
+    }
 }

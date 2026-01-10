@@ -81,8 +81,8 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Purchasing\Controllers']
         $routes->get('edit/(:any)', 'PurchaseRequisitionsController::edit/$1', ['as' => 'purchaserequisition-edit']);
         $routes->get('show/(:any)', 'PurchaseRequisitionsController::show/$1', ['as' => 'purchaserequisition-show']);
         $routes->post('save', 'PurchaseRequisitionsController::save');
-        $routes->get('delete/(:num)', 'PurchaseRequisitionsController::delete/$1', ['as' => 'purchaserequisition-delete']);
-        $routes->post('delete-batch', 'PurchaseRequisitionsController::deleteBatch');
+
+        $routes->get('delete/(:any)', 'PurchaseRequisitionsController::delete/$1', ['as' => 'purchaserequisition-delete']);
         $routes->post('validateField/(:any)', 'PurchaseRequisitionsController::validateField/$1');
 
         // Autocomplete by jQuery
