@@ -78,7 +78,6 @@ class PurchaseOrderController extends AdminController
             date('Y-m-d', strtotime('-30 days'));
 
         $endDate = $this->request->getGet('end_date') ?? $this->today;
-
         $startDatePast7Days = date('Y-m-d', strtotime('-7 days'));
         $startDatePast30Days = date('Y-m-d', strtotime('-30 days'));
         $startDatePast90Days = date('Y-m-d', strtotime('-90 days'));

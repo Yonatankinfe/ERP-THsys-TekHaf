@@ -6,10 +6,10 @@ use CodeIgniter\Model;
 use CodeIgniter\I18n\Time;
 
 use App\Modules\RawMaterials\Models\RawMaterialModel;
-use App\Modules\Purchasing\Models\RawMaterialBatchModel;
-use App\Modules\Purchasing\Models\GoodsReceivingVoucherModel;
 
-class GoodsReceivingVoucherItemModel extends Model
+use App\Modules\Purchasing\Models\GoodsReceivingModel;
+
+class GoodsReceivingItemModel extends Model
 {
     protected $table = 'goods_receiving_voucher_items';
     protected $primaryKey = 'id';

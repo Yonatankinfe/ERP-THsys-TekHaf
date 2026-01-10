@@ -11,19 +11,18 @@ use CodeIgniter\HTTP\RedirectResponse;
 use Psr\Log\LoggerInterface;
 
 use Bonfire\Users\Models\UserModel;
-use App\Modules\Purchasing\Models\GoodsReceivingVoucherModel;
-use App\Modules\Purchasing\Models\GoodsReceivingVoucherItemModel;
+use App\Modules\Purchasing\Models\GoodsReceivingModel;
+use App\Modules\Purchasing\Models\GoodsReceivingItemModel;
 use App\Modules\Purchasing\Models\PurchaseOrderModel;
 use App\Modules\Purchasing\Models\PurchaseOrderItemModel;
 use App\Modules\Purchasing\Models\SupplierModel;
-use App\Modules\RawMaterials\Models\RawMaterialModel;
-use App\Modules\Purchasing\Models\RawMaterialBatchModel;
+use App\Modules\Items\Models\ItemModel;
 use App\Modules\Purchasing\Models\StockLedgerModel;
-use App\Modules\RawMaterials\Models\WarehouseLocationModel;
-use App\Modules\RawMaterials\Models\RawMaterialLedgerModel;
+use App\Modules\Inventory\Models\WarehouseLocationModel;
+
 use Bonfire\Core\AdminController;
 use CodeIgniter\I18n\Time;
-use App\Modules\Purchasing\Entities\GoodsReceivingVoucher;
+use App\Modules\Purchasing\Entities\GoodsReceiving;
 
 
 class GoodsReceivingController extends AdminController
@@ -32,8 +31,8 @@ class GoodsReceivingController extends AdminController
     protected $grvItemModel;
     protected $poModel;
     protected $poItemModel;
-    protected $rawMaterialModel;
-    protected $rawMaterialBatchModel;
+    protected $itemModel;
+    
     protected $stockLedgerModel;
     protected $wlModel;
     protected $rawMaterialLedgerModel;
@@ -54,17 +53,16 @@ class GoodsReceivingController extends AdminController
     ) {
         parent::initController($request, $response, $logger);
 
-        $this->grvModel = new GoodsReceivingVoucherModel();
-        $this->grvItemModel = new GoodsReceivingVoucherItemModel();
+        $this->grvModel = new GoodsReceivingModel();
+        $this->grvItemModel = new GoodsReceivingItemModel();
         $this->poModel = new PurchaseOrderModel();
         $this->poItemModel = new PurchaseOrderItemModel();
-        $this->rawMaterialModel = new RawMaterialModel();
+        $this->itemModel = new ItemModel();
         $this->supplierModel = new SupplierModel();
         $this->userModel = new UserModel();
-        $this->rawMaterialBatchModel = new RawMaterialBatchModel();
         $this->stockLedgerModel = new StockLedgerModel();
         $this->wlModel = new WarehouseLocationModel();
-        $this->rawMaterialLedgerModel = new RawMaterialLedgerModel();
+        
 
         $this->now = date('Y-m-d H:i:s');
         $this->today = date('Y-m-d');

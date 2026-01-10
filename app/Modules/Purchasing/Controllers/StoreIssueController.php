@@ -10,13 +10,13 @@ use CodeIgniter\HTTP\ResponseInterface;
 use Psr\Log\LoggerInterface;
 
 use Bonfire\Users\Models\UserModel;
-use App\Modules\Purchasing\Models\StoreIssueVoucherModel;
-use App\Modules\Purchasing\Models\StoreIssueVoucherItemModel;
+use App\Modules\Purchasing\Models\StoreIssueModel;
+use App\Modules\Purchasing\Models\StoreIssueItemModel;
 use App\Modules\Purchasing\Models\StockLedgerModel;
-use App\Modules\RawMaterials\Models\RawMaterialModel;
+use App\Modules\Items\Models\ItemModel;
 use App\Modules\Departments\Models\DepartmentsModel;
 use App\Modules\Production\Models\ProductionOrderModel;
-use App\Modules\RawMaterials\Models\WarehouseLocationModel;
+use App\Modules\Inventory\Models\WarehouseLocationModel;
 use App\Modules\RawMaterials\Models\RawMaterialLedgerModel;
 
 use Bonfire\Core\AdminController;
@@ -56,15 +56,14 @@ class StoreIssueController extends AdminController
     ) {
         parent::initController($request, $response, $logger);
 
-        $this->storeIssueVoucherModel = new StoreIssueVoucherModel();
-        $this->storeIssueVoucherItemModel = new StoreIssueVoucherItemModel();
-        $this->rawMaterialModel = new RawMaterialModel();
-        $this->productionOrderModel = new ProductionOrderModel();
+        $this->storeIssueVoucherModel = new StoreIssueModel();
+        $this->storeIssueVoucherItemModel = new StoreIssueItemModel();
+        $this->rawMaterialModel = new ItemModel();
+        
         $this->departmentModel = new DepartmentsModel();
         $this->userModel = new UserModel();
         $this->warehouseLocationModel = new WarehouseLocationModel();
-        $this->rawMaterialLedgerModel = new RawMaterialLedgerModel();
-
+        
         $this->now = date('Y-m-d H:i:s');
         $this->today = date('Y-m-d');
 
@@ -951,12 +950,8 @@ class StoreIssueController extends AdminController
             $sivData = ['status' => 'issued', 'issued_at' => date('Y-m-d H:i:s')];
             $this->storeIssueVoucherModel->update($sivId, $sivData);
 
-            // 7. Update associated Production Order status to 'in_progress'
-            $poId = $siv->work_order_id;
-            // Assuming this is implemented in your ProductionOrderModel
-            $this->productionOrderModel->updateStatus($poId, 'in_progress'); 
 
-            // 8. Commit Transaction if all steps succeeded
+            // 7. Commit Transaction if all steps succeeded
             $db->transCommit();
 
             session()->setFlashdata('primary', "SIV #{$sivId} successfully approved and stock deducted. PO #{$poId} is now IN PROGRESS.");

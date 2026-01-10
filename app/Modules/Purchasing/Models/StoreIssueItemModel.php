@@ -5,10 +5,9 @@ namespace App\Modules\Purchasing\Models;
 use CodeIgniter\Model;
 use CodeIgniter\I18n\Time;
 
-use App\Modules\Purchasing\Models\RawMaterialBatchModel;
 use App\Modules\Purchasing\Models\StoreIssueVoucherModel;
 
-class StoreIssueVoucherItemModel extends Model
+class StoreIssueItemModel extends Model
 {
     protected $table = 'store_issue_voucher_items';
     protected $primaryKey = 'id';

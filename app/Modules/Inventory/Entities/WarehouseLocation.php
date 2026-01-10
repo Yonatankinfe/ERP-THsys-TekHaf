@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Modules\RawMaterials\Entities;
+namespace App\Modules\Inventory\Entities;
 
 use Bonfire\Core\Traits\HasMeta;
 use CodeIgniter\Entity\Entity;

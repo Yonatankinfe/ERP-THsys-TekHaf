@@ -5,11 +5,11 @@ namespace App\Modules\Purchasing\Entities;
 use Bonfire\Core\Traits\HasMeta;
 use CodeIgniter\Entity\Entity;
 
-class StoreIssueVoucher extends Entity
+class StoreIssue extends Entity
 {
     use HasMeta;
     
-    protected string $configClass = 'StoreIssueVoucher';
+    protected string $configClass = 'StoreIssue';
 
     /**
      * Returns the validation rules for all Page meta fields, if any.

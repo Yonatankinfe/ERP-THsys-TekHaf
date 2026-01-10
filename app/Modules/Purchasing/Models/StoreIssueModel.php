@@ -4,16 +4,15 @@ namespace App\Modules\Purchasing\Models;
 
 use CodeIgniter\Model;
 
-use App\Modules\RawMaterials\Models\RawMaterialModel;
-use App\Modules\Purchasing\Models\RawMaterialBatchModel;
+use App\Modules\Items\Models\ItemModel;
 use App\Modules\Purchasing\Models\StockLedgerModel;
 
-class StoreIssueVoucherModel extends Model
+class StoreIssueModel extends Model
 {
     protected $table = 'store_issue_vouchers';
     protected $primaryKey = 'id';
     protected $useAutoIncrement = true;
-    protected $returnType = \App\Modules\Purchasing\Entities\StoreIssueVoucher::class;
+    protected $returnType = \App\Modules\Purchasing\Entities\StoreIssue::class;
     protected $useSoftDeletes = false;
     protected $protectFields = true;
     protected $allowedFields = [
@@ -54,8 +53,8 @@ class StoreIssueVoucherModel extends Model
     protected $afterDelete    = [];
 
     // Model Instances
-    private StoreIssueVoucherItemModel $storeIssueVoucherItemModel;
-    private RawMaterialModel $rawMaterialModel;
+    private StoreIssueItemModel $storeIssueVoucherItemModel;
+    private ItemModel $rawMaterialModel;
     private RawMaterialBatchModel $rawMaterialBatchModel;
     private StockLedgerModel $stockLedgerModel;
 
@@ -63,8 +62,8 @@ class StoreIssueVoucherModel extends Model
     public function __construct()
     {
         parent::__construct();
-        $this->storeIssueVoucherItemModel = new StoreIssueVoucherItemModel();
-        $this->rawMaterialModel = new RawMaterialModel();
+        $this->storeIssueVoucherItemModel = new StoreIssueItemModel();
+        $this->rawMaterialModel = new ItemModel();
         $this->rawMaterialBatchModel = new RawMaterialBatchModel();
         $this->stockLedgerModel = new StockLedgerModel();
     }
