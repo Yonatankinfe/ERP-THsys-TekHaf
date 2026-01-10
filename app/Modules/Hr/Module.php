@@ -27,8 +27,8 @@ class Module extends BaseModule
         $leaves    = new MenuItem([
                 'title'           => lang('Hr.leave'),
                 'namedRoute'      => 'leaves-list',
-                'fontAwesomeIcon' => 'fas fa-solid fa-clock',
-                'permission'      => 'leaves.view',
+                'fontAwesomeIcon' => 'fas fa-user-clock',
+                'permission'      => 'leaves.list',
             ]);
         $sidebar->menu('sidebar')->collection('content')->addItem($leaves); 
         
@@ -36,8 +36,8 @@ class Module extends BaseModule
         $disciplines  = new MenuItem([
             'title'           => lang('Hr.disciplineTitle'),
             'namedRoute'      => 'disciplines-list',
-            'fontAwesomeIcon' => 'fas fa-exclamation-triangle',
-            'permission'      => 'disciplines.view',
+            'fontAwesomeIcon' => 'fas fa-triangle-exclamation',
+            'permission'      => 'disciplines.list',
         ]);
 
         $sidebar->menu('sidebar')->collection('content')->addItem($disciplines);

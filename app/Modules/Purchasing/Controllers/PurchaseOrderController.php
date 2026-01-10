@@ -1151,6 +1151,109 @@ class PurchaseOrderController extends AdminController
             ->setStatusCode(200);
     }
 
+
+
+    /*
+
+    */
+    public function approve()
+    {
+
+        // 'draft','pending_approval','approved','issued','partially_received','received','closed','cancelled'
+                
+        $hashId = $this->request->getPost('hash_id');
+
+        if (!$hashId) {
+            return $this->response->setJSON([
+                'error' => 'No hash ID provided'
+            ])->setStatusCode(400);
+        }
+
+        $pr = $this->prModel->getRequisitionsByHashId($hashId);
+
+
+        if (!$pr) {
+            return $this->response->setJSON([
+                'error' => 'Requisition not found.'
+            ])->setStatusCode(404);
+        }        
+
+        $id = $pr->id;
+        $currentStatus = $pr->approval_status;
+        $newStatus = $currentStatus; // Default to current
+        $userId = auth()->id(); // Get current user ID
+        $now = date('Y-m-d H:i:s');
+
+        $updateData = [];
+
+        switch ($currentStatus) {
+            case 'draft':
+                // Step 1: Storekeeper submits to Procurement
+                if (auth()->user()->inGroup('store_keeper')) {
+                    $newStatus = 'pending_procurement';
+                    $updateData['requested_by_user_at'] = $this->now;
+                } else {
+                    //return redirect()->back()->with('error', 'Only the Storekeeper can submit a new request.');
+                    return alert('danger', 'Only the Storekeeper can submit a new request.');
+                }
+                break;
+
+            case 'pending_procurement':
+                // Step 2: Procurement Manager verifies and sends to GM
+                if (auth()->user()->inGroup('procurement_manager')) {
+                    $newStatus = 'pending_gm';
+                    // You might want to save who checked it here
+                    $updateData['notes'] = $pr->notes . " | Verified by Procurement at " . $this->now;
+                } else {
+                    //return redirect()->back()->with('error', 'Only the Procurement Manager can verify this step.');
+                    return alert('danger', 'Only the Procurement Manager can verify this step.');
+                }
+                break;
+
+            case 'pending_gm':
+                // Step 3: General Manager gives final approval
+                if (auth()->user()->inGroup('general_manager')) {
+                    $newStatus = 'approved';
+                    $updateData['approved_by'] = $userId;
+                    $updateData['approved_at'] = $this->now;
+                } else {
+                    return alert('danger', 'Only the General Manager can provide final approval.');
+                }
+                break;
+
+            default:
+                return alert('danger', 'This requisition is already approved or in an invalid state.');
+        }
+
+        // Perform the update
+        $updateData['approval_status'] = $newStatus;
+        
+        if ($this->prModel->update($id, $updateData)) {
+
+            $message = str_replace('_', ' ', $newStatus);
+
+            session()->setFlashdata('primary', 'Status updated successfully to: ' . $message);
+
+            return $this->response
+                ->setHeader('HX-Redirect', $this->adminLink)
+                ->setStatusCode(200);
+        }
+
+        //return redirect()->back()->with('error', 'Failed to update status.');
+        return alert('danger', 'Failed to update status.');
+    }
+
+
+
+
+
+
+
+
+
+
+
+
     /**
      * Change pending purchase order to draft
      */

@@ -1344,7 +1344,6 @@ class AuthGroups extends BonfireAuthGroups
             'storerequisitions.list',
             'storerequisitions.settings',
             'storerequisitions.view',
-
             'purchaserequisitions.list',
             'purchaserequisitions.view',
             'purchaserequisitions.settings',
@@ -1355,34 +1354,28 @@ class AuthGroups extends BonfireAuthGroups
             'admin.access',
             // 'me.edit',
             'me.security',
-
             'banks.list',
             'banks.settings',
             'banks.view',
-
             'items.list',
             'items.settings',
             'items.view',
-
             'vehicleidentification.list',
             'vehicleidentification.settings',
             'vehicleidentification.view',
-
             'vehicles.list',
             'vehicles.settings',
             'vehicles.view',
-
             'parts.list',
             'parts.settings',
             'parts.view',
-
-            'storerequisitions.*',
-            
+            'storerequisitions.*',            
             'purchaserequisitions.list',
             'purchaserequisitions.view',
             'purchaserequisitions.create',
             'purchaserequisitions.edit',
             'purchaserequisitions.settings',
+            'purchaserequisitions.delete',
 
         ],
 

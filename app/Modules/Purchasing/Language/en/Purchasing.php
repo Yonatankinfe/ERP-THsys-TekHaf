@@ -36,6 +36,10 @@ return [
     'prConvertBtn' => 'Convert to PO',
     'prEditDisabled' => 'Editing disabled for converted requisitions.',
     'convertedToPurchaseOrder' => 'Converted to Purchase Order',
+    'deletePr'         => 'Delete PR',
+    'deletePR'         => 'Delete Purchase Requisition?',
+    'deletePRText'     => 'This action cannot be undone and this record will be permanently removed.',
+    'confirmDelete'    => 'Yes, delete it!',    
 
     // Purchase Orders (PO) Lang
     'purchaseOrdersTitle'       => 'Purchase orders',  
@@ -109,6 +113,7 @@ return [
     'labelContactDetails'         => 'Contact details',
     'labelSupervisor'         => 'Supervisor',
     'labelSupervisorName'         => 'Supervisor name',
+    'deletePr'    => 'Delete PR',
 
     // filter
     'headingCategory'   => 'Category',

@@ -33,6 +33,20 @@ class="back">&larr;
 <?php endif; ?>
 
 
+<!-- Click "Convert to PO" button -->
+<?php if (auth()->user()->can('purchaserequisitions.delete') && $requisition->approval_status === 'draft'): ?>
+
+    <a data-bs-toggle="tooltip" 
+       data-bs-placement="bottom" 
+       data-bs-title="Permanently delete this Purchase Requisition" 
+       class="d-inline-flex align-items-center btn btn-outline-danger text-decoration-none px-3 rounded-pill me-1"
+       onclick="deletePR(event, '<?= url_to('purchaserequisition-delete', $requisition->hash_id) ?>')">
+        <?= lang('Purchasing.deletePr') ?>
+    </a>
+    
+<?php endif; ?>
+
+
 <?php if ($requisition->approval_status === 'draft'): ?>
 <button 
   class="d-inline-flex align-items-center btn btn-primary text-decoration-none px-3 rounded-pill me-1"
@@ -155,23 +169,29 @@ hx-swap='innerHTML' _='on htmx:afterOnLoad wait 5ms then add .show to #modal the
 
 <?php $this->section('scripts') ?>
 <script>
-  function confirmCopy(event, url) {
+
+/**
+ * SweetAlert confirmation for deleting the PR
+ */
+function deletePR(event, url) {
     event.preventDefault();
     Swal.fire({
-      title: 'Copy request?',
-      text: "Do you want to create a copy of this purchase requisition?",
-      icon: 'warning',
-      showCancelButton: true,
-      confirmButtonColor: '#3085d6',
-      // cancelButtonColor: '#d33',
-      confirmButtonText: 'Yes, copy it!',
-      cancelButtonText: 'Cancel'
+        title: "<?= lang('Purchasing.deletePR') ?>",
+        text: "<?= lang('Purchasing.deletePRText') ?>",
+        icon: 'warning', // Added warning icon for better UX
+        showCancelButton: true,
+        confirmButtonColor: '#d33', // Usually red for delete actions
+        cancelButtonColor: '#6c757d',
+        confirmButtonText: "<?= lang('Purchasing.confirmDelete') ?>",
+        cancelButtonText: "<?= lang('Purchasing.cancel') ?>"
     }).then((result) => {
-      if (result.isConfirmed) {
-        window.location.href = url;
-      }
+        if (result.isConfirmed) {
+            window.location.href = url;
+        }
     });
-  }
+}
+
+
 </script>
 
 <script>
