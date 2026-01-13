@@ -23,7 +23,6 @@
         <?php endif ?>
     </div>
 </x-page-head>
-
     <?php if(auth()->user()->inGroup('ceo') || auth()->user()->inGroup('admin') || auth()->user()->inGroup('superadmin')): ?>
         <!-- Modern Stats Cards -->
         <div class="row g-4 mb-5">
@@ -97,17 +96,14 @@
                             <p class="text-muted mb-2 fw-medium fs-7">
                                 <?= lang('Hr.assignedPerformances') ?>
                             </p>
-
                             <h3 class="fw-bold mb-0 text-dark">
                                 <?= $employeeAssinedPerformance ?>
                             </h3>
-
                             <small class="text-primary fw-medium">
                                 <i class="fas fa-user-check me-1"></i>
                                 <?= lang('Hr.assigned') ?>
                             </small>
                         </div>
-
                         <div class="icon-wrapper bg-primary bg-gradient">
                             <i data-lucide="user-check" class="text-white" style="width: 24px; height: 24px;"></i>
                         </div>
@@ -115,7 +111,6 @@
                 </div>
             </div>
         </div>
-
         <div class="col-xl-4 col-md-6">
             <div class="card stats-card h-100 border-0 shadow-sm">
                 <div class="card-body p-4">
@@ -124,17 +119,14 @@
                             <p class="text-muted mb-2 fw-medium fs-7">
                                 <?= lang('Hr.performancesInReview') ?>
                             </p>
-
                             <h3 class="fw-bold mb-0 text-dark">
                                 <?= $employeeInReviewCount ?>
                             </h3>
-
                             <small class="text-warning fw-medium">
                                 <i class="fas fa-clock me-1"></i>
                                 <?= lang('Hr.inReview') ?>
                             </small>
                         </div>
-
                         <div class="icon-wrapper bg-warning bg-gradient">
                             <i data-lucide="clock" class="text-white" style="width: 24px; height: 24px;"></i>
                         </div>
@@ -142,7 +134,6 @@
                 </div>
             </div>
         </div>
-
         <div class="col-xl-4 col-md-6">
             <div class="card stats-card h-100 border-0 shadow-sm">
                 <div class="card-body p-4">
@@ -151,18 +142,15 @@
                             <p class="text-muted mb-2 fw-medium fs-7">
                                 <?= lang('Hr.completedPerformances') ?>
                             </p>
-
                             <h3 class="fw-bold mb-0 text-dark">
                                 <?= $employeeCompletedCount ?>
                             </h3>
-
-                            <small class="text-success  fw-medium">
+                            <small class="text-success fw-medium">
                                 <i class="fas fa-check-circle me-1"></i>
                                 <?= lang('Hr.completedStatus') ?>
                             </small>
                         </div>
-
-                        <div class="icon-wrapper bg-success  bg-gradient">
+                        <div class="icon-wrapper bg-success bg-gradient">
                             <i data-lucide="check-circle" class="text-white" style="width: 24px; height: 24px;"></i>
                         </div>
                     </div>
@@ -170,10 +158,7 @@
             </div>
         </div>
     </div>
-
-
 <?php endif; ?>
-
 <x-admin-box>
     <!-- Tabs Navigation -->
     <ul class="nav nav-underline mb-4" id="performancesTabs" role="tablist">
@@ -203,53 +188,50 @@
     <div class="tab-content" id="performancesTabContent">
         <!-- All Tab -->
         <div class="tab-pane fade show active" id="all" role="tabpanel">
-            <div class="col-md-12 pt-3 pb-3">
-                <div class="position-relative">
-                    <div class="d-flex justify-content-end">
-                        <div class="position-relative w-100 w-sm-50 w-lg-40">
-                            <div class="input-group">
-                                <span class="input-group-text bg-light border-end-0"><i class="fas fa-search text-muted"></i></span>
-                                <input type="search" id="all-search-filter" class="form-control border-start-0" placeholder="<?= lang('Hr.searchAllPlaceholder') ?>">
-                                <button id="all-filter-toggle-button" class="btn btn-light border" type="button" aria-label="<?= lang('Hr.filter') ?>">
-                                    <i class="fas fa-sliders-h"></i>
-                                </button>
-                            </div>
+            <div class="col-md-12 pt-3 pb-3" x-data="{ open: false }">
+                <div class="d-flex justify-content-end">
+                    <div class="w-100 w-sm-50 w-lg-40">
+                        <div class="input-group">
+                            <span class="input-group-text bg-light border-end-0"><i class="fas fa-search text-muted"></i></span>
+                            <input type="search" id="all-search-filter" class="form-control border-start-0" placeholder="<?= lang('Hr.searchAllPlaceholder') ?>">
+                            <button id="all-filter-toggle-button" class="btn btn-light border" type="button" aria-label="<?= lang('Hr.filter') ?>" @click="open = !open">
+                                <i class="fas fa-sliders-h"></i>
+                            </button>
                         </div>
                     </div>
-                    <div id="all-filter-panel" class="d-none position-absolute top-100 end-0 w-100 w-md-75 w-lg-50 mt-2" style="z-index: 10;">
-                        <div class="card shadow-lg">
-                            <div class="card-body p-4">
-                                <h5 class="card-title mb-3"><?= lang('Hr.filter') ?></h5>
-                                <div class="row g-3">
-                                    <!-- Start Date Range -->
-                                    <div class="col-md-6">
-                                        <label class="form-label"><?= lang('Hr.startDate') ?></label>
-                                        <div class="input-group">
-                                            <input type="text" id="all-start-from" class="form-control flatpickr" placeholder="<?= lang('Hr.startDateFrom') ?>">
-                                            <span class="input-group-text">to</span>
-                                            <input type="text" id="all-start-to" class="form-control flatpickr" placeholder="<?= lang('Hr.startDateTo') ?>">
-                                        </div>
-                                    </div>
-                                    <!-- End Date Range -->
-                                    <div class="col-md-6">
-                                        <label class="form-label"><?= lang('Hr.endDate') ?></label>
-                                        <div class="input-group">
-                                            <input type="text" id="all-end-from" class="form-control flatpickr" placeholder="<?= lang('Hr.endDateFrom') ?>">
-                                            <span class="input-group-text">to</span>
-                                            <input type="text" id="all-end-to" class="form-control flatpickr" placeholder="<?= lang('Hr.endDateTo') ?>">
-                                        </div>
+                </div>
+                <div id="all-filter-panel" x-show="open" class="w-100 w-md-75 w-lg-50 ms-auto mt-2">
+                    <div class="card shadow-lg">
+                        <div class="card-body p-4">
+                            <h5 class="card-title mb-3"><?= lang('Hr.filter') ?></h5>
+                            <div class="row g-3">
+                                <!-- Start Date Range -->
+                                <div class="col-md-6">
+                                    <label class="form-label"><?= lang('Hr.startDate') ?></label>
+                                    <div class="input-group">
+                                        <input type="text" id="all-start-from" class="form-control flatpickr" placeholder="<?= lang('Hr.startDateFrom') ?>">
+                                        <span class="input-group-text">to</span>
+                                        <input type="text" id="all-start-to" class="form-control flatpickr" placeholder="<?= lang('Hr.startDateTo') ?>">
                                     </div>
                                 </div>
-                                <div class="d-flex justify-content-end gap-2 pt-4">
-                                    <button id="all-clear-filters-button" class="btn btn-light rounded-pill"><?= lang('Hr.clear') ?></button>
+                                <!-- End Date Range -->
+                                <div class="col-md-6">
+                                    <label class="form-label"><?= lang('Hr.endDate') ?></label>
+                                    <div class="input-group">
+                                        <input type="text" id="all-end-from" class="form-control flatpickr" placeholder="<?= lang('Hr.endDateFrom') ?>">
+                                        <span class="input-group-text">to</span>
+                                        <input type="text" id="all-end-to" class="form-control flatpickr" placeholder="<?= lang('Hr.endDateTo') ?>">
+                                    </div>
                                 </div>
+                            </div>
+                            <div class="d-flex justify-content-end gap-2 pt-4">
+                                <button id="all-clear-filters-button" class="btn btn-light rounded-pill"><?= lang('Hr.clear') ?></button>
                             </div>
                         </div>
                     </div>
                 </div>
             </div>
-
-            
+           
             <div class="table-responsive">
                 <table class="table table-borderless table-hover align-middle" id="all-performances-table">
                     <thead>
@@ -267,7 +249,6 @@
                         <?php foreach ($allPerformances as $performance): ?>
                             <?php
                             $creator = $userModel->find($performance->created_by);
-
                             $status = $performance->status ?? 'draft';
                             $badgeClass = match($status) {
                                 'draft' => 'bg-secondary bg-opacity-80 text-white-emphasis',
@@ -277,7 +258,7 @@
                                 'completed' => 'bg-success-subtle text-success-emphasis',
                                 default => 'bg-light text-dark'
                             };
-                            
+                           
                             // Updated to use language keys
                             $statusText = match($status) {
                                 'draft' => lang('Hr.draft'),
@@ -303,9 +284,8 @@
                                     ">
                                         <?= esc($performance->title) ?>
                                     </a>
-                                </td> 
-
-                             
+                                </td>
+                            
                                 <td class="px-4 py-2"><?= esc($performance->start_date ? date('F j, Y', strtotime($performance->start_date)) : '-') ?></td>
                                 <td class="px-4 py-2"><?= esc($performance->end_date ? date('F j, Y', strtotime($performance->end_date)) : '-') ?></td>
                                 <td class="px-4 py-2"><?= date('F j, Y H:i', strtotime($performance->created_at)) ?></td>
@@ -319,9 +299,8 @@
                                             <i class="fas fa-ellipsis-v"></i>
                                         </button>
                                         <ul class="dropdown-menu">
-
                                              <?php if (auth()->user()->inGroup('ceo') || auth()->user()->inGroup('superadmin') || auth()->user()->inGroup('admin') ): ?>
-                                                
+                                               
                                                 <li>
                                                     <a href="<?= url_to('performance-show', $performance->hash_id) ?>"
                                                        class="dropdown-item">
@@ -331,7 +310,6 @@
                                                 </li>
                                             <?php endif; ?>
                                             <?php if (auth()->user()->inGroup('employee_user')): ?>
-
                                                 <li>
                                                     <a href="<?= url_to('performance-departmentShow', $performance->hash_id) ?>"
                                                        class="dropdown-item">
@@ -340,8 +318,7 @@
                                                     </a>
                                                 </li>
                                             <?php endif; ?>
-
-  
+ 
                                             <?php if ($status !== 'active' && $status !== 'approved' && $status !== 'rejected' && $status !== 'completed'): ?>
                                                 <li class="approve-item" data-hash="<?= esc($performance->hash_id) ?>">
                                                     <a href="javascript:void(0)" class="dropdown-item text-success">
@@ -379,46 +356,44 @@
         </div>
         <!-- Completed Tab -->
         <div class="tab-pane fade" id="completed" role="tabpanel">
-            <div class="col-md-12 pt-3 pb-3">
-                <div class="position-relative">
-                    <div class="d-flex justify-content-end">
-                        <div class="position-relative w-100 w-sm-50 w-lg-40">
-                            <div class="input-group">
-                                <span class="input-group-text bg-light border-end-0"><i class="fas fa-search text-muted"></i></span>
-                                <input type="search" id="completed-search-filter" class="form-control border-start-0" placeholder="<?= lang('Hr.searchCompletedPlaceholder') ?>">
-                                <button id="completed-filter-toggle-button" class="btn btn-light border" type="button" aria-label="<?= lang('Hr.filter') ?>">
-                                    <i class="fas fa-sliders-h"></i>
-                                </button>
-                            </div>
+            <div class="col-md-12 pt-3 pb-3" x-data="{ open: false }">
+                <div class="d-flex justify-content-end">
+                    <div class="w-100 w-sm-50 w-lg-40">
+                        <div class="input-group">
+                            <span class="input-group-text bg-light border-end-0"><i class="fas fa-search text-muted"></i></span>
+                            <input type="search" id="completed-search-filter" class="form-control border-start-0" placeholder="<?= lang('Hr.searchCompletedPlaceholder') ?>">
+                            <button id="completed-filter-toggle-button" class="btn btn-light border" type="button" aria-label="<?= lang('Hr.filter') ?>" @click="open = !open">
+                                <i class="fas fa-sliders-h"></i>
+                            </button>
                         </div>
                     </div>
-                    <div id="completed-filter-panel" class="d-none position-absolute top-100 end-0 w-100 w-md-75 w-lg-50 mt-2" style="z-index: 10;">
-                        <div class="card shadow-lg">
-                            <div class="card-body p-4">
-                                <h5 class="card-title mb-3"><?= lang('Hr.filter') ?></h5>
-                                <div class="row g-3">
-                                    <!-- Start Date Range -->
-                                    <div class="col-md-6">
-                                        <label class="form-label"><?= lang('Hr.startDate') ?></label>
-                                        <div class="input-group">
-                                            <input type="text" id="completed-start-from" class="form-control flatpickr" placeholder="<?= lang('Hr.startDateFrom') ?>">
-                                            <span class="input-group-text">to</span>
-                                            <input type="text" id="completed-start-to" class="form-control flatpickr" placeholder="<?= lang('Hr.startDateTo') ?>">
-                                        </div>
-                                    </div>
-                                    <!-- End Date Range -->
-                                    <div class="col-md-6">
-                                        <label class="form-label"><?= lang('Hr.endDate') ?></label>
-                                        <div class="input-group">
-                                            <input type="text" id="completed-end-from" class="form-control flatpickr" placeholder="<?= lang('Hr.endDateFrom') ?>">
-                                            <span class="input-group-text">to</span>
-                                            <input type="text" id="completed-end-to" class="form-control flatpickr" placeholder="<?= lang('Hr.endDateTo') ?>">
-                                        </div>
+                </div>
+                <div id="completed-filter-panel" x-show="open" class="w-100 w-md-75 w-lg-50 ms-auto mt-2">
+                    <div class="card shadow-lg">
+                        <div class="card-body p-4">
+                            <h5 class="card-title mb-3"><?= lang('Hr.filter') ?></h5>
+                            <div class="row g-3">
+                                <!-- Start Date Range -->
+                                <div class="col-md-6">
+                                    <label class="form-label"><?= lang('Hr.startDate') ?></label>
+                                    <div class="input-group">
+                                        <input type="text" id="completed-start-from" class="form-control flatpickr" placeholder="<?= lang('Hr.startDateFrom') ?>">
+                                        <span class="input-group-text">to</span>
+                                        <input type="text" id="completed-start-to" class="form-control flatpickr" placeholder="<?= lang('Hr.startDateTo') ?>">
                                     </div>
                                 </div>
-                                <div class="d-flex justify-content-end gap-2 pt-4">
-                                    <button id="completed-clear-filters-button" class="btn btn-light rounded-pill"><?= lang('Hr.clear') ?></button>
+                                <!-- End Date Range -->
+                                <div class="col-md-6">
+                                    <label class="form-label"><?= lang('Hr.endDate') ?></label>
+                                    <div class="input-group">
+                                        <input type="text" id="completed-end-from" class="form-control flatpickr" placeholder="<?= lang('Hr.endDateFrom') ?>">
+                                        <span class="input-group-text">to</span>
+                                        <input type="text" id="completed-end-to" class="form-control flatpickr" placeholder="<?= lang('Hr.endDateTo') ?>">
+                                    </div>
                                 </div>
+                            </div>
+                            <div class="d-flex justify-content-end gap-2 pt-4">
+                                <button id="completed-clear-filters-button" class="btn btn-light rounded-pill"><?= lang('Hr.clear') ?></button>
                             </div>
                         </div>
                     </div>
@@ -433,7 +408,7 @@
                             <th class="px-4 py-3"><?= lang('Hr.endDate') ?></th>
                             <th class="px-4 py-3"><?= lang('Hr.createdAt') ?></th>
                             <th class="px-4 py-3"><?= lang('Hr.totalWeight') ?></th>
-                            <th class="px-4 py-3 text-end"><?= lang('Hr.actions') ?></th>
+                            
                         </tr>
                     </thead>
                     <tbody>
@@ -448,21 +423,6 @@
                                 <td class="px-4 py-2"><?= esc($performance->end_date ? date('F j, Y', strtotime($performance->end_date)) : '-') ?></td>
                                 <td class="px-4 py-2"><?= date('F j, Y H:i', strtotime($performance->created_at)) ?></td>
                                 <td class="px-4 py-2"><?= esc($performance->total_weight ?? '-') ?></td>
-                                <td class="text-end px-4 py-2">
-                                    <div class="dropdown">
-                                        <button class="btn btn-sm btn-light dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-                                            <i class="fas fa-ellipsis-v"></i>
-                                        </button>
-                                        <ul class="dropdown-menu">
-                                            <li>
-                                                <a href="<?= url_to('performance-show', $performance->hash_id) ?>"
-                                                   class="dropdown-item">
-                                                    <?= lang('Hr.view') ?>
-                                                </a>
-                                            </li>
-                                        </ul>
-                                    </div>
-                                </td>
                             </tr>
                         <?php endforeach; ?>
                     </tbody>
@@ -471,46 +431,44 @@
         </div>
         <!-- Draft Tab -->
         <div class="tab-pane fade" id="draft" role="tabpanel">
-            <div class="col-md-12 pt-3 pb-3">
-                <div class="position-relative">
-                    <div class="d-flex justify-content-end">
-                        <div class="position-relative w-100 w-sm-50 w-lg-40">
-                            <div class="input-group">
-                                <span class="input-group-text bg-light border-end-0"><i class="fas fa-search text-muted"></i></span>
-                                <input type="search" id="draft-search-filter" class="form-control border-start-0" placeholder="<?= lang('Hr.searchDraftPlaceholder') ?>">
-                                <button id="draft-filter-toggle-button" class="btn btn-light border" type="button" aria-label="<?= lang('Hr.filter') ?>">
-                                    <i class="fas fa-sliders-h"></i>
-                                </button>
-                            </div>
+            <div class="col-md-12 pt-3 pb-3" x-data="{ open: false }">
+                <div class="d-flex justify-content-end">
+                    <div class="w-100 w-sm-50 w-lg-40">
+                        <div class="input-group">
+                            <span class="input-group-text bg-light border-end-0"><i class="fas fa-search text-muted"></i></span>
+                            <input type="search" id="draft-search-filter" class="form-control border-start-0" placeholder="<?= lang('Hr.searchDraftPlaceholder') ?>">
+                            <button id="draft-filter-toggle-button" class="btn btn-light border" type="button" aria-label="<?= lang('Hr.filter') ?>" @click="open = !open">
+                                <i class="fas fa-sliders-h"></i>
+                            </button>
                         </div>
                     </div>
-                    <div id="draft-filter-panel" class="d-none position-absolute top-100 end-0 w-100 w-md-75 w-lg-50 mt-2" style="z-index: 10;">
-                        <div class="card shadow-lg">
-                            <div class="card-body p-4">
-                                <h5 class="card-title mb-3"><?= lang('Hr.filter') ?></h5>
-                                <div class="row g-3">
-                                    <!-- Start Date Range -->
-                                    <div class="col-md-6">
-                                        <label class="form-label"><?= lang('Hr.startDate') ?></label>
-                                        <div class="input-group">
-                                            <input type="text" id="draft-start-from" class="form-control flatpickr" placeholder="<?= lang('Hr.startDateFrom') ?>">
-                                            <span class="input-group-text">to</span>
-                                            <input type="text" id="draft-start-to" class="form-control flatpickr" placeholder="<?= lang('Hr.startDateTo') ?>">
-                                        </div>
-                                    </div>
-                                    <!-- End Date Range -->
-                                    <div class="col-md-6">
-                                        <label class="form-label"><?= lang('Hr.endDate') ?></label>
-                                        <div class="input-group">
-                                            <input type="text" id="draft-end-from" class="form-control flatpickr" placeholder="<?= lang('Hr.endDateFrom') ?>">
-                                            <span class="input-group-text">to</span>
-                                            <input type="text" id="draft-end-to" class="form-control flatpickr" placeholder="<?= lang('Hr.endDateTo') ?>">
-                                        </div>
+                </div>
+                <div id="draft-filter-panel" x-show="open" class="w-100 w-md-75 w-lg-50 ms-auto mt-2">
+                    <div class="card shadow-lg">
+                        <div class="card-body p-4">
+                            <h5 class="card-title mb-3"><?= lang('Hr.filter') ?></h5>
+                            <div class="row g-3">
+                                <!-- Start Date Range -->
+                                <div class="col-md-6">
+                                    <label class="form-label"><?= lang('Hr.startDate') ?></label>
+                                    <div class="input-group">
+                                        <input type="text" id="draft-start-from" class="form-control flatpickr" placeholder="<?= lang('Hr.startDateFrom') ?>">
+                                        <span class="input-group-text">to</span>
+                                        <input type="text" id="draft-start-to" class="form-control flatpickr" placeholder="<?= lang('Hr.startDateTo') ?>">
                                     </div>
                                 </div>
-                                <div class="d-flex justify-content-end gap-2 pt-4">
-                                    <button id="draft-clear-filters-button" class="btn btn-light rounded-pill"><?= lang('Hr.clear') ?></button>
+                                <!-- End Date Range -->
+                                <div class="col-md-6">
+                                    <label class="form-label"><?= lang('Hr.endDate') ?></label>
+                                    <div class="input-group">
+                                        <input type="text" id="draft-end-from" class="form-control flatpickr" placeholder="<?= lang('Hr.endDateFrom') ?>">
+                                        <span class="input-group-text">to</span>
+                                        <input type="text" id="draft-end-to" class="form-control flatpickr" placeholder="<?= lang('Hr.endDateTo') ?>">
+                                    </div>
                                 </div>
+                            </div>
+                            <div class="d-flex justify-content-end gap-2 pt-4">
+                                <button id="draft-clear-filters-button" class="btn btn-light rounded-pill"><?= lang('Hr.clear') ?></button>
                             </div>
                         </div>
                     </div>
@@ -525,7 +483,6 @@
                             <th class="px-4 py-3"><?= lang('Hr.endDate') ?></th>
                             <th class="px-4 py-3"><?= lang('Hr.createdAt') ?></th>
                             <th class="px-4 py-3"><?= lang('Hr.totalWeight') ?></th>
-                            <th class="px-4 py-3 text-end"><?= lang('Hr.actions') ?></th>
                         </tr>
                     </thead>
                     <tbody>
@@ -540,26 +497,7 @@
                                 <td class="px-4 py-2"><?= esc($performance->end_date ? date('F j, Y', strtotime($performance->end_date)) : '-') ?></td>
                                 <td class="px-4 py-2"><?= date('F j, Y H:i', strtotime($performance->created_at)) ?></td>
                                 <td class="px-4 py-2"><?= esc($performance->total_weight ?? '-') ?></td>
-                                <td class="text-end px-4 py-2">
-                                    <div class="dropdown">
-                                        <button class="btn btn-sm btn-light dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-                                            <i class="fas fa-ellipsis-v"></i>
-                                        </button>
-                                        <ul class="dropdown-menu">
-                                            <li>
-                                                <a href="<?= url_to('performance-show', $performance->hash_id) ?>"
-                                                   class="dropdown-item">
-                                                    <?= lang('Hr.view') ?>
-                                                </a>
-                                            </li>
-                                            <li class="approve-item" data-hash="<?= esc($performance->hash_id) ?>">
-                                                <a href="javascript:void(0)" class="dropdown-item text-success">
-                                                    <i class="fas fa-check me-2"></i> <?= lang('Hr.activate') ?>
-                                                </a>
-                                            </li>
-                                        </ul>
-                                    </div>
-                                </td>
+                                
                             </tr>
                         <?php endforeach; ?>
                     </tbody>
@@ -602,6 +540,7 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
 <?php $this->endSection() ?>
 <?php $this->section('scripts') ?>
+<script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script>
@@ -664,9 +603,6 @@
             "autoWidth": false,
             "pageLength": 25,
             "order": [[3, 'desc']],
-            "columnDefs": [
-                { orderable: false, targets: 6 }
-            ]
         });
         // DataTable for Completed Tab
         const completedTable = $('#completed-performances-table').DataTable({
@@ -676,9 +612,6 @@
             "autoWidth": false,
             "pageLength": 25,
             "order": [[3, 'desc']],
-            "columnDefs": [
-                { orderable: false, targets: 5 }
-            ]
         });
         // DataTable for Draft Tab
         const draftTable = $('#draft-performances-table').DataTable({
@@ -688,9 +621,6 @@
             "autoWidth": false,
             "pageLength": 25,
             "order": [[3, 'desc']],
-            "columnDefs": [
-                { orderable: false, targets: 5 }
-            ]
         });
         // All Tab Events
         $('#all-search-filter').on('keyup', function() {
@@ -699,13 +629,7 @@
         $('#all-start-from, #all-start-to, #all-end-from, #all-end-to').on('change', function() {
             allTable.draw();
         });
-        const allFilterToggle = $('#all-filter-toggle-button');
-        const allFilterPanel = $('#all-filter-panel');
         const allClearButton = $('#all-clear-filters-button');
-        allFilterToggle.on('click', function(event) {
-            event.stopPropagation();
-            allFilterPanel.toggleClass('d-none');
-        });
         allClearButton.on('click', function() {
             $('#all-search-filter').val('');
             $('#all-start-from').val('');
@@ -713,7 +637,9 @@
             $('#all-end-from').val('');
             $('#all-end-to').val('');
             allTable.search('').draw();
-            allFilterPanel.toggleClass('d-none');
+            const allPanel = document.getElementById('all-filter-panel');
+            const allData = Alpine.$data(allPanel);
+            allData.open = false;
         });
         // Completed Tab Events
         $('#completed-search-filter').on('keyup', function() {
@@ -722,13 +648,7 @@
         $('#completed-start-from, #completed-start-to, #completed-end-from, #completed-end-to').on('change', function() {
             completedTable.draw();
         });
-        const completedFilterToggle = $('#completed-filter-toggle-button');
-        const completedFilterPanel = $('#completed-filter-panel');
         const completedClearButton = $('#completed-clear-filters-button');
-        completedFilterToggle.on('click', function(event) {
-            event.stopPropagation();
-            completedFilterPanel.toggleClass('d-none');
-        });
         completedClearButton.on('click', function() {
             $('#completed-search-filter').val('');
             $('#completed-start-from').val('');
@@ -736,7 +656,9 @@
             $('#completed-end-from').val('');
             $('#completed-end-to').val('');
             completedTable.search('').draw();
-            completedFilterPanel.toggleClass('d-none');
+            const completedPanel = document.getElementById('completed-filter-panel');
+            const completedData = Alpine.$data(completedPanel);
+            completedData.open = false;
         });
         // Draft Tab Events
         $('#draft-search-filter').on('keyup', function() {
@@ -745,13 +667,7 @@
         $('#draft-start-from, #draft-start-to, #draft-end-from, #draft-end-to').on('change', function() {
             draftTable.draw();
         });
-        const draftFilterToggle = $('#draft-filter-toggle-button');
-        const draftFilterPanel = $('#draft-filter-panel');
         const draftClearButton = $('#draft-clear-filters-button');
-        draftFilterToggle.on('click', function(event) {
-            event.stopPropagation();
-            draftFilterPanel.toggleClass('d-none');
-        });
         draftClearButton.on('click', function() {
             $('#draft-search-filter').val('');
             $('#draft-start-from').val('');
@@ -759,19 +675,9 @@
             $('#draft-end-from').val('');
             $('#draft-end-to').val('');
             draftTable.search('').draw();
-            draftFilterPanel.toggleClass('d-none');
-        });
-        // Close filter panels on outside click
-        $(window).on('click', function(event) {
-            const panels = [allFilterPanel, completedFilterPanel, draftFilterPanel];
-            const toggles = [allFilterToggle, completedFilterToggle, draftFilterToggle];
-            panels.forEach((panel, index) => {
-                const isClickInsidePanel = panel.is(event.target) || panel.has(event.target).length > 0;
-                const isClickOnToggle = toggles[index].is(event.target) || toggles[index].has(event.target).length > 0;
-                if (!panel.hasClass('d-none') && !isClickInsidePanel && !isClickOnToggle) {
-                    panel.toggleClass('d-none');
-                }
-            });
+            const draftPanel = document.getElementById('draft-filter-panel');
+            const draftData = Alpine.$data(draftPanel);
+            draftData.open = false;
         });
         // Approve/Activate logic (adapted from original)
         $('table').on('click', '.approve-item a', function(e) {
@@ -859,3 +765,7 @@
     });
 </script>
 <?php $this->endSection() ?>
+
+
+
+

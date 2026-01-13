@@ -68,7 +68,8 @@
                 <div>
                     <span class="text-label d-block"><?= lang('Hr.status') ?></span>
                     <span class="badge rounded-pill bg-soft-<?= match($performance->status) {
-                        'active', 'approved' => 'success',
+                        'active'=> 'success',
+                         'approved' => 'success',
                         'completed' => 'primary',
                         'draft' => 'secondary',
                         'pending' => 'warning',
@@ -146,7 +147,7 @@
                                         </div>
                                         <div class="col-auto text-end">
                                             <span class="text-label d-block" style="font-size:0.65rem"><?= lang('Hr.performanceRating') ?></span>
-                                            <span class="fw-bold text-primary fs-5"><?= esc($assignment->performance_rating ?? 'N/A') ?></span>
+                                            <span class="fw-bold text-primary fs-5"><?= esc(ucfirst(str_replace('_', ' ', $assignment->performance_rating ?? 'N/A'))) ?></span>
                                             <span class="badge rounded-pill bg-soft-<?= match($assignment->status) {
                                                 'active', 'completed' => 'success',
                                                 'assigned' => 'primary',

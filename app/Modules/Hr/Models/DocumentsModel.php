@@ -88,7 +88,19 @@ class DocumentsModel extends Model
                     ->limit(1)
                     ->first(); 
     }
-    
+
+    /**
+     * Get multiple documents by their IDs
+     * 
+     * @param array $documentIds Array of document IDs
+     * @param array $selectFields Fields to select (default: all)
+     * @return array
+     */
+    public function getDocumentsByIds($documentIds)
+    {
+        return $this->whereIn('id', $documentIds)
+                    ->findAll();
+    }
 
     /**
      * Event-triggered method to delete employee meta info if the employee is being purged

@@ -117,273 +117,289 @@
 
 
         <div class="row">
-            <div class="col-lg-9">
-                <div class="d-flex align-items-center mb-3">
-                    <i data-lucide="users" class="text-primary me-2"></i>
-                    <h5 class="fw-bold m-0 text-dark"><?= lang('Hr.assignedEmployees') ?></h5>
-                </div>
-                <?php if (!empty($assignments)): ?>
-                    <?php foreach ($assignments as $assignment): ?>
-                        <?php if($assignment->department_name == $department->title): ?>
-                            <x-admin-box>
-                                <div class="card-header border-0 py-3 bg-white">
-                                    <div class="row align-items-center">
-                                        <div class="col">
-                                            <div class="d-flex align-items-center">
-                                                <div class="icon-shape bg-soft-primary icon-sm fw-bold">
-                                                    <?= substr($assignment->employee_first_name, 0, 1) ?>
-                                                </div>
-                                                <div>
-                                                    <h6 class="mb-0 fw-bold"><?= esc($assignment->employee_first_name . ' ' . $assignment->employee_last_name) ?></h6>
-                                                    <?php $assinedID = $assignment->id ?>
-                                                    <div class="small text-muted">
-                                                        <i data-lucide="briefcase" class="me-1" style="width:12px"></i> <?= esc($assignment->department_name) ?>
-                                                        <span class="mx-2">|</span>
-                                                        <i data-lucide="shield" class="me-1" style="width:12px"></i> <?= lang('Hr.supervisor') ?>: <?= esc($assignment->supervisor_first_name) ?>
-                                                    </div>
-                                                </div>
-                                            </div>
+    <div class="col-lg-9">
+        <div class="d-flex align-items-center mb-3">
+            <i data-lucide="users" class="text-primary me-2"></i>
+            <h5 class="fw-bold m-0 text-dark">Assigned Employees</h5>
+        </div>
+        <?php if (!empty($assignments)): ?>
+            <?php foreach ($assignments as $assignment): ?>
+                <?php if($assignment->department_name == $department->title): ?>
+                    <x-admin-box>
+                        <div class="card-header border-0 py-3 bg-white">
+                            <div class="row align-items-center">
+                                <div class="col">
+                                    <div class="d-flex align-items-center">
+                                        <div class="icon-shape bg-soft-primary icon-sm fw-bold">
+                                            <?= substr($assignment->employee_first_name, 0, 1) ?>
                                         </div>
-                                        <div class="col-auto text-end">
-                                            <span class="text-label d-block" style="font-size:0.65rem"><?= lang('Hr.status') ?></span>
-                                         
-                                            <span class="badge rounded-pill bg-soft-<?= match($assignment->status) {
-                                                'active', 'completed' => 'success',
-                                                'assigned' => 'primary',
-                                                'draft' => 'secondary',
-                                                'in_review' => 'warning',
-                                                'rejected' => 'danger',
-                                                default => 'secondary'
-                                            } ?>"><?= lang('Hr.' . $assignment->status) ?></span>
-
-                                            
+                                        <div>
+                                            <h6 class="mb-0 fw-bold"><?= esc($assignment->employee_first_name . ' ' . $assignment->employee_last_name) ?></h6>
+                                            <?php $assinedID = $assignment->id ?>
+                                            <div class="small text-muted">
+                                                <i data-lucide="briefcase" class="me-1" style="width:12px"></i> <?= esc($assignment->department_name) ?>
+                                                <span class="mx-2">|</span>
+                                                <i data-lucide="shield" class="me-1" style="width:12px"></i> Supervisor: <?= esc($assignment->supervisor_first_name) ?>
+                                            </div>
                                         </div>
                                     </div>
                                 </div>
-                                <div class="table-responsive">
-                                   <table class="table align-middle mb-0">
-                                        <thead>
-                                            <tr>
-                                                <th class="ps-4"><?= lang('Hr.goalDescription') ?></th>
-                                                <th class="text-center"><?= lang('Hr.target') ?></th>
-                                                <th class="text-center"><?= lang('Hr.score') ?></th>
-                                                <th><?= lang('Hr.comments') ?></th>
-                                                <th class="text-end pe-4"><?= lang('Hr.evidence') ?></th>
-                                                <?php if($assignment->status == 'in_review' && (auth()->user()->inGroup('superadmin') ||
-                                                                                                auth()->user()->inGroup('admin') ||
-                                                                                                auth()->user()->inGroup('ceo'))): ?>
-                                                    <th class="text-end"><?= lang('Hr.actions') ?></th>
+                                <div class="col-auto text-end">
+                                    <span class="text-label d-block" style="font-size:0.65rem">Status</span>
+                                 
+                                    <span class="badge rounded-pill bg-soft-<?= match($assignment->status) {
+                                        'active', 'completed' => 'success',
+                                        'assigned' => 'primary',
+                                        'draft' => 'secondary',
+                                        'in_review' => 'warning',
+                                        'rejected' => 'danger',
+                                        default => 'secondary'
+                                    } ?>"><?= ucfirst(str_replace('_', ' ', $assignment->status)) ?></span>
+
+                                    
+                                </div>
+                            </div>
+                        </div>
+                        <div class="table-responsive">
+                           <table class="table align-middle mb-0">
+                                <thead>
+                                    <tr>
+                                        <th class="ps-4">Goal Description</th>
+                                        <th class="text-center">Target</th>
+                                        <th class="text-center">Score</th>
+                                        <th>Comments</th>
+                                        <th class="text-end pe-4">Evidence</th>
+                                        <?php if($assignment->status == 'in_review' && (auth()->user()->inGroup('superadmin') ||
+                                                                                        auth()->user()->inGroup('admin') ||
+                                                                                        auth()->user()->inGroup('ceo'))): ?>
+                                            <th class="text-end">Actions</th>
+                                        <?php endif; ?>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <?php
+                                    $totalTarget = 0;
+                                    $totalAchieved = 0;
+
+                                    if (!empty($assignment->goals)):
+                                        foreach ($assignment->goals as $goal):
+                                            $mainWeight = (float)($goal->weight ?? 0);
+                                            $effectiveTarget = $mainWeight;
+                                            $isTargetCalculated = false;
+
+                                            // Calculate effective target for this main goal
+                                            if (!empty($goal->sub_goals)) {
+                                                $effectiveTarget = 0;
+                                                foreach ($goal->sub_goals as $sub_goal) {
+                                                    $effectiveTarget += (float)($sub_goal->weight ?? 0);
+                                                }
+                                                $isTargetCalculated = true;
+                                            }
+                                            $totalTarget += $effectiveTarget;
+
+                                            // Calculate effective achieved for this main goal
+                                            $effectiveAchieved = (float)($goal->score ?? 0);
+                                            $isCalculated = false;
+                                            if (!empty($goal->sub_goals)) {
+                                                $effectiveAchieved = 0;
+                                                foreach ($goal->sub_goals as $sub_goal) {
+                                                    $effectiveAchieved += (float)($sub_goal->score ?? 0);
+                                                }
+                                                $isCalculated = true;
+                                            }
+                                            $totalAchieved += $effectiveAchieved;
+                                    ?>
+                                        <tr data-goal-id="<?= esc($goal->hash_id) ?>">
+                                            <td class="ps-4">
+                                                <div class="fw-bold text-dark d-flex align-items-center">
+                                                    <i data-lucide="target" class="text-muted me-2" style="width:16px"></i>
+                                                    <?= esc($goal->title) ?>
+                                                </div>
+                                            </td>
+                                            <td class="text-center fw-medium">
+                                                <?= esc(number_format($effectiveTarget, 2)) ?>%
+                                                <?php if ($isTargetCalculated): ?>
+                                                    <small class="ms-1 text-white-50">(calc)</small>
                                                 <?php endif; ?>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            <?php
-                                            $totalTarget = 0;
-                                            $totalAchieved = 0;
+                                            </td>
+                                            <td class="text-center">
+                                                <?php if(empty($goal->sub_goals)): ?>
+                                                    <span class="badge <?= $isCalculated ? 'bg-soft-success' : 'bg-soft-primary' ?> rounded-pill px-3">
+                                                        <?= number_format($effectiveAchieved, 2) ?>
+                                                        <?php if ($isCalculated): ?>
+                                                            <small class="ms-1 text-white-50">(calc)</small>
+                                                        <?php endif; ?>
+                                                    </span>
+                                                <?php endif ?>
+                                            </td>
 
-                                            if (!empty($assignment->goals)):
-                                                foreach ($assignment->goals as $goal):
-                                                    $mainWeight = (float)($goal->weight ?? 0);
-                                                    $totalTarget += $mainWeight;
-
-                                                    // Calculate effective achieved for this main goal
-                                                    $effectiveAchieved = (float)($goal->score ?? 0);
-                                                    $isCalculated = false;
-                                                    if (!empty($goal->sub_goals)) {
-                                                        $effectiveAchieved = 0;
-                                                        foreach ($goal->sub_goals as $sub_goal) {
-                                                            $effectiveAchieved += (float)($sub_goal->score ?? 0);
-                                                        }
-                                                        $isCalculated = true;
-                                                    }
-                                                    $totalAchieved += $effectiveAchieved;
-                                            ?>
-                                                <tr data-goal-id="<?= esc($goal->hash_id) ?>">
-                                                    <td class="ps-4">
-                                                        <div class="fw-bold text-dark d-flex align-items-center">
-                                                            <i data-lucide="target" class="text-muted me-2" style="width:16px"></i>
-                                                            <?= esc($goal->title) ?>
+                                            <td class="small text-muted" id="comment-display-<?= esc($goal->hash_id) ?>">
+                                                <?= esc($goal->reason ?? 'No comments') ?>
+                                            </td>
+                                            <td class="text-end pe-4">
+                                                <?php if (!empty($goal->evaluation->documents)): ?>
+                                                    <div class="dropdown">
+                                                        <button class="btn btn-sm btn-light border rounded-circle icon-sm" data-bs-toggle="dropdown">
+                                                            <i data-lucide="paperclip" style="width:16px"></i>
+                                                        </button>
+                                                        <ul class="dropdown-menu shadow border-0">
+                                                            <?php foreach ($goal->evaluation->documents as $doc): ?>
+                                                                <li>
+                                                                    <a class="dropdown-item small" href="<?= base_url($doc->path) ?>" target="_blank">
+                                                                        <i data-lucide="file" class="me-2" style="width:14px"></i>
+                                                                        <?= esc($doc->title ?? 'View File') ?>
+                                                                    </a>
+                                                                </li>
+                                                            <?php endforeach; ?>
+                                                        </ul>
+                                                    </div>
+                                                <?php else: ?>
+                                                    <span class="text-muted">-</span>
+                                                <?php endif; ?>
+                                            </td>
+                                            <?php if(empty($goal->sub_goals)): ?>
+                                                <?php if ($assignment->status == 'in_review' &&
+                                                        (auth()->user()->inGroup('superadmin') ||
+                                                        auth()->user()->inGroup('admin') ||
+                                                        auth()->user()->inGroup('ceo'))): ?>
+                                                    <td class="text-end pe-4" id="actions-<?= esc($goal->hash_id) ?>">
+                                                        <?php if (empty($goal->score) || $isCalculated): // Allow override even if calculated ?>
+                                                            <button class="btn btn-sm btn-outline-primary rounded-pill text-capitalize"
+                                                                hx-get="<?= url_to('performance-addScore', $goal->hash_id) ?>"
+                                                                hx-target="#modals-container"
+                                                                hx-trigger="click"
+                                                                hx-swap="innerHTML"
+                                                                _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
+                                                                <?= $isCalculated ? 'Add' : 'Add' ?> score
+                                                            </button>
+                                                        <?php elseif (!empty($goal->score)): ?>
+                                                            <button class="btn btn-sm btn-outline-primary rounded-pill text-capitalize"
+                                                                hx-get="<?= url_to('performance-addScore', $goal->hash_id) ?>"
+                                                                hx-target="#modals-container"
+                                                                hx-trigger="click"
+                                                                hx-swap="innerHTML"
+                                                                _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
+                                                                Edit score
+                                                            </button>
+                                                        <?php endif; ?>
+                                                    </td>
+                                                <?php endif; ?>
+                                            <?php endif; ?>
+                                        </tr>
+                                        <?php if (!empty($goal->sub_goals)): ?>
+                                            <?php foreach ($goal->sub_goals as $sub_goal): ?>
+                                                <tr data-sub-goal-id="<?= esc($sub_goal->hash_id) ?>">
+                                                    <td class="ps-5">
+                                                        <div class="text-dark d-flex align-items-center">
+                                                            <i data-lucide="corner-down-right" class="text-muted me-2" style="width:16px"></i>
+                                                            <?= esc($sub_goal->task) ?>
                                                         </div>
                                                     </td>
-                                                    <td class="text-center fw-medium"><?= esc($goal->weight ?? '-') ?>%</td>
+                                                    <td class="text-center fw-medium"><?= esc($sub_goal->weight ?? '-') ?>%</td>
                                                     <td class="text-center">
-                                                        <?php if(empty($goal->sub_goals)): ?>
-                                                            <span class="badge <?= $isCalculated ? 'bg-soft-success' : 'bg-soft-primary' ?> rounded-pill px-3">
-                                                                <?= number_format($effectiveAchieved, 2) ?>
-                                                                <?php if ($isCalculated): ?>
-                                                                    <small class="ms-1 text-white-50">(<?= lang('Hr.calculated') ?>)</small>
-                                                                <?php endif; ?>
-                                                            </span>
-                                                        <?php endif ?>
+                                                        <span class="badge bg-soft-primary rounded-pill px-3" id="score-display-<?= esc($sub_goal->hash_id) ?>">
+                                                            <?= esc($sub_goal->score ?? '-') ?>
+                                                        </span>
                                                     </td>
-
-                                                    <td class="small text-muted" id="comment-display-<?= esc($goal->hash_id) ?>">
-                                                        <?= esc($goal->reason ?? lang('Hr.noComments')) ?>
+                                                    <td class="small text-muted">
+                                                        <?= esc($sub_goal->reason ?? 'No comments') ?>
                                                     </td>
                                                     <td class="text-end pe-4">
-                                                        <?php if (!empty($goal->evaluation->documents)): ?>
-                                                            <div class="dropdown">
-                                                                <button class="btn btn-sm btn-light border rounded-circle icon-sm" data-bs-toggle="dropdown">
-                                                                    <i data-lucide="paperclip" style="width:16px"></i>
-                                                                </button>
-                                                                <ul class="dropdown-menu shadow border-0">
-                                                                    <?php foreach ($goal->evaluation->documents as $doc): ?>
-                                                                        <li>
-                                                                            <a class="dropdown-item small" href="<?= base_url($doc->path) ?>" target="_blank">
-                                                                                <i data-lucide="file" class="me-2" style="width:14px"></i>
-                                                                                <?= esc($doc->title ?? lang('Hr.viewFile')) ?>
-                                                                            </a>
-                                                                        </li>
-                                                                    <?php endforeach; ?>
-                                                                </ul>
-                                                            </div>
-                                                        <?php else: ?>
-                                                            <span class="text-muted">-</span>
-                                                        <?php endif; ?>
+                                                        <span class="text-muted">-</span>
                                                     </td>
-                                                    <?php if(empty($goal->sub_goals)): ?>
-                                                        <?php if ($assignment->status == 'in_review' &&
-                                                                (auth()->user()->inGroup('superadmin') ||
-                                                                auth()->user()->inGroup('admin') ||
-                                                                auth()->user()->inGroup('ceo'))): ?>
-                                                            <td class="text-end pe-4" id="actions-<?= esc($goal->hash_id) ?>">
-                                                                <?php if (empty($goal->score) || $isCalculated): // Allow override even if calculated ?>
-                                                                    <button class="btn btn-sm btn-outline-primary rounded-pill text-capitalize"
-                                                                        hx-get="<?= url_to('performance-addScore', $goal->hash_id) ?>"
-                                                                        hx-target="#modals-container"
-                                                                        hx-trigger="click"
-                                                                        hx-swap="innerHTML"
-                                                                        _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                                                        <?= $isCalculated ? lang('Hr.overrideScore') : lang('Hr.addScore') ?>
-                                                                    </button>
-                                                                <?php elseif (!empty($goal->score)): ?>
-                                                                    <button class="btn btn-sm btn-outline-primary rounded-pill text-capitalize"
-                                                                        hx-get="<?= url_to('performance-addScore', $goal->hash_id) ?>"
-                                                                        hx-target="#modals-container"
-                                                                        hx-trigger="click"
-                                                                        hx-swap="innerHTML"
-                                                                        _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                                                        <?= lang('Hr.editScore') ?>
-                                                                    </button>
-                                                                <?php endif; ?>
-                                                            </td>
-                                                        <?php endif; ?>
+                                                    <?php if ($assignment->status == 'in_review' &&
+                                                            (auth()->user()->inGroup('superadmin') ||
+                                                            auth()->user()->inGroup('admin') ||
+                                                            auth()->user()->inGroup('ceo'))): ?>
+                                                        <td class="text-end pe-4" id="actions-<?= esc($sub_goal->hash_id) ?>">
+                                                            <?php if (empty($sub_goal->score)): ?>
+                                                                <button class="btn btn-sm btn-outline-primary rounded-pill text-capitalize"
+                                                                    hx-get="<?= url_to('performance-addScoreForSubGoal', $sub_goal->hash_id) ?>"
+                                                                    hx-target="#modals-container"
+                                                                    hx-trigger="click"
+                                                                    hx-swap="innerHTML"
+                                                                    _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
+                                                                    Add score
+                                                                </button>
+                                                            <?php else: ?>
+                                                                <button class="btn btn-sm btn-outline-primary rounded-pill text-capitalize"
+                                                                    hx-get="<?= url_to('performance-addScoreForSubGoal', $sub_goal->hash_id) ?>"
+                                                                    hx-target="#modals-container"
+                                                                    hx-trigger="click"
+                                                                    hx-swap="innerHTML"
+                                                                    _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
+                                                                    Edit score
+                                                                </button>
+                                                            <?php endif; ?>
+                                                        </td>
                                                     <?php endif; ?>
                                                 </tr>
-                                                <?php if (!empty($goal->sub_goals)): ?>
-                                                    <?php foreach ($goal->sub_goals as $sub_goal): ?>
-                                                        <tr data-sub-goal-id="<?= esc($sub_goal->hash_id) ?>">
-                                                            <td class="ps-5">
-                                                                <div class="text-dark d-flex align-items-center">
-                                                                    <i data-lucide="corner-down-right" class="text-muted me-2" style="width:16px"></i>
-                                                                    <?= esc($sub_goal->task) ?>
-                                                                </div>
-                                                            </td>
-                                                            <td class="text-center fw-medium"><?= esc($sub_goal->weight ?? '-') ?>%</td>
-                                                            <td class="text-center">
-                                                                <span class="badge bg-soft-primary rounded-pill px-3" id="score-display-<?= esc($sub_goal->hash_id) ?>">
-                                                                    <?= esc($sub_goal->score ?? '-') ?>
-                                                                </span>
-                                                            </td>
-                                                            <td class="small text-muted">
-                                                                <?= esc($sub_goal->reason ?? lang('Hr.noComments')) ?>
-                                                            </td>
-                                                            <td class="text-end pe-4">
-                                                                <span class="text-muted">-</span>
-                                                            </td>
-                                                            <?php if ($assignment->status == 'in_review' &&
-                                                                    (auth()->user()->inGroup('superadmin') ||
-                                                                    auth()->user()->inGroup('admin') ||
-                                                                    auth()->user()->inGroup('ceo'))): ?>
-                                                                <td class="text-end pe-4" id="actions-<?= esc($sub_goal->hash_id) ?>">
-                                                                    <?php if (empty($sub_goal->score)): ?>
-                                                                        <button class="btn btn-sm btn-outline-primary rounded-pill text-capitalize"
-                                                                            hx-get="<?= url_to('performance-addScoreForSubGoal', $sub_goal->hash_id) ?>"
-                                                                            hx-target="#modals-container"
-                                                                            hx-trigger="click"
-                                                                            hx-swap="innerHTML"
-                                                                            _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                                                            <?= lang('Hr.addScore') ?>
-                                                                        </button>
-                                                                    <?php else: ?>
-                                                                        <button class="btn btn-sm btn-outline-primary rounded-pill text-capitalize"
-                                                                            hx-get="<?= url_to('performance-addScoreForSubGoal', $sub_goal->hash_id) ?>"
-                                                                            hx-target="#modals-container"
-                                                                            hx-trigger="click"
-                                                                            hx-swap="innerHTML"
-                                                                            _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                                                            <?= lang('Hr.editScore') ?>
-                                                                        </button>
-                                                                    <?php endif; ?>
-                                                                </td>
-                                                            <?php endif; ?>
-                                                        </tr>
-                                                    <?php endforeach; ?>
-                                                <?php endif; ?>
-                                            <?php endforeach; endif; ?>
-                                        </tbody>
-                                        <tfoot class="table">
-                                            <tr class="bg-light-subtle">
-                                                <td class="ps-4 py-3">
-                                                    <div class="d-flex align-items-center text-dark fw-bold">
-                                                        <div class="icon-shape bg-white border icon-sm me-2 shadow-sm">
-                                                            <i data-lucide="sigma" class="text-primary" style="width:14px"></i>
-                                                        </div>
-                                                        <?= lang('Hr.totalPerformance') ?>
-                                                    </div>
-                                                </td>
-                                                <td class="text-center py-3">
-                                                    <div class="text-label mb-0" style="font-size: 0.65rem;"><?= lang('Hr.totalTarget') ?></div>
-                                                    <span class="fw-bold text-dark"><?= number_format($totalTarget, 2) ?>%</span>
-                                                </td>
-                                                <td class="text-center py-3">
-                                                    <div class="text-label mb-0" style="font-size: 0.65rem;"><?= lang('Hr.cumulativeScore') ?></div>
-                                                    <?php
-                                                    if ($assignment->status === 'completed' && $assignment->total_score !== null) {
-                                                        $averageScoreRaw = (float)$assignment->total_score;
-                                                        $performanceText = $assignment->performance_rating ?? lang('Hr.lowPerformance');
-                                                    } else {
-                                                        $averageScoreRaw = $totalAchieved;
-                                                        if ($averageScoreRaw >= 100) {
-                                                            $performanceText = lang('Hr.veryHighPerformance');
-                                                        } elseif ($averageScoreRaw >= 90) {
-                                                            $performanceText = lang('Hr.highPerformance');
-                                                        } elseif ($averageScoreRaw >= 75) {
-                                                            $performanceText = lang('Hr.encampingIntermediate');
-                                                        } elseif ($averageScoreRaw >= 65) {
-                                                            $performanceText = lang('Hr.satisfactoryPerformance');
-                                                        } else {
-                                                            $performanceText = lang('Hr.lowPerformance');
-                                                        }
-                                                    }
-                                                    ?>
-                                                    <span class="fw-bold text-primary fs-6 cumulative-score">
-                                                        <?= number_format($averageScoreRaw, 2) ?>
-                                                    </span>
-                                                </td>
-                                                <td class="text-center py-3">
-                                                    <div class="text-label mb-0" style="font-size: 0.65rem;"><?= lang('Hr.performanceRating') ?></div>
-                                                    <div class="small text-muted mt-1" id="performance-text">
-                                                        <?= esc($performanceText) ?>
-                                                    </div>
-                                                </td>
-                                                <?php if ($assignment->status === 'in_review' && (auth()->user()->inGroup('superadmin') || auth()->user()->inGroup('admin') || auth()->user()->inGroup('ceo'))): ?>
-                                                    <td class="text-end py-3">
-                                                        <button type="button"
-                                                                class="btn btn-sm btn-outline-primary rounded-pill text-capitalize complete-performance-btn"
-                                                                data-hash="<?= esc($assignment->hash_id) ?>"
-                                                                data-total-score="<?= number_format($averageScoreRaw, 2) ?>">
-                                                            <?= lang('Hr.completed') ?>
-                                                        </button>
-                                                    </td>
-                                                <?php endif; ?>
-                                                <td class="text-end pe-4 py-3"></td>
-                                            </tr>
-                                        </tfoot>
-                                    </table>
-                                </div>
-                            </x-admin-box>
-                        <?php endif; ?>
+                                            <?php endforeach; ?>
+                                        <?php endif; ?>
+                                    <?php endforeach; endif; ?>
+                                </tbody>
+                                <tfoot class="table">
+                                    <tr class="bg-light-subtle">
+                                        <td class="ps-4 py-3">
+                                            <div class="d-flex align-items-center text-dark fw-bold">
+                                                <div class="icon-shape bg-white border icon-sm me-2 shadow-sm">
+                                                    <i data-lucide="sigma" class="text-primary" style="width:14px"></i>
+                                                </div>
+                                                TOTAL PERFORMANCE
+                                            </div>
+                                        </td>
+                                        <td class="text-center py-3">
+                                            <div class="text-label mb-0" style="font-size: 0.65rem;">Total Target</div>
+                                            <span class="fw-bold text-dark"><?= number_format($totalTarget, 2) ?>%</span>
+                                        </td>
+                                        <td class="text-center py-3">
+                                            <div class="text-label mb-0" style="font-size: 0.65rem;">Cumulative Score</div>
+                                            <?php
+                                            if ($assignment->status === 'completed' && $assignment->total_score !== null) {
+                                                $averageScoreRaw = (float)$assignment->total_score;
+                                                $performanceText = $assignment->performance_rating ?? 'Low Performance';
+                                            } else {
+                                                $averageScoreRaw = $totalAchieved;
+                                                if ($averageScoreRaw >= 100) {
+                                                    $performanceText = 'Very High Performance';
+                                                } elseif ($averageScoreRaw >= 90) {
+                                                    $performanceText = 'High Performance';
+                                                } elseif ($averageScoreRaw >= 75) {
+                                                    $performanceText = 'Encamping Intermediate';
+                                                } elseif ($averageScoreRaw >= 65) {
+                                                    $performanceText = 'Satisfactory Performance';
+                                                } else {
+                                                    $performanceText = 'Low Performance';
+                                                }
+                                            }
+                                            ?>
+                                            <span class="fw-bold text-primary fs-6 cumulative-score">
+                                                <?= number_format($averageScoreRaw, 2) ?>
+                                            </span>
+                                        </td>
+                                        <td class="text-center py-3">
+                                            <div class="text-label mb-0" style="font-size: 0.65rem;">Performance Rating</div>
+                                            <div class="small text-muted mt-1" id="performance-text">
+                                                <?= esc(ucfirst(str_replace('_', ' ', $performanceText ?? 'N/A'))) ?>
+                                            </div>
+                                        </td>
+                                        <?php if ($assignment->status === 'in_review' && (auth()->user()->inGroup('superadmin') || auth()->user()->inGroup('admin') || auth()->user()->inGroup('ceo'))): ?>
+                                            <td class="text-end py-3">
+                                                <button type="button"
+                                                        class="btn btn-sm btn-outline-primary rounded-pill text-capitalize complete-performance-btn"
+                                                        data-hash="<?= esc($assignment->hash_id) ?>"
+                                                        data-total-score="<?= number_format($averageScoreRaw, 2) ?>">
+                                                    Completed
+                                                </button>
+                                            </td>
+                                        <?php endif; ?>
+                                        <td class="text-end pe-4 py-3"></td>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+                    </x-admin-box>
+                <?php endif; ?>
                     <?php endforeach; ?>
                 <?php else: ?>
                 <x-admin-box>

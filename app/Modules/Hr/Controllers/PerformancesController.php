@@ -29,6 +29,7 @@ class PerformancesController extends AdminController
     protected $performancesFilter;
     protected $performancesModel;
     protected $adminLink;
+    protected $departmentsModel;
     protected $departmentModel;
     protected $documentsModel;
     protected $backLink;
@@ -283,7 +284,7 @@ class PerformancesController extends AdminController
 
 
                 // Prepare success message
-                $message = lang('Performances.successfullyCreated', [$data['title']]);
+                $message = lang('Hr.successfullyCreated', [$data['title']]);
                 if (!empty($uploadedDocumentIds)) {
                     $message .= " " . count($uploadedDocumentIds) . " document(s) uploaded successfully.";
                 }
@@ -298,7 +299,7 @@ class PerformancesController extends AdminController
 
         return redirect()
             ->to($this->backLink)
-            ->with('error', lang('Performances.createFailed'));
+            ->with('error', lang('Hr.createFailed'));
 
     }
 
@@ -355,13 +356,13 @@ class PerformancesController extends AdminController
         if ($updated) {
             return $this->response->setJSON([
                 'success' => true,
-                'message' => lang('Performances.successfullyApproved', [$performance->title])
+                'message' => lang('Hr.successfullyApproved', [$performance->title])
             ]);
         }
 
         return $this->response->setJSON([
             'success' => false,
-            'message' => lang('Performances.createFailed')
+            'message' => lang('Hr.createFailed')
         ]);
     }
 
@@ -401,13 +402,13 @@ class PerformancesController extends AdminController
         if ($updated) {
             return $this->response->setJSON([
                 'success' => true,
-                'message' => lang('Performances.successfullSubmitted')
+                'message' => lang('Hr.successfullSubmitted')
             ]);
         }
 
         return $this->response->setJSON([
             'success' => false,
-            'message' => lang('Performances.createFailed')
+            'message' => lang('Hr.createFailed')
         ]);
     }
 
@@ -445,11 +446,8 @@ class PerformancesController extends AdminController
         // === Fetch attached documents ===
         $performanceDocument = [];
         if (!empty($performance->attachment)) {
-            // Decode the JSON array of document IDs: e.g., "[146,147]" → [146, 147]
             $attachmentIds = json_decode($performance->attachment, true);
-            // Validate it's a proper array
             if (is_array($attachmentIds) && !empty($attachmentIds)) {
-                // Fetch all documents where id is in the array
                 $performanceDocument = $this->documentsModel
                     ->whereIn('id', $attachmentIds)
                     ->findAll();
@@ -459,7 +457,7 @@ class PerformancesController extends AdminController
         helper('form');
         $data = [
             'performance' => $performance,
-            'performanceDocument' => $performanceDocument, // Now contains actual document records
+            'performanceDocument' => $performanceDocument, 
             'departmentHeads' => $departmentHeads,
             'adminLink' => $this->adminLink,
             'backLink' => $this->backLink
@@ -478,7 +476,7 @@ class PerformancesController extends AdminController
         if (!$performance) {
             return redirect()
                 ->back()
-                ->with('error', lang('Performances.notFound'));
+                ->with('error', lang('Hr.notFound'));
         }
         $performanceId = $performance->id;
         // Load departments to map department names to head employee IDs
@@ -538,7 +536,7 @@ class PerformancesController extends AdminController
             if (!$this->performancesAssignmentModel->insert($assignmentData)) {
                 return redirect()
                     ->back()
-                    ->with('error', lang('Performances.assignmentFailed'));
+                    ->with('error', lang('Hr.assignmentFailed'));
             }
             $headToAssignment[$headId] = $this->performancesAssignmentModel->insertID();
         }
@@ -583,7 +581,6 @@ class PerformancesController extends AdminController
             if (!is_array($mainFiles)) {
                 $mainFiles = [$mainFiles];
             }
-            // Upload files once for this main goal
             $uploadedDocs = [];
             $uploadErrors = [];
             foreach ($mainFiles as $file) {
@@ -629,7 +626,7 @@ class PerformancesController extends AdminController
                 if (!$goalsModel->insert($goalData)) {
                     return redirect()
                         ->back()
-                        ->with('error', lang('Performances.goalCreateFailed'));
+                        ->with('error', lang('Hr.goalCreateFailed'));
                 }
                 $goalId = $goalsModel->insertID();
                 // Create document entries for this goal (sharing paths)
@@ -675,7 +672,7 @@ class PerformancesController extends AdminController
                 if (!$evaluationModel->insert($evaluationData)) {
                     return redirect()
                         ->back()
-                        ->with('error', lang('Performances.evaluationCreateFailed'));
+                        ->with('error', lang('Hr.evaluationCreateFailed'));
                 }
                 // Create sub-goals
                 foreach ($subGoals as $subIndex => $sub) {
@@ -705,7 +702,7 @@ class PerformancesController extends AdminController
             }
         }
         // Prepare success message
-        $message = lang('Performances.goalsSuccessfullyCreated');
+        $message = lang('Hr.goalsSuccessfullyCreated');
         if ($totalUploadedDocs > 0) {
             $message .= " " . $totalUploadedDocs . " document(s) uploaded successfully.";
         }
@@ -727,7 +724,7 @@ class PerformancesController extends AdminController
         if (!$performance) {
             return redirect()
                 ->back()
-                ->with('error', lang('Performances.notFound'));
+                ->with('error', lang('Hr.notFound'));
         }
         $performanceId = $performance->id;
         // Fetch performance documents
@@ -745,16 +742,13 @@ class PerformancesController extends AdminController
         $assignments = $this->performancesAssignmentModel->getPerformanceAssignmentDetails($performanceId,$additionalConditions = [],$orderBy = 'employee_users.first_name', $orderDirection = 'ASC');
         // For each assignment, fetch goals and evaluations
         foreach ($assignments as &$assignment) {
-            // Fetch goals for this employee in this performance
             $goals = $this->performancesGoalsModel
                 ->where('performance_id', $performanceId)
                 ->where('assigned_to', $assignment->employee_id)
                 ->findAll();
             foreach ($goals as &$goal) {
-                // Fetch evaluation for this goal and assignment
                 $evaluation = $this->performancesEvaluationModel->getEvaluationByAssignmentAndGoal($assignment->id, $goal->id);
                 if ($evaluation) {
-                    // Fetch evaluation attachments
                     $evaluation->documents = [];
                     if (!empty($evaluation->attachments)) {
                         $attachIds = json_decode($evaluation->attachments, true);
@@ -819,7 +813,7 @@ class PerformancesController extends AdminController
         if (!$performance) {
             return redirect()
                 ->back()
-                ->with('error', lang('Performances.notFound'));
+                ->with('error', lang('Hr.notFound'));
         }
         $performanceId = $performance->id;
         // Fetch performance documents
@@ -845,7 +839,6 @@ class PerformancesController extends AdminController
                 // Fetch evaluation for this goal and assignment
                 $evaluation = $this->performancesEvaluationModel->getEvaluationByAssignmentAndGoal($assignment->id, $goal->id);
                 if ($evaluation) {
-                    // Fetch evaluation attachments
                     $evaluation->documents = [];
                     if (!empty($evaluation->attachments)) {
                         $attachIds = json_decode($evaluation->attachments, true);
@@ -853,7 +846,6 @@ class PerformancesController extends AdminController
                             $evaluation->documents = $this->documentsModel->getDocumentsByIds($attachIds);
                         }
                     }
-                    // Fetch evaluator name from users table
                     $evaluation->evaluator = null;
                     if ($evaluation->evaluated_by) {
                         $evaluatorUser = $this->userModel->find($evaluation->evaluated_by);
@@ -883,18 +875,18 @@ class PerformancesController extends AdminController
 
         // Fetch current user's department employees
         $employeesModel = new EmployeesModel();
-        $departmentsModel = new DepartmentsModel();
-        $currentUserId = auth()->id(); // Assuming auth helper is loaded and user_id() returns the current user's ID
+        $currentUserId = auth()->id();
         $currentEmployee = $employeesModel->where('user_id', $currentUserId)->first();
         if (!$currentEmployee) {
             return redirect()->back()->with('error', 'Current user is not associated with an employee record.');
         }
         $departmentId = $currentEmployee->department_id;
-        $department = $departmentsModel->find($departmentId);
+        $department = $this->departmentModel->find($departmentId);
         $employeesResult = $employeesModel->builder()
             ->select('employees.*, users.first_name, users.last_name')
             ->join('users', 'users.id = employees.user_id')
             ->where('employees.department_id', $departmentId)
+            ->whereIn('employment_status', ['active', 'probation'])
             ->get()
             ->getResult();
 
@@ -904,7 +896,7 @@ class PerformancesController extends AdminController
                                                                     ->findAll();
         $totalAchieved = 0;
         $employeeCount = 0;
-        $employeeAchievedTotals = []; // Optional: group by employee if needed
+        $employeeAchievedTotals = []; 
 
         foreach ($performancesEvaluation as $eval) {
             $empId = $eval->employee_id;
@@ -961,7 +953,7 @@ class PerformancesController extends AdminController
 
         $currentUserId = auth()->user()->id;
 
-        $assined_id = $this->request->getPost('assigned_id'); // this is performance_assignment_id
+        $assined_id = $this->request->getPost('assigned_id');
         $performance_id = $this->request->getPost('performance_id');
         $department_id = $this->request->getPost('department_id');
 
@@ -980,7 +972,7 @@ class PerformancesController extends AdminController
 
      
         $db = \Config\Database::connect();
-        $builder = $db->table('performance_evaluation'); // replace with actual table name
+        $builder = $db->table('performance_evaluation'); 
 
         $builder->where('performance_assignment_id', $assined_id)
                 ->whereIn('employee_id', $employeeIds)
@@ -1051,7 +1043,7 @@ class PerformancesController extends AdminController
             $flat[] = [
                 'text' => $task['text'] ?? '',
                 'points' => $task['points'] ?? 0,
-                'achieved' => $task['achieved'] ?? 0   // NEW
+                'achieved' => $task['achieved'] ?? 0
             ];
             if (!empty($task['children']) && is_array($task['children'])) {
                 $flat = array_merge($flat, $this->flattenTasks($task['children']));
@@ -1071,7 +1063,7 @@ class PerformancesController extends AdminController
         if (!$performance) {
             return redirect()
                 ->back()
-                ->with('error', lang('Performances.notFound'));
+                ->with('error', lang('Hr.notFound'));
         }
         $performanceId = $performance->id;
 
@@ -1151,8 +1143,7 @@ class PerformancesController extends AdminController
         unset($assignment);
 
         // Fetch department by hash_id
-        $departmentsModel = new DepartmentsModel();
-        $department = $departmentsModel->where('hash_id', $department_hash_id)->first();
+        $department = $this->departmentModel->where('hash_id', $department_hash_id)->first();
         if (!$department) {
             return redirect()->back()->with('error', 'Department not found.');
         }
@@ -1164,6 +1155,7 @@ class PerformancesController extends AdminController
             ->select('employees.*, users.first_name, users.last_name')
             ->join('users', 'users.id = employees.user_id')
             ->where('employees.department_id', $departmentId)
+            ->whereIn('employment_status',['active','probation'])
             ->get()
             ->getResult();
 
@@ -1222,7 +1214,7 @@ class PerformancesController extends AdminController
         if (!$performancesGoals) {
                 return redirect()
                     ->back()
-                    ->with('error', lang('Performances.notFound'));
+                    ->with('error', lang('Hr.notFound'));
             }
 
         $departmentID = $this->departmentModel->where('employee_id',$performancesGoals->assigned_to)->first();
@@ -1256,7 +1248,7 @@ class PerformancesController extends AdminController
         if (!$performancesSubGoal) {
                 return redirect()
                     ->back()
-                    ->with('error', lang('Performances.notFound'));
+                    ->with('error', lang('Hr.notFound'));
             }
 
         $departmentID = $this->departmentModel->where('employee_id',$performancesSubGoal->assigned_to)->first();
@@ -1284,19 +1276,21 @@ class PerformancesController extends AdminController
    public function saveSubGoalScore($hash_id)
     {
         if (!$hash_id) {
-            return $this->response->setJSON([
-                'success' => false,
-                'message' => 'Performance Goal ID is required'
-            ]);
+            redirect()
+                ->to($this->adminLink);
+          
         }
+
+        $performanceGoal = $this->performancesSubGoalModel->where('hash_id', $hash_id)->first();
+        $performane = $this->performancesModel->where('id',$performanceGoal->performance_id)->first();
+        $departmentHashId = $this->departmentModel->where('employee_id',$performanceGoal->assigned_to)->first()->hash_id;
+        $url = $this->adminLink.'showDepartmentCEO'.'/'.$departmentHashId.'/'.$performane->hash_id;
 
         $performanceGoal = $this->performancesSubGoalModel->where('hash_id', $hash_id)->first();
 
         if (!$performanceGoal) {
-            return $this->response->setJSON([
-                'success' => false,
-                'message' => lang('Performances.notFound')
-            ]);
+            return redirect()
+                ->to($url);
         }
 
         // Assuming this is a POST request via AJAX
@@ -1320,15 +1314,15 @@ class PerformancesController extends AdminController
             ->update();
 
         if ($updated) {
-            return $this->response->setJSON([
-                'success' => true,
-                'message' => lang('Performances.scoreAddedSuccessfully')
-            ]);
+
+            return redirect()
+                ->to($url)->with("message",lang("Hr.successfullyScoreAdded"));
+           
         }
 
         return $this->response->setJSON([
             'success' => false,
-            'message' => lang('Performances.updateFailed')
+            'message' => lang('Hr.updateFailed')
         ]);
     }
 
@@ -1336,25 +1330,28 @@ class PerformancesController extends AdminController
     * save the add score value to 
     * performace tatal score 
     */
-   public function saveScore($hash_id)
+    public function saveScore($hash_id)
     {
         if (!$hash_id) {
-            return $this->response->setJSON([
-                'success' => false,
-                'message' => 'Performance Goal ID is required'
-            ]);
+            session()->setFlashdata('error', 'Performance Goal ID is required');
+          return redirect()
+                ->to($this->adminLink.'showDepartmentCEO'.'/'.$departmentHashId.'/'.$hash_id);
         }
 
         $performanceGoal = $this->performancesGoalsModel->where('hash_id', $hash_id)->first();
 
+        $departmentID = $this->departmentModel->where('employee_id',$performanceGoal->assigned_to)->first();
+        $departmentHashId = $departmentID->hash_id;
+        $performane = $this->performancesModel->find($performanceGoal->performance_id);
+        $url = $this->adminLink.'showDepartmentCEO'.'/'.$departmentHashId.'/'.$performane->hash_id;
+
         if (!$performanceGoal) {
-            return $this->response->setJSON([
-                'success' => false,
-                'message' => lang('Performances.notFound')
-            ]);
+            session()->setFlashdata('error', lang('Performances.notFound'));
+          return redirect()
+                ->to($this->adminLink.'showDepartmentCEO'.'/'.$departmentHashId.'/'.$hash_id);
         }
 
-        // Assuming this is a POST request via AJAX
+        // Assuming this is a POST request
         $data = [
             'score' => $this->request->getPost('score'),
             'reason' => $this->request->getPost('comment'),
@@ -1364,10 +1361,10 @@ class PerformancesController extends AdminController
 
         // Basic validation (add more as needed)
         if (empty($data['score']) || !is_numeric($data['score'])) {
-            return $this->response->setJSON([
-                'success' => false,
-                'message' => 'Valid score is required'
-            ]);
+            session()->setFlashdata('error', 'Valid score is required');
+            return redirect()
+                ->to($this->adminLink.'show/'.$hash_id)
+                ->with("message",lang("Hr.successfullyScoreAdded"));
         }
 
         $updated = $this->performancesGoalsModel
@@ -1376,16 +1373,14 @@ class PerformancesController extends AdminController
             ->update();
 
         if ($updated) {
-            return $this->response->setJSON([
-                'success' => true,
-                'message' => lang('Performances.scoreAddedSuccessfully')
-            ]);
+         return redirect()
+               ->to($url)
+                ->with("message",lang("Hr.successfullyScoreAdded"));
         }
 
-        return $this->response->setJSON([
-            'success' => false,
-            'message' => lang('Performances.updateFailed')
-        ]);
+          return redirect()
+                ->to($url)
+                ->with("message",lang("Hr.successfullyScoreAdded"));
     }
 
     /*
@@ -1400,7 +1395,7 @@ class PerformancesController extends AdminController
         if (!$performance) {
             return redirect()
                 ->back()
-                ->with('error', lang('Performances.notFound'));
+                ->with('error', lang('Hr.notFound'));
         }
         $performanceId = $performance->id;
         // Fetch performance documents
@@ -1471,18 +1466,18 @@ class PerformancesController extends AdminController
 
         // Fetch current user's department employees
         $employeesModel = new EmployeesModel();
-        $departmentsModel = new DepartmentsModel();
         $currentUserId = auth()->id(); // Assuming auth helper is loaded and user_id() returns the current user's ID
         $currentEmployee = $employeesModel->where('user_id', $currentUserId)->first();
         if (!$currentEmployee) {
             return redirect()->back()->with('error', 'Current user is not associated with an employee record.');
         }
         $departmentId = $currentEmployee->department_id;
-        $department = $departmentsModel->find($departmentId);
+        $department = $this->departmentModel->find($departmentId);
         $employeesResult = $employeesModel->builder()
             ->select('employees.*, users.first_name, users.last_name')
             ->join('users', 'users.id = employees.user_id')
             ->where('employees.department_id', $departmentId)
+            ->whereIn('employment_status',['active','probation'] )
             ->get()
             ->getResult();
 
@@ -1492,7 +1487,7 @@ class PerformancesController extends AdminController
                                                                     ->findAll();
         $totalAchieved = 0;
         $employeeCount = 0;
-        $employeeAchievedTotals = []; // Optional: group by employee if needed
+        $employeeAchievedTotals = []; 
 
         foreach ($performancesEvaluation as $eval) {
             $empId = $eval->employee_id;
@@ -1539,7 +1534,7 @@ class PerformancesController extends AdminController
      */
     public function edit($hashId)
     {
-        $employeeModel = new EmployeesModel();
+        
         $documentsModel = new DocumentsModel();
 
         if (!auth()->user()->can("users.edit")) {
@@ -1592,7 +1587,7 @@ class PerformancesController extends AdminController
         }
 
         $userId = auth()->user()->id ?? null;
-        $employee = $employeeModel->where("user_id", $userId)->first();
+        $employee = $this->employeeModel->where("user_id", $userId)->first();
         $employeeId = $employee ? $employee->id : null;
         if ($performance === null) {
             return redirect()
@@ -1692,7 +1687,7 @@ class PerformancesController extends AdminController
     {
         $performance = $this->performancesModel->where('hash_id', $hash_id)->first();
         if (!$performance) {
-            return redirect()->back()->with('error', lang('Performances.notFound'));
+            return redirect()->back()->with('error', lang('Hr.notFound'));
         }
         $performanceId = $performance->id;
         $performanceWeigth = $performance->total_weight;
@@ -1856,7 +1851,7 @@ class PerformancesController extends AdminController
     {
         $performance = $this->performancesModel->where('hash_id', $hash_id)->first();
         if (!$performance) {
-            return $this->response->setJSON(['success' => false, 'message' => lang('Performances.notFound')]);
+            return $this->response->setJSON(['success' => false, 'message' => lang('Hr.notFound')]);
         }
         $performanceId = $performance->id;
 
@@ -1964,7 +1959,7 @@ class PerformancesController extends AdminController
             'very_high' => 5,
             'high' => 4,
             'encamping_intermediate' => 3,
-            'satisfactory' => 2.5, // if exists
+            'satisfactory' => 2.5,
             'low' => 2,
             // Add any other ratings from your enum here with appropriate numeric order
         ];
@@ -2001,7 +1996,7 @@ class PerformancesController extends AdminController
         usort($assign_copy, function($a, $b) use ($ratingMap) {
             $scoreA = $ratingMap[$a->performance_rating ?? ''] ?? 0;
             $scoreB = $ratingMap[$b->performance_rating ?? ''] ?? 0;
-            return $scoreB <=> $scoreA; // Descending (highest first)
+            return $scoreB <=> $scoreA;
         });
         $avg = [
             ['Department', 'Rating Level', ['type' => 'string', 'role' => 'annotation']],
@@ -2045,196 +2040,13 @@ class PerformancesController extends AdminController
         if ($updated) {
             return $this->response->setJSON([
                 'success' => true,
-                'message' => lang('Performances.successfullyClosed', [$performance->title])
+                'message' => lang('Hr.successfullyClosed', [$performance->title])
             ]);
         }
         return $this->response->setJSON([
             'success' => false,
-            'message' => lang('Performances.closeFailed')
+            'message' => lang('Hr.closeFailed')
         ]);
-    }
-
-    /**
-     * Creates new or saves an edited a performance.
-     *
-     * @return RedirectResponse|void
-     *
-     * @throws ReflectionException
-     */
-    public function save()
-    {
-        $employeeModel = new EmployeesModel();
-        $documentsModel = new DocumentsModel();
-        $performanceId = $this->request->getPost("id");
-        $currentUrl = $this->adminLink . ($performanceId ?: "new");
-
-        if (!auth()->user()->can("performances.edit")) {
-            return redirect()
-                ->to($currentUrl)
-                ->with("error", lang("Bonfire.notAuthorized"));
-        }
-
-        $userId = auth()->user()->id;
-        $employee = $employeeModel->where("user_id", $userId)->first();
-
-        if (empty($employee)) {
-            return redirect()
-                ->to($currentUrl)
-                ->with(
-                    "error",
-                    "No employee record found. Cannot create or update performance.",
-                );
-        }
-
-        $employeeId = $employee->id;
-
-        $performancesModel = model($this->modelPrefix . "performancesModel");
-
-        $performance =
-            $performanceId !== null
-                ? $performancesModel->find($performanceId)
-                : new performance();
-
-        /**
-         * if there is a performance id (so we run an update operation)
-         * but such performance is not in db:
-         */
-        /** @phpstan-ignore-next-line */
-        if ($performance === null) {
-            return redirect()
-                ->to($currentUrl)
-                ->withInput()
-                ->with(
-                    "error",
-                    lang("Bonfire.resourceNotFound", [
-                        lang("performances.performance"),
-                    ]),
-                );
-        }
-
-        // For edits: Preserve original employee_id before fill() overwrites it
-        $originalEmployeeId = null;
-        $isEdit = $performanceId !== null;
-        if ($isEdit) {
-            $originalEmployeeId = $performance->employee_id;
-        }
-
-        /** set the post values to the object */
-        $performance->fill($this->request->getPost());
-
-        if (empty($performance->hash_id)) {
-            $performance->employee_id = $employeeId;
-            $performance->status = "draft";
-            $performance->hash_id = $this->generateUniqueHashId();
-        } else {
-            // For edits: Restore original employee_id if not explicitly provided in POST
-            if ($isEdit && empty($this->request->getPost("employee_id"))) {
-                $performance->employee_id = $originalEmployeeId;
-            }
-        }
-
-        $validation = Services::validation();
-
-        /** add validation rules of meta to the model */
-        $validation->setRules(
-            array_merge(
-                $performancesModel->validationRules,
-                $performance->validationRules("meta"),
-            ),
-        );
-
-        // $performancesModel->checkRules();
-
-        /** attempt validate */
-        if (!$validation->run($performance->toArray())) {
-            // dd($validation->getErrors());
-            return redirect()
-                ->to($currentUrl)
-                ->withInput()
-                ->with("errors", $validation->getErrors());
-        }
-
-        /** do the saving */
-        if (
-            $performance->hasChanged("employee_id") ||
-            $performance->hasChanged("category") ||
-            $performance->hasChanged("subject") ||
-            $performance->hasChanged("description") ||
-            $performance->hasChanged("status")
-        ) {
-            $performancesModel->save($performance);
-        }
-
-        if (!isset($performance->id) || !is_numeric($performance->id)) {
-            $performance->id = $performancesModel->getInsertID();
-        }
-
-        $uploadedFile = $this->request->getFile("document");
-        if (
-            $uploadedFile &&
-            $uploadedFile->isValid() &&
-            !$uploadedFile->hasMoved()
-        ) {
-            $uploadPath = ROOTPATH . "public\uploads\documents\performance";
-            if (!is_dir($uploadPath)) {
-                mkdir($uploadPath, 0755, true);
-            }
-
-            $newName = $uploadedFile->getRandomName();
-            $uploadedFile->move($uploadPath, $newName);
-            $filePath = "uploads//documents//performance//$newName";
-
-            // Use the correct employee_id (fallback to original if corrupted)
-            $docEmployeeId =
-                $performance->employee_id ??
-                ($originalEmployeeId ?? $employeeId);
-
-            // Prepare document data
-            $docData = [
-                "hash_id" => $this->generateUniqueHashId(),
-                "document_number" =>
-                    "GRV-" .
-                    date("Y") .
-                    "-" .
-                    str_pad($performance->id, 4, "0", STR_PAD_LEFT),
-                "document_type" => "performance",
-                "employee_id" => $docEmployeeId,
-                "path" => $filePath,
-                "document_id" => $performance->id,
-                "uploaded_at" => date("Y-m-d H:i:s"),
-                "generated_date" => date("Y-m-d"),
-                "created_at" => date("Y-m-d H:i:s"),
-                "updated_at" => date("Y-m-d H:i:s"),
-            ];
-
-            $docId = $documentsModel->insert($docData);
-
-            if ($docId) {
-                $performance->attachment_id = $docId;
-                $performancesModel->save($performance);
-            }
-        }
-
-        // Redirect logic (add this if missing in your original)
-        if ($isEdit) {
-            return redirect()
-                ->to($this->adminLink . "edit/" . $performance->hash_id)
-                ->with(
-                    "message",
-                    lang("Bonfire.successfullyUpdated", [
-                        lang("performances.performance"),
-                    ]),
-                );
-        } else {
-            return redirect()
-                ->to($this->adminLink)
-                ->with(
-                    "message",
-                    lang("Bonfire.successfullyCreated", [
-                        lang("performances.performance"),
-                    ]),
-                );
-        }
     }
 
     /**

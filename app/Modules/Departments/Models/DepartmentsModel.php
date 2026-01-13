@@ -2,21 +2,21 @@
 
 namespace App\Modules\Departments\Models;
 
+use App\Modules\Departments\Entities\Department;
 use CodeIgniter\Model;
 
 class DepartmentsModel extends Model
 {
-    protected $table = 'departments';
-    protected $primaryKey = 'id';
-
-    protected $returnType = \App\Modules\Departments\Entities\Department::class; // default array
+    protected $table          = 'departments';
+    protected $primaryKey     = 'id';
+    protected $returnType     = Department::class; // default array
     protected $useSoftDeletes = true;
 
     // should match the categories rule in_list
-    public $departmentCategories = [];
-    public $categoriesKeys = [];
-
+    public $departmentCategories   = [];
+    public $categoriesKeys   = [];
     protected $allowedFields = [
+        'id',
         'hash_id',
         'title',
         'employee_id',
@@ -24,92 +24,50 @@ class DepartmentsModel extends Model
         'status',
         'approval_status',
         'approved_by',
-        'rejected_by',
         'approved_at',
         'approval_comment',
+        'rejected_by',
         'rejected_at',
         'rejected_comment',
-        'created_by',
-        'updated_by',
         'revert_by',
         'revert_at',
         'revert_comment',
+        'created_by',
+        'updated_by'
     ];
 
-    public $validationRules = [];
 
-    protected $useTimestamps = true;
-    protected $createdField = 'created_at';
-    protected $updatedField = 'updated_at';
-    protected $deleted_at = 'deleted_at';
+    public $validationRules   = [];
+    protected $allowCallbacks = true;
+    protected $beforeDelete   = ['deleteMeta'];
+    protected $useTimestamps  = true;
+    protected $createdField   = 'created_at';
+    protected $updatedField   = 'updated_at';
+    protected $deleted_at     = 'deleted_at';
 
     public function __construct()
     {
         parent::__construct();
 
-        /* $this->departmentCategories = [
-            'Finance'    => lang('Departments.labelFinance'),
-            'Marketing' => lang('Departments.labelMarketing'),
+        $this->departmentCategories = [
+            'News'    => lang('Departments.labelNewsSingle'),
+            'Article' => lang('Departments.labelArticle'),
             'Department'    => lang('Departments.labelDepartment')];
 
         $this->categoriesKeys = implode(',', array_keys($this->departmentCategories));
-        */
 
         $this->validationRules = [
             'id' => [
                 'rules' => 'permit_empty|numeric',
             ],
-            'title' => [
-                'label' => lang('Departments.title'),
-                'rules' => 'required|min_length[6]|max_length[100]',
-            ],
-            'description' => [
-                'label' => lang('Departments.description'),
-                'rules' => 'permit_empty|min_length[6]',
-            ],
+           'title' => [
+                'label' => 'Title',
+                'rules' => 'required|is_unique[departments.title,id,{id}]',//if i need to setup lenght limit
+            ]
         ];
     }
 
     /**
-     *
-     * @return array|null
-     */
-    public function getDepartments()
-    {
-        $query = $this->db->query('(SELECT * FROM ' . $this->table . ') ');
-
-        return $query->getResultArray();
-    }
-
-    // Custom method to get sorted departments
-    public function getSortedDepartments($orderBy = 'title', $order = 'ASC')
-    {
-        return $this->orderBy($orderBy, $order)->findAll();
-    }
-
-    
-
-    /**
-     * Get the name (title) of a department by its ID
-     *
-     * @param int $id
-     * @return string|null
-     */
-    public function getDepartmentsName($id)
-    {
-        $department = $this->find($id);
-
-        if ($department === null) {
-            return null;
-        }
-
-        // Handle both entity and array cases
-        return is_array($department)
-            ? $department['title'] ?? null
-            : $department->title ?? null;
-    }
-
-     /**
      * Event-triggered method to delete department meta info if the department is being purged
      * from the system
      */
@@ -122,7 +80,6 @@ class DepartmentsModel extends Model
     public function getApprovedDepartments()
     {
         return $this->where('approval_status', 'approved')
-                    ->orderBy('title', 'ASC')
                     ->findAll();
     }
 
@@ -157,41 +114,49 @@ class DepartmentsModel extends Model
         ->findAll();
     }
 
-    /*
-    * delete meta 
-    */
+    /**
+ * Get the name (title) of a department by its ID
+ *
+ * @param int $id
+ * @return string|null
+ */
+public function getDepartmentsName($id)
+    {
+        $department = $this->find($id);
+
+        if ($department === null) {
+            return null;
+        }
+
+        // Handle both entity and array cases
+        return is_array($department) ? ($department['title'] ?? null) : ($department->title ?? null);
+    }
+    
     public function deleteMeta(array $data): array
     {
         // if it is a soft delete, return at once
-        if (!$data['purge']) {
+        if (! $data['purge']) {
             return $data;
         }
 
         $department = $this->withDeleted()->find($data['id'][0]); // Retrieve the entity
 
-        if (!$department) {
+        if (! $department) {
             return $data;
         }
 
-        if (!empty($department->allMeta())) {
+        if (! empty($department->allMeta())) {
             $department->deleteResourceMeta();
         }
 
         return $data;
     }
-
-    /**
-     * Generate unique hash id
-     */
-    public function generateUniqueHashId()
-    {
-        // Generate 16 random bytes of binary data
-        $randomBytes = random_bytes(9);
-
-        // Convert the binary data to a hexadecimal string
-        $hashId = bin2hex($randomBytes);
-
-        return $hashId;
-    }
     
 }
+
+
+
+
+
+
+

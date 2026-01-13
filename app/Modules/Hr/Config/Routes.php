@@ -190,4 +190,34 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Hr\Controllers'], static
     }); 
 
 
+ 
+    $routes->group('hr/personnels', static function ($routes) {
+   
+        $routes->match(['GET', 'POST'], '/', 'PersonnelController::list', ['as' => 'personnels-list']);
+        $routes->get('new', 'PersonnelController::create', ['as' => 'personnels-new']);
+        $routes->get('show/(:any)', 'PersonnelController::show/$1', ['as' => 'personnels-show']);
+        $routes->get('edit/(:any)', 'PersonnelController::edit/$1', ['as' => 'personnels-edit']);
+        $routes->post('request-approval/(:any)', 'PersonnelController::requestApproval/$1');
+        $routes->post('requestceo/(:any)', 'PersonnelController::requestCeoApproval/$1');
+        $routes->post('approve/(:any)', 'PersonnelController::approve/$1');
+        $routes->post('rejected/(:any)', 'PersonnelController::rejected/$1');
+        $routes->post('backtodraft/(:any)', 'PersonnelController::backToDraft/$1');
+        $routes->post('rejectedbyHR/(:any)', 'PersonnelController::rejectedByHR/$1');
+        //htmx form display form
+        $routes->get('approvalform/(:any)', 'PersonnelController::approvalForm/$1', ['as' => 'personnels-approvalform']);
+        $routes->get('backtodraftform/(:any)', 'PersonnelController::backToDraftForm/$1', ['as' => 'personnels-backtodraftform']);
+       // $routes->get('rejectedform/(:any)?', 'PersonnelController::rejectedform/$1', ['as' => 'personnels-rejectedform']);
+        $routes->get('requestform/(:any)?', 'PersonnelController::requestForm/$1', ['as' => 'personnels-requestform']);
+        $routes->get('requestceoform/(:any)?', 'PersonnelController::requestCeoForm/$1', ['as' => 'personnels-requestceoform']);
+        $routes->get('rejectedhrform/(:any)?', 'PersonnelController::rejectedHrForm/$1', ['as' => 'personnels-rejectedhrform']);
+        $routes->get('approvalformceo/(:any)?', 'PersonnelController::approvalFormCeo/$1', ['as' => 'personnels-approvalformceo']);
+        $routes->get('rejectedceoForm/(:any)?', 'PersonnelController::rejectedCeoForm/$1', ['as' => 'personnels-rejectedceoForm']);
+        $routes->post('search', 'PersonnelController::search');
+        $routes->post('save', 'PersonnelController::save');
+        $routes->get('personnels/(:num)/delete', 'PersonnelController::delete/$1', ['as' => 'personnels-delete']);
+        $routes->post('delete-batch', 'PersonnelController::deleteBatch');
+        $routes->post('validateField/(:any)', 'PersonnelController::validateField/$1');
+    });
+
+
 });
