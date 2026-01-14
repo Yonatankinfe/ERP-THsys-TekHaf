@@ -214,7 +214,7 @@
         </div>
 
         <button type="submit" class="btn btn-primary btn-lg rounded-pill">
-            <?= lang('Employees.save') ?>
+            <?= lang('Company.save') ?>
         </button>
 
 
@@ -240,12 +240,22 @@
                 Work Settings
             </button>
         </li>
+        <!--
         <li class="nav-item" role="presentation">
             <button class="nav-link fw-medium text-dark" id="document-types-tab"
                     data-bs-toggle="tab" data-bs-target="#document-types-pane"
                     type="button" role="tab" aria-controls="document-types-pane" aria-selected="false">
                 <i data-lucide="file-text" class="me-2 icon-sm text-dark"></i>
                 <?= lang('Company.tabDocumentTypes') ?>
+            </button>
+        </li>
+        -->
+        <li class="nav-item" role="presentation">
+            <button class="nav-link fw-medium text-dark" id="documents-tab"
+                    data-bs-toggle="tab" data-bs-target="#documents-pane"
+                    type="button" role="tab" aria-controls="documents-pane" aria-selected="false">
+                <i data-lucide="file-text" class="me-2 icon-sm text-dark"></i>
+                Documents
             </button>
         </li>
     </ul>
@@ -429,17 +439,23 @@
                 </table>
             </div>
         </div>
+        <!-- Document Types tab pane commented out per request
         <div class="tab-pane fade" id="document-types-pane" role="tabpanel" aria-labelledby="document-types-tab" tabindex="0">
+            ...
+        </div>
+        -->
+
+        <div class="tab-pane fade" id="documents-pane" role="tabpanel" aria-labelledby="documents-tab" tabindex="0">
             <div class="d-flex justify-content-between align-items-center mb-4">
                 <div class="position-relative w-100 w-sm-50 w-lg-40">
                     <div class="input-group">
                         <span class="input-group-text bg-light border-end-0"><i class="fas fa-search text-muted"></i></span>
-                        <input type="search" id="document-search-filter" class="form-control border-start-0" placeholder="Search document types...">
+                        <input type="search" id="company-documents-search" class="form-control border-start-0" placeholder="Search documents...">
                     </div>
                 </div>
                 <div class="d-flex align-items-center gap-3">
                     <button class="btn btn mt-2 btn-outline-primary rounded-pill d-flex align-items-center px-2 gap-2"
-                        hx-get="<?= $adminLink . 'documentTypesAdd' ?>"
+                        hx-get="<?= site_url(ADMIN_AREA . '/settings/company/documents/add') ?>"
                         hx-target="#modals-container"
                         hx-trigger="click"
                         hx-swap="innerHTML"
@@ -449,77 +465,202 @@
                 </div>
             </div>
 
-
             <div class="table-responsive">
-                <table class="table table-borderless table-hover align-middle" id="document-types-table">
+                <table class="table table-borderless table-hover align-middle" id="company-documents-table">
                     <thead>
                         <tr>
-                            <th class="px-4 py-3"><?= lang('Company.documentName') ?></th>
-                            <th class="px-4 py-3"><?= lang('Company.documentDescription') ?></th>
+                            <th class="px-4 py-3">Document</th>
+                            <th class="px-4 py-3">Type</th>
+                            <th class="px-4 py-3">Uploaded At</th>
+                            <th class="px-4 py-3 text-end">Actions</th>
+                        </tr>
+                    </thead>
+
+                    
+                    <tbody>
+                        <?php if (! empty($companyDocuments)) : ?>
+                            <?php foreach ($companyDocuments as $document) : ?>
+                                <?php
+                                    $title = $document->title ?? $document->document_number;
+                                    $type  = $document->document_type ?? '';
+                                    $date  = $document->uploaded_at ?? $document->created_at ?? '';
+                                    $ext   = ! empty($document->path) ? pathinfo($document->path, PATHINFO_EXTENSION) : '';
+                                ?>
+                                <tr>
+                                    <td class="px-4 py-2">
+                                        <div class="d-flex align-items-center">
+                                            <div class="me-3">
+                                                <i class="fas fa-file-alt fa-lg text-muted"></i>
+                                            </div>
+                                            <div>
+                                                <div class="fw-medium mb-1">
+                                                    <?= esc($title) ?>
+                                                </div>
+                                                <?php if ($ext) : ?>
+                                                    <div class="small text-muted">
+                                                        <span class="badge bg-light text-muted border"><?= strtoupper(esc($ext)) ?></span>
+                                                    </div>
+                                                <?php endif; ?>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="px-4 py-2">
+                                        <?= esc($type) ?>
+                                    </td>
+                                    <td class="px-4 py-2">
+                                        <?= esc($date) ?>
+                                    </td>
+                                    <td class="text-end px-4 py-2">
+                                        <div class="dropdown">
+                                            <button class="btn btn-light btn-sm dropdown-toggle" type="button" id="companyDocActions<?= esc($document->id) ?>" data-bs-toggle="dropdown" aria-expanded="false">
+                                                <i class="fas fa-ellipsis-h"></i>
+                                            </button>
+                                            <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="companyDocActions<?= esc($document->id) ?>">
+                                                <?php if (! empty($document->path)) : ?>
+                                                    <li>
+                                                        <a class="dropdown-item"
+                                                           href="<?= base_url($document->path) ?>"
+                                                           target="_blank"
+                                                           rel="noopener noreferrer">
+                                                            <i class="fas fa-eye me-2"></i>
+                                                            View
+                                                        </a>
+                                                    </li>
+                                                <?php endif; ?>
+
+                                                <li>
+                                                    <a class="dropdown-item"
+                                                       href="#"
+                                                       hx-get="<?= site_url(ADMIN_AREA . '/settings/company/documents/edit/' . esc($document->hash_id)) ?>"
+                                                       hx-target="#modals-container"
+                                                       hx-trigger="click"
+                                                       hx-swap="innerHTML"
+                                                       _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
+                                                        <i class="fas fa-pencil-alt me-2"></i>
+                                                        Edit
+                                                    </a>
+                                                </li>
+
+                                                <li>
+                                                    <a class="dropdown-item text-danger"
+                                                       href="#"
+                                                       hx-get="<?= site_url(ADMIN_AREA . '/settings/company/documents/delete/' . esc($document->hash_id)) ?>"
+                                                       hx-target="#modals-container"
+                                                       hx-trigger="click"
+                                                       hx-swap="innerHTML"
+                                                       _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
+                                                        <i class="fas fa-trash me-2"></i>
+                                                        Delete
+                                                    </a>
+                                                </li>
+                                            </ul>
+                                        </div>
+                                    </td>
+                                </tr>
+                            <?php endforeach; ?>
+                        <?php else : ?>
+                            <tr>
+                                <td colspan="4" class="text-center text-muted py-4">No documents found for this company.</td>
+                            </tr>
+                        <?php endif; ?>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="tab-pane fade" id="work-settings-pane" role="tabpanel" aria-labelledby="work-settings-tab" tabindex="0">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div class="position-relative w-100 w-sm-50 w-lg-40">
+                    <div class="input-group">
+                        <span class="input-group-text bg-light border-end-0"><i class="fas fa-search text-muted"></i></span>
+                        <input type="search" id="work-search-filter" class="form-control border-start-0" placeholder="<?= lang('Company.searchWorkSettings') ?>">
+                    </div>
+                </div>
+                <div class="d-flex align-items-center gap-3">
+                    <button class="btn btn mt-2 btn-outline-primary rounded-pill d-flex align-items-center px-2 gap-2"
+                        hx-get="<?= $workSettingsLink . 'add/' ?>"
+                        hx-target="#modals-container"
+                        hx-trigger="click"
+                        hx-swap="innerHTML"
+                        _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
+                        <span><?= lang('Company.addWorkSettings') ?></span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table table-borderless table-hover align-middle" id="work-settings-table">
+                    <thead>
+                        <tr>
+                            <th class="px-4 py-3"><?= lang('Company.workingDays') ?></th>
+                            <th class="px-4 py-3"><?= lang('Company.workHours') ?></th>
+                            <th class="px-4 py-3"><?= lang('Company.breakTime') ?></th>
+                            <th class="px-4 py-3"><?= lang('Company.created') ?></th>
                             <th class="px-4 py-3 text-end"><?= lang('Company.thActions') ?></th>
                         </tr>
                     </thead>
                     <tbody>
-                        <?php $index = 0; ?>
-                        <?php foreach ($documenTypes as $documentType) : ?>
-                            <?php
-                            $index++;
-                            $name = esc($documentType->name);
-                            $description = esc(mb_strimwidth($documentType->description, 0, 30, '...'));
-                            ?>
+                        <?php foreach ($workSettings as $setting) : ?>
                             <tr>
                                 <td class="px-4 py-2">
                                     <div class="d-flex align-items-center">
                                         <div>
                                             <div class="fw-medium">
-                                                <a href="#" class="pointer text-dark text-decoration-none"
-                                                    hx-get="<?= $adminLink . 'document-types/show/' . esc($documentType->hash_id) ?>"
-                                                    hx-target="#modals-container"
-                                                    hx-trigger="click"
-                                                    hx-swap="innerHTML"
-                                                    _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                                    <?= $name ?>
-                                                </a>
+                                                <?= esc($setting->working_days) ?>
+                                            </div>
+                                            <div class="small text-muted">
+                                                <?= count(explode(',', $setting->working_days)) ?> <?= lang('Company.daysPerWeek') ?>
                                             </div>
                                         </div>
                                     </div>
                                 </td>
                                 <td class="px-4 py-2">
                                     <div class="">
-                                        <?= esc($documentType->description) ?>
+                                        <?= esc($setting->work_start_time) ?> - <?= esc($setting->work_end_time) ?>
+                                    </div>
+                                </td>
+                                <td class="px-4 py-2">
+                                    <div class="">
+                                        <?php if ($setting->break_start_time && $setting->break_end_time): ?>
+                                            <?= esc($setting->break_start_time) ?> - <?= esc($setting->break_end_time) ?>
+                                        <?php else: ?>
+                                            <span class="text-muted"><?= lang('Company.noBreak') ?></span>
+                                        <?php endif; ?>
+                                    </div>
+                                </td>
+                                <td class="px-4 py-2">
+                                    <div class="">
+                                        <?= date('M d, Y', strtotime($setting->created_at)) ?>
                                     </div>
                                 </td>
                                 <td class="text-end px-4 py-2">
-                                    <div class="dropdown">
-                                        <button class="btn btn-light btn-sm dropdown-toggle" type="button" id="actionsDropdown<?= $index ?>" data-bs-toggle="dropdown" aria-expanded="false">
-                                            <i class="fas fa-ellipsis-h"></i>
-                                        </button>
-                                        <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="actionsDropdown<?= $index ?>">
-                                            <li>
-                                                <a class="dropdown-item"
-                                                   href="#"
-                                                   hx-get="<?= $adminLink . 'documentTypeShow/' . esc($documentType->hash_id) ?>"
-                                                   hx-target="#modals-container"
-                                                   hx-trigger="click"
-                                                   hx-swap="innerHTML"
-                                                   _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                                    <i class="fas fa-eye me-2"></i>
-                                                    <?= lang('Company.show') ?>
-                                                </a>
-                                            </li>
-                                            <li>
-                                                <a class="dropdown-item"
-                                                   href="#"
-                                                   hx-get="<?= $adminLink . 'documentTypesEdit/' . esc($documentType->hash_id) ?>"
-                                                   hx-target="#modals-container"
-                                                   hx-trigger="click"
-                                                   hx-swap="innerHTML"
-                                                   _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                                    <i class="fas fa-pencil-alt me-2"></i>
-                                                    <?= lang('Company.edit') ?>
-                                                </a>
-                                            </li>
-                                        </ul>
+                                    <div class="btn-group g-2">
+                                        <a href="#" class="pointer text-dark text-decoration-none mx-2"
+                                            hx-get="<?= $workSettingsLink . 'show/' . esc($setting->id) ?>"
+                                            hx-target="#modals-container"
+                                            hx-trigger="click"
+                                            hx-swap="innerHTML"
+                                            _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
+                                            <i class="fas fa-eye"></i>
+                                        </a>
+
+                                        <a href="#" class="pointer text-dark text-decoration-none mx-2"
+                                            hx-get="<?= $workSettingsLink . 'edit/' . esc($setting->id) ?>"
+                                            hx-target="#modals-container"
+                                            hx-trigger="click"
+                                            hx-swap="innerHTML"
+                                            _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
+                                            <i class="fas fa-pencil-alt"></i>
+                                        </a>
+
+                                        <a href="#" class="pointer text-danger text-decoration-none mx-2"
+                                            hx-get="<?= $workSettingsLink . 'delete/' . esc($setting->id) ?>"
+                                            hx-target="#modals-container"
+                                            hx-trigger="click"
+                                            hx-swap="innerHTML"
+                                            _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
+                                            <i class="fas fa-trash"></i>
+                                        </a>
                                     </div>
                                 </td>
                             </tr>
@@ -528,112 +669,13 @@
                 </table>
             </div>
         </div>
-
-    <!-- Work Settings Tab -->
-    <div class="tab-pane fade" id="work-settings-pane" role="tabpanel" aria-labelledby="work-settings-tab" tabindex="0">
-        <div class="d-flex justify-content-between align-items-center mb-4">
-            <div class="position-relative w-100 w-sm-50 w-lg-40">
-                <div class="input-group">
-                    <span class="input-group-text bg-light border-end-0"><i class="fas fa-search text-muted"></i></span>
-                    <input type="search" id="work-search-filter" class="form-control border-start-0" placeholder="<?= lang('Company.searchWorkSettings') ?>">
-                </div>
-            </div>
-            <div class="d-flex align-items-center gap-3">
-                <button class="btn btn mt-2 btn-outline-primary rounded-pill d-flex align-items-center px-2 gap-2"
-                    hx-get="<?= $workSettingsLink . 'add/' ?>"
-                    hx-target="#modals-container"
-                    hx-trigger="click"
-                    hx-swap="innerHTML"
-                    _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                    <span><?= lang('Company.addWorkSettings') ?></span>
-                </button>
-            </div>
-        </div>
-
-        <div class="table-responsive">
-            <table class="table table-borderless table-hover align-middle" id="work-settings-table">
-                <thead>
-                    <tr>
-                        <th class="px-4 py-3"><?= lang('Company.workingDays') ?></th>
-                        <th class="px-4 py-3"><?= lang('Company.workHours') ?></th>
-                        <th class="px-4 py-3"><?= lang('Company.breakTime') ?></th>
-                        <th class="px-4 py-3"><?= lang('Company.created') ?></th>
-                        <th class="px-4 py-3 text-end"><?= lang('Company.thActions') ?></th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <?php foreach ($workSettings as $setting) : ?>
-                        <tr>
-                            <td class="px-4 py-2">
-                                <div class="d-flex align-items-center">
-                                    <div>
-                                        <div class="fw-medium">
-                                            <?= esc($setting->working_days) ?>
-                                        </div>
-                                        <div class="small text-muted">
-                                            <?= count(explode(',', $setting->working_days)) ?> <?= lang('Company.daysPerWeek') ?>
-                                        </div>
-                                    </div>
-                                </div>
-                            </td>
-                            <td class="px-4 py-2">
-                                <div class="">
-                                    <?= esc($setting->work_start_time) ?> - <?= esc($setting->work_end_time) ?>
-                                </div>
-                            </td>
-                            <td class="px-4 py-2">
-                                <div class="">
-                                    <?php if ($setting->break_start_time && $setting->break_end_time): ?>
-                                        <?= esc($setting->break_start_time) ?> - <?= esc($setting->break_end_time) ?>
-                                    <?php else: ?>
-                                        <span class="text-muted"><?= lang('Company.noBreak') ?></span>
-                                    <?php endif; ?>
-                                </div>
-                            </td>
-                            <td class="px-4 py-2">
-                                <div class="">
-                                    <?= date('M d, Y', strtotime($setting->created_at)) ?>
-                                </div>
-                            </td>
-                            <td class="text-end px-4 py-2">
-                                <div class="btn-group g-2">
-                                    <a href="#" class="pointer text-dark text-decoration-none mx-2"
-                                        hx-get="<?= $workSettingsLink . 'show/' . esc($setting->id) ?>"
-                                        hx-target="#modals-container"
-                                        hx-trigger="click"
-                                        hx-swap="innerHTML"
-                                        _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                        <i class="fas fa-eye"></i>
-                                    </a>
-
-                                    <a href="#" class="pointer text-dark text-decoration-none mx-2"
-                                        hx-get="<?= $workSettingsLink . 'edit/' . esc($setting->id) ?>"
-                                        hx-target="#modals-container"
-                                        hx-trigger="click"
-                                        hx-swap="innerHTML"
-                                        _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                        <i class="fas fa-pencil-alt"></i>
-                                    </a>
-
-                                    <a href="#" class="pointer text-danger text-decoration-none mx-2"
-                                        hx-get="<?= $workSettingsLink . 'delete/' . esc($setting->id) ?>"
-                                        hx-target="#modals-container"
-                                        hx-trigger="click"
-                                        hx-swap="innerHTML"
-                                        _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                        <i class="fas fa-trash"></i>
-                                    </a>
-                                </div>
-                            </td>
-                        </tr>
-                    <?php endforeach; ?>
-                </tbody>
-            </table>
-        </div>
     </div>
 </x-admin-box>
 
+<div id="modals-container"></div>
+
 <?php $this->endSection() ?>
+
 
 <?php $this->section('scripts') ?>
 
@@ -699,7 +741,7 @@
         // --- DataTable Initialization for Company Types ---
         const leaveTypesTable = $('#leave-types-table').DataTable({
             "searching": true,
-            "dom": 'lrtip', 
+            "dom": 'lrtip',
             "responsive": true,
             "autoWidth": false,
             "pageLength": 10,
@@ -719,6 +761,18 @@
                 "targets": 4
             }]
         });
+        const companyDocumentsTable = $('#company-documents-table').DataTable({
+            "searching": true,
+            "dom": 'lrtip',
+            "responsive": true,
+            "autoWidth": false,
+            "pageLength": 10,
+            "columnDefs": [{
+                "orderable": false,
+                "targets": 3
+            }]
+        });
+
         const filterToggleButton = $('#filter-toggle-button');
         const filterPanel = $('#filter-panel');
         const clearButton = $('#clear-filters-button');
@@ -728,6 +782,9 @@
         });
         $('#work-search-filter').on('keyup', function() {
             workSettingsTable.search(this.value).draw();
+        });
+        $('#company-documents-search').on('keyup', function() {
+            companyDocumentsTable.search(this.value).draw();
         });
         $('#is-paid-filter').on('change', function() {
             leaveTypesTable.column(3).search(this.value).draw();

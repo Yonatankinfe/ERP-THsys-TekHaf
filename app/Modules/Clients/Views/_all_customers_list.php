@@ -3,10 +3,108 @@ use Bonfire\Users\Models\UserModel;
 $userModel = new UserModel();
 ?>
 
+<div class="row mb-3 position-relative">
+<div class="col-12 d-flex justify-content-end ">
+<button id="filter-toggle-button" class="btn btn-light border d-flex align-items-center" type="button" aria-label="Additional Filters">
+<i class="fas fa-sliders-h me-2"></i> Filters
+</button>
+</div>
+
+<div id="filter-panel" class="d-none position-absolute top-100 start-0 w-100 w-md-75 w-lg-50 mt-2" style="z-index: 10;">
+<div class="card shadow-lg">
+<div class="card-body p-4">
+<h5 class="card-title mb-3"><?= lang('Clients.clientTitle') ?> - <?= lang('Clients.headingCreated') ?></h5>
+<form id="clients-filter-form" method="get" hx-get="<?= $adminLink . 'all' ?>" hx-target="#allCustomers" hx-swap="innerHTML" autocomplete="off">
+<div class="row g-3">
+
+<div class="col-12">
+<label for="filters_search" class="form-label"><?= lang('Clients.labelSearch') ?></label>
+<input type="text" id="filters_search" name="filters[search]" class="form-control" value="<?= esc($filters['search'] ?? '') ?>" placeholder="<?= lang('Clients.labelSearch') ?>">
+</div>
+
+<?php $showAgentFilter = auth()->user()->inGroup('admin', 'superadmin', 'manager', 'marketing', 'customersupport'); ?>
+
+<div class="col-md-<?= $showAgentFilter ? '4' : '6' ?>">
+<label for="filters_region_id" class="form-label"><?= lang('Clients.labelClientRegion') ?></label>
+<select id="filters_region_id" name="filters[region_id]" class="form-select">
+    <option value="">Any</option>
+    <?php if (isset($regions) && count($regions)): ?>
+        <?php foreach ($regions as $region): ?>
+            <option value="<?= $region->id ?>" <?php if (!empty($filters['region_id']) && (int) $filters['region_id'] === (int) $region->id): ?>selected<?php endif; ?>>
+                <?= mb_strtoupper(mb_strtolower($region->title)) ?>
+            </option>
+        <?php endforeach; ?>
+    <?php endif; ?>
+</select>
+</div>
+
+<?php if ($showAgentFilter): ?>
+<div class="col-md-4">
+<label for="filters_agent_id" class="form-label"><?= lang('Clients.labelClientSalesAgent') ?></label>
+<select id="filters_agent_id" name="filters[agent_id]" class="form-select">
+    <option value="">Any</option>
+    <?php if (isset($agents) && count($agents)): ?>
+        <?php foreach ($agents as $agent): ?>
+            <?php
+                $agentId = $agent->id ?? null;
+                $agentNameParts = [];
+                if (!empty($agent->first_name)) {
+                    $agentNameParts[] = $agent->first_name;
+                }
+                if (!empty($agent->last_name)) {
+                    $agentNameParts[] = $agent->last_name;
+                }
+                $agentName = implode(' ', $agentNameParts);
+            ?>
+            <?php if ($agentId): ?>
+            <option value="<?= $agentId ?>" <?php if (!empty($filters['agent_id']) && (int) $filters['agent_id'] === (int) $agentId): ?>selected<?php endif; ?>>
+                <?= standardize_name(esc($agentName)) ?>
+            </option>
+            <?php endif; ?>
+        <?php endforeach; ?>
+    <?php endif; ?>
+</select>
+</div>
+<?php endif; ?>
+
+<div class="col-md-<?= $showAgentFilter ? '4' : '6' ?>">
+<label for="filters_location" class="form-label"><?= lang('Clients.labelClientPlace') ?>/<?= lang('Clients.labelClientCity') ?></label>
+<input type="text" id="filters_location" name="filters[location]" class="form-control" value="<?= esc($filters['location'] ?? '') ?>" placeholder="<?= lang('Clients.labelSearch') ?>">
+</div>
+
+<div class="col-12">
+<label class="form-label"><?= lang('Clients.headingCreated') ?></label>
+<div class="input-group">
+<input type="text" id="filters_created_from" name="filters[created_from]" class="form-control" value="<?= esc($filters['created_from'] ?? '') ?>" placeholder="From" autocomplete="off">
+<span class="input-group-text">to</span>
+<input type="text" id="filters_created_to" name="filters[created_to]" class="form-control" value="<?= esc($filters['created_to'] ?? '') ?>" placeholder="To" autocomplete="off">
+</div>
+<div class="mt-2">
+<div class="btn-group btn-group-sm" role="group" aria-label="Quick date ranges">
+<button type="button" class="btn btn-outline-secondary" data-range-days="7">Last 7 days</button>
+<button type="button" class="btn btn-outline-secondary" data-range-days="30">Last 30 days</button>
+<button type="button" class="btn btn-outline-secondary" data-range-days="90">Last 3 months</button>
+<button type="button" class="btn btn-outline-secondary" data-range-days="365">Last year</button>
+</div>
+</div>
+</div>
+
+<div class="col-12 d-flex justify-content-end gap-2 pt-2">
+<button type="button" id="search-filter-clear" class="btn btn-light rounded-pill">Clear</button>
+<button type="submit" class="btn btn-primary"><?= lang('Clients.labelSearch') ?></button>
+</div>
+</div>
+</form>
+</div>
+</div>
+</div>
+</div>
+</div>
+
 <div class="row">
 <div class="col-12">
 <div class="table-responsive">
-<table id="allCustomersDatatable" class="table table-sm table-hover" width="100%" style="width:100%;"></table>
+<table id="allCustomersDatatable" class="table table-sm table-hover" width="100%" style="width:100%"></table>
 </div>
 </div>
 </div>
@@ -59,6 +157,29 @@ $title = esc(mb_strtoupper(shorten_title($c->title)));
 $titleLink = $title;
 $titleLink =
     "<a href='" . url_to('customer-show', $hashId) . "'>" . $title . '</a>';
+
+$locationParts = [];
+if (!empty($c->place)) {
+    $locationParts[] = standardize_name(esc($c->place));
+}
+if (!empty($c->city)) {
+    $locationParts[] = standardize_name(esc($c->city));
+}
+if (!empty($c->zone)) {
+    $locationParts[] = standardize_name(esc($c->zone));
+}
+if (!empty($c->wereda)) {
+    $locationParts[] = standardize_name(esc($c->wereda));
+}
+if (!empty($c->kebele)) {
+    $locationParts[] = standardize_name(esc($c->kebele));
+}
+if (!empty($c->address)) {
+    $locationParts[] = esc($c->address);
+}
+$location = trim(implode(' ', $locationParts));
+$createdRaw = date('Y-m-d', strtotime($c->created_at));
+
 ?>
 
 <?php echo ' [ "' .
@@ -81,6 +202,12 @@ $titleLink =
     '", 
 "' .
     $buttons .
+    '",
+"' .
+    $location .
+    '",
+"' .
+    $createdRaw .
     '" ],'; ?>
 
 <?php endforeach; ?>
@@ -88,14 +215,35 @@ $titleLink =
 
 ];
 
+console.log('All Customers dataSet length:', dataSet.length, dataSet);
+
 
 
 $(document).ready(function() {
 
+var filterToggleButton = document.getElementById('filter-toggle-button');
+var filterPanel = document.getElementById('filter-panel');
 
+if (filterToggleButton && filterPanel) {
+    filterToggleButton.addEventListener('click', function() {
+        if (filterPanel.classList.contains('d-none')) {
+            filterPanel.classList.remove('d-none');
+        } else {
+            filterPanel.classList.add('d-none');
+        }
+    });
+}
 
+var locationInput = document.getElementById('filters_location');
+var searchInput = document.getElementById('filters_search');
+var createdFromInput = document.getElementById('filters_created_from');
+var createdToInput = document.getElementById('filters_created_to');
+var regionSelect = document.getElementById('filters_region_id');
+var filterForm = document.getElementById('clients-filter-form');
+var agentSelect = document.getElementById('filters_agent_id');
+var searchClearButton = document.getElementById('search-filter-clear');
 
-new DataTable('#allCustomersDatatable', {
+var allCustomersTable = new DataTable('#allCustomersDatatable', {
     columns: [
         { title: '<?= lang('Clients.labelClientNameOrPerson') ?>' },
         { title: '<?= lang('Clients.labelClientTIN') ?>' },
@@ -103,24 +251,99 @@ new DataTable('#allCustomersDatatable', {
         { title: '<?= lang('Clients.phone') ?>' },
         { title: '<?= lang('Clients.labelClientSalesAgent') ?>' },
         { title: '<?= lang('Clients.headingCreated') ?>' },
-        { title: 'Action' }
+        { title: 'Action' },
+        { visible: false, searchable: false },
+        { visible: false, searchable: false }
     ],
     layout: {
-            topEnd: 'pageLength',
-        topStart: {
-            search: {
-                placeholder: 'Search'
-            }
-        },
-
+        topStart: 'search',
+        topEnd: 'pageLength',
     },
     autoWidth: false,
     data: dataSet
 });
 
+window.allCustomersTable = allCustomersTable;
+
+// Enhance created date range with flatpickr-style pickers (similar to store requisitions filter)
+if (typeof flatpickr !== 'undefined') {
+    flatpickr('#filters_created_from', {
+        enableTime: false,
+        dateFormat: 'Y-m-d',
+        disableMobile: 'true',
+        locale: {
+            firstDayOfWeek: 1,
+        },
+    });
+
+    flatpickr('#filters_created_to', {
+        enableTime: false,
+        dateFormat: 'Y-m-d',
+        disableMobile: 'true',
+        locale: {
+            firstDayOfWeek: 1,
+        },
+    });
+}
+
+if (searchClearButton) {
+    searchClearButton.addEventListener('click', function() {
+        if (window.allCustomersTable) {
+            allCustomersTable.search('').draw();
+        }
+        if (searchInput) {
+            searchInput.value = '';
+        }
+        if (regionSelect) {
+            regionSelect.value = '';
+        }
+        if (agentSelect) {
+            agentSelect.value = '';
+        }
+        if (locationInput) {
+            locationInput.value = '';
+        }
+        if (createdFromInput) {
+            createdFromInput.value = '';
+        }
+        if (createdToInput) {
+            createdToInput.value = '';
+        }
+
+        if (filterPanel && !filterPanel.classList.contains('d-none')) {
+            filterPanel.classList.add('d-none');
+        }
+
+        if (filterForm) {
+            filterForm.requestSubmit();
+        }
+    });
+}
+
+var quickRangeButtons = document.querySelectorAll('[data-range-days]');
+if (quickRangeButtons && filterForm && createdFromInput && createdToInput) {
+    quickRangeButtons.forEach(function(button) {
+        button.addEventListener('click', function() {
+            var days = parseInt(this.getAttribute('data-range-days'), 10);
+            if (!days || days <= 0) {
+                return;
+            }
+
+            var today = new Date();
+            var toDate = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+            var fromDate = new Date(toDate.getFullYear(), toDate.getMonth(), toDate.getDate() - (days - 1));
+
+            var toStr = toDate.toISOString().slice(0, 10);
+            var fromStr = fromDate.toISOString().slice(0, 10);
+
+            createdFromInput.value = fromStr;
+            createdToInput.value = toStr;
+
+            filterForm.requestSubmit();
+        });
+    });
+}
+
 });
 
 </script>
-
-
-

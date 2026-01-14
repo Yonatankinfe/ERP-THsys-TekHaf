@@ -43,8 +43,6 @@ function sendRecyclerGetRequest(selectedValue) {
 
 
 $(document).ready(function () {
-    const input = document.querySelector('#phone');
-
     // Load `libphonenumber-js`
     const { parsePhoneNumberFromString, getCountryCallingCode } = libphonenumber;
 
@@ -57,24 +55,31 @@ $(document).ready(function () {
         return phone;
     }
 
-    // Event listener for input to format and validate phone number
-    $(input).on('input', function () {
-        let phone = $(this).val();
-        
-        // Format and limit maximum number of digits based on country code
-        const phoneNumber = parsePhoneNumberFromString(phone, "ET"); // Adjust country as needed
-        if (phoneNumber) {
-            const countryCode = phoneNumber.country;
-            const maxLength = getCountryCallingCode(countryCode).length + 13; // Adjust length accordingly
-            
-            // Limit length
-            if (phone.length > maxLength) {
-                phone = phone.substring(0, maxLength);
-            }
-            
-            // Format the number
-            $(this).val(formatPhoneNumber(phone));
+    ['#phone', '#phone2', '#phone3'].forEach(function (selector) {
+        const input = document.querySelector(selector);
+        if (!input) {
+            return;
         }
+
+        // Event listener for input to format and validate phone number
+        $(input).on('input', function () {
+            let phone = $(this).val();
+            
+            // Format and limit maximum number of digits based on country code
+            const phoneNumber = parsePhoneNumberFromString(phone, "ET"); // Adjust country as needed
+            if (phoneNumber) {
+                const countryCode = phoneNumber.country;
+                const maxLength = getCountryCallingCode(countryCode).length + 13; // Adjust length accordingly
+                
+                // Limit length
+                if (phone.length > maxLength) {
+                    phone = phone.substring(0, maxLength);
+                }
+                
+                // Format the number
+                $(this).val(formatPhoneNumber(phone));
+            }
+        });
     });
 });
 

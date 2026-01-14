@@ -6,7 +6,7 @@ use CodeIgniter\Model;
 
 class CompanyModel extends Model
 {
-    protected $table          = 'company';
+    protected $table          = 'company_informations';
     protected $primaryKey     = 'id';
     protected $returnType     = 'object'; // or your Entity class if you have one
     protected $useSoftDeletes = true;

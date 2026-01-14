@@ -644,6 +644,20 @@ class StoreRequisitionController extends AdminController
             $departmentId = 0;
             $departmentName = 'N/A';
         }
+    
+        
+        $employee = $this->employeeModel->getEmployeeByUserId($requestedByUserId);
+
+        if ($employee) {
+            $departmentId = $employee->department_id;
+            $departmentName = $this->departmentModel->getDepartmentsName($departmentId);
+
+        } else {
+            $departmentId = 0;
+            $departmentName = 'N/A';
+        }        
+
+
 
 
         $view = $this->viewPrefix . 'store_requisitions/form';
@@ -1307,6 +1321,8 @@ class StoreRequisitionController extends AdminController
             ],
         );
     }
+    
+ 
 
 
 

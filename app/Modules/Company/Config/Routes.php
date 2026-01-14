@@ -27,12 +27,18 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Company\Controllers'], s
     $routes->post('settings/company/editLeaveType/(:any)', 'CompanySettingsController::editLeaveType/$1');
     $routes->post('settings/company/addLeaveType', 'CompanySettingsController::addNewLeaveType');
     $routes->post('settings/company/RemoveLeaveType/(:any)','CompanySettingsController::removeLeaveType/$1');
-    $routes->post('settings/company/documentTypeUpdate/(:any)','CompanySettingsController::documentTypeUpdate/$1');
-    $routes->post('settings/company/documentTypeStore','CompanySettingsController::documentTypeStore');
+
+    // Company Documents (HTMX)
+    $routes->get('settings/company/documents/add', 'CompanySettingsController::addCompanyDocumentModal');
+    $routes->post('settings/company/documents/add', 'CompanySettingsController::addCompanyDocument');
+    $routes->get('settings/company/documents/edit/(:any)', 'CompanySettingsController::editCompanyDocumentModal/$1');
+    $routes->post('settings/company/documents/edit/(:any)', 'CompanySettingsController::editCompanyDocument/$1');
+    $routes->get('settings/company/documents/delete/(:any)', 'CompanySettingsController::deleteCompanyDocument/$1');
+    $routes->post('settings/company/documents/remove/(:any)', 'CompanySettingsController::removeCompanyDocument/$1');
+
     //htmx
 
     $routes->get('settings/company/add', 'CompanySettingsController::addLeaveType');
-    $routes->get('settings/company/documentTypesAdd','CompanySettingsController::documentTypesAdd');
     $routes->get('settings/company/show/(:any)', 'CompanySettingsController::show/$1');
     $routes->get('settings/company/edit/(:any)', 'CompanySettingsController::edit/$1');
     $routes->get('settings/company/delete/(:any)', 'CompanySettingsController::delete/$1');
@@ -43,8 +49,5 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Company\Controllers'], s
     $routes->get('settings/company/work-settings/show/(:num)', 'CompanySettingsController::showWorkSettings/$1');
     $routes->get('settings/company/work-settings/edit/(:num)', 'CompanySettingsController::editWorkSettings/$1');
     $routes->get('settings/company/work-settings/delete/(:num)', 'CompanySettingsController::deleteWorkSettings/$1');
-
-    $routes->get('settings/company/documentTypeShow/(:any)','CompanySettingsController::documentTypeShow/$1');
-    $routes->get('settings/company/documentTypesEdit/(:any)','CompanySettingsController::documentTypesEdit/$1');
 
 });

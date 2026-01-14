@@ -21,7 +21,6 @@ $hr_links = [
 ];
 
 
-// Purchasing
 $purchasing_links = [
     //'Dashboard' => 'purchasing', 
     lang('Purchasing.storeRequisitionsTitle') => 'purchasing/store-requisitions',
@@ -93,6 +92,9 @@ $settings_links = [
     'User groups' => 'settings/groups',
     'Users' => 'settings/users',
     'Widgets' => 'settings/widgets',
+    'Company' => 'settings/company',
+    'Document' => 'settings/documents',
+
 ];
 
 ?> 
@@ -108,14 +110,9 @@ $settings_links = [
 <div class="pt-3">
 
     <!-- Dashboard -->
-    <ul class="nav flex-column">
-        <li class="nav-item">
-            <a class="nav-link <?= url_is(ADMIN_AREA) ? 'active' : '' ?>" href="<?= site_url(ADMIN_AREA) ?>" title="<?= lang('Bonfire.dashboard') ?>">
-                <i class="fas fa-home"></i>
-                <span><?= lang('Bonfire.dashboard') ?></span>
-            </a>
-        </li>
-    </ul>
+    
+    
+    
 
 
 <?php if (isset($menu)) : ?>
@@ -262,7 +259,7 @@ $settings_links = [
 
 
         <!-- Maintenance Group -->
-        <li class="nav-item">
+        <li class="nav-item d-none">
         <a class="nav-link <?= is_active_url(['maintenance']) ?>" data-bs-toggle="collapse" href="#maintenanceGroup" role="button" aria-expanded="false" aria-controls="maintenanceGroup">
         <i class="fas fa-wrench"></i> <span><?= lang('Maintenance.maintenanceTitle') ?>
         <i class="fas fa-angle-down float-end"></i></span>
@@ -280,7 +277,7 @@ $settings_links = [
         </li>
 
         <!-- Qpmmetrics Group -->
-        <li class="nav-item">
+        <li class="nav-item d-none">
         <a class="nav-link <?= is_active_url(['qpmmetrics']) ?>" data-bs-toggle="collapse" href="#qpmmetricsGroup" role="button" aria-expanded="false" aria-controls="qpmmetricsGroup">
         <i class="fas fa-tachometer"></i> <span>QPM metrics
         <i class="fas fa-angle-down float-end"></i></span>

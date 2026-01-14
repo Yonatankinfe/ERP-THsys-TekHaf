@@ -34,7 +34,7 @@ class Module extends BaseModule
             'title'           => lang('Company.companyTitle'),
             'namedRoute'      => 'company-settings',
             'fontAwesomeIcon' => 'fas fa-envelope',
-            'permission'      => 'admin.settings',
+            'permission'      => 'dashboard.view',
         ]);
         $sidebar->menu('sidebar')->collection('settings')->addItem($item);
     }

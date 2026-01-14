@@ -229,6 +229,34 @@ echo error('phone');
 </div>
 
 <div class="form-floating mb-3">
+<input type="tel" id="phone2" name="phone2" class="form-control" placeholder="+251 00 000 0000" autocomplete="off"
+hx-target="#cell_phone2_error" hx-trigger="keyup changed delay:500ms" 
+hx-post="<?= $adminLink . 'validateField/phone2' ?>"
+value="<?= old('phone2', trim($client->phone2) ?? '') ?>" <?= !$isSuperAdmin && ! is_null($client->id) ? 'readonly' : '' ?>>
+
+<label for="phone2"><?= lang('Clients.labelClientCellPhone2') ?></label>
+<div id="cell_phone2_error" class="text-danger">
+<?php if (has_error('phone2')) {
+echo error('phone2');
+} ?>
+</div>
+</div>
+
+<div class="form-floating mb-3">
+<input type="tel" id="phone3" name="phone3" class="form-control" placeholder="+251 00 000 0000" autocomplete="off"
+hx-target="#cell_phone3_error" hx-trigger="keyup changed delay:500ms" 
+hx-post="<?= $adminLink . 'validateField/phone3' ?>"
+value="<?= old('phone3', trim($client->phone3) ?? '') ?>" <?= !$isSuperAdmin && ! is_null($client->id) ? 'readonly' : '' ?>>
+
+<label for="phone3"><?= lang('Clients.labelClientCellPhone3') ?></label>
+<div id="cell_phone3_error" class="text-danger">
+<?php if (has_error('phone3')) {
+echo error('phone3');
+} ?>
+</div>
+</div>
+
+<div class="form-floating mb-3">
 <input type="email" id="primary_email" name="primary_email" class="form-control" placeholder="" autocomplete="off"
 hx-target="#email_error" hx-trigger="keyup changed delay:500ms" 
 hx-post="<?= $adminLink . 'validateField/primary_email' ?>"

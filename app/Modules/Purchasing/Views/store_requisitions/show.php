@@ -75,6 +75,30 @@ class="back">&larr;
     
 <?php endif; ?>
 
+<?php if ($user->inGroup('superadmin') && auth()->user()->can('storerequisitions.approve') && $requisition->approval_status === 'pending_supervisor'): ?>
+
+
+
+<a class='d-inline-flex align-items-center btn btn-primary text-decoration-none px-3 rounded-pill mb-1 me-1' hx-get='<?= url_to('show-store-requisition-form-submit-for-pending-procurement', $requisition->hash_id) ?>' hx-target='#modals-container' hx-trigger='click' hx-swap='innerHTML' _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop'><?= lang('Purchasing.labelApprove') ?></a>
+
+<?php endif ?>
+
+
+<!-- Change from pending_supervisor to pending_procurement -->
+<?php if (
+    auth()->user()->can('storerequisitions.approve') && 
+    $requisition->approval_status === 'pending_supervisor' && $isSupervisor
+): ?>
+
+<button 
+  class="d-inline-flex align-items-center btn btn-primary text-decoration-none px-3 rounded-pill mb-1 me-1"
+    hx-get="<?= url_to('show-store-requisition-form-submit-for-pending-supervisor', $requisition->hash_id) ?>" 
+    hx-target='#modals-container' 
+    hx-trigger="click" 
+    hx-swap='innerHTML' 
+    _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop'>
+    <?= lang('Purchasing.labelRequestProcurement') ?>
+</button>
 
 <!-- New end here -->
 

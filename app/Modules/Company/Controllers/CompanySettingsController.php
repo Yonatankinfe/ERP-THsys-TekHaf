@@ -12,7 +12,9 @@ use CodeIgniter\HTTP\RequestInterface;
 use CodeIgniter\HTTP\ResponseInterface;
 use Psr\Log\LoggerInterface;
 use CodeIgniter\I18n\Time;
-use App\Modules\Leaves\Models\DocumentTypeModel;
+use App\Modules\Documents\Models\DocumentTypeModel;
+use App\Modules\Documents\Models\DocumentsModel;
+use App\Modules\Documents\Services\DocumentsService;
 use App\Modules\Company\Models\CompanyModel;
 use App\Modules\Company\Models\LeaveTypeModel;
 use App\Modules\Company\Models\CompanyWorkSettingsModel;
@@ -25,41 +27,238 @@ class CompanySettingsController extends AdminController
     protected $adminLink;
     protected $viewPrefix = 'App\Modules\Company\Views\\';
 
+    protected $companyModel;
+    protected $leaveModel;
+    protected $workSettingsModel;
+    protected $banksModel;
+    protected $documentTypeModel;
+    protected $documentsService;
+    protected $documentsModel;
+
+    public function initController(
+        RequestInterface $request,
+        ResponseInterface $response,
+        LoggerInterface $logger
+    ) {
+        parent::initController($request, $response, $logger);
+
+        $this->adminLink         = site_url(ADMIN_AREA . '/settings/company/');
+        $this->companyModel      = new CompanyModel();
+        $this->leaveModel        = new LeaveTypeModel();
+        $this->workSettingsModel = new CompanyWorkSettingsModel();
+        $this->banksModel        = new BanksModel();
+        $this->documentTypeModel = new DocumentTypeModel();
+        $this->documentsService  = new DocumentsService();
+        $this->documentsModel    = new DocumentsModel();
+    }
+
     /**
      * Display the Company settings page.
      */
     public function index()
     {
-        $model = new CompanyModel();
-        $LeaveModel = new LeaveTypeModel();
-        $WorkSettingsModel = new CompanyWorkSettingsModel();
-        $BanksModel = new BanksModel();
-
-        $documenType = new DocumentTypeModel();
-
-        $adminLink = site_url(ADMIN_AREA . '/settings/company/');
+        $adminLink        = $this->adminLink;
         $workSettingsLink = site_url(ADMIN_AREA . '/settings/company/work-settings/');
 
         // Try to load the first (and only) row from `company`
-        $company = $model->first();
-        $leave = $LeaveModel->findall();
-        $workSettings = $WorkSettingsModel->findall();
-        $banks = $BanksModel->getActiveBanks();
+        $company      = $this->companyModel->first();
+        $leave        = $this->leaveModel->findall();
+        $workSettings = $this->workSettingsModel->findall();
+        $banks        = $this->banksModel->getActiveBanks();
 
-        $documenTypes = $documenType->findall();
+        $documenTypes = $this->documentTypeModel->findall();
+
+        $companyDocuments = [];
+        if ($company) {
+            $companyDocuments = $this->documentsModel
+                ->where('document_types', 'company_informations')
+                ->where('type_id', $company->id)
+                ->orderBy('uploaded_at', 'DESC')
+                ->findAll();
+        }
 
         return $this->render($this->viewPrefix . 'company_settings', [
             'config'    => config('Company'),
             'activeTab' => setting('Company.protocol') ?? 'smtp',
             'leave' => $leave,
-            'workSettings' => $workSettings,
-            'banks' => $banks,
-
-            'documenTypes' => $documenTypes,
-            'adminLink' => $adminLink,
-            'workSettingsLink' => $workSettingsLink,
-            'company'   => $company, // so that $company->company_name is available in the view
+            'workSettings'      => $workSettings,
+            'banks'             => $banks,
+            'documenTypes'      => $documenTypes,
+            'companyDocuments'  => $companyDocuments,
+            'adminLink'         => $this->adminLink,
+            'workSettingsLink'  => $workSettingsLink,
+            'company'           => $company, 
         ]);
+    }
+
+    /**
+     * HTMX endpoint: show modal to add a new company document.
+     */
+    public function addCompanyDocumentModal()
+    {
+        $company = $this->companyModel->first();
+
+        if (! $company) {
+            return redirect()->back()->with('error', 'Company record not found. Save company settings first.');
+        }
+
+        $documenTypes = $this->documentTypeModel->findAll();
+
+        helper('form');
+
+        return $this->render($this->viewPrefix . '_add_company_document', [
+            'documenTypes' => $documenTypes,
+            'adminLink'    => $this->adminLink,
+        ]);
+    }
+
+    /**
+     * Handle upload of a company-related document via the shared Documents module.
+     */
+    public function addCompanyDocument()
+    {
+        $company = $this->companyModel->first();
+
+        if (! $company) {
+            return redirect()->back()->with('error', 'Company record not found. Save company settings first.');
+        }
+
+        $rules = [
+            'title'            => 'required|string|min_length[2]',
+            'document_type_id' => 'required|integer',
+        ];
+
+        if (! $this->validate($rules)) {
+            return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
+        }
+
+        $file = $this->request->getFile('document_file');
+
+        try {
+            $this->documentsService->upload(
+                'company_informations',
+                $company->id,
+                (int) $this->request->getPost('document_type_id'),
+                $file,
+                [
+                    'title' => $this->request->getPost('title'),
+                ]
+            );
+        } catch (\Throwable $e) {
+            return redirect()->back()->withInput()->with('error', 'Company document upload failed.');
+        }
+
+        return redirect()->to($this->adminLink)->with('success', 'Company document uploaded successfully.');
+    }
+
+    /**
+     * HTMX endpoint: show modal to edit an existing company document.
+     */
+    public function editCompanyDocumentModal(string $hashId)
+    {
+        $document = $this->documentsModel->where('hash_id', $hashId)->where('deleted_at', null)->first();
+
+        if (! $document) {
+            return redirect()->to($this->adminLink)->with('error', 'Company document not found.');
+        }
+
+        $documenTypes = $this->documentTypeModel->findAll();
+
+        helper('form');
+
+        return $this->render($this->viewPrefix . '_edit_company_document', [
+            'document'     => $document,
+            'documenTypes' => $documenTypes,
+            'adminLink'    => $this->adminLink,
+        ]);
+    }
+
+    /**
+     * Handle update of an existing company document (metadata and optional file).
+     */
+    public function editCompanyDocument(string $hashId)
+    {
+        $document = $this->documentsModel->where('hash_id', $hashId)->where('deleted_at', null)->first();
+
+        if (! $document) {
+            return redirect()->to($this->adminLink)->with('error', 'Company document not found.');
+        }
+
+        $rules = [
+            'title'            => 'required|string|min_length[2]',
+            'document_type_id' => 'required|integer',
+        ];
+
+        if (! $this->validate($rules)) {
+            return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
+        }
+
+        $documentTypeId = (int) $this->request->getPost('document_type_id');
+        $docType        = $this->documentTypeModel->find($documentTypeId);
+
+        $data = [
+            'title'            => $this->request->getPost('title'),
+            'document_type_id' => $documentTypeId,
+            'document_type'    => $docType->name ?? $document->document_type,
+        ];
+
+        $file = $this->request->getFile('document_file');
+
+        if ($file && $file->isValid() && ! $file->hasMoved()) {
+            $uploadDir = FCPATH . 'uploads/documents';
+            if (! is_dir($uploadDir)) {
+                mkdir($uploadDir, 0755, true);
+            }
+
+            $newName = $file->getRandomName();
+            $file->move($uploadDir, $newName);
+
+            $relativePath = 'uploads/documents/' . $newName;
+            $data['path'] = $relativePath;
+        }
+
+        if (! $this->documentsModel->update($document->id, $data)) {
+            return redirect()->back()->withInput()->with('error', 'Company document could not be updated.');
+        }
+
+        return redirect()->to($this->adminLink)->with('success', 'Company document updated successfully.');
+    }
+
+    /**
+     * HTMX endpoint: confirmation modal for deleting a company document.
+     */
+    public function deleteCompanyDocument(string $hashId)
+    {
+        $document = $this->documentsModel->where('hash_id', $hashId)->where('deleted_at', null)->first();
+
+        if (! $document) {
+            return redirect()->to($this->adminLink)->with('error', 'Company document not found.');
+        }
+
+        helper('form');
+
+        return $this->render($this->viewPrefix . '_remove_company_document', [
+            'document'  => $document,
+            'adminLink' => $this->adminLink,
+        ]);
+    }
+
+    /**
+     * Actually remove the company document (soft delete).
+     */
+    public function removeCompanyDocument(string $hashId)
+    {
+        $document = $this->documentsModel->where('hash_id', $hashId)->where('deleted_at', null)->first();
+
+        if (! $document) {
+            return redirect()->to($this->adminLink)->with('error', 'Company document not found.');
+        }
+
+        if (! $this->documentsModel->delete($document->id)) {
+            return redirect()->back()->withInput()->with('error', 'Company document could not be removed.');
+        }
+
+        return redirect()->to($this->adminLink)->with('success', 'Company document removed successfully.');
     }
 
     /**
@@ -67,9 +266,6 @@ class CompanySettingsController extends AdminController
      */
     public function save()
     {
-        $model = new CompanyModel();
-        $adminLink = site_url(ADMIN_AREA . '/settings/company/');
-
         // 1) Validation rules
         $rules = [
 
@@ -125,7 +321,7 @@ class CompanySettingsController extends AdminController
         $website = $this->request->getPost('website');
         $paymentBankId = $this->request->getPost('payment_bank_id');
         // 3) Check if a row already exists
-        $existing = $model->first();
+        $existing = $this->companyModel->first();
 
         if ($existing) {
             // Only update the name; keep existing hash_id
@@ -150,7 +346,7 @@ class CompanySettingsController extends AdminController
                 'payment_bank_id' => $paymentBankId,
 
             ];
-            $model->update($existing->id, $data);
+            $this->companyModel->update($existing->id, $data);
         } else {
             // Generate hash_id and insert new row
             $data = [
@@ -173,37 +369,28 @@ class CompanySettingsController extends AdminController
                 'fax' => $fax,
                 'payment_bank_id' => $paymentBankId,
             ];
-
-
-
-            $model->insert($data);
+            $this->companyModel->insert($data);
         }
-        return redirect()->to($adminLink)->with('success', 'The Company have been saved.');
+        return redirect()->to($this->adminLink)->with('success', 'The Company have been saved.');
     }
 
     public function addLeaveType()
     {
-        $LeaveModel = new LeaveTypeModel();
-        $adminLink = site_url(ADMIN_AREA . '/settings/company/');
         // Try to load the first (and only) row from `company`
-        $leave = $LeaveModel->findall();
+        $leave = $this->leaveModel->findall();
 
         helper('form');
         return $this->render($this->viewPrefix . '_add_leave_type', [
             'leave' => $leave,
-            'adminLink' => $adminLink,
+            'adminLink' => $this->adminLink,
         ]);
     }
 
     public function addNewLeaveType()
     {
-        $LeaveModel = new LeaveTypeModel();
-        $adminLink = site_url(ADMIN_AREA . '/settings/company/');
+        $adminLink = $this->adminLink;
 
-        // Check if the request is a POST
-
-        
-            // Get form data
+    
             $data = [
                 'hash_id' => $this->generateUniqueHashId(),
                 'name' => $this->request->getPost('name'),
@@ -263,7 +450,7 @@ class CompanySettingsController extends AdminController
         }
 
         // Try to insert
-        if ($LeaveModel->insert($data)) {
+        if ($this->leaveModel->insert($data)) {
             // Success: Redirect to the leave types page with success message
             return redirect()->to($adminLink)->with('message', lang('Bonfire.resourceSaved', [lang('LeaveTypes.leaveType')]));
         } else {
@@ -273,7 +460,7 @@ class CompanySettingsController extends AdminController
 
 
         // If not a POST request, load the leave types view
-        $leave = $LeaveModel->findAll();
+        $leave = $this->leaveModel->findAll();
         return $this->render($this->viewPrefix . 'company_settings', [
             'config' => config('Company'),
             'activeTab' => setting('Company.protocol') ?? 'smtp',
@@ -283,10 +470,7 @@ class CompanySettingsController extends AdminController
 
     public function show($hashId)
     {
-        $LeaveModel = new LeaveTypeModel();
-
-
-        $leave = $LeaveModel->where('hash_id', $hashId)->first();
+        $leave = $this->leaveModel->where('hash_id', $hashId)->first();
         if (!$leave) {
             return redirect()->back()->with('error', lang('Bonfire.resourceNotFound', [lang('Leave.leaveType')]));
         }
@@ -296,113 +480,26 @@ class CompanySettingsController extends AdminController
             'leave' => $leave,
         ]);
     }
-   public function documentTypeShow($hashId){
-
-        $DocumentTypeModel = new DocumentTypeModel();
-
-        $document = $DocumentTypeModel->where('hash_id',$hashId)->first();
-        if(!$document){
-            return redirect()->back()->with('error', lang('Bonfire.resourceNotFound', [lang('DocumentType.documentType')]));
-        }
-
-        helper('form');
-        return $this->render($this->viewPrefix . '_show_document',[
-            'document' => $document
-        ]);
-    }
-    public function documentTypesAdd(){
-        $adminLink = site_url(ADMIN_AREA . '/settings/company/');
-        $DocumentTypeModel = new DocumentTypeModel();
-
-        helper('form');
-        return $this->render($this->viewPrefix . '_add_document_type', [
-            'DocumentTypeModel' => $DocumentTypeModel,
-            'adminLink' => $adminLink
-        ]);
-
-    }
-    public function documentTypeStore()
-    {
-        $adminLink = site_url(ADMIN_AREA . '/settings/company/');
-        $DocumentTypeModel = new DocumentTypeModel();
-
-        $data = [
-            'hash_id' => $this->generateUniqueHashId(),
-            'name' => $this->request->getPost('name'),
-            'description' => $this->request->getPost('description'),
-        ];
-
-        if ($DocumentTypeModel->insert($data)) {
-            return redirect()->to($adminLink)->with('success', lang('DocumentType.createdSuccessfully'));
-        }
-
-        return redirect()->to($adminLink)->with('error', lang('DocumentType.createFailed'));
-    }
-    public function documentTypesEdit($hashId){
-
-        $adminLink = site_url(ADMIN_AREA . '/settings/company/');
-        $DocumentTypeModel = new DocumentTypeModel();
-        $DocumentType = $DocumentTypeModel->where('hash_id', $hashId)->first();
-        if (!$DocumentType) {
-            return redirect()->to($adminLink)->with('error', lang('Bonfire.resourceNotFound', [lang('Leave.leaveType')]));
-        }
-        
-        helper('form');
-        return $this->render($this->viewPrefix . '_edit_document_type', [
-            'DocumentType' => $DocumentType,
-            'adminLink' =>$adminLink
-        ]);
-    }
-
-    public function documentTypeUpdate($hashId): RedirectResponse
-    {
-        $adminLink = site_url(ADMIN_AREA . '/settings/company/');
-
-        $DocumentTypeModel = new DocumentTypeModel();
-        $document = $DocumentTypeModel->where('hash_id', $hashId)->first();
-        if (!$document) {
-            return redirect()->back()->with('error', lang('Bonfire.resourceNotFound', [lang('DocumentType.documentType')]));
-        }
-
-        $data = [
-            'name' => $this->request->getPost('name'),
-            'description' => $this->request->getPost('description'),
-        ];
-
-        if ($DocumentTypeModel->update($document->id, $data)) {
-            return redirect()->to($adminLink)->with('success', lang('DocumentType.updatedSuccessfully'));
-        }
-
-        return redirect()->to($adminLink)->with('error', lang('DocumentType.updateFailed'));
-    }
-
-
-
-  
+   
    public function edit($hashId){
-        $adminLink = site_url(ADMIN_AREA . '/settings/company/');
-        $LeaveModel = new LeaveTypeModel();
-        $leave = $LeaveModel->where('hash_id', $hashId)->first();
+        $leave = $this->leaveModel->where('hash_id', $hashId)->first();
         if (!$leave) {
-
-        return redirect()->to($adminLink)->with('error', lang('Bonfire.resourceNotFound', [lang('Leave.leaveType')]));
-
+            return redirect()->to($this->adminLink)->with('error', lang('Bonfire.resourceNotFound', [lang('Leave.leaveType')]));
         }
 
         helper('form');
         return $this->render($this->viewPrefix . '_edit_leave_type', [
             'leave' => $leave,
-            'adminLink' => $adminLink
+            'adminLink' => $this->adminLink
         ]);
 
    }
    public function editLeaveType($hashId)
     {
-        $LeaveModel = new LeaveTypeModel();
-        $adminLink = site_url(ADMIN_AREA . '/settings/company/');
+        $adminLink = $this->adminLink;
 
         // Find the leave type by hash_id
-        $leave = $LeaveModel->where('hash_id', $hashId)->first();
+        $leave = $this->leaveModel->where('hash_id', $hashId)->first();
         if (!$leave) {
             return redirect()->to($adminLink)->with('error', lang('Bonfire.resourceNotFound', [lang('LeaveTypes.leaveType')]));
         }
@@ -441,7 +538,7 @@ class CompanySettingsController extends AdminController
         }
 
         // Update the specific record using the primary key
-        if ($LeaveModel->update($leave->id, $data)) {
+        if ($this->leaveModel->update($leave->id, $data)) {
             // Success: Redirect to the leave types page with success message
             return redirect()->to($adminLink)->with('success', 'Leave type updated successfully');;
         } else {
@@ -451,7 +548,7 @@ class CompanySettingsController extends AdminController
 
 
         // If not a POST request, load the edit form with existing data
-        $leave = $LeaveModel->findAll();
+        $leave = $this->leaveModel->findAll();
         return $this->render($this->viewPrefix . 'company_settings', [
             'config' => config('Company'),
             'activeTab' => setting('Company.protocol') ?? 'smtp',
@@ -462,9 +559,7 @@ class CompanySettingsController extends AdminController
     public function delete($hashId)
     {
 
-        $adminLink = site_url(ADMIN_AREA . '/settings/company/');
-        $LeaveModel = new LeaveTypeModel();
-        $leave = $LeaveModel->where('hash_id', $hashId)->first();
+        $leave = $this->leaveModel->where('hash_id', $hashId)->first();
         if (!$leave) {
             return redirect()->back()->with('error', lang('Bonfire.resourceNotFound', [lang('Leave.leaveType')]));
         }
@@ -472,14 +567,13 @@ class CompanySettingsController extends AdminController
         helper('form');
         return $this->render($this->viewPrefix . '_remove_leave_type', [
             'leave' => $leave,
-            'adminLink' => $adminLink
+            'adminLink' => $this->adminLink
         ]);
     }
 
     public function removeLeaveType($hashId){
-        $adminLink = site_url(ADMIN_AREA . '/settings/company/');
-        $LeaveModel = new LeaveTypeModel();
-        $leave = $LeaveModel->where('hash_id', $hashId)->first();
+        $adminLink = $this->adminLink;
+        $leave = $this->leaveModel->where('hash_id', $hashId)->first();
         if (!$leave) {
             return redirect()->back()->with('error', lang('Bonfire.resourceNotFound', [lang('Leave.leaveType')]));
         }
@@ -489,7 +583,7 @@ class CompanySettingsController extends AdminController
         ];
 
         // Update the specific record using the primary key
-        if ($LeaveModel->update($leave->id, $data)) {
+        if ($this->leaveModel->update($leave->id, $data)) {
             // Success: Redirect to the leave types page with success message
             return redirect()->to($adminLink)->with('success', 'Leave type removed successfully');
         } else {
@@ -499,7 +593,7 @@ class CompanySettingsController extends AdminController
 
 
         // If not a POST request, load the edit form with existing data
-        $leave = $LeaveModel->findAll();
+        $leave = $this->leaveModel->findAll();
         return $this->render($this->viewPrefix . 'company_settings', [
             'config' => config('Company'),
             'activeTab' => setting('Company.protocol') ?? 'smtp',
@@ -511,9 +605,8 @@ class CompanySettingsController extends AdminController
     // Work Settings Methods
     public function addWorkSettings()
     {
-        $WorkSettingsModel = new CompanyWorkSettingsModel();
         $workSettingsLink = site_url(ADMIN_AREA . '/settings/company/work-settings/');
-        $workSettings = $WorkSettingsModel->findall();
+        $workSettings = $this->workSettingsModel->findall();
 
         helper('form');
         return $this->render($this->viewPrefix . '_add_work_settings', [
@@ -524,7 +617,6 @@ class CompanySettingsController extends AdminController
 
     public function AddNewWorkSettings()
     {
-        $WorkSettingsModel = new CompanyWorkSettingsModel();
         $workSettingsLink = site_url(ADMIN_AREA . '/settings/company/');
 
         // Get form data
@@ -573,7 +665,7 @@ class CompanySettingsController extends AdminController
         }
 
         // Try to insert
-        if ($WorkSettingsModel->insert($data)) {
+        if ($this->workSettingsModel->insert($data)) {
             return redirect()->to($workSettingsLink)->with('message', 'Work settings saved successfully');
         } else {
             return redirect()->back()->withInput()->with('errors', ['Work settings could not be saved']);
@@ -582,8 +674,7 @@ class CompanySettingsController extends AdminController
 
     public function showWorkSettings($id)
     {
-        $WorkSettingsModel = new CompanyWorkSettingsModel();
-        $workSettings = $WorkSettingsModel->find($id);
+        $workSettings = $this->workSettingsModel->find($id);
         if (!$workSettings) {
             return redirect()->back()->with('error', 'Work settings not found');
         }
@@ -612,10 +703,9 @@ class CompanySettingsController extends AdminController
 
     public function EditWorkSetting($id)
     {
-        $WorkSettingsModel = new CompanyWorkSettingsModel();
         $workSettingsLink = site_url(ADMIN_AREA . '/settings/company/');
 
-        $workSettings = $WorkSettingsModel->find($id);
+        $workSettings = $this->workSettingsModel->find($id);
         if (!$workSettings) {
             return redirect()->to($workSettingsLink)->with('error', 'Work settings not found');
         }
@@ -664,7 +754,7 @@ class CompanySettingsController extends AdminController
             return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
         }
 
-        if ($WorkSettingsModel->update($workSettings->id, $data)) {
+        if ($this->workSettingsModel->update($workSettings->id, $data)) {
             return redirect()->to($workSettingsLink)->with('success', 'Work settings updated successfully');
         } else {
             return redirect()->back()->withInput()->with('error', 'Work settings could not be updated');
@@ -674,8 +764,7 @@ class CompanySettingsController extends AdminController
     public function deleteWorkSettings($id)
     {
         $workSettingsLink = site_url(ADMIN_AREA . '/settings/company/');
-        $WorkSettingsModel = new CompanyWorkSettingsModel();
-        $workSettings = $WorkSettingsModel->find($id);
+        $workSettings = $this->workSettingsModel->find($id);
         if (!$workSettings) {
             return redirect()->back()->with('error', 'Work settings not found');
         }
@@ -690,13 +779,12 @@ class CompanySettingsController extends AdminController
     public function RemoveWorkSettings($id)
     {
         $workSettingsLink = site_url(ADMIN_AREA . '/settings/company/');
-        $WorkSettingsModel = new CompanyWorkSettingsModel();
-        $workSettings = $WorkSettingsModel->find($id);
+        $workSettings = $this->workSettingsModel->find($id);
         if (!$workSettings) {
             return redirect()->back()->with('error', 'Work settings not found');
         }
 
-        if ($WorkSettingsModel->delete($workSettings->id)) {
+        if ($this->workSettingsModel->delete($workSettings->id)) {
             return redirect()->to($workSettingsLink)->with('success', 'Work settings removed successfully');
         } else {
             return redirect()->back()->withInput()->with('error', 'Work settings could not be removed');

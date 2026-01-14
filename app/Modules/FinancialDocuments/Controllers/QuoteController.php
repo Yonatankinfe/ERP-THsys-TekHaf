@@ -19,6 +19,10 @@ use App\Modules\Items\Models\ItemModel;
 use App\Modules\FinancialDocuments\Models\FinancialDocumentModel;
 use App\Modules\FinancialDocuments\Models\FinancialDocumentItemModel;
 use App\Modules\TaxRates\Models\TaxRatesModel;
+use App\Modules\Company\Models\CompanyModel;
+use App\Modules\Documents\Services\DocumentsService;
+use App\Modules\Documents\Models\DocumentTypeModel;
+use App\Services\DocumentsSettingsService;
 
 class QuoteController extends AdminController
 {
@@ -280,16 +284,59 @@ class QuoteController extends AdminController
         //  Get client details
         $client = $clientModel->find($financialDocument->client_id);
 
+        // Load company-level documents selected as "used on proforma" and
+        // make them available to the view as Gmail-style attachments.
+        $proformaAttachments = [];
+
+        try {
+            $documentsSettingsService = new DocumentsSettingsService();
+            $usedOnProforma          = $documentsSettingsService->get('is_used_on_proforma');
+
+            if (! empty($usedOnProforma)) {
+                $documentTypeModel = new DocumentTypeModel();
+
+                // Find the document types whose hash_id is selected in settings
+                $selectedTypes = $documentTypeModel
+                    ->whereIn('hash_id', $usedOnProforma)
+                    ->findAll();
+
+                if (! empty($selectedTypes)) {
+                    $companyModel = new CompanyModel();
+                    $company      = $companyModel->first();
+
+                    if ($company) {
+                        $documentsService = new DocumentsService();
+
+                        foreach ($selectedTypes as $type) {
+                            $docs = $documentsService->getDocumentsFor(
+                                'company_informations',
+                                (int) $company->id,
+                                (int) $type->id
+                            );
+
+                            if (! empty($docs)) {
+                                $proformaAttachments = array_merge($proformaAttachments, $docs);
+                            }
+                        }
+                    }
+                }
+            }
+        } catch (\Throwable $e) {
+            // If anything fails, just show no attachments
+            $proformaAttachments = [];
+        }
+
         helper('form');
 
         return $this->render($this->viewPrefix . 'quote_show', [
-            'hash_id' => $hash_id,
-            'financialDocument' => $financialDocument,
-            'items' => $items,
-            'agent' => $agent,
-            'approver' => $approver,
-            'client' => $client,
-            'adminLink' => $this->adminLink,
+            'hash_id'              => $hash_id,
+            'financialDocument'    => $financialDocument,
+            'items'                => $items,
+            'agent'                => $agent,
+            'approver'             => $approver,
+            'client'               => $client,
+            'adminLink'            => $this->adminLink,
+            'proformaAttachments'  => $proformaAttachments,
         ]);
     }
 

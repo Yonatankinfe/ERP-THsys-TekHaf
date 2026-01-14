@@ -150,6 +150,71 @@ class="back">&larr;
 <div class="mb-1"><?= lang('FinancialDocuments.labelAfterSalesService') ?>: <?= esc($financialDocument->after_sales_service_text) ?></div>
 <div class="mb-1"><?= lang('FinancialDocuments.labelTraining') ?>: <?= esc($financialDocument->training_text) ?></div>
 
+<?php if (! empty($proformaAttachments ?? [])) : ?>
+    <div class="mt-4">
+        <h5 class="mb-2">Attachments</h5>
+        <div class="d-flex flex-wrap gap-3">
+            <?php
+                $attachmentTypeColors = [
+                    'attachment-type-0',
+                    'attachment-type-1',
+                    'attachment-type-2',
+                    'attachment-type-3',
+                    'attachment-type-4',
+                ];
+                $attachmentTypeMap = [];
+            ?>
+            <?php foreach ($proformaAttachments as $attachment) : ?>
+                <?php
+                    $attachmentTitle   = $attachment->title ?? $attachment->document_number;
+                    $attachmentExt     = ! empty($attachment->path) ? pathinfo($attachment->path, PATHINFO_EXTENSION) : '';
+                    $attachmentUrl     = ! empty($attachment->path) ? base_url($attachment->path) : null;
+                    $attachmentLabel   = strtoupper($attachmentExt ?: 'FILE');
+                    $attachmentDocType = $attachment->document_type ?? '';
+                    $attachmentTypeKey = strtolower(trim($attachmentDocType ?: $attachmentLabel));
+
+                    if ($attachmentTypeKey === '') {
+                        $attachmentTypeKey = 'default';
+                    }
+
+                    if (! isset($attachmentTypeMap[$attachmentTypeKey])) {
+                        $index = count($attachmentTypeMap) % count($attachmentTypeColors);
+                        $attachmentTypeMap[$attachmentTypeKey] = $attachmentTypeColors[$index];
+                    }
+
+                    $attachmentColorClass = $attachmentTypeMap[$attachmentTypeKey];
+                ?>
+
+
+                <?php if ($attachmentUrl) : ?>
+                    <div class="attachment-card <?= esc($attachmentColorClass) ?>">
+                        <a href="<?= esc($attachmentUrl) ?>" target="_blank" rel="noopener noreferrer" class="attachment-card-main">
+                            <div class="attachment-thumb">
+                                <div class="attachment-corner"></div>
+                                <span class="attachment-thumb-label"><?= esc($attachmentLabel) ?></span>
+                            </div>
+                            <div class="attachment-meta">
+                                <span class="attachment-ext-badge"><?= esc($attachmentDocType ?: $attachmentLabel) ?></span>
+                                <span class="attachment-title"><?= esc($attachmentTitle) ?></span>
+                            </div>
+                        </a>
+                        <a href="<?= esc($attachmentUrl) ?>" download class="attachment-download-btn" title="Download">
+                            <i class="fas fa-download"></i>
+                        </a>
+                        <button type="button"
+                                class="attachment-share-btn"
+                                title="Copy link"
+                                onclick="copyAttachmentLink('<?= esc($attachmentUrl) ?>')">
+                            <i class="fas fa-share-alt"></i>
+                        </button>
+                    </div>
+                <?php endif; ?>
+            <?php endforeach; ?>
+        </div>
+    </div>
+<?php endif; ?>
+
+
 <span style="display: none;">
 <div class="mb-1">
 <span>PRICE CONDITION: <?= esc($financialDocument->price_condition  ?? 'DELIVERY DUTY UNPAID (DDU) PRICE OF TRACTOR AT TEKHAF ADDIS ABABA KALTIY WAREHOUSE') ?></span>
@@ -167,11 +232,148 @@ class="back">&larr;
 
 </x-admin-box>
 
+<?= view('App\Modules\Items\Views\_item_specs_modal') ?>
+
 <div id="modals-container"></div>
 
 <?php $this->endSection() ?>
 
 <?php $this->section('scripts') ?>
+
+<style>
+    .attachment-card {
+        position: relative;
+        width: 240px;
+        border: 1px solid #dadce0;
+        border-radius: 8px;
+        background-color: #ffffff;
+        overflow: hidden;
+        transition: box-shadow 0.2s ease;
+        display: flex;
+        align-items: center;
+        padding: 12px;
+        gap: 12px;
+        margin-bottom: 12px;
+    }
+
+    .attachment-card:hover {
+        box-shadow: 0 1px 3px rgba(60, 64, 67, 0.3);
+    }
+
+    .attachment-card-main {
+        display: flex;
+        align-items: center;
+        flex: 1;
+        gap: 12px;
+        text-decoration: none !important;
+        color: inherit;
+        min-width: 0;
+    }
+
+    .attachment-thumb {
+        position: relative;
+        width: 40px;
+        height: 40px;
+        min-width: 40px;
+        border-radius: 6px;
+        background-color: #f1f3f4;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+    }
+
+    .attachment-type-0 .attachment-thumb { background-color: #e8f0fe; }
+    .attachment-type-1 .attachment-thumb { background-color: #fce8e6; }
+    .attachment-type-2 .attachment-thumb { background-color: #e8eaed; }
+    .attachment-type-3 .attachment-thumb { background-color: #f6e9ff; }
+    .attachment-type-4 .attachment-thumb { background-color: #e6f4ea; }
+
+    .attachment-corner {
+        position: absolute;
+        bottom: 0;
+        right: 0;
+        width: 12px;
+        height: 12px;
+        background: linear-gradient(135deg, transparent 50%, rgba(0,0,0,0.1) 50%);
+        border-top-left-radius: 2px;
+    }
+
+    .attachment-type-0 .attachment-corner { background: linear-gradient(135deg, transparent 50%, rgba(66, 133, 244, 0.2) 50%); }
+    .attachment-type-1 .attachment-corner { background: linear-gradient(135deg, transparent 50%, rgba(234, 67, 53, 0.2) 50%); }
+    .attachment-type-2 .attachment-corner { background: linear-gradient(135deg, transparent 50%, rgba(95, 99, 104, 0.2) 50%); }
+    .attachment-type-3 .attachment-corner { background: linear-gradient(135deg, transparent 50%, rgba(168, 85, 247, 0.2) 50%); }
+    .attachment-type-4 .attachment-corner { background: linear-gradient(135deg, transparent 50%, rgba(52, 168, 83, 0.2) 50%); }
+
+    .attachment-thumb-label {
+        font-size: 12px;
+        font-weight: 600;
+        color: #5f6368;
+        text-transform: uppercase;
+        position: relative;
+        z-index: 1;
+    }
+
+    .attachment-meta {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    .attachment-title {
+        font-size: 14px;
+        font-weight: 400;
+        color: #202124;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        line-height: 1.4;
+    }
+
+    .attachment-ext-badge {
+        font-size: 11px;
+        color: #5f6368;
+        font-weight: 400;
+    }
+
+    .attachment-download-btn,
+    .attachment-share-btn {
+        position: static;
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        background-color: transparent;
+        color: #5f6368;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 14px;
+        text-decoration: none !important;
+        border: none;
+        opacity: 0;
+        transition: opacity 0.2s ease, background-color 0.2s ease;
+    }
+
+    .attachment-card:hover .attachment-download-btn,
+    .attachment-card:hover .attachment-share-btn {
+        opacity: 1;
+    }
+
+    .attachment-download-btn:hover,
+    .attachment-share-btn:hover {
+        background-color: #f1f3f4;
+        color: #202124;
+    }
+
+    .d-flex.flex-wrap.gap-3 {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+</style>
+
 <script>
   function confirmCopy(event, url) {
     event.preventDefault();
@@ -192,39 +394,80 @@ class="back">&larr;
   }
 </script>
 
+<script>
+  function showCopyToast() {
+    if (typeof showToast === 'function') {
+      showToast('Link copied to clipboard', 'success');
+    } else if (typeof Swal !== 'undefined') {
+      Swal.fire({
+        toast: true,
+        icon: 'success',
+        title: 'Link copied to clipboard',
+        position: 'top-end',
+        showConfirmButton: false,
+        timer: 2000,
+        timerProgressBar: true
+      });
+    } else {
+      alert('Link copied to clipboard');
+    }
+  }
+
+  function copyAttachmentLink(url) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url)
+        .then(function () {
+          showCopyToast();
+        })
+        .catch(function () {
+          fallbackCopyAttachmentLink(url);
+        });
+    } else {
+      fallbackCopyAttachmentLink(url);
+    }
+  }
+
+  function fallbackCopyAttachmentLink(text) {
+    var tempInput = document.createElement('input');
+    tempInput.value = text;
+    document.body.appendChild(tempInput);
+    tempInput.select();
+
+    try {
+      document.execCommand('copy');
+    } catch (e) {
+      console.error('Copy failed', e);
+    }
+
+    document.body.removeChild(tempInput);
+
+    showCopyToast();
+  }
+</script>
 
 <script>
-    // Add event listener for `hx:beforeRequest`
     document.addEventListener("htmx:beforeRequest", function (event) {
-        const form = event.target; // The form being submitted
+        const form = event.target; 
         if (form.tagName === "FORM") {
-            // Disable all inputs in the form
             form.querySelectorAll("input, textarea, select, button").forEach(el => el.disabled = true);
         }
     });
 
-    // Add event listener for `hx:afterRequest`
     document.addEventListener("htmx:afterRequest", function (event) {
-        const form = event.target; // The form being submitted
+        const form = event.target; 
         if (form.tagName === "FORM") {
-            // Re-enable all inputs in the form
             form.querySelectorAll("input, textarea, select, button").forEach(el => el.disabled = false);
-            
         }
     });
 
-    // Optionally handle errors using `htmx:responseError`
     document.addEventListener("htmx:responseError", function (event) {
-        const form = event.target; // The form being submitted
+        const form = event.target;
         if (form.tagName === "FORM") {
-            // Re-enable all inputs if there's an error
             form.querySelectorAll("input, textarea, select, button").forEach(el => el.disabled = false);
         }
         alert("An error occurred: " + event.detail.xhr.statusText);
     });
-
 </script>
-
 
 <script>
 document.addEventListener('htmx:afterRequest', function (event) {
@@ -237,7 +480,6 @@ document.addEventListener('htmx:afterRequest', function (event) {
         return;
     }
 
-    // Check if response is JSON
     if (contentType && contentType.includes('application/json')) {
         try {
             const data = JSON.parse(response);

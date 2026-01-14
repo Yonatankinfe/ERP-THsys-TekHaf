@@ -12,11 +12,11 @@ class="back">&larr;
 
 </div>
 
+<div class="col-auto d-flex align-items-start gap-2">
 <?php if (auth()->user()->can('items.edit')): ?>
-<div class="col-auto">
-<a class="d-inline-flex align-items-center btn btn-primary text-decoration-none px-3 rounded-pill mb-1" href="<?= url_to('item-edit', $item->id) ?>"><?= lang('Items.edit') ?></a>
-</div>
+    <a class="d-inline-flex align-items-center btn btn-primary text-decoration-none px-3 rounded-pill mb-1" href="<?= url_to('item-edit', $item->id) ?>"><?= lang('Items.edit') ?></a>
 <?php endif ?>
+</div>
 
 </div>
 </div>
@@ -76,6 +76,11 @@ class="back">&larr;
 <a href="#tabs-general" class="nav-link active" data-bs-toggle="tab" aria-selected="true" role="tab">
 General 
 </a>
+</li>
+
+<li class="nav-item" role="presentation">
+<a href="#tabs-specs" class="nav-link" data-bs-toggle="tab" aria-selected="false" role="tab" tabindex="-1">
+<?= lang('Items.specifications') ?></a>
 </li>
 
 <li class="nav-item" role="presentation">
@@ -190,6 +195,100 @@ Notes</a>
 </div>
 </div>
 
+<div class="tab-pane" id="tabs-specs" role="tabpanel">
+<div class="row mt-3">
+<div class="col-12">
+<?php if (! empty($category) && (! empty($generalParameters) || ! empty($groups))) : ?>
+
+    <div class="d-flex justify-content-between align-items-center mb-2">
+        <p class="text-muted mb-0">
+            <?= lang('Items.forCategory') ?>
+            <span class="badge bg-primary"><?= esc($category->name ?? '') ?></span>
+        </p>
+
+        <div class="d-flex gap-2">
+            <?php if (auth()->user()->can('items.edit')) : ?>
+                <button type="button"
+                        class="btn btn-outline-secondary btn-sm rounded-pill js-item-specs-link"
+                        data-item-id="<?= (int) $item->id ?>"
+                        data-category-name="<?= esc($category->name ?? '') ?>"
+                        hx-get="<?= site_url(ADMIN_AREA . '/items/' . (int) $item->id . '/specs') ?>"
+                        hx-target="#itemSpecsBody"
+                        hx-swap="innerHTML">
+                 <i class="fas fa-cogs me-2"></i>   <?= lang('Items.specifications') ?>
+                </button>
+            <?php endif; ?>
+
+           <a href="<?= site_url(ADMIN_AREA . '/items/' . (int) $item->id . '/specs/print') ?>"
+   target="_blank"
+   class="btn btn-outline-primary btn-sm rounded-pill">
+    <i class="fas fa-print"></i>
+</a>
+        </div>
+    </div>
+
+    <div class="table-responsive mb-3">
+        <table class="table table-sm table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th class="bg-light"><?= lang('Items.name') ?></th>
+                    <th class="bg-light"><?= lang('Items.unit') ?></th>
+                    <th class="border-start"><?= lang('Items.value') ?></th>
+                </tr>
+            </thead>
+            <tbody>
+                <?php if (! empty($generalParameters)) : ?>
+                    <tr class="table-light">
+                        <td colspan="3" class="fw-semibold text-uppercase small text-muted">
+                            <?= lang('Items.generalParameters') ?>
+                        </td>
+                    </tr>
+                    <?php foreach ($generalParameters as $parameter) : ?>
+                        <?php $paramId = (int) $parameter->id; ?>
+                        <?php $existing = $valuesByParameterId[$paramId] ?? null; ?>
+                        <tr>
+                            <td class="p-1 small bg-light"><?= esc($parameter->parameter_name) ?></td>
+                            <td class="p-1 small bg-light"><?= esc($parameter->measurement_unit) ?></td>
+                            <td class="p-1 small border-start"><?= esc($existing->specification_value ?? '') ?></td>
+                        </tr>
+                    <?php endforeach; ?>
+                <?php endif; ?>
+
+                <?php if (! empty($groups)) : ?>
+                    <?php foreach ($groups as $group) : ?>
+                        <?php $groupId = (int) ($group->id ?? 0); ?>
+                        <?php $groupParameters = $parametersByGroup[$groupId] ?? []; ?>
+
+                        <?php if (! empty($groupParameters)) : ?>
+                            <tr class="table-light">
+                                <td colspan="3" class="fw-semibold">
+                                    <?= esc($group->group_name) ?>
+                                </td>
+                            </tr>
+
+                            <?php foreach ($groupParameters as $parameter) : ?>
+                                <?php $paramId = (int) $parameter->id; ?>
+                                <?php $existing = $valuesByParameterId[$paramId] ?? null; ?>
+                                <tr>
+                                    <td class="p-1 small bg-light"><?= esc($parameter->parameter_name) ?></td>
+                                    <td class="p-1 small bg-light"><?= esc($parameter->measurement_unit) ?></td>
+                                    <td class="p-1 small border-start"><?= esc($existing->specification_value ?? '') ?></td>
+                                </tr>
+                            <?php endforeach; ?>
+                        <?php endif; ?>
+                    <?php endforeach; ?>
+                <?php endif; ?>
+            </tbody>
+        </table>
+    </div>
+
+<?php else : ?>
+    <p class="text-muted small fst-italic mb-0"><?= lang('Items.noSpecificationsForItem') ?></p>
+<?php endif; ?>
+</div>
+</div>
+</div>
+
 <div class="tab-pane" id="tabs-notes" role="tabpanel">
 <div class="row">
 <div class="form-group col-12 col-lg-12">
@@ -206,5 +305,6 @@ Notes</a>
 </div>
 </div>
 
+<?= view('App\\Modules\\Items\\Views\\_item_specs_modal') ?>
 
 <?php $this->endSection() ?>

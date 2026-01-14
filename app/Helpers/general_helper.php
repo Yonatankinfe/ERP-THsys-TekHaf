@@ -62,6 +62,16 @@ if (!function_exists('getFollowUpStatus')) {
 if (!function_exists('getApprovalBadge')) {
     function getApprovalBadge(string $approvalStatus): string
     {
+        // Define the badge classes for each status
+        $badgeClasses = [
+            'draft' => 'bg-secondary text-bg-secondary',
+            'pending' => 'bg-warning text-bg-warning',
+            'pending_supervisor' => 'bg-warning text-bg-warning',
+            'pending_procurement' => 'bg-warning text-bg-warning',
+            'approved' => 'bg-success text-bg-success',
+            'approved_by_procurement' => 'bg-success text-bg-success',
+            'declined' => 'bg-danger text-bg-danger',
+
         // Define settings for each status: [Class, Icon]
         $statusSettings = [
             'draft' => ['bg-secondary', 'fas fa-edit'],
@@ -78,6 +88,7 @@ if (!function_exists('getApprovalBadge')) {
             'issued' => ['bg-info', 'fas fa-truck-loading'],
             'rejected' => ['bg-danger', 'fas fa-times-circle'],
             'declined' => ['bg-danger', 'fas fa-ban'],
+
         ];
 
         // Fallback if status doesn't exist
