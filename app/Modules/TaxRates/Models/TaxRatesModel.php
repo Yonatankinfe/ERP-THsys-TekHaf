@@ -93,6 +93,7 @@ class TaxRatesModel extends Model
         }
         return $builder->countAllResults() > 0;
     }
+    
 
     /**
      * Retrieves the tax rate value for a given tax rate ID.

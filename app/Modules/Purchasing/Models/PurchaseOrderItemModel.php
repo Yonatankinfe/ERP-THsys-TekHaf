@@ -29,6 +29,7 @@ class PurchaseOrderItemModel extends Model
         'tax_rate',
         'discount_percent',
         'line_total',
+        'line_tax_amount',
         'line_total_amount',
         'expected_delivery_date',
 
@@ -38,6 +39,15 @@ class PurchaseOrderItemModel extends Model
     protected $dateFormat = 'datetime';
     protected $createdField = 'created_at';
     protected $updatedField = 'updated_at';
+    protected $validationRules = [
+        'purchase_order_id' => 'required|integer',
+        'item_description' => 'required',
+        'quantity' => 'required|decimal|greater_than[0]',
+        'unit_price' => 'required|decimal|greater_than[0]',
+        'line_total_amount' => 'required|decimal|greater_than[0]',
+        'unit_of_measure' => 'required',
+    ];
+
     protected $deletedField = 'deleted_at';
 
     public function getItemsForOrder($orderId)
@@ -89,6 +99,28 @@ class PurchaseOrderItemModel extends Model
 
         return (float) ($result->line_total_amount ?? 0.0);
     }
+
+
+    /**
+     * Calculates the total tax amount for a given purchase order.
+     *
+     * This method computes the sum of `line_tax_amount` for all items
+     * associated with a specific purchase order.
+     *
+     * @param int $orderId The ID of the purchase order.
+     * @return float The total amount of the purchase order.
+     */
+    public function getTotalTaxAmountByOrderId(int $orderId): float
+    {
+        $result = $this->selectSum('line_tax_amount')
+            ->where('purchase_order_id', $orderId)
+            ->first();
+
+        return (float) ($result->line_tax_amount ?? 0.0);
+    }
+
+
+
 
     /**
      * Deletes all items associated with a given purchase order.

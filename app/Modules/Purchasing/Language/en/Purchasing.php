@@ -394,6 +394,13 @@ return [
     'cancelWarning' => 'This action cannot be undone. The order will be marked as cancelled.',
     'orderSentOn' => 'Order sent to vendor on',
     'downloadPdf' => 'Download PDF',
+    'lineTaxAmount' => 'Line tax amount',
+    'lineTotal'       => 'Line total',
+    'subTotal' => 'Sub total',
+    'vatPercent' => 'VAT - 15%',
+    'vatAmount' => 'VAT amount',
+    'grandTotal' => 'Grand total',
+    'taxRate' => 'Tax rate',
     //''       => '',
 
 ];

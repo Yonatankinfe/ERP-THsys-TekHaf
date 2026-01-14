@@ -25,16 +25,8 @@ class PurchaseRequisitionModel extends Model
         'sourcing_type',
         'sourcing_method',
         'priority',
-        'approval_status',
-        'is_converted_to_po',
-        'converted_at',
-        'converted_by',
-        'converted_to_po_id',
         'purpose',
         'notes',
-        'approved_by',
-        'approved_at',
-        'created_by',
     ];
 
     // Dates
@@ -43,34 +35,24 @@ class PurchaseRequisitionModel extends Model
     protected $createdField = 'created_at';
     protected $updatedField = 'updated_at';
     protected $deletedField = 'deleted_at';
-    public $validationRules = [];
+    protected $validationRules = [
+        'reference_number' => 'required|is_unique[purchase_requisitions.reference_number,id,{id}]', // Added ignore ID for updates
+        'request_date' => 'required|valid_date',
+        'requested_by' => 'required|numeric',
+        'department_id' => 'required|numeric',
+        // 'store_requisition_id' => 'permit_empty|numeric', // Commented out in original? No, it was there.
+        'store_requisition_id' => 'permit_empty|numeric',
+        'item_type' => 'required|in_list[consumable,spare_parts,fixed_asset,electronics_appliances,building_materials,industrial_equipment,automotive_parts,equipment,service,other]',
+        'sourcing_type' => 'required|in_list[local,foreign]',
+        'priority' => 'required|in_list[low,normal,urgent,top_urgent]',
+         // approval_status removed from validation rules as it is not allowed field for user input
+    ];
     public $now;
     public $today;
-
-    // Callbacks to generate the requisition number (no need for now)
-    //protected $beforeInsert = ['generateRequisitionNumber'];
-
-    // 'consumable','spare_parts','fixed_asset','electronics_appliances','building_materials','industrial_equipment','automotive_parts','equipment','service','other'
 
     public function __construct()
     {
         parent::__construct();
-
-        $this->validationRules = [
-            'reference_number' =>
-                'required|is_unique[purchase_requisitions.reference_number]',
-            'request_date' => 'required|valid_date',
-            'requested_by' => 'required|numeric',
-            'department_id' => 'required|numeric',
-            'store_requisition_id' => 'permit_empty|numeric',
-            'item_type' =>
-                'required|in_list[consumable,spare_parts,fixed_asset,electronics_appliances,building_materials,industrial_equipment,automotive_parts,equipment,service,other]',
-            'sourcing_type' => 'required|in_list[local,foreign]',
-            'priority' => 'required|in_list[low,normal,urgent,top_urgent]',
-            'approval_status' =>
-                'required|in_list[draft,pending,pending_procurement,pending_gm,approved,rejected,converted_to_po]',
-        ];
-
         $this->now = date('Y-m-d H:i:s');
         $this->today = date('Y-m-d');
     }

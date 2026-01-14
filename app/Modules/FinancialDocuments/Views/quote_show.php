@@ -4,7 +4,6 @@ use Bonfire\Users\Models\UserModel;
 
 $financialDocumentModel = new FinancialDocumentModel();
 $userModel = new UserModel();
-
 $userId = auth()->id();
 $user = $userModel->find($userId);
 
@@ -23,7 +22,6 @@ $this->extend('master') ?>
 <a href="<?= site_url(ADMIN_AREA . '/proformas') ?>"
 class="back">&larr;
 <?= lang('FinancialDocuments.quoteName') ?></a>
-
 </div>
 
 <div class="col-auto">
@@ -41,13 +39,10 @@ class="back">&larr;
 </button>
 <?php endif ?>
 
-
 <?php if ($user->inGroup('superadmin', 'marketing') && auth()->user()->can('quotes.edit') && $financialDocument->approval_status === 'pending'): ?>
 <a class='btn btn-primary text-decoration-none px-3 rounded-pill mb-1 me-1' hx-boost="true" hx-get='<?= url_to('quote-show-return-to-draft-modal', $financialDocument->hash_id) ?>' hx-target='#modals-container' hx-trigger='click' hx-swap='innerHTML' _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop'>
 <?= lang('FinancialDocuments.labelReturnToDraft') ?>
 </a>
-
-
 
 <a class='btn btn-primary text-decoration-none px-3 rounded-pill mb-1 me-2' hx-boost="true" hx-get='<?= url_to('quote-show-modal', $financialDocument->hash_id) ?>' hx-target='#modals-container' hx-trigger='click' hx-swap='innerHTML' _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop'><?= lang('FinancialDocuments.labelApprove') ?></a>
 <?php endif ?>
@@ -60,7 +55,6 @@ class="back">&larr;
 <?php if (auth()->user()->can('quotes.view') && $financialDocument->approval_status === 'approved'): ?>
 <a class="btn btn-outline-dark text-decoration-none px-3 rounded-pill mb-1 me-2" target="_new" href="<?= url_to('quote-print', $financialDocument->hash_id) ?>"><?= lang('FinancialDocuments.print') ?></a>
 <?php endif ?>
-
 
 <div class="btn-group">
   <button type="button" class="btn btn-default btn-sm dropdown-toggle btn-3-dots-new" data-bs-toggle="dropdown" aria-expanded="false" title="More actions"></button>
@@ -79,13 +73,9 @@ class="back">&larr;
 
   </ul>
 </div>
-
-
 </div>
-
 </div>
 </x-page-head>
-
 
 <div class="row justify-content-end">
 <div class="col-auto">
@@ -95,11 +85,7 @@ class="back">&larr;
 </div>
 </div>
 
-
-
 <x-admin-box>
-
-
 <!-- Header Section -->
     <div class="d-flex justify-content-between align-items-center mb-4">
       <div>
@@ -139,6 +125,7 @@ class="back">&larr;
 
         <?php if($financialDocument->approval_status === 'approved' &&  isset($approver)): ?>
          <p class="mb-1"><?= lang('FinancialDocuments.labelApprovedBy') ?>: <?= $approver->first_name ?> <?= $approver->last_name ?></p>
+         <p class="mb-1"><?= lang('FinancialDocuments.labelApprovedAt') ?>: <?= $financialDocument->approved_at ?></p>
        <?php endif ?>
 
         <p><?= lang('FinancialDocuments.labelStatus') ?>: <?= getApprovalBadge($financialDocument->approval_status) ?></p>
@@ -177,8 +164,6 @@ class="back">&larr;
 <span>YEAR OF MANUFACTURE: <?= esc($financialDocument->year_of_manufacture ?? '2024') ?></span>
 </div>
 </span>
-
-
 
 </x-admin-box>
 

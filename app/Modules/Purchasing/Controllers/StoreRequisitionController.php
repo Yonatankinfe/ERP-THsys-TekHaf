@@ -930,7 +930,13 @@ class StoreRequisitionController extends AdminController
                     $requisition->hasChanged('approval_status') ||
                     $requisition->hasChanged('approved_by')
                 ) {
-                    $this->storeRequisitionModel->save($requisition);
+                    if (!$this->storeRequisitionModel->save($requisition)) {
+                        $db->transRollback();
+                        foreach ($this->storeRequisitionModel->errors() as $error) {
+                            echo alert('danger', $error);
+                        }
+                        exit();
+                    }
                 }
             } else {
                 $hashId = $this->storeRequisitionModel->generateUniqueHashId();
@@ -954,10 +960,18 @@ class StoreRequisitionController extends AdminController
                     'updated_at' => $this->now,
                 ];
                 // Create new requisition
-                $srId = $this->storeRequisitionModel->insert(
+                $srId = $this->storeRequisitionModel->protect(false)->insert(
                     $requisitionsData,
                     true,
                 ); // Returns insert ID
+                
+                if (!$srId) {
+                     $db->transRollback();
+                     foreach ($this->storeRequisitionModel->errors() as $error) {
+                        echo alert('danger', $error);
+                    }
+                    exit();
+                }
             }
 
             if (!$srId) {
@@ -1126,7 +1140,7 @@ class StoreRequisitionController extends AdminController
             'requested_by' => $currentUserId,
         ];
 
-        if ($this->storeRequisitionModel->update($id, $data)) {
+        if ($this->storeRequisitionModel->protect(false)->update($id, $data)) {
             session()->setFlashdata(
                 'primary',
                 'Store requisition ' .
@@ -1225,7 +1239,7 @@ class StoreRequisitionController extends AdminController
             'approver_supervisor_at' => $this->now,
         ];
 
-        if ($this->storeRequisitionModel->update($id, $data)) {
+        if ($this->storeRequisitionModel->protect(false)->update($id, $data)) {
             session()->setFlashdata(
                 'primary',
                 'Store requisition ' .
@@ -1331,7 +1345,7 @@ class StoreRequisitionController extends AdminController
             'approved_at' => $this->now,
         ];
 
-        if ($this->storeRequisitionModel->update($id, $data)) {
+        if ($this->storeRequisitionModel->protect(false)->update($id, $data)) {
             session()->setFlashdata(
                 'primary',
                 'Store requisition ' .
@@ -1452,7 +1466,7 @@ class StoreRequisitionController extends AdminController
 
         // Attempt to update the document
         try {
-            if ($this->storeRequisitionModel->update($id, $data)) {
+            if ($this->storeRequisitionModel->protect(false)->update($id, $data)) {
                 // Set success flashdata
                 session()->setFlashdata(
                     'primary',

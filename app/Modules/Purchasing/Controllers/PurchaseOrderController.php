@@ -155,24 +155,15 @@ class PurchaseOrderController extends AdminController
         foreach ($orderRecords as $record) {
             $id = $record->id;
             $hashId = $record->hash_id;
-            $createdById = esc($record->created_by);
-            $user = $this->userModel->find($createdById);
-
-
-            if ($createdById > 0 && !empty($user)) {
-               
-                $createdByFullName = $user->first_name . ' ' . $user->last_name;
-                $createdByFullName = standardize_name($createdByFullName);
-
-            } else {
-                
-                $createdByFullName = 'Undefined';
+            
+            // Use pre-fetched fullname or fallback
+            $createdByFullName = $record->created_by_fullname ?? 'Undefined';
+            if ($record->created_by > 0 && empty($createdByFullName)) {
+                 $createdByFullName = 'Undefined';
             }
 
-
-            $ordersTotalQuantity = $this->poItemsModel->getTotalQuantityByOrderId(
-                $id,
-            );
+            // Use pre-fetched quantity
+            $ordersTotalQuantity = $record->total_quantity;
 
             $supplierNameLink =
     "<a href='" . url_to('purchaseorder-show', $hashId) . "'>" . esc(mb_strtoupper($record->supp_name)) . '</a>';
@@ -285,7 +276,7 @@ class PurchaseOrderController extends AdminController
             'requestor' => $requestor,
             ];
                 
-        return $this->render($view, $data);        
+        return view($view, $data);        
     }
 
 
@@ -296,129 +287,23 @@ class PurchaseOrderController extends AdminController
     public function createFromPR()
     {
         $db = \Config\Database::connect();
-        $db->transStart();
-
-        $type = 'purchase_orders';
-        $itemType = 'consumable';
-        $authId = auth()->id();
-        
         try {
             $prId = $this->request->getPost('purchase_requisition_id');
-            $supplierId = $this->request->getPost('supplier_id');
-            $deliveryDate = $this->request->getPost('expected_delivery_date');
-            $paymentTerms = $this->request->getPost('payment_terms');
-            $notes = $this->request->getPost('notes');
+            $data = $this->request->getPost();
             
-            // Validate
-            if (empty($prId) || empty($supplierId) || empty($deliveryDate)) {
-                throw new \Exception('Please fill all required fields');
-            }
+            // Call Model
+            $result = $this->poModel->createPOFromPR($prId, $data, auth()->id());
             
-            // Get PR
-            $pr = $this->prModel->find($prId);
-            if (!$pr) {
-                throw new \Exception('PR not found');
-            }
-            
-            if ($pr->approval_status !== 'approved') {
-                throw new \Exception('PR must be approved');
-            }
-            
-            if ($pr->converted_to_po_id) {
-                throw new \Exception('PR already converted to PO');
-            }
-
-
-            // Generate Hash ID
-            $hashId = $this->poModel->generateUniqueHashId();
-            
-            // Get the latest order reference number
-            $lastReferenceNumber = $this->poModel->getLatestReferenceNumber();
-            
-            // Extract the number part from the reference number
-            $referenceNumber =  $this->poModel->generateNextReferenceNumber($lastReferenceNumber);            
-            
-            // Create PO
-            $poData = [
-                'hash_id' => $hashId,
-                'reference_number' => $referenceNumber,
-                'purchase_requisition_id' => $prId,
-                'supplier_id' => $supplierId,
-                'order_date' => $this->now,
-                'expected_delivery_date' => $deliveryDate,
-                'payment_terms' => $paymentTerms,
-                'notes' => $notes,
-                'item_type' => $itemType,
-                'approval_status' => 'draft',
-                'user_id' => $authId,
-                'created_by' => $authId,
-            ];
-            
-            $poId = $this->poModel->insert($poData);
-            
-            if (!$poId) {
-                throw new \Exception('Failed to create PO');
-            }
-            
-            // Copy PR items to PO items
-            $prItems = $this->prItemsModel->where('purchase_requisition_id', $prId)->findAll();
-                        
-            $subtotal = 0;
-            foreach ($prItems as $prItem) {
-                $poItemData = [
-                    'item_type' => $itemType,
-                    'expected_delivery_date' => $deliveryDate,
-                    'purchase_order_id' => $poId,
-                    'pr_item_id' => $prItem->id,
-                    'item_id' => $prItem->item_id,
-                    'item_code' => $prItem->code,
-                    'item_description' => $prItem->description,
-                    'ordered_qty' => $prItem->quantity,
-                    'unit_of_measure' => $prItem->unit_of_measure,
-                    'unit_price' => 0,
-                    'line_total' => 0,
-                    'line_total_amount' => 0,
-                ];
-                
-                $this->poItemsModel->insert($poItemData);
-                $subtotal += $poItemData['line_total'];
-            }
-            
-            // Update PO totals
-            $this->poModel->update($poId, [
-                'sub_total_amount' => $subtotal,
-                'total_amount' => $subtotal
-            ]);
-            
-            // Update PR status and link to PO
-            $prData = [
-                'approval_status' => 'converted_to_po',
-                'converted_to_po_id' => $poId,
-                'is_converted_to_po' => 1,
-                'converted_at' => $this->now,
-                'converted_by' => $authId,
-            ];
-
-            $this->prModel->update($prId, $prData);
-            
-            $db->transComplete();
-            
-            if ($db->transStatus() === false) {
-                throw new \Exception('Transaction failed');
-            }
-
             session()->setFlashdata(
                 'primary',
                 'PR successfully converted to PO Draft.',
             );
 
             return $this->response
-                ->setHeader('HX-Redirect', url_to('purchaseorder-show', $hashId))
-                ->setStatusCode(200);                                  
+                ->setHeader('HX-Redirect', url_to('purchaseorder-show', $result['hash_id']))
+                ->setStatusCode(200);   
 
-        
         } catch (\Exception $e) {
-            $db->transRollback();
             log_message('error', 'PO creation failed: ' . $e->getMessage());
             
             return $this->response->setJSON([
@@ -609,6 +494,7 @@ class PurchaseOrderController extends AdminController
 
         return $this->render($view, $data);
 
+        
     }
 
     /**
@@ -623,8 +509,6 @@ class PurchaseOrderController extends AdminController
         // Gather order data
         $purchaseOrderId = $this->request->getPost('id');
         $purchaseOrderHashId = $this->request->getPost('hash_id');
-
-
     
     if ($purchaseOrderId !== null) {
         $existingOrder = $this->poModel->find($purchaseOrderId);
@@ -635,7 +519,7 @@ class PurchaseOrderController extends AdminController
             exit();
         }
 
-    }   
+    }
 
         $currentUrl = $this->adminLink . ($purchaseOrderId ?: 'new');
         $currentEditUrl =
@@ -675,6 +559,8 @@ class PurchaseOrderController extends AdminController
         $itemIdArray = $this->request->getPost('itemid');
 
         $type = 'purchase_orders';
+        
+        // Validation is now handled by the Model during save/insert
         $validation = \Config\Services::validation();
 
         /** add validation rules of meta to the model */
@@ -710,16 +596,20 @@ class PurchaseOrderController extends AdminController
                 'label' => 'item description',
                 'rules' => 'required',
             ],
+            'itemunitofmeasure.*' => [
+                'label' => 'Unit of measure',
+                'rules' => 'required',
+            ],
             'itemquantity.*' => [
                 'label' => 'item quantity',
                 'rules' => 'required|decimal|greater_than[0]',
-            ],
-            'itemunitprice.*' => [
-                'label' => 'item unit cost',
+            ],            
+            'itemprice.*' => [
+                'label' => 'item unit price',
                 'rules' => 'required|decimal|greater_than[0]',
             ],
-            'itemlinetotal.*' => [
-                'label' => 'line total',
+            'line_total.*' => [
+                'label' => 'item line total',
                 'rules' => 'required|decimal|greater_than[0]',                               
             ],
         
@@ -739,7 +629,7 @@ class PurchaseOrderController extends AdminController
             }
 
             exit();
-        }
+        }        
 
         $db = \Config\Database::connect();
         $db->transStart();
@@ -772,11 +662,16 @@ class PurchaseOrderController extends AdminController
                     $purchaseOrder->hasChanged('notes')
                     
                 ) {
-                    $this->poModel->save($purchaseOrder);
+                   if (!$this->poModel->save($purchaseOrder)) {
+                        foreach ($this->poModel->errors() as $error) {
+                            echo alert('danger', $error);
+                        }
+                        exit();
+                   }
                 }
             } else {
                 $hashId = $this->poModel->generateUniqueHashId();
-                $referenceNumber = $this->generateReferenceNumber($type);
+                $referenceNumber = $this->poModel->generateReferenceNumber($type);
 
                 // Extract main invoice data
                 $orderData = [
@@ -799,10 +694,17 @@ class PurchaseOrderController extends AdminController
                     'updated_at' => $this->now,
                 ];
                 // Create new invoice
-                $purchaseOrderId = $this->poModel->insert(
+                $purchaseOrderId = $this->poModel->protect(false)->insert(
                     $orderData,
                     true,
                 ); // Returns insert ID
+                
+                if (!$purchaseOrderId) {
+                    foreach ($this->poModel->errors() as $error) {
+                         echo alert('danger', $error);
+                    }
+                    exit();
+                }
             }
 
             // Handle item rows
@@ -816,12 +718,14 @@ class PurchaseOrderController extends AdminController
                     as $index => $description
                 ) {
 
-                    $lineAmount = $requestData['itemunitprice'][$index] * $requestData['itemquantity'][$index];
+                    
                     $itemId = $requestData['itemid'][$index];
 
                     $itemRows = $this->itemModel->getItemById($itemId);
                     $itemTaxRateId = $itemRows->default_tax_rate_id;
-                    $itemTaxRate = $this->taxRateModel->getTaxRateValueById($itemTaxRateId);
+                    $itemTaxRate = $this->taxRateModel->getTaxRateValueById($itemTaxRateId) ?? '0.15';
+                    $lineTaxAmount = $requestData['itemprice'][$index] * $requestData['itemquantity'][$index] * $itemTaxRate;
+                    $lineTotalAmount = ($requestData['itemprice'][$index] * $requestData['itemquantity'][$index]);
 
 
                     $itemData = [
@@ -830,19 +734,29 @@ class PurchaseOrderController extends AdminController
                         'item_id' => $requestData['itemid'][$index],
                         'item_code' => $requestData['itemcode'][$index],
                         'item_description' => $description,
-                        'unit_price' => $requestData['itemunitprice'][$index],
+                        'unit_price' => $requestData['itemprice'][$index],
                         'tax_rate' => $itemTaxRate,
                         'quantity' => $requestData['itemquantity'][$index],
                         'ordered_qty' => $requestData['itemquantity'][$index],
-                        'line_total_amount' => $lineAmount,
-                        'unit_of_measure' => $requestData['itemunitofmeasure'][$index],                       
-                        
+                        'line_tax_amount' => $lineTaxAmount,
+                        'line_total_amount' => $lineTotalAmount,
+                        'unit_of_measure' => $requestData['itemunitofmeasure'][$index],                        
                     ];
 
                     $this->poItemsModel->insert($itemData);
                    
                 }
             }
+
+            $subTotalAmount = $this->poItemsModel->getTotalAmountByOrderId($purchaseOrderId);
+            $totalTaxAmount = $this->poItemsModel->getTotalTaxAmountByOrderId($purchaseOrderId);
+
+            $updateData = [
+                'sub_total_amount' => $subTotalAmount,
+                'tax_amount' => $totalTaxAmount,
+            ];
+
+            $this->poModel->protect(false)->update($purchaseOrderId, $updateData);
 
             $db->transComplete();
 
@@ -966,7 +880,7 @@ class PurchaseOrderController extends AdminController
             'approval_status' => 'pending',
         ];
 
-        if ($this->poModel->update($id, $data)) {
+        if ($this->poModel->protect(false)->update($id, $data)) {
             session()->setFlashdata(
                 'primary',
                 'Purchase order ' .
@@ -1096,161 +1010,91 @@ class PurchaseOrderController extends AdminController
         );
     }
 
-    /**
-     * Code to change the status to 'approved'
-     */
+   
+        /*
 
-    public function approvePO()
-    {
-        // Your code to change the status to 'approved'
+        */
+        public function approve()
+        {
+            // Possible PO States: 'draft', 'pending_procurement', 'pending_gm', 'approved', 'rejected'
+            
+            $hashId = $this->request->getPost('hash_id');
 
-        $hashId = $this->request->getPost('hash_id');
-        $order = $this->poModel->getOrdersByHashId(
-            $hashId,
-        );
+            if (!$hashId) {
+                return alert('danger', 'Invalid Security Token.');
+            }
 
-        if (!$order) {
-            return redirect()
-                ->back()
-                ->with('error', 'Purchase order not found.');
-        }
+            // Load from PO Model instead of PR
+            $po = $this->poModel->getOrdersByHashId($hashId);
 
-        if ($order->approval_status === 'approved') {
-            return alert(
-                'danger',
-                'This purchase order is already approved.',
-            );
-            exit();
-        }
+            if (!$po) {
+                return alert('danger', 'Purchase Order not found.');
+            }        
 
-        $id = $order->id;
-        $referenceNumber = $order->reference_number;
+            $id            = $po->id;
+            $currentStatus = $po->approval_status; // Using 'status' or 'approval_status'
+            $newStatus     = $currentStatus; 
+            $userId        = auth()->id();
+            $now           = $this->now;
 
-        $data = [
-            'approval_status' => 'approved',
-            'approved_by' => auth()->id(),
-            'approved_at' => $this->now,
-        ];
+            $updateData = [
+                'updated_at' => $now // Crucial for our "Days in Stage" calculation!
+            ];
 
-        if ($this->poModel->update($id, $data)) {
-            session()->setFlashdata(
-                'primary',
-                'Purchase order ' .
-                    $referenceNumber .
-                    ' approved successfully.',
-            );
+            switch ($currentStatus) {
+                case 'draft':
+                    // Step 1: Purchaser finishes the draft and submits for review
+                    if (auth()->user()->inGroup('procurement_officer', 'admin')) {
+                        $newStatus = 'pending_procurement';
+                        $updateData['submitted_at'] = $now;
+                    } else {
+                        return alert('danger', 'Only the Procurement Officer can submit this PO.');
+                    }
+                    break;
 
-            return $this->response
-                ->setHeader('HX-Redirect', $this->adminLink)
-                ->setStatusCode(200);
-        }
+                case 'pending_procurement':
+                    // Step 2: Procurement Manager / Finance checks the pricing
+                    if (auth()->user()->inGroup('procurement_manager', 'admin')) {
+                        $newStatus = 'pending_gm';
+                        $updateData['verified_by'] = $userId;
+                        $updateData['verified_at'] = $now;
+                    } else {
+                        return alert('danger', 'Only the Procurement Manager can verify pricing.');
+                    }
+                    break;
 
-        return $this->response
-            ->setHeader('HX-Redirect', $this->adminLink)
-            ->setStatusCode(200);
-    }
+                case 'pending_gm':
+                    // Step 3: General Manager final signature
+                    if (auth()->user()->inGroup('general_manager', 'admin')) {
+                        $newStatus = 'approved';
+                        $updateData['approved_by'] = $userId;
+                        $updateData['approved_at'] = $now;
+                    } else {
+                        return alert('danger', 'Only the General Manager can give final approval.');
+                    }
+                    break;
 
+                default:
+                    return alert('warning', 'This PO is already processed or in a final state.');
+            }
 
+            $updateData['approval_status'] = $newStatus;
 
-    /*
-
-    */
-    public function approve()
-    {
-
-        // 'draft','pending_approval','approved','issued','partially_received','received','closed','cancelled'
+            if ($this->poModel->protect(false)->update($id, $updateData)) {
                 
-        $hashId = $this->request->getPost('hash_id');
+                // Audit Log Entry (Recommended for TEKHAF compliance)
+                // $this->auditModel->log('PO', $id, "Status changed to $newStatus", $userId);
 
-        if (!$hashId) {
-            return $this->response->setJSON([
-                'error' => 'No hash ID provided'
-            ])->setStatusCode(400);
+                session()->setFlashdata('primary', 'PO successfully moved to: ' . str_replace('_', ' ', $newStatus));
+
+                // Using HTMX Redirect to refresh the list view
+                return $this->response
+                    ->setHeader('HX-Redirect', $this->adminLink)
+                    ->setStatusCode(200);
+            }
+
+            return alert('danger', 'Database error: Could not update PO status.');
         }
-
-        $pr = $this->prModel->getRequisitionsByHashId($hashId);
-
-
-        if (!$pr) {
-            return $this->response->setJSON([
-                'error' => 'Requisition not found.'
-            ])->setStatusCode(404);
-        }        
-
-        $id = $pr->id;
-        $currentStatus = $pr->approval_status;
-        $newStatus = $currentStatus; // Default to current
-        $userId = auth()->id(); // Get current user ID
-        $now = date('Y-m-d H:i:s');
-
-        $updateData = [];
-
-        switch ($currentStatus) {
-            case 'draft':
-                // Step 1: Storekeeper submits to Procurement
-                if (auth()->user()->inGroup('store_keeper')) {
-                    $newStatus = 'pending_procurement';
-                    $updateData['requested_by_user_at'] = $this->now;
-                } else {
-                    //return redirect()->back()->with('error', 'Only the Storekeeper can submit a new request.');
-                    return alert('danger', 'Only the Storekeeper can submit a new request.');
-                }
-                break;
-
-            case 'pending_procurement':
-                // Step 2: Procurement Manager verifies and sends to GM
-                if (auth()->user()->inGroup('procurement_manager')) {
-                    $newStatus = 'pending_gm';
-                    // You might want to save who checked it here
-                    $updateData['notes'] = $pr->notes . " | Verified by Procurement at " . $this->now;
-                } else {
-                    //return redirect()->back()->with('error', 'Only the Procurement Manager can verify this step.');
-                    return alert('danger', 'Only the Procurement Manager can verify this step.');
-                }
-                break;
-
-            case 'pending_gm':
-                // Step 3: General Manager gives final approval
-                if (auth()->user()->inGroup('general_manager')) {
-                    $newStatus = 'approved';
-                    $updateData['approved_by'] = $userId;
-                    $updateData['approved_at'] = $this->now;
-                } else {
-                    return alert('danger', 'Only the General Manager can provide final approval.');
-                }
-                break;
-
-            default:
-                return alert('danger', 'This requisition is already approved or in an invalid state.');
-        }
-
-        // Perform the update
-        $updateData['approval_status'] = $newStatus;
-        
-        if ($this->prModel->update($id, $updateData)) {
-
-            $message = str_replace('_', ' ', $newStatus);
-
-            session()->setFlashdata('primary', 'Status updated successfully to: ' . $message);
-
-            return $this->response
-                ->setHeader('HX-Redirect', $this->adminLink)
-                ->setStatusCode(200);
-        }
-
-        //return redirect()->back()->with('error', 'Failed to update status.');
-        return alert('danger', 'Failed to update status.');
-    }
-
-
-
-
-
-
-
-
-
-
 
 
     /**
@@ -1305,7 +1149,7 @@ class PurchaseOrderController extends AdminController
 
         // Attempt to update the document
         try {
-            if ($this->poModel->update($id, $data)) {
+            if ($this->poModel->protect(false)->update($id, $data)) {
                 // Set success flashdata
                 session()->setFlashdata(
                     'primary',
@@ -1350,18 +1194,13 @@ class PurchaseOrderController extends AdminController
     public function newSupplier()
     {
         $authId = intval(auth()->id());
-
-        
-        return $this->render(
-            $this->viewPrefix .
-                'suppliers/' .
-                
-                'form_new_supplier',
+        $view =  $this->viewPrefix . 'suppliers/' . 'form_new_supplier';
+        $data = 
             [
-                
                 'adminLink' => $this->adminLink,
-            ],
-        );
+            ];
+
+        return $this->render($view, $data);
     }
 
      /**
@@ -1630,9 +1469,9 @@ class PurchaseOrderController extends AdminController
             // Search items matching the input term in code, name, description, or unit_of_measure
             $items = $this->itemModel
                 ->like('code', $searchTerm)
-                ->orLike('name', $searchTerm)
+                ->orLike('title', $searchTerm)
                 ->orLike('description', $searchTerm)
-                ->orLike('unit_of_measure', $searchTerm)
+                ->orLike('stocking_unit_measurement', $searchTerm)
                 ->orderBy('code', 'ASC')
                 ->findAll(10); // Limit to 10 results for performance and relevance
 
@@ -1640,10 +1479,10 @@ class PurchaseOrderController extends AdminController
             $data = [];
             foreach ($items as $i) {
                 // Construct a friendly item label (could be used for display later)
-                $itemDescription = $i->code . ' | ' . $i->name;
-                $itemValue = strtoupper(strtolower($i->name));
+                $itemDescription = $i->code . ' | ' . $i->title;
+                $itemValue = strtoupper(strtolower($i->title));
                 $itemValueNew =
-                    $i->code . ' - ' . strtoupper(strtolower($i->name));
+                    $i->code . ' - ' . strtoupper(strtolower($i->title));
 
                 $data[] = [
                     'id' => $i->id,
@@ -1681,16 +1520,17 @@ class PurchaseOrderController extends AdminController
             // Search suppliers matching the term
             $items = $this->itemModel
                 ->where('code', $searchTerm)
-                ->orderBy('name', 'ASC')
+                ->orderBy('title', 'ASC')
                 ->findAll(10); // Limit to 10 results
 
             // Prepare response data
             $data = [];
             foreach ($items as $item) {
-                $value = strtoupper(strtolower($item->name));
-                $unitOfMeasure = mb_strtoupper($item->unit_of_measure);
-                $itemName = $item->name;
+                $value = strtoupper(strtolower($item->title));
+                $unitOfMeasure = mb_strtoupper($item->stocking_unit_measurement);
+                $itemName = $item->title;
                 $itemDescription = $item->description;
+                $taxRateId = $item->default_tax_rate_id ?? '0.15';
 
                 $data[] = [
                     'id' => $item->id,
@@ -1700,6 +1540,7 @@ class PurchaseOrderController extends AdminController
                     'itemcode' => $item->code,
                     'itemdescription' => $itemName,
                     'itemunitofmeasure' => $unitOfMeasure,
+                    'itemtaxrate' => $this->taxRateModel->getTaxRateValueById($taxRateId),
                 ];
             }
 

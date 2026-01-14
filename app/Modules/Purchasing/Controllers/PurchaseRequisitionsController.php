@@ -624,7 +624,13 @@ class PurchaseRequisitionsController extends AdminController
                     $requisition->hasChanged('notes') ||
                     $requisition->hasChanged('approved_by')
                 ) {
-                    $this->prModel->save($requisition);
+                    if (!$this->prModel->save($requisition)) {
+                        $db->transRollback();
+                         foreach ($this->prModel->errors() as $error) {
+                            echo alert('danger', $error);
+                        }
+                        exit();
+                    }
                 }
             } else {
 
@@ -650,10 +656,18 @@ class PurchaseRequisitionsController extends AdminController
                     'updated_at' => $this->now,
                 ];
                 // Create new requisition
-                $prId = $this->prModel->insert(
+                $prId = $this->prModel->protect(false)->insert(
                     $requisitionsData,
                     true,
                 ); // Returns insert ID
+                
+                if (!$prId) {
+                     $db->transRollback();
+                     foreach ($this->prModel->errors() as $error) {
+                        echo alert('danger', $error);
+                    }
+                    exit();
+                }
             }
 
             if (!$prId) {
@@ -820,7 +834,7 @@ class PurchaseRequisitionsController extends AdminController
             'approval_status' => 'pending',
         ];
 
-        if ($this->prModel->update($id, $data)) {
+        if ($this->prModel->protect(false)->update($id, $data)) {
             session()->setFlashdata(
                 'primary',
                 'Purchase requisition ' .
@@ -973,7 +987,7 @@ class PurchaseRequisitionsController extends AdminController
             'approved_at' => $this->now,
         ];
 
-        if ($this->prModel->update($id, $data)) {
+        if ($this->prModel->protect(false)->update($id, $data)) {
             session()->setFlashdata(
                 'primary',
                 'Purchase requisition ' .
@@ -1073,7 +1087,7 @@ class PurchaseRequisitionsController extends AdminController
         // Perform the update
         $updateData['approval_status'] = $newStatus;
         
-        if ($this->prModel->update($id, $updateData)) {
+        if ($this->prModel->protect(false)->update($id, $updateData)) {
 
             $message = str_replace('_', ' ', $newStatus);
            /* return redirect()->to(site_url('admin/purchasing/purchase-requisitions'))
@@ -1147,7 +1161,7 @@ class PurchaseRequisitionsController extends AdminController
 
         // Attempt to update the document
         try {
-            if ($this->prModel->update($id, $data)) {
+            if ($this->prModel->protect(false)->update($id, $data)) {
                 // Set success flashdata
                 session()->setFlashdata(
                     'primary',

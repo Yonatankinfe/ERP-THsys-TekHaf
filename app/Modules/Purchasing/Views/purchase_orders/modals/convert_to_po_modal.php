@@ -23,6 +23,7 @@
         <form id="convert-to-po-form"
               hx-post="<?= url_to('po-create-from-pr') ?>"
               hx-swap="none" novalidate>
+          <?= csrf_field() ?>
           
           <input type="hidden" id="purchase_requisition_id" name="purchase_requisition_id" value="<?= $pr->id ?>">
 

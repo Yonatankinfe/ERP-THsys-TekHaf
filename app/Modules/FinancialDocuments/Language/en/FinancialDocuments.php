@@ -142,6 +142,7 @@ return [
     'labelCreatedBy' => 'Created by',
     'labelIssuedBy' => 'Issued by',
     'labelApprovedBy' => 'Approved by',
+    'labelApprovedAt' => 'Approved at',
     'labelStatus' => 'Status',
     'labelApprove' => 'Approve',
     'labelRequestForApproval' => 'Request for approval',

@@ -27,7 +27,7 @@ class="back">&larr;
 
 <div id="hx_response"></div>
 
-<form id="myForm" method="post" autocomplete="off" hx-post="<?= $adminLink . 'save' ?>" hx-target="#hx_response" hx-swap="innerHTML" novalidate>
+<form id="myForm" method="post" autocomplete="off" hx-post="<?= $adminLink . 'save' ?>" hx-target="#hx_response" hx-swap="innerHTML">
 
 <?= csrf_field() ?>
 
@@ -137,7 +137,7 @@ class="back">&larr;
 
 <div class="col-md-2">
 <label for="year_of_manufacture" class="form-label"><?= lang('FinancialDocuments.yearOfManufacture') ?></label>
- <input type="number" max="<?= date('Y') ?>" min="2000" name="year_of_manufacture" id="year_of_manufacture" class="form-control" value="<?= old('year_of_manufacture', $financialDocument->year_of_manufacture ?? '2024') ?>" oninput="limitLength(this)">
+ <input type="number" max="<?= date('Y') ?>" min="2000" name="year_of_manufacture" id="year_of_manufacture" class="form-control" value="<?= old('year_of_manufacture', $financialDocument->year_of_manufacture ?? '2025') ?>" oninput="limitLength(this)">
 
 </div>
 </div>
@@ -205,8 +205,7 @@ class="back">&larr;
                     <span class="cursor-move text-muted">
                         <span class="fas fa-grip-vertical"></span>
                     </span>
-                </div>
-                
+                </div>                
 
             <div class="col-md-4 mb-2">                
                 <input type="text" class="form-control itemdescription" name="itemdescription[]" id="itemdescription_1" placeholder="<?= lang('FinancialDocuments.labelItemDescription') ?>" required>
@@ -219,13 +218,13 @@ class="back">&larr;
                 <input type="text" class="form-control itemquantity changesNo" name="itemquantity[]" id="itemquantity_1" placeholder="<?= lang('FinancialDocuments.labelItemQuantity') ?>" value="1" required>
             </div>
             <div class="col-md-2 mb-2">
-                <input type="text" class="form-control amount" name="line_total[]" id="amount_1" placeholder="<?= lang('FinancialDocuments.labelItemLineTotal') ?>" readonly>
+            <input type="text" class="form-control amount" name="line_total[]" id="amount_1" placeholder="<?= lang('FinancialDocuments.labelItemLineTotal') ?>" readonly>
 
-                 <input type="hidden" value="0.00" class="form-control linetaxamount" name="line_tax_amount[]" id="line_tax_amount_1" placeholder="Line tax amount" readonly>
+            <input type="hidden" value="0.00" class="form-control linetaxamount" name="line_tax_amount[]" id="line_tax_amount_1" placeholder="Line tax amount" readonly>
 
-                <input type="hidden" class="form-control itemdefaulttaxrateid" name="itemdefaulttaxrateid[]" id="itemdefaulttaxrateid_1" placeholder="Tax rate id" readonly>
+            <input type="hidden" class="form-control itemdefaulttaxrateid" name="itemdefaulttaxrateid[]" id="itemdefaulttaxrateid_1" placeholder="Tax rate id" readonly>
 
-                  <input type="hidden" class="form-control itemdefaulttaxrateamount" name="itemdefaulttaxrateamount[]" id="itemdefaulttaxrateamount_1" value="0.15" placeholder="Tax rate amount" readonly>
+            <input type="hidden" class="form-control itemdefaulttaxrateamount" name="itemdefaulttaxrateamount[]" id="itemdefaulttaxrateamount_1" value="0.15" placeholder="Tax rate amount" readonly>
 
             </div>
             <div class="col-md-1 mb-2">
@@ -504,7 +503,7 @@ $(document).ready(function () {
               var itemquantity = response[0]["itemquantity"];
               var itemlinetotal = response[0]["line_total"];
               var itemdefaulttaxrateid = response[0]["itemdefaulttaxrateid"];
-              var itemdefaulttaxrateamount = response[0]["itemdefaulttaxrateamount"];              
+              var itemdefaulttaxrateamount = response[0]["itemdefaulttaxrateamount"];
               
               var amount = itemprice * itemquantity;
               document.getElementById("itemid_" + index).value = itemid;
@@ -695,6 +694,8 @@ $(document).ready(function () {
   }, 200);
 });
 </script>
+
+
 
 <style>
 /* CSS for drag and drop functionality */

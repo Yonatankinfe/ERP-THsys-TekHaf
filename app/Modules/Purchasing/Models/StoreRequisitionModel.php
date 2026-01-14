@@ -22,18 +22,9 @@ class StoreRequisitionModel extends Model
         'requested_by_user_at',
         'approver_supervisor_id',
         'approver_supervisor_at',
-        'store_chief_id',
-        'store_chief_at',
         'item_type',
         'is_converted_to_pr',
-        'converted_at',
-        'converted_by',
-        'converted_to_pr_id',
         'notes',
-        'approval_status',
-        'approved_by',
-        'approved_at',
-        'created_by',
     ];
 
     // Dates
@@ -46,14 +37,14 @@ class StoreRequisitionModel extends Model
 
     protected $validationRules = [
         'reference_number' =>
-            'required|is_unique[store_requisitions.reference_number]',
+            'required|is_unique[store_requisitions.reference_number,id,{id}]',
         'request_date' => 'required|valid_date',
         'requested_by_user_id' => 'required|numeric',
         'department_id' => 'required|numeric',
         'item_type' =>
             'required|in_list[consumable,spare_parts,fixed_asset,electronics_appliances,building_materials,industrial_equipment,automotive_parts,equipment,service,other]',
-        'approval_status' =>
-            'required|in_list[draft,pending,pending_supervisor,pending_procurement,approved,rejected,issued,converted_to_pr,converted_to_po]',
+        /* 'approval_status' =>
+            'required|in_list[draft,pending,pending_supervisor,pending_procurement,approved,rejected,issued,converted_to_pr,converted_to_po]', */
     ];
 
     /**
