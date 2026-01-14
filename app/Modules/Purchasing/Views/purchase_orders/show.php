@@ -76,6 +76,14 @@ hx-swap='innerHTML' _='on htmx:afterOnLoad wait 5ms then add .show to #modal the
 </div>
 </x-page-head>
 
+<div class="row justify-content-end">
+<div class="col-auto">
+<?php if (isset($order->id)): ?>
+<?= renderStepper($order->approval_status, 'purchase_orders') ?>
+<?php endif ?>
+</div>
+</div>
+
 <x-admin-box>
 
 <!-- Header Section -->
@@ -85,10 +93,10 @@ hx-swap='innerHTML' _='on htmx:afterOnLoad wait 5ms then add .show to #modal the
         
       </div>
       <div class="text-end">
-        <h5>ZELAKI MANUFACTURING PLC</h5>
+        <h5>TEKHAF TRADING PLC</h5>
         <p>
-          Mekelle Adi Haki<br>
-          Email<?= lang('Purchasing.colon') ?> info@tekhafaluminium.com<br>
+          Kirkos Sub City Woreda 02<br>
+          Email<?= lang('Purchasing.colon') ?> info@tekhaftrading.com<br>
           Phone<?= lang('Purchasing.colon') ?> +251 11 470 3793
         </p>
       </div>

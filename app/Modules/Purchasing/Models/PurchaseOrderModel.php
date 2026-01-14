@@ -4,6 +4,9 @@ namespace App\Modules\Purchasing\Models;
 
 use CodeIgniter\Model;
 use CodeIgniter\I18n\Time;
+use App\Modules\Purchasing\Models\PurchaseRequisitionModel;
+use App\Modules\Purchasing\Models\PurchaseOrderItemModel;
+use App\Modules\Purchasing\Models\PurchaseRequisitionItemModel;
 
 class PurchaseOrderModel extends Model
 {
@@ -22,20 +25,54 @@ class PurchaseOrderModel extends Model
         'item_type',
         'order_date',
         'delivery_date',
+        'expected_delivery_date',
         'sub_total_amount',
         'tax_amount',
+        'discount_amount',
+        'total_amount',
         'grand_total_amount',
-        'approval_status',
+        'payment_terms',
+        'delivery_terms',
+        'warranty_terms',
         'terms',
         'ship_to_address_id',
         'bill_to_address_id',
         'memos',
         'notes',
-        'created_by',
-        'approved_by',
-        'approved_at',
-        'rejected_by',
-        'rejected_at',
+    ];
+
+    protected $validationRules = [
+        'supplier_id' => [
+            'label' => 'supplier id',
+            'rules' => 'required|integer',
+        ],
+        // 'supplier_name' is not a DB field, so validation might need to stay in controller or be handled differently if it was used for lookup. 
+        // However, checking the Controller, it validates 'supplier_name' but saves 'supplier_id'. 
+        // Using strict rules on model might fail if we pass non-DB fields to insert/save unless we use cleanRules(). 
+        // Assuming we will pass only DB fields or Model cleans them. CI4 Model cleans by default if protectFields is true.
+
+        'order_date' => [
+            'label' => 'order date',
+            'rules' => 'required', // valid_date check is better but sticking to controller rules for now, or improving? Improving to valid_date
+        ],
+        'reference_number' => [
+            'label' => 'purchase order number',
+            'rules' => 'required',
+        ],
+
+        'purchase_requisition_id' => [
+            'label' => 'Purchase requisition #',
+            'rules' => 'required|integer',
+        ],
+        
+        'sub_total_amount' => [
+            'label' => 'sub total',
+            'rules' => 'required|decimal',
+        ],
+        'grand_total_amount' => [
+            'label' => 'grand total amount',
+            'rules' => 'required|decimal',
+        ],
     ];
 
     protected $useTimestamps = true;
@@ -44,8 +81,6 @@ class PurchaseOrderModel extends Model
     protected $createdField = 'created_at';
     protected $updatedField = 'updated_at';
     protected $deletedField = 'deleted_at';
-
-    // approval_status ENUM 'draft','pending','sent','received','cancelled'
 
     // Add before update/insert handling
     protected $beforeInsert = ['handleNullDate'];
@@ -103,8 +138,6 @@ class PurchaseOrderModel extends Model
         return $this->where('hash_id', $hashId)->first();
     }
 
-
-
     /**
      * Fetches inventory transaction history with optional filters.
      *
@@ -113,12 +146,26 @@ class PurchaseOrderModel extends Model
      */
     public function getOrdersByFilters(array $filters = [])
     {
+        // Create subquery for converting created_by IDs to full names
+        $userSubquery = $this->db->table('users')
+            ->select('id, CONCAT(first_name, " ", last_name) as created_by_fullname')
+            ->getCompiledSelect();
+
+        // Create subquery for aggregating item quantities per order
+        $itemSubquery = $this->db->table('purchase_order_items')
+             ->select('purchase_order_id, SUM(quantity) as total_quantity')
+             ->groupBy('purchase_order_id')
+             ->getCompiledSelect();
+
         $builder = $this->db
             ->table('purchase_orders as po')
             ->select(
                 '
                                 po.*,
-                                s.name as supp_name, SUM(poi.quantity * poi.unit_price) AS purchase_order_total                                                           
+                                s.name as supp_name, 
+                                SUM(poi.quantity * poi.unit_price) AS purchase_order_total,
+                                u.created_by_fullname,
+                                COALESCE(i.total_quantity, 0) as total_quantity
                                                             
                             ',
             )
@@ -132,8 +179,11 @@ class PurchaseOrderModel extends Model
                 'pr.id = po.purchase_requisition_id',
                 'left',
             )
-        
-            ->join('suppliers as s', 's.id = po.supplier_id', 'left');
+            ->join('suppliers as s', 's.id = po.supplier_id', 'left')
+            // Join with the User Subquery
+            ->join("($userSubquery) as u", 'u.id = po.created_by', 'left')
+            // Join with Item Subquery
+            ->join("($itemSubquery) as i", 'i.purchase_order_id = po.id', 'left');
 
         // Apply filters
         if (!empty($filters['start_date'])) {
@@ -150,13 +200,19 @@ class PurchaseOrderModel extends Model
             } else {
                 $builder->where('s.name', $filters['supplier_name']);
             }
-        }        
+        }
 
         if (!empty($filters['approval_status'])) {
             if (is_array($filters['approval_status'])) {
-                $builder->whereIn('po.approval_status', $filters['approval_status']);
+                $builder->whereIn(
+                    'po.approval_status',
+                    $filters['approval_status'],
+                );
             } else {
-                $builder->where('po.approval_status', $filters['approval_status']);
+                $builder->where(
+                    'po.approval_status',
+                    $filters['approval_status'],
+                );
             }
         }
 
@@ -170,7 +226,7 @@ class PurchaseOrderModel extends Model
                 ->orLike('po.approval_status', $search)
                 ->orLike('po.memos', $search)
                 ->orLike('po.terms', $search)
-               ->groupEnd();
+                ->groupEnd();
         }
 
         $builder->groupBy('po.id'); // Group by purchase_order_id
@@ -179,17 +235,18 @@ class PurchaseOrderModel extends Model
 
         return $builder->get()->getResult();
     }
+    
 
-
-
-     /**
+    /**
      * Fetches inventory transaction history with optional filters.
      *
      * @param array $filters An associative array of filters (e.g., 'order_date', 'end_date', 'transaction_type', 'item_search').
      * @return array Of objects representing transaction records.
      */
-    public function getOrdersBySupplierIdByFilters(array $filters = [], int $supplierId = 0)
-    {
+    public function getOrdersBySupplierIdByFilters(
+        array $filters = [],
+        int $supplierId = 0,
+    ) {
         $builder = $this->db
             ->table('purchase_orders as po')
             ->select(
@@ -211,7 +268,6 @@ class PurchaseOrderModel extends Model
             )
             ->join('suppliers as s', 's.id = po.supplier_id', 'left');
 
-
         $builder->where('po.supplier_id =', $supplierId);
         $builder->where('po.approval_status =', 'approved');
 
@@ -224,8 +280,6 @@ class PurchaseOrderModel extends Model
             $builder->where('po.order_date <=', $filters['end_date']);
         }
 
-
-
         if (!empty($filters['item_search'])) {
             $builder
                 ->groupStart()
@@ -235,16 +289,12 @@ class PurchaseOrderModel extends Model
                 ->groupEnd();
         }
 
-
-
         $builder->groupBy('po.id'); // Group by purchase_order_id
         // Default order
         $builder->orderBy('po.order_date', 'DESC');
 
         return $builder->get()->getResult();
     }
-
-
 
     /**
      * Calculates the total monetary value of all issued inventory within a date range.
@@ -336,15 +386,14 @@ class PurchaseOrderModel extends Model
         return $ordersForSelect;
     }
 
-
-
     /**
-     * 
+     *
      *
      */
     public function getSuppliersForFilters()
     {
-        return $this->db->table('purchase_orders po')
+        return $this->db
+            ->table('purchase_orders po')
             ->distinct()
             ->select('po.supplier_id, s.name as supp_name')
             ->join('suppliers s', 's.id = po.supplier_id', 'left')
@@ -352,10 +401,7 @@ class PurchaseOrderModel extends Model
             ->orderBy('s.name', 'ASC')
             ->get()
             ->getResult();
-    }  
-
-
-
+    }
 
     /**
      * Gets the count of purchase orders created in the last 365 days.
@@ -1223,5 +1269,278 @@ class PurchaseOrderModel extends Model
             ->where('purchase_orders.order_date <=', $endDate)
             ->groupBy('users.id, user_name')
             ->findAll();
+    }
+
+    /**
+     * Generate unique hash id
+     */
+    public function generateUniqueHashId()
+    {
+        // Generate 16 random bytes of binary data
+        $randomBytes = random_bytes(9);
+
+        // Convert the binary data to a hexadecimal string
+        $hashId = bin2hex($randomBytes);
+
+        return $hashId;
+    }
+
+    /**
+     * Get the latest reference number
+     */
+    public function getLatestReferenceNumber()
+    {
+        return $this->select('reference_number')
+            ->orderBy('id', 'DESC')
+            ->first();
+    }
+
+    /**
+     * Generate the next sequential reference number for a Purchase Requisition (SR) for the current year.
+     *
+     * The reference number follows the format: XXXXXXX
+     * - PI: A fixed prefix indicating Purchase Requisition.
+     * - YYYY: The current year.
+     * - XXXXXXX: A 7-digit incrementing number starting from 0001 each year.
+     *
+     * If a last reference number exists and is from the current year, this method increments its numeric part.
+     * If no reference exists or the last reference is from a different year, numbering starts from 0001.
+     *
+     * @param object|null $lastReference The last reference object containing `reference_number` (e.g., "PR-0005051").
+     * @return string The next formatted reference number (e.g., "PR-0005051").
+     */
+
+    public function generateNextReferenceNumber($lastReference)
+    {
+        // If there is no last reference, start from 1
+        if (!$lastReference || !$lastReference->reference_number) {
+            return sprintf('%07d', 1);
+        }
+
+        $lastReferenceNumber = $lastReference->reference_number;
+
+        // Check if the reference number is already in the 7-digit format
+        if (preg_match('/^\d{7}$/', $lastReferenceNumber)) {
+            // It's already a 7-digit number, just increment it
+            $lastNumber = (int) $lastReferenceNumber;
+            $newNumber = $lastNumber + 1;
+            return sprintf('%07d', $newNumber);
+        }
+
+        // Try to extract number from hyphen-separated format
+        $lastParts = explode('-', $lastReferenceNumber);
+
+        // If we have multiple parts, try to find the numeric part
+        if (count($lastParts) > 1) {
+            // Look for the numeric part (could be in different positions)
+            foreach ($lastParts as $part) {
+                if (is_numeric($part)) {
+                    $lastNumber = (int) $part;
+                    $newNumber = $lastNumber + 1;
+                    return sprintf('%07d', $newNumber);
+                }
+            }
+        } else {
+            // If it's not hyphen-separated, try to extract the number directly
+            if (is_numeric($lastReferenceNumber)) {
+                $lastNumber = (int) $lastReferenceNumber;
+                $newNumber = $lastNumber + 1;
+                return sprintf('%07d', $newNumber);
+            }
+        }
+
+        // Fallback: if nothing works, start from 1
+        return sprintf('%07d', 1);
+    }
+
+
+
+    /**
+     * Generates a unique and sequential reference number for financial documents such as requisitions.
+     *
+     * The generated reference number follows the format: PREFIX-YYYY-XXXX
+     * - PREFIX: "PR" for Purchase requisitions (Purchase Orders), "PO".
+     * - YYYY: The current year.
+     * - XXXX: A 4-digit incrementing number that resets every year per document type.
+     *
+     * The method:
+     * - Checks if there is already a number tracker entry for the given type and year.
+     * - If found, it increments the last used number and updates the tracker.
+     * - If not found, it initializes a new entry starting with 0001.
+     * - Uses a database transaction to ensure atomicity and consistency.
+     *
+     * @param string $type The document type, either 'purchase_requisition' or 'purchase_orders'. Defaults to 'purchase_requisition'.
+     * @return string The generated reference number, e.g., "PR-2025-0003" or "PO-2025-0001".
+     * @throws \RuntimeException If the database transaction fails.
+     */
+   public function generateReferenceNumber(
+        string $type = 'purchase_orders',
+    ): string {
+        $db = \Config\Database::connect();
+        $referenceNumber = '';
+
+        // Start transaction to lock the tracker table row
+        $db->transStart();
+
+        // Check if an entry exists for the type and year
+        $query = $db
+            ->table('purchasing_number_tracker')
+            ->where(['type' => $type])
+            ->get();
+
+        if ($query->getNumRows() > 0) {
+            // Increment the last number
+            $row = $query->getRow();
+            $newNumber = $row->last_number + 1;
+
+            // Update the last number
+            $db->table('purchasing_number_tracker')
+                ->where(['type' => $type])
+                ->update(['last_number' => $newNumber]);
+        } else {
+            // Create an entry for the new type and year
+            $newNumber = 1;
+            $db->table('purchasing_number_tracker')->insert([
+                'type' => $type,
+                'last_number' => $newNumber,
+            ]);
+        }
+
+        $db->transComplete();
+
+        if ($db->transStatus() === false) {
+            // If the transaction failed, throw an exception
+            throw new RuntimeException(
+                'Failed to generate reference number for type: ' . $type,
+            );
+        }
+
+        // Determine the prefix based on the type
+        $prefix = match ($type) {
+            'purchase_orders' => 'PO',
+            default => 'PO', // Defaults to SR for 'store_requisitions'
+        };
+
+        // Format the reference number (e.g., "0005051")
+        $referenceNumber = sprintf('%07d', $newNumber);
+
+        return $referenceNumber;
+    }
+
+
+
+
+
+    /**
+     * Creates a new Purchase Order from an improved Purchase Requisition.
+     * Handles validation, ID generation, item copying, and status updates.
+     *
+     * @param int $prId
+     * @param array $data Input data (supplier_id, expected_delivery_date, etc.)
+     * @param int $userId ID of the user creating the PO
+     * @return array Result ['success' => bool, 'hash_id' => string|null, 'message' => string]
+     * @throws \Exception
+     */
+    public function createPOFromPR(int $prId, array $data, int $userId): array
+    {
+        $db = \Config\Database::connect();
+        $db->transStart();
+
+        try {
+            $prModel = new PurchaseRequisitionModel();
+            $prItemsModel = new PurchaseRequisitionItemModel();
+            $poItemsModel = new PurchaseOrderItemModel();
+            
+            // Validate PR
+            $pr = $prModel->find($prId);
+            if (!$pr) {
+                throw new \Exception('PR not found');
+            }
+            if ($pr->approval_status !== 'approved') {
+                throw new \Exception('PR must be approved');
+            }
+            if ($pr->converted_to_po_id) {
+                throw new \Exception('PR already converted to PO');
+            }
+
+            // Generate IDs
+            $hashId = $this->generateUniqueHashId();
+            $lastReferenceNumber = $this->getLatestReferenceNumber();
+            $referenceNumber = $this->generateNextReferenceNumber($lastReferenceNumber);
+
+            // Prepare PO Data
+            $poData = [
+                'hash_id' => $hashId,
+                'reference_number' => $referenceNumber,
+                'purchase_requisition_id' => $prId,
+                'supplier_id' => $data['supplier_id'],
+                'order_date' => date('Y-m-d H:i:s'), // Now
+                'expected_delivery_date' => $data['expected_delivery_date'],
+                'payment_terms' => $data['payment_terms'] ?? null,
+                'notes' => $data['notes'] ?? null,
+                'item_type' => 'consumable', // Default based on original code
+                'approval_status' => 'draft',
+                'user_id' => $userId,
+                'created_by' => $userId,
+            ];
+
+            // Insert PO
+            $poId = $this->protect(false)->insert($poData);
+            if (!$poId) {
+                throw new \Exception('Failed to create PO');
+            }
+
+            // Copy Items
+            $prItems = $prItemsModel->where('purchase_requisition_id', $prId)->findAll();
+            $subtotal = 0;
+
+            foreach ($prItems as $prItem) {
+                $poItemData = [
+                    'item_type' => 'consumable',
+                    'expected_delivery_date' => $data['expected_delivery_date'],
+                    'purchase_order_id' => $poId,
+                    'pr_item_id' => $prItem->id,
+                    'item_id' => $prItem->item_id,
+                    'item_code' => $prItem->code,
+                    'item_description' => $prItem->description,
+                    'ordered_qty' => $prItem->quantity,
+                    'unit_of_measure' => $prItem->unit_of_measure,
+                    // Initial values
+                    'unit_price' => 0,
+                    'line_total' => 0,
+                    'line_total_amount' => 0,
+                ];
+                $poItemsModel->insert($poItemData);
+                // $subtotal calculation effectively 0 here since unit_price is 0, but keeping logic structure
+            }
+
+            // Update PO Totals (if needed, currently 0)
+            $this->update($poId, [
+                'sub_total_amount' => 0,
+                'total_amount' => 0
+            ]);
+
+            // Update PR Status
+            $prModel->update($prId, [
+                'approval_status' => 'converted_to_po',
+                'converted_to_po_id' => $poId,
+                'is_converted_to_po' => 1,
+                'converted_at' => date('Y-m-d H:i:s'),
+                'converted_by' => $userId,
+            ]);
+
+            $db->transComplete();
+
+            if ($db->transStatus() === false) {
+                throw new \Exception('Transaction failed');
+            }
+
+            return ['success' => true, 'hash_id' => $hashId];
+
+        } catch (\Exception $e) {
+            $db->transRollback();
+            // Re-throw or return error
+            throw $e; 
+        }
     }
 }

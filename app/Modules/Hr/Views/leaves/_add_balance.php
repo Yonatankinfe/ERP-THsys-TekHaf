@@ -1,0 +1,96 @@
+<div id="modal-backdrop" class="modal-backdrop fade show"></div>
+
+<div class="modal fade show" id="modal" style="display:block;">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content shadow-lg border-0">
+            <form id="addBalanceForm" method="post" action="<?= $adminLink . 'addNewBalance/' . esc($employee->hash_id) ?>">
+                
+                <div class="modal-header border-bottom-0">
+                    <h5 class="modal-title" id="modalLabel">Add</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="<?= lang('Departments.close') ?>" onclick="closeModal()"></button>
+                </div>
+
+                <div class="modal-body px-4 pb-4">
+                    <div class="text-center mb-4">
+                        <div class="d-inline-flex align-items-center justify-content-center rounded-circle bg-success text-white mb-2 p-3">
+                            <i class="fas fa-plus fa-2x"></i>
+                        </div>
+                        <h6 class="mb-0"><?= lang('Hr.annualLeave') ?></h6>
+                    </div>
+
+                    <div class="form-floating mb-3">
+                        <input type="number" class="form-control" id="amount" name="amount" placeholder="Amount (Days)" min="0" step="0.5" required>
+                        <label for="amount"><?= lang('Hr.amountDays') ?></label>
+                    </div>
+
+                    <div class="col-md-12 mt-3">
+                        <label for="data_date" class=""><?= lang('Hr.dataDate') ?></label>
+                        <div class="line-input-group d-flex align-items-center border-bottom">
+                            <i class="bi bi-calendar-event fs-5 text-secondary me-3"></i>
+                            
+                            <?php
+                                $dataDate = old('data_date', $leaveBalance->data ?? '');
+                                [$y, $m, $d] = $dataDate ? explode('-', $dataDate) : ['', '', ''];
+                                $currentYear = date('Y');
+                                $months = [
+                                    1 => 'Jan', 2 => 'Feb', 3 => 'Mar', 4 => 'Apr', 5 => 'May', 6 => 'Jun',
+                                    7 => 'Jul', 8 => 'Aug', 9 => 'Sep', 10 => 'Oct', 11 => 'Nov', 12 => 'Dec',
+                                ];
+                            ?>
+
+                            <div class="d-flex gap-2 w-100">
+                                <select id="data_day" class="form-select border-0 shadow-none flex-fill" onchange="updateDataDate()">
+                                    <option value="" disabled <?= empty($d) ? 'selected' : '' ?>><?= lang('Hr.day') ?></option>
+                                    <?php for($i=1; $i<=31; $i++): ?>
+                                        <option value="<?= $i ?>" <?= (int)$d === $i ? 'selected' : '' ?>><?= $i ?></option>
+                                    <?php endfor; ?>
+                                </select>
+
+                                <select id="data_month" class="form-select border-0 shadow-none flex-fill" onchange="updateDataDate()">
+                                    <option value="" disabled <?= empty($m) ? 'selected' : '' ?>><?= lang('Hr.month') ?></option>
+                                    <?php foreach($months as $num => $name): ?>
+                                        <option value="<?= $num ?>" <?= (int)$m === $num ? 'selected' : '' ?>><?= $name ?></option>
+                                    <?php endforeach; ?>
+                                </select>
+
+                                <select id="data_year" class="form-select border-0 shadow-none flex-fill" onchange="updateDataDate()">
+                                    <option value="" disabled <?= empty($y) ? 'selected' : '' ?>><?= lang('Hr.year') ?></option>
+                                    <?php for($yr=$currentYear; $yr >= $currentYear - 100; $yr--): ?>
+                                        <option value="<?= $yr ?>" <?= (int)$y === $yr ? 'selected' : '' ?>><?= $yr ?></option>
+                                    <?php endfor; ?>
+                                </select>
+                            </div>
+                        </div>
+                        <input type="hidden" id="data_date" name="data_date" value="<?= esc($dataDate) ?>">
+                    </div>
+
+                    <script>
+                    function updateDataDate() {
+                        const day = document.getElementById('data_day').value;
+                        const month = document.getElementById('data_month').value;
+                        const year = document.getElementById('data_year').value;
+
+                        if (day && month && year) {
+                            // Format as YYYY-MM-DD
+                            const formatted = `${year}-${String(month).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+                            document.getElementById('data_date').value = formatted;
+                        } else {
+                            document.getElementById('data_date').value = '';
+                        }
+                    }
+                    </script>
+
+                    <div class="form-floating mb-3">
+                        <textarea class="form-control" placeholder="Reason for Adjustment" id="reason" name="reason" style="height: 100px"></textarea>
+                        <label for="reason"><?= lang('Hr.reasonForAdjustmentOptional') ?></label>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="submit" class="btn btn-primary rounded-pill"><?= lang('Hr.add') ?></button>
+                    <button type="button" class="btn btn-light rounded-pill" data-bs-dismiss="modal" onclick="closeModal()"><?= lang('Departments.cancel') ?></button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

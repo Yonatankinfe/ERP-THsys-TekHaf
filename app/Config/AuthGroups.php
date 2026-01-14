@@ -90,10 +90,9 @@ class AuthGroups extends BonfireAuthGroups
             'description' =>
                 'The Procurement team is responsible for managing and overseeing the sourcing, purchasing, and vendor management processes.',
         ],        
-        'procurement_office' => [
+        'procurement_officer' => [
             'title' => 'Procurement Officer',
-            'description' =>
-                'The Procurement team is responsible for managing and overseeing the sourcing, purchasing, and vendor management processes.',
+            'description' => 'Manages the day-to-day sourcing, purchasing, and vendor relationships under the direction of a manager.',
         ],
         'humanresources' => [
             'title' => 'Human Resources',
@@ -174,11 +173,18 @@ class AuthGroups extends BonfireAuthGroups
             'description' =>
                 'Responsible for overseeing and managing daily transport operations, ensuring efficient vehicle utilization, and maintaining compliance with company policies and regulations. This role involves coordinating vehicle dispatch, monitoring fleet performance, tracking fuel consumption, and ensuring timely maintenance to minimize downtime. The officer works closely with drivers, mechanics, and management to optimize transport efficiency while maintaining safety and cost-effectiveness.',
         ],
+
         'after_sales' => [
             'title' => 'After Sales',
             'description' =>
-                'Access to customer relationship management (CRM) tools, sales pipeline management, and reporting.',
+                'The After Sales team is responsible for providing post-sale customer support, handling service requests, managing warranties and repairs, ensuring customer satisfaction, and maintaining ongoing customer relationships.',
         ],
+        
+        'store_keeper' => [
+            'title' => 'Store Keeper',
+            'description' =>
+                'The Store Keeper team is responsible for managing inventory, receiving and inspecting incoming goods, maintaining accurate stock records, organizing storage, and ensuring the timely issuance and distribution of materials.',
+        ],               
     ];
 
     /**
@@ -225,6 +231,79 @@ class AuthGroups extends BonfireAuthGroups
         'employees.edit'          => 'Can edit existing employees',
         'employees.delete'        => 'Can delete existing employees',
         'employees.settings'      => 'Can manage employees settings in admin area',
+
+        'grievances.list'          => 'Can view list of grievance',
+        'grievances.view'          => 'Can view grievance details',
+        'grievances.create'        => 'Can create new grievance',
+        'grievances.edit'          => 'Can edit existing grievance',
+        'grievances.delete'        => 'Can delete existing grievance',
+        'grievances.settings'      => 'Can manage grievance settings in admin area',
+
+        'performances.list'          => 'Can view list of performances',
+        'performances.view'          => 'Can view performance details',
+        'performances.create'        => 'Can create new performance',
+        'performances.edit'          => 'Can edit existing performance',
+        'performances.delete'        => 'Can delete existing performances',
+        'performances.settings'      => 'Can manage performance settings in admin area',
+
+        'personnels.list'          => 'Can view list of Personnel_Requests',
+        'personnels.view'          => 'Can view Personnel_Requests details',
+        'personnels.create'        => 'Can create new Personnel_Requests',
+        'personnels.edit'          => 'Can edit existing Personnel_Requests',
+        'personnels.delete'        => 'Can delete existing Personnel_Requests',
+        'personnels.settings'      => 'Can manage Personnel_Requests settings in admin area',
+
+        'jobs.list'          => 'Can view list of Jobs',
+        'jobs.view'          => 'Can view Jobs details',
+        'jobs.create'        => 'Can create new Jobs',
+        'jobs.edit'          => 'Can edit existing Jobs',
+        'jobs.delete'        => 'Can delete existing Jobs',
+        'jobs.settings'      => 'Can manage Jobs settings in admin area',
+
+        'recruitment.list'          => 'Can view list of Recruitment',
+        'recruitment.view'          => 'Can view Recruitment details',
+        'recruitment.create'        => 'Can create new Recruitment',
+        'recruitment.edit'          => 'Can edit existing Recruitment',
+        'recruitment.delete'        => 'Can delete existing Recruitment',
+        'recruitment.settings'      => 'Can manage Recruitment settings in admin area',
+
+        'leave.list'          => 'Can view list of Leave',
+        'leave.view'          => 'Can view Leave details',
+        'leave.create'        => 'Can create new Leave',
+        'leave.edit'          => 'Can edit existing Leave',
+        'leave.delete'        => 'Can delete existing Leave',
+        'leave.settings'      => 'Can manage Leave settings in admin area',
+
+        'transfers.list'          => 'Can view list of transfer request',
+        'transfers.view'          => 'Can view transfer request details',
+        'transfers.create'        => 'Can create new transfer',
+        'transfers.edit'          => 'Can edit existing transfer',
+        'transfers.delete'        => 'Can delete existing transfer',
+        'transfers.settings'      => 'Can manage transfer settings in admin area',
+
+        'disciplines.list'          => 'Can view list of discipline',
+        'disciplines.view'          => 'Can view discipline details',
+        'disciplines.create'        => 'Can create new discipline',
+        'disciplines.edit'          => 'Can edit existing discipline',
+        'disciplines.delete'        => 'Can delete existing discipline',
+        'disciplines.settings'      => 'Can manage discipline settings in admin area',
+
+
+        'trainings.list'          => 'Can view list of trainings',
+        'trainings.view'          => 'Can view training details',
+        'trainings.create'        => 'Can create new training',
+        'trainings.edit'          => 'Can edit existing training',
+        'trainings.delete'        => 'Can delete existing training',
+        'trainings.settings'      => 'Can manage training settings in admin area',
+
+        'payroll.list'          => 'Can view list of payroll',
+        'payroll.view'          => 'Can view payroll details',
+        'payroll.create'        => 'Can create new payroll',
+        'payroll.edit'          => 'Can edit existing payroll',
+        'payroll.delete'        => 'Can delete existing payroll',
+        'payroll.settings'      => 'Can manage payroll settings in admin area',
+        'payroll.approve'       => 'Can approve payroll',
+        'payroll.reject'        => 'Can reject payroll',
 
 
         // Clients module related permissions:
@@ -510,6 +589,7 @@ class AuthGroups extends BonfireAuthGroups
         'storerequisitions.print'  => 'Can print a store requisition',
         'storerequisitions.cancel'  => 'Can cancel a store requisition (after creation, before approval/rejection)',
         'storerequisitions.generate_stv'  => 'Can generate a Stock Transfer Voucher (STV) from an approved Store Requisition',
+        'storerequisitions.generate_pr'=> 'Can generate a Purchase requisition from an approved Store Requisition',
         'storerequisitions.settings' => 'Can manage store requisition settings in admin area',    
 
         /*
@@ -661,6 +741,16 @@ class AuthGroups extends BonfireAuthGroups
             'stocktransfer.*',
             'suppliers.*',
             'employees.*',
+            'jobs.*',
+            'personnels.*',
+            'leaves.*',
+            'recruitments.*',
+            'disciplines.*',
+            'grievances.*',
+            'performances.*',
+            'payroll.*',
+            'trainings.*',
+            'transfers.*'
 
         ],
         'admin' => [
@@ -703,6 +793,8 @@ class AuthGroups extends BonfireAuthGroups
             'maintenancereport.*',
             'inventoryreport.*',
             'storerequisitions.*',
+            'purchaserequisitions.*',
+            
         ],
         'developer' => [
             'admin.access',
@@ -724,6 +816,59 @@ class AuthGroups extends BonfireAuthGroups
         'user' => [],
 
         'beta' => ['beta.access'],
+        'general_manager' => [
+            'admin.access',
+            'users.list',
+            'users.create',
+            'users.edit',
+            'users.delete',
+            'users.settings',
+            'groups.settings',
+            'beta.access',
+            'me.edit',
+            'me.security',
+            'departments.list',
+            'departments.create',
+            'qpmitems.create',
+            'qpmmetrics.list',
+            'qpmmetrics.create',
+            'qpmmeasurements.create',
+            'items.list',
+            'items.create',
+            'items.edit',
+            'salesrepresentatives.list',
+            'salesrepresentatives.create',
+            'salesrepresentatives.edit',
+            'salesrepresentatives.settings',
+            'clients.list',
+            'clients.create',
+            'clients.edit',
+            'clients.settings',
+            'clients.view',
+            'reports.*',
+            'statusreports.*',
+            'banks.list',
+            'banks.settings',
+            'quotereports.*',
+            'salesreports.*',
+            'vehicleidentification.*',
+            'vehicles.*',
+            'maintenancerequest.*',
+            'parts.*',
+            'quotes.*',
+            'salesinvoices.*',
+            'maintenancereport.*',
+            'inventoryreport.*',
+            'storerequisitions.*',
+            'purchaserequisitions.*',
+            'purchaseorders.*',
+            'goodsreceivingvouchers.*',
+            'storeissuevouchers.*',
+            'warehouselocations.*',
+            'stocktransfer.*',
+            'suppliers.*',
+            'employees.*',            
+        ],        
         'manager' => [
             'admin.access',
             'users.list',
@@ -768,6 +913,8 @@ class AuthGroups extends BonfireAuthGroups
             'maintenancereport.*',
             'inventoryreport.*',
             'storerequisitions.*',
+            'purchaserequisitions.*',
+            
         ],
         'marketing' => [
             'admin.access',
@@ -809,6 +956,9 @@ class AuthGroups extends BonfireAuthGroups
             'storerequisitions.settings',
             'storerequisitions.view',
             'storerequisitions.approve',
+            'purchaserequisitions.list',
+            'purchaserequisitions.view',
+            'purchaserequisitions.settings',            
         ],
         'financemanager' => [
             'admin.access',
@@ -847,7 +997,10 @@ class AuthGroups extends BonfireAuthGroups
             'storerequisitions.edit',
             'storerequisitions.list',
             'storerequisitions.settings',
-            'storerequisitions.view',            
+            'storerequisitions.view',   
+            'purchaserequisitions.list',
+            'purchaserequisitions.view',
+            'purchaserequisitions.settings',                     
         ],
         'finance' => [
             'admin.access',
@@ -883,7 +1036,10 @@ class AuthGroups extends BonfireAuthGroups
             'storerequisitions.edit',
             'storerequisitions.list',
             'storerequisitions.settings',
-            'storerequisitions.view',            
+            'storerequisitions.view', 
+            'purchaserequisitions.list',
+            'purchaserequisitions.view',
+            'purchaserequisitions.settings',                    
 
 
         ],
@@ -901,6 +1057,9 @@ class AuthGroups extends BonfireAuthGroups
             'salesinvoices.*',
             'quotereports.*',
             'salesreports.*',
+            'purchaserequisitions.list',
+            'purchaserequisitions.view',
+            'purchaserequisitions.settings',            
         ],
         'procurement' => [
             'admin.access',
@@ -949,7 +1108,7 @@ class AuthGroups extends BonfireAuthGroups
                    
         ],        
 
-        'procurement_office' => [
+        'procurement_officer' => [
             'admin.access',
             'me.edit',
             'me.security',
@@ -965,12 +1124,16 @@ class AuthGroups extends BonfireAuthGroups
             'storerequisitions.edit',
             'storerequisitions.list',
             'storerequisitions.settings',
-            'storerequisitions.view',            
+            'storerequisitions.view',   
+            'purchaserequisitions.list',
+            'purchaserequisitions.view',
+            'purchaserequisitions.settings',                     
         ],
 
         'hr_manager' => ['admin.access', 'me.edit', 'me.security'],
         'humanresources' => ['admin.access', 'me.edit', 'me.security'],
         'hr_payroll' => ['admin.access', 'me.edit', 'me.security'],
+
         'salesrepresentative' => [
             'admin.access',
             'beta.access',
@@ -996,6 +1159,9 @@ class AuthGroups extends BonfireAuthGroups
             'storerequisitions.list',
             'storerequisitions.settings',
             'storerequisitions.view',            
+            'purchaserequisitions.list',
+            'purchaserequisitions.view',
+            'purchaserequisitions.settings',            
         ],
         'customersupport' => [
             'admin.access',
@@ -1020,7 +1186,10 @@ class AuthGroups extends BonfireAuthGroups
             'storerequisitions.edit',
             'storerequisitions.list',
             'storerequisitions.settings',
-            'storerequisitions.view',            
+            'storerequisitions.view',  
+            'purchaserequisitions.list',
+            'purchaserequisitions.view',
+            'purchaserequisitions.settings',                      
         ],
 
         'transport_operation_manager' => [
@@ -1041,7 +1210,10 @@ class AuthGroups extends BonfireAuthGroups
             'storerequisitions.edit',
             'storerequisitions.list',
             'storerequisitions.settings',
-            'storerequisitions.view',            
+            'storerequisitions.view',   
+            'purchaserequisitions.list',
+            'purchaserequisitions.view',
+            'purchaserequisitions.settings',                     
         ],
 
         'transport_operation_officer' => [
@@ -1062,7 +1234,10 @@ class AuthGroups extends BonfireAuthGroups
             'storerequisitions.edit',
             'storerequisitions.list',
             'storerequisitions.settings',
-            'storerequisitions.view',            
+            'storerequisitions.view',  
+            'purchaserequisitions.list',
+            'purchaserequisitions.view',
+            'purchaserequisitions.settings',                      
         ],
 
         'maintenance_manager' => [
@@ -1086,10 +1261,13 @@ class AuthGroups extends BonfireAuthGroups
             'storerequisitions.edit',
             'storerequisitions.list',
             'storerequisitions.settings',
-            'storerequisitions.view',            
+            'storerequisitions.view', 
+            'purchaserequisitions.list',
+            'purchaserequisitions.view',
+            'purchaserequisitions.settings',                       
         ],
 
-            'maintenance_officer' => [
+        'maintenance_officer' => [
             'admin.access',
             'me.security',
             'maintenancerequest.list',
@@ -1118,7 +1296,10 @@ class AuthGroups extends BonfireAuthGroups
             'storerequisitions.edit',
             'storerequisitions.list',
             'storerequisitions.settings',
-            'storerequisitions.view',            
+            'storerequisitions.view', 
+            'purchaserequisitions.list',
+            'purchaserequisitions.view',
+            'purchaserequisitions.settings',                       
         ],
 
         'maintenance_team_manager' => [
@@ -1148,7 +1329,10 @@ class AuthGroups extends BonfireAuthGroups
             'storerequisitions.edit',
             'storerequisitions.list',
             'storerequisitions.settings',
-            'storerequisitions.view',            
+            'storerequisitions.view', 
+            'purchaserequisitions.list',
+            'purchaserequisitions.view',
+            'purchaserequisitions.settings',                       
         ],
 
         'mechanic' => [
@@ -1160,6 +1344,40 @@ class AuthGroups extends BonfireAuthGroups
             'storerequisitions.list',
             'storerequisitions.settings',
             'storerequisitions.view',
+            'purchaserequisitions.list',
+            'purchaserequisitions.view',
+            'purchaserequisitions.settings',
+
         ],
+
+        'store_keeper' => [
+            'admin.access',
+            // 'me.edit',
+            'me.security',
+            'banks.list',
+            'banks.settings',
+            'banks.view',
+            'items.list',
+            'items.settings',
+            'items.view',
+            'vehicleidentification.list',
+            'vehicleidentification.settings',
+            'vehicleidentification.view',
+            'vehicles.list',
+            'vehicles.settings',
+            'vehicles.view',
+            'parts.list',
+            'parts.settings',
+            'parts.view',
+            'storerequisitions.*',            
+            'purchaserequisitions.list',
+            'purchaserequisitions.view',
+            'purchaserequisitions.create',
+            'purchaserequisitions.edit',
+            'purchaserequisitions.settings',
+            'purchaserequisitions.delete',
+
+        ],
+
     ];
 }

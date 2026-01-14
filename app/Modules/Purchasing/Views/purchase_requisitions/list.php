@@ -7,7 +7,7 @@
                 <h2 class="text-2xl font-semibold"><?= lang('Purchasing.purchaseRequisitionsTitle') ?></h2>
             </div>
             <?php if (auth()->user()->can('purchaserequisitions.create')): ?>
-                <div class="col-auto">          
+                <div class="col-auto d-none">          
 
             <a href="<?= url_to('purchaserequisition-new') ?>" class="d-inline-flex align-items-center btn btn-primary text-decoration-none px-3 rounded-pill"><?= lang(
     'Purchasing.newPurchaseRequisitionPage',
@@ -84,11 +84,11 @@
                 <div x-show="filtersOpen" x-collapse.duration.300ms class="filter-container">
                     <div class="row mb-4 border-bottom pb-4">
                         <div class="col-md-2">
-                            <label for="startDate" class="form-label">Start date:</label>
+                            <label for="startDate" class="form-label"><?= lang('Purchasing.labelStartDate') ?></label>
                             <input type="text" class="form-control" id="startDate" autocomplete="off">
                         </div>
                         <div class="col-md-2">
-                            <label for="endDate" class="form-label">End date:</label>
+                            <label for="endDate" class="form-label">End date</label>
                             <input type="text" class="form-control" id="endDate" autocomplete="off">
                         </div>
                         <div class="col-md-2">
@@ -107,7 +107,8 @@
                             <select class="form-control" id="approvalStatus" name="approvalStatus">
                                 <option value="">All</option>
                                 <option value="draft">Draft</option>
-                                <option value="pending">Pending</option>
+                                <option value="pending_procurement">Pending Procurement</option>
+                                <option value="pending_gm">Pending GM</option>
                                 <option value="approved">Approved</option>
                                 <option value="converted_to_po">Converted to PO</option>
                             </select>
@@ -142,6 +143,24 @@
 
 
 </x-admin-box>
+
+
+
+<!-- Items Modal -->
+<div class="modal fade" id="itemsModal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-labelledby="staticBackdropLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header border-0">
+                <h5>PR Items</h5>
+                <button type="button" class="position-absolute top-0 end-0 p-3 m-3 btn-close bg-secondary bg-opacity-10 rounded-pill" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="items-modal-body">
+                <!-- HTMX loads items here -->
+            </div>
+        </div>
+    </div>
+</div>
+
 
 
 <?php $this->endSection() ?>

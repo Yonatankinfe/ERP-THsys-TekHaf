@@ -18,7 +18,7 @@
 
 
 <div class="modal-header border-0">
-<h5 class="modal-title"><?= lang('Purchasing.labelRequestForApproval') ?> - <?= lang('Purchasing.labelStoreRequisitionNumber') ?>: <?= $requisition->reference_number ?></h5>
+<h5 class="modal-title"><?= lang('Purchasing.labelRequestForApproval') ?> - <?= lang('Purchasing.labelStoreRequisitionNumberShort') ?>: <?= $requisition->reference_number ?></h5>
 <button type="button" class="position-absolute top-0 end-0 p-3 m-3 btn-close bg-secondary bg-opacity-10 rounded-pill" data-bs-dismiss="modal" aria-label="Close" onclick="closeModal()"></button>
 </div>
 
@@ -27,14 +27,9 @@
 
 <div class="row justify-content-end">
 <div class="col-auto">
-<!-- 'draft','pending_supervisor','approved_by_supervisor','pending_procurement','approved_by_procurement','rejected','issued' -->
+
 <?php if (isset($requisition->id)): ?>
-<ul class="odoo-stepper">
-    <li class="step <?= ($requisition->approval_status == 'draft') ? 'active' : '' ?>">Draft</li>
-    <li class="step <?= ($requisition->approval_status == 'pending_supervisor') ? 'active' : '' ?>">Pending supervisor</li>
-    <li class="step <?= ($requisition->approval_status == 'pending_procurement') ? 'active' : '' ?>">Pending procurement</li>
-    <li class="step <?= ($requisition->approval_status == 'approved_by_procurement') ? 'active' : '' ?>">Approved</li>
-</ul>
+<?= renderStepper($requisition->approval_status, 'store_requisitions') ?>
 <?php endif ?>
 
 </div>

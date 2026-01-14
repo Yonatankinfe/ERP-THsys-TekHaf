@@ -84,7 +84,7 @@ class QuoteController extends AdminController
         asort($groups);
 
         if (
-            !$user->inGroup('admin', 'superadmin', 'marketing', 'manager') &&
+            !$user->inGroup('admin', 'superadmin', 'marketing', 'manager', 'general_manager') &&
             !$itsMe
         ) {
             return redirect()
@@ -102,7 +102,7 @@ class QuoteController extends AdminController
             'quote',
         );
 
-        if ($user->inGroup('admin', 'superadmin', 'marketing', 'manager')) {
+        if ($user->inGroup('admin', 'superadmin', 'marketing', 'manager', 'general_manager')) {
             $todaySum = $financialDocumentModel->sumFinancialDocumentToday(
                 'quote',
             );
@@ -243,7 +243,7 @@ class QuoteController extends AdminController
             intval($financialDocument->user_id) === $currentUserId;
 
         if (
-            !$user->inGroup('admin', 'superadmin', 'marketing', 'manager') &&
+            !$user->inGroup('admin', 'superadmin', 'marketing', 'manager', 'general_manager') &&
             !$itsMe
         ) {
             return redirect()
@@ -1415,7 +1415,7 @@ class QuoteController extends AdminController
         // Format the invoice number (e.g., "PRO-2024-001" or "INV-2024-001")
         $prefix = $type === 'quote' ? 'PI' : 'SI';
         $invoiceNumber = sprintf(
-            '%s-%d-%03d',
+            '%s-%d-%04d',
             $prefix,
             $currentYear,
             $newNumber,
@@ -1451,7 +1451,7 @@ class QuoteController extends AdminController
         $newNumber = $lastNumber + 1;
 
         // Generate the new invoice number
-        return sprintf('%s-%d-%03d', $invoicePrefix, $currentYear, $newNumber);
+        return sprintf('%s-%d-%04d', $invoicePrefix, $currentYear, $newNumber);
     }
 
     /**

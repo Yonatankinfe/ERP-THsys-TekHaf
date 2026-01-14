@@ -10,3 +10,18 @@ function alert(string $type, string $message) {
         </div>
     </div>', $type, $message);
 }
+
+
+
+if (!function_exists('inline_alert')) {
+    function inline_alert(string $type, string $message) {
+        return sprintf(
+            '<div class="alert alert-%s alert-dismissible fade show" role="alert">
+                %s
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>',
+            $type,
+            $message
+        );
+    }
+}

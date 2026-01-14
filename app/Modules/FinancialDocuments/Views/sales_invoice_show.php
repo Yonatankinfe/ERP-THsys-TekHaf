@@ -57,7 +57,13 @@ class="back">&larr;
 </x-page-head>
 
 
-
+<div class="row justify-content-end">
+<div class="col-auto">
+<?php if (isset($financialDocument->id)): ?>
+<?= renderStepper($financialDocument->approval_status, 'proformas') ?>
+<?php endif ?>
+</div>
+</div>
 
 <x-admin-box>
 

@@ -104,10 +104,9 @@ $creatorFullname = standardize_name($creatorFullname);
 </div>
 
 
-
-
-
 <x-admin-box>
+
+
 
 <div class="table-responsive">
 <table data-order='[[ 2, "desc" ]]' id="financialDocumentsDatatable" class="table table-sm table-hover" width="100%" style="width:100%;"></table>
@@ -124,6 +123,8 @@ $creatorFullname = standardize_name($creatorFullname);
 <?php $this->endSection(); ?>
 
 <?php $this->section('scripts'); ?>
+
+
 <script>
 var dataSet = [
 <?php if (isset($financialDocuments) && count($financialDocuments)): ?>
@@ -182,7 +183,7 @@ $hashId = $f->hash_id; // Hash ID
 
 
 // Approval status
-$approvalStatus = getApprovalBadge($f->approval_status);
+$approvalStatus = getApprovalBadge(esc($f->approval_status));
 
 
 // Show link
@@ -283,6 +284,7 @@ $('#statusFilter, #distinctCreatorsFilter').on('change', function () {
 
 });
 </script>
+
 <?php $this->endSection(); ?>
 
 

@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Modules\RawMaterials\Models;
+namespace App\Modules\Inventory\Models;
 
 use CodeIgniter\Model;
 
@@ -9,7 +9,7 @@ class WarehouseLocationModel extends Model
     protected $table = 'warehouse_locations';
     protected $primaryKey = 'id';
     protected $useAutoIncrement = true;
-    protected $returnType = \App\Modules\RawMaterials\Entities\WarehouseLocation::class;
+    protected $returnType = \App\Modules\Inventory\Entities\WarehouseLocation::class;
     protected $useSoftDeletes = false;
     protected $protectFields = true;
 

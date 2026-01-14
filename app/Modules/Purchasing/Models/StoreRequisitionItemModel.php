@@ -29,6 +29,13 @@ class StoreRequisitionItemModel extends Model
     protected $useTimestamps = true;
     protected $dateFormat = 'datetime';
     protected $createdField = 'created_at';
+    protected $validationRules = [
+        'store_requisition_id' => 'required|integer',
+        'description' => 'required',
+        'quantity' => 'required|decimal|greater_than[0]',
+        'unit_of_measure' => 'required',
+    ];
+
     protected $updatedField = 'updated_at';
 
     /*

@@ -24,7 +24,7 @@ class Module extends BaseModule
             'fontAwesomeIcon' => 'fas fa-tachometer',
             'permission'      => 'qpmmetrics.view',
         ]);
-        $sidebar->menu('sidebar')->collection('content')->addItem($item);
+        //$sidebar->menu('sidebar')->collection('content')->addItem($item);
 
        /* $widgets = service('widgets');
         $qpmmetrics = new QpmmetricsModel();

@@ -11,7 +11,7 @@ class ItemModel extends Model
     protected $table = 'items';
     protected $primaryKey = 'id';
 
-    protected $returnType = \App\Modules\Items\Entities\Item::class; // default array
+    protected $returnType = \App\Modules\Items\Entities\Item::class; 
     
     protected $useSoftDeletes = true;
 
@@ -26,8 +26,6 @@ class ItemModel extends Model
     public $stockItemCategoriesTypesKeys = [];
 
     public $taxRates = [];
-
-
 
     protected $allowedFields = [
         'account_id',
@@ -68,6 +66,8 @@ class ItemModel extends Model
         'model_number',
         'updated_by',
         'deleted_at',
+        'usage_count',
+        'last_used_date',
     ];
 
     public $validationRules = [];
@@ -92,15 +92,22 @@ class ItemModel extends Model
         }
 
         $this->itemCategoryTypes = [
-            'spareparts' => lang('Items.labelSpareParts'),
-            'tractors' => lang('Items.labelTractors'),
-            'implements' => lang('Items.labelImplements'),
-            'transport' => lang('Items.labelTransport'),
-            'thresher' => lang('Items.labelThresher'),
-            'tyre' => lang('Items.labelTyre'),
+            'consumables' => lang('Items.labelConsumables'),
             'export' => lang('Items.labelExport'),
+            'furniture' => lang('Items.labelFurniture'),
+            'implements' => lang('Items.labelImplements'),
+            'it_equipment' => lang('Items.labelITEquipment'),
+            'maintenance' => lang('Items.labelMaintenance'),
+            'office_supplies' => lang('Items.labelOfficeSupplies'),
             'other' => lang('Items.labelOther'),
+            'raw_materials' => lang('Items.labelRawMaterials'),
+            'spareparts' => lang('Items.labelSpareParts'),
+            'thresher' => lang('Items.labelThresher'),
+            'tractors' => lang('Items.labelTractors'),
+            'transport' => lang('Items.labelTransport'),
+            'tyre' => lang('Items.labelTyre'),
         ];
+
 
          $this->stockItemCategoryTypes = [
             'spareparts' => lang('Items.labelSpareParts'),
@@ -116,12 +123,21 @@ class ItemModel extends Model
             'description_only' => lang('Items.labelDescriptionOnly'),
         ];
 
+
         $this->itemStockingUnitMeasurements = [
+            'Pcs' => lang('Items.labelPcs'),
+            'Box' => lang('Items.labelBox'),
+            'Set' => lang('Items.labelSet'),
+            'Mtr' => lang('Items.labelMtr'),
+            'Kg' => lang('Items.labelKg'),
+            'Ltr' => lang('Items.labelLtr'),
+            'Pkt' => lang('Items.labelPkt'),
             'Each' => lang('Items.labelEach'),
             'Bag' => lang('Items.labelBag'),
             'Bottle' => lang('Items.labelBottle'),
             'Hour' => lang('Items.labelHour'),
         ];
+
 
         $this->categoriesTypesKeys = implode(
             ',',
@@ -219,6 +235,8 @@ class ItemModel extends Model
             ],
         ];
     }
+
+
 
     /**
      * @param false|integer $id
@@ -840,6 +858,130 @@ class ItemModel extends Model
                 ->orWhere("latest_sales.last_sale_date < DATE_SUB(CURRENT_DATE(), INTERVAL {$days} DAY)")
             ->groupEnd()
             ->findAll();
-    }    
+    }
+
+
+    /**
+     * 
+     *
+     * @param 
+     * @return 
+     */
+
+    public function findSimilarItems($description, $threshold = 60)
+    {
+        $items = $this->select('id, code as item_code, title as item_name, stocking_unit_measurement as uom, category_id, category_type')
+            ->findAll(); // Returns array of Entity objects
+
+        $similar = [];
+        $descLower = strtolower(trim($description));
+
+        foreach ($items as $item) {
+            // Access entity properties correctly
+            $itemNameLower = strtolower($item->item_name);
+            
+            similar_text($descLower, $itemNameLower, $percent);
+            
+            $isSubstring = (
+                strpos($itemNameLower, $descLower) !== false ||
+                strpos($descLower, $itemNameLower) !== false
+            );
+
+            if ($percent > $threshold || $isSubstring) {
+                // Convert Entity to array and add similarity
+                $itemArray = [
+                    'id' => $item->id,
+                    'item_code' => $item->item_code,
+                    'item_name' => $item->item_name,
+                    'uom' => $item->uom,
+                    'category_id' => $item->category_id,
+                    'category_name' => mb_ucfirst($item->category_type) ?? '',
+                    'similarity' => round($percent, 1)
+                ];
+                
+                $similar[] = $itemArray;
+            }
+        }
+
+        // Sort by similarity (highest first)
+        usort($similar, fn($a, $b) => $b['similarity'] <=> $a['similarity']);
+
+        return array_slice($similar, 0, 10);
+        }
+
+    /**
+     * 
+     *
+     * @param 
+     * @return 
+     */   
+
+    public function searchItems($query, $deptId = null, $limit = 15)
+    {
+        $builder = $this->select('
+                items.id,
+                items.code,
+                items.title,
+                items.category_type,
+                items.stocking_unit_measurement as uom,
+                item_categories.name as category_name
+            ')
+            ->join('item_categories', 'item_categories.id = items.category_id', 'left');
+            
+
+        $builder->groupStart()
+            ->like('items.title', $query)
+            ->orLike('items.code', $query)
+            ->orLike('items.category_type', $query)
+            ->groupEnd();
+
+        return $builder->orderBy('items.title', 'ASC')
+            ->limit($limit)
+            ->findAll();
+    }
+
+    /**
+     * 
+     *
+     * @param 
+     * @return 
+     */    
+
+    public function updateUsageStats($itemId)
+    {
+        $this->set('usage_count', 'usage_count + 1', false)
+            ->set('last_used_date', date('Y-m-d H:i:s'))
+            ->where('id', $itemId)
+            ->update();
+    }
+
+    /**
+     * 
+     *
+     * @param 
+     * @return 
+     */   
+
+    public function generateItemCode()
+    {
+        $prefix = 'ITM';
+        $year = date('y');
+        
+        $lastCode = $this->select('code')
+            ->like('code', $prefix . $year, 'after')
+            ->orderBy('id', 'DESC')
+            ->first();
+
+        if ($lastCode) {
+            $lastNum = intval(substr($lastCode->code, -4));
+            $newNum = $lastNum + 1;
+        } else {
+            $newNum = 1;
+        }
+
+        return $prefix . $year . str_pad($newNum, 4, '0', STR_PAD_LEFT);
+    }
+
+
 
 }

@@ -1,0 +1,132 @@
+<?php
+
+namespace App\Modules\Hr\Models;
+
+use App\Modules\Hr\Entities\Discipline;
+use CodeIgniter\Model;
+
+class DisciplinesModel extends Model
+{
+    protected $table          = 'discipline_cases';
+    protected $primaryKey     = 'id';
+    protected $returnType     = Discipline::class; // default array
+    protected $useSoftDeletes = true;
+
+    // should match the categories rule in_list
+    public $disciplineCategories   = [];
+    public $categoriesKeys   = [];
+    protected $allowedFields = [
+        'id',
+        'hash_id',
+        'case_id',
+        'employee_id',
+        'date_of_incident',
+        'date_reported',
+        'offence_type',
+        'description',
+        'severity',
+        'policy_violated',
+        'action_taken',
+        'action_details',
+        'action_date',
+        'status',
+        'investigated_by',
+        'handled_by',
+        'findings_summary',
+        'resolution_date',
+        'remarks',
+        'created_at',
+        'updated_at',
+        'deleted_at'
+    ];
+
+
+    public $validationRules   = [];
+    protected $allowCallbacks = true;
+    protected $beforeDelete   = ['deleteMeta'];
+    protected $useTimestamps  = true;
+    protected $createdField   = 'created_at';
+    protected $updatedField   = 'updated_at';
+    protected $deleted_at     = 'deleted_at';
+
+    public function __construct()
+    {
+        parent::__construct();
+
+        $this->disciplineCategories = [
+            'News'    => lang('Hr.labelNewsSingle'),
+            'Article' => lang('Hr.labelArticle'),
+            'Discipline'    => lang('Hr.labelDiscipline')];
+
+        $this->categoriesKeys = implode(',', array_keys($this->disciplineCategories));
+
+        $this->validationRules = [
+            'id' => [
+                'rules' => 'permit_empty|numeric',
+            ],
+           
+        ];
+    }
+
+    /**
+     * Event-triggered method to delete discipline meta info if the discipline is being purged
+     * from the system
+     */
+
+     /**
+     * Get all disciplines with approval_status = 'approved'
+     *
+     * @return array|Discipline[]
+     */
+    public function getApprovedDisciplines()
+    {
+        return $this->where('approval_status', 'approved')
+                    ->findAll();
+    }
+
+    /**
+ * Get the name (title) of a discipline by its ID
+ *
+ * @param int $id
+ * @return string|null
+ */
+public function getDisciplinesName($id)
+    {
+        $discipline = $this->find($id);
+
+        if ($discipline === null) {
+            return null;
+        }
+
+        // Handle both entity and array cases
+        return is_array($discipline) ? ($discipline['title'] ?? null) : ($discipline->title ?? null);
+    }
+    
+    public function deleteMeta(array $data): array
+    {
+        // if it is a soft delete, return at once
+        if (! $data['purge']) {
+            return $data;
+        }
+
+        $discipline = $this->withDeleted()->find($data['id'][0]); // Retrieve the entity
+
+        if (! $discipline) {
+            return $data;
+        }
+
+        if (! empty($discipline->allMeta())) {
+            $discipline->deleteResourceMeta();
+        }
+
+        return $data;
+    }
+    
+}
+
+
+
+
+
+
+

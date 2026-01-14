@@ -1,0 +1,86 @@
+<div id="modal-backdrop" class="modal-backdrop fade show" style="display:block;"></div>
+<div class="modal fade show" id="modal" style="display:block;" tabindex="-1" aria-labelledby="leaveDetailsModalLabel" aria-modal="true" role="dialog">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="leaveDetailsModalLabel"><?= lang('Hr.requestDetails') ?></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" onclick="closeModal()"></button>
+            </div>
+            <div class="modal-body">
+                
+                <div class="card shadow-sm border-0 mb-4">
+                    <div class="card-body">
+                        <div class="d-flex align-items-center mb-3">
+                            <div class="bg-primary-subtle text-primary-emphasis rounded-3 p-2 me-3">
+                                <i data-lucide="calendar-days" style="width:24px; height:24px;"></i>
+                            </div>
+                            <div>
+                                <h5 class="card-title mb-0">
+                                    <?= esc($leaveType->name ?? 'Leave Request') ?> for <?= esc($employeeName) ?>
+                                </h5>
+                                <small class="text-muted"><?= lang('Hr.summaryOfTheLeavePeriod') ?></small>
+                            </div>
+                        </div>
+
+                        <div class="row g-3 mt-3">
+                            <div class="col-md-6">
+                                <label class="small text-muted"><?= lang('Hr.employee') ?></label>
+                                <p class="fw-medium mb-0"><?= esc($employeeName) ?></p>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="small text-muted"><?= lang('Hr.leaveType') ?></label>
+                                <p class="fw-medium mb-0"><?= esc($leaveType->name ?? 'N/A') ?></p>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="small text-muted"><?= lang('Hr.startDate') ?></label>
+                                <p class="fw-medium mb-0"><?= esc($leave->start_date) ?></p>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="small text-muted"><?= lang('Hr.endDate') ?></label>
+                                <p class="fw-medium mb-0"><?= esc($leave->end_date) ?></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <h6 class="mb-3"><?= lang('Hr.attachedDocuments') ?></h6>
+                <?php if (!empty($documents)): ?>
+                    <ul class="list-group list-group-flush">
+                        <?php foreach ($documents as $document): ?>
+                            <li class="list-group-item d-flex justify-content-between align-items-center px-1 py-3">
+                                <div class="d-flex align-items-center">
+                                     <i data-lucide="file-text" class="me-3 text-muted"></i>
+                                     <span>
+                                        <?= esc($document->document_name ?? 'Document ' . $document->document_number) ?>
+                                     </span>
+                                </div>
+                                <?php $document_path = str_replace('\\', '/', $document->path); ?>
+                             
+                                <a href="<?= base_url(str_replace('public/', '', $document_path)) ?>" 
+                                    download="<?= esc($document->document_name ?? 'Document_' . $document->document_number . '.pdf') ?>" 
+                                    class="btn btn-sm btn-outline-primary rounded-pill">
+                                    <i data-lucide="download" class="me-1" style="width:14px; height:14px;"></i>
+                                    <?= lang('Hr.downloadDocument') ?> (<?= esc($document->document_name ?? 'Document ' . $document->document_number) ?>)
+                                </a>
+                            </li>
+                        <?php endforeach; ?>
+                    </ul>
+                <?php else: ?>
+                    <div class="text-center text-muted p-4 border bg-light rounded-3">
+                         <i data-lucide="folder-x" class="mb-2" style="width:32px; height:32px;"></i>
+                         <p class="mb-0"><?= lang('Hr.noDocumentsAttached') ?></p>
+                    </div>
+                <?php endif; ?>
+
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light rounded-pill" data-bs-dismiss="modal" onclick="closeModal()">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://unpkg.com/lucide@latest"></script>
+<script>
+  lucide.createIcons();
+</script>

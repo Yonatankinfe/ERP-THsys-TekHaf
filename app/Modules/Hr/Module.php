@@ -15,14 +15,32 @@ class Module extends BaseModule
     {
         // Add to the Content menu
         $sidebar = service('menus');
-        $item    = new MenuItem([
+        $employees    = new MenuItem([
             'title'           => lang('Hr.employeeTitle'),
             'namedRoute'      => 'employees-list',
             'fontAwesomeIcon' => 'fas fa-id-card',
             'permission'      => 'employees.list',
         ]);
-        $sidebar->menu('sidebar')->collection('content')->addItem($item);
-    
+        $sidebar->menu('sidebar')->collection('content')->addItem($employees);
+
+        // leaves
+        $leaves    = new MenuItem([
+                'title'           => lang('Hr.leave'),
+                'namedRoute'      => 'leaves-list',
+                'fontAwesomeIcon' => 'fas fa-user-clock',
+                'permission'      => 'leaves.list',
+            ]);
+        $sidebar->menu('sidebar')->collection('content')->addItem($leaves); 
+        
+        // discipline
+        $disciplines  = new MenuItem([
+            'title'           => lang('Hr.disciplineTitle'),
+            'namedRoute'      => 'disciplines-list',
+            'fontAwesomeIcon' => 'fas fa-triangle-exclamation',
+            'permission'      => 'disciplines.list',
+        ]);
+
+        $sidebar->menu('sidebar')->collection('content')->addItem($disciplines);
       
     }
 }
