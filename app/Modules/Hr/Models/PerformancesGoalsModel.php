@@ -71,11 +71,6 @@ class PerformancesGoalsModel extends Model
         ];
     }
 
-    /**
-     * Event-triggered method to delete performance meta info if the performance is being purged
-     * from the system
-     */
-
      /**
      * Get all performances with approval_status = 'approved'
      *
@@ -88,22 +83,49 @@ class PerformancesGoalsModel extends Model
     }
 
     /**
- * Get the name (title) of a performance by its ID
- *
- * @param int $id
- * @return string|null
- */
-public function getPerformancesName($id)
-    {
-        $performance = $this->find($id);
-
-        if ($performance === null) {
-            return null;
-        }
-
-        // Handle both entity and array cases
-        return is_array($performance) ? ($performance['title'] ?? null) : ($performance->title ?? null);
+     * Get performance goals by performance ID
+     */
+    public function getPerformanceGoalsByPerformanceAndEmployee($performanceId, $employeeId){
+        return $this->where('performance_id', $performanceId)
+                    ->where('assigned_to', $employeeId)
+                    ->findAll();
     }
+    /**
+     * update performance goal by hash id
+     * data array
+     * @param string $hashId Performance goal hash ID
+     */
+    public function updatePerformanceGoalByHashId($hash_id,$data){
+        return $this->where('hash_id', $hash_id)
+                    ->set($data)
+                    ->update();
+    }
+
+    /**
+     * get performance goal by hash id
+     */
+    public function getPerformanceGoalByHashId($hashId){
+        return $this->where('hash_id', $hashId)
+                    ->first();
+    }
+
+    /**
+     * Get the name (title) of a performance by its ID
+     *
+     * @param int $id
+     * @return string|null
+     */
+    public function getPerformancesName($id)
+        {
+            $performance = $this->find($id);
+
+            if ($performance === null) {
+                return null;
+            }
+
+            // Handle both entity and array cases
+            return is_array($performance) ? ($performance['title'] ?? null) : ($performance->title ?? null);
+        }
     
     public function deleteMeta(array $data): array
     {

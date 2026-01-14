@@ -278,7 +278,8 @@
                                     <a href="
                                         <?php if (auth()->user()->inGroup('ceo') || auth()->user()->inGroup('superadmin') || auth()->user()->inGroup('admin') ): ?>
                                                 <?= url_to('performance-show', $performance->hash_id) ?>
-                                        <?php else: ?>
+                                        <?php endif; ?>
+                                        <?php if (auth()->user()->inGroup('employee_user')): ?>
                                                 <?= url_to('performance-departmentShow', $performance->hash_id) ?>
                                         <?php endif; ?>
                                     ">

@@ -63,6 +63,36 @@ class PerformancesSubGoalModel extends Model
     }
 
     /**
+     * Get sub-goals with details by parent goal and assigned employee
+     */
+    public function getSubGoalsWithDetails($parentGoalId, $employeeId)
+    {
+        return $this->where('parent_goal', $parentGoalId)
+                    ->where('assigned_to', $employeeId)
+                    ->findAll();
+    }
+
+    /**
+     * update performance sub-goal by hash id
+     * @param string $hash_id
+     * @param array $data
+     */
+    public function updatePerformanceSubGoalByHashId($hash_id,$data){
+        return $this->where('hash_id', $hash_id)
+                    ->set($data)
+                    ->update();
+    }
+
+    /**
+     * get performance sub-goal by hash id
+     */
+    public function getPerformanceSubGoalByHashId($hash_id)
+    {
+        return $this->where('hash_id', $hash_id)
+                    ->first();
+    }
+
+    /**
      * Event-triggered method to delete performance meta info if the performance is being purged
      * from the system
      */

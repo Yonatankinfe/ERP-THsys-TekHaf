@@ -29,7 +29,7 @@ class PersonnelController extends AdminController
     public function initController(
         RequestInterface $request,
         ResponseInterface $response,
-        LoggerInterface $logger,
+        LoggerInterface $logger
     ) {
         parent::initController($request, $response, $logger);
         $this->personnelsFilter = model($this->modelPrefix . 'PersonnelsFilter');

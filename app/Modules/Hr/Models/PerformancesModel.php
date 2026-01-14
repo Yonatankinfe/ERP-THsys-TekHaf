@@ -80,13 +80,35 @@ class PerformancesModel extends Model
         return $this->where('status', 'active')
                     ->findAll();
     }
-
-
+    
+    /**
+     * get performance by performance goal id
+    */
+    public function getPerformanceIdByPerformanceGoal($performanceId)
+    {
+        return $this->where('id', $performanceId)
+                    ->first();
+    }
 
     /**
-     * Event-triggered method to delete performance meta info if the performance is being purged
-     * from the system
+     * save performance by hash id 
+     * form draft to active
+     * @param string $hashId Performance hash ID
+     * @param array $data Data to update
      */
+    public function updatePerformanceByHashId($hashId, $data)
+    {
+        return $this->where('hash_id', $hashId)->set($data)->update();
+    }
+
+    /**
+     * get performance by hash id
+     */
+    public function getPerformancesByHashId($hashId)
+    {
+        return $this->where('hash_id', $hashId)
+                    ->first();
+    }
 
      /**
      * Get all performances with approval_status = 'approved'

@@ -55,10 +55,13 @@
                     ): ?>
                         <div class="col-auto ms-auto">
                             <div class="d-flex gap-2">
-                                <a class="btn btn-primary d-flex align-items-center rounded-pill"
-                                   href="<?= $adminLink . 'newGoal/' . esc($performance->hash_id) ?>">
-                                    <?= lang('Hr.newGoal') ?>
-                                </a>
+                                <?php if($performance->status !== 'completed'): ?>
+                                    <a class="btn btn-primary d-flex align-items-center rounded-pill"
+                                    href="<?= $adminLink . 'newGoal/' . esc($performance->hash_id) ?>">
+                                        <?= lang('Hr.newGoal') ?>
+                                    </a>
+                                <?php endif; ?>
+
 
                                 <?php if($performance->status !== 'completed'): ?>
                                     <button class="btn btn-primary d-flex align-items-center rounded-pill" 

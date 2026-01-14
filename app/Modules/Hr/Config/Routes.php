@@ -219,5 +219,36 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Hr\Controllers'], static
         $routes->post('validateField/(:any)', 'PersonnelController::validateField/$1');
     });
 
+    //grievances
+    $routes->group('hr/grievances', static function ($routes) {
+
+        $routes->match(['GET', 'POST'], '/', 'GrievancesController::list', ['as' => 'grievances-list']);
+        $routes->get('new', 'GrievancesController::create', ['as' => 'grievance-new']);
+        $routes->get('show/(:any)', 'GrievancesController::show/$1', ['as' => 'grievance-show']);
+        $routes->get('edit/(:any)', 'GrievancesController::edit/$1', ['as' => 'grievance-edit']);
+        $routes->post('request-approval/(:any)', 'GrievancesController::requestApproval/$1');
+        $routes->get('request','GrievancesController::request');
+        $routes->post('resolve/(:any)','GrievancesController::resolve/$1');
+        $routes->post('approve/(:any)', 'GrievancesController::approve/$1');
+        $routes->post('rejected/(:any)', 'GrievancesController::rejected/$1');
+        $routes->post('backtodraft/(:any)', 'GrievancesController::backToDraft/$1');
+        $routes->post('sendCaseToHr/(:any)','GrievancesController::sendCaseToHr/$1');
+        $routes->post('appeal/(:any)','GrievancesController::appeal/$1');
+        $routes->post('finalAppealDecision/(:any)','GrievancesController::finalAppealDecision/$1');
+        //htmx 
+        $routes->get('sendCase/(:any)','GrievancesController::sendCase/$1');
+        $routes->get('finalDescision/(:any)','GrievancesController::finalDescision/$1');
+        $routes->get('closeCase/(:any)','GrievancesController::closeCase/$1');
+        $routes->get('appealCase/(:any)','GrievancesController::appealCase/$1');
+        $routes->get('approvalform/(:any)', 'GrievancesController::approvalForm/$1', ['as' => 'grievance-approvalform']);
+        $routes->get('backtodraftform/(:any)', 'GrievancesController::backToDraftForm/$1', ['as' => 'grievance-backtodraftform']);
+        $routes->get('rejectedform/(:any)?', 'GrievancesController::rejectedForm/$1', ['as' => 'grievance-rejectedform']);
+        $routes->get('requestform/(:any)?', 'GrievancesController::requestForm/$1', ['as' => 'grievance-requestform']);
+        $routes->post('save', 'GrievancesController::save');
+        $routes->get('(:num)/delete', 'GrievancesController::delete/$1', ['as' => 'grievance-delete']);
+        $routes->post('delete-batch', 'GrievancesController::deleteBatch');
+        $routes->post('validateField/(:any)', 'GrievancesController::validateField/$1');
+
+    });
 
 });

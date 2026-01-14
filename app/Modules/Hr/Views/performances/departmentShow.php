@@ -49,14 +49,16 @@
                 <?php endif; ?>
             <?php endforeach ?>
         <?php endif ?>
-        <?php if($status == 'assigned'): ?>
-            <div class="col-auto">
-                <button type="button" 
-                        class="btn btn-primary d-flex align-items-center gap-2 rounded-pill submit-performance-btn" 
-                        data-hash="<?= esc($hashId ?? '') ?>">  <!-- Make sure $performanceHashId is available in your view -->
-                    <i class="bi bi-check-lg"></i> <?= lang('Hr.submit') ?>
-                </button>
-            </div>
+        <?php if(isset($status)): ?>
+            <?php if($status == 'assigned'): ?>
+                <div class="col-auto">
+                    <button type="button" 
+                            class="btn btn-primary d-flex align-items-center gap-2 rounded-pill submit-performance-btn" 
+                            data-hash="<?= esc($hashId ?? '') ?>">  <!-- Make sure $performanceHashId is available in your view -->
+                        <i class="bi bi-check-lg"></i> <?= lang('Hr.submit') ?>
+                    </button>
+                </div>
+            <?php endif; ?>
         <?php endif; ?>
     </div>
 </x-page-head>
@@ -395,7 +397,8 @@
                     
                     <form  method="post" action="<?= $adminLink.'saveTask/'. $performance->hash_id ?>">
 
-                        <?= csrf_field() ?> 
+                        <?= csrf_field() ?>
+                        <?php $assinedID = isset($assinedID) ? $assinedID : '' ?>
                         <input type="hidden" name="assigned_id" value="<?= $assinedID ?>"></input>
                         <input type="hidden" name="performance_id" value="<?= $performance->id ?>"></input>
                         <input type="hidden" name="department_id" value="<?= $department_id ?>"></input>
@@ -772,6 +775,9 @@
 <script>
     lucide.createIcons();
 </script>
+<?php
+$hashId = $hashId ?? null;
+?>
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script>
     $(document).ready(function() {
@@ -785,8 +791,9 @@
             Swal.fire('Error', 'Performance ID is missing.', 'error');
             return;
         }
-
-        const submitUrl = '<?= $adminLink.'submitDepartmentPerformance/'.$hashId ?>';
+        
+            const submitUrl = '<?= $adminLink.'submitDepartmentPerformance/'.$hashId ?>';
+        
 
         Swal.fire({
             title: '<?= lang('Hr.submitPerformanceConfirmation') ?>',

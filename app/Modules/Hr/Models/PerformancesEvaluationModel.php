@@ -84,6 +84,28 @@ class PerformancesEvaluationModel extends Model
                         ->first();
         }
 
+        /**
+         * get evaluations by performance and department and type
+         * Emplyee or Supervisor
+         */
+        public function getPerformanceEvaluationsByPerformanceAndDepartment($performanceId, $departmentId,$type)
+        {
+            return $this->where('type', $type)
+                        ->where('performance_id', $performanceId)
+                        ->where('department_id', $departmentId)
+                        ->findAll();
+        }
+
+        /**
+         * Get builder for performance evaluations by assignment and employees
+         */
+        public function getPerformanceEvaluationByAssignmentAndEmployees($assignmentId, $employeeIds)
+        {
+            return $this->builder()
+                        ->where('performance_assignment_id', $assignmentId)
+                        ->whereIn('employee_id', $employeeIds);
+        }
+
         
         public function deleteMeta(array $data): array
         {

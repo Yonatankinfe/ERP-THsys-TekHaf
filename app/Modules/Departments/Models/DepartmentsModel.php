@@ -68,9 +68,52 @@ class DepartmentsModel extends Model
     }
 
     /**
-     * Event-triggered method to delete department meta info if the department is being purged
-     * from the system
+     * get department by employee id
      */
+    public function getEmployeeDepartment($employeeId){
+        return $this->where('employee_id', $employeeId)
+                    ->where('deleted_at', null)
+                    ->first();
+    }
+
+    /**
+     * get department by hash id
+     */
+    public function getDepartmentByHashId($hashId)
+    {
+        return $this->where('hash_id', $hashId)
+                    ->first();
+    }
+
+    /**
+     * get department heads with their department names
+     * and only active not soft deleted
+     * @return array
+     */
+    public function getEmployeeDepartmentHeads()
+    {
+        return $this->select('
+            departments.employee_id as id,
+            departments.title as department_name
+        ')
+            ->where('departments.deleted_at', null)
+            ->where('departments.status', 'active')
+            ->where('departments.employee_id IS NOT NULL')
+            ->where('departments.employee_id !=', 0)
+            ->findAll();
+    }
+
+    /**
+     * get employees by department id
+     * @return array
+     */
+    public function getEmployeeByDepartmentId($departmentId){
+        return $this->where('department_id', $departmentId)
+                    ->where('status', 'active')
+                    ->where('deleted_at', null)
+                    ->findAll();
+    }
+
 
      /**
      * Get all departments with approval_status = 'approved'

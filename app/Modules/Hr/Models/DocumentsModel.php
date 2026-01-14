@@ -67,7 +67,22 @@ class DocumentsModel extends Model
         ];
     }
 
-  public function getDocument(int $emplyeeID, string $documentType): ?object 
+    /**
+     * Get attachment documents by their IDs
+     */
+    public function getAttachmentsByIds(array $attachmentIds){
+        return $this->whereIn('id', $attachmentIds)
+                    ->findAll();
+    }
+
+    /**
+     * Get document for a specific employee and document type
+     *
+     * @param int $emplyeeID
+     * @param string $documentType
+     * @return object|null
+     */
+    public function getDocument(int $emplyeeID, string $documentType): ?object 
     {
         return $this->where('employee_id', $emplyeeID)
                     ->where('document_type', $documentType)

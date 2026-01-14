@@ -129,7 +129,34 @@ class PerformancesAssignmentModel extends Model
         return $builder->get()->getResult();
     }
 
-       
+    /**
+     * get performance assignment by hash id
+     */
+    public function getPerformancesAssignmentByHashId($hashId)
+    {
+        return $this->where('hash_id', $hashId)
+                    ->first();
+    }
+
+    /**
+     * get performance assignment by performance id
+     */
+    public function getPerformancesAssignmentByPerformanceId($performanceId)
+    {
+        return $this->where('performance_id', $performanceId);
+    }
+
+    /**
+     * upate performance assignment by hash id
+     */
+    public function updatePerformanceAssignmentByHashId($hashId, $data)
+    {
+        return $this->where('hash_id', $hashId)->set($data)->update();
+    }
+
+    /**
+     * Event-triggered method to delete performance assignment meta info if the assignment is being purged
+     */
     public function deleteMeta(array $data): array
     {
         // if it is a soft delete, return at once
