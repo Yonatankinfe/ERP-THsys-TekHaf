@@ -4,6 +4,7 @@ namespace App\Modules\Items\Models;
 
 use CodeIgniter\Model;
 use Config\Inventory;
+use App\Modules\Items\Models\ItemCategoryModel;
 
 class ItemModel extends Model
 {
@@ -46,10 +47,9 @@ class ItemModel extends Model
         'weighted_average_cost',
         'price',
         'selling_price',
+        'price',
         'image',
         'item_condition',
-        'color',
-        'horse_power',
         'is_in_active',
         'default_tax_rate_id',
         'expiry_at',
@@ -66,72 +66,6 @@ class ItemModel extends Model
         'manufacturer_name',
         'model_year',
         'model_number',
-        'engine_number',
-        'chassis_number',
-        'engine_type',
-        'engine_size',
-        'engine_hp_category',
-        'engine_number_of_cylinder',
-        'engine_aspiration',
-        'engine_bore_stroke_mm',
-        'engine_displacement_cc',
-        'engine_torgue_mm',
-        'engine_compresison_ratio',
-        'engine_rate_prm_mm',
-        'engine_air_cleaner',
-        'fuel_efficiency',
-        'fuel_type',
-        'transmission_drive',
-        'transmission_clutch',
-        'transmission_gear_box',
-        'transmission_details',
-        'speed_maximum',
-        'speed_minimum',
-        'brake_description',
-        'brake_type_of_actuation',
-        'brake_parking_brake',
-        'brake_type',
-        'power_take_off_rpm',
-        'power_take_off_actuation',
-        'power_take_off',
-        'electrical_battery',
-        'electrical_alternator',
-        'electrical_trailer_socket',
-        'electrical_starter_motor',
-        'steering_type',
-        'hydraulic_lifting_capacity',
-        'hydraulic_three_point_linkage',
-        'hydraulic_draft_control',
-        'hydraulic_auxiliary_circuit',
-        'hydraulic_number_of_spool_valve',
-        'neutral_safety_switch',
-        'pto_safety_switch',
-        'clutch_safety_switch',
-        'capacity_fuel_tank_liter',
-        'capacity_engine_oil',
-        'capacity_hydraulic_transmission',
-        'turning_circle_without_brake',
-        'turning_circle_with_brake',
-        'tyre_front',
-        'tyre_rear',
-        'gross_weight_kg',
-        'dimension_wheel_base_mm',
-        'dimension_total_length_mm',
-        'dimension_total_width_mm',
-        'dimension_ground_clear_mm',
-        'number_of_disk',
-        'disc_diameter',
-        'working_width',
-        'working_depth',
-        'frame',
-        'bearing_in_disc_and_furrow_roller',
-        'disc_adjustment',
-        'furrow_wheel',
-        'blade_type',
-        'scrapers',
-        'hitching_type',
-        'power_requirement',
-        'disc_distance',
         'updated_by',
         'deleted_at',
     ];
@@ -146,6 +80,16 @@ class ItemModel extends Model
     public function __construct()
     {
         parent::__construct();
+
+        $categoryModel = model(ItemCategoryModel::class);
+        $categories = $categoryModel
+            ->orderBy('name', 'ASC')
+            ->findAll();
+
+        $this->itemCategories = [];
+        foreach ($categories as $category) {
+            $this->itemCategories[$category->id] = $category->name;
+        }
 
         $this->itemCategoryTypes = [
             'spareparts' => lang('Items.labelSpareParts'),

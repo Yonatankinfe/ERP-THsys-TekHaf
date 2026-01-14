@@ -34,6 +34,8 @@ class ClientModel extends Model
         'house_number',
         'web',
         'phone',
+        'phone2',
+        'phone3',
         'contact_person',
         'position',
         'primary_email',
@@ -87,7 +89,17 @@ class ClientModel extends Model
             'phone' => [
                 'label' => lang('Clients.phone'),
                 'rules' =>
-                    'required|min_length[16]|max_length[16]|is_unique[clients.phone,id,{id}]',
+                    'required|min_length[16]|max_length[16]|is_unique[clients.phone,id,{id}]|is_unique[clients.phone2,id,{id}]|is_unique[clients.phone3,id,{id}]',
+            ],
+            'phone2' => [
+                'label' => lang('Clients.phone2'),
+                'rules' =>
+                    'permit_empty|min_length[16]|max_length[16]|is_unique[clients.phone,id,{id}]|is_unique[clients.phone2,id,{id}]|is_unique[clients.phone3,id,{id}]',
+            ],
+            'phone3' => [
+                'label' => lang('Clients.phone3'),
+                'rules' =>
+                    'permit_empty|min_length[16]|max_length[16]|is_unique[clients.phone,id,{id}]|is_unique[clients.phone2,id,{id}]|is_unique[clients.phone3,id,{id}]',
             ],
         ];
     }

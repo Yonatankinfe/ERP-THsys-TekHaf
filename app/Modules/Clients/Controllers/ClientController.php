@@ -338,6 +338,22 @@ class ClientController extends AdminController
 
         $client->fill($this->request->getPost());
 
+        $phoneValues = [
+            'phone' => trim((string) ($client->phone ?? '')),
+            'phone2' => trim((string) ($client->phone2 ?? '')),
+            'phone3' => trim((string) ($client->phone3 ?? '')),
+        ];
+        $nonEmptyPhones = array_filter($phoneValues, static function ($value) {
+            return $value !== '';
+        });
+
+        if (count($nonEmptyPhones) !== count(array_unique($nonEmptyPhones))) {
+            $db->transRollback();
+
+            echo alert('danger', lang('Clients.duplicateClientPhones'));
+            exit();
+        }
+
         $validation = \Config\Services::validation();
         $validation->setRules(
             array_merge(
@@ -378,6 +394,8 @@ class ClientController extends AdminController
                 $client->hasChanged('house_number') ||
                 $client->hasChanged('web') ||
                 $client->hasChanged('phone') ||
+                $client->hasChanged('phone2') ||
+                $client->hasChanged('phone3') ||
                 $client->hasChanged('contact_person') ||
                 $client->hasChanged('position') ||
                 $client->hasChanged('primary_email') ||
@@ -481,7 +499,7 @@ class ClientController extends AdminController
             ->back()
             ->with(
                 'message',
-                lang('Bonfire.resourceDeleted', [lang('Clients.item')]),
+                lang('Bonfire.resourceDeleted', [lang('+.item')]),
             );
     }
 
@@ -1008,18 +1026,17 @@ class ClientController extends AdminController
         $itsMe = auth()->user()->can('clients.list') && auth()->id() > 0;
         $userId = auth()->id();
 
-        $clientModel = model($this->modelPrefix . 'ClientModel');
+        $clientFilter = model($this->modelPrefix . 'ClientFilter');
 
         $users = new UserModel();
         $user = $users->find($userId);
         $groups = setting('AuthGroups.groups');
         asort($groups);
 
-        $user = $users->find($userId);
+        $agents = $users->orderBy('first_name', 'asc')->findAll();
 
-        $clients = $clientModel->where('user_id', $userId)->findAll();
-        $salesRepFirstName = esc($user->first_name);
-        $salesRepLastName = esc($user->last_name);
+        $regionsModel = new RegionsModel();
+        $regions = $regionsModel->orderBy('title', 'asc')->findAll();
 
         if (
             !$user->inGroup(
@@ -1036,6 +1053,25 @@ class ClientController extends AdminController
                 ->with('error', lang('Bonfire.notAuthorized'));
         }
 
+        $filters = $this->request->getGet('filters') ?? [];
+     
+
+        if (
+            !$user->inGroup(
+                'admin',
+                'superadmin',
+                'manager',
+                'marketing',
+                'customersupport',
+            )
+        ) {
+            $clientFilter->where('user_id', $userId);
+        }
+
+        $client = $clientFilter->filter($filters)->findAll();
+        $salesRepFirstName = esc($user->first_name);
+        $salesRepLastName = esc($user->last_name);
+
         if (
             $user->inGroup(
                 'admin',
@@ -1045,34 +1081,25 @@ class ClientController extends AdminController
                 'customersupport',
             )
         ) {
-            $client = $clientModel->findAll();
             $result = $users->where('id', 1)->first();
             $salesRepFirstName = 0;
             $salesRepLastName = 0;
-        } else {
-
-            $client = $clientModel->where('user_id', $userId)->findAll();           
-            $salesRepFirstName = esc($user->first_name);
-            $salesRepLastName = esc($user->last_name);
         }
 
-      
-
-       /* $view = $this->request->is('post')
-            ? $this->viewPrefix . '_table'
+        $view = $this->request->hasHeader('HX-Request')
+            ? $this->viewPrefix . '_all_customers_list'
             : $this->viewPrefix . '_all_customers_list';
-
-            */
-
-        $view = $this->viewPrefix . '_all_customers_list';
 
         return $this->render($view, [
             'client' => $client,
             'salesRepFirstName' => $salesRepFirstName,
             'salesRepLastName ' => $salesRepLastName,
             'groups' => $groups,
-            'itsMe' => $itsMe,         
+            'itsMe' => $itsMe,
             'adminLink' => $this->adminLink,
+            'regions' => $regions,
+            'filters' => $filters,
+            'agents' => $agents,
         ]);
     }
 
@@ -1094,7 +1121,11 @@ class ClientController extends AdminController
         $groups = setting('AuthGroups.groups');
         asort($groups);
 
+        $agents = $users->orderBy('first_name', 'asc')->findAll();
+
         $user = $users->find($userId);
+
+        $filters = $this->request->getGet('filters') ?? [];
 
         //$clients = $clientModel->where('user_id', $userId)->findAll();
         $salesRepFirstName = esc($user->first_name);
@@ -1122,6 +1153,7 @@ class ClientController extends AdminController
                 'manager',
                 'marketing',
                 'customersupport',
+                'after_sales',
             )
         ) {
            // $client = $clientModel->findAll();
@@ -1148,20 +1180,149 @@ class ClientController extends AdminController
             $salesRepLastName = esc($user->last_name);
         }
 
+        if ($user->inGroup('salesrepresentative') && ! empty($customersFollowedUp)) {
+            $financialDocumentModel = new FinancialDocumentModel();
+            $salesDocumentTypes = ['cash_sales_invoice', 'credit_sales_invoice'];
+
+            $customersFollowedUp = array_filter(
+                $customersFollowedUp,
+                function ($row) use ($financialDocumentModel, $salesDocumentTypes) {
+                    $clientId = $row->id ?? null;
+                    if (empty($clientId)) {
+                        return true;
+                    }
+
+                    $salesDocs = $financialDocumentModel->getFinancialDocumentByClientId(
+                        $salesDocumentTypes,
+                        $clientId,
+                    );
+
+                    return empty($salesDocs);
+                },
+            );
+
+            $customersFollowedUp = array_values($customersFollowedUp);
+        }
+
+        if (! empty($customersFollowedUp)) {
+            $customersFollowedUp = array_filter(
+                $customersFollowedUp,
+                function ($row) {
+                    $status = (string) ($row->status ?? '');
+
+                    return ! in_array($status, ['failed', 'completed'], true);
+                },
+            );
+
+            $customersFollowedUp = array_values($customersFollowedUp);
+        }
+
+        if (!empty($filters) && !empty($customersFollowedUp)) {
+            $clientModel = model($this->modelPrefix . 'ClientModel');
+
+            $searchTerm = isset($filters['search']) ? trim((string) $filters['search']) : '';
+            $searchTermLower = strtolower($searchTerm);
+
+            $regionFilter = isset($filters['region_id']) ? trim((string) $filters['region_id']) : '';
+            $dateFrom = isset($filters['date_from']) ? trim((string) $filters['date_from']) : '';
+            $dateTo = isset($filters['date_to']) ? trim((string) $filters['date_to']) : '';
+
+            $agentFilter = isset($filters['agent_id']) ? trim((string) $filters['agent_id']) : '';
+            $statusFilter = isset($filters['status']) ? trim((string) $filters['status']) : '';
+
+            $clientCache = [];
+
+            $customersFollowedUp = array_filter($customersFollowedUp, function ($row) use ($clientModel, &$clientCache, $searchTermLower, $regionFilter, $dateFrom, $dateTo, $agentFilter, $statusFilter) {
+                $title = $row->title ?? '';
+                $tin = $row->tin ?? '';
+                $contactPerson = $row->contact_person ?? '';
+                $phone = $row->phone ?? '';
+                $status = $row->status ?? '';
+                $feedbackText = $row->feedback_text ?? '';
+
+                if ($searchTermLower !== '') {
+                    $haystack = strtolower(
+                        $title . ' ' .
+                        $tin . ' ' .
+                        $contactPerson . ' ' .
+                        $phone . ' ' .
+                        $status . ' ' .
+                        $feedbackText,
+                    );
+
+                    if (strpos($haystack, $searchTermLower) === false) {
+                        return false;
+                    }
+                }
+
+                if ($regionFilter !== '') {
+                    $clientId = $row->id ?? null;
+                    if (empty($clientId)) {
+                        return false;
+                    }
+
+                    if (!array_key_exists($clientId, $clientCache)) {
+                        $clientCache[$clientId] = $clientModel->find($clientId);
+                    }
+
+                    $client = $clientCache[$clientId];
+                    $rowRegionId = $client->region_id ?? null;
+ 
+                    if ((int) $rowRegionId !== (int) $regionFilter) {
+                        return false;
+                    }
+                }
+
+                if ($agentFilter !== '') {
+                    $rowAgentId = (int) ($row->user_id ?? 0);
+                    if ($rowAgentId !== (int) $agentFilter) {
+                        return false;
+                    }
+                }
+
+                if ($statusFilter !== '') {
+                    $rowStatus = (string) ($row->status ?? '');
+                    if ($rowStatus !== $statusFilter) {
+                        return false;
+                    }
+                }
+
+                if ($dateFrom !== '' || $dateTo !== '') {
+                    $nextFollowUpDate = (string) ($row->next_follow_up_date ?? '');
+                    $rowDate = substr($nextFollowUpDate, 0, 10);
+
+                    if ($rowDate === '') {
+                        return false;
+                    }
+
+                    if ($dateFrom !== '' && $rowDate < $dateFrom) {
+                        return false;
+                    }
+                    if ($dateTo !== '' && $rowDate > $dateTo) {
+                        return false;
+                    }
+                }
+
+                return true;
+            });
+
+            $customersFollowedUp = array_values($customersFollowedUp);
+        }
+
         
         $view = $this->request->is('post')
             ? $this->viewPrefix . '_table'
             : $this->viewPrefix . '_followed_up_list';
 
         return $this->render($view, [
-            
             'salesRepFirstName' => $salesRepFirstName,
             'salesRepLastName ' => $salesRepLastName,
             'groups' => $groups,
             'itsMe' => $itsMe,
             'customersFollowedUp' => $customersFollowedUp,
-            
             'adminLink' => $this->adminLink,
+            'filters' => $filters,
+            'agents' => $agents,
         ]);
     }
 
@@ -1172,18 +1333,22 @@ class ClientController extends AdminController
     public function unFollowedList()
     {
         $itsMe = auth()->user()->can('clients.list') && auth()->id() > 0;
-        $userId = auth()->id();       
+        $userId = auth()->id();
 
         $users = new UserModel();
         $statusTrackerModel = new StatusTrackerModel();
+
+        $agents = $users->orderBy('first_name', 'asc')->findAll();
+
+        $regionsModel = new RegionsModel();
+        $regions = $regionsModel->orderBy('title', 'asc')->findAll();
 
         $user = $users->find($userId);
         $groups = setting('AuthGroups.groups');
         asort($groups);
 
-        $user = $users->find($userId);
+        $filters = $this->request->getGet('filters') ?? [];
 
-        
         $salesRepFirstName = esc($user->first_name);
         $salesRepLastName = esc($user->last_name);
 
@@ -1211,9 +1376,8 @@ class ClientController extends AdminController
                 'customersupport',
             )
         ) {
-            
-            
             $customersNotFollowedUp = $statusTrackerModel->getCustomersWithoutFollowUp(
+                'client',
                 $userId,
             );
 
@@ -1221,29 +1385,159 @@ class ClientController extends AdminController
             $salesRepFirstName = 0;
             $salesRepLastName = 0;
         } else {
-           
             $customersNotFollowedUp = $statusTrackerModel->getCustomersNotFollowedUpByAgent(
                 $userId,
             );
-
-            $salesRepFirstName = esc($user->first_name);
-            $salesRepLastName = esc($user->last_name);
         }
 
-       
+        if (!empty($filters) && !empty($customersNotFollowedUp)) {
+            $clientModel = model($this->modelPrefix . 'ClientModel');
 
-        $view = $this->request->is('post')
-            ? $this->viewPrefix . '_table'
-            : $this->viewPrefix . '_un_followed_list';
+            $searchTerm = isset($filters['search'])
+                ? trim((string) $filters['search'])
+                : '';
+            $searchTermLower = strtolower($searchTerm);
+
+            $regionFilter = isset($filters['region_id'])
+                ? trim((string) $filters['region_id'])
+                : '';
+            $agentFilter = isset($filters['agent_id'])
+                ? trim((string) $filters['agent_id'])
+                : '';
+            $locationFilter = isset($filters['location'])
+                ? trim((string) $filters['location'])
+                : '';
+            $locationFilterLower = strtolower($locationFilter);
+
+            $createdFrom = isset($filters['created_from'])
+                ? trim((string) $filters['created_from'])
+                : '';
+            $createdTo = isset($filters['created_to'])
+                ? trim((string) $filters['created_to'])
+                : '';
+
+            $clientCache = [];
+
+            $customersNotFollowedUp = array_filter(
+                $customersNotFollowedUp,
+                function ($row) use (
+                    $clientModel,
+                    &$clientCache,
+                    $searchTermLower,
+                    $regionFilter,
+                    $agentFilter,
+                    $locationFilterLower,
+                    $createdFrom,
+                    $createdTo
+                ) {
+                    $title = (string) ($row['title'] ?? '');
+                    $tin = (string) ($row['tin'] ?? '');
+                    $contactPerson = (string) ($row['contact_person'] ?? '');
+                    $phone = (string) ($row['phone'] ?? '');
+
+                    if ($searchTermLower !== '') {
+                        $haystack = strtolower(
+                            $title . ' ' .
+                            $tin . ' ' .
+                            $contactPerson . ' ' .
+                            $phone,
+                        );
+
+                        if (strpos($haystack, $searchTermLower) === false) {
+                            return false;
+                        }
+                    }
+
+                    $needsClient =
+                        $regionFilter !== '' ||
+                        $locationFilterLower !== '' ||
+                        $createdFrom !== '' ||
+                        $createdTo !== '';
+
+                    $client = null;
+
+                    if ($needsClient) {
+                        $clientId = $row['id'] ?? null;
+                        if (empty($clientId)) {
+                            return false;
+                        }
+
+                        if (!array_key_exists($clientId, $clientCache)) {
+                            $clientCache[$clientId] = $clientModel->find($clientId);
+                        }
+
+                        $client = $clientCache[$clientId];
+                    }
+
+                    if ($regionFilter !== '' && $client) {
+                        $rowRegionId = $client->region_id ?? null;
+                        if ((int) $rowRegionId !== (int) $regionFilter) {
+                            return false;
+                        }
+                    }
+
+                    if ($agentFilter !== '') {
+                        $rowAgentId = (int) ($row['user_id'] ?? 0);
+                        if ($rowAgentId !== (int) $agentFilter) {
+                            return false;
+                        }
+                    }
+
+                    if ($locationFilterLower !== '' && $client) {
+                        $place = strtolower((string) ($client->place ?? ''));
+                        $city = strtolower((string) ($client->city ?? ''));
+                        $zone = strtolower((string) ($client->zone ?? ''));
+                        $wereda = strtolower((string) ($client->wereda ?? ''));
+                        $kebele = strtolower((string) ($client->kebele ?? ''));
+                        $address = strtolower((string) ($client->address ?? ''));
+
+                        $combined =
+                            $place . ' ' .
+                            $city . ' ' .
+                            $zone . ' ' .
+                            $wereda . ' ' .
+                            $kebele . ' ' .
+                            $address;
+                        if (strpos($combined, $locationFilterLower) === false) {
+                            return false;
+                        }
+                    }
+
+                    if (($createdFrom !== '' || $createdTo !== '') && $client) {
+                        $createdAt = (string) ($client->created_at ?? '');
+                        $createdDate = substr($createdAt, 0, 10);
+
+                        if ($createdDate === '') {
+                            return false;
+                        }
+
+                        if ($createdFrom !== '' && $createdDate < $createdFrom) {
+                            return false;
+                        }
+                        if ($createdTo !== '' && $createdDate > $createdTo) {
+                            return false;
+                        }
+                    }
+
+                    return true;
+                },
+            );
+
+            $customersNotFollowedUp = array_values($customersNotFollowedUp);
+        }
+
+        $view = $this->viewPrefix . '_un_followed_list';
 
         return $this->render($view, [
-            
             'salesRepFirstName' => $salesRepFirstName,
             'salesRepLastName ' => $salesRepLastName,
             'groups' => $groups,
             'itsMe' => $itsMe,
             'customersNotFollowedUp' => $customersNotFollowedUp,
             'adminLink' => $this->adminLink,
+            'filters' => $filters,
+            'agents' => $agents,
+            'regions' => $regions,
         ]);
     }
 }

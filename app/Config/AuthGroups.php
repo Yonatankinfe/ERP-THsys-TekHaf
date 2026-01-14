@@ -174,6 +174,11 @@ class AuthGroups extends BonfireAuthGroups
             'description' =>
                 'Responsible for overseeing and managing daily transport operations, ensuring efficient vehicle utilization, and maintaining compliance with company policies and regulations. This role involves coordinating vehicle dispatch, monitoring fleet performance, tracking fuel consumption, and ensuring timely maintenance to minimize downtime. The officer works closely with drivers, mechanics, and management to optimize transport efficiency while maintaining safety and cost-effectiveness.',
         ],
+        'after_sales' => [
+            'title' => 'After Sales',
+            'description' =>
+                'Access to customer relationship management (CRM) tools, sales pipeline management, and reporting.',
+        ],
     ];
 
     /**
@@ -803,6 +808,7 @@ class AuthGroups extends BonfireAuthGroups
             'storerequisitions.list',
             'storerequisitions.settings',
             'storerequisitions.view',
+            'storerequisitions.approve',
         ],
         'financemanager' => [
             'admin.access',

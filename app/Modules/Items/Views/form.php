@@ -19,6 +19,13 @@ class="back">&larr;
 </div>
 <?php endif ?>
 
+<div class="col-auto">
+<a href="<?= site_url(ADMIN_AREA . '/items/categories') ?>" class="d-inline-flex align-items-center btn btn-outline-secondary text-decoration-none px-3 rounded-pill" title="Item categories settings">
+<i class="fas fa-cogs me-2"></i>
+<span><?= lang('Items.specsSettings') ?></span>
+</a>
+</div>
+
 </div>
 
 </x-page-head>
@@ -29,7 +36,6 @@ class="back">&larr;
 href="<?= url_to('recycler-restore', 'items', $item->id) ?>"><?= lang('Items.restoreItem')?></a>
 </div>
 <?php endif; ?>
-
 
 
 <div id="hx_response"></div>
@@ -135,24 +141,21 @@ Notes
 <div class="tab-content">
 <div class="tab-pane active show" id="tabs-general">
     
+<input type="hidden" id="category_type" name="category_type" value="<?= old('category_type', $item->category_type ?? 'spareparts') ?>">
+
 <span x-data="{openTabTekhaf: '<?= old('category_type', $item->category_type ?? 'spareparts') ?>'}">
 <div class="row mt-3">
 <div class="col-12 col-sm-6">
 
 <div class="form-group mb-3">
-<label class="label" for="category_type">Category</label>                
-
-<input type="hidden" id="category_id" name="category_id" class="form-control" value="<?= old('category_id', $item->category_id ?? '0') ?>">
-
-<select class="form-select" id="category_type" name="category_type" @change="openTabTekhaf = event.target.value">
-
-<option value="spareparts">Select</option>
-<?php foreach ($itemCategoryTypes as $key => $value) : ?>
-<option value="<?= $key ?>" <?php if (isset($item) && $item->category_type == $key) : ?>
-selected <?php endif ?>>
-<?= $value ?>
-</option>
-<?php endforeach ?>
+<label class="label" for="category_id"><?= lang('Items.itemCategory') ?></label>
+<select class="form-select" id="category_id" name="category_id">
+    <option value=""><?= lang('Items.selectCategory') ?></option>
+    <?php foreach ($itemCategories as $id => $name) : ?>
+        <option value="<?= $id ?>" <?php if ((int) old('category_id', $item->category_id ?? 0) === (int) $id) : ?>selected <?php endif ?>>
+            <?= esc($name) ?>
+        </option>
+    <?php endforeach ?>
 </select>
 </div>  
 

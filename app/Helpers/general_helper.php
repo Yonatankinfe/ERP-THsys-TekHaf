@@ -66,7 +66,10 @@ if (!function_exists('getApprovalBadge')) {
         $badgeClasses = [
             'draft' => 'bg-secondary text-bg-secondary',
             'pending' => 'bg-warning text-bg-warning',
+            'pending_supervisor' => 'bg-warning text-bg-warning',
+            'pending_procurement' => 'bg-warning text-bg-warning',
             'approved' => 'bg-success text-bg-success',
+            'approved_by_procurement' => 'bg-success text-bg-success',
             'declined' => 'bg-danger text-bg-danger',
         ];
 

@@ -113,6 +113,7 @@ return [
     'labelItemQuantity2' => 'Item quantity',
     'labelItemLineTotal' => 'Line total',
     'labelCode' => 'Code',
+    'specs' => 'SPECS',
 
     //  Common for Quote and Sales invoice
     'labelInvoiceSubTotal' => 'Sub total',

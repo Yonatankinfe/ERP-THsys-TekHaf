@@ -87,6 +87,8 @@ return [
     'labelAddedBy'         => 'Added by',
     'labelLastEdited'         => 'Last edited',
     'labelContactDetails'         => 'Contact details',
+    'labelSupervisor'         => 'Supervisor',
+    'labelSupervisorName'         => 'Supervisor name',
 
     'pageTitle'         => 'Purchasing',
     'page'              => 'page',
@@ -121,6 +123,7 @@ return [
     'labelReturnToDraft' => 'Return to draft',
     'labelApprovalForm' => 'Approval form',
     'labelRequestReturnToDraft' => 'Request return to draft',
+    'labelRequestProcurement' => 'Request procurement',
 
     'labelDay'          => 'day',
     'labelDays'         => 'days',

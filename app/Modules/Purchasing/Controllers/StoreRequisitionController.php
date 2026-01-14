@@ -107,6 +107,27 @@ class StoreRequisitionController extends AdminController
      */
     public function getRequisitionsTableData()
     {
+        $itsMe = auth()->user()->can('storerequisitions.list') && auth()->id() > 0;
+        $currentUserId = intval(auth()->id());
+
+        $user = $this->userModel->find($currentUserId);
+
+        $groups = setting('AuthGroups.groups');
+        asort($groups);
+
+        if (
+            !$user->inGroup('admin', 'superadmin', 'manager', 'procurement', 'procurement_manager', 'procurement_office') &&
+            !$itsMe
+        ) {
+            return redirect()
+                ->to(ADMIN_AREA)
+                ->with('error', lang('Bonfire.notAuthorized'));
+        }
+
+
+
+
+
         $request = service('request');
 
         // Collect filters from DataTables or custom form
@@ -124,6 +145,7 @@ class StoreRequisitionController extends AdminController
 
         $dataSet = [];
         foreach ($requisitionRecords as $record) {
+
             $id = $record->id;
             $hashId = $record->hash_id;
             $referenceNumber = 'SR-' . esc($record->reference_number);
@@ -148,20 +170,34 @@ class StoreRequisitionController extends AdminController
                 $referenceNumber .
                 '</a>';
 
+            // 'draft','pending_supervisor','approved_by_supervisor','pending_procurement','approved_by_procurement','rejected','issued'
             $statusClass = 'badge rounded-pill ';
             switch ($record->approval_status) {
                 case 'pending':
                     $statusClass .= 'bg-warning text-dark';
                     break;
+                case 'pending_supervisor':
+                    $statusClass .= 'bg-warning text-dark';
+                    break;   
+                case 'pending_procurement':
+                    $statusClass .= 'bg-warning text-dark';
+                    break;                         
+                case 'approved_by_procurement':
+                    $statusClass .= 'bg-success';
+                    break;                                  
                 case 'approved':
                     $statusClass .= 'bg-success';
                     break;
                 case 'rejected':
                     $statusClass .= 'bg-danger';
                     break;
+                case 'issued':
+                    $statusClass .= 'bg-primary';
+                    break;                    
                 default:
                     $statusClass .= 'bg-secondary';
             }
+
 
             // Show link
             if (auth()->user()->can('storerequisitions.view')) {
@@ -207,7 +243,7 @@ class StoreRequisitionController extends AdminController
                 esc($requisitionTotalQuantity),
                 esc($createdByFullName),
                 esc(shorten_title($record->dept_name, 30)),
-                $approvalStatus,
+                getApprovalBadge(esc($record->approval_status)),
                 $buttons,
             ];
         }
@@ -215,65 +251,7 @@ class StoreRequisitionController extends AdminController
         return $this->response->setJSON(['data' => $dataSet]);
     }
 
-    /**
-     * Display the Show form for a single store requisition.
-     *
-     * @return \CodeIgniter\HTTP\RedirectResponse|string
-     */
-    public function show($hashId)
-    {
-        $currentUserId = intval(auth()->id());
-
-        if (!auth()->user()->can('storerequisitions.view')) {
-            return redirect()
-                ->back()
-                ->with('error', lang('Bonfire.notAuthorized'));
-        }
-
-        $requisition = $this->storeRequisitionModel->getSRsByHashId($hashId);
-
-        if ($requisition === null) {
-            return redirect()
-                ->back()
-                ->with(
-                    'error',
-                    lang('Bonfire.resourceNotFound', [
-                        lang('Purchasing.storeRequisition'),
-                    ]),
-                );
-        }
-
-        $items = $this->storeRequisitionItemModel->getItemsForSR(
-            $requisition->id,
-        );
-
-        // Requested by fullname
-        $requestor = $this->userModel->find($requisition->requested_by);
-
-        // Get approved by information
-        $approver = $this->userModel->find($requisition->approved_by);
-
-        //  Get department details
-        $department = $this->departmentModel->find($requisition->department_id);
-
-        //  Get user details
-        $user = $this->userModel->find($currentUserId);
-
-        return $this->render(
-            $this->viewPrefix . 'store_requisitions/' . 'show',
-            [
-                'hashId' => $hashId,
-                'requisition' => $requisition,
-                'items' => $items,
-                'requestor' => $requestor,
-                'approver' => $approver,
-                'department' => $department,
-                'user' => $user,
-                'adminLink' => $this->adminLink,
-                'backLink' => $this->backLink,
-            ],
-        );
-    }
+ 
 
     /**
      * Displays all store requisitions items that have item_id IS NULL.
@@ -314,10 +292,11 @@ class StoreRequisitionController extends AdminController
         return $this->render($view, $data);
     }
 
+
     /**
      * Displays the form for creating a new store requisition.
      * The form will likely use Alpine.js for dynamic line items.
-     */
+    */
     public function create()
     {
         if (!auth()->user()->can('storerequisitions.create')) {
@@ -326,12 +305,21 @@ class StoreRequisitionController extends AdminController
                 ->with('error', lang('Bonfire.notAuthorized'));
         }
 
-        $userId = auth()->id();
-
+        $currentUserId = auth()->id();
         $requisition = new StoreRequisition();
 
-        $departments = $this->departmentModel->getSortedDepartments();
-        $requestor = $this->userModel->find($userId);
+        //$departments = $this->departmentModel->getSortedDepartments();
+        $requestor = $this->userModel->find($currentUserId);
+        $employee = $this->employeeModel->getEmployeeByUserId($currentUserId);
+
+        if ($employee) {
+            $departmentId = $employee->department_id;
+            $departmentName = $this->departmentModel->getDepartmentsName($departmentId);
+
+        } else {
+            $departmentId = 0;
+            $departmentName = 'N/A';
+        }        
 
         // Get the latest requisition reference number
         $lastReferenceNumber = $this->storeRequisitionModel->getLatestReferenceNumber();
@@ -346,7 +334,8 @@ class StoreRequisitionController extends AdminController
         $data = [
             'requisition' => $requisition,
             'requisitionNumber' => $referenceNumber,
-            'departments' => $departments,
+            'departmentId' => $departmentId,
+            'departmentName' => $departmentName,
             'requestor' => $requestor,
             'now' => $this->now,
             'today' => $this->today,
@@ -370,7 +359,11 @@ class StoreRequisitionController extends AdminController
                 ->with('error', lang('Bonfire.notAuthorized'));
         }
 
-        $userId = auth()->id();
+        $currentUserId = intval(auth()->id());
+
+        $user = $this->userModel->find($currentUserId);
+        $groups = setting('AuthGroups.groups');
+        asort($groups);        
 
         $requisition = $this->storeRequisitionModel->getSRsByHashId($hashId);
 
@@ -385,11 +378,28 @@ class StoreRequisitionController extends AdminController
                 );
         }
 
+        
+        // Requested by
+        $requestedByUserId = intval($requisition->requested_by_user_id);
+
+        // 
+        $requisitionId = $requisition->id;
+        
+        // Check if the login person is itself or not
+        $itsMe = (auth()->user()->can('storerequisitions.edit')) && 
+                $currentUserId === $requestedByUserId && 
+                $requisition->approval_status === 'draft';
+
+        if (!$user->inGroup('admin', 'superadmin') && !$itsMe) {
+            return redirect()
+                ->to(ADMIN_AREA)
+                ->with('error', lang('Bonfire.notAuthorized'));
+        }
+
+
         $departments = $this->departmentModel->getSortedDepartments();
 
-        $items = $this->storeRequisitionItemModel->getItemsForSR(
-            $requisition->id,
-        );
+        $items = $this->storeRequisitionItemModel->getItemsForSR($requisitionId);
 
         // Assigned HashId
         if (!empty($requisition->reference_number)) {
@@ -404,14 +414,27 @@ class StoreRequisitionController extends AdminController
             );
         }
 
-        // Requested by
-        $requestedById = esc($requisition->requested_by);
 
-        if ($requestedById > 0) {
-            $requestor = $this->userModel->find($requestedById);
+    
+        if ($requestedByUserId > 0) {
+            $requestor = $this->userModel->find($requestedByUserId);
         } else {
-            $requestor = $this->userModel->find($userId);
+            $requestor = $this->userModel->find($currentUserId);
         }
+    
+        
+        $employee = $this->employeeModel->getEmployeeByUserId($requestedByUserId);
+
+        if ($employee) {
+            $departmentId = $employee->department_id;
+            $departmentName = $this->departmentModel->getDepartmentsName($departmentId);
+
+        } else {
+            $departmentId = 0;
+            $departmentName = 'N/A';
+        }        
+
+
 
         $view = $this->viewPrefix . 'store_requisitions/form';
 
@@ -419,7 +442,8 @@ class StoreRequisitionController extends AdminController
             'requisition' => $requisition,
             'requisitionNumber' => $referenceNumber,
             'items' => $items,
-            'departments' => $departments,
+            'departmentId' => $departmentId,
+            'departmentName' => $departmentName,
             'requestor' => $requestor,
             'now' => $this->now,
             'today' => $this->today,
@@ -429,6 +453,91 @@ class StoreRequisitionController extends AdminController
 
         return $this->render($view, $data);
     }
+
+
+
+   /**
+     * Display the Show form for a single store requisition.
+     *
+     * @return \CodeIgniter\HTTP\RedirectResponse|string
+     */
+    public function show($hashId)
+    {
+        
+        if (!auth()->user()->can('storerequisitions.view')) {
+            return redirect()
+                ->back()
+                ->with('error', lang('Bonfire.notAuthorized'));
+        }
+
+        $requisition = $this->storeRequisitionModel->getSRsByHashId($hashId);
+
+        if ($requisition === null) {
+            return redirect()
+                ->back()
+                ->with(
+                    'error',
+                    lang('Bonfire.resourceNotFound', [
+                        lang('Purchasing.storeRequisition'),
+                    ]),
+                );
+        }
+
+        $currentUserId = intval(auth()->id());
+        $user = $this->userModel->find($currentUserId);
+        $groups = setting('AuthGroups.groups');
+        asort($groups);
+
+        // 1. Check if the logged-in user is the one who created the request
+        $itsMe =
+            auth()->user()->can('storerequisitions.edit') &&
+            intval($requisition->requested_by_user_id) === $currentUserId;
+
+        // 2. Check if the logged-in user is the assigned supervisor for this request
+        // (Assuming your requisition object has the field 'approver_supervisor_id')
+        $isSupervisor = intval($requisition->approver_supervisor_id) === $currentUserId;            
+
+        // 3. Update the condition to allow Admin, Superadmin, the Requester, OR the Supervisor
+        if (!$user->inGroup('admin', 'superadmin') && !$itsMe && !$isSupervisor) {
+            return redirect()
+                ->to(ADMIN_AREA)
+                ->with('error', lang('Bonfire.notAuthorized'));
+        }
+
+
+        // 
+        $items = $this->storeRequisitionItemModel->getItemsForSR(
+            $requisition->id,
+        );
+
+        // Requested by fullname
+        $requestor = $this->userModel->find($requisition->requested_by);
+
+        // Get approved by information
+        $approver = $this->userModel->find($requisition->approved_by);
+
+        //  Get department details
+        $department = $this->departmentModel->find($requisition->department_id);
+
+        //  Get user details
+        $user = $this->userModel->find($currentUserId);
+
+        return $this->render(
+            $this->viewPrefix . 'store_requisitions/' . 'show',
+            [
+                'hashId' => $hashId,
+                'requisition' => $requisition,
+                'items' => $items,
+                'requestor' => $requestor,
+                'approver' => $approver,
+                'department' => $department,
+                'user' => $user,
+                'isSupervisor' => $isSupervisor,
+                'adminLink' => $this->adminLink,
+                'backLink' => $this->backLink,
+            ],
+        );
+    }    
 
     /**
      * Handles the HTMX request to add a new item row to the form.
@@ -466,6 +575,7 @@ class StoreRequisitionController extends AdminController
         return $row . $hidden;
     }
 
+
     /**
      * Handles the saving of a new store requisition and its items.
      */
@@ -476,12 +586,6 @@ class StoreRequisitionController extends AdminController
 
         $type = 'store_requisitions';
         $validation = \Config\Services::validation();
-
-        // Get the current user's ID (Technician)
-        $currentUserId = auth()->id();
-        
-        // Find the employee record and get the supervisor's ID (reports_to_id)
-        $employee = $this->employeeModel->where('user_id', $currentUserId)->first();        
 
         
         $srId = $this->request->getPost('id');
@@ -615,7 +719,7 @@ class StoreRequisitionController extends AdminController
                     'request_date' => $this->request->getPost('request_date'),
                     'requested_by' => auth()->id(),
                     'department_id' => $this->request->getPost('department_id'),
-                    'technician_id' => auth()->id(),
+                    'requested_by_user_id' => auth()->id(),
                     'item_type' => 'consumable',
                     'approval_status' => $status,
                     'created_by' => auth()->id(),
@@ -695,9 +799,9 @@ class StoreRequisitionController extends AdminController
     }
 
     /**
-     * Load modal for draft requisition to pending for approval
+     * Load modal for draft requisition to pending_supervisor for supervisor pending
      */
-    public function showRequisitionFormSubmitForApproval($hashId)
+    public function showRequisitionFormSubmitForPendingSupervisor($hashId)
     {
         $currentUserId = intval(auth()->id());
 
@@ -718,39 +822,54 @@ class StoreRequisitionController extends AdminController
             $requisition->id,
         );
 
-        // Requested by fullname
-        $requestor = $this->userModel->find($requisition->requested_by);
+        // Requested by user by full_name
+        $requested_by_user = $this->userModel->find($requisition->requested_by_user_id);
 
         // Get approved by information
-        $approver = $this->userModel->find($requisition->approved_by);
+        $approver_supervisor = $this->userModel->find($requisition->approved_by);
 
         //  Get department details
         $department = $this->departmentModel->find($requisition->department_id);
 
         return $this->render(
-            $this->viewPrefix . 'store_requisitions/' . 'form_approval_request',
+            $this->viewPrefix . 'store_requisitions/' . 'form_pending_supervisor',
             [
                 'hashId' => $hashId,
                 'requisition' => $requisition,
                 'items' => $items,
-                'requestor' => $requestor,
-                'approver' => $approver,
+                'requestor' => $requested_by_user,
+                'approver_supervisor' => $approver_supervisor,
                 'department' => $department,
                 'adminLink' => $this->adminLink,
             ],
         );
     }
 
-    /**
-     * From Draft to Pending
-     * This method handles the initial request for approval.
-     * Method Name: submitForApproval
-     * Purpose: Changes the requisition's status from 'draft' to 'pending'. This name clearly shows what the user is doing.
-     */
 
-    public function submitForApproval()
+    /**
+     * From draft to pending_supervisor
+     * This method handles the initial request for pending supervisor.
+     * Method Name: submitForPendingSupervisor
+     * Purpose: Changes the store requisition's status from 'draft' to 'pending_supervisor'. This name clearly shows what the user is doing.
+     * 
+     */
+    public function submitForPendingSupervisor()
     {
-        // Your code to change the status to 'pending'
+        // Your code to change the status to 'pending_supervisor'
+
+        // Get the current user's ID (Technician)
+        $currentUserId = auth()->id();
+        
+        // Find the employee record and get the supervisor's ID (reports_to_id)
+        $employee = $this->employeeModel->getEmployeeByUserId($currentUserId);
+
+        if ($employee) {
+            $supervisorId = $employee->supervisor_id;
+        } else {
+            echo alert('danger', "Supervisor record not found. Please contact to HR or System admin.");
+            exit();
+        }        
+
 
         $hashId = $this->request->getPost('hash_id');
 
@@ -762,7 +881,7 @@ class StoreRequisitionController extends AdminController
                 ->with('error', 'Store requisition not found.');
         }
 
-        if ($requisition->approval_status === 'pending') {
+        if ($requisition->approval_status === 'pending_supervisor') {
             return alert(
                 'danger',
                 'This store requisition is already requested for approval.',
@@ -774,7 +893,10 @@ class StoreRequisitionController extends AdminController
         $referenceNumber = $requisition->reference_number;
 
         $data = [
-            'approval_status' => 'pending',
+            'approver_supervisor_id' => $supervisorId,
+            'approval_status' => 'pending_supervisor',
+            'requested_by_user_id' => $currentUserId,
+            'requested_by' => $currentUserId,
         ];
 
         if ($this->storeRequisitionModel->update($id, $data)) {
@@ -798,7 +920,7 @@ class StoreRequisitionController extends AdminController
     /**
      * Load modal for pending to approve for approval
      */
-    public function showRequisitionFormForApproveRequisition($hashId)
+    public function showRequisitionFormSubmitForPendingProcurement($hashId)
     {
         $currentUserId = intval(auth()->id());
 
@@ -831,7 +953,7 @@ class StoreRequisitionController extends AdminController
         return $this->render(
             $this->viewPrefix .
                 'store_requisitions/' .
-                'form_approve_requisition',
+                'form_pending_procurement',
             [
                 'hashId' => $hashId,
                 'requisition' => $requisition,
@@ -843,6 +965,57 @@ class StoreRequisitionController extends AdminController
             ],
         );
     }
+
+   // 
+    public function approveProcurementRequisition()
+    {
+        // Your code to change the status to 'approved'
+
+        $hashId = $this->request->getPost('hash_id');
+        $requisition = $this->storeRequisitionModel->getSRsByHashId($hashId);
+
+        if (!$requisition) {
+            return redirect()
+                ->back()
+                ->with('error', 'Store requisition not found.');
+        }
+
+        if ($requisition->approval_status === 'approved') {
+            return alert(
+                'danger',
+                'This store requisition is already approved.',
+            );
+            exit();
+        }
+
+        $id = $requisition->id;
+        $referenceNumber = $requisition->reference_number;
+
+        $data = [
+            'approval_status' => 'approved_by_procurement',
+            'approved_by' => auth()->id(),
+            'approved_at' => $this->now,
+        ];
+
+        if ($this->storeRequisitionModel->update($id, $data)) {
+            session()->setFlashdata(
+                'primary',
+                'Store requisition ' .
+                    $referenceNumber .
+                    ' approved successfully.',
+            );
+
+            return $this->response
+                ->setHeader('HX-Redirect', $this->adminLink)
+                ->setStatusCode(200);
+        }
+
+        return $this->response
+            ->setHeader('HX-Redirect', $this->adminLink)
+            ->setStatusCode(200);
+    }
+
+
 
     /**
      * Load modal for pending to approve for approval
@@ -890,59 +1063,14 @@ class StoreRequisitionController extends AdminController
             ],
         );
     }
+    
+ 
 
-    public function approveRequisition()
-    {
-        // Your code to change the status to 'approved'
 
-        $hashId = $this->request->getPost('hash_id');
-        $requisition = $this->storeRequisitionModel->getSRsByHashId($hashId);
-
-        if (!$requisition) {
-            return redirect()
-                ->back()
-                ->with('error', 'Store requisition not found.');
-        }
-
-        if ($requisition->approval_status === 'approved') {
-            return alert(
-                'danger',
-                'This store requisition is already approved.',
-            );
-            exit();
-        }
-
-        $id = $requisition->id;
-        $referenceNumber = $requisition->reference_number;
-
-        $data = [
-            'approval_status' => 'approved',
-            'approved_by' => auth()->id(),
-            'approved_at' => $this->now,
-        ];
-
-        if ($this->storeRequisitionModel->update($id, $data)) {
-            session()->setFlashdata(
-                'primary',
-                'Store requisition ' .
-                    $referenceNumber .
-                    ' approved successfully.',
-            );
-
-            return $this->response
-                ->setHeader('HX-Redirect', $this->adminLink)
-                ->setStatusCode(200);
-        }
-
-        return $this->response
-            ->setHeader('HX-Redirect', $this->adminLink)
-            ->setStatusCode(200);
-    }
 
     /**
      * Change pending store requisition to draft
      */
-
     public function returnToDraft(): ResponseInterface
     {
         // Get the hash_id from POST

@@ -1,0 +1,52 @@
+<div id="modal-backdrop" class="modal-backdrop fade" style="display:block;"></div>
+<div class="modal fade" id="modal" style="display:block;">
+    <div class="modal-dialog modal-md">
+        <form action="<?= site_url(ADMIN_AREA . '/settings/company/documents/edit/' . esc($document->hash_id)) ?>" method="post" enctype="multipart/form-data">
+            <?= csrf_field() ?>
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Edit Company Document</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="<?= lang('Branches.close') ?>" onclick="closeModal()"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-12">
+                            <label class="form-label">Document Title</label>
+                            <input type="text" name="title" class="form-control" value="<?= esc($document->title) ?>" required>
+                        </div>
+                        <div class="col-md-12">
+                            <label class="form-label">Document Type</label>
+                            <select name="document_type_id" class="form-select" required>
+                                <option value="">Select type</option>
+                                <?php if (isset($documenTypes) && is_array($documenTypes)) : ?>
+                                    <?php foreach ($documenTypes as $documentType) : ?>
+                                        <option value="<?= esc($documentType->id) ?>" <?= (int) $documentType->id === (int) $document->document_type_id ? 'selected' : '' ?>>
+                                            <?= esc($documentType->name) ?>
+                                        </option>
+                                    <?php endforeach; ?>
+                                <?php endif; ?>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-12">
+                            <label class="form-label">File</label>
+                            <input type="file" name="document_file" class="form-control">
+                            <small class="text-muted">Leave blank to keep the current file.</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="submit" class="btn btn-primary rounded-pill">Save Changes</button>
+                    <button type="button" class="btn btn-light rounded-pill" data-bs-dismiss="modal" onclick="closeModal()">Cancel</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    if (window.lucide && typeof lucide.createIcons === 'function') {
+        lucide.createIcons();
+    }
+</script>

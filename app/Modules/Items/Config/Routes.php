@@ -14,6 +14,46 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Items\Controllers'], sta
     $routes->post('items/saveAjax', 'ItemController::saveAjax');
     $routes->get('items/show/(:num)', 'ItemController::show/$1', ['as' => 'item-show']);
 
+    // Item specifications (per item, based on category parameters)
+    $routes->get('items/(:num)/specs', 'ItemController::specs/$1', ['as' => 'item-specs']);
+    $routes->post('items/(:num)/specs', 'ItemController::saveSpecs/$1');
+    $routes->get('items/(:num)/specs/view', 'ItemController::viewSpecs/$1', ['as' => 'item-specs-view']);
+    $routes->get('items/(:num)/specs/print', 'ItemController::printSpecs/$1', ['as' => 'item-specs-print']);
+
     // Show single item history
     $routes->get('items/history/(:num)', 'ItemController::history/$1', ['as' => 'item-history']);
+
+    // Item Categories 
+    $routes->match(['GET', 'POST'], 'items/categories', 'ItemCategoryController::list', ['as' => 'item-categories-list']);
+    $routes->get('items/categories/new', 'ItemCategoryController::create', ['as' => 'item-category-new']);
+    $routes->post('items/categories/save', 'ItemCategoryController::save');
+    $routes->get('items/categories/(:num)', 'ItemCategoryController::edit/$1', ['as' => 'item-category-edit']);
+    $routes->get('items/categories/(:num)/show', 'ItemCategoryController::show/$1', ['as' => 'item-category-show']);
+    $routes->match(['GET', 'POST'], 'items/categories/(:num)/delete', 'ItemCategoryController::delete/$1', ['as' => 'item-category-delete']);
+    // HTMX: load delete confirmation modal
+    $routes->get('items/categories/(:num)/delete-confirm', 'ItemCategoryController::deleteConfirm/$1');
+    $routes->post('items/categories/validateField/(:any)', 'ItemCategoryController::validateField/$1');
+
+    // Item Category Specifications
+    $routes->get('items/categories/(:num)/specs', 'ItemCategoryController::specs/$1');
+    $routes->post('items/categories/(:num)/specs/group', 'ItemCategoryController::saveGroup/$1');
+    $routes->post('items/categories/(:num)/specs/group/(:num)/delete', 'ItemCategoryController::deleteGroup/$1/$2');
+    $routes->post('items/categories/(:num)/specs/parameter', 'ItemCategoryController::saveParameter/$1');
+    $routes->post('items/categories/(:num)/specs/parameter/(:num)/delete', 'ItemCategoryController::deleteParameter/$1/$2');
+
+    // Specification Groups
+    $routes->match(['GET', 'POST'], 'items/spec-groups', 'SpecificationGroupController::list', ['as' => 'spec-groups-list']);
+    $routes->get('items/spec-groups/new', 'SpecificationGroupController::create', ['as' => 'spec-group-new']);
+    $routes->post('items/spec-groups/save', 'SpecificationGroupController::save');
+    $routes->get('items/spec-groups/(:num)', 'SpecificationGroupController::edit/$1', ['as' => 'spec-group-edit']);
+    $routes->get('items/spec-groups/(:num)/delete', 'SpecificationGroupController::delete/$1', ['as' => 'spec-group-delete']);
+    $routes->post('items/spec-groups/validateField/(:any)', 'SpecificationGroupController::validateField/$1');
+
+    // Specification Parameters
+    $routes->match(['GET', 'POST'], 'items/spec-parameters', 'SpecificationParameterController::list', ['as' => 'spec-parameters-list']);
+    $routes->get('items/spec-parameters/new', 'SpecificationParameterController::create', ['as' => 'spec-parameter-new']);
+    $routes->post('items/spec-parameters/save', 'SpecificationParameterController::save');
+    $routes->get('items/spec-parameters/(:num)', 'SpecificationParameterController::edit/$1', ['as' => 'spec-parameter-edit']);
+    $routes->get('items/spec-parameters/(:num)/delete', 'SpecificationParameterController::delete/$1', ['as' => 'spec-parameter-delete']);
+    $routes->post('items/spec-parameters/validateField/(:any)', 'SpecificationParameterController::validateField/$1');
 });

@@ -11,13 +11,14 @@ class="back">&larr;
 
 </div>
 
+
 <div class="col-auto">
 
 <?php if ($requisition->approval_status === 'draft'): ?>
     <!-- Request for approval -->
 <button 
   class="d-inline-flex align-items-center btn btn-primary text-decoration-none px-3 rounded-pill me-1"
-    hx-get="<?= url_to('show-store-requisition-form-submit-for-approval', $requisition->hash_id) ?>" 
+    hx-get="<?= url_to('show-store-requisition-form-submit-for-pending-supervisor', $requisition->hash_id) ?>" 
     hx-target='#modals-container' 
     hx-trigger="click" 
     hx-swap='innerHTML' 
@@ -27,18 +28,61 @@ class="back">&larr;
 <?php endif ?>
 
 
-<?php if ($user->inGroup('superadmin', 'procurement_manager', 'procurement_officer') && auth()->user()->can('storerequisitions.edit') && $requisition->approval_status === 'pending'): ?>
 
-<a class='btn btn-primary text-decoration-none px-3 rounded-pill mb-1 me-1' 
-hx-get='<?= url_to('show-store-requisition-form-return-to-draft', $requisition->hash_id) ?>' 
-hx-target='#modals-container' 
-hx-trigger='click' 
-hx-swap='innerHTML' _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop'>
-<?= lang('Purchasing.labelReturnToDraft') ?>
-</a>
+<?php if ($requisition->approval_status === 'pending_supervisor'): ?>
+
+    <?php if ($user->inGroup('superadmin')): ?>
+
+        <a  class='btn btn-primary text-decoration-none px-3 rounded-pill mb-1 me-1'
+        hx-get='<?= url_to('show-store-requisition-form-return-to-draft', $requisition->hash_id) ?>' 
+        hx-target='#modals-container' 
+        hx-trigger='click' 
+        hx-swap='innerHTML' _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop'>
+        <?= lang('Purchasing.labelReturnToDraft') ?>
+        </a>
+
+        <button type="submit" name="status" value="approved" class='btn btn-primary text-decoration-none px-3 rounded-pill mb-1 me-1'>
+            Directly approve
+        </button>
+
+    <?php elseif ($isSupervisor): ?>
+        <button type="submit" name="status" value="pending_procurement" class='btn btn-primary text-decoration-none px-3 rounded-pill mb-1 me-1'>
+            Forward to Procurement
+        </button>
+        
+    <?php endif; ?>
+
+<?php else: ?>
+    <p>This requisition is currently: <?= $requisition->approval_status ?></p>
+    
+<?php endif; ?>
 
 
-<a class='d-inline-flex align-items-center btn btn-primary text-decoration-none px-3 rounded-pill mb-1 me-1' hx-get='<?= url_to('show-store-requisition-form-approve-requisition', $requisition->hash_id) ?>' hx-target='#modals-container' hx-trigger='click' hx-swap='innerHTML' _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop'><?= lang('Purchasing.labelApprove') ?></a>
+<?php if ($user->inGroup('superadmin') && auth()->user()->can('storerequisitions.approve') && $requisition->approval_status === 'pending_supervisor'): ?>
+
+
+
+<a class='d-inline-flex align-items-center btn btn-primary text-decoration-none px-3 rounded-pill mb-1 me-1' hx-get='<?= url_to('show-store-requisition-form-submit-for-pending-procurement', $requisition->hash_id) ?>' hx-target='#modals-container' hx-trigger='click' hx-swap='innerHTML' _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop'><?= lang('Purchasing.labelApprove') ?></a>
+
+<?php endif ?>
+
+
+<!-- Change from pending_supervisor to pending_procurement -->
+<?php if (
+    auth()->user()->can('storerequisitions.approve') && 
+    $requisition->approval_status === 'pending_supervisor' && $isSupervisor
+): ?>
+
+<button 
+  class="d-inline-flex align-items-center btn btn-primary text-decoration-none px-3 rounded-pill mb-1 me-1"
+    hx-get="<?= url_to('show-store-requisition-form-submit-for-pending-supervisor', $requisition->hash_id) ?>" 
+    hx-target='#modals-container' 
+    hx-trigger="click" 
+    hx-swap='innerHTML' 
+    _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop'>
+    <?= lang('Purchasing.labelRequestProcurement') ?>
+</button>
+
 <?php endif ?>
 
 
@@ -48,7 +92,7 @@ hx-swap='innerHTML' _='on htmx:afterOnLoad wait 5ms then add .show to #modal the
 <?php endif ?>
 
 
-<?php if (auth()->user()->can('storerequisitions.view') && $requisition->approval_status === 'approved'): ?>
+<?php if (auth()->user()->can('storerequisitions.print') && $requisition->approval_status === 'approved'): ?>
 <a class="d-inline-flex align-items-center btn btn-dark text-decoration-none rounded-pill me-1 d-none" target="_blank" href="<?= url_to('purchaserequisition-print', $requisition->hash_id) ?>"><span class="fas fa-print"></span></a>
 <?php endif ?>
 
@@ -76,6 +120,22 @@ hx-swap='innerHTML' _='on htmx:afterOnLoad wait 5ms then add .show to #modal the
 
 </div>
 </x-page-head>
+
+<div class="row justify-content-end">
+<div class="col-auto">
+<!-- 'draft','pending_supervisor','approved_by_supervisor','pending_procurement','approved_by_procurement','rejected','issued' -->
+<?php if (isset($requisition->id)): ?>
+<ul class="odoo-stepper">
+    <li class="step <?= ($requisition->approval_status == 'draft') ? 'active' : '' ?>">Draft</li>
+    <li class="step <?= ($requisition->approval_status == 'pending_supervisor') ? 'active' : '' ?>">Pending supervisor</li>
+    <li class="step <?= ($requisition->approval_status == 'pending_procurement') ? 'active' : '' ?>">Pending procurement</li>
+    <li class="step <?= ($requisition->approval_status == 'approved_by_procurement') ? 'active' : '' ?>">Approved</li>
+</ul>
+<?php endif ?>
+
+</div>
+</div>
+
 
 <x-admin-box>
 

@@ -13,6 +13,10 @@ use Bonfire\Core\AdminController;
 use CodeIgniter\I18n\Time;
 
 use App\Modules\Items\Entities\Item;
+use App\Modules\Items\Models\ItemSpecificationModel;
+use App\Modules\Items\Models\SpecificationGroupModel;
+use App\Modules\Items\Models\SpecificationParameterModel;
+use App\Modules\Items\Models\ItemCategoryModel;
 
 class ItemController extends AdminController
 {
@@ -89,9 +93,25 @@ class ItemController extends AdminController
                     lang('Bonfire.resourceNotFound', [lang('Items.item')]),
                 );
         }
+
+        
+        $specsData = $this->buildItemSpecsData($itemId);
+
+        if ($specsData === null) {
+            $specsData = [
+                'category'            => null,
+                'groups'              => [],
+                'generalParameters'   => [],
+                'parametersByGroup'   => [],
+                'valuesByParameterId' => [],
+            ];
+        } else {
+            unset($specsData['item']);
+        }
+
         helper('form');
-                
-        return $this->render($this->viewPrefix . 'show', [
+
+        return $this->render($this->viewPrefix . 'show', array_merge([
             'item' => $item,
             'adminLink' => $this->adminLink,
             'itemCategories' => $itemModel->itemCategories,
@@ -100,7 +120,7 @@ class ItemController extends AdminController
                 $itemModel->itemStockingUnitMeasurements,
             'itemTypes' => $itemModel->itemTypes,
             'taxRates' => $itemModel->taxRates,
-        ]);
+        ], $specsData));
 
     }
 
@@ -381,6 +401,145 @@ class ItemController extends AdminController
 
 
    /**
+     * Load the item specifications modal body for a single item.
+     *
+     * Uses the item's category to determine which parameters to show,
+     * and loads any existing values from item_specifications.
+     */
+    public function specs(int $itemId)
+    {
+        if (! auth()->user()->can('items.edit')) {
+            return $this->response->setStatusCode(403);
+        }
+
+        $data = $this->buildItemSpecsData($itemId);
+
+        if ($data === null) {
+            return $this->response->setStatusCode(404);
+        }
+
+        return view($this->viewPrefix . '_item_specs_modal_body', $data);
+    }
+
+    /**
+     * Save item specification values for all parameters in the item's category.
+     *
+     * Expects POST data in the form of spec_values[parameter_id] => value.
+     */
+    public function saveSpecs(int $itemId)
+    {
+        if (! auth()->user()->can('items.edit')) {
+            return $this->response->setStatusCode(403);
+        }
+
+        $itemModel = model($this->modelPrefix . 'ItemModel');
+        $item      = $itemModel->withDeleted()->find($itemId);
+
+        if ($item === null) {
+            return $this->response->setStatusCode(404);
+        }
+
+        $categoryId = (int) ($item->category_id ?? 0);
+        if ($categoryId === 0) {
+            return $this->response->setStatusCode(400);
+        }
+
+        $parameterModel = model(SpecificationParameterModel::class);
+        $parameters     = $parameterModel
+            ->where('item_category_id', $categoryId)
+            ->findAll();
+
+        $validParamIds = [];
+        foreach ($parameters as $parameter) {
+            $validParamIds[] = (int) $parameter->id;
+        }
+
+        $specValues = (array) $this->request->getPost('spec_values');
+
+        $itemSpecModel = model(ItemSpecificationModel::class);
+
+        foreach ($validParamIds as $paramId) {
+            $rawValue = $specValues[$paramId] ?? '';
+            $value    = trim((string) $rawValue);
+
+            $existing = $itemSpecModel
+                ->where('item_id', $itemId)
+                ->where('specification_parameter_id', $paramId)
+                ->first();
+
+            if ($value === '') {
+                if ($existing !== null) {
+                    $itemSpecModel->delete($existing->id);
+                }
+                continue;
+            }
+
+            $data = [
+                'item_id'                   => $itemId,
+                'specification_parameter_id'=> $paramId,
+                'specification_value'       => $value,
+            ];
+
+            if ($existing !== null) {
+                $data['id'] = $existing->id;
+            }
+
+            $itemSpecModel->save($data);
+        }
+        $redirectUrl = $this->adminLink . 'show/' . $itemId;
+
+        return $this->response
+            ->setHeader('HX-Redirect', $redirectUrl)
+            ->setStatusCode(200);
+    }
+
+
+    /**
+     * Read-only view of item specifications for use in modals.
+     */
+    public function viewSpecs(int $itemId)
+    {
+        if (! auth()->user()->can('items.view')) {
+            return $this->response->setStatusCode(403);
+        }
+
+        $data = $this->buildItemSpecsData($itemId);
+
+        if ($data === null) {
+            return $this->response->setStatusCode(404);
+        }
+
+        return view($this->viewPrefix . '_item_specs_view_body', $data);
+    }
+
+
+    /**
+     * Printable view of item specifications for a single item.
+     */
+    public function printSpecs(int $itemId)
+    {
+        if (! auth()->user()->can('items.view')) {
+            return redirect()
+                ->back()
+                ->with('error', lang('Bonfire.notAuthorized'));
+        }
+
+        $data = $this->buildItemSpecsData($itemId);
+
+        if ($data === null) {
+            return redirect()
+                ->back()
+                ->with(
+                    'error',
+                    lang('Bonfire.resourceNotFound', [lang('Items.item')]),
+                );
+        }
+
+        return view($this->viewPrefix . 'item_specs_print', $data);
+    }
+
+
+    /**
      * Display the Edit form for a single item.
      *
      * @return \CodeIgniter\HTTP\RedirectResponse|string
@@ -647,5 +806,85 @@ class ItemController extends AdminController
             lang('Bonfire.resourceSaved', [lang('Items.item')]),
         );
         exit();
+    }
+
+    /**
+     * Build data array for item specs views (modal body).
+     *
+     * Uses the item's category to determine which parameters to show,
+     * and combines them with any existing item_specifications records.
+     */
+    protected function buildItemSpecsData(int $itemId): ?array
+    {
+        $itemModel = model($this->modelPrefix . 'ItemModel');
+        $item      = $itemModel->withDeleted()->find($itemId);
+
+        if ($item === null) {
+            return null;
+        }
+
+        $categoryId = (int) ($item->category_id ?? 0);
+        if ($categoryId === 0) {
+            return null;
+        }
+
+        $categoryModel = model(ItemCategoryModel::class);
+        $category      = $categoryModel->find($categoryId);
+
+        if ($category === null) {
+            return null;
+        }
+
+        $groupModel     = model(SpecificationGroupModel::class);
+        $parameterModel = model(SpecificationParameterModel::class);
+        $itemSpecModel  = model(ItemSpecificationModel::class);
+
+        $groups = $groupModel
+            ->where('item_category_id', $categoryId)
+            ->orderBy('display_order', 'ASC')
+            ->orderBy('group_name', 'ASC')
+            ->findAll();
+
+        $allParameters = $parameterModel
+            ->where('item_category_id', $categoryId)
+            ->orderBy('display_order', 'ASC')
+            ->orderBy('parameter_name', 'ASC')
+            ->findAll();
+
+        $generalParameters = [];
+        $parametersByGroup = [];
+
+        foreach ($allParameters as $parameter) {
+            $groupId = (int) ($parameter->specification_group_id ?? 0);
+
+            if ($groupId === 0) {
+                $generalParameters[] = $parameter;
+                continue;
+            }
+
+            if (! isset($parametersByGroup[$groupId])) {
+                $parametersByGroup[$groupId] = [];
+            }
+
+            $parametersByGroup[$groupId][] = $parameter;
+        }
+
+        $itemSpecs = $itemSpecModel
+            ->where('item_id', $itemId)
+            ->findAll();
+
+        $valuesByParameterId = [];
+        foreach ($itemSpecs as $spec) {
+            $valuesByParameterId[(int) $spec->specification_parameter_id] = $spec;
+        }
+
+        return [
+            'item'                 => $item,
+            'category'             => $category,
+            'groups'               => $groups,
+            'generalParameters'    => $generalParameters,
+            'parametersByGroup'    => $parametersByGroup,
+            'valuesByParameterId'  => $valuesByParameterId,
+        ];
     }
 }

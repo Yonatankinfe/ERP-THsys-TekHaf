@@ -1,3 +1,8 @@
+<?php 
+use App\Modules\Departments\Models\DepartmentsModel;
+$departmentModel = new DepartmentsModel();
+?>
+
 <?php $this->extend('master') ?>
 <?php $this->section('main') ?>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
@@ -176,14 +181,15 @@
                 </div>
             </div>
         <div class="table-responsive">
-            <table class="table table-borderless table-hover align-middle" id="employees-table">
+            <table class="table table-borderlesss table-hover align-middle" id="employees-table">
                 <thead>
                     <tr>
                         <th class="px-4 py-3"><?= lang('Hr.employees') ?></th>
-                        <th class="px-4 py-3"><?= lang('Hr.jobTitle') ?></th>
+                        <th class="px-4 py-3"><?= lang('Hr.jobTitleAndDepartment') ?></th>
                         <th class="px-4 py-3"><?= lang('Hr.hire_date_tenure') ?></th>
-                        <th class="px-4 py-3"><?= lang('Hr.status') ?></th>
+                        <th class="px-4 py-3"><?= lang('Hr.supervisor') ?></th>
                         <th class="px-4 py-3"><?= lang('Hr.pensionStatus') ?></th>
+                        <th class="px-4 py-3"><?= lang('Hr.status') ?></th>
                         <th class="px-4 py-3 text-end"><?= lang('Hr.actions') ?></th>
                     </tr>
                 </thead>
@@ -194,8 +200,21 @@
                         $user = $users[$employee->user_id] ?? null;
                         $firstName = $user ? ($user->first_name ?? '') : '';
                         $lastName = $user ? ($user->last_name ?? '') : '';
-                        $fullName = trim(esc($firstName . ' ' . $lastName.' '.$employee->last_name ));
+                        $fullName = trim(esc($firstName . ' ' . $lastName . ' ' . $employee->last_name ));
                         $initials = !empty($firstName) ? strtoupper(substr($firstName, 0, 1) . substr($employee->father_name, 0, 1)) : 'N/A';
+                        $departmentId = $employee->department_id;
+                        if(!empty($departmentId)) {
+                            $departmentName = $departmentModel->getDepartmentsName($departmentId);    
+                        } else {
+                          $departmentName = NULL;     
+                        }
+
+                        $supervisor = $users[$employee->supervisor_id] ?? null;
+                        $supervisorFirstName = $supervisor ? ($supervisor->first_name ?? '') : '';
+                        $supervisorLastName = $supervisor ? ($supervisor->last_name ?? '') : '';
+                        $supervisorFullName = trim(esc($supervisorFirstName . ' ' . $supervisorLastName));
+                        
+
                         ?>
                         <?php
                     // --- Prepare Employee Data ---
@@ -292,8 +311,9 @@
                                 <div class="fw-medium">
                                     <?= esc($employee->job_title) ?>
                                 </div>
+
                                 <div class="small text-muted">
-                                    <?= esc($employee->place_of_assignment) ?><br/>
+                                    <?= $departmentName ?><br/>
                                 </div>
                             </td>
                             <td class="px-4 py-2">
@@ -302,6 +322,16 @@
                                 </div>
                                 <div class="small text-muted"><?= $tenureString ?></div>
                             </td>
+                            <td class="px-4 py-2">
+                                <?= $supervisorFullName ?>
+                            </td>
+                            <td class="px-4 py-2">
+                                <?php if ($employee->is_under_pension === 'Yes') : ?>
+                                    <span class="badge bg-secondary-subtle text-secondary-emphasis rounded-pill">Yes</span>
+                                <?php else : ?>
+                                    <span class="badge bg-secondary-subtle text-secondary-emphasis rounded-pill">No</span>
+                                <?php endif; ?>
+                            </td>                            
 
                              <td class="px-4 py-2">
                                 <?php if ($employee->employment_status === 'active') : ?>
@@ -317,20 +347,14 @@
                                 <?php endif; ?>
                             </td>
 
-                            <td class="px-4 py-2">
-                                <?php if ($employee->is_under_pension === 'Yes') : ?>
-                                    <span class="badge bg-success-subtle text-success-emphasis rounded-pill">Yes</span>
-                                <?php else : ?>
-                                    <span class="badge bg-secondary-subtle text-secondary-emphasis rounded-pill">No</span>
-                                <?php endif; ?>
-                            </td>
+
 
                             <td class="text-end px-4 py-2">
                                 <div class="btn-group">
-                                    <a href="<?= $adminLink . 'show/' . esc($employee->hash_id) ?>" class="btn btn-sm btn-light" title="View Details">
+                                    <a href="<?= $adminLink . 'show/' . esc($employee->hash_id) ?>" class="btn btn-sm btn-light" title="View details">
                                         <i class="fas fa-eye"></i>
                                     </a>
-                                    <a href="<?= $adminLink . 'edit/' . esc($employee->hash_id) ?>" class="btn btn-sm btn-light" title="Edit Employee">
+                                    <a href="<?= $adminLink . 'edit/' . esc($employee->hash_id) ?>" class="btn btn-sm btn-light" title="Edit employee">
                                         <i class="fas fa-pencil-alt"></i>
                                     </a>
                                 </div>
