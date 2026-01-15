@@ -286,11 +286,11 @@
             <div class="po-info">
                 <h1>PURCHASE ORDER</h1>
                 <div class="detail-item">
-                    <span class="detail-label"><?= lang('Purchasing.labelReference') ?><?= lang('Purchasing.colon') ?> <?= $order->reference_number ?></span>
+                    <span class="detail-label"><?= lang('Purchasing.labelReference') ?><?= lang('Purchasing.colon') ?> <?= $record->reference_number ?></span>
                     
                 </div>
                 <div class="detail-item">
-                    <span class="detail-label">Date Issued: <?= date('d-M-Y', strtotime($order->order_date)) ?></span>                    
+                    <span class="detail-label">Date Issued: <?= date('d-M-Y', strtotime($record->order_date)) ?></span>                    
                 </div>
             </div>
         </div>
@@ -324,7 +324,7 @@
         <div class="details-grid">
             <div class="detail-item">
                 <div class="detail-label"><?= lang('Purchasing.labelDeliveryDate') ?></div>
-                <div class="detail-value"><?= date('d-M-Y', strtotime($order->delivery_date)) ?></div>
+                <div class="detail-value"><?= date('d-M-Y', strtotime($record->delivery_date)) ?></div>
             </div>            
            
             <div class="detail-item">
@@ -333,7 +333,7 @@
             </div>
             <div class="detail-item">
                 <div class="detail-label"><?= lang('Purchasing.labelTerms') ?></div>
-                <div class="detail-value"><?= esc($order->terms) ?></div>
+                <div class="detail-value"><?= esc($record->terms) ?></div>
             </div>
             <div class="detail-item">
                 <div class="detail-label"><?= lang('Purchasing.labelShipVia') ?></div>
@@ -387,7 +387,7 @@
             <tfoot>
                 <tr>
                     <td colspan="4" style="text-align: right;">TOTAL:</td>
-                    <td><?= formatDecimal($order->grand_total_amount) ?></td>
+                    <td><?= formatDecimal($record->grand_total_amount) ?></td>
                 </tr>
             </tfoot>
         </table>
@@ -410,7 +410,7 @@
             </div>
             <div class="signature-box">
                 <?= lang('Purchasing.labelApprovedBy') ?><?= lang('Purchasing.colon') ?> 
-                    <?php if($order->approval_status === 'approved' &&  isset($approver)): ?> 
+                    <?php if($record->approval_status === 'approved' &&  isset($approver)): ?> 
                         <?= $approver->first_name ?> <?= $approver->last_name ?>
                     <?php endif; ?>
             </div>

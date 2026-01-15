@@ -14,7 +14,7 @@
 <?= csrf_field() ?> 
 
 <div class="modal-header border-0">
-<h5 class="modal-title"><?= lang('Purchasing.labelRequestReturnToDraft') ?> - <?= lang('Purchasing.labelOrderNumber') ?>: <?= $order->reference_number ?></h5>
+<h5 class="modal-title"><?= lang('Purchasing.labelRequestReturnToDraft') ?> - <?= lang('Purchasing.labelOrderNumber') ?>: <?= $record->reference_number ?></h5>
 <button type="button" class="position-absolute top-0 end-0 p-3 m-3 btn-close bg-secondary bg-opacity-10 rounded-pill" data-bs-dismiss="modal" aria-label="Close" onclick="closeModal()"></button>
 </div>
 
@@ -23,19 +23,19 @@
 
 <div id="response-container"></div>
 
- <?= view('App\Modules\Purchasing\Views\purchase_orders\_header_info', ['supplier' => $supplier, 'requisition' => $requisition, 'requestor' => $requestor, 'approver' => $approver, 'order' => $order]) ?>
+ <?= view('App\Modules\Purchasing\Views\purchase_orders\_header_info', ['supplier' => $supplier, 'requisition' => $requisition, 'requestor' => $requestor, 'approver' => $approver, 'record' => $record]) ?>
 
 <!-- Purchase orders Table -->
 <div class="table-responsive">
     <?= view('App\Modules\Purchasing\Views\purchase_orders\_items_list', ['items' => $items]) ?>
 </div>
 
- <?= view('App\Modules\Purchasing\Views\purchase_orders\_footer_info', ['order' => $order]) ?>
+ <?= view('App\Modules\Purchasing\Views\purchase_orders\_footer_info', ['record' => $record]) ?>
 
 </div>
 
 <div class="modal-footer border-top-0">
-<input type="hidden" name="hash_id" id="hash_id" value="<?= $order->hash_id ?>">
+<input type="hidden" name="hash_id" id="hash_id" value="<?= $record->hash_id ?>">
 <input type="submit" class="btn btn-primary px-4 rounded-pill" id="btnApprove" name="btnApprove" value="<?= lang('Purchasing.labelSubmitForReturnToDraft') ?>">
 <button type="button" class="btn btn-light px-4 rounded-pill" onclick="closeModal()"><?= lang('Purchasing.cancel') ?></button>
 </div>

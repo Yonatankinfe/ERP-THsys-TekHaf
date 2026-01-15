@@ -200,6 +200,7 @@ return [
     'labelMobilePhone'       => 'Mobile phone',
     'labelCreateNewSupplier'       => 'Create new supplier',
     'labelOrderNumber'       => 'PO number',
+    'labelOrderNumberLong'       => 'Order number',
     'labelPurchaseOrderNumber'       => 'Purchase order number',
     'labelOrderDate'       => 'Date',
     'labelOrderDateLong'       => 'Order date',
@@ -307,6 +308,7 @@ return [
     'labelFinalApprove'              => 'Final Approve',
 
     'titleReviewDraft'        => 'Submit Draft Requisition',
+    'titleReviewDraftPo'        => 'Submit Draft Order',
     'titleProcurementReview'  => 'Procurement Verification',
     'titleGMApproval'         => 'Final General Manager Approval',
     'labelRequisitionNumber'  => 'Requisition number',    

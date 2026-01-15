@@ -13,42 +13,66 @@ class="back">&larr;
 
 <div class="col-auto">
 
-<?php if ($order->approval_status === 'draft'): ?>
+
+<!-- Request Approval -->
+<?php if ($record->approval_status === 'draft'): ?>
 <button 
   class="d-inline-flex align-items-center btn btn-primary text-decoration-none px-3 rounded-pill me-1"
-    hx-get="<?= url_to('show-po-form-for-approval', $order->hash_id) ?>" 
+    hx-get="<?= url_to('show-po-form-submit-for-approval', $record->hash_id) ?>" 
     hx-target='#modals-container' 
     hx-trigger="click" 
-    hx-swap='innerHTML' 
-    _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop'>
-    <?= lang('Purchasing.requestForApproval') ?>
+    hx-swap="innerHTML"
+    hx-boost="true" 
+    _='on htmx:afterOnLoad wait 10ms then add .show to #modal then add .show to #modal-backdrop'>
+    <?= lang('Purchasing.requestApproval') ?>
 </button>
 <?php endif ?>
 
 
-<?php if ($user->inGroup('superadmin', 'procurement_manager', 'procurement_officer') && auth()->user()->can('purchaseorders.edit') && $order->approval_status === 'pending'): ?>
+<!--  -->
+<?php if ($user->inGroup('superadmin', 'procurement_manager', 'procurement_officer') && auth()->user()->can('purchaserequisitions.approve') && $record->approval_status === 'pending_procurement'): ?>
 
+<!-- Return to Draft -->
 <a class='btn btn-primary text-decoration-none px-3 rounded-pill mb-1 me-1' 
-hx-get='<?= url_to('show-po-form-return-to-draft', $order->hash_id) ?>' 
+hx-get='<?= url_to('show-po-form-return-to-draft', $record->hash_id) ?>' 
 hx-target='#modals-container' 
 hx-trigger='click' 
-hx-swap='innerHTML' _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop'>
+hx-swap='innerHTML' _='on htmx:afterOnLoad wait 10ms then add .show to #modal then add .show to #modal-backdrop'>
 <?= lang('Purchasing.labelReturnToDraft') ?>
 </a>
 
-
-<a class='d-inline-flex align-items-center btn btn-primary text-decoration-none px-3 rounded-pill mb-1 me-1' hx-get='<?= url_to('show-po-form-approve-po', $order->hash_id) ?>' hx-target='#modals-container' hx-trigger='click' hx-swap='innerHTML' _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop'><?= lang('Purchasing.labelApprove') ?></a>
+<!-- Verify and Forward -->
+<a class='d-inline-flex align-items-center btn btn-primary text-decoration-none px-3 rounded-pill mb-1 me-1' hx-get='<?= url_to('show-po-form-submit-for-approval', $record->hash_id) ?>' hx-target='#modals-container' hx-trigger='click' hx-swap='innerHTML' _='on htmx:afterOnLoad wait 10ms then add .show to #modal then add .show to #modal-backdrop'><?= lang('Purchasing.labelVerifyAndForward') ?></a>
 <?php endif ?>
+
+
+<!-- GM Final Approve -->
+<?php if ($user->inGroup('superadmin', 'general_manager') && auth()->user()->can('purchaserequisitions.approve') && $record->approval_status === 'pending_gm'): ?>
+
+<a class='btn btn-primary text-decoration-none px-3 rounded-pill mb-1 me-1' 
+hx-get='<?= url_to('show-po-form-return-to-draft', $record->hash_id) ?>' 
+hx-target='#modals-container' 
+hx-trigger='click' 
+hx-swap='innerHTML' _='on htmx:afterOnLoad wait 10ms then add .show to #modal then add .show to #modal-backdrop'>
+<?= lang('Purchasing.labelReturnToDraft') ?>    
+</a>
+
+<a class='d-inline-flex align-items-center btn btn-primary text-decoration-none px-3 rounded-pill mb-1 me-1' hx-get='<?= url_to('show-po-form-submit-for-approval', $record->hash_id) ?>' hx-target='#modals-container' hx-trigger='click' hx-swap='innerHTML' _='on htmx:afterOnLoad wait 10ms then add .show to #modal then add .show to #modal-backdrop'><?= lang('Purchasing.labelFinalApprove') ?></a>
+
+<?php endif ?>
+
+
+
 
 
 <!-- class="btn btn-primary text-decoration-none mb-1 me-1" -->
-<?php if (auth()->user()->can('purchaseorders.edit') && $order->approval_status === 'draft'): ?>
-<a class="d-inline-flex align-items-center btn btn-primary text-decoration-none px-3 rounded-pill me-1" href="<?= url_to('purchaseorder-edit', $order->hash_id) ?>"><?= lang('Purchasing.edit') ?></a>
+<?php if (auth()->user()->can('purchaseorders.edit') && $record->approval_status === 'draft'): ?>
+<a class="d-inline-flex align-items-center btn btn-primary text-decoration-none px-3 rounded-pill me-1" href="<?= url_to('purchaseorder-edit', $record->hash_id) ?>"><?= lang('Purchasing.edit') ?></a>
 <?php endif ?>
 
 
-<?php if (auth()->user()->can('purchaseorders.view') && $order->approval_status === 'approved'): ?>
-<a class="d-inline-flex align-items-center btn btn-dark text-decoration-none rounded-pill me-1" target="_new" href="<?= url_to('purchaseorder-print', $order->hash_id) ?>"><span class="fas fa-print"></span></a>
+<?php if (auth()->user()->can('purchaseorders.view') && $record->approval_status === 'approved'): ?>
+<a class="d-inline-flex align-items-center btn btn-dark text-decoration-none rounded-pill me-1" target="_new" href="<?= url_to('purchaseorder-print', $record->hash_id) ?>"><span class="fas fa-print"></span></a>
 <?php endif ?>
 
 
@@ -57,14 +81,14 @@ hx-swap='innerHTML' _='on htmx:afterOnLoad wait 5ms then add .show to #modal the
   <ul class="dropdown-menu">
    
     <li class="d-none">
-      <a href="#" class="dropdown-item" onclick="confirmCopy(event, '<?= url_to('purchaseorder-duplicate', $order->id) ?>')">
+      <a href="#" class="dropdown-item" onclick="confirmCopy(event, '<?= url_to('purchaseorder-duplicate', $record->id) ?>')">
       <span class="fas fa-copy me-3"></span> <?= lang('Purchasing.copy') ?>
       </a>
     </li>
 
-    <?php if (auth()->user()->can('purchaseorders.view') && $order->approval_status === 'approved'): ?>
+    <?php if (auth()->user()->can('purchaseorders.view') && $record->approval_status === 'approved'): ?>
     <li class="d-none"><hr class="dropdown-divider"></li>
-    <li><a class="dropdown-item" target="_new" href="<?= url_to('purchaseorder-print', $order->hash_id) ?>"><span class="fas fa-print me-3"></span> <?= lang('Purchasing.print') ?></a></li>
+    <li><a class="dropdown-item" target="_new" href="<?= url_to('purchaseorder-print', $record->hash_id) ?>"><span class="fas fa-print me-3"></span> <?= lang('Purchasing.print') ?></a></li>
     <?php endif ?>
 
   </ul>
@@ -78,8 +102,8 @@ hx-swap='innerHTML' _='on htmx:afterOnLoad wait 5ms then add .show to #modal the
 
 <div class="row justify-content-end">
 <div class="col-auto">
-<?php if (isset($order->id)): ?>
-<?= renderStepper($order->approval_status, 'purchase_orders') ?>
+<?php if (isset($record->id)): ?>
+<?= renderStepper($record->approval_status, 'purchase_orders') ?>
 <?php endif ?>
 </div>
 </div>
@@ -102,20 +126,17 @@ hx-swap='innerHTML' _='on htmx:afterOnLoad wait 5ms then add .show to #modal the
       </div>
     </div>
 
+    <?= view('App\Modules\Purchasing\Views\purchase_orders\_header_info', ['supplier' => $supplier, 'record' => $record, 'requestor' => $requestor, 'approver' => $approver, 'record' => $record]) ?>
 
-    <?= view('App\Modules\Purchasing\Views\purchase_orders\_header_info', ['supplier' => $supplier, 'requisition' => $requisition, 'requestor' => $requestor, 'approver' => $approver, 'order' => $order]) ?>
+    </x-admin-box>
 
-    <!-- Invoice Table -->
+<x-admin-box>
+    <h4 class="mb-3"><?= lang('Purchasing.items') ?></h4>
     <div class="table-responsive">
         <?= view('App\Modules\Purchasing\Views\purchase_orders\_items_list', ['items' => $items]) ?>
     </div>
-
-    <?= view('App\Modules\Purchasing\Views\purchase_orders\_footer_info', ['order' => $order]) ?>
-
-
+    <?= view('App\Modules\Purchasing\Views\purchase_orders\_footer_info', ['record' => $record]) ?>
 </x-admin-box>
-
-<div id="modals-container"></div>
 
 <?php $this->endSection() ?>
 
