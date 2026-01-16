@@ -16,7 +16,7 @@ class PurchaseOrderModel extends Model
     protected $returnType = \App\Modules\Purchasing\Entities\PurchaseOrder::class;
     protected $useSoftDeletes = false;
     protected $protectFields = true;
-    protected $allowedFields = [
+   protected $allowedFields = [
         'hash_id',
         'user_id',
         'reference_number',
@@ -34,45 +34,19 @@ class PurchaseOrderModel extends Model
         'payment_terms',
         'delivery_terms',
         'warranty_terms',
+        'approval_status',
         'terms',
         'ship_to_address_id',
         'bill_to_address_id',
         'memos',
         'notes',
-    ];
-
-    protected $validationRules = [
-        'supplier_id' => [
-            'label' => 'supplier id',
-            'rules' => 'required|integer',
-        ],
-        // 'supplier_name' is not a DB field, so validation might need to stay in controller or be handled differently if it was used for lookup. 
-        // However, checking the Controller, it validates 'supplier_name' but saves 'supplier_id'. 
-        // Using strict rules on model might fail if we pass non-DB fields to insert/save unless we use cleanRules(). 
-        // Assuming we will pass only DB fields or Model cleans them. CI4 Model cleans by default if protectFields is true.
-
-        'order_date' => [
-            'label' => 'order date',
-            'rules' => 'required', // valid_date check is better but sticking to controller rules for now, or improving? Improving to valid_date
-        ],
-        'reference_number' => [
-            'label' => 'purchase order number',
-            'rules' => 'required',
-        ],
-
-        'purchase_requisition_id' => [
-            'label' => 'Purchase requisition #',
-            'rules' => 'required|integer',
-        ],
-        
-        'sub_total_amount' => [
-            'label' => 'sub total',
-            'rules' => 'required|decimal',
-        ],
-        'grand_total_amount' => [
-            'label' => 'grand total amount',
-            'rules' => 'required|decimal',
-        ],
+        'created_by',
+        'approved_by',
+        'approved_at',
+        'issued_by',
+        'issued_date',
+        'rejected_by',
+        'rejected_at',
     ];
 
     protected $useTimestamps = true;
@@ -147,15 +121,19 @@ class PurchaseOrderModel extends Model
     public function getOrdersByFilters(array $filters = [])
     {
         // Create subquery for converting created_by IDs to full names
-        $userSubquery = $this->db->table('users')
-            ->select('id, CONCAT(first_name, " ", last_name) as created_by_fullname')
+        $userSubquery = $this->db
+            ->table('users')
+            ->select(
+                'id, CONCAT(first_name, " ", last_name) as created_by_fullname',
+            )
             ->getCompiledSelect();
 
         // Create subquery for aggregating item quantities per order
-        $itemSubquery = $this->db->table('purchase_order_items')
-             ->select('purchase_order_id, SUM(quantity) as total_quantity')
-             ->groupBy('purchase_order_id')
-             ->getCompiledSelect();
+        $itemSubquery = $this->db
+            ->table('purchase_order_items')
+            ->select('purchase_order_id, SUM(quantity) as total_quantity')
+            ->groupBy('purchase_order_id')
+            ->getCompiledSelect();
 
         $builder = $this->db
             ->table('purchase_orders as po')
@@ -183,7 +161,11 @@ class PurchaseOrderModel extends Model
             // Join with the User Subquery
             ->join("($userSubquery) as u", 'u.id = po.created_by', 'left')
             // Join with Item Subquery
-            ->join("($itemSubquery) as i", 'i.purchase_order_id = po.id', 'left');
+            ->join(
+                "($itemSubquery) as i",
+                'i.purchase_order_id = po.id',
+                'left',
+            );
 
         // Apply filters
         if (!empty($filters['start_date'])) {
@@ -235,7 +217,6 @@ class PurchaseOrderModel extends Model
 
         return $builder->get()->getResult();
     }
-    
 
     /**
      * Fetches inventory transaction history with optional filters.
@@ -1353,8 +1334,6 @@ class PurchaseOrderModel extends Model
         return sprintf('%07d', 1);
     }
 
-
-
     /**
      * Generates a unique and sequential reference number for financial documents such as requisitions.
      *
@@ -1373,7 +1352,7 @@ class PurchaseOrderModel extends Model
      * @return string The generated reference number, e.g., "PR-2025-0003" or "PO-2025-0001".
      * @throws \RuntimeException If the database transaction fails.
      */
-   public function generateReferenceNumber(
+    public function generateReferenceNumber(
         string $type = 'purchase_orders',
     ): string {
         $db = \Config\Database::connect();
@@ -1427,10 +1406,6 @@ class PurchaseOrderModel extends Model
         return $referenceNumber;
     }
 
-
-
-
-
     /**
      * Creates a new Purchase Order from an improved Purchase Requisition.
      * Handles validation, ID generation, item copying, and status updates.
@@ -1450,7 +1425,7 @@ class PurchaseOrderModel extends Model
             $prModel = new PurchaseRequisitionModel();
             $prItemsModel = new PurchaseRequisitionItemModel();
             $poItemsModel = new PurchaseOrderItemModel();
-            
+
             // Validate PR
             $pr = $prModel->find($prId);
             if (!$pr) {
@@ -1466,7 +1441,9 @@ class PurchaseOrderModel extends Model
             // Generate IDs
             $hashId = $this->generateUniqueHashId();
             $lastReferenceNumber = $this->getLatestReferenceNumber();
-            $referenceNumber = $this->generateNextReferenceNumber($lastReferenceNumber);
+            $referenceNumber = $this->generateNextReferenceNumber(
+                $lastReferenceNumber,
+            );
 
             // Prepare PO Data
             $poData = [
@@ -1474,7 +1451,7 @@ class PurchaseOrderModel extends Model
                 'reference_number' => $referenceNumber,
                 'purchase_requisition_id' => $prId,
                 'supplier_id' => $data['supplier_id'],
-                'order_date' => date('Y-m-d H:i:s'), // Now
+                'order_date' => $data['expected_delivery_date'],
                 'expected_delivery_date' => $data['expected_delivery_date'],
                 'payment_terms' => $data['payment_terms'] ?? null,
                 'notes' => $data['notes'] ?? null,
@@ -1491,7 +1468,9 @@ class PurchaseOrderModel extends Model
             }
 
             // Copy Items
-            $prItems = $prItemsModel->where('purchase_requisition_id', $prId)->findAll();
+            $prItems = $prItemsModel
+                ->where('purchase_requisition_id', $prId)
+                ->findAll();
             $subtotal = 0;
 
             foreach ($prItems as $prItem) {
@@ -1515,9 +1494,10 @@ class PurchaseOrderModel extends Model
             }
 
             // Update PO Totals (if needed, currently 0)
-            $this->update($poId, [
+            $this->protect(false)->update($poId, [
                 'sub_total_amount' => 0,
-                'total_amount' => 0
+                'total_amount' => 0,
+                'updated_at' => date('Y-m-d H:i:s'),
             ]);
 
             // Update PR Status
@@ -1536,11 +1516,10 @@ class PurchaseOrderModel extends Model
             }
 
             return ['success' => true, 'hash_id' => $hashId];
-
         } catch (\Exception $e) {
             $db->transRollback();
             // Re-throw or return error
-            throw $e; 
+            throw $e;
         }
     }
 }

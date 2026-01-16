@@ -32,22 +32,12 @@ class PurchaseOrderItemModel extends Model
         'line_tax_amount',
         'line_total_amount',
         'expected_delivery_date',
-
     ];
 
     protected $useTimestamps = true;
     protected $dateFormat = 'datetime';
     protected $createdField = 'created_at';
     protected $updatedField = 'updated_at';
-    protected $validationRules = [
-        'purchase_order_id' => 'required|integer',
-        'item_description' => 'required',
-        'quantity' => 'required|decimal|greater_than[0]',
-        'unit_price' => 'required|decimal|greater_than[0]',
-        'line_total_amount' => 'required|decimal|greater_than[0]',
-        'unit_of_measure' => 'required',
-    ];
-
     protected $deletedField = 'deleted_at';
 
     public function getItemsForOrder($orderId)
@@ -100,7 +90,6 @@ class PurchaseOrderItemModel extends Model
         return (float) ($result->line_total_amount ?? 0.0);
     }
 
-
     /**
      * Calculates the total tax amount for a given purchase order.
      *
@@ -118,9 +107,6 @@ class PurchaseOrderItemModel extends Model
 
         return (float) ($result->line_tax_amount ?? 0.0);
     }
-
-
-
 
     /**
      * Deletes all items associated with a given purchase order.

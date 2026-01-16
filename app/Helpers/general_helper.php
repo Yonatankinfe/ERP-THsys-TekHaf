@@ -73,6 +73,7 @@ if (!function_exists('getApprovalBadge')) {
             'declined' => 'bg-danger text-bg-danger',
  ];
 
+
         // Define settings for each status: [Class, Icon]
         $statusSettings = [
             'draft' => ['bg-secondary', 'fas fa-edit'],

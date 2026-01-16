@@ -124,12 +124,15 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Purchasing\Controllers']
         $routes->get('print/(:any)', 'PurchaseOrderController::print/$1', ['as' => 'purchaseorder-print']);
         $routes->get('duplicate/(:num)', 'PurchaseOrderController::duplicate/$1', ['as' => 'purchaseorder-duplicate']);
 
+        // Request for approval (Change from draft pending)
+        $routes->get('showPOFormSubmitForApproval/(:any)', 'PurchaseOrderController::showPOFormSubmitForApproval/$1', ['as' => 'show-po-form-submit-for-approval']);  
+        $routes->post('approve', 'PurchaseOrderController::approve');       
+
         // Order status changes
         $routes->get('showPOFormForApproval/(:any)', 'PurchaseOrderController::showPOFormForApproval/$1', ['as' => 'show-po-form-for-approval']);
         $routes->get('showReturnToDraftForm/(:any)', 'PurchaseOrderController::showReturnToDraftForm/$1', ['as' => 'show-po-form-return-to-draft']);
         $routes->get('showPOFormForApprovePO/(:any)', 'PurchaseOrderController::showPOFormForApprovePO/$1', ['as' => 'show-po-form-approve-po']);
 
-        //$routes->post('submitForApproval', 'PurchaseOrderController::submitForApproval');
         $routes->post('returnToDraft', 'PurchaseOrderController::returnToDraft');
         $routes->post('approvePO', 'PurchaseOrderController::approvePO');
 
@@ -143,7 +146,7 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Purchasing\Controllers']
 
         // Purchase Order Approval Workflow
         $routes->post('submit-for-approval/(:segment)', 'PurchaseOrderController::submitForApproval/$1', ['as' => 'purchaseorder-submit']);
-        $routes->post('approve/(:segment)', 'PurchaseOrderController::approve/$1', ['as' => 'purchaseorder-approve']);
+        //$routes->post('approve/(:segment)', 'PurchaseOrderController::approve/$1', ['as' => 'purchaseorder-approve']);
         $routes->post('reject/(:segment)', 'PurchaseOrderController::reject/$1', ['as' => 'purchaseorder-reject']);
         $routes->post('send-to-vendor/(:segment)', 'PurchaseOrderController::sendToVendor/$1', ['as' => 'purchaseorder-send']);
         $routes->post('cancel/(:segment)', 'PurchaseOrderController::cancel/$1', ['as' => 'purchaseorder-cancel']);    

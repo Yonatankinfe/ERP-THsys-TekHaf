@@ -1127,7 +1127,8 @@ class AuthGroups extends BonfireAuthGroups
             'storerequisitions.view',   
             'purchaserequisitions.list',
             'purchaserequisitions.view',
-            'purchaserequisitions.settings',                     
+            'purchaserequisitions.settings',
+            'purchaseorders.*',
         ],
 
         'hr_manager' => ['admin.access', 'me.edit', 'me.security'],

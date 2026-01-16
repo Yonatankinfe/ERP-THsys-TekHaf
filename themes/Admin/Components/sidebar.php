@@ -267,7 +267,7 @@ $settings_links = [
 
 
         <!-- Maintenance Group -->
-        <li class="nav-item d-none">
+        <li class="nav-item">
         <a class="nav-link <?= is_active_url(['maintenance']) ?>" data-bs-toggle="collapse" href="#maintenanceGroup" role="button" aria-expanded="false" aria-controls="maintenanceGroup">
         <i class="fas fa-wrench"></i> <span><?= lang('Maintenance.maintenanceTitle') ?>
         <i class="fas fa-angle-down float-end"></i></span>

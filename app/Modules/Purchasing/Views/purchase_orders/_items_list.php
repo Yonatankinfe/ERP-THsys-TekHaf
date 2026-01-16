@@ -4,7 +4,7 @@
           <th>#</th>
           <th><?= mb_strtoupper(lang('Purchasing.labelCode')) ?></th>
           <th><?= mb_strtoupper(lang('Purchasing.labelDescription')) ?></th>
-          <th><?= mb_strtoupper(lang('Purchasing.labelMaterialUM')) ?></th>
+          <th><?= mb_strtoupper(lang('Purchasing.labelUnitOfMeasurementShort2')) ?></th>
           <th><?= mb_strtoupper(lang('Purchasing.labelQuantity')) ?></th>
           <th><?= mb_strtoupper(lang('Purchasing.labelUnitPrice')) ?></th>
           <th><?= mb_strtoupper(lang('Purchasing.labelLineTotal')) ?></th>
@@ -44,11 +44,19 @@
       </tbody>
 
       <tfoot>
-       
         <tr>
-          <td colspan="6" class="text-end"><strong><?= mb_strtoupper(lang('Purchasing.labelPurchaseOrderTotal')) ?></strong></td>
-          <td><b><?= formatDecimal($order->grand_total_amount) ?></b></td>
+          <td colspan="6" class="text-end"><strong><?= mb_strtoupper(lang('Purchasing.subTotal')) ?></strong></td>
+          <td><?= formatDecimal($record->sub_total_amount) ?></td>
         </tr>
-      </tfoot>      
+        <tr>
+          <td colspan="6" class="text-end"><strong><?= mb_strtoupper(lang('Purchasing.vatPercent')) ?></strong></td>
+          <td><?= formatDecimal($record->tax_amount) ?></td>
+        </tr>
+        <tr>
+          <td colspan="6" class="text-end"><strong><?= mb_strtoupper(lang('Purchasing.grandTotal')) ?></strong></td>
+          <td><?= formatDecimal($record->grand_total_amount) ?></td>
+        </tr>
+      </tfoot>
+
 
 </table>
