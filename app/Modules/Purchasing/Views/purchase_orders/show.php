@@ -117,11 +117,11 @@ hx-swap='innerHTML' _='on htmx:afterOnLoad wait 10ms then add .show to #modal th
         
       </div>
       <div class="text-end">
-        <h5>TEKHAF TRADING PLC</h5>
+        <h5><?= $company->company_name ?? '' ?></h5>
         <p>
-          Kirkos Sub City Woreda 02<br>
-          Email<?= lang('Purchasing.colon') ?> info@tekhaftrading.com<br>
-          Phone<?= lang('Purchasing.colon') ?> +251 11 470 3793
+          <?= $company->address ?? '' ?><br>
+          Email<?= lang('Purchasing.colon') ?> <?= $company->email ?? '' ?><br>
+          Phone<?= lang('Purchasing.colon') ?> <?= $company->phone_primary ?? '' ?>
         </p>
       </div>
     </div>

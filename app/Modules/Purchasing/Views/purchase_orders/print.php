@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?= setting('Site.siteName') ?? 'THSys' ?> - Purchase Order</title>
+    <title><?= setting('Site.siteName') ?? 'THSys' ?> - <?= lang('Purchasing.purchaseOrderTitle') ?></title>
     <style>
         * {
             margin: 0;
@@ -275,22 +275,21 @@
             </div>
 
             <div class="company-info">
-                <h1>ZELAKI MANUFACTURING PLC</h1>
-                
+                <h1><?= $company->company_name ?? '' ?></h1>                
                 <div class="contact-info">
-                    Bole Road, Sur Construction Building 12" Floor<br>
-                    Voice: +251 91 171 4690 | Email: procure@tekhafaluminium.com
+                   <?= $company->address ?? '' ?><br>
+                    Voice: <?= $company->phone_primary ?? '' ?> | Email: <?= $company->email ?? '' ?>
                 </div>
             </div>
             
             <div class="po-info">
-                <h1>PURCHASE ORDER</h1>
+                <h1 style="text-transform: uppercase;"><?= lang('Purchasing.purchaseOrderTitle') ?></h1>
                 <div class="detail-item">
                     <span class="detail-label"><?= lang('Purchasing.labelReference') ?><?= lang('Purchasing.colon') ?> <?= $record->reference_number ?></span>
                     
                 </div>
                 <div class="detail-item">
-                    <span class="detail-label">Date Issued: <?= date('d-M-Y', strtotime($record->order_date)) ?></span>                    
+                    <span class="detail-label">Date Issued <?= lang('Purchasing.labelReference') ?><?= lang('Purchasing.colon') ?> <?= date('d-M-Y', strtotime($record->order_date)) ?></span>                    
                 </div>
             </div>
         </div>
@@ -300,9 +299,11 @@
             <div class="column">
                 <h2><?= mb_strtoupper(lang('Purchasing.labelOrderedBy')) ?>:</h2>
                 <div class="address-block">
-                    ZELAKI MANUFACTURING PLC<br>
-                    Bole Road, Sur Construction Building 12" Floor<br>
-                    Addis Ababa, Ethiopia
+                    <?= $company->company_name ?? '' ?><br>
+                    Tel: <?= $company->phone_primary ?? '' ?><br>
+                    Email: <?= $company->email ?? '' ?><br>
+                    Address: <?= $company->address ?? '' ?>
+                    
                 </div>
             </div>
             
@@ -314,8 +315,7 @@
                     <?php if (!empty($supplier->primary_email)): ?>
                     Email: <?= $supplier->primary_email ?><br>
                     <?php endif ?>
-                    <?= $supplier->address ?><br>
-                    
+                    <?= $supplier->address ?><br>                    
                 </div>
             </div>
         </div>
@@ -324,10 +324,10 @@
         <div class="details-grid">
             <div class="detail-item">
                 <div class="detail-label"><?= lang('Purchasing.labelDeliveryDate') ?></div>
-                <div class="detail-value"><?= date('d-M-Y', strtotime($record->delivery_date)) ?></div>
+                <div class="detail-value"><?= date('d-M-Y', strtotime($record->expected_delivery_date)) ?></div>
             </div>            
            
-            <div class="detail-item">
+            <div class="detail-item" style="display: none;">
                 <div class="detail-label"><?= lang('Purchasing.labelDiscountAmount') ?></div>
                 <div class="detail-value">0.00</div>
             </div>
@@ -335,7 +335,7 @@
                 <div class="detail-label"><?= lang('Purchasing.labelTerms') ?></div>
                 <div class="detail-value"><?= esc($record->terms) ?></div>
             </div>
-            <div class="detail-item">
+            <div class="detail-item" style="display: none;">
                 <div class="detail-label"><?= lang('Purchasing.labelShipVia') ?></div>
                 <div class="detail-value">None</div>
             </div>
@@ -349,6 +349,7 @@
                     
                     <th width="15%"><?= lang('Purchasing.labelCode') ?></th>
                     <th width="45%"><?= lang('Purchasing.labelDescription') ?></th>
+                    <th width="15%"><?= lang('Purchasing.labelCode') ?></th>
                     <th width="12%"><?= lang('Purchasing.labelQuantity') ?></th>
                     <th width="14%"><?= lang('Purchasing.labelUnitPrice') ?></th>
                     <th width="14%"><?= lang('Purchasing.labelAmount') ?></th>
@@ -373,6 +374,7 @@
                 <tr>                    
                     <td><?= $itemCode ?></td>
                     <td><?= $itemDescription ?></td>
+                    <td><?= $itemCode ?></td>
                     <td><?= $quantity ?></td>
                     <td><?= $unitPrice ?></td>
                     <td><?= $lineTotal ?></td>
@@ -384,20 +386,32 @@
                             
 
             </tbody>
-            <tfoot>
-                <tr>
-                    <td colspan="4" style="text-align: right;">TOTAL:</td>
-                    <td><?= formatDecimal($record->grand_total_amount) ?></td>
-                </tr>
-            </tfoot>
+
+          <tfoot>
+            <tr>
+              <td colspan="5" style="text-align: right;"><?= mb_strtoupper(lang('Purchasing.subTotal')) ?></td>
+              <td><?= formatDecimal($record->sub_total_amount) ?></td>
+            </tr>
+            <tr>
+              <td colspan="5" style="text-align: right;"><?= mb_strtoupper(lang('Purchasing.vatPercent')) ?></td>
+              <td><?= formatDecimal($record->tax_amount) ?></td>
+            </tr>
+            <tr>
+              <td colspan="5" style="text-align: right;"><?= mb_strtoupper(lang('Purchasing.grandTotal')) ?></td>
+              <td><?= formatDecimal($record->grand_total_amount) ?></td>
+            </tr>
+          </tfoot>
+
+
+
         </table>
         
         <!-- Ship To Section -->
         <h2>SHIP TO:</h2>
         <div class="address-block">
-            Zelaki Manufacturing PLC<br>
-            Bole Road, Sur Construction Building 12" Floor<br>
-            Addis Ababa, Ethiopia.
+            <?= $company->company_name ?? '' ?><br>
+            <?= $company->address ?? '' ?><br>
+            <?= $company->region ?? '' ?> <?= $company->country ?? '' ?>
         </div>
 
         <br>
@@ -418,8 +432,8 @@
         
         <!-- Footer -->
         <div class="footer text-small">
-            <p>ZELAKI MANUFACTURING PLC | Bole Road, Sur Construction Building 12" Floor</p>
-            <p>+251 95 466 6677 | tender@tekhafaluminium.com | www.tekhafaluminium.com</p>
+            <p><?= $company->company_name ?? '' ?> | <?= $company->address ?? '' ?></p>
+            <p><?= $company->phone_primary ?? '' ?> | <?= $company->email ?? '' ?> | <?= $company->website ?? '' ?></p>
         </div>
     </div>
     

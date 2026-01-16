@@ -17,9 +17,9 @@ class EmployeePdfService
 
     public function __construct()
     {
-        $this->companyModel     = new CompanyModel();
+        $this->companyModel = new CompanyModel();
         $this->departmentsModel = new DepartmentsModel();
-        $this->documentsModel   = new DocumentsModel();
+        $this->documentsModel = new DocumentsModel();
     }
 
     /**

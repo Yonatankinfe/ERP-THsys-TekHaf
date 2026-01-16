@@ -46,6 +46,7 @@ return [
     'newPurchaseOrderPage' => 'New order',
     'editPurchaseOrderPage' => 'Edit order',
     'purchaseOrder'              => 'purchase order',
+    'purchaseOrderTitle'              => 'Purchase Order',
     'viewPoDetail'              => 'View PO Detail',
 
     // Goods Receiving Voucehrs (GRV) Lang
@@ -191,6 +192,7 @@ return [
     'labelWarehouseLocation'       => 'Warehouse location',
     'labelUser'           => 'User',
     
+    // 
     'labelOrders'       => 'Orders',  
     'labelPurpose'       => 'Purpose of request',
     'labelSupplier'       => 'Supplier name',
@@ -404,5 +406,4 @@ return [
     'grandTotal' => 'Grand total',
     'taxRate' => 'Tax rate',
     //''       => '',
-
 ];
