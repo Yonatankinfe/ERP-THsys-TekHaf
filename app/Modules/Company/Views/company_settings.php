@@ -264,7 +264,8 @@
 
         <div class="tab-pane fade show active" id="leave-pane" role="tabpanel" aria-labelledby="leave-tab" tabindex="0">
             <div class="d-flex justify-content-between align-items-center mb-4">
-                <div class="position-relative w-100 w-sm-50 w-lg-40">
+                <div class="position-relative w-100 w-sm-50 w-lg-40 me-3">
+
                     <div class="input-group">
                         <span class="input-group-text bg-light border-end-0"><i class="fas fa-search text-muted"></i></span>
                         <input type="search" id="search-filter" class="form-control border-start-0" placeholder="Search leave types...">
@@ -314,8 +315,8 @@
                         </div>
                     </div>
                 </div>
-                <div class="d-flex align-items-center gap-3">
-                    <button class="btn btn mt-2 btn-outline-primary rounded-pill d-flex align-items-center px-2 gap-2"
+                <div class="d-flex align-items-center">
+                    <button class="btn btn-primary mt-3 mt-md-0 rounded-pill d-flex align-items-center px-3 gap-2"
                         hx-get="<?= $adminLink . 'add/' ?>"
                         hx-target="#modals-container"
                         hx-trigger="click"
@@ -403,10 +404,10 @@
                                                 hx-trigger="click"
                                                 hx-swap="innerHTML"
                                                 _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                                <i class="fas fa-eye"></i>
                                                 <?= lang('Company.show') ?>
                                             </a>
                                         </li>
+                                        <li><hr class="dropdown-divider"></li>
                                         <li>
                                             <a href="#" class="pointer text-dark text-decoration-none mx-2"
                                                 hx-get="<?= $adminLink . 'edit/' . esc($leaveType->hash_id) ?>"
@@ -414,7 +415,6 @@
                                                 hx-trigger="click"
                                                 hx-swap="innerHTML"
                                                 _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                                <i class="fas fa-pencil-alt"></i>
                                                 <?= lang('Company.edit') ?>
                                             </a>
                                         </li>
@@ -447,14 +447,15 @@
 
         <div class="tab-pane fade" id="documents-pane" role="tabpanel" aria-labelledby="documents-tab" tabindex="0">
             <div class="d-flex justify-content-between align-items-center mb-4">
-                <div class="position-relative w-100 w-sm-50 w-lg-40">
+                <div class="position-relative w-100 w-sm-50 w-lg-40 me-3">
+
                     <div class="input-group">
                         <span class="input-group-text bg-light border-end-0"><i class="fas fa-search text-muted"></i></span>
                         <input type="search" id="company-documents-search" class="form-control border-start-0" placeholder="Search documents...">
                     </div>
                 </div>
-                <div class="d-flex align-items-center gap-3">
-                    <button class="btn btn mt-2 btn-outline-primary rounded-pill d-flex align-items-center px-2 gap-2"
+                <div class="d-flex align-items-center">
+                    <button class="btn btn-primary rounded-pill d-flex align-items-center px-3 gap-2"
                         hx-get="<?= site_url(ADMIN_AREA . '/settings/company/documents/add') ?>"
                         hx-target="#modals-container"
                         hx-trigger="click"
@@ -522,11 +523,12 @@
                                                            href="<?= base_url($document->path) ?>"
                                                            target="_blank"
                                                            rel="noopener noreferrer">
-                                                            <i class="fas fa-eye me-2"></i>
                                                             View
                                                         </a>
                                                     </li>
                                                 <?php endif; ?>
+
+                                                <li><hr class="dropdown-divider"></li>
 
                                                 <li>
                                                     <a class="dropdown-item"
@@ -536,10 +538,11 @@
                                                        hx-trigger="click"
                                                        hx-swap="innerHTML"
                                                        _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                                        <i class="fas fa-pencil-alt me-2"></i>
                                                         Edit
                                                     </a>
                                                 </li>
+
+                                                <li><hr class="dropdown-divider"></li>
 
                                                 <li>
                                                     <a class="dropdown-item text-danger"
@@ -549,7 +552,6 @@
                                                        hx-trigger="click"
                                                        hx-swap="innerHTML"
                                                        _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                                        <i class="fas fa-trash me-2"></i>
                                                         Delete
                                                     </a>
                                                 </li>
@@ -570,14 +572,15 @@
 
         <div class="tab-pane fade" id="work-settings-pane" role="tabpanel" aria-labelledby="work-settings-tab" tabindex="0">
             <div class="d-flex justify-content-between align-items-center mb-4">
-                <div class="position-relative w-100 w-sm-50 w-lg-40">
+                <div class="position-relative w-100 w-sm-50 w-lg-40 me-3">
+
                     <div class="input-group">
                         <span class="input-group-text bg-light border-end-0"><i class="fas fa-search text-muted"></i></span>
                         <input type="search" id="work-search-filter" class="form-control border-start-0" placeholder="<?= lang('Company.searchWorkSettings') ?>">
                     </div>
                 </div>
-                <div class="d-flex align-items-center gap-3">
-                    <button class="btn btn mt-2 btn-outline-primary rounded-pill d-flex align-items-center px-2 gap-2"
+                <div class="d-flex align-items-center">
+                    <button class="btn btn-primary rounded-pill d-flex align-items-center px-3 gap-2"
                         hx-get="<?= $workSettingsLink . 'add/' ?>"
                         hx-target="#modals-container"
                         hx-trigger="click"

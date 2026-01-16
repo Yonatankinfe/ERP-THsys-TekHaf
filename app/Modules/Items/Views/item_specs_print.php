@@ -300,10 +300,12 @@ vjH3+/2kcax5XCWJUNXQ4tfOs9lsJo0pTL7jxqS3zdW/ARQI+i1UDtdNAAAAAElFTkSuQmCC"/></b>
                         $unit     = (string) ($parameter->measurement_unit ?? '');
                         $valueWithUnit = trim($rawValue . ($unit !== '' ? ' ' . $unit : ''));
                     ?>
-                    <tr>
-                        <td class="specs-label-cell"><?= esc($parameter->parameter_name) ?></td>
-                        <td class="specs-value-cell"><?= esc($valueWithUnit) ?></td>
-                    </tr>
+                    <?php if ($valueWithUnit !== '') : ?>
+                        <tr>
+                            <td class="specs-label-cell"><?= esc($parameter->parameter_name) ?></td>
+                            <td class="specs-value-cell"><?= esc($valueWithUnit) ?></td>
+                        </tr>
+                    <?php endif; ?>
                 <?php endforeach; ?>
             <?php endif; ?>
 
@@ -325,10 +327,12 @@ vjH3+/2kcax5XCWJUNXQ4tfOs9lsJo0pTL7jxqS3zdW/ARQI+i1UDtdNAAAAAElFTkSuQmCC"/></b>
                                 $unit     = (string) ($parameter->measurement_unit ?? '');
                                 $valueWithUnit = trim($rawValue . ($unit !== '' ? ' ' . $unit : ''));
                             ?>
-                            <tr>
-                                <td class="specs-label-cell"><?= esc($parameter->parameter_name) ?></td>
-                                <td class="specs-value-cell"><?= esc($valueWithUnit) ?></td>
-                            </tr>
+                            <?php if ($valueWithUnit !== '') : ?>
+                                <tr>
+                                    <td class="specs-label-cell"><?= esc($parameter->parameter_name) ?></td>
+                                    <td class="specs-value-cell"><?= esc($valueWithUnit) ?></td>
+                                </tr>
+                            <?php endif; ?>
                         <?php endforeach; ?>
                     <?php endif; ?>
                 <?php endforeach; ?>

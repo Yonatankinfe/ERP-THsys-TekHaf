@@ -273,11 +273,11 @@ class ItemCategoryController extends AdminController
         }
 
         $groupModel = model(SpecificationGroupModel::class);
-        $groupId = $this->request->getPost('group_id');
-        $groupId = $groupId !== null && $groupId !== '' ? (int) $groupId : null;
+        $groupId    = $this->request->getPost('group_id');
+        $groupId    = $groupId !== null && $groupId !== '' ? (int) $groupId : null;
 
         $data = [
-            'group_name'       => $this->capitalizeFirstLetter(trim((string) $this->request->getPost('group_name'))),
+            'group_name'       => mb_strtoupper(trim((string) $this->request->getPost('group_name')), 'UTF-8'),
             'display_order'    => $this->request->getPost('display_order') ?: null,
             'item_category_id' => $categoryId,
         ];
@@ -294,6 +294,10 @@ class ItemCategoryController extends AdminController
             $group->fill($data);
         } else {
             $group = new SpecificationGroup($data);
+        }
+
+        if (! empty($group->group_name)) {
+            $group->group_name = mb_strtoupper($group->group_name, 'UTF-8');
         }
 
         $validation = \Config\Services::validation();
@@ -365,6 +369,76 @@ class ItemCategoryController extends AdminController
 
         return $this->renderSpecsContent($categoryId);
     }
+
+    public function reorderParameters(int $categoryId)
+    {
+        if (! auth()->user()->can('items.edit')) {
+            return $this->response->setStatusCode(403);
+        }
+
+        $parameterIds = $this->request->getPost('parameter_ids');
+
+        if (! is_array($parameterIds) || empty($parameterIds)) {
+            return $this->response->setStatusCode(400);
+        }
+
+        $parameterModel = model(SpecificationParameterModel::class);
+
+        $db = \Config\Database::connect();
+        $db->transStart();
+
+        foreach ($parameterIds as $index => $id) {
+            $id = (int) $id;
+            if ($id <= 0) {
+                continue;
+            }
+
+            $parameterModel
+                ->where('item_category_id', $categoryId)
+                ->where('id', $id)
+                ->set('display_order', $index + 1)
+                ->update();
+        }
+
+        $db->transComplete();
+
+        return $this->renderSpecsContent($categoryId);
+    }
+
+	public function reorderGroups(int $categoryId)
+	{
+		if (! auth()->user()->can('items.edit')) {
+			return $this->response->setStatusCode(403);
+		}
+
+		$groupIds = $this->request->getPost('group_ids');
+
+		if (! is_array($groupIds) || empty($groupIds)) {
+			return $this->response->setStatusCode(400);
+		}
+
+		$groupModel = model(SpecificationGroupModel::class);
+
+		$db = \Config\Database::connect();
+		$db->transStart();
+
+		foreach ($groupIds as $index => $id) {
+			$id = (int) $id;
+			if ($id <= 0) {
+				continue;
+			}
+
+			$groupModel
+				->where('item_category_id', $categoryId)
+				->where('id', $id)
+				->set('display_order', $index + 1)
+				->update();
+		}
+
+		$db->transComplete();
+
+		return $this->renderSpecsContent($categoryId);
+	}
 
     public function deleteParameter(int $categoryId, int $parameterId)
     {

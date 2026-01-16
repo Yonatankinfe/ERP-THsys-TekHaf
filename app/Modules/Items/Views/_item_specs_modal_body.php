@@ -15,11 +15,66 @@
     </div>
 </div>
 
+<?php if (! empty($copyItems ?? [])) : ?>
+    <?php
+        $copyItemsData   = [];
+        $selectedDisplay = '';
+
+        foreach ($copyItems as $copyItem) {
+            $copyId  = (int) ($copyItem->id ?? 0);
+            $display = trim(($copyItem->code ?? '') . ' - ' . ($copyItem->title ?? ''));
+
+            $copyItemsData[] = [
+                'id'   => $copyId,
+                'text' => $display,
+            ];
+
+            if (isset($copiedFromId) && $copiedFromId === $copyId) {
+                $selectedDisplay = $display;
+            }
+        }
+
+        $copyItemsJson = json_encode($copyItemsData);
+    ?>
+
+    <div class="d-flex justify-content-end align-items-center mt-2 mb-2" data-copy-specs-wrapper="1">
+        <label for="copyFromItemSearch" class="me-2 small text-muted mb-0">Copy specs from:</label>
+        <div class="position-relative">
+            <div class="input-group input-group-sm w-auto">
+                <input
+                    type="text"
+                    id="copyFromItemSearch"
+                    class="form-control form-control-sm"
+                    autocomplete="off"
+                    placeholder="Type code or title..."
+                    value="<?= esc($selectedDisplay) ?>"
+                    data-copy-items='<?= esc($copyItemsJson, 'attr') ?>'
+                >
+                <span class="input-group-text">
+                    <i class="fas fa-copy"></i>
+                </span>
+            </div>
+            <div id="copyFromItemSuggestions" class="dropdown-menu w-100 shadow-sm mt-1 d-none"></div>
+        </div>
+        <input
+            type="hidden"
+            id="copyFromItemId"
+            name="copy_from"
+            value="<?= isset($copiedFromId) && $copiedFromId ? (int) $copiedFromId : '' ?>"
+            hx-get="<?= site_url(ADMIN_AREA . '/items/' . $itemId . '/specs') ?>"
+            hx-target="#itemSpecsBody"
+            hx-swap="innerHTML"
+            hx-trigger="change"
+        >
+    </div>
+<?php endif; ?>
+
 <form
     id="itemSpecsForm"
     hx-post="<?= site_url(ADMIN_AREA . '/items/' . $itemId . '/specs') ?>"
     hx-target="#itemSpecsBody"
     hx-swap="innerHTML"
+    hx-disabled-elt="#itemSpecsForm input, #itemSpecsForm button"
 >
     <?= csrf_field() ?>
 
@@ -102,7 +157,7 @@
     <?php endif; ?>
 
     <div class="mt-3 text-end">
-        <button type="submit" class="btn btn-sm btn-primary">
+        <button type="submit" class="btn rounded-pill btn-md btn-primary">
             <?= lang('Items.save') ?>
         </button>
     </div>

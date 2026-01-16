@@ -34,12 +34,14 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Items\Controllers'], sta
     $routes->get('items/categories/(:num)/delete-confirm', 'ItemCategoryController::deleteConfirm/$1');
     $routes->post('items/categories/validateField/(:any)', 'ItemCategoryController::validateField/$1');
 
-    // Item Category Specifications
+    // Item Category Specifications 
     $routes->get('items/categories/(:num)/specs', 'ItemCategoryController::specs/$1');
     $routes->post('items/categories/(:num)/specs/group', 'ItemCategoryController::saveGroup/$1');
     $routes->post('items/categories/(:num)/specs/group/(:num)/delete', 'ItemCategoryController::deleteGroup/$1/$2');
     $routes->post('items/categories/(:num)/specs/parameter', 'ItemCategoryController::saveParameter/$1');
     $routes->post('items/categories/(:num)/specs/parameter/(:num)/delete', 'ItemCategoryController::deleteParameter/$1/$2');
+    $routes->post('items/categories/(:num)/specs/groups/reorder', 'ItemCategoryController::reorderGroups/$1');
+    $routes->post('items/categories/(:num)/specs/parameters/reorder', 'ItemCategoryController::reorderParameters/$1');
 
     // Specification Groups
     $routes->match(['GET', 'POST'], 'items/spec-groups', 'SpecificationGroupController::list', ['as' => 'spec-groups-list']);

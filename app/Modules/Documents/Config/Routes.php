@@ -14,4 +14,6 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Documents\Controllers'],
     $routes->get('settings/documents/documentTypesAdd', 'DocumentTypesController::documentTypesAdd');
     $routes->get('settings/documents/documentTypeShow/(:any)', 'DocumentTypesController::documentTypeShow/$1');
     $routes->get('settings/documents/documentTypesEdit/(:any)', 'DocumentTypesController::documentTypesEdit/$1');
+    $routes->get('settings/documents/documentTypesDelete/(:any)', 'DocumentTypesController::documentTypesDelete/$1');
+    $routes->post('settings/documents/documentTypeRemove/(:any)', 'DocumentTypesController::documentTypeRemove/$1');
 });

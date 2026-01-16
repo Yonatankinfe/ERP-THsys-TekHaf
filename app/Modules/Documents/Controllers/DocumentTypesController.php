@@ -125,6 +125,49 @@ class DocumentTypesController extends AdminController
         return redirect()->to($this->adminLink)->with('error', lang('DocumentType.updateFailed'));
     }
 
+    /**
+     * HTMX endpoint: confirmation modal for deleting a document type.
+     */
+    public function documentTypesDelete(string $hashId)
+    {
+        $documentType = $this->documentTypes
+            ->where('hash_id', $hashId)
+            ->first();
+        if (! $documentType) {
+            return redirect()->to($this->adminLink)->with('error', lang('Bonfire.resourceNotFound', [lang('DocumentType.documentType')]));
+        }
+
+        helper('form');
+
+        return $this->render($this->viewPrefix . '_remove_document_type', [
+            'documentType' => $documentType,
+            'adminLink'    => $this->adminLink,
+        ]);
+    }
+
+    /**
+     * Actually delete (hard delete) a document type.
+     */
+    public function documentTypeRemove(string $hashId): RedirectResponse
+    {
+        $documentType = $this->documentTypes
+            ->where('hash_id', $hashId)
+            ->first();
+        if (! $documentType) {
+            return redirect()->to($this->adminLink)->with('error', lang('Bonfire.resourceNotFound', [lang('DocumentType.documentType')]));
+        }
+
+        // Hard delete: physically remove the row from the table (no soft delete)
+        $db      = db_connect();
+        $deleted = $db->table('document_type')->delete(['id' => $documentType->id]);
+
+        if ($deleted) {
+            return redirect()->to($this->adminLink)->with('success', lang('DocumentType.deletedSuccessfully'));
+        }
+
+        return redirect()->to($this->adminLink)->with('error', lang('DocumentType.deleteFailed'));
+    }
+
     private function generateUniqueHashId(): string
     {
         $randomBytes = random_bytes(9);

@@ -71,7 +71,8 @@ if (!function_exists('getApprovalBadge')) {
             'approved' => 'bg-success text-bg-success',
             'approved_by_procurement' => 'bg-success text-bg-success',
             'declined' => 'bg-danger text-bg-danger',
-                ];
+ ];
+
 
         // Define settings for each status: [Class, Icon]
         $statusSettings = [

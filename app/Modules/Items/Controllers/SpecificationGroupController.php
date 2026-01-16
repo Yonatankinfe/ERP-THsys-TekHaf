@@ -11,6 +11,7 @@ use Psr\Log\LoggerInterface;
 
 use Bonfire\Core\AdminController;
 use App\Modules\Items\Entities\SpecificationGroup;
+use Config\Services;
 
 class SpecificationGroupController extends AdminController
 {
@@ -131,7 +132,12 @@ class SpecificationGroupController extends AdminController
 
         $group->fill($this->request->getPost());
 
-        $validation = \Config\Services::validation();
+        // Normalize group name to uppercase
+        if (! empty($group->group_name)) {
+            $group->group_name = strtoupper($group->group_name);
+        }
+
+        $validation = Services::validation();
         $validation->setRules($groupModel->validationRules);
 
         if (! $validation->run($group->toArray())) {
@@ -198,7 +204,7 @@ class SpecificationGroupController extends AdminController
     public function validateField(string $fieldName): string
     {
         $groupModel = model($this->modelPrefix . 'SpecificationGroupModel');
-        $validation = \Config\Services::validation();
+        $validation = Services::validation();
         $validation->setRules(
             $groupModel->getValidationRules(['only' => [$fieldName, 'id']]),
         );
