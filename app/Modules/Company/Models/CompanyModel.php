@@ -6,9 +6,9 @@ use CodeIgniter\Model;
 
 class CompanyModel extends Model
 {
-    protected $table          = 'company_informations';
-    protected $primaryKey     = 'id';
-    protected $returnType     = 'object'; // or your Entity class if you have one
+    protected $table = 'company_informations';
+    protected $primaryKey = 'id';
+    protected $returnType = 'object'; // or your Entity class if you have one
     protected $useSoftDeletes = true;
 
     protected $allowedFields = [
@@ -18,10 +18,8 @@ class CompanyModel extends Model
 
     ];
 
-    protected $useTimestamps  = true;
-    protected $createdField   = 'created_at';
-    protected $updatedField   = 'updated_at';
-    protected $deletedField   = 'deleted_at';
-
-     
+    protected $useTimestamps = true;
+    protected $createdField = 'created_at';
+    protected $updatedField = 'updated_at';
+    protected $deletedField = 'deleted_at';
 }
