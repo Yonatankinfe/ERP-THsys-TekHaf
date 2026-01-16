@@ -66,7 +66,6 @@ class PurchaseOrderController extends AdminController
         /** user code below */
         $this->adminLink = site_url(ADMIN_AREA . '/purchasing/purchase-orders/');
     }
-
      /**
      * Displays the main page for all purchase orders.
      * This will load the initial HTML, and an HTMX request will then populate the list.
@@ -1667,7 +1666,6 @@ public function print($hashId)
             $createdById = esc($record->created_by);
             $user = $this->userModel->find($createdById);
 
-
             if ($createdById > 0) {
                
                 $createdByFullName = $user->first_name . ' ' . $user->last_name;
@@ -1677,7 +1675,6 @@ public function print($hashId)
                 
                 $createdByFullName = 'Undefined';
             }
-
 
             $ordersTotalQuantity = $this->poItemsModel->getTotalQuantityByOrderId(
                 $id,
@@ -1743,7 +1740,6 @@ public function print($hashId)
                 $printLink = NULL;
             }
 
-
             $buttons =
                 "<div class='dropdown'><button class='btn btn-default btn-sm dropdown-toggle btn-3-dots' type='button' data-bs-toggle='dropdown' aria-expanded='false'></button><ul class='dropdown-menu'>" .
                 $showLink .
@@ -1767,7 +1763,6 @@ public function print($hashId)
                 $buttons,
             ];
         }
-
         return $this->response->setJSON(['data' => $dataSet]);
     }
 
@@ -1789,5 +1784,4 @@ public function print($hashId)
 
         return $validation->getError($fieldName);
     }
-
 }

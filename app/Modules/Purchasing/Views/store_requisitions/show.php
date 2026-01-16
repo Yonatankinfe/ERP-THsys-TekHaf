@@ -9,9 +9,7 @@
 class="back">&larr;
 <?= lang('Purchasing.storeRequisitionsTitle') ?>
 </a>
-
 </div>
-
 
 <div class="col-auto">
 
@@ -75,9 +73,7 @@ class="back">&larr;
     
 <?php endif; ?>
 
-
 <!-- New end here -->
-
 
 <!-- Final approval -->
 <?php if (
@@ -97,8 +93,7 @@ class="back">&larr;
         <?= lang('Purchasing.approve') ?>
     </button>
 
-
-<?php endif; ?>
+    <?php endif; ?>
 
 <!-- class="btn btn-primary text-decoration-none mb-1 me-1" -->
 <?php if (auth()->user()->can('storerequisitions.edit') && $requisition->approval_status === 'draft'): ?>
@@ -109,7 +104,6 @@ class="back">&larr;
     </a>
 <?php endif ?>
 
-
 <?php if (auth()->user()->inGroup('store_keeper') && $requisition->approval_status === 'approved' && !$requisition->is_converted_to_pr): ?>
     <a href="<?= url_to('store-requisition-convert-pr', intval($requisition->id)) ?>" 
        onclick="convertPR(event, this.href)"
@@ -117,7 +111,6 @@ class="back">&larr;
         <?= lang('Purchasing.convertPr') ?>
     </a>
 <?php endif; ?>
-
 
 <?php if ($requisition->is_converted_to_pr): ?>
     <div class="alert alert-info d-flex align-items-center" role="alert">
@@ -136,13 +129,9 @@ class="back">&larr;
     </div>
 <?php endif; ?>
 
-
-
-
 <?php if (auth()->user()->can('storerequisitions.print') && $requisition->approval_status === 'approved'): ?>
 <a class="d-inline-flex align-items-center btn btn-dark text-decoration-none rounded-pill me-1 d-none" target="_blank" href="<?= url_to('storerequisition-print', $requisition->hash_id) ?>"><span class="fas fa-print"></span></a>
 <?php endif ?>
-
 
 <div class="btn-group d-none">
   <button type="button" class="btn btn-default btn-sm dropdown-toggle btn-3-dots-new" data-bs-toggle="dropdown" aria-expanded="false" title="More actions"></button>
@@ -162,7 +151,6 @@ class="back">&larr;
   </ul>
 </div>
 
-
 </div>
 
 </div>
@@ -177,12 +165,7 @@ class="back">&larr;
 </div>
 </div>
 
-
-
-
-
 <x-admin-box>
-
 <!-- Header Section -->
     <div class="d-flex justify-content-between align-items-center mb-4">
       <div>
@@ -190,15 +173,14 @@ class="back">&larr;
         
       </div>
       <div class="text-end">
-        <h5>TEKHAF TRADING PLC</h5>
+        <h5><?= $company->company_name ?? '' ?></h5>
         <p>
-          Kirkos Sub City Woreda 02<br>
-          Email<?= lang('Purchasing.colon') ?> info@tekhaftrading.com<br>
-          Phone<?= lang('Purchasing.colon') ?> +251 11 470 3793
+          <?= $company->address ?? '' ?><br>
+          Email<?= lang('Purchasing.colon') ?> <?= $company->email ?? '' ?><br>
+          Phone<?= lang('Purchasing.colon') ?> <?= $company->phone_primary ?? '' ?>
         </p>
       </div>
     </div>
-
 
     <?= view('App\Modules\Purchasing\Views\store_requisitions\_header_info', ['department' => $department, 'requestor' => $requestor, 'approver' => $approver, 'requisition' => $requisition]) ?>
 
@@ -218,8 +200,6 @@ class="back">&larr;
 <?php $this->endSection() ?>
 
 <?php $this->section('scripts') ?>
-
-
 
 <script>
     
@@ -256,12 +236,7 @@ class="back">&larr;
             }
         });
     }
-
-
 </script>
-
-
-
 
 <script>
   function confirmCopy(event, url) {
@@ -315,8 +290,6 @@ class="back">&larr;
 
 </script>
 
-
-
 <script>
 document.addEventListener('htmx:afterRequest', function (event) {
     const xhr = event.detail.xhr;
@@ -362,6 +335,5 @@ document.addEventListener('DOMContentLoaded', function () {
     })
 })
 </script>
-
 
 <?php $this->endSection() ?>

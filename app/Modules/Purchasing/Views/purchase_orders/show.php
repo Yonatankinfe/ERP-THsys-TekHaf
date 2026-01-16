@@ -13,7 +13,6 @@ class="back">&larr;
 
 <div class="col-auto">
 
-
 <!-- Request Approval -->
 <?php if ($record->approval_status === 'draft'): ?>
 <button 
@@ -27,7 +26,6 @@ class="back">&larr;
     <?= lang('Purchasing.requestApproval') ?>
 </button>
 <?php endif ?>
-
 
 <!--  -->
 <?php if ($user->inGroup('superadmin', 'procurement_manager', 'procurement_officer') && auth()->user()->can('purchaserequisitions.approve') && $record->approval_status === 'pending_procurement'): ?>
@@ -62,19 +60,14 @@ hx-swap='innerHTML' _='on htmx:afterOnLoad wait 10ms then add .show to #modal th
 <?php endif ?>
 
 
-
-
-
 <!-- class="btn btn-primary text-decoration-none mb-1 me-1" -->
 <?php if (auth()->user()->can('purchaseorders.edit') && $record->approval_status === 'draft'): ?>
 <a class="d-inline-flex align-items-center btn btn-primary text-decoration-none px-3 rounded-pill me-1" href="<?= url_to('purchaseorder-edit', $record->hash_id) ?>"><?= lang('Purchasing.edit') ?></a>
 <?php endif ?>
 
-
 <?php if (auth()->user()->can('purchaseorders.view') && $record->approval_status === 'approved'): ?>
 <a class="d-inline-flex align-items-center btn btn-dark text-decoration-none rounded-pill me-1" target="_new" href="<?= url_to('purchaseorder-print', $record->hash_id) ?>"><span class="fas fa-print"></span></a>
 <?php endif ?>
-
 
 <div class="btn-group">
   <button type="button" class="btn btn-default btn-sm dropdown-toggle btn-3-dots-new" data-bs-toggle="dropdown" aria-expanded="false" title="More actions"></button>
@@ -128,7 +121,7 @@ hx-swap='innerHTML' _='on htmx:afterOnLoad wait 10ms then add .show to #modal th
 
     <?= view('App\Modules\Purchasing\Views\purchase_orders\_header_info', ['supplier' => $supplier, 'record' => $record, 'requestor' => $requestor, 'approver' => $approver, 'record' => $record]) ?>
 
-    </x-admin-box>
+</x-admin-box>
 
 <x-admin-box>
     <h4 class="mb-3"><?= lang('Purchasing.items') ?></h4>
