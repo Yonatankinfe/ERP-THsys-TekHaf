@@ -33,6 +33,7 @@
                                                 <?= lang('Items.view') ?>
                                             </a>
                                         </li> 
+                                        <li><hr class="dropdown-divider"></li>
 
                                         <?php if (auth()->user()->can('items.edit')): ?>
                                             <li>

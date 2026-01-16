@@ -94,7 +94,7 @@ $settings_links = [
     'Widgets' => 'settings/widgets',
     'Company' => 'settings/company',
     'Document' => 'settings/documents',
-
+    'Specification' => 'items/categories',
 ];
 
 ?> 
@@ -109,9 +109,17 @@ $settings_links = [
 
 <div class="pt-3">
 
+    
+    
     <!-- Dashboard -->
-    
-    
+    <ul class="nav flex-column">
+        <li class="nav-item">
+            <a class="nav-link <?= url_is(ADMIN_AREA) ? 'active' : '' ?>" href="<?= site_url(ADMIN_AREA) ?>" title="<?= lang('Bonfire.dashboard') ?>">
+                <i class="fas fa-home"></i>
+                <span><?= lang('Bonfire.dashboard') ?></span>
+            </a>
+        </li>
+    </ul>
     
 
 
@@ -373,13 +381,13 @@ $settings_links = [
 
         <!-- Settings Group -->
         <li class="nav-item">
-        <a class="nav-link <?= is_active_url(['settings/banks', 'settings/consent', 'settings/departments', 'settings/email', 'settings/general', 'settings/predefined-feedback', 'settings/qpmitems', 'settings/tax-rates', 'settings/groups', 'settings/users', 'settings/widgets']) ?>" data-bs-toggle="collapse" href="#settingsGroup" role="button" aria-expanded="false" aria-controls="settingsGroup">
+        <a class="nav-link <?= is_active_url(['settings/banks', 'settings/consent', 'settings/departments', 'settings/email', 'settings/general', 'settings/predefined-feedback', 'settings/qpmitems', 'settings/tax-rates', 'settings/groups', 'settings/users', 'settings/widgets', 'settings/documents', 'items/categories']) ?>" data-bs-toggle="collapse" href="#settingsGroup" role="button" aria-expanded="false" aria-controls="settingsGroup">
 
         <i class="fas fas fa-cog"></i> <span>Settings
         <i class="fas fa-angle-down float-end"></i></span>
         </a>
         
-         <div class="collapse <?= is_active_collapse(['settings/banks', 'settings/consent', 'settings/departments', 'settings/email', 'settings/general', 'settings/predefined-feedback', 'settings/qpmitems', 'settings/tax-rates', 'settings/groups', 'settings/users', 'settings/widgets']) ?>" id="settingsGroup">            
+         <div class="collapse <?= is_active_collapse(['settings/banks', 'settings/consent', 'settings/departments', 'settings/email', 'settings/general', 'settings/predefined-feedback', 'settings/qpmitems', 'settings/tax-rates', 'settings/groups', 'settings/users', 'settings/widgets', 'settings/documents', 'items/categories']) ?>" id="settingsGroup">            
         <ul class="nav flex-column px-0">
             <?php foreach ($settings_links as $setting => $url): ?>  <li class="nav-item">
                     <a class="nav-link <?= is_active_url(["$url"]) ?>" href="<?= site_url(ADMIN_AREA . '/' . $url) ?>">

@@ -1,10 +1,17 @@
 <div class="modal fade" id="categoryModal" tabindex="-1" aria-labelledby="categoryModalLabel" aria-hidden="true">
     <div class="modal-dialog">
         <div class="modal-content">
-            <div class="modal-header">
+            <div class="modal-header border-0">
                 <h5 class="modal-title" id="categoryModalLabel"><?= lang('Items.itemCategory') ?></h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
+
+               <div>
+                    <button
+                        type="button"
+                        class="position-absolute top-0 end-0 p-3 m-3 btn-close bg-secondary bg-opacity-10 rounded-pill"
+                        data-bs-dismiss="modal"
+                        aria-label="Close"></button>
+                </div>
             <form action="<?= $adminLink . 'save' ?>" method="post">
                 <?= csrf_field() ?>
                 <input type="hidden" name="id" id="category_id" value="">
@@ -21,10 +28,10 @@
                         <label for="category_description" class="form-label"><?= lang('Items.description') ?></label>
                         <textarea name="description" id="category_description" class="form-control" rows="3"></textarea>
                     </div>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal"><?= lang('Items.close') ?></button>
-                    <button type="submit" class="btn btn-primary"><?= lang('Items.save') ?></button>
+                </div> 
+                <div class="modal-footer border-0">
+                    <button type="submit" class="btn btn-primary rounded-pill"><?= lang('Items.save') ?></button>
+                    <button type="button" class="btn btn-light rounded-pill" data-bs-dismiss="modal" onclick="closeModal()"><?= lang('Company.cancel') ?></button>
                 </div>
             </form>
         </div>

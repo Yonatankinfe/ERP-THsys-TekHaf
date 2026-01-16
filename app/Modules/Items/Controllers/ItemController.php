@@ -418,6 +418,69 @@ class ItemController extends AdminController
             return $this->response->setStatusCode(404);
         }
 
+        // Build list of other items in the same category for "copy from" dropdown
+        $currentItem   = $data['item'] ?? null;
+        $currentCat    = $data['category'] ?? null;
+        $copyItems     = [];
+        $copiedFromId  = null;
+
+        if ($currentItem !== null && $currentCat !== null && ! empty($currentCat->id)) {
+            $itemModel  = model($this->modelPrefix . 'ItemModel');
+            $categoryId = (int) $currentCat->id;
+
+            $copyItems = $itemModel
+                ->where('category_id', $categoryId)
+                ->where('id !=', $currentItem->id)
+                ->orderBy('code', 'ASC')
+                ->orderBy('title', 'ASC')
+                ->findAll();
+
+            // If requested, prefill values from another item in the same category
+            $rawCopyFrom = trim((string) ($this->request->getGet('copy_from') ?? ''));
+
+            if ($rawCopyFrom !== '') {
+                // If numeric, treat as direct item ID
+                if (ctype_digit($rawCopyFrom)) {
+                    $copiedFromId = (int) $rawCopyFrom;
+                } else {
+                    // Otherwise, match against the display text "CODE - Title" from the datalist
+                    foreach ($copyItems as $copyItem) {
+                        $display = trim(($copyItem->code ?? '') . ' - ' . ($copyItem->title ?? ''));
+                        if ($display === $rawCopyFrom) {
+                            $copiedFromId = (int) ($copyItem->id ?? 0);
+                            break;
+                        }
+                    }
+                }
+            }
+
+            if ($copiedFromId !== null && $copiedFromId > 0) {
+                $sourceItem = $itemModel
+                    ->where('category_id', $categoryId)
+                    ->find($copiedFromId);
+
+                if ($sourceItem !== null) {
+                    $itemSpecModel = model(ItemSpecificationModel::class);
+
+                    $sourceSpecs = $itemSpecModel
+                        ->where('item_id', $copiedFromId)
+                        ->findAll();
+
+                    $valuesByParameterId = [];
+                    foreach ($sourceSpecs as $spec) {
+                        $valuesByParameterId[(int) $spec->specification_parameter_id] = $spec;
+                    }
+
+                    $data['valuesByParameterId'] = $valuesByParameterId;
+                } else {
+                    $copiedFromId = null;
+                }
+            }
+        }
+
+        $data['copyItems']    = $copyItems;
+        $data['copiedFromId'] = $copiedFromId;
+
         return view($this->viewPrefix . '_item_specs_modal_body', $data);
     }
 

@@ -3,22 +3,22 @@
 <?php $this->section('main') ?>
 
 <x-page-head>
-    <h2>Documents Settings</h2>
+    <h2><?= lang('DocumentType.settingsTitle') ?></h2>
 </x-page-head>
 <x-admin-box>
-            <legend>Document Types</legend>
+            <legend><?= lang('DocumentType.documentTypes') ?></legend>
 
     <div class="d-flex justify-content-between align-items-center mb-3">
         <div></div>
         <div>
             <button
-                class="btn btn-outline-primary rounded-pill d-flex align-items-center px-3 gap-2"
+                class="btn btn-primary rounded-pill d-flex align-items-center px-3 gap-2"
                 hx-get="<?= site_url(ADMIN_AREA . '/settings/documents/documentTypesAdd') ?>"
                 hx-target="#modals-container"
                 hx-trigger="click"
                 hx-swap="innerHTML"
                 _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                <span>Add Document Type</span>
+                <span><?= lang('DocumentType.addDocumentType') ?></span>
             </button>
         </div>
     </div>
@@ -27,9 +27,9 @@
         <table class="table table-borderless table-hover align-middle">
             <thead>
                 <tr>
-                    <th class="px-4 py-3">Name</th>
-                    <th class="px-4 py-3">Description</th>
-                    <th class="px-4 py-3 text-end">Actions</th>
+                    <th class="px-4 py-3"><?= lang('DocumentType.name') ?></th>
+                    <th class="px-4 py-3"><?= lang('DocumentType.description') ?></th>
+                    <th class="px-4 py-3 text-end"><?= lang('DocumentType.actions') ?></th>
                 </tr>
             </thead>
             <tbody>
@@ -58,10 +58,10 @@
                                                hx-trigger="click"
                                                hx-swap="innerHTML"
                                                _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                                <i class="fas fa-eye me-2"></i>
-                                                Show
+                                                <?= lang('DocumentType.view') ?>
                                             </a>
                                         </li>
+                                        <li><hr class="dropdown-divider"></li>
                                         <li>
                                             <a class="dropdown-item"
                                                href="#"
@@ -70,8 +70,19 @@
                                                hx-trigger="click"
                                                hx-swap="innerHTML"
                                                _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                                <i class="fas fa-pencil-alt me-2"></i>
                                                 Edit
+                                            </a>
+                                        </li>
+                                        <li><hr class="dropdown-divider"></li>
+                                        <li>
+                                            <a class="dropdown-item text-danger"
+                                               href="#"
+                                               hx-get="<?= site_url(ADMIN_AREA . '/settings/documents/documentTypesDelete/' . esc($type->hash_id)) ?>"
+                                               hx-target="#modals-container"
+                                               hx-trigger="click"
+                                               hx-swap="innerHTML"
+                                               _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
+                                                <?= lang('DocumentType.delete') ?>
                                             </a>
                                         </li>
                                     </ul>
@@ -89,11 +100,11 @@
         <?= csrf_field() ?>
 
         <fieldset class="first">
-            <legend>Proforma Document Types</legend>
+            <legend><?= lang('DocumentType.proformaDocumentTypes') ?></legend>
 
             <div class="row">
                 <div class="col-12 col-sm-4">
-                    <p class="mb-2">Select one or more document types to be available/visible on Proforma.</p>
+                    <p class="mb-2"><?= lang('DocumentType.proformaHelp') ?></p>
 
                     <?php
                     $selectedTypes = is_array($isUsedOnProforma ?? null)
@@ -121,14 +132,14 @@
                 </div>
                 <div class="col px-5 pt-2">
                     <p class="text-muted small">
-                        All selected document types will be treated as available on Proformas.
+                        <?= lang('DocumentType.proformaHint') ?>
                     </p>
                 </div>
             </div>
         </fieldset>
 
         <x-button-container>
-            <x-button>Save Settings</x-button>
+            <x-button><?= lang('DocumentType.saveSettings') ?></x-button>
         </x-button-container>
     </form>
 </x-admin-box>

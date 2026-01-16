@@ -16,7 +16,8 @@
 <div class="collapse mb-3" id="addGeneralParameterForm">
     <form action="<?= site_url(ADMIN_AREA . '/items/categories/' . $categoryId . '/specs/parameter') ?>"
           method="post"
-          class="js-specs-form">
+          class="js-specs-form"
+          data-specs-action="save-general-parameter">
         <?= csrf_field() ?>
         <input type="hidden" name="specification_group_id" value="">
         <div class="row g-2 align-items-end">
@@ -38,7 +39,8 @@
 <div class="collapse mb-4" id="addGroupForm">
     <form action="<?= site_url(ADMIN_AREA . '/items/categories/' . $categoryId . '/specs/group') ?>"
           method="post"
-          class="js-specs-form">
+          class="js-specs-form"
+          data-specs-action="save-group">
         <?= csrf_field() ?>
         <div class="row g-2 align-items-end">
             <div class="col-md-6">

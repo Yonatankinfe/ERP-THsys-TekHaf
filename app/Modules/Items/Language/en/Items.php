@@ -48,7 +48,7 @@ return [
 
     // Meta input groups
     'entry_status' => 'Entry status',
-    'author_info'  => 'Author Info',
+    'author_info'  => 'Author info',
     
     //Item metadata:
     'author_name'       => 'Author name',
@@ -118,13 +118,13 @@ return [
     'show'         => 'Show',
     'view'         => 'View',
 
-    'itemCategories' => 'Item Categories',
+    'itemCategories' => 'Item categories',
     'categoryLabel' => 'Category',
-    'newCategory' => 'New Category',
-    'editCategory' => 'Edit Category',
-    'itemCategory' => 'Item Category',
+    'newCategory' => 'New category',
+    'editCategory' => 'Edit category',
+    'itemCategory' => 'Item category',
     'selectCategory' => 'Select category',
-    'deleteCategory' => 'Delete Category',
+    'deleteCategory' => 'Delete category',
     'deleteCategoryConfirm' => 'Are you sure you want to delete the item category "{0}"? This action cannot be undone.',
     'name' => 'Name',
     'description' => 'Description',
@@ -140,6 +140,10 @@ return [
     'loadingSpecifications' => 'Loading specifications...',
     'couldNotLoadSpecifications' => 'Could not load specifications. Please try again.',
     'couldNotSaveChanges' => 'Could not save changes. Please try again.',
+    'changesSaved' => 'Changes saved successfully.',
+    'generalParameterSaved' => 'General parameter saved successfully.',
+    'groupSaved' => 'Group saved successfully.',
+    'parameterSaved' => 'Parameter saved successfully.',
 
     'generalParameters' => 'General parameters',
     'generalParameter' => 'General parameter',
