@@ -81,6 +81,9 @@ $report_links = [
 ];
 
 $settings_links = [
+      'Company' => 'settings/company',
+    'Document' => 'settings/documents',
+    'Specification' => 'items/categories',
     'Banks' => 'settings/banks',
     'Departments' => 'settings/departments',
     'Predefined feedback' => 'settings/predefined-feedback',
@@ -92,9 +95,7 @@ $settings_links = [
     'User groups' => 'settings/groups',
     'Users' => 'settings/users',
     'Widgets' => 'settings/widgets',
-    'Company' => 'settings/company',
-    'Document' => 'settings/documents',
-    'Specification' => 'items/categories',
+  
 ];
 
 ?> 

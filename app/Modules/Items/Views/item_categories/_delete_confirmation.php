@@ -1,6 +1,6 @@
 <div id="modal-backdrop" class="modal-backdrop fade show"></div>
 <div class="modal fade show" id="modal" style="display:block;" aria-modal="true" role="dialog">
-    <div class="modal-dialog">
+    <div class="modal-dialog modal-dialog-centered">
         <form action="<?= $adminLink . $category->id . '/delete' ?>" method="post">
             <?= csrf_field() ?>
             <div class="modal-content ">
