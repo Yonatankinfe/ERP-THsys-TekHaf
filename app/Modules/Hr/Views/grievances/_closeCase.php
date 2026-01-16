@@ -1,6 +1,6 @@
 <div id="modal-backdrop" class="modal-backdrop fade" style="display:block;"></div>
 <div class="modal fade" id="modal" style="display:block;">
-    <div class="modal-dialog">
+    <div class="modal-dialog border-0">
         <form id="resolutionForm" method="post" action="<?= $adminLink . 'resolve/' . esc($grievance->hash_id) ?>">
             <div class="modal-content">
                 <div class="modal-header">
@@ -8,7 +8,7 @@
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="<?= lang('Hr.close') ?>" onclick="closeModal()"></button>
                 </div>
 
-                <div class="modal-body">
+                <div class="modal-body border-0">
                     <div class="mb-3">
                         <label for="final_decision"><?= lang('Hr.finalDecision') ?></label>
                         <input type="text" class="form-control" id="final_decision" name="final_decision" required>
@@ -52,7 +52,7 @@
                     </div>
                 </div>
 
-                <div class="modal-footer">
+                <div class="modal-footer border-0">
                     <button type="submit" class="btn btn-primary rounded-pill"><?= lang('Hr.resolve') ?></button>
                     <button type="button" class="btn btn-light rounded-pill" data-bs-dismiss="modal" onclick="closeModal()"><?= lang('Hr.cancel') ?></button>
                 </div>

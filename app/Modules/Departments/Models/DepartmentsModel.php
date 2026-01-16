@@ -77,12 +77,42 @@ class DepartmentsModel extends Model
     }
 
     /**
+     * get department by head employee id
+     * @return Department|null
+     */
+    public function getDepartmentByHeadEmployeeId($employeeId){
+        return $this->where('employee_id', $employeeId)
+                    ->where('deleted_at', null)
+                    ->first();
+    }
+
+    /**
      * get department by hash id
      */
     public function getDepartmentByHashId($hashId)
     {
         return $this->where('hash_id', $hashId)
                     ->first();
+    }
+
+    /**
+    * get department by id
+    * @return Department|null
+    */
+    public function getDepartmentById($departmentId){
+        return $this->where('id', $departmentId)
+                    ->where('deleted_at', null)
+                    ->first();
+    }
+
+    /**
+     * get departments with given status
+     * @return array
+     */
+    public function getDepartmentsWihStatus($status = 'active'){
+        return $this->where('status', $status)
+                    ->where('deleted_at', null)
+                    ->findAll();
     }
 
     /**

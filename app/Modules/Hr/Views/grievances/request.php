@@ -59,7 +59,7 @@
             <div class="card-body p-4">
                 <div class="d-flex align-items-center justify-content-between">
                     <div>
-                        <p class="text-muted mb-2 text-uppercase fw-medium fs-7"><?= lang('Hr.closed') ?></p>
+                        <p class="text-muted mb-2  fw-medium fs-7"><?= lang('Hr.closed') ?></p>
                         <h3 class="fw-bold mb-0 text-dark"><?= $closedCases ?? 0 ?></h3>
                         <small class="text-success fw-medium">
                             <i class="fas fa-check-circle me-1"></i><?= lang('Hr.completed') ?>
@@ -79,7 +79,7 @@
             <div class="card-body p-4">
                 <div class="d-flex align-items-center justify-content-between">
                     <div>
-                        <p class="text-muted mb-2 text-uppercase fw-medium fs-7"><?= lang('Hr.underAppeal') ?></p>
+                        <p class="text-muted mb-2  fw-medium fs-7"><?= lang('Hr.underAppeal') ?></p>
                         <h3 class="fw-bold mb-0 text-dark"><?= $appealedCases ?? 0 ?></h3>
                         <small class="text-info fw-medium">
                             <i class="fas fa-gavel me-1"></i></i><?= lang('Hr.reviewRequested') ?>

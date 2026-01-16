@@ -349,6 +349,20 @@ class EmployeesModel extends Model
                     ->first();
     }
 
+    /**
+     * get employees by department id
+     * @return array|Employee[]
+     */
+    public function getEmployeesByDepartmentId($departmentid)
+    {
+        return $this->builder()
+                ->select('employees.*, users.first_name, users.last_name')
+                    ->join('users', 'users.id = employees.user_id')
+                    ->where('employees.department_id', $departmentid) 
+                    ->whereIn('employees.employment_status', ['active', 'probation'])
+                    ->get()
+                    ->getResult();
+    }
 
     /**
      * get employee id by user id

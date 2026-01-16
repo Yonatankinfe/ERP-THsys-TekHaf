@@ -36,8 +36,6 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Hr\Controllers'], static
         $routes->post('RemoveExperience/(:any)', 'EmployeesController::removeExperience/$1');
         $routes->post('RemoveMedical/(:any)', 'EmployeesController::removeMedical/$1');
         $routes->post('RemovePolice/(:any)', 'EmployeesController::removePolice/$1');
-
-        //htmx
         $routes->get('addWorkExperienceEmployee/(:any)', 'EmployeesController::addWorkExperienceEmployee/$1');
         $routes->get('addEducationEmployee/(:any)', 'EmployeesController::addEducationEmployee/$1');
         $routes->get('remove_applicant_work_experience/(:any)', 'EmployeesController::removeWorkExperanceEmployee/$1');
@@ -53,8 +51,6 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Hr\Controllers'], static
         $routes->get('medical_document_remove/(:any)', 'EmployeesController::removeMedicalDocument/$1');
         $routes->get('police_document_remove/(:any)', 'EmployeesController::removePoliceDocument/$1');
         $routes->post('search', 'EmployeesController::search');
-
-        // Payroll routes - GET for forms, POST for saving
         $routes->get('addBankAccount/(:any)', 'EmployeesController::addBankAccount/$1');
         $routes->post('saveBankAccount/(:any)', 'EmployeesController::saveBankAccount/$1');
         $routes->get('addBenefit/(:any)', 'EmployeesController::addBenefit/$1');
@@ -70,8 +66,6 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Hr\Controllers'], static
         $routes->post('removeBankAccount/(:any)', 'EmployeesController::removeBankAccount/$1');
         $routes->delete('employees/removeBenefit/(:any)', 'EmployeesController::removeBenefit/$1');
         $routes->post('returnVehicle/(:any)', 'EmployeesController::returnVehicle/$1');
-
-        // Deduction routes
         $routes->get('addDeduction/(:any)', 'EmployeesController::addDeduction/$1');
         $routes->post('saveDeduction/(:any)', 'EmployeesController::saveDeduction/$1');
         $routes->get('getDeductions/(:any)', 'EmployeesController::getDeductions/$1');
@@ -79,7 +73,6 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Hr\Controllers'], static
         $routes->get('loadRemoveBankAccountModal/(:num)', 'EmployeesController::loadRemoveBankAccountModal/$1');
         $routes->get('loadRemoveBenefitModal/(:any)', 'EmployeesController::loadRemoveBenefitModal/$1');
         $routes->post('removeBenefit/(:segment)', 'EmployeesController::removeBenefit/$1');
-
         $routes->get('loadRemoveDeductionModal/(:any)', 'EmployeesController::loadRemoveDeductionModal/$1');
         $routes->post('removeDeduction/(:segment)', 'EmployeesController::removeDeduction/$1');
 
@@ -107,7 +100,6 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Hr\Controllers'], static
         $routes->post('rejectRenewalRequest/(:any)','LeavesController::rejectRenewalRequest/$1');
         $routes->post('approveRenewalRequest/(:any)','LeavesController::approveRenewalRequest/$1');
         $routes->post('bulkRenewalSave','LeavesController::bulkRenewalSave');
-        //htmx form display form
         $routes->get('rejectRequestForm/(:any)','LeavesController::rejectRequestForm/$1');
         $routes->get('approvalRequestForm/(:any)','LeavesController::approvalRequestForm/$1');
         $routes->get('requestRenewal/(:any)', 'LeavesController::requestRenewal/$1');
@@ -140,7 +132,6 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Hr\Controllers'], static
         $routes->post('approve/(:any)', 'DisciplinesController::approve/$1');
         $routes->post('rejected/(:any)', 'DisciplinesController::rejected/$1');
         $routes->post('backtodraft/(:any)', 'DisciplinesController::backToDraft/$1');
-        //htmx form display form
         $routes->get('approvalform/(:any)', 'DisciplinesController::approvalForm/$1', ['as' => 'discipline-approvalform']);
         $routes->get('showForm/(:any)', 'DisciplinesController::showForm/$1');
         $routes->get('rejectedform/(:any)?', 'DisciplinesController::rejectedForm/$1', ['as' => 'discipline-rejectedform']);
@@ -178,7 +169,6 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Hr\Controllers'], static
         $routes->get('overView/(:any)','PerformancesController::overView/$1',['as' => 'performance-overView']);
         $routes->post('closePerfomance/(:any)','PerformancesController::closePerfomance/$1',['as' => 'performance-closePerfomance']);
         $routes->post('saveSubGoalScore/(:any)','PerformancesController::saveSubGoalScore/$1',['as' => 'performance-saveSubGoalScore']);
-        //htmx 
         $routes->get('activePerformanceForm/(:any)','PerformancesController::activePerformanceForm/$1',['as' => 'performance-activePerformanceForm']);
         $routes->get('startPerformanceForm', 'PerformancesController::startPerformanceForm', ['as' => 'performance-newPerformance']);
         $routes->get('approvalform/(:any)', 'PerformancesController::approvalForm/$1', ['as' => 'performance-approvalform']);
@@ -203,10 +193,8 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Hr\Controllers'], static
         $routes->post('rejected/(:any)', 'PersonnelController::rejected/$1');
         $routes->post('backtodraft/(:any)', 'PersonnelController::backToDraft/$1');
         $routes->post('rejectedbyHR/(:any)', 'PersonnelController::rejectedByHR/$1');
-        //htmx form display form
         $routes->get('approvalform/(:any)', 'PersonnelController::approvalForm/$1', ['as' => 'personnels-approvalform']);
         $routes->get('backtodraftform/(:any)', 'PersonnelController::backToDraftForm/$1', ['as' => 'personnels-backtodraftform']);
-       // $routes->get('rejectedform/(:any)?', 'PersonnelController::rejectedform/$1', ['as' => 'personnels-rejectedform']);
         $routes->get('requestform/(:any)?', 'PersonnelController::requestForm/$1', ['as' => 'personnels-requestform']);
         $routes->get('requestceoform/(:any)?', 'PersonnelController::requestCeoForm/$1', ['as' => 'personnels-requestceoform']);
         $routes->get('rejectedhrform/(:any)?', 'PersonnelController::rejectedHrForm/$1', ['as' => 'personnels-rejectedhrform']);
@@ -235,7 +223,6 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Hr\Controllers'], static
         $routes->post('sendCaseToHr/(:any)','GrievancesController::sendCaseToHr/$1');
         $routes->post('appeal/(:any)','GrievancesController::appeal/$1');
         $routes->post('finalAppealDecision/(:any)','GrievancesController::finalAppealDecision/$1');
-        //htmx 
         $routes->get('sendCase/(:any)','GrievancesController::sendCase/$1');
         $routes->get('finalDescision/(:any)','GrievancesController::finalDescision/$1');
         $routes->get('closeCase/(:any)','GrievancesController::closeCase/$1');
@@ -250,5 +237,60 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Hr\Controllers'], static
         $routes->post('validateField/(:any)', 'GrievancesController::validateField/$1');
 
     });
+
+     //Training
+    $routes->group('hr/trainings', static function ($routes) {
+
+        $routes->match(['GET', 'POST'], '/', 'TrainingsController::list', ['as' => 'trainings-list']);
+        $routes->get('new', 'TrainingsController::create', ['as' => 'training-new']);
+        $routes->get('show/(:any)', 'TrainingsController::show/$1', ['as' => 'training-show']);
+        $routes->get('edit/(:any)', 'TrainingsController::edit/$1', ['as' => 'training-edit']);
+        $routes->get('requestFormBranch/(:any)','TrainingsController::requestFormBranch/$1');
+        $routes->get('department/(:any)','TrainingsController::department/$1');
+        $routes->get('branch/(:any)','TrainingsController::branch/$1');
+        $routes->get('traningNeedRequest','TrainingsController::traningNeedRequest');
+        $routes->get('traningSchedule/(:any)','TrainingsController::traningSchedule/$1');
+        $routes->get('requestFormDepartment/(:any)','TrainingsController::requestFormDepartment/$1');
+        $routes->get('viewSchedule/(:any)','TrainingsController::viewSchedule/$1');
+        $routes->get('externalTraining','TrainingsController::externalTraining');
+        $routes->get('requestShow/(:any)','TrainingsController::requestShow/$1');
+        $routes->get('requestEdit/(:any)','TrainingsController::requestEdit/$1'); 
+        $routes->get('overView','TrainingsController::overView');
+        $routes->get('data', 'TrainingsController::getChartData');
+        $routes->post('saveSchedule/(:any)', 'TrainingsController::saveSchedule/$1');
+        $routes->post('updateRequest/(:any)', 'TrainingsController::updateRequest/$1');
+        $routes->post('reScheduleTraning/(:any)', 'TrainingsController::reScheduleTraning/$1');
+        $routes->get('reSchedule/(:any)', 'TrainingsController::reSchedule/$1');
+        $routes->post('rejectTraining/(:any)','TrainingsController::rejectTraining/$1');
+        $routes->post('externalTrainingApprove/(:any)', 'TrainingsController::externalTrainingApprove/$1');
+        $routes->post('request-approval/(:any)', 'TrainingsController::requestApproval/$1');
+        $routes->post('approve', 'TrainingsController::approve');
+        $routes->post('saveRequest','TrainingsController::saveRequest');
+        $routes->post('saveRequestDepartment','TrainingsController::saveRequestDepartment');
+        $routes->post('rejected/(:any)', 'TrainingsController::rejected/$1');
+        $routes->post('backtodraft/(:any)', 'TrainingsController::backToDraft/$1');
+        $routes->post('requestTraining','TrainingsController::requestTraining');
+        $routes->post('requestPendingEmployee/(:any)', 'TrainingsController::requestPendingEmployee/$1');
+        $routes->post('removeEmployee/(:any)','TrainingsController::removeEmployee/$1');
+        $routes->post('completeTraning/(:any)','TrainingsController::completeTraning/$1');
+        $routes->get('completeTraningForm/(:any)','TrainingsController::completeTraningForm/$1');
+        $routes->get('rejectTrainingForm/(:any)','TrainingsController::rejectTrainingForm/$1');
+        $routes->get('removeEmployeeFrom/(:any)','TrainingsController::removeEmployeeFrom/$1');
+        $routes->get('backTodraft/(:any)','TrainingsController::backToDraftFrom/$1');
+        $routes->get('requestTrainingEmployee/(:any)','TrainingsController::requestTrainingEmployee/$1');
+        $routes->get('requestTrainingBranch/(:any)','TrainingsController::requestTrainingBranch/$1');
+        $routes->get('requestTrainingDepartment/(:any)','TrainingsController::requestTrainingDepartment/$1');
+        $routes->get('viewAttendee/(:any)', 'TrainingsController::viewAttendee/$1');
+        $routes->get('requestForm', 'TrainingsController::requestForm');
+        $routes->get('backtodraftform/(:any)', 'TrainingsController::backToDraftForm/$1', ['as' => 'training-backtodraftform']);
+        $routes->get('rejectedform/(:any)?', 'TrainingsController::rejectedForm/$1', ['as' => 'training-rejectedform']);
+        $routes->get('externalTrainingApproveFrom/(:any)', 'TrainingsController::externalTrainingApproveFrom/$1');
+        $routes->get('(:num)/delete', 'TrainingsController::delete/$1', ['as' => 'training-delete']);
+        $routes->post('save', 'TrainingsController::save');
+        $routes->post('saveAttendeeEvaluation/', 'TrainingsController::saveAttendeeEvaluation');
+        $routes->post('delete-batch', 'TrainingsController::deleteBatch');
+        $routes->post('validateField/(:any)', 'TrainingsController::validateField/$1');
+    });
+
 
 });

@@ -32,9 +32,26 @@ class TrainingEvaluationModel extends Model
        // 'answer'            => 'required|min_length[2]'
     ];
 
- 
+    /**
+     * get all evaluations for a specific training and employee
+     * @param int $trainingId
+     * @param int $employeeId
+     */
+    public function getTrainingEmployeeEvaluations(int $trainingId, int $employeeId)
+    {
+        return $this->where('training_id', $trainingId)
+                    ->where('employee_id', $employeeId)
+                    ->findAll();
+    }
 
-    
+    /**
+     * get all evaluations for a specific training
+     * @param int $trainingId
+     */
+    public function getTrainingEvaluationsByTrainingId($trainingId){
+        return $this->where('training_id', $trainingId)
+                    ->findAll();
+    }
 
     // Save multiple evaluations at once
     public function saveBulk(array $evaluations): bool

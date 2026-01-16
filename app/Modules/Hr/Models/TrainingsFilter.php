@@ -23,24 +23,24 @@ class TrainingsFilter extends TrainingsModel
 
         $this->filters = [
             'category' => [
-                'title'   => lang('Trainings.headingCategory'),
+                'title'   => lang('Hr.headingCategory'),
                 'type'    => 'checkbox',
-                'options' => ['Article' => lang('Trainings.labelArticles'), 'Branch' => lang('Trainings.labelTrainings'), 'News' => lang('Trainings.labelNews')],
+                'options' => ['Article' => lang('Hr.labelArticles'), 'Branch' => lang('Hr.labelTrainings'), 'News' => lang('Hr.labelNews')],
             ],
             'created_at' => [
-                'title'   => lang('Trainings.headingCreated'),
+                'title'   => lang('Hr.headingCreated'),
                 'type'    => 'radio', // or 'checkbox'
                 'options' => [
-                    1     => '1 ' . lang('Trainings.labelDay'),
-                    2     => '2 ' . lang('Trainings.labelDays'),
-                    3     => '3 ' . lang('Trainings.labelDays'),
-                    7     => '1 ' . lang('Trainings.labelWeek'),
-                    14    => '2 ' . lang('Trainings.labelWeeks'),
-                    30    => '1 ' . lang('Trainings.labelMonth'),
-                    90    => '3 ' . lang('Trainings.labelMonths'),
-                    180   => '6 ' . lang('Trainings.labelMonths'),
-                    365   => '1 ' . lang('Trainings.labelYear'),
-                    'all' => lang('Trainings.labelAnyTime'),
+                    1     => '1 ' . lang('Hr.labelDay'),
+                    2     => '2 ' . lang('Hr.labelDays'),
+                    3     => '3 ' . lang('Hr.labelDays'),
+                    7     => '1 ' . lang('Hr.labelWeek'),
+                    14    => '2 ' . lang('Hr.labelWeeks'),
+                    30    => '1 ' . lang('Hr.labelMonth'),
+                    90    => '3 ' . lang('Hr.labelMonths'),
+                    180   => '6 ' . lang('Hr.labelMonths'),
+                    365   => '1 ' . lang('Hr.labelYear'),
+                    'all' => lang('Hr.labelAnyTime'),
                 ],
             ],
         ];

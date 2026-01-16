@@ -132,27 +132,44 @@
             </div>
             <div class="col-md-6">
                 <?php if ($documentName && $documentPath): ?>
-                    <div class="alert alert-info d-flex justify-content-between align-items-center">
+                    <div id="document-alert" class="alert alert-info d-flex justify-content-between align-items-center mb-3">
                         <div>
                             <i data-lucide="file-text" class="me-1 text-primary"></i>
                             <strong><?= lang('Hr.document') ?>:</strong> <?= esc($documentName) ?>
                             <small class="text-muted d-block"><?= lang('Hr.file') ?>: <?= esc(basename($documentPath)) ?></small>
                         </div>
-                        <a href="<?= base_url($documentPath) ?>" target="_blank" class="btn btn-outline-primary rounded-pill btn-sm">
-                            <i data-lucide="eye" class="me-1"></i><?= lang('Hr.view') ?>
-                        </a>
-                    </div>
-                <?php else: ?>
-                    <div class="form-floating mb-3">
-                        <input class="form-control" type="file" id="document" name="document" value="">
-                        <label for="document">
-                            <i data-lucide="file" class="me-1 text-primary"></i>
-                            <?= lang('Hr.document') ?> <small class="text-muted">(<?= lang('Hr.optional') ?>)</small>
-                        </label>
-                        <small class="form-text text-muted"><?= lang('Hr.allowedFileTypes') ?>, <?= lang('Hr.maxFileSize') ?></small>
+                        <div>
+                            <a href="<?= base_url($documentPath) ?>" target="_blank" class="btn btn-outline-primary rounded-pill btn-sm">
+                                <i data-lucide="eye" class="me-1"></i><?= lang('Hr.view') ?>
+                            </a>
+                            <button type="button" id="remove-document" class="btn btn-outline-danger rounded-pill btn-sm ms-2">
+                                <i data-lucide="trash" class="me-1"></i><?= lang('Hr.remove') ?>
+                            </button>
+                        </div>
                     </div>
                 <?php endif; ?>
+
+                <div id="document-upload" class="form-floating mb-3 <?= $documentName && $documentPath ? 'd-none' : '' ?>">
+                    <input class="form-control" type="file" id="document" name="document">
+                    <label for="document">
+                        <i data-lucide="file" class="me-1 text-primary"></i>
+                        <?= lang('Hr.document') ?> <small class="text-muted">(<?= lang('Hr.optional') ?>)</small>
+                    </label>
+                    <small class="form-text text-muted"><?= lang('Hr.allowedFileTypes') ?>, <?= lang('Hr.maxFileSize') ?></small>
+                </div>
+
+                <input type="hidden" name="document_path" id="document_path" value="<?= esc($documentPath ?? '') ?>">
             </div>
+
+            <script>
+                <?php if ($documentName && $documentPath): ?>
+                document.getElementById('remove-document').addEventListener('click', function() {
+                    document.getElementById('document-alert').classList.add('d-none');
+                    document.getElementById('document-upload').classList.remove('d-none');
+                    document.getElementById('document_path').value = '';
+                });
+                <?php endif; ?>
+            </script>
 
             <div class="col-12">
                 <label for="description" class="form-label">

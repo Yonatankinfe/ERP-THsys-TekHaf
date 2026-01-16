@@ -215,7 +215,11 @@
                             $categoryText = ucfirst($grievance->category ?? 'N/A');
                             ?>
                             <tr>
-                                <td class="px-4 py-2"><?= esc($grievance->subject) ?></td>
+                                <td class="px-4 py-2">
+                                    <a href="<?= $adminLink . 'show/' . esc($grievance->hash_id) ?>">
+                                        <?= esc($grievance->subject) ?>
+                                    </a>
+                                </td>
                                 <td class="px-4 py-2">
                                     <span class="badge bg-info-subtle text-info-emphasis rounded-pill"><?= esc($categoryText) ?></span>
                                 </td>

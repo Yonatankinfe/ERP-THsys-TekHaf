@@ -4,7 +4,7 @@
 <x-page-head>
     <div class="d-flex justify-content-between align-items-start mb-3">
         <div>
-            <a href="<?= site_url(ADMIN_AREA . '/grievances') ?>" class="back">&larr; <?= lang('Hr.grievancesName') ?></a>
+            <a href="<?= site_url(ADMIN_AREA . '/hr/grievances') ?>" class="back">&larr; <?= lang('Hr.grievancesName') ?></a>
             <div class="d-flex align-items-center gap-2 mt-1">
                 <h2 class="mb-0"><?= lang('Hr.grievanceCase') ?></h2>
                 <?php
@@ -26,7 +26,7 @@
             </div>
             <p class="mb-0 mt-1">
                 <i class="bi bi-calendar-event me-1"></i>
-                Filed on: <?= date('M d, Y \a\t h:i A', strtotime($grievance->created_at)) ?>
+                <?= lang('Hr.filedOn') ?>: <?= date('M d, Y \a\t h:i A', strtotime($grievance->created_at)) ?>
             </p>
         </div>
         <?php if(($grievance->status == 'pending') &&
@@ -58,7 +58,7 @@
                     hx-trigger="click"
                     hx-swap="innerHTML"
                     _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                    Appeal case 
+                    <?= lang('Hr.appealCase') ?>
                 </a>
             </div>
         <?php endif; ?>
@@ -121,13 +121,17 @@
                             <i class="bi bi-phone text-primary"></i>
                             <span class="text-truncate">+251<?= ' '.esc($employee->cell_phone) ?></span>
                         </div>
-                        <div class="d-flex align-items-center gap-2 text-muted small">
-                            <i class="bi bi-briefcase text-info"></i>
-                            <span class="text-truncate"><?= esc($departmentname ?? 'N/A') ?></span>
+
+                        <div class="d-flex flex-column">
+                            <div class="d-flex align-items-center gap-2 text-muted small">
+                                <i class="bi bi-briefcase text-info"></i>
+                                <span class="text-truncate"><?= esc($employee->job_title ?? 'N/A') ?></span>
+                            </div>
                         </div>
+                        
                         <div class="d-flex align-items-center gap-2 text-muted small">
-                            <i class="bi bi-building text-success"></i>
-                            <span class="text-truncate"><?= esc($branchName ?? 'N/A') ?></span>
+                            <i class="bi bi-building text-info"></i>
+                            <span class="text-truncate"><?= esc($departmentname ?? 'N/A') ?></span>
                         </div>
                     </div>
                 </div>
@@ -194,7 +198,7 @@
                         <?php if (!empty($grievance->reviewed_by)): ?>
                             <p class="text-muted small mb-1">
                                 <i class="bi bi-person me-1"></i>
-                                <?= lang('Hr.reviewedBy') ?>: <?= esc($grievance->reviewed_by) ?>
+                                <?= lang('Hr.reviewedBy') ?>: <?= esc($reviewName) ?>
                             </p>
                         <?php endif; ?>
                         <p class="text-muted small mb-0">
@@ -213,7 +217,7 @@
                         <?php if (!empty($grievance->appeal_by)): ?>
                             <p class="text-muted small mb-1">
                                 <i class="bi bi-person me-1"></i>
-                                <?= lang('Hr.filedBy') ?>: <?= esc($grievance->appeal_by) ?>
+                                <?= lang('Hr.filedBy') ?>: <?= esc($appealedFullNameFilled) ?>
                             </p>
                         <?php endif; ?>
                         <?php if (!empty($grievance->appeal_reason)): ?>

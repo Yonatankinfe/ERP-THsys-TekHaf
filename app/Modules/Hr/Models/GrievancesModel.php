@@ -122,6 +122,38 @@ class GrievancesModel extends Model
     }
 
     /**
+     * get count number by status
+     * @param string $status
+     * @return int
+     */
+    public function getCountByStatus($status){
+        return $this->where('status', $status)
+                    ->countAllResults();
+    }
+
+    /**
+     * get grievances by status
+     * @param string $status
+     * @return array
+     */
+    public function getStatusWithGrievances($status){
+        return $this->where('status', $status)
+                    ->findAll();
+    }
+
+    /**
+     * get count number for this month
+     * @param string $status
+     * @return int
+     */
+    public function getCountThisMonth($status){
+        return $this->where('status', $status)
+                    ->where('MONTH(created_at)', date('m'))
+                    ->where('YEAR(created_at)', date('Y'))
+                    ->countAllResults();
+    }
+
+    /**
      * get employee grievances by status
      * @param string $status
      * @return array

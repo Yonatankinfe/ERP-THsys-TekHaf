@@ -46,7 +46,7 @@ class Module extends BaseModule
         $personnels  = new MenuItem([
             'title'           => lang('Hr.personnel'),
             'namedRoute'      => 'personnels-list',
-            'fontAwesomeIcon' => 'fas fa-exclamation-triangle',
+            'fontAwesomeIcon' => 'fas fa-file-signature',
             'permission'      => 'personnels.view',
         ]);
 
@@ -57,7 +57,7 @@ class Module extends BaseModule
         $performances  = new MenuItem([
             'title'           => lang('Hr.performanceTitle'),
             'namedRoute'      => 'performances-list',
-            'fontAwesomeIcon' => 'fas fa-exclamation-triangle',
+            'fontAwesomeIcon' => 'fa-solid fa-gauge',
             'permission'      => 'performances.view',
         ]);
 
@@ -67,11 +67,20 @@ class Module extends BaseModule
         $grievances  = new MenuItem([
             'title'           => lang('Hr.grievanceTitle'),
             'namedRoute'      => 'grievances-list',
-            'fontAwesomeIcon' => 'fas fa-exclamation-triangle',
+            'fontAwesomeIcon' => 'fa-solid fa-comments',
             'permission'      => 'grievances.view',
         ]);
 
         $sidebar->menu('sidebar')->collection('content')->addItem($grievances);
-      
+
+        //training
+        $trainings  = new MenuItem([
+            'title'           =>  lang('Hr.trainingsTitle'),
+            'namedRoute'      => 'trainings-list',
+            'fontAwesomeIcon' => 'fa-solid fa-graduation-cap',
+            'permission'      => 'trainings.view',
+        ]);
+
+        $sidebar->menu('sidebar')->collection('content')->addItem($trainings);
     }
 }

@@ -105,6 +105,16 @@ class DocumentsModel extends Model
     }
 
     /**
+     * get documents by their IDs
+     * @param array $attachmentIds
+     * @return array
+     */
+    public function getDocumentsByIdsForTraning($attachmentIds){
+        return $this->whereIn('id', $attachmentIds)
+                    ->findAll();
+    }
+
+    /**
      * Get multiple documents by their IDs
      * 
      * @param array $documentIds Array of document IDs
