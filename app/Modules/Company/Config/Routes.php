@@ -15,7 +15,7 @@ use CodeIgniter\Router\RouteCollection;
  */
 $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Company\Controllers'], static function ($routes) {
     $routes->get('settings/company', 'CompanySettingsController::index', ['as' => 'company-settings']);
-    $routes->post('settings/company', 'CompanySettingsController::save');
+    $routes->post('settings/company/save', 'CompanySettingsController::save');
 
     // Work Settings Routes
     $routes->post('settings/company/editWorkSettings/(:num)', 'CompanySettingsController::EditWorkSetting/$1');

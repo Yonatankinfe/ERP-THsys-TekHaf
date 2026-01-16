@@ -7,8 +7,15 @@
     <h2><?= lang('Company.companyTitle') ?></h2>
 </x-page-head>
 
-<form action="<?= site_url(ADMIN_AREA . '/settings/company') ?>" method="post" enctype="multipart/form-data">
+<form action="<?= site_url(ADMIN_AREA . '/settings/company/save') ?>"
+      method="post"
+      enctype="multipart/form-data"
+      hx-post="<?= site_url(ADMIN_AREA . '/settings/company/save') ?>"
+      hx-target="#companyFormAlerts"
+      hx-swap="innerHTML">
     <?= csrf_field() ?>
+
+    <div id="companyFormAlerts"></div>
 
     <x-admin-box>
         <div class="row align-items-center">
@@ -151,8 +158,8 @@
                     <lable class=" "><?= lang('Company.TIN') ?></lable>
                     <div class="line-input-group">
                         <i data-lucide="percent" class="icon-sm text-muted"></i>
-                        <input type="text" name="TIN" class="form-control" placeholder=""
-                            value="<?= esc(old('TIN', $company->TIN ?? '')) ?>">
+                        <input type="text" name="tin" class="form-control" placeholder=""
+                            value="<?= esc(old('tin', $company->tin ?? '')) ?>">
                     </div>
                 </div>
             </div>
@@ -162,8 +169,8 @@
                     <lable class=" "><?= lang('Company.VAT') ?></lable>
                     <div class="line-input-group">
                         <i data-lucide="receipt" class="icon-sm text-muted"></i>
-                        <input type="text" name="VAT" class="form-control" placeholder=""
-                            value="<?= esc(old('VAT', $company->VAT ?? '')) ?>">
+                        <input type="text" name="vat" class="form-control" placeholder=""
+                            value="<?= esc(old('vat', $company->vat ?? '')) ?>">
                     </div>
                 </div>
             </div>

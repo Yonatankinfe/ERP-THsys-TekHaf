@@ -64,7 +64,7 @@ class CompanySettingsController extends AdminController
         $company      = $this->companyModel->first();
         $leave        = $this->leaveModel->findall();
         $workSettings = $this->workSettingsModel->findall();
-        $banks        = $this->banksModel->getActiveBanks();
+        $banks        = $this->banksModel->findAll();
 
         $documenTypes = $this->documentTypeModel->findall();
 
@@ -273,7 +273,7 @@ class CompanySettingsController extends AdminController
                 'label' => 'Company name',
                 'rules' => 'required|string|min_length[2]',
             ],
-            'TIN' => 'required|string|min_length[2]',
+            'tin' => 'required|string|min_length[2]',
             'company_trade_name' => [
                 'label' => 'Company trade name',
                 'rules' => 'required|string|min_length[2]'
@@ -288,19 +288,30 @@ class CompanySettingsController extends AdminController
             ],
         ];
 
+        // if (! $this->validate($rules)) {
+        //     return redirect()->back()
+        //         ->withInput()
+        //         ->with('errors', $this->validator->getErrors());
+        // }
+
+        $isHtmx = $this->request->hasHeader('HX-Request');
+
         if (! $this->validate($rules)) {
+            $errors = $this->validator->getErrors();
+
+            if ($isHtmx) {
+                $html = '';
+                foreach ($errors as $message) {
+                    $html .= alert('danger', $message);
+                }
+
+                return $this->response->setBody($html);
+            }
+
             return redirect()->back()
                 ->withInput()
-                ->with('errors', $this->validator->getErrors());
+                ->with('errors', $errors);
         }
-
-        /*if (! $this->validate($rules)) {
-                foreach ($this->validator->getErrors() as $message) {
-                    echo alert('danger', "$message");
-                }
-                 exit();
-            }*/
-
 
         // 2) Gather data from POST
         $companyName = $this->request->getPost('company_name');
@@ -315,11 +326,11 @@ class CompanySettingsController extends AdminController
         $city = $this->request->getPost('city');
         $region = $this->request->getPost('region');
         $houseNumber = $this->request->getPost('house_number');
-        $TIN = $this->request->getPost('TIN');
-        $VAT = $this->request->getPost('VAT');
+        $TIN = $this->request->getPost('tin');
+        $VAT = $this->request->getPost('vat');
         $fax = $this->request->getPost('fax');
         $website = $this->request->getPost('website');
-        $paymentBankId = $this->request->getPost('payment_bank_id');
+        // $paymentBankId = $this->request->getPost('payment_bank_id');
         // 3) Check if a row already exists
         $existing = $this->companyModel->first();
 
@@ -340,11 +351,10 @@ class CompanySettingsController extends AdminController
                 'region' => $region,
                 'house_number' => $houseNumber,
                 'website' => $website,
-                'TIN' => $TIN,
-                'VAT' => $VAT,
+                'tin' => $TIN,
+                'vat' => $VAT,
                 'fax' => $fax,
-                'payment_bank_id' => $paymentBankId,
-
+                // 'payment_bank_id' => $paymentBankId,
             ];
             $this->companyModel->update($existing->id, $data);
         } else {
@@ -367,10 +377,15 @@ class CompanySettingsController extends AdminController
                 'TIN' => $TIN,
                 'VAT' => $VAT,
                 'fax' => $fax,
-                'payment_bank_id' => $paymentBankId,
+                // 'payment_bank_id' => $paymentBankId,
             ];
             $this->companyModel->insert($data);
         }
+
+        if ($isHtmx) {
+            return $this->response->setBody(alert('primary', 'The Company have been saved.'));
+        }
+
         return redirect()->to($this->adminLink)->with('success', 'The Company have been saved.');
     }
 
