@@ -6,7 +6,7 @@
             <div class="col">
                 <h2 class="text-2xl font-semibold"><?= lang('Purchasing.goodsReceivingVouchersTitle') ?></h2>
             </div>
-            <?php if (auth()->user()->can('goodsreceivingvouchers.create')): ?>
+            <?php if (auth()->user()->can('goodsreceiving.create')): ?>
                 <div class="col-auto">          
 
             <a href="<?= url_to('grv-new') ?>" class="d-inline-flex align-items-center btn btn-primary text-decoration-none px-3 rounded-pill"><?= lang(
@@ -179,7 +179,7 @@
             processing: false, // Show processing indicator
             serverSide: false, // Set to true if you ever switch to server-side processing for large datasets
             ajax: {
-                url: '<?= $adminLink . 'get-goods-receiving-vouchers-data' ?>',
+                url: '<?= $adminLink . 'get-goods-receiving-data' ?>',
                 dataSrc: 'data', // Expects data in a 'data' key from the JSON response
                 data: function (d) {
                     // Pass filter values to the server

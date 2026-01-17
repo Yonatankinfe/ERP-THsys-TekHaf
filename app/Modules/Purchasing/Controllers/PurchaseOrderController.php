@@ -387,8 +387,7 @@ class PurchaseOrderController extends AdminController
         // Extract the number part from the reference number
         $referenceNumber =  $this->poModel->generateNextReferenceNumber($lastReferenceNumber);
 
-        $view = $this->viewPrefix . 'purchase_orders/' . 'form';
-        
+        $view = $this->viewPrefix . 'purchase_orders/' . 'form';        
         $data = [
                 'record' => $record,
                 'requisitions' => $requisitions,

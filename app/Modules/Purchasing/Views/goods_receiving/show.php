@@ -8,17 +8,15 @@
 <a href="<?= $backLink ?>"
 class="back">&larr;
 <?= lang('Purchasing.goodsReceivingVouchersTitle') ?></a>
-
 </div>
 
 <div class="col-auto">
 
-
-<?php if (auth()->user()->can('goodsreceivingvouchers.edit') && $grv->status !== 'approved'): ?>
+<?php if (auth()->user()->can('goodsreceiving.edit') && $grv->status !== 'approved'): ?>
 <a class="d-inline-flex align-items-center btn btn-primary text-decoration-none px-3 rounded-pill me-1" href="<?= url_to('grv-edit', $grv->hash_id) ?>"><?= lang('Purchasing.edit') ?></a>
 <?php endif ?>
 
-<?php if (auth()->user()->can('goodsreceivingvouchers.view') && $grv->status === 'approved'): ?>
+<?php if (auth()->user()->can('goodsreceiving.view') && $grv->status === 'approved'): ?>
 <a class="d-inline-flex align-items-center btn btn-dark text-decoration-none rounded-pill me-1" target="_blank" href="<?= url_to('grv-print', $grv->hash_id) ?>"><span class="fas fa-print"></span></a>
 <?php endif ?>
 
@@ -26,14 +24,12 @@ class="back">&larr;
 <div class="btn-group">
   <button type="button" class="btn btn-default btn-sm dropdown-toggle btn-3-dots-new" data-bs-toggle="dropdown" aria-expanded="false" title="More actions"></button>
   <ul class="dropdown-menu">   
-    <?php if (auth()->user()->can('goodsreceivingvouchers.view')): ?>
+    <?php if (auth()->user()->can('goodsreceiving.view')): ?>
     <li class="d-none"><hr class="dropdown-divider"></li>
     <li><a class="dropdown-item" target="_new" href="<?= url_to('grv-print', $grv->hash_id) ?>"><span class="fas fa-print me-3"></span> <?= lang('Purchasing.print') ?></a></li>
     <?php endif ?>
   </ul>
 </div>
-
-
 </div>
 
 </div>
@@ -58,7 +54,7 @@ class="back">&larr;
     </div>
 
 
-    <?= view('App\Modules\Purchasing\Views\goods_receiving_vouchers\_header_info', ['grv' => $grv, 'supplier' => $supplier, 'order' => $order, 'creator' => $creator, 'adminLink' => $adminLink]) ?>
+    <?= view('App\Modules\Purchasing\Views\goods_receiving\_header_info', ['grv' => $grv, 'supplier' => $supplier, 'order' => $order, 'creator' => $creator, 'adminLink' => $adminLink]) ?>
 
 </x-admin-box>    
 
@@ -67,10 +63,10 @@ class="back">&larr;
 
     <!-- Invoice Table -->
     <div class="table-responsive">
-        <?= view('App\Modules\Purchasing\Views\goods_receiving_vouchers\_items_list', ['items' => $items, 'grandTotal' => $grandTotal]) ?>
+        <?= view('App\Modules\Purchasing\Views\goods_receiving\_items_list', ['items' => $items, 'grandTotal' => $grandTotal]) ?>
     </div>
 
-    <?= view('App\Modules\Purchasing\Views\goods_receiving_vouchers\_footer_info', ['grv' => $grv]) ?>
+    <?= view('App\Modules\Purchasing\Views\goods_receiving\_footer_info', ['grv' => $grv]) ?>
 
 
 </x-admin-box>

@@ -11,7 +11,7 @@ use App\Modules\Purchasing\Models\GoodsReceivingModel;
 
 class GoodsReceivingItemModel extends Model
 {
-    protected $table = 'goods_receiving_voucher_items';
+    protected $table = 'goods_receiving_items';
     protected $primaryKey = 'id';
     protected $useAutoIncrement = true;
     protected $returnType = 'object';

@@ -1,5 +1,4 @@
 <?php
-
 namespace App\Modules\Purchasing\Controllers;
 
 use CodeIgniter\Controller;
@@ -10,7 +9,6 @@ use CodeIgniter\HTTP\ResponseInterface;
 use CodeIgniter\HTTP\RedirectResponse;
 use Psr\Log\LoggerInterface;
 
-use Bonfire\Users\Models\UserModel;
 use App\Modules\Purchasing\Models\GoodsReceivingModel;
 use App\Modules\Purchasing\Models\GoodsReceivingItemModel;
 use App\Modules\Purchasing\Models\PurchaseOrderModel;
@@ -19,11 +17,11 @@ use App\Modules\Purchasing\Models\SupplierModel;
 use App\Modules\Items\Models\ItemModel;
 use App\Modules\Purchasing\Models\StockLedgerModel;
 use App\Modules\Inventory\Models\WarehouseLocationModel;
+use Bonfire\Users\Models\UserModel;
 
 use Bonfire\Core\AdminController;
 use CodeIgniter\I18n\Time;
 use App\Modules\Purchasing\Entities\GoodsReceiving;
-
 
 class GoodsReceivingController extends AdminController
 {
@@ -32,11 +30,10 @@ class GoodsReceivingController extends AdminController
     protected $poModel;
     protected $poItemModel;
     protected $itemModel;
-    
     protected $stockLedgerModel;
     protected $wlModel;
-    protected $rawMaterialLedgerModel;
-
+    protected $supplierModel;
+    protected $userModel;
     public $now;
     public $today;
     protected $adminLink;
@@ -62,15 +59,13 @@ class GoodsReceivingController extends AdminController
         $this->userModel = new UserModel();
         $this->stockLedgerModel = new StockLedgerModel();
         $this->wlModel = new WarehouseLocationModel();
-        
 
         $this->now = date('Y-m-d H:i:s');
         $this->today = date('Y-m-d');
 
         /** user code below */
         $this->adminLink = site_url(ADMIN_AREA . '/purchasing/goods-receiving/');
-        $this->backLink = site_url(ADMIN_AREA . '/purchasing/goods-receiving');
-        
+        $this->backLink = site_url(ADMIN_AREA . '/purchasing/goods-receiving');        
     }
 
 
@@ -80,7 +75,7 @@ class GoodsReceivingController extends AdminController
     public function list()
     {
 
-    	$itsMe = auth()->user()->can('goodsreceivingvouchers.list') && auth()->id() > 0;
+    	$itsMe = auth()->user()->can('goodsreceiving.list') && auth()->id() > 0;
         $userId = auth()->id();
         $startDate =
             $this->request->getGet('start_date') ??
@@ -121,9 +116,8 @@ class GoodsReceivingController extends AdminController
         $past30DaysSum = $this->grvModel->getTotalGRVAmountByPeriod($startDate, $endDate);
         $suppliers = $this->grvModel->getSuppliersForFilters();
 
-       return $this->render(
-            $this->viewPrefix . 'goods_receiving_vouchers/' . 'list',
-            [                
+        $view = $this->viewPrefix . 'goods_receiving/' . 'list';
+        $data =  [                
                 'todayCount'    => $todayCount,
                 'past7DaysCount'    => $past7DaysCount,
                 'past30DaysCount'   => $past30DaysCount,
@@ -133,16 +127,17 @@ class GoodsReceivingController extends AdminController
                 'today'   => $this->today,
                 'suppliers'   => $suppliers,
                 'adminLink' => $this->adminLink,
-            ],
-        );
+        ];
+
+       return $this->render($view, $data);
     }
 
 
 	/**
      * Fetches Goods Receiving Vouchers data for DataTables.
-     * Returns JSON data. getGoodsReceivingVouchersTableData
+     * Returns JSON data. getGoodsReceivingTableData
      */
-    public function getGoodsReceivingVouchersTableData()
+    public function getGoodsReceivingTableData()
     {
         $request = service('request');
 
@@ -220,7 +215,7 @@ class GoodsReceivingController extends AdminController
             }
 
             // Show link
-            if (auth()->user()->can('goodsreceivingvouchers.view')) {
+            if (auth()->user()->can('goodsreceiving.view')) {
                 $showLink =
                     "<li><a class='dropdown-item' href='" .
                     url_to('grv-show', $hashId) .
@@ -232,7 +227,7 @@ class GoodsReceivingController extends AdminController
             // Edit link
             
             if (
-                auth()->user()->can('goodsreceivingvouchers.edit') && $record->status === 'draft' || $record->status === 'received'
+                auth()->user()->can('goodsreceiving.edit') && $record->status === 'draft' || $record->status === 'received'
             ) {
                 $editLink =
                     "<li><hr class='dropdown-divider'></li><li><a class='dropdown-item' href='" .
@@ -272,47 +267,31 @@ class GoodsReceivingController extends AdminController
         return $this->response->setJSON(['data' => $dataSet]);
     }
 
-
-
-
     /**
      * Displays the form for creating a new GRV.
      */
     public function create()
     {
 
-        if (!auth()->user()->can('goodsreceivingvouchers.create')) {
+        if (!auth()->user()->can('goodsreceiving.create')) {
             return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized'));
         }
 
         $userId = auth()->id();
-        $grv = new GoodsReceivingVoucher();
+        $grv = new GoodsReceiving();
         $grandTotal = 0;
 
-
-        $approvedPOs = $this->poModel
-            ->select('id, reference_number')
-            ->where('approval_status', 'approved')
-            ->orderBy('reference_number', 'DESC')
-            ->findAll();
-
+        $approvedPOs = $this->poModel->getApprovedPOs();
         $locations = $this->wlModel->getLocations();
 
-             // Get the latest order reference number (for the current year)
-        $lastReferenceNumber = $this->grvModel
-            ->select('reference_number')
-            ->orderBy('id', 'DESC') // Sort by id to get the latest
-            ->first();
+        // Get the latest order reference number (for the current year)
+        $lastReferenceNumber = $this->grvModel->getLatestReferenceNumber();
 
         // Extract the number part from the reference number
-        $referenceNumber = $this->generateNextReferenceNumber(
-            $lastReferenceNumber,
-        );
-
-
-        return $this->render(
-            $this->viewPrefix . 'goods_receiving_vouchers/' . 'form',
-            [
+        $referenceNumber = $this->grvModel->generateNextReferenceNumber($lastReferenceNumber);
+        
+        $view = $this->viewPrefix . 'goods_receiving/' . 'form';
+        $data = [
             'grv' => $grv,
             'grandTotal' => $grandTotal,
             'approvedPOs' => $approvedPOs,
@@ -322,10 +301,10 @@ class GoodsReceivingController extends AdminController
             'today' => $this->today,
             'adminLink' => $this->adminLink,
             'backLink' => $this->backLink,
-        ]);
+        ];
+
+        return $this->render( $view, $data);
     }
-
-
 
 
      /**
@@ -335,7 +314,7 @@ class GoodsReceivingController extends AdminController
      */
     public function edit(string $hashId)
     {
-        if (!auth()->user()->can('goodsreceivingvouchers.edit')) {
+        if (!auth()->user()->can('goodsreceiving.edit')) {
             return redirect()->back()->with('error', lang('Bonfire.notAuthorized'));
         }
 
@@ -370,7 +349,7 @@ class GoodsReceivingController extends AdminController
         asort($groups);
 
         $itsMe =
-            auth()->user()->can('goodsreceivingvouchers.edit') &&
+            auth()->user()->can('goodsreceiving.edit') &&
             intval($grv->user_id) === $userId &&
             $grv->status === 'received';
 
@@ -410,7 +389,7 @@ class GoodsReceivingController extends AdminController
 
         
         return $this->render(
-            $this->viewPrefix . 'goods_receiving_vouchers/' . 'form',
+            $this->viewPrefix . 'goods_receiving/' . 'form',
             [
                 'grv' => $grv,
                 'grandTotal' => $grandTotal,
@@ -435,7 +414,7 @@ class GoodsReceivingController extends AdminController
      */
     public function show(string $hashId)
     {
-        if (!auth()->user()->can('goodsreceivingvouchers.view')) {
+        if (!auth()->user()->can('goodsreceiving.view')) {
             return redirect()->back()->with('error', lang('Bonfire.notAuthorized'));
         }
 
@@ -475,7 +454,7 @@ class GoodsReceivingController extends AdminController
         asort($groups);
 
         $itsMe =
-            auth()->user()->can('goodsreceivingvouchers.show') &&
+            auth()->user()->can('goodsreceiving.show') &&
             intval($grv->user_id) === $userId &&
             $grv->status === 'received';
 
@@ -506,7 +485,7 @@ class GoodsReceivingController extends AdminController
 
         
         return $this->render(
-            $this->viewPrefix . 'goods_receiving_vouchers/' . 'show',
+            $this->viewPrefix . 'goods_receiving/' . 'show',
             [
                 'grv' => $grv,
                 'grandTotal' => $grandTotal,
@@ -533,7 +512,7 @@ class GoodsReceivingController extends AdminController
      */
     public function print(string $hashId)
     {
-        if (!auth()->user()->can('goodsreceivingvouchers.edit')) {
+        if (!auth()->user()->can('goodsreceiving.edit')) {
             return redirect()->back()->with('error', lang('Bonfire.notAuthorized'));
         }
 
@@ -573,7 +552,7 @@ class GoodsReceivingController extends AdminController
         asort($groups);
 
         $itsMe =
-            auth()->user()->can('goodsreceivingvouchers.edit') &&
+            auth()->user()->can('goodsreceiving.edit') &&
             intval($grv->user_id) === $userId &&
             $grv->status === 'received';
 
@@ -615,7 +594,7 @@ class GoodsReceivingController extends AdminController
 
         
         return $this->render(
-            $this->viewPrefix . 'goods_receiving_vouchers/' . 'print',
+            $this->viewPrefix . 'goods_receiving/' . 'print',
             [
                 'grv' => $grv,
                 'grandTotal' => $grandTotal,
@@ -632,8 +611,6 @@ class GoodsReceivingController extends AdminController
             ],
         );
     }    
-
-
 
     /**
      * Fetches and displays a list of Purchase Order items for HTMX.
@@ -660,7 +637,7 @@ class GoodsReceivingController extends AdminController
 
             $locations = $this->wlModel->getLocations();
 
-            $view = $this->viewPrefix . 'goods_receiving_vouchers/_po_items';
+            $view = $this->viewPrefix . 'goods_receiving/_po_items';
             $data = [
                         'poItems' => $items,
                         'products' => $products,
@@ -673,8 +650,6 @@ class GoodsReceivingController extends AdminController
         // Return empty content if no PO is selected or found
         return '';
     }
-
-
 
     /**
      * Creates new or saves an edited a GRV.
@@ -693,7 +668,7 @@ class GoodsReceivingController extends AdminController
 
         $currentEditUrl = $this->adminLink . ('edit/' . $grvHashId ?: 'new');
 
-        if (!auth()->user()->can('goodsreceivingvouchers.edit')) {
+        if (!auth()->user()->can('goodsreceiving.edit')) {
             return redirect()
                 ->to($currentUrl)
 
@@ -703,7 +678,7 @@ class GoodsReceivingController extends AdminController
         $goodsReceivingVoucher =
             $grvId !== null
                 ? $this->grvModel->find($grvId)
-                : new GoodsReceivingVoucher();
+                : new GoodsReceiving();
 
         // Load request data
 
@@ -717,7 +692,7 @@ class GoodsReceivingController extends AdminController
         $itemType = 'raw_material';
         $status = 'received';
         $itemIdArray = $this->request->getPost('itemid');
-        $type = 'goods_receiving_vouchers';
+        $type = 'goods_receiving';
 
         $validation = \Config\Services::validation();
 
@@ -837,7 +812,7 @@ class GoodsReceivingController extends AdminController
                 $db->transRollback();
                 return Services::response()
                     ->setStatusCode(404)
-                    ->setBody(view($this->viewPrefix . 'goods_receiving_vouchers/_form_errors', [
+                    ->setBody(view($this->viewPrefix . 'goods_receiving/_form_errors', [
                         'errors' => ['Purchase Order not found.']
                     ]));
             }
@@ -943,9 +918,6 @@ class GoodsReceivingController extends AdminController
     }
 
 
-
-
-
     /**
      * Processes and approves a Goods Received Voucher (GRV), updating stock balances and ledger.
      *
@@ -1036,9 +1008,6 @@ class GoodsReceivingController extends AdminController
         }
     } 
 
-
-
-
     /**
      * Generate unique hash id
      */
@@ -1072,7 +1041,7 @@ class GoodsReceivingController extends AdminController
      * @return string The generated reference number, e.g., "PR-2025-0003" or "PO-2025-0001".
      * @throws \RuntimeException If the database transaction fails.
      */
-    public function generateReferenceNumber($type = 'goods_receiving_vouchers')
+    public function generateReferenceNumber($type = 'goods_receiving')
     {
         $db = \Config\Database::connect();
         $currentYear = date('Y');
@@ -1112,7 +1081,7 @@ class GoodsReceivingController extends AdminController
         }
 
         // Format the reference number (e.g., "PR-2024-0001" or "PO-2024-0001")
-        $prefix = $type === 'goods_receiving_vouchers' ? 'GRV' : 'PO';
+        $prefix = $type === 'goods_receiving' ? 'GRV' : 'PO';
         $invoiceNumber = sprintf(
             '%s-%d-%04d',
             $prefix,
@@ -1123,49 +1092,6 @@ class GoodsReceivingController extends AdminController
         return $invoiceNumber;
     }
 
-
- /**
-     * Generate the next sequential reference number for a Purchase Requisition (PR) for the current year.
-     *
-     * The reference number follows the format: PR-YYYY-XXXX
-     * - PI: A fixed prefix indicating Purchase Requisition.
-     * - YYYY: The current year.
-     * - XXXX: A 4-digit incrementing number starting from 0001 each year.
-     *
-     * If a last reference number exists and is from the current year, this method increments its numeric part.
-     * If no reference exists or the last reference is from a different year, numbering starts from 0001.
-     *
-     * @param object|null $lastReference The last reference object containing `reference_number` (e.g., "PR-2025-0032").
-     * @return string The next formatted reference number (e.g., "PR-2025-0033").
-     */
-
-    private function generateNextReferenceNumber($lastReference)
-    {
-        $currentYear = date('Y');
-        $invoicePrefix = 'GRV'; // Prefix for Purchase Orders (e.g., "GRV")
-
-        // If there is a last invoice, extract its number
-        if ($lastReference) {
-            $lastReferenceNumber = $lastReference->reference_number;
-            // Extract the numeric part after the year prefix
-            $lastParts = explode('-', $lastReferenceNumber);
-
-            // Check if last number is valid and in the same year
-            if (count($lastParts) === 3 && $lastParts[1] == $currentYear) {
-                $lastNumber = (int) $lastParts[2];
-            } else {
-                $lastNumber = 0; // If it's the first invoice of the year
-            }
-        } else {
-            $lastNumber = 0; // No invoices yet, start from 0
-        }
-
-        // Increment the last number by 1
-        $newNumber = $lastNumber + 1;
-
-        // Generate the new invoice number
-        return sprintf('%s-%d-%04d', $invoicePrefix, $currentYear, $newNumber);
-    }
 
 
     /**
@@ -1438,7 +1364,7 @@ class GoodsReceivingController extends AdminController
             }
 
             // Show link
-            if (auth()->user()->can('goodsreceivingvouchers.view')) {
+            if (auth()->user()->can('goodsreceiving.view')) {
                 $showLink =
                     "<li><a class='dropdown-item' href='" .
                     url_to('grv-show', $hashId) .
@@ -1449,7 +1375,7 @@ class GoodsReceivingController extends AdminController
 
             // Edit link            
             if (
-                auth()->user()->can('goodsreceivingvouchers.edit') && $record->status === 'draft' || $record->status === 'received'
+                auth()->user()->can('goodsreceiving.edit') && $record->status === 'draft' || $record->status === 'received'
             ) {
                 $editLink =
                     "<li><hr class='dropdown-divider'></li><li><a class='dropdown-item' href='" .
@@ -1463,7 +1389,7 @@ class GoodsReceivingController extends AdminController
 
             // Print link            
             if (
-                auth()->user()->can('goodsreceivingvouchers.view')
+                auth()->user()->can('goodsreceiving.view')
             ) {
                 $printLink =
                     "<li><hr class='dropdown-divider'></li><li><a class='dropdown-item' target='_new' href='" .
