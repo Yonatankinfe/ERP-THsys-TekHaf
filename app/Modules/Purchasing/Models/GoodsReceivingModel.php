@@ -7,10 +7,10 @@ use CodeIgniter\I18n\Time;
 
 class GoodsReceivingModel extends Model
 {
-    protected $table = 'goods_receiving_vouchers';
+    protected $table = 'goods_receiving';
     protected $primaryKey = 'id';
     protected $useAutoIncrement = true;
-    protected $returnType = \App\Modules\Purchasing\Entities\GoodsReceivingVoucher::class;
+    protected $returnType = \App\Modules\Purchasing\Entities\GoodsReceiving::class;
     protected $useSoftDeletes = false;
     protected $protectFields = true;
     protected $allowedFields = [
@@ -75,8 +75,6 @@ class GoodsReceivingModel extends Model
         return $this->where('hash_id', $hashId)->first();
     }
 
-    
-
     /**
      * Fetches inventory transaction history with optional filters.
      *
@@ -85,20 +83,31 @@ class GoodsReceivingModel extends Model
      */
     public function getGRVsByFilters(array $filters = [])
     {
-        $builder = $this->db->table('goods_receiving_vouchers as grv');
+        $builder = $this->db->table('goods_receiving as grv');
 
         // Explicitly list ALL columns from grv — this satisfies ONLY_FULL_GROUP_BY
-        $builder->select('
+        $builder->select(
+            '
             grv.*,
             u.first_name,
             u.last_name,
             po.reference_number AS po_number,
             s.name AS supp_name,
             COALESCE(SUM(grvi.quantity_received * grvi.unit_price), 0) AS grv_total
-        ', false); 
+        ',
+            false,
+        );
 
-        $builder->join('goods_receiving_voucher_items as grvi', 'grvi.grv_id = grv.id', 'left');
-        $builder->join('purchase_orders as po', 'po.id = grv.purchase_order_id', 'left');
+        $builder->join(
+            'goods_receiving_items as grvi',
+            'grvi.grv_id = grv.id',
+            'left',
+        );
+        $builder->join(
+            'purchase_orders as po',
+            'po.id = grv.purchase_order_id',
+            'left',
+        );
         $builder->join('users as u', 'u.id = grv.received_by', 'left');
         $builder->join('suppliers as s', 's.id = grv.supplier_id', 'left');
 
@@ -128,16 +137,17 @@ class GoodsReceivingModel extends Model
 
         if (!empty($filters['item_search'])) {
             $search = $filters['item_search'];
-            $builder->groupStart()
-                    ->like('u.first_name', $search)
-                    ->orLike('u.last_name', $search)
-                    ->orLike('s.name', $search)
-                    ->orLike('grv.reference_number', $search)
-                    ->orLike('grv.supplier_delivery_note_number', $search)
-                    ->orLike('grv.terms', $search)
-                    ->orLike('grv.memos', $search)
-                    ->orLike('grv.status', $search)
-                    ->groupEnd();
+            $builder
+                ->groupStart()
+                ->like('u.first_name', $search)
+                ->orLike('u.last_name', $search)
+                ->orLike('s.name', $search)
+                ->orLike('grv.reference_number', $search)
+                ->orLike('grv.supplier_delivery_note_number', $search)
+                ->orLike('grv.terms', $search)
+                ->orLike('grv.memos', $search)
+                ->orLike('grv.status', $search)
+                ->groupEnd();
         }
 
         $builder->groupBy('grv.id');
@@ -146,27 +156,40 @@ class GoodsReceivingModel extends Model
         return $builder->get()->getResult();
     }
 
-/**
+    /**
      * Fetches inventory transaction history with optional filters.
      *
      * @param array $filters An associative array of filters (e.g., 'order_date', 'end_date', 'transaction_type', 'item_search').
      * @return array Of objects representing transaction records.
      */
-    public function getGRVsBySupplierIdByFilters(array $filters = [], int $supplierId = 0)
-    {
-        $builder = $this->db->table('goods_receiving_vouchers as grv');
+    public function getGRVsBySupplierIdByFilters(
+        array $filters = [],
+        int $supplierId = 0,
+    ) {
+        $builder = $this->db->table('goods_receiving as grv');
 
-        $builder->select('
+        $builder->select(
+            '
             grv.*,
             po.reference_number AS po_number,
             s.name AS supp_name,
             u.first_name,
             u.last_name,
             COALESCE(SUM(grvi.quantity_received * grvi.unit_price), 0) AS grv_total
-        ', false); // false = don't escape this select (important!)
+        ',
+            false,
+        ); // false = don't escape this select (important!)
 
-        $builder->join('goods_receiving_voucher_items as grvi', 'grvi.grv_id = grv.id', 'left');
-        $builder->join('purchase_orders as po', 'po.id = grv.purchase_order_id', 'left');
+        $builder->join(
+            'goods_receiving_items as grvi',
+            'grvi.grv_id = grv.id',
+            'left',
+        );
+        $builder->join(
+            'purchase_orders as po',
+            'po.id = grv.purchase_order_id',
+            'left',
+        );
         $builder->join('suppliers as s', 's.id = grv.supplier_id', 'left');
         $builder->join('users as u', 'u.id = grv.received_by', 'left');
 
@@ -196,13 +219,14 @@ class GoodsReceivingModel extends Model
         if (!empty($filters['item_search'])) {
             $builder->groupStart();
             $search = $filters['item_search'];
-            $builder->like('u.first_name', $search)
-                    ->orLike('u.last_name', $search)
-                    ->orLike('grv.reference_number', $search)
-                    ->orLike('grv.supplier_delivery_note_number', $search)
-                    ->orLike('grv.terms', $search)
-                    ->orLike('grv.memos', $search)
-                    ->orLike('s.name', $search);
+            $builder
+                ->like('u.first_name', $search)
+                ->orLike('u.last_name', $search)
+                ->orLike('grv.reference_number', $search)
+                ->orLike('grv.supplier_delivery_note_number', $search)
+                ->orLike('grv.terms', $search)
+                ->orLike('grv.memos', $search)
+                ->orLike('s.name', $search);
             $builder->groupEnd();
         }
 
@@ -211,9 +235,7 @@ class GoodsReceivingModel extends Model
         $builder->orderBy('grv.receipt_date', 'DESC');
 
         return $builder->get()->getResult();
-    }   
-
-     
+    }
 
     /**
      * Calculates the grand total amount for a specific GRV.
@@ -223,7 +245,7 @@ class GoodsReceivingModel extends Model
      */
     public function getGrandTotalAmount(int $grvId): float
     {
-        $builder = $this->db->table('goods_receiving_voucher_items');
+        $builder = $this->db->table('goods_receiving_items');
 
         $builder->select('SUM(quantity_received * unit_price) AS grand_total');
         $builder->where('grv_id', $grvId);
@@ -281,12 +303,12 @@ class GoodsReceivingModel extends Model
         string $startDate,
         string $endDate,
     ): float {
-        $builder = $this->db->table('goods_receiving_voucher_items as grvi');
+        $builder = $this->db->table('goods_receiving_items as grvi');
         $builder->select(
             'SUM(grvi.quantity_received * grvi.unit_price) as grand_total',
         );
         $builder->join(
-            'goods_receiving_vouchers as grv',
+            'goods_receiving as grv',
             'grv.id = grvi.grv_id',
         );
         $builder->where('grv.receipt_date >=', $startDate);
@@ -299,14 +321,14 @@ class GoodsReceivingModel extends Model
         return (float) ($result->grand_total ?? 0.0);
     }
 
-
     /**
      * Retrieves the total amount of purchase orders for a specific period.
      *
      */
     public function getSuppliersForFilters()
     {
-        return $this->db->table('goods_receiving_vouchers grv')
+        return $this->db
+            ->table('goods_receiving grv')
             ->distinct()
             ->select('grv.supplier_id, s.name as supp_name')
             ->join('suppliers s', 's.id = grv.supplier_id', 'left')
@@ -314,31 +336,31 @@ class GoodsReceivingModel extends Model
             ->orderBy('s.name', 'ASC')
             ->get()
             ->getResult();
-    }  
-
-
+    }
 
     /**
      * Sums the total amount of GRVs based on their type and the associated supplier ID.
      *
-     * This method calculates the total sum of GRVs from the `goods_receiving_vouchers` table
-     * that match the specified type(s) and supplier ID. 
+     * This method calculates the total sum of GRVs from the `goods_receiving` table
+     * that match the specified type(s) and supplier ID.
      *
      * @param array $type An array of document types to filter by (e.g., ['quote', 'sales_invoice']).
      * @param int $supplierId The ID of the supplier whose financial document sum needs to be calculated.
      * @return float Returns the total sum of financial documents if found, or 0 if no matching records exist.
      */
-    public function sumGRVsBySupplierId(int $supplierId = 0) {
+    public function sumGRVsBySupplierId(int $supplierId = 0)
+    {
         if (empty($supplierId)) {
             return 0; // Ensure a valid supplier ID is provided
         }
 
+        $builder = $this->db->table('goods_receiving_items as grvi');
 
-        $builder = $this->db->table('goods_receiving_voucher_items as grvi');
-
-        $builder->select('SUM(grvi.quantity_received * grvi.unit_price) as grand_total');
+        $builder->select(
+            'SUM(grvi.quantity_received * grvi.unit_price) as grand_total',
+        );
         $builder->join(
-            'goods_receiving_vouchers as grv',
+            'goods_receiving as grv',
             'grv.id = grvi.grv_id',
         );
 
@@ -348,14 +370,12 @@ class GoodsReceivingModel extends Model
 
         // Return 0 if no results are found to avoid errors
         return (float) ($result->grand_total ?? 0);
-
-    }     
-
+    }
 
     /**
      * Retrieves all line items for a specific GRV.
      * This method is crucial for the approval process.
-     * * IMPORTANT: This assumes 'goods_receiving_voucher_items' table exists.
+     * * IMPORTANT: This assumes 'goods_receiving_items' table exists.
      * It must include fields: id, grv_id, item_id, quantity_received, warehouse_location_id.
      *
      * @param int $grvId
@@ -363,13 +383,158 @@ class GoodsReceivingModel extends Model
      */
     public function getGRVItems(int $grvId)
     {
-        return $this->db->table('goods_receiving_voucher_items')
-                        ->select('item_id, quantity_received, warehouse_location_id')
-                        ->where('grv_id', $grvId)
-                        ->get()
-                        ->getResult();
-    }    
+        return $this->db
+            ->table('goods_receiving_items')
+            ->select('item_id, quantity_received, warehouse_location_id')
+            ->where('grv_id', $grvId)
+            ->get()
+            ->getResult();
+    }
 
+    /**
+     * Get the latest reference number from the database.
+     *
+     * @return string|null The latest reference number or null if none exists.
+     */
+    public function getLatestReferenceNumber(): ?string
+    {
+        $lastReferenceNumber = $this->select('reference_number')
+            ->orderBy('id', 'DESC') // Sort by id to get the latest
+            ->first();
 
+        return $lastReferenceNumber
+            ? $lastReferenceNumber->reference_number
+            : null;
+    }
 
+    
+
+    /**
+     * Generate the next sequential reference number for a Purchase Requisition (SR) for the current year.
+     *
+     * The reference number follows the format: XXXXXXX
+     * - PI: A fixed prefix indicating Purchase Requisition.
+     * - YYYY: The current year.
+     * - XXXXXXX: A 7-digit incrementing number starting from 0001 each year.
+     *
+     * If a last reference number exists and is from the current year, this method increments its numeric part.
+     * If no reference exists or the last reference is from a different year, numbering starts from 0001.
+     *
+     * @param object|null $lastReference The last reference object containing `reference_number` (e.g., "PR-0005051").
+     * @return string The next formatted reference number (e.g., "PR-0005051").
+     */
+
+    public function generateNextReferenceNumber($lastReference)
+    {
+        // If there is no last reference, start from 1
+        if (!$lastReference || !$lastReference->reference_number) {
+            return sprintf('%07d', 1);
+        }
+
+        $lastReferenceNumber = $lastReference->reference_number;
+
+        // Check if the reference number is already in the 7-digit format
+        if (preg_match('/^\d{7}$/', $lastReferenceNumber)) {
+            // It's already a 7-digit number, just increment it
+            $lastNumber = (int) $lastReferenceNumber;
+            $newNumber = $lastNumber + 1;
+            return sprintf('%07d', $newNumber);
+        }
+
+        // Try to extract number from hyphen-separated format
+        $lastParts = explode('-', $lastReferenceNumber);
+
+        // If we have multiple parts, try to find the numeric part
+        if (count($lastParts) > 1) {
+            // Look for the numeric part (could be in different positions)
+            foreach ($lastParts as $part) {
+                if (is_numeric($part)) {
+                    $lastNumber = (int) $part;
+                    $newNumber = $lastNumber + 1;
+                    return sprintf('%07d', $newNumber);
+                }
+            }
+        } else {
+            // If it's not hyphen-separated, try to extract the number directly
+            if (is_numeric($lastReferenceNumber)) {
+                $lastNumber = (int) $lastReferenceNumber;
+                $newNumber = $lastNumber + 1;
+                return sprintf('%07d', $newNumber);
+            }
+        }
+
+        // Fallback: if nothing works, start from 1
+        return sprintf('%07d', 1);
+    }
+
+    
+
+    /**
+     * Generate the next sequential reference number for a Goods Receiving Voucher (GRV) for the current year.
+     *
+     * The reference number follows the format: GRV-YYYY-XXXX
+     * - GRV: A fixed prefix indicating Goods Receiving Voucher.
+     * - YYYY: The current year.
+     * - XXXX: A 7-digit incrementing number starting from 0000001 each year.
+     *
+     * If a last reference number exists and is from the current year, this method increments its numeric part.
+     * If no reference exists or the last reference is from a different year, numbering starts from 0000001.
+     *
+     * @param object|null $lastReference The last reference object containing `reference_number` (e.g., "GRV-2025-0000001").
+     * @return string The next formatted reference number (e.g., "GRV-2025-0000002").
+     */
+
+    public function generateReferenceNumber(
+        string $type = 'goods_receiving',
+    ): string {
+        $db = \Config\Database::connect();
+        $referenceNumber = '';
+
+        // Start transaction to lock the tracker table row
+        $db->transStart();
+
+        // Check if an entry exists for the type and year
+        $query = $db
+            ->table('purchasing_number_tracker')
+            ->where(['type' => $type])
+            ->get();
+
+        if ($query->getNumRows() > 0) {
+            // Increment the last number
+            $row = $query->getRow();
+            $newNumber = $row->last_number + 1;
+
+            // Update the last number
+            $db->table('purchasing_number_tracker')
+                ->where(['type' => $type])
+                ->update(['last_number' => $newNumber]);
+        } else {
+            // Create an entry for the new type and year
+            $newNumber = 1;
+            $db->table('purchasing_number_tracker')->insert([
+                'type' => $type,
+                'last_number' => $newNumber,
+            ]);
+        }
+
+        $db->transComplete();
+
+        if ($db->transStatus() === false) {
+            // If the transaction failed, throw an exception
+            throw new RuntimeException(
+                'Failed to generate reference number for type: ' . $type,
+            );
+        }
+
+        // Determine the prefix based on the type
+        $prefix = match ($type) {
+            'goods_receiving' => 'GR',
+            default => 'GR', // Defaults to GR for 'goods_receiving'
+        };
+
+        // Format the reference number (e.g., "0000001")
+        $referenceNumber = sprintf('%07d', $newNumber);
+
+        return $referenceNumber;
+    }
 }

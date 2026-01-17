@@ -1267,14 +1267,31 @@ class PurchaseOrderModel extends Model
     }
 
     /**
-     * Get the latest reference number
+     * Get the latest reference number from the database.
+     *
+     * @return string|null The latest reference number or null if none exists.
      */
-    public function getLatestReferenceNumber()
+    public function getLatestReferenceNumber(): ?string
     {
-        return $this->select('reference_number')
-            ->orderBy('id', 'DESC')
+        $lastReferenceNumber = $this->select('reference_number')
+            ->orderBy('id', 'DESC') // Sort by id to get the latest
             ->first();
+
+        return $lastReferenceNumber ? $lastReferenceNumber->reference_number : null;
     }
+
+    /**
+     * Get the approved reference number
+     */
+    public function getApprovedPOs()
+    {
+        return $this->select('id, reference_number')
+                    ->where('approval_status', 'approved')
+                    ->orderBy('reference_number', 'DESC')
+                    ->findAll();
+    }
+
+
 
     /**
      * Generate the next sequential reference number for a Purchase Requisition (SR) for the current year.
@@ -1333,6 +1350,8 @@ class PurchaseOrderModel extends Model
         // Fallback: if nothing works, start from 1
         return sprintf('%07d', 1);
     }
+
+    
 
     /**
      * Generates a unique and sequential reference number for financial documents such as requisitions.
@@ -1405,6 +1424,8 @@ class PurchaseOrderModel extends Model
 
         return $referenceNumber;
     }
+
+    
 
     /**
      * Creates a new Purchase Order from an improved Purchase Requisition.
