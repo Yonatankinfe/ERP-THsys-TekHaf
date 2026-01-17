@@ -78,6 +78,17 @@ class TrainingsModel extends Model
     }
 
     /**
+     * get training by hash id
+     * @param string $hashId
+     * @return object|null
+     */
+    public function getTrainingByHashId($hashId)
+    {
+        return $this->where('hash_id', $hashId)
+            ->first();
+    }
+
+    /**
      * Summary of getTrainingsByStatus
      * @param mixed $status
      */
@@ -173,7 +184,7 @@ class TrainingsModel extends Model
             ->join('users requester', 'requester.id = requester_emp.user_id', 'left')
             ->join('employees target_emp', 'target_emp.id = training.entity_id AND training.type = "user"', 'left')
             ->join('users employee', 'employee.id = target_emp.user_id', 'left')
-            ->whereIn('training.status',['pending','scheduled'])
+            ->whereIn('training.status',['pending','scheduled','completed','rejected'])
             ->where('training.type', 'user')
             ->orderBy('training.created_at', 'DESC')
             ->findAll();
@@ -191,7 +202,7 @@ class TrainingsModel extends Model
             ->join('users', 'users.id = employees.user_id')
             ->where('(training.type = "department" OR training.type IS NULL)')
             ->where('training.entity_id', $departmentId)
-            ->whereIn('training.status', ['draft', 'pending','scheduled','ceo_pending','completed'])
+            ->whereIn('training.status', ['draft', 'pending','scheduled','ceo_pending','completed','rejected'])
             ->orderBy('training.request_date', 'DESC')
             ->findAll();
 

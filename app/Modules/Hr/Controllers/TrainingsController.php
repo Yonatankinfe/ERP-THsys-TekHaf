@@ -35,6 +35,7 @@ class TrainingsController extends AdminController
     protected $employeeModel;
     protected $trainingModel;
     protected $employeesModel;
+    protected $evaluationModel;
     protected $departmentsModel;
     protected $trainingEvaluationModel;
     protected $documentsModel;
@@ -59,6 +60,7 @@ class TrainingsController extends AdminController
         $this->trainingAttendeeModel = model($this->modelPrefix . 'TrainingAttendeeModel');
         $this->adminLink   = site_url(ADMIN_AREA . '/hr/trainings/');
         $this->traning = model($this->modelPrefix . 'TrainingsModel');
+        $this->evaluationModel = new TrainingEvaluationModel();
         $this->userModel   = new UserModel();
         $this->documentsModel = new DocumentsModel();
         $this->employeeModel = new EmployeesModel();
@@ -220,7 +222,7 @@ class TrainingsController extends AdminController
         $training = $this->traning->getTraningByHashId($hash_id);
         
         if (! $training) {
-            return redirect()->to($this->adminLink)->with('error', lang('Trainings.trainingNotFound'));
+            return redirect()->to($this->adminLink)->with('error', lang('Hr.trainingNotFound'));
         }
        helper('form');
     
@@ -244,7 +246,7 @@ class TrainingsController extends AdminController
         $training = $this->trainingsModel->getTraningByHashId($hash_id);
 
         if (! $training) {
-            return redirect()->to($this->adminLink)->with('error', lang('Trainings.trainingNotFound'));
+            return redirect()->to($this->adminLink)->with('error', lang('Hr.trainingNotFound'));
         }
 
         $data = [
@@ -269,7 +271,7 @@ class TrainingsController extends AdminController
         $training = $this->trainingsModel->getTraningByHashId($hash_id);
         
         if (! $training) {
-            return redirect()->to($this->adminLink)->with('error', lang('Trainings.trainingNotFound'));
+            return redirect()->to($this->adminLink)->with('error', lang('Hr.trainingNotFound'));
         }
        helper('form');
 
@@ -323,14 +325,14 @@ class TrainingsController extends AdminController
         $training = $this->trainingsModel->getTraningByHashId($hash_id);
 
         if (! $training) {
-            return redirect()->to($this->adminLink)->with('error', lang('Trainings.trainingNotFound'));
+            return redirect()->to($this->adminLink)->with('error', lang('Hr.trainingNotFound'));
         }
 
         $attendees = $this->trainingAttendeeModel->getTraningAttendeesByTrainingId($training->id);
 
         helper('form');
         
-        $view = $this->viewPrefix . 'trainings/traning_schedule';
+        $view = $this->viewPrefix . 'trainings/traningSchedule';
 
         $data = [
             'training' => $training,
@@ -353,7 +355,7 @@ class TrainingsController extends AdminController
         $training = $this->trainingsModel->getTraningByHashId($hash_id);
 
         if (!$training) {
-            return redirect()->to($this->adminLink)->with('error', lang('Trainings.trainingNotFound'));
+            return redirect()->to($this->adminLink)->with('error', lang('Hr.trainingNotFound'));
         }
 
         // Get all attendees with attendance status
@@ -381,7 +383,7 @@ class TrainingsController extends AdminController
         $attendee = $this->trainingAttendeeModel->getSelectedFieldsAttendeeByHashId($hash_id);
 
         if (!$attendee) {
-            return redirect()->to($this->adminLink)->with('error', lang('Trainings.attendeeNotFound'));
+            return redirect()->to($this->adminLink)->with('error', lang('Hr.attendeeNotFound'));
         }
 
         // Step 1: Get ALL evaluations for this training (from any employee)
@@ -491,7 +493,7 @@ class TrainingsController extends AdminController
         $training = $this->trainingsModel->getTraningByHashId($hash_id);
 
         if (! $training) {
-            return redirect()->to($this->adminLink)->with('error', lang('Trainings.trainingNotFound'));
+            return redirect()->to($this->adminLink)->with('error', lang('Hr.trainingNotFound'));
         }
 
         helper('form');
@@ -562,7 +564,7 @@ class TrainingsController extends AdminController
         $training = $this->trainingsModel->getTraningByHashId($hash_id);
 
         if (! $training) {
-            return redirect()->to($this->adminLink)->with('error', lang('Trainings.trainingNotFound'));
+            return redirect()->to($this->adminLink)->with('error', lang('Hr.trainingNotFound'));
         }
 
         helper('form');
@@ -588,7 +590,7 @@ class TrainingsController extends AdminController
         $training = $this->trainingsModel->getTraningByHashId($hash_id);
 
         if (! $training) {
-            return redirect()->to($this->adminLink)->with('error', lang('Trainings.trainingNotFound'));
+            return redirect()->to($this->adminLink)->with('error', lang('Hr.trainingNotFound'));
         }
 
         
@@ -614,7 +616,7 @@ class TrainingsController extends AdminController
         $training = $this->trainingsModel->getTraningByHashId($hash_id);
 
         if (! $training) {
-            return redirect()->to($this->adminLink)->with('error', lang('Trainings.trainingNotFound'));
+            return redirect()->to($this->adminLink)->with('error', lang('Hr.trainingNotFound'));
         }
 
         helper('form');
@@ -793,7 +795,7 @@ class TrainingsController extends AdminController
         if (!empty($evaluations)) {
             $evaluationData = [];
             $levelMap = ['1'=>'level_1', '2'=>'level_2', '3'=>'level_3', '4'=>'level_4', '5'=>'level_5'];
-            $attendees = $attendeeModel->getAllTraning($training->id);
+            $attendees = $this->attendeeModel->getAllTraning($training->id);
 
             foreach ($evaluations as $levelNum => $questions) {
                 $levelKey = $levelMap[$levelNum] ?? null;
@@ -877,7 +879,7 @@ class TrainingsController extends AdminController
             'adminLink'      => $this->adminLink,
         ];
 
-        $view = $this->viewPrefix . 'trainings/external_training';
+        $view = $this->viewPrefix . 'trainings/externalTraining';
 
         return $this->render($view, $data);
     }
@@ -893,7 +895,7 @@ class TrainingsController extends AdminController
         $training = $this->trainingsModel->getTraningByHashId($hash_id);
 
         if (!$training) {
-            return redirect()->to($this->adminLink)->with('error', lang('Trainings.trainingNotFound'));
+            return redirect()->to($this->adminLink)->with('error', lang('Hr.trainingNotFound'));
         }
 
         $attendees = $this->trainingAttendeeModel->getSelectedFieldsAttendeesByTrainingId($training->id);
@@ -932,7 +934,7 @@ class TrainingsController extends AdminController
         $training = $this->trainingsModel->getTraningByHashId($hash_id);
 
         if (! $training) {
-            return redirect()->to($this->adminLink)->with('error', lang('Trainings.trainingNotFound'));
+            return redirect()->to($this->adminLink)->with('error', lang('Hr.trainingNotFound'));
         }
 
         // Get all attendees with names and employee code
@@ -970,7 +972,7 @@ class TrainingsController extends AdminController
         $training = $this->trainingsModel->getTraningByHashId($hash_id);
 
         if (! $training) {
-            return redirect()->to($this->adminLink)->with('error', lang('Trainings.trainingNotFound'));
+            return redirect()->to($this->adminLink)->with('error', lang('Hr.trainingNotFound'));
         }
 
         // Get all attendees with names and employee code
@@ -986,7 +988,7 @@ class TrainingsController extends AdminController
             'adminLink' => $this->adminLink,
         ];
 
-        $view = $this->viewPrefix . 'trainings/edit_request';
+        $view = $this->viewPrefix . 'trainings/editRequest';
 
         return $this->render($view, $data);
     }
@@ -1006,7 +1008,7 @@ class TrainingsController extends AdminController
         $training = $this->trainingsModel->getTraningByHashId($hash_id);
 
         if (! $training) {
-            return redirect()->to($this->adminLink)->with('error', lang('Trainings.trainingNotFound'));
+            return redirect()->to($this->adminLink)->with('error', lang('Hr.trainingNotFound'));
         }
 
         $postData = $this->request->getPost([
@@ -1015,16 +1017,15 @@ class TrainingsController extends AdminController
         ]);
 
         if (! $this->trainingsModel->update($training->id, $postData)) {
-            return redirect()->back()->withInput()->with('error', lang('Trainings.updateFailed'));
+            return redirect()->back()->withInput()->with('error', lang('Hr.updateFailed'));
         }
 
         // Handle attendees
         $userIds = $this->request->getPost('user_ids') ?? [];
 
         // Hard delete existing attendees directly via DB to bypass callbacks
-        $this->trainingAttendeeModel->db->table($this->trainingAttendeeModel->table)
-            ->getTrainingAttendeesByTrainingId($training->id)
-            ->delete();
+        $this->trainingAttendeeModel->deleteTrainingAttendeesByTrainingId($training->id);
+
 
         // Insert new attendees
         foreach ($userIds as $userId) {
@@ -1040,7 +1041,7 @@ class TrainingsController extends AdminController
             $this->trainingAttendeeModel->insert($attendeeData);
         }
 
-        return redirect()->to($this->adminLink.'requestShow/'.$hash_id)->with('message', lang('Trainings.trainingUpdated'));
+        return redirect()->to($this->adminLink.'requestShow/'.$hash_id)->with('message', lang('Hr.trainingUpdated'));
     }
 
     /**
@@ -1053,7 +1054,7 @@ class TrainingsController extends AdminController
         $training = $this->traning->getTraningByHashId($hash_id);
 
         if (! $training) {
-            return redirect()->to($this->adminLink)->with('error', lang('Trainings.trainingNotFound'));
+            return redirect()->to($this->adminLink)->with('error', lang('Hr.trainingNotFound'));
         }
        helper('form');
 
@@ -1278,7 +1279,7 @@ class TrainingsController extends AdminController
         $training = $this->traning->getTrainingByHashId($hash_id);
 
         if (! $training) {
-            return redirect()->to($this->adminLink)->with('error', lang('Trainings.trainingNotFound'));
+            return redirect()->to($this->adminLink)->with('error', lang('Hr.trainingNotFound'));
         }
 
         helper('form');
@@ -1302,7 +1303,7 @@ class TrainingsController extends AdminController
         $training = $this->traning->getTrainingByHashId($hash_id);
 
         if (! $training) {
-            return redirect()->to($this->adminLink)->with('error', lang('Trainings.trainingNotFound'));
+            return redirect()->to($this->adminLink)->with('error', lang('Hr.trainingNotFound'));
         }
 
        helper('form');
@@ -1327,13 +1328,13 @@ class TrainingsController extends AdminController
         $training = $this->traning->getTrainingByHashId($hash_id);
 
         if (! $training) {
-            return redirect()->to($this->adminLink)->with('error', lang('Trainings.trainingNotFound'));
+            return redirect()->to($this->adminLink)->with('error', lang('Hr.trainingNotFound'));
         }
 
          $training->status = 'rejected';
          $this->traning->save($training);
 
-        return redirect()->to($this->adminLink . 'traningNeedRequest')->with('success', 'Training converted to draft successfully.');
+        return redirect()->to($this->adminLink . 'traningNeedRequest')->with('success', 'Training successfully rejected.');
 
     }
     
@@ -1347,7 +1348,7 @@ class TrainingsController extends AdminController
         $training = $this->traning->getTrainingByHashId($hash_id);
 
         if (! $training) {
-            return redirect()->to($this->adminLink)->with('error', lang('Trainings.trainingNotFound'));
+            return redirect()->to($this->adminLink)->with('error', lang('Hr.trainingNotFound'));
         }
 
          $training->status = 'draft';
@@ -1366,7 +1367,7 @@ class TrainingsController extends AdminController
         $training = $this->traning->getTrainingByHashId($hash_id);
 
         if (! $training) {
-            return redirect()->to($this->adminLink)->with('error', lang('Trainings.trainingNotFound'));
+            return redirect()->to($this->adminLink)->with('error', lang('Hr.trainingNotFound'));
         }
 
         $training->status = 'scheduled';
@@ -1681,7 +1682,7 @@ class TrainingsController extends AdminController
         // Success!
         return redirect()
             ->to($this->adminLink)
-            ->with('message', lang('Trainings.successfullyRequested', [$title]));
+            ->with('message', lang('Hr.successfullyRequested', [$title]));
     }
 
     /**
@@ -1903,7 +1904,7 @@ class TrainingsController extends AdminController
         $training = $this->trainingsModel->getTraningByHashId($hash_id);
 
         if (! $training) {
-            return redirect()->to($this->adminLink)->with('error', lang('Trainings.trainingNotFound'));
+            return redirect()->to($this->adminLink)->with('error', lang('Hr.trainingNotFound'));
         }
 
         $postData = $this->request->getPost([
@@ -1912,7 +1913,7 @@ class TrainingsController extends AdminController
         ]);
 
         if (! $this->trainingsModel->update($training->id, $postData)) {
-            return redirect()->back()->withInput()->with('error', lang('Trainings.updateFailed'));
+            return redirect()->back()->withInput()->with('error', lang('Hr.updateFailed'));
         }
 
         // Handle attendees
@@ -1920,7 +1921,7 @@ class TrainingsController extends AdminController
 
         // Hard delete existing attendees directly via DB to bypass callbacks
         $this->trainingAttendeeModel->db->table($this->trainingAttendeeModel->table)
-            ->getTrainingAttendeesByTrainingId($training->id)->delete();
+            ->getTrainingAttendeesByTrainingId($training->id);
 
         // Insert new attendees
         foreach ($userIds as $userId) {
@@ -1936,7 +1937,7 @@ class TrainingsController extends AdminController
             $this->trainingAttendeeModel->insert($attendeeData);
         }
 
-        return redirect()->to($this->adminLink.'requestShow/'.$hash_id)->with('message', lang('Trainings.trainingUpdated'));
+        return redirect()->to($this->adminLink.'requestShow/'.$hash_id)->with('message', lang('Hr.trainingUpdated'));
 
 
     }
@@ -2038,7 +2039,7 @@ class TrainingsController extends AdminController
         $training->rejected_at = $now;
         $this->trainingsModel->save($training);
 
-        return redirect()->to($this->adminLink . 'show/' . $training->hash_id)->with('message', lang('Trainings.successfullRejected', [$training->title]));
+        return redirect()->to($this->adminLink . 'show/' . $training->hash_id)->with('message', lang('Hr.successfullRejected', [$training->title]));
     }
 
     /**
@@ -2056,14 +2057,14 @@ class TrainingsController extends AdminController
         $training = $this->trainingsModel->find($trainingId);
 
         if ($training === null) {
-            return redirect()->back()->with('error', lang('Bonfire.resourceNotFound', [lang('Trainings.training')]));
+            return redirect()->back()->with('error', lang('Bonfire.resourceNotFound', [lang('Hr.training')]));
         }
 
         if (! $this->trainingsModel->delete($training->id)) {
             return redirect()->back()->with('error', lang('Bonfire.unknownError'));
         }
 
-        return redirect()->back()->with('message', lang('Bonfire.resourceDeleted', [lang('Trainings.training')]));
+        return redirect()->back()->with('message', lang('Bonfire.resourceDeleted', [lang('Hr.training')]));
     }
 
     /**
@@ -2079,7 +2080,7 @@ class TrainingsController extends AdminController
         $ids = $this->request->getPost('selects');
 
         if (empty($ids)) {
-            return redirect()->back()->with('error', lang('Bonfire.resourcesNotSelected', [lang('Trainings.trainings')]));
+            return redirect()->back()->with('error', lang('Bonfire.resourcesNotSelected', [lang('Hr.trainings')]));
         }
         $ids = array_keys($ids);
 
@@ -2088,7 +2089,7 @@ class TrainingsController extends AdminController
             return redirect()->back()->with('error', lang('Bonfire.unknownError'));
         }
 
-        return redirect()->back()->with('message', lang('Bonfire.resourcesDeleted', [lang('Trainings.trainings')]));
+        return redirect()->back()->with('message', lang('Bonfire.resourcesDeleted', [lang('Hr.trainings')]));
     }
 
     /**

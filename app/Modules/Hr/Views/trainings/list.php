@@ -362,6 +362,7 @@
 
                                             <?php if($req->status == 'draft'): ?>
                                                 <!-- Request Edit -->
+                                                 <li><hr class="dropdown-divider"></li>
                                                 <li>
                                                     <a class="dropdown-item"
                                                     href="<?= $adminLink . 'requestEdit/' . esc($req->hash_id) ?>">

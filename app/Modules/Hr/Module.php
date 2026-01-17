@@ -75,7 +75,7 @@ class Module extends BaseModule
 
         //training
         $trainings  = new MenuItem([
-            'title'           =>  lang('Hr.trainingsTitle'),
+            'title'           =>  lang('Hr.trainingTitle'),
             'namedRoute'      => 'trainings-list',
             'fontAwesomeIcon' => 'fa-solid fa-graduation-cap',
             'permission'      => 'trainings.view',

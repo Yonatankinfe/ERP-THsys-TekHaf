@@ -72,13 +72,15 @@ class TrainingAttendeeModel extends Model
     }
 
     /**
-     * getting the training attendees by training id
-     * @return array|null
+     * Deletes all training attendees by training ID using the query builder.
+     * @param int $trainingId The ID of the training.
+     * @return int|false The number of affected rows or false on failure.
      */
-    public function getTrainingAttendeesByTrainingId($trainingId){
-     
-        return $this->where('training_id', $trainingId)
-                    ->findAll();   
+    public function deleteTrainingAttendeesByTrainingId($trainingId)
+    {
+        return $this->db->table($this->table)
+                    ->where('training_id', $trainingId)
+                    ->delete();
     }
 
     /**

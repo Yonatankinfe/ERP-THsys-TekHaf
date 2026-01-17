@@ -4,16 +4,16 @@
         <form id="trainingRequestForm" method="post" action="<?= $adminLink . 'requestTraining' ?>">
             <div class="modal-content">
                  <!-- Header -->
-                <div class="modal-header">
+                <div class="modal-header border-0">
                     <div class="d-flex align-items-center w-100">
                         <div class="bg-light rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 50px; height: 50px; color: var(--primary-color);">
                             <i class="fas fa-graduation-cap fa-xl"></i>
                         </div>
                         <div>
-                            <h5 class="modal-title mb-1">Request Training</h5>
+                            <h5 class="modal-title mb-1"><?= lang('Hr.request') ?></h5>
                             <p class="text-muted small mb-0">Fill in the details below to submit your application.</p>
                         </div>
-                        <button type="button" class="btn-close ms-auto" data-bs-dismiss="modal" aria-label="<?= lang('Branches.close') ?>" onclick="closeModal()"></button>
+                        <button type="button" class="btn-close ms-auto" data-bs-dismiss="modal" aria-label="<?= lang('Hr.close') ?>" onclick="closeModal()"></button>
                     </div>
                 </div>
                 <div class="modal-body">
@@ -21,7 +21,7 @@
                     <input type="hidden" name="employee_id" value="<?= esc($employeeID) ?>">                    
                     <div class="row g-3 mb-4">
                         <div class="col-12">
-                            <label class="">Course name<span class="text-danger">*</span></label>
+                            <label class=""><?= lang('Hr.courseName') ?><span class="text-danger">*</span></label>
                             <div class="input-group">
                                 <span class="input-group-text"><i class="fas fa-heading"></i></span>
                                 <input type="text" name="training_title" class="form-control" placeholder="" required>
@@ -30,7 +30,7 @@
                         
                         <!-- Dates -->
                         <div class="col-md-6">
-                            <label class="">Start Date <span class="text-danger">*</span></label>
+                            <label class=""><?= lang('Hr.startDate') ?> <span class="text-danger">*</span></label>
                             <div class="input-group">
                                 <span class="input-group-text"><i class="far fa-calendar-alt"></i></span>
                                 <input type="text" name="start_date" id="start_date" class="form-control flatpickr-input" 
@@ -39,7 +39,7 @@
                         </div>
 
                         <div class="col-md-6">
-                            <label class="">End Date <span class="text-danger">*</span></label>
+                            <label class=""><?= lang('Hr.endDate') ?> <span class="text-danger">*</span></label>
                             <div class="input-group">
                                 <span class="input-group-text"><i class="far fa-calendar-check"></i></span>
                                 <input type="text" name="end_date" id="end_date" class="form-control flatpickr-input" 
@@ -48,31 +48,31 @@
                             <!-- Duration display -->
                             <small id="durationDisplay" class="text-muted d-block mt-1" style="font-size: 0.8em;"></small>
                             <small id="dateError" class="text-danger d-none" style="font-size: 0.8em;">
-                                End date cannot be before start date
+                                <?= lang('Hr.dateError') ?>
                             </small>
                         </div>
 
                         <!-- Strategy -->
                         <div class="col-12">
-                            <label class="form-label">Learning Strategy <span class="text-danger">*</span></label>
+                            <label class="form-label"><?= lang('Hr.learningStrategy') ?> <span class="text-danger">*</span></label>
                             <div class="input-group">
                                 <span class="input-group-text"><i class="fas fa-project-diagram"></i></span>
                                 <select name="strategy" class="form-select" required>
-                                    <option value="" selected disabled></option>
-                                    <optgroup label="On the Job Training">
-                                        <option value="Observation/Demonstration">Observation / Demonstration</option>
-                                        <option value="Delegation">Delegation</option>
-                                        <option value="Coaching">Coaching</option>
-                                        <option value="Mentoring">Mentoring</option>
+                                    <option value="" selected disabled><?= lang('Hr.selectStrategy') ?></option>
+                                    <optgroup label="<?= lang('Hr.onTheJobTraining') ?>">
+                                        <option value="Observation/Demonstration"><?= lang('Hr.observationDemonstration') ?></option>
+                                        <option value="Delegation"><?= lang('Hr.delegation') ?></option>
+                                        <option value="Coaching"><?= lang('Hr.coaching') ?></option>
+                                        <option value="Mentoring"><?= lang('Hr.mentoring') ?></option>
                                     </optgroup>
-                                    <optgroup label="Self-Managed Learning">
-                                        <option value="E-Learning">E-Learning</option>
-                                        <option value="Reading">Reading / Self-Study</option>
-                                        <option value="Further Education">Further Education</option>
+                                    <optgroup label="<?= lang('Hr.selfManagedLearning') ?>">
+                                        <option value="E-Learning"><?= lang('Hr.eLearning') ?></option>
+                                        <option value="Reading"><?= lang('Hr.readingSelfStudy') ?></option>
+                                        <option value="Further Education"><?= lang('Hr.furtherEducation') ?></option>
                                     </optgroup>
-                                    <optgroup label="Tutor-Led">
-                                        <option value="Training Course">Training Course / Workshop</option>
-                                        <option value="Seminar">Seminar / Conference</option>
+                                    <optgroup label="<?= lang('Hr.tutorLed') ?>">
+                                        <option value="Training Course"><?= lang('Hr.trainingCourseWorkshop') ?></option>
+                                        <option value="Seminar"><?= lang('Hr.seminarConference') ?></option>
                                     </optgroup>
                                 </select>
                             </div>
@@ -91,7 +91,7 @@
                                 aria-controls="justification-pane" 
                                 aria-selected="true">
 
-                                <i class="fas fa-pen me-1"></i> Justification
+                                <i class="fas fa-pen me-1"></i> <?= lang('Hr.justification') ?>
                             </button>
                         </li>
 
@@ -105,118 +105,115 @@
                                 aria-controls="details-pane" 
                                 aria-selected="false">
 
-                                <i class="fas fa-info-circle me-1"></i> Details
+                                <i class="fas fa-info-circle me-1"></i> <?= lang('Hr.details') ?>
                             </button>
                         </li>
                     </ul>
 
-
-                        <div class="tab-content mt-3" id="trainingTabsContent">
+                    <div class="tab-content mt-3" id="trainingTabsContent">
                         <!-- Justification Tab -->
-                            <div class="tab-pane fade show active" id="justification-pane" role="tabpanel">
-                                <div class="mb-3">
-                            <textarea name="justification" id="justificationTextarea" class="form-control form-control-lg" rows="6"
-                                placeholder="" required></textarea>
+                        <div class="tab-pane fade show active" id="justification-pane" role="tabpanel">
+                            <div class="mb-3">
+                                <textarea name="justification" id="justificationTextarea" class="form-control form-control-lg" rows="6"
+                                    placeholder="" required></textarea>
 
-                            <div class="form-text text-end mt-2">
-                                <span id="charCount">0</span>/100 characters 
-                                <span id="charWarning" class="text-danger ms-2">(Minimum 100 characters required)</span>
+                                <div class="form-text text-end mt-2">
+                                    <span id="charCount">0</span>/<?= lang('Hr.characters') ?> 
+                                    <span id="charWarning" class="text-danger ms-2">(<?= lang('Hr.minCharsRequired', [100]) ?>)</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Details Tab -->
+                        <div class="tab-pane fade" id="details-pane" role="tabpanel" aria-labelledby="details-tab">
+                            <div class="row g-3">
+                                <!-- Plan Type -->
+                                <div class="col-md-6">
+                                    <label for="planType" class=""><?= lang('Hr.planType') ?> </label>
+                                    <select name="plan_type" id="planType" class="form-select form-select-lg" >
+                                        <option value=""><?= lang('Hr.selectPlanType') ?></option>
+                                        <option value="short_term"><?= lang('Hr.shortTerm') ?></option>
+                                        <option value="long_term"><?= lang('Hr.longTerm') ?></option>
+                                    </select>
+                                </div>
+
+                                <!-- Location / Mode -->
+                                <div class="col-md-6">
+                                    <label for="mode" class=""><?= lang('Hr.locationMode') ?></label>
+                                    <select name="mode" id="mode" class="form-select form-select-lg">
+                                        <option value=""><?= lang('Hr.selectMode') ?></option>
+                                        <option value="Online"><?= lang('Hr.onlineELearning') ?></option>
+                                        <option value="In-Person"><?= lang('Hr.inPerson') ?></option>
+                                        <option value="Hybrid"><?= lang('Hr.hybrid') ?></option>
+                                        <option value="On-the-Job"><?= lang('Hr.onTheJob') ?></option>
+                                    </select>
+                                </div>
+
+                                <!-- Training Provider / Institution -->
+                                <div class="col-md-12">
+                                    <label for="provider" class=""><?= lang('Hr.trainingProvider') ?></label>
+                                    <input type="text" name="provider" id="provider" class="form-control form-control-lg" placeholder="">
+                                </div>
+
+                                <!-- Estimated Cost -->
+                                <div class="col-md-12">
+                                    <label for="estimatedCost" class=""><?= lang('Hr.estimatedCost') ?> (ETB)</label>
+                                    <input type="number" name="estimated_cost" id="estimatedCost" class="form-control form-control-lg" placeholder="" step="1.00">
+                                </div>
                             </div>
                         </div>
                     </div>
-
-                    <!-- Details Tab -->
-                    <div class="tab-pane fade" id="details-pane" role="tabpanel" aria-labelledby="details-tab">
-                        <div class="row g-3">
-                            
-
-                            <!-- Plan Type -->
-                            <div class="col-md-6">
-                                <label for="planType" class="">Plan Type </label>
-                                <select name="plan_type" id="planType" class="form-select form-select-lg" >
-                                    <option value=""></option>
-                                    <option value="short_term">Short-term </option>
-                                    <option value="long_term">Long-term</option>
-                                </select>
-                            </div>
-
-                            <!-- Location / Mode -->
-                            <div class="col-md-6">
-                                <label for="mode" class="">Location / Mode</label>
-                                <select name="mode" id="mode" class="form-select form-select-lg">
-                                    <option value=""></option>
-                                    <option value="Online">Online (E-Learning)</option>
-                                    <option value="In-Person">In-Person</option>
-                                    <option value="Hybrid">Hybrid</option>
-                                    <option value="On-the-Job">On-the-Job</option>
-                                </select>
-                            </div>
-
-                            <!-- Training Provider / Institution -->
-                            <div class="col-md-12">
-                                <label for="provider" class="">Training Provider / Institution</label>
-                                <input type="text" name="provider" id="provider" class="form-control form-control-lg" placeholder="">
-                            </div>
-
-                            <!-- Estimated Cost -->
-                            <div class="col-md-12">
-                                <label for="estimatedCost" class="">Estimated Cost (ETB)</label>
-                                <input type="number" name="estimated_cost" id="estimatedCost" class="form-control form-control-lg" placeholder="" step="1.00">
-                            </div>
-                        </div>
-                    </div>
                 </div>
-                </div>
-                
-                <div class="modal-footer">
-                    <button type="submit" id="submitBtn" class="btn btn-primary rounded-pill" disabled>
-                        Submit
-                    </button>
-                    <button type="button" class="btn btn-light rounded-pill" data-bs-dismiss="modal" onclick="closeModal()">
-                        <?= lang('Branches.cancel') ?>
-                    </button>
-                </div>
+
+            <div class="modal-footer border-0">
+                <button type="submit" id="submitBtn" class="btn btn-primary rounded-pill" disabled>
+                    <?= lang('Hr.submit') ?>
+                </button>
+                <button type="button" class="btn btn-light rounded-pill" data-bs-dismiss="modal" onclick="closeModal()">
+                    <?= lang('Hr.cancel') ?>
+                </button>
+            </div>
                 <script>
-                const justificationTextarea = document.getElementById('justificationTextarea');
-                const charCount             = document.getElementById('charCount');
-                const charWarning           = document.getElementById('charWarning');
-                const submitBtn             = document.getElementById('submitBtn');
-                const form                  = document.getElementById('trainingRequestForm');
+                    const justificationTextarea = document.getElementById('justificationTextarea');
+                    const charCount             = document.getElementById('charCount');
+                    const charWarning           = document.getElementById('charWarning');
+                    const submitBtn             = document.getElementById('submitBtn');
+                    const form                  = document.getElementById('trainingRequestForm');
 
-                if (justificationTextarea && submitBtn && form && charCount && charWarning) {
+                    if (justificationTextarea && submitBtn && form && charCount && charWarning) {
 
-                    const checkForm = function() {
-                        const length = justificationTextarea.value.length;
-                        const isLongEnough = length >= 100;
-                        const allRequiredValid = form.checkValidity();
+                        const checkForm = function() {
+                            const length = justificationTextarea.value.length;
+                            const isLongEnough = length >= 100;
+                            const allRequiredValid = form.checkValidity();
 
-                        // Update counter
-                        charCount.textContent = length;
+                            // Update counter
+                            charCount.textContent = length;
 
-                        // Show/hide warning
-                        if (isLongEnough) {
-                            charWarning.style.display = 'none';
-                        } else {
-                            charWarning.style.display = 'inline';
-                        }
+                            // Show/hide warning
+                            if (isLongEnough) {
+                                charWarning.style.display = 'none';
+                            } else {
+                                charWarning.style.display = 'inline';
+                            }
 
-                        // Enable button only if justification >= 100 AND all required fields are valid
-                        submitBtn.disabled = !(isLongEnough && allRequiredValid);
-                    };
+                            // Enable button only if justification >= 100 AND all required fields are valid
+                            submitBtn.disabled = !(isLongEnough && allRequiredValid);
+                        };
 
-                    // Run on every keystroke in justification
-                    justificationTextarea.addEventListener('input', checkForm);
+                        // Run on every keystroke in justification
+                        justificationTextarea.addEventListener('input', checkForm);
 
-                    // Run when any required field changes (topic, dates, strategy...)
-                    form.querySelectorAll('[required]').forEach(field => {
-                        field.addEventListener('input', checkForm);
-                        field.addEventListener('change', checkForm);
-                    });
+                        // Run when any required field changes (topic, dates, strategy...)
+                        form.querySelectorAll('[required]').forEach(field => {
+                            field.addEventListener('input', checkForm);
+                            field.addEventListener('change', checkForm);
+                        });
 
-                    // Initial state
-                    checkForm();
-                }
-            </script>
+                        // Initial state
+                        checkForm();
+                    }
+                </script>
             </div>
         </form>
     </div>
