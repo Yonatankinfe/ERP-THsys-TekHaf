@@ -1425,7 +1425,7 @@ class PurchaseOrderModel extends Model
         return $referenceNumber;
     }
 
-    
+
 
     /**
      * Creates a new Purchase Order from an improved Purchase Requisition.
@@ -1543,4 +1543,22 @@ class PurchaseOrderModel extends Model
             throw $e;
         }
     }
+
+
+    /**
+     * Retrieves all Purchase Orders that are ready to be received.
+     *
+     * @return array
+     */
+    public function getPendingArrivals()
+    {
+        // We only want POs that are fully approved
+        // and not marked as 'completed' or 'closed'
+        return $this->select('purchase_orders.id, purchase_orders.reference_number, purchase_orders.supplier_id')
+                    ->where('purchase_orders.approval_status', 'approved')
+                    ->whereIn('purchase_orders.status', ['open', 'partial'])
+                    ->orderBy('purchase_orders.created_at', 'DESC')
+                    ->findAll();
+    }
+
 }

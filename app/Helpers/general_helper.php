@@ -553,6 +553,14 @@ if (!function_exists('formatDuration')) {
                     'approved' => 'Approved',
                     'rejected' => 'Rejected',
                 ],
+                
+                'goods_receiving' => [
+                    'draft' => 'Draft',
+                    'received' => 'Received',
+                    'checked' => 'Checked',
+                    'approved' => 'Approved',
+                    'cancelled' => 'Cancelled',
+                ],                
             ];
 
             $steps = $workflows[$type] ?? $workflows['purchase_requisitions'];

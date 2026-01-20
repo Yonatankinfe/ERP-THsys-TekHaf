@@ -348,22 +348,21 @@ class PurchaseOrderController extends AdminController
 
         // Get company information details
         $company = $this->companyModel->first();
+        $view = $this->viewPrefix . 'purchase_orders/' . 'show';
+        $data = [
+            'hashId' => $hashId,
+            'record' => $record,
+            'items' => $items,
+            'requisition' => $requisition,
+            'requestor' => $requestor,
+            'approver' => $approver,
+            'supplier' => $supplier,
+            'user' => $user,
+            'company' => $company,
+            'adminLink' => $this->adminLink,
+        ];
 
-        return $this->render(
-            $this->viewPrefix . 'purchase_orders/' . 'show',
-            [
-                'hashId' => $hashId,
-                'record' => $record,
-                'items' => $items,
-                'requisition' => $requisition,
-                'requestor' => $requestor,
-                'approver' => $approver,
-                'supplier' => $supplier,
-                'user' => $user,
-                'company' => $company,
-                'adminLink' => $this->adminLink,
-            ],
-        );
+        return $this->render($view, $data);
     }
 
     /**
@@ -387,7 +386,7 @@ class PurchaseOrderController extends AdminController
         // Extract the number part from the reference number
         $referenceNumber =  $this->poModel->generateNextReferenceNumber($lastReferenceNumber);
 
-        $view = $this->viewPrefix . 'purchase_orders/' . 'form';        
+        $view = $this->viewPrefix . 'purchase_orders/' . 'form';
         $data = [
                 'record' => $record,
                 'requisitions' => $requisitions,

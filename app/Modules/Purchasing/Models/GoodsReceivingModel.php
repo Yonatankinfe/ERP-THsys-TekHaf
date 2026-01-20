@@ -391,6 +391,127 @@ class GoodsReceivingModel extends Model
             ->getResult();
     }
 
+
+
+
+    /**
+     * Creates a new Goods Receiving Voucher from an approved Purchase Order.
+     * Handles validation, ID generation, item copying, and status updates.
+     *
+     * @param int $prId
+     * @param array $data Input data (supplier_id, expected_delivery_date, etc.)
+     * @param int $userId ID of the user creating the GRV
+     * @return array Result ['success' => bool, 'hash_id' => string|null, 'message' => string]
+     * @throws \Exception
+     */
+    public function createGRVFromPO(int $poId, array $data, int $userId): array
+    {
+        $db = \Config\Database::connect();
+        $db->transStart();
+
+        try {
+            $poModel = new PurchaseOrderModel();
+            $poItemsModel = new PurchaseOrderItemModel();
+            $grvItemsModel = new GoodsReceivingItemModel();
+
+            // Validate PR
+            $po = $poModel->find($poId);
+            if (!$po) {
+                throw new \Exception('PO not found');
+            }
+            if ($po->approval_status !== 'approved') {
+                throw new \Exception('PO must be approved');
+            }
+            if ($po->converted_to_po_id) {
+                throw new \Exception('PO already converted to GRV');
+            }
+
+            // Generate IDs
+            $hashId = $this->generateUniqueHashId();
+            $lastReferenceNumber = $this->getLatestReferenceNumber();
+            $referenceNumber = $this->generateNextReferenceNumber(
+                $lastReferenceNumber,
+            );
+
+            // Prepare PO Data
+            // 'draft','received','checked','approved','cancelled'
+            $grvData = [
+                'hash_id' => $hashId,
+                'reference_number' => $referenceNumber,
+                'purchase_order_id' => $poId,
+                'supplier_id' => $data['supplier_id'],
+                'receipt_date' => date('Y-m-d'),
+                'memos' => $data['notes'] ?? null,
+                'item_type' => 'equipment',
+                'status' => 'draft',
+                'received_by' => $userId,
+                'created_by' => $userId,
+            ];
+
+            // Insert GRV
+            $grvId = $this->protect(false)->insert($grvData);
+            if (!$grvId) {
+                throw new \Exception('Failed to create GRV');
+            }
+
+            // Copy Items
+            $poItems = $poItemsModel->getItemsForOrder($poId);
+            $subtotal = 0;
+
+            foreach ($poItems as $poItem) {
+                $grvItemData = [
+                    'grv_id' => $grvId,
+                    'item_type' => 'equipment',
+                    'item_id' => $poItem->item_id,
+                    'item_code' => $poItem->item_code,
+                    'item_description' => $poItem->item_description,
+                    'quantity_ordered' => $poItem->ordered_qty,
+                    'quantity_received' => $poItem->ordered_qty,
+                    'unit_price' => $poItem->unit_price,
+                    'unit_of_measure' => $poItem->unit_of_measure,
+                    'line_total' => 0,
+                    ];
+                $grvItemsModel->insert($grvItemData);
+                
+            }
+
+            // Update PO Totals (if needed, currently 0)
+           /* $this->protect(false)->update($grvId, [
+                'sub_total_amount' => 0,
+                'total_amount' => 0,
+                'updated_at' => date('Y-m-d H:i:s'),
+            ]);
+            */
+
+            $db->transComplete();
+
+            if ($db->transStatus() === false) {
+                throw new \Exception('Transaction failed');
+            }
+
+            return ['success' => true, 'hash_id' => $hashId];
+        } catch (\Exception $e) {
+            $db->transRollback();
+            // Re-throw or return error
+            throw $e;
+        }
+    }
+
+ 
+     /**
+     * Generate unique hash id
+     */
+    public function generateUniqueHashId()
+    {
+        // Generate 16 random bytes of binary data
+        $randomBytes = random_bytes(9);
+
+        // Convert the binary data to a hexadecimal string
+        $hashId = bin2hex($randomBytes);
+
+        return $hashId;
+    }    
+
     /**
      * Get the latest reference number from the database.
      *
@@ -407,7 +528,9 @@ class GoodsReceivingModel extends Model
             : null;
     }
 
-    
+
+
+
 
     /**
      * Generate the next sequential reference number for a Purchase Requisition (SR) for the current year.

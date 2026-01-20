@@ -41,8 +41,8 @@ class GoodsReceivingItemModel extends Model
     protected $updatedField = 'updated_at';
 
     // Callbacks
-    protected $afterInsert = ['createRawMaterialBatchAndLink'];
-    protected $afterDelete = ['deleteRawMaterialBatch'];
+    //protected $afterInsert = ['createRawMaterialBatchAndLink'];
+    //protected $afterDelete = ['deleteRawMaterialBatch'];
 
     /**
      * Creates a new Raw Material Batch and links it back to this item.
@@ -56,7 +56,7 @@ class GoodsReceivingItemModel extends Model
 
         // Initialize both models
         $batchModel = new RawMaterialBatchModel();
-        $grvModel = new GoodsReceivingVoucherModel();
+        $grvModel = new GoodsReceivingModel();
         $rawMaterialModel = new RawMaterialModel(); // Instantiate the RawMaterialModel
 
         // Fetch the main GRV record to get the supplier_id

@@ -1,5 +1,5 @@
 <?php 
-use App\Modules\RawMaterials\Models\WarehouseLocationModel;
+use App\Modules\Inventory\Models\WarehouseLocationModel;
 $warehouseLocationModel = new WarehouseLocationModel();
 ?>
 
@@ -14,7 +14,7 @@ $warehouseLocationModel = new WarehouseLocationModel();
           <th><?= mb_strtoupper(lang('Purchasing.labelReceivedQty')) ?></th>
           <th><?= mb_strtoupper(lang('Purchasing.labelUnitPrice')) ?></th>
           <th><?= mb_strtoupper(lang('Purchasing.labelLineTotal')) ?></th>
-          <th><?= mb_strtoupper(lang('RawMaterials.labelWarehouseLocation')) ?></th>
+          <th><?= mb_strtoupper(lang('Purchasing.labelWarehouseLocation')) ?></th>
           
         </tr>
       </thead>

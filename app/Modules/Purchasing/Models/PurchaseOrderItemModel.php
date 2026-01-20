@@ -40,6 +40,9 @@ class PurchaseOrderItemModel extends Model
     protected $updatedField = 'updated_at';
     protected $deletedField = 'deleted_at';
 
+
+    
+
     public function getItemsForOrder($orderId)
     {
         return $this->where('purchase_order_id', $orderId)->findAll();
