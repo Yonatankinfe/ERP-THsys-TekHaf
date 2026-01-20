@@ -89,22 +89,6 @@ hx-swap='innerHTML' _='on htmx:afterOnLoad wait 5ms then add .show to #modal the
 <?php endif ?>
 
 
-
-<!-- Click "Convert to PO" button -->
-<?php if ($requisition->approval_status === 'approved' && !$requisition->converted_to_po_id): ?>
-  <button 
-    hx-get="<?= url_to('po-convert-modal', $requisition->id) ?>"
-    hx-target="#modals-container"
-    hx-trigger="click"
-    hx-swap="innerHTML"
-    _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop"
-    class="d-inline-flex align-items-center btn btn-outline-danger text-decoration-none px-3 rounded-pill me-1">
-    <i class="bi bi-file-earmark-arrow-right"></i> <?= lang('Purchasing.prConvertBtn') ?>
-  </button>
-<?php endif; ?>
-
-
-<!-- class="btn btn-primary text-decoration-none mb-1 me-1" -->
 <?php if (auth()->user()->can('purchaserequisitions.edit') && $requisition->approval_status === 'draft'): ?>
 <a class="d-inline-flex align-items-center btn btn-primary text-decoration-none px-3 rounded-pill me-1" href="<?= url_to('purchaserequisition-edit', $requisition->hash_id) ?>"><?= lang('Purchasing.edit') ?></a>
 <?php endif ?>

@@ -16,6 +16,21 @@ class="back">&larr;
 <a class="d-inline-flex align-items-center btn btn-primary text-decoration-none px-3 rounded-pill me-1" href="<?= url_to('grv-edit', $grv->hash_id) ?>"><?= lang('Purchasing.edit') ?></a>
 <?php endif ?>
 
+<!-- Click "Convert to PO" button -->
+<?php if ($grv->status === 'approved' && !$grv->converted_to_po_id): ?>
+  <button 
+    hx-get="<?= url_to('po-convert-modal', $grv->id) ?>"
+    hx-target="#modals-container"
+    hx-trigger="click"
+    hx-swap="innerHTML"
+    _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop"
+    class="d-inline-flex align-items-center btn btn-outline-danger text-decoration-none px-3 rounded-pill me-1">
+    <i class="bi bi-file-earmark-arrow-right"></i> <?= lang('Purchasing.prConvertBtn') ?>
+  </button>
+<?php endif; ?>
+
+
+
 <?php if (auth()->user()->can('goodsreceiving.view') && $grv->status === 'approved'): ?>
 <a class="d-inline-flex align-items-center btn btn-dark text-decoration-none rounded-pill me-1" target="_blank" href="<?= url_to('grv-print', $grv->hash_id) ?>"><span class="fas fa-print"></span></a>
 <?php endif ?>
@@ -35,6 +50,14 @@ class="back">&larr;
 </div>
 </x-page-head>
 
+<div class="row justify-content-end">
+<div class="col-auto">
+<?php if (isset($grv->id)): ?>
+<?= renderStepper($grv->status, 'goods_receiving') ?>
+<?php endif ?>
+</div>
+</div>
+
 <x-admin-box>
 
 <!-- Header Section -->
@@ -44,11 +67,11 @@ class="back">&larr;
         
       </div>
       <div class="text-end">
-        <h5>ZELAKI MANUFACTURING PLC</h5>
+        <h5><?= $company->company_name ?? '' ?></h5>
         <p>
-          Mekelle Adi Haki<br>
-          Email<?= lang('Purchasing.colon') ?> info@tekhafaluminium.com<br>
-          Phone<?= lang('Purchasing.colon') ?> +251 11 470 3793
+          <?= $company->address ?? '' ?><br>
+          Email<?= lang('Purchasing.colon') ?> <?= $company->email ?? '' ?><br>
+          Phone<?= lang('Purchasing.colon') ?> <?= $company->phone_primary ?? '' ?>
         </p>
       </div>
     </div>

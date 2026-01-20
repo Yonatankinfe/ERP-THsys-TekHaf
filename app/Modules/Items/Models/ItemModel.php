@@ -940,13 +940,13 @@ class ItemModel extends Model
             ->findAll();
     }
 
+
     /**
      * 
      *
      * @param 
      * @return 
-     */    
-
+     */
     public function updateUsageStats($itemId)
     {
         $this->set('usage_count', 'usage_count + 1', false)
@@ -954,6 +954,47 @@ class ItemModel extends Model
             ->where('id', $itemId)
             ->update();
     }
+
+
+    /**
+     * 
+     *
+     * @param 
+     * @return 
+     */
+    public function searchForAutocomplete($searchTerm, $limit = 10)
+    {
+        return $this->groupStart()
+                    ->like('code', $searchTerm)
+                    ->orLike('title', $searchTerm)
+                    ->orLike('description', $searchTerm)
+                    ->orLike('stocking_unit_measurement', $searchTerm)
+                ->groupEnd()
+                ->orderBy('code', 'ASC')
+                ->findAll($limit);
+    }
+
+
+    /**
+     * 
+     *
+     * @param 
+     * @return 
+     */
+    public function getItemByCode($code)
+    {
+        // Ensure the code is valid and not empty
+        if (empty($code)) {
+            return null;
+        }
+
+        // We use where() because the user has already selected a specific item
+        return $this->where('code', $code)
+                    ->orderBy('title', 'ASC')
+                    ->findAll();
+    }    
+
+   
 
     /**
      * 
@@ -981,7 +1022,5 @@ class ItemModel extends Model
 
         return $prefix . $year . str_pad($newNum, 4, '0', STR_PAD_LEFT);
     }
-
-
 
 }

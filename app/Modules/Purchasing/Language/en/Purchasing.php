@@ -73,6 +73,11 @@ return [
     'verticalBar'       => '|',
     'labelSelectStoreRequisition'       => 'Select a Store Requisition',
     'labelSelectPurchaseOrder'       => 'Select a Purchase Order',    
+    'poConvertedMsg'     => 'This Purchase Order has been converted to a Goods Receiving Voucher.',
+    'poConvertBtn' => 'Convert to GRV',
+    'poConvertSuccess' => 'Purchase order successfully converted to goods receiving voucher.',
+    'poConvertError' => 'Failed to convert purchase order.',
+    'poViewConvertedGRV' => 'View Goods Receiving Voucher',
 
     // Goods Receiving Voucehrs (GRV) Lang
     'goodsReceivingVouchersTitle' => 'Goods Receiving',
@@ -94,6 +99,9 @@ return [
     'labelReceivedBy'       => 'Received by',
     'labelOrderedQty'       => 'Ordered Qty',
     'labelReceivedQty'       => 'Received Qty',
+    'labelQtyOrdered'       => 'Qty Ordered',
+    'labelQtyReceived'       => 'Qty Received',
+
     'labelReceived'       => 'Received',
     'labelSupplierInvoiceNumber'       => 'Supplier Invoice number',
     'labelSupplierDeliveryNoteNumber'       => 'Supplier delivery note number',

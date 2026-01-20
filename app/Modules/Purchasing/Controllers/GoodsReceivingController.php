@@ -15,9 +15,11 @@ use App\Modules\Purchasing\Models\PurchaseOrderModel;
 use App\Modules\Purchasing\Models\PurchaseOrderItemModel;
 use App\Modules\Purchasing\Models\SupplierModel;
 use App\Modules\Items\Models\ItemModel;
+use App\Modules\TaxRates\Models\TaxRatesModel;
 use App\Modules\Purchasing\Models\StockLedgerModel;
 use App\Modules\Inventory\Models\WarehouseLocationModel;
 use Bonfire\Users\Models\UserModel;
+use App\Modules\Company\Models\CompanyModel;
 
 use Bonfire\Core\AdminController;
 use CodeIgniter\I18n\Time;
@@ -30,10 +32,12 @@ class GoodsReceivingController extends AdminController
     protected $poModel;
     protected $poItemModel;
     protected $itemModel;
+    protected $taxRatesModel;
     protected $stockLedgerModel;
     protected $wlModel;
     protected $supplierModel;
     protected $userModel;
+    protected $companyModel;
     public $now;
     public $today;
     protected $adminLink;
@@ -55,10 +59,12 @@ class GoodsReceivingController extends AdminController
         $this->poModel = new PurchaseOrderModel();
         $this->poItemModel = new PurchaseOrderItemModel();
         $this->itemModel = new ItemModel();
+        $this->taxRatesModel = new TaxRatesModel();
         $this->supplierModel = new SupplierModel();
         $this->userModel = new UserModel();
         $this->stockLedgerModel = new StockLedgerModel();
         $this->wlModel = new WarehouseLocationModel();
+        $this->companyModel = new CompanyModel();
 
         $this->now = date('Y-m-d H:i:s');
         $this->today = date('Y-m-d');
@@ -283,10 +289,10 @@ class GoodsReceivingController extends AdminController
 
         $approvedPOs = $this->poModel->getApprovedPOs();
         $locations = $this->wlModel->getLocations();
+        $pendingPOs = $this->poModel->getPendingArrivals();
 
         // Get the latest order reference number (for the current year)
         $lastReferenceNumber = $this->grvModel->getLatestReferenceNumber();
-
         // Extract the number part from the reference number
         $referenceNumber = $this->grvModel->generateNextReferenceNumber($lastReferenceNumber);
         
@@ -296,6 +302,7 @@ class GoodsReceivingController extends AdminController
             'grandTotal' => $grandTotal,
             'approvedPOs' => $approvedPOs,
             'locations' => $locations,
+            'pendingPOs' => $pendingPOs,
             'referenceNumber' => $referenceNumber,
             'now' => $this->now,
             'today' => $this->today,
@@ -303,7 +310,7 @@ class GoodsReceivingController extends AdminController
             'backLink' => $this->backLink,
         ];
 
-        return $this->render( $view, $data);
+        return $this->render($view, $data);
     }
 
 
@@ -482,6 +489,7 @@ class GoodsReceivingController extends AdminController
 
         $supplier = $this->supplierModel->find($grv->supplier_id);
         $order = $this->poModel->find($grv->purchase_order_id);
+        $company = $this->companyModel->first();
 
         
         return $this->render(
@@ -496,6 +504,7 @@ class GoodsReceivingController extends AdminController
                 'order' => $order,
                 'creator' => $creator,
                 'user' => $user,
+                'company' => $company,
                 'now' => $this->now,
                 'today' => $this->today,
                 'adminLink' => $this->adminLink,
@@ -918,6 +927,46 @@ class GoodsReceivingController extends AdminController
     }
 
 
+
+    /**
+     * Prepares a Goods Receiving Voucher (GRV) from a Purchase Order (PO).
+     *
+     * @param int $poId The ID of the Purchase Order to convert.
+     * @return \CodeIgniter\HTTP\Response
+     */
+    public function showGrvConvertModal($poId)
+    {
+        // 1. Get the PO Header
+        $po = $this->poModel->find($poId);
+
+        if (!$po || $po->approval_status !== 'approved') {
+            return redirect()->back()->with('error', 'Only approved POs can be converted.');
+        }
+
+        // 2. Get the items belonging to this PO
+        // We calculate (Ordered - Already Received) to show the 'Balance'
+        $items = $this->poItemModel->where('purchase_order_id', $poId)->findAll();
+        $supplier = $this->supplierModel->getSupplierById($po->supplier_id);
+        $view = $this->viewPrefix . 'goods_receiving/modals/convert_to_grv_modal';
+
+        // Get the latest order reference number
+        $lastReferenceNumber = $this->grvModel->getLatestReferenceNumber();
+        
+        // Extract the number part from the reference number
+        $referenceNumber = $this->grvModel->generateNextReferenceNumber($lastReferenceNumber);        
+        
+        $data = [
+            'title'    => 'Convert PO to GRV: ' . $po->reference_number,
+            'po'       => $po,
+            'items'    => $items,
+            'supplier' => $supplier,
+            'referenceNumber'   => $referenceNumber, // Auto-generate a temp number
+        ];
+
+        return $this->render($view, $data);
+    }    
+
+
     /**
      * Processes and approves a Goods Received Voucher (GRV), updating stock balances and ledger.
      *
@@ -1007,6 +1056,118 @@ class GoodsReceivingController extends AdminController
                                   ->setJSON(['status' => 'error', 'message' => "GRV Approval Failed: " . $e->getMessage()]);
         }
     } 
+
+
+    /**
+     * Save GRV
+     */        
+    public function saveGRV()
+    {
+        $db = \Config\Database::connect();
+        
+        // Get data from the form
+        $poId = $this->request->getPost('po_id');
+        $itemsReceived = $this->request->getPost('items'); // This is an array from the view
+
+        $db->transStart();
+
+        // 1. Create the GRV Header
+        $grvData = [
+            'grv_number'     => 'GRV-' . time(),
+            'po_id'          => $poId,
+            'supplier_id'    => $this->request->getPost('supplier_id'),
+            'date_received'  => date('Y-m-d H:i:s'),
+            'received_by'    => session()->get('user_id')
+        ];
+        $this->grvModel->insert($grvData);
+        $grvId = $this->grvModel->insertID();
+
+        $isFullyReceived = true;
+
+        // 2. Process each item
+        foreach ($itemsReceived as $poItemId => $data) {
+            $qtyReceived = $data['qty_received'];
+            
+            if ($qtyReceived > 0) {
+                // Save GRV Item Detail
+                $this->grvItemModel->insert([
+                    'grv_id'       => $grvId,
+                    'item_id'      => $data['item_id'],
+                    'qty_received' => $qtyReceived,
+                    'unit_price'   => $data['unit_price']
+                ]);
+
+                // 3. Update Inventory (Increase Stock)
+                $this->itemModel->where('id', $data['item_id'])
+                                ->set('current_stock', "current_stock + $qtyReceived", false)
+                                ->set('last_purchase_price', $data['unit_price'])
+                                ->update();
+                
+                // 4. Update PO Item "Received" quantity
+                $this->poItemModel->where('id', $poItemId)
+                                ->set('quantity_received', "quantity_received + $qtyReceived", false)
+                                ->update();
+            }
+
+            // Check if we still owe items on this PO
+            $poItem = $this->poItemModel->find($poItemId);
+            if ($poItem->quantity_received < $poItem->quantity_ordered) {
+                $isFullyReceived = false;
+            }
+        }
+
+        // 5. Update PO Status
+        $newStatus = $isFullyReceived ? 'closed' : 'partial';
+        $this->poModel->update($poId, ['status' => $newStatus]);
+
+        $db->transComplete();
+
+        if ($db->transStatus() === false) {
+            return redirect()->back()->with('error', 'Something went wrong during saving.');
+        }
+
+        return redirect()->to('/grv')->with('success', 'GRV saved and inventory updated.');
+    }
+
+
+    /**
+     * Create GRV from PO
+     * POST /goods-receiving/create-from-po
+     */
+    public function createFromPO()
+    {
+        $db = \Config\Database::connect();
+        try {
+            $poId = $this->request->getPost('purchase_order_id');
+            $data = $this->request->getPost();
+            $authId = auth()->id();
+            
+            // Call Model
+            $result = $this->grvModel->createGRVFromPO($poId, $data, $authId);
+            
+            session()->setFlashdata(
+                'primary',
+                'PO successfully converted to GRV Draft.',
+            );
+
+            return $this->response
+                ->setHeader('HX-Redirect', url_to('grv-show', $result['hash_id']))
+                ->setStatusCode(200);   
+
+        } catch (\Exception $e) {
+            log_message('error', 'GRV creation failed: ' . $e->getMessage());
+            
+            return $this->response->setJSON([
+                'success' => false,
+                'message' => $e->getMessage()
+            ]);
+        }
+    }
+
+
+
+
+
 
     /**
      * Generate unique hash id
@@ -1171,30 +1332,22 @@ class GoodsReceivingController extends AdminController
         if ($this->request->isAJAX()) {
             $searchTerm = $this->request->getGet('term'); // Get the search term from the request
 
-            // Search items matching the input term in code, name, description, or unit_of_measure
-            $items = $this->rawMaterialModel
-                ->like('code', $searchTerm)
-                ->orLike('name', $searchTerm)
-                ->orLike('description', $searchTerm)
-                ->orLike('unit_of_measure', $searchTerm)
-                ->orderBy('code', 'ASC')
-                ->findAll(10); // Limit to 10 results for performance and relevance
+            // Search items matching the input term in code, title, description, or stocking_unit_measurement
+            $items = $this->itemModel->searchForAutocomplete($searchTerm);
 
             // Prepare the response data for the frontend autocomplete
             $data = [];
             foreach ($items as $i) {
                 // Construct a friendly item label (could be used for display later)
-                $itemDescription = $i->code . ' | ' . $i->name;
-                $itemValue = strtoupper(strtolower($i->name));
-                $itemValueNew =
-                    $i->code . ' - ' . strtoupper(strtolower($i->name));
+                $itemValue = strtoupper(strtolower($i->title));
+                $itemValueNew = $i->code . ' - ' . $itemValue;
 
                 $data[] = [
                     'id' => $i->id,
-                    'value' => $itemValueNew, // Text shown in autocomplete box
+                    'value' => $itemValueNew,
                     'title' => $itemValue,
                     'code' => $i->code,
-                    'unit_of_measure' => $i->unit_of_measure,
+                    'unit_of_measure' => $i->stocking_unit_measurement,
                 ];
             }
 
@@ -1205,6 +1358,7 @@ class GoodsReceivingController extends AdminController
         // If the request is not AJAX, show 404 error
         throw new \CodeIgniter\Exceptions\PageNotFoundException();
     }
+
 
     /**
      * Autocomplete item search for use in dynamic form fields.
@@ -1223,25 +1377,21 @@ class GoodsReceivingController extends AdminController
             $searchTerm = $this->request->getGet('searchTerm');
 
             // Search suppliers matching the term
-            $items = $this->rawMaterialModel
-                ->where('code', $searchTerm)
-                ->orderBy('name', 'ASC')
-                ->findAll(10); // Limit to 10 results
+            $items = $this->itemModel->getItemByCode($searchTerm);     
 
             // Prepare response data
             $data = [];
-            foreach ($items as $item) {
-                $value = strtoupper(strtolower($item->name));
-                $unitOfMeasure = mb_strtoupper($item->unit_of_measure);
-                $itemName = $item->name;
-                $itemDescription = $item->description;
+            foreach ($items as $item) {                               
+                $itemCode = $item->code;
+                $itemName = strtoupper($item->title);
+                $unitOfMeasure = strtoupper($item->stocking_unit_measurement);                
 
                 $data[] = [
                     'id' => $item->id,
-                    'value' => $value,
+                    'value' => $itemName,
                     'title' => $itemName,
                     'itemid' => $item->id,
-                    'itemcode' => $item->code,
+                    'itemcode' => $itemCode,
                     'itemdescription' => $itemName,
                     'itemunitofmeasure' => $unitOfMeasure,
                 ];

@@ -23,13 +23,11 @@ class="back">&larr;
 </div>
 <?php endif; ?>
 
-
 <?php if (! is_null($grv->id)) : ?>
 <div class="col-auto">
 <a href="<?= url_to('grv-show', $grv->hash_id) ?>" class="d-inline-flex align-items-center btn btn-outline-primary text-decoration-none px-3 rounded-pill"><?= lang('Purchasing.show') ?></a>
 </div>
 <?php endif ?>
-
 
 </div>
 </x-page-head>
@@ -88,14 +86,12 @@ class="back">&larr;
 
 </div>
 
-
 <div class="col-md-3">
 
 <div class="form-floating mb-3">
 <input type="date" class="form-control" id="receipt_date" name="receipt_date" placeholder="<?= lang('Purchasing.labelDate') ?>" value="<?= old('receipt_date', $grv->receipt_date ?? $today) ?>" readonly>
 <label for="receipt_date"><?= lang('Purchasing.labelDate') ?></label>
 </div>
-
 </div>   
 
 <div class="col-md-3">
@@ -105,7 +101,6 @@ class="back">&larr;
 <label for="reference_number"><?= lang('Purchasing.labelGRVNumber') ?></label>
 </div>
 
-
 <div class="form-floating mb-3">
 <input type="text" class="form-control" id="memos" name="memos" placeholder="<?= lang('Purchasing.labelMemo') ?>" value="<?= old('memos', $grv->memos ?? '') ?>">
 <label for="memos"><?= lang('Purchasing.labelMemo') ?></label>
@@ -113,9 +108,7 @@ class="back">&larr;
 
 </div> 
 </div>
-
 </x-admin-box>
-
 
 <div class="row mt-3 mb-3">
 <div class="col-sm-4">
@@ -140,7 +133,6 @@ class="back">&larr;
 <label for="terms" class="form-label"><?= lang('Purchasing.labelSupplierDeliveryNoteNumber') ?></label>
 <input type="text" class="form-control" id="supplier_delivery_note_number" name="supplier_delivery_note_number" placeholder="<?= lang('Purchasing.labelSupplierDeliveryNoteNumber') ?>" value="<?= old('supplier_delivery_note_number', $grv->supplier_delivery_note_number ?? '') ?>">
 </div>
-
 </div>
 
 <div class="col-sm-4">
@@ -152,11 +144,10 @@ class="back">&larr;
 </div>
 
 <x-admin-box>
-
 <div class="row pb-2 mb-2">
-<div class="col-md-2"><label class="form-label text-uppercase"><?= lang('Purchasing.labelMaterialCode') ?></label></div>        
-<div class="col-md-3"><label class="form-label text-uppercase"><?= lang('Purchasing.labelMaterialDescription') ?></label></div>     
-<div class="col-md-1"><label class="form-label text-uppercase"><?= lang('Purchasing.labelMaterialUM') ?></label></div>            
+<div class="col-md-2"><label class="form-label text-uppercase"><?= lang('Purchasing.labelCode') ?></label></div>        
+<div class="col-md-3"><label class="form-label text-uppercase"><?= lang('Purchasing.labelDescription') ?></label></div>     
+<div class="col-md-1"><label class="form-label text-uppercase"><?= lang('Purchasing.labelUnitOfMeasurementShort2') ?></label></div>            
 <div class="col-md-1"><label class="form-label text-uppercase"><?= lang('Purchasing.labelOrderedQty') ?></label></div>
 <div class="col-md-1"><label class="form-label text-uppercase"><?= lang('Purchasing.labelReceived') ?></label></div>
 <div class="col-md-1"><label class="form-label text-uppercase"><?= lang('Purchasing.labelUnitPrice') ?></label></div>
@@ -183,7 +174,7 @@ class="back">&larr;
                 <input type="text" class="form-control itemdescription" name="itemdescription[]" id="itemdescription_<?= $index + 1 ?>" placeholder="<?= lang('Purchasing.labelMaterialDescription') ?>" value="<?= esc($item->item_description ?? '') ?>" required>               
                 </div>
                 <div class="col-md-1 mb-2">
-                <input type="text" class="form-control itemunitofmeasure" name="itemunitofmeasure[]" id="itemunitofmeasure_<?= $index + 1 ?>" placeholder="<?= lang('Purchasing.labelMaterialUM') ?>" value="<?= esc($item->unit_of_measure ?? '') ?>">
+                <input type="text" class="form-control itemunitofmeasure" name="itemunitofmeasure[]" id="itemunitofmeasure_<?= $index + 1 ?>" placeholder="<?= lang('Purchasing.labelUnitOfMeasurementShort2') ?>" value="<?= esc($item->unit_of_measure ?? '') ?>">
                 </div>
                 <div class="col-md-1 mb-2">
                 <input type="text" class="form-control itemquantity" name="itemquantity[]" id="itemquantity_<?= $index + 1 ?>" placeholder="<?= lang('Purchasing.labelOrderedQty') ?>" value="<?= esc(intval($item->quantity_ordered) ?? '1') ?>" min="1" readonly>
@@ -218,9 +209,7 @@ class="back">&larr;
                         <?php endif; ?>
                     </select>  
 
-                </div> 
-
-
+                </div>
                 <div class="col-md-1 mb-2">
                 <span name="remove" id="<?= $index + 1 ?>" class="text-danger remove"><span class="fas fa-trash-alt"></span></span>
                 </div>
@@ -235,14 +224,14 @@ class="back">&larr;
                 
             <div class="col-md-2 mb-2">
                 <input type="hidden" class="itemid" name="itemid[]" id="itemid_1" value="" placeholder="Item ID" readonly>
-                <input type="text" class="form-control itemcode" name="itemcode[]" id="itemcode_1" placeholder="<?= lang('Purchasing.labelMaterialCode') ?>" value="" required>
+                <input type="text" class="form-control itemcode" name="itemcode[]" id="itemcode_1" placeholder="<?= lang('Purchasing.labelCode') ?>" value="" required>
             </div>
 
                 <div class="col-md-3 mb-2">                    
-                <input type="text" class="form-control itemdescription" name="itemdescription[]" id="itemdescription_1" placeholder="<?= lang('Purchasing.labelMaterialDescription') ?>" value="" required>               
+                <input type="text" class="form-control itemdescription" name="itemdescription[]" id="itemdescription_1" placeholder="<?= lang('Purchasing.labelDescription') ?>" value="" required>               
                 </div>
                 <div class="col-md-1 mb-2">
-                <input type="text" class="form-control itemunitofmeasure" name="itemunitofmeasure[]" id="itemunitofmeasure_1" placeholder="<?= lang('Purchasing.labelMaterialUM') ?>" value="">
+                <input type="text" class="form-control itemunitofmeasure" name="itemunitofmeasure[]" id="itemunitofmeasure_1" placeholder="<?= lang('Purchasing.labelUnitOfMeasurementShort2') ?>" value="">
                 </div>
                 <div class="col-md-1 mb-2">
                     <!-- I will replace by quantityordered for itemquantity later -->
@@ -284,24 +273,20 @@ class="back">&larr;
                 <div class="col-md-1 mb-2">
                 
                 </div>
-                </div>            
-
+                </div>
     <?php endif; ?>  
     
 </div>
 
 <span id="order_item_details"></span>
 
-
 <?php if ($isEditable): ?>
 <!-- Add new item button -->
 <div class="mt-3 text-center">
     <button name="addmore" id='addmore' type="button" class="d-inline-flex align-items-center btn btn-light text-decoration-none px-4 rounded-pill"><span class="fas fa-plus me-2"></span><?= lang('Purchasing.labelAddItem') ?></button>  
-
 </div>  
 
 <?php endif; ?>
-
 
 <!-- Subtotal and Grand total -->
 <div class="row mt-3 mb-3 d-none">
@@ -326,8 +311,6 @@ class="back">&larr;
     <input type="text" id="grand_total_amount" name="grand_total_amount" value="<?= old('grand_total_amount', $grandTotal ?? '0.00') ?>" class="form-control" placeholder="<?= mb_strtoupper(lang('Purchasing.labelPurchaseOrderTotal')) ?>" readonly>
     </div>
 </div>  
-
-
 
 <x-button-container>
 
@@ -390,8 +373,6 @@ $(document).ready(function () {
   });
 });
 </script>
-
-
 
 <script>
 
@@ -470,11 +451,11 @@ $(document).ready(function () {
       index +
       "'><div class='row tr_input'><div class='form-group col-md-2 mb-2'><input type='hidden' placeholder='ITEM ID' class='form-control itemid' name='itemid[]'  id='itemid_" +
       index +
-      "'><input required type='text' placeholder='<?= lang('Purchasing.labelMaterialCode') ?>' class='form-control itemcode' name='itemcode[]' id='itemcode_" +
+      "'><input required type='text' placeholder='<?= lang('Purchasing.labelCode') ?>' class='form-control itemcode' name='itemcode[]' id='itemcode_" +
       index +
-      "'></div><div class='form-group col-md-3 mb-2'><input required type='text' placeholder='<?= lang('Purchasing.labelMaterialDescription') ?>' class='form-control itemdescription' name='itemdescription[]' id='itemdescription_" +      
+      "'></div><div class='form-group col-md-3 mb-2'><input required type='text' placeholder='<?= lang('Purchasing.labelDescription') ?>' class='form-control itemdescription' name='itemdescription[]' id='itemdescription_" +      
       index +
-      "' ></div><div class='form-group col-md-1 mb-2'><input required type='text' placeholder='<?= lang('Purchasing.labelUnitOfMeasurementShort') ?>' value='' class='form-control itemunitofmeasure' name='itemunitofmeasure[]' id='itemunitofmeasure_" +
+      "' ></div><div class='form-group col-md-1 mb-2'><input required type='text' placeholder='<?= lang('Purchasing.labelUnitOfMeasurementShort2') ?>' value='' class='form-control itemunitofmeasure' name='itemunitofmeasure[]' id='itemunitofmeasure_" +
       index +
       "'></div><div class='form-group col-md-1 mb-2'><input required type='text' placeholder='<?= lang('Purchasing.labelOrderedQty') ?>' value='1' class='form-control itemquantity changesNo' name='itemquantity[]' id='itemquantity_" +
       index +
