@@ -32,20 +32,20 @@
 <x-page-head>
     <div class="row align-items-center mb-4">
         <div class="col">
-            <a href="<?= site_url(ADMIN_AREA . '/trainings') ?>" class="text-decoration-none text-secondary small mb-2 d-inline-block">
-                <i class="fas fa-arrow-left me-1"></i> Back to All Trainings
+            <a href="<?= site_url(ADMIN_AREA . '/hr/trainings') ?>" class="text-decoration-none text-secondary small mb-2 d-inline-block">
+                <i class="fas fa-arrow-left me-1"></i> <?= lang('Hr.backToAllTrainings') ?>
             </a>
             <h2 class="mb-0 fw-bold">
                 <i class="fas fa-building me-2 text-primary"></i>
-                <?= esc($department->name) ?> Department
+                <?= esc($department->name) ?> <?= lang('Hr.department') ?>
             </h2>
-            <p class="text-muted">Training & development overview</p>
+            <p class="text-muted"><?= lang('Hr.departmentOverview') ?></p>
         </div>
         <div class="col-auto">
              <a href="<?= $adminLink . 'requestFormDepartment/'. $deptHead->hash_id  ?>"
                        class="d-inline-flex align-items-center btn btn-success px-4 py-2 rounded-pill shadow-sm">
                     <i data-lucide="users" class="me-2" style="width:18px"></i>
-                    Request for Department
+                    <?= lang('Hr.requestForDepartment') ?>
                 </a>
         </div>
     </div>
@@ -58,7 +58,7 @@
             <div class="card-body p-4">
                 <div class="d-flex align-items-center justify-content-between">
                     <div>
-                        <p class="text-muted mb-2 fw-medium">Scheduled</p>
+                        <p class="text-muted mb-2 fw-medium"><?= lang('Hr.scheduled') ?></p>
                         <h3 class="mb-0"><?= $scheduledCount ?></h3>
                     </div>
                     <div class="icon-wrapper bg-success bg-gradient text-white">
@@ -73,7 +73,7 @@
             <div class="card-body p-4">
                 <div class="d-flex align-items-center justify-content-between">
                     <div>
-                        <p class="text-muted mb-2 fw-medium">Pending Requests</p>
+                        <p class="text-muted mb-2 fw-medium"><?= lang('Hr.pendingRequests') ?></p>
                         <h3 class="mb-0"><?= $requestedCount ?></h3>
                     </div>
                     <div class="icon-wrapper bg-warning bg-gradient text-white">
@@ -88,7 +88,7 @@
             <div class="card-body p-4">
                 <div class="d-flex align-items-center justify-content-between">
                     <div>
-                        <p class="text-muted mb-2 fw-medium">Completed</p>
+                        <p class="text-muted mb-2 fw-medium"><?= lang('Hr.completed') ?></p>
                         <h3 class="mb-0"><?= $completedCount ?></h3>
                     </div>
                     <div class="icon-wrapper bg-primary bg-gradient text-white">
@@ -104,12 +104,12 @@
     <ul class="nav nav-underline mb-4" id="deptTabs">
         <li class="nav-item">
             <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#calendar-tab">
-                <i data-lucide="calendar"></i> Calendar
+                <i data-lucide="calendar"></i> <?= lang('Hr.calendar') ?>
             </button>
         </li>
         <li class="nav-item">
             <button class="nav-link" data-bs-toggle="tab" data-bs-target="#requests-tab">
-                <i data-lucide="inbox"></i> Requests
+                <i data-lucide="inbox"></i> <?= lang('Hr.requests') ?>
                 <?php if ($requestedCount > 0): ?>
                     <span class="badge bg-warning text-dark ms-2"><?= $requestedCount ?></span>
                 <?php endif; ?>
@@ -130,18 +130,18 @@
                 <table class="table table-hover" id="requestsTable">
                     <thead class="bg-light">
                         <tr>
-                            <th>Course</th>
-                            <th>Requested By</th>
-                            <th>Date</th>
-                            <th>Status</th>
-                            <th>Actions</th>
+                            <th><?= lang('Hr.course') ?></th>
+                            <th><?= lang('Hr.requestedBy') ?></th>
+                            <th><?= lang('Hr.date') ?></th>
+                            <th><?= lang('Hr.status') ?></th>
+                            <th><?= lang('Hr.actions') ?></th>
                         </tr>
                     </thead>
                     <tbody>
                         <?php if (empty($pendingRequests)): ?>
                             <tr>
                                 <td colspan="5" class="text-center py-5 text-muted">
-                                    No pending training requests for this department.
+                                    <?= lang('Hr.noPendingRequests') ?>
                                 </td>
                             </tr>
                         <?php else: foreach ($pendingRequests as $req): ?>
@@ -166,7 +166,7 @@
                                         ?>
                                         <td class="px-4 py-3">
                                             <span class="badge <?= $badgeClass ?> text-capitalize">
-                                                <?= ucfirst($req->status) ?>
+                                                <?= lang('Hr.' . $req->status) ?? ucfirst($req->status) ?>
                                             </span>
                                         </td>
                               
@@ -187,18 +187,19 @@
                                                 <a class="dropdown-item"
                                                 href="<?= $adminLink . 'requestShow/' . esc($req->hash_id) ?>">
                                                     <i class="fas fa-eye me-2"></i>
-                                                    Show 
+                                                    <?= lang('Hr.show') ?>
                                                 </a>
                                             </li>
 
                                             
                                             <?php if($req->status == 'draft'): ?>
                                                 <!-- Request Edit -->
+                                                 <li><hr class="dropdown-divider"></li>
                                                 <li>
                                                     <a class="dropdown-item"
-                                                    href=<?= $adminLink .'requestEdit/'. esc($req->hash_id) ?>>
+                                                    href="<?= $adminLink .'requestEdit/'. esc($req->hash_id) ?>">
                                                     <i class="fas fa-pencil-alt me-2"></i>
-                                                        Edit 
+                                                        <?= lang('Hr.edit') ?>
                                                     </a>
                                                 </li>
                                                 <li><hr class="dropdown-divider"></li>
@@ -212,7 +213,7 @@
                                                         hx-swap="innerHTML"
                                                         _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
                                                         <i class="fas fa-check me-2"></i>
-                                                        Request
+                                                        <?= lang('Hr.request') ?>
                                                     </a>
                                                 </li>
                                             <?php endif ?>

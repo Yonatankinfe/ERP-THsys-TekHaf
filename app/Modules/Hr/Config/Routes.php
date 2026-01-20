@@ -274,6 +274,9 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Hr\Controllers'], static
         $routes->post('removeEmployee/(:any)','TrainingsController::removeEmployee/$1');
         $routes->post('completeTraning/(:any)','TrainingsController::completeTraning/$1');
         $routes->get('completeTraningForm/(:any)','TrainingsController::completeTraningForm/$1');
+        $routes->get('finishEvaluation/(:any)','TrainingsController::finishEvaluation/$1');
+        $routes->post('finishEvaluationEmployee/(:any)','TrainingsController::finishEvaluationEmployee/$1');
+        $routes->get('viewAttendeeClosed/(:any)','TrainingsController::viewAttendeeClosed/$1');
         $routes->get('rejectTrainingForm/(:any)','TrainingsController::rejectTrainingForm/$1');
         $routes->get('removeEmployeeFrom/(:any)','TrainingsController::removeEmployeeFrom/$1');
         $routes->get('backTodraft/(:any)','TrainingsController::backToDraftFrom/$1');

@@ -16,9 +16,9 @@ use Bonfire\Users\Models\UserModel;
     <div class="row align-items-center mb-3">
         <div class="col">
             <a href="<?= $adminLink ?>" class="text-decoration-none text-secondary small mb-2 d-inline-block">
-                <i class="fas fa-arrow-left me-1"></i> Back to Trainings
+                <i class="fas fa-arrow-left me-1"></i> <?= lang('Hr.backToTrainings') ?>
             </a>
-            <h2 class="fw-bold mb-0">Evaluate: <?= esc($training->name) ?></h2>
+            <h2 class="fw-bold mb-0"><?= lang('Hr.evaluate') ?>: <?= esc($training->name) ?></h2>
         </div>
         <div class="col-auto">
             <?php if($training->status !== 'completed'): ?>
@@ -28,7 +28,7 @@ use Bonfire\Users\Models\UserModel;
                     hx-trigger="click"
                     hx-swap="innerHTML"
                     _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">                                 
-                    Completed
+                    <?= lang('Hr.completed') ?>
                 </a>
             <?php endif; ?>
         </div>
@@ -48,7 +48,7 @@ use Bonfire\Users\Models\UserModel;
                     <span class="bg-primary bg-opacity-10 text-primary rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 40px; height: 40px;">
                         <i data-lucide="book-open" style="width: 20px; height: 20px;"></i>
                     </span>
-                    Training Details
+                    <?= lang('Hr.trainingDetails') ?>
                 </h5>
             </div>
 
@@ -59,7 +59,7 @@ use Bonfire\Users\Models\UserModel;
                             <i data-lucide="clipboard-list"></i>
                         </div>
                         <div>
-                            <label class="d-block text-muted small fw-bold text-uppercase mb-1">Training Name</label>
+                            <label class="d-block text-muted small fw-bold text-uppercase mb-1"><?= lang('Hr.trainingName') ?></label>
                             <h5 class="text-dark fw-bold mb-0"><?= esc($training->name) ?></h5>
                         </div>
                     </div>
@@ -71,7 +71,7 @@ use Bonfire\Users\Models\UserModel;
                             <i data-lucide="calendar-plus"></i>
                         </div>
                         <div>
-                            <label class="d-block text-muted small fw-bold text-uppercase mb-1">Start Date</label>
+                            <label class="d-block text-muted small fw-bold text-uppercase mb-1"><?= lang('Hr.startDate') ?></label>
                             <span class="fw-semibold text-dark"><?= esc($training->start_date) ?></span>
                         </div>
                     </div>
@@ -83,7 +83,7 @@ use Bonfire\Users\Models\UserModel;
                             <i data-lucide="calendar-check"></i>
                         </div>
                         <div>
-                            <label class="d-block text-muted small fw-bold text-uppercase mb-1">End Date</label>
+                            <label class="d-block text-muted small fw-bold text-uppercase mb-1"><?= lang('Hr.endDate') ?></label>
                             <span class="fw-semibold text-dark"><?= esc($training->end_date) ?></span>
                         </div>
                     </div>
@@ -95,7 +95,7 @@ use Bonfire\Users\Models\UserModel;
                             <i data-lucide="clock"></i>
                         </div>
                         <div>
-                            <label class="d-block text-muted small fw-bold text-uppercase mb-1">Request Date</label>
+                            <label class="d-block text-muted small fw-bold text-uppercase mb-1"><?= lang('Hr.requestDate') ?></label>
                             <span class="fw-semibold text-dark"><?= esc($training->request_date) ?></span>
                         </div>
                     </div>
@@ -107,7 +107,7 @@ use Bonfire\Users\Models\UserModel;
                             <i data-lucide="activity"></i>
                         </div>
                         <div>
-                            <label class="d-block text-muted small fw-bold text-uppercase mb-1">Status</label>
+                            <label class="d-block text-muted small fw-bold text-uppercase mb-1"><?= lang('Hr.status') ?></label>
                             <?php 
                                 $status = strtolower($training->status ?? '');
                                 switch ($status) {
@@ -134,7 +134,7 @@ use Bonfire\Users\Models\UserModel;
                                 }
                             ?>
                             <span class="badge <?= $statusClass ?> rounded-pill px-3 py-2">
-                                <?= esc($training->status) ?>
+                                <?= lang('Hr.' . $status) ?? esc($training->status) ?>
                             </span>
                         </div>
                     </div>
@@ -148,7 +148,7 @@ use Bonfire\Users\Models\UserModel;
                             <i data-lucide="compass"></i>
                         </div>
                         <div>
-                            <label class="d-block text-muted small fw-bold text-uppercase mb-1">Learning Strategy</label>
+                            <label class="d-block text-muted small fw-bold text-uppercase mb-1"><?= lang('Hr.learningStrategy') ?></label>
                             <p class="mb-0 text-dark"><?= esc($training->learning_strategy) ?></p>
                         </div>
                     </div>
@@ -160,7 +160,7 @@ use Bonfire\Users\Models\UserModel;
                             <i data-lucide="map"></i>
                         </div>
                         <div>
-                            <label class="d-block text-muted small fw-bold text-uppercase mb-1">Plan</label>
+                            <label class="d-block text-muted small fw-bold text-uppercase mb-1"><?= lang('Hr.plan') ?></label>
                             <p class="mb-0 text-dark"><?= esc($training->plan) ?></p>
                         </div>
                     </div>
@@ -172,7 +172,7 @@ use Bonfire\Users\Models\UserModel;
                             <i data-lucide="tag"></i>
                         </div>
                         <div>
-                            <label class="d-block text-muted small fw-bold text-uppercase mb-1">Type</label>
+                            <label class="d-block text-muted small fw-bold text-uppercase mb-1"><?= lang('Hr.type') ?></label>
                             <p class="mb-0 text-dark"><?= esc($training->type) ?></p>
                         </div>
                     </div>
@@ -184,7 +184,7 @@ use Bonfire\Users\Models\UserModel;
                             <i data-lucide="layers"></i>
                         </div>
                         <div>
-                            <label class="d-block text-muted small fw-bold text-uppercase mb-1">Mode</label>
+                            <label class="d-block text-muted small fw-bold text-uppercase mb-1"><?= lang('Hr.mode') ?></label>
                             <p class="mb-0 text-dark"><?= esc($training->mode) ?></p>
                         </div>
                     </div>
@@ -196,8 +196,15 @@ use Bonfire\Users\Models\UserModel;
                             <i data-lucide="building-2"></i>
                         </div>
                         <div>
-                            <label class="d-block text-muted small fw-bold text-uppercase mb-1">Training Provider</label>
-                            <p class="mb-0 text-dark fw-medium"><?= esc($training->training_provider) ?></p>
+                            <label class="d-block text-muted small fw-bold text-uppercase mb-1"><?= lang('Hr.trainingProvider') ?></label>
+                            <p class="mb-0 text-dark fw-medium">
+                                <?php if(!empty($training->training_provider)): ?>
+                                    <?= esc($training->training_provider) ?>
+                                <?php endif; ?> 
+                                <?php if($trainerUserID !== null && isset($trainerName)): ?>
+                                    <?= esc($trainerName->first_name . ' ' . $trainerName->last_name) ?>
+                                <?php endif; ?>
+                            </p>
                         </div>
                     </div>
                 </div>
@@ -208,7 +215,7 @@ use Bonfire\Users\Models\UserModel;
                             <i data-lucide="banknote"></i>
                         </div>
                         <div>
-                            <label class="d-block text-muted small fw-bold text-uppercase mb-1">Estimated Cost</label>
+                            <label class="d-block text-muted small fw-bold text-uppercase mb-1"><?= lang('Hr.estimatedCost') ?></label>
                             <p class="mb-0 text-dark fw-bold fs-5 font-monospace"><?= esc($training->estimated_cost) ?></p>
                         </div>
                     </div>
@@ -218,7 +225,7 @@ use Bonfire\Users\Models\UserModel;
                     <div class="bg-light p-4 rounded border-start border-4 border-primary">
                         <div class="d-flex align-items-center mb-2">
                             <i data-lucide="align-left" class="me-2 text-primary" style="width: 18px"></i>
-                            <label class="fw-bold text-dark mb-0">Justification</label>
+                            <label class="fw-bold text-dark mb-0"><?= lang('Hr.justification') ?></label>
                         </div>
                         <p class="mb-0 text-secondary" style="line-height: 1.6;">
                             <?= esc($training->justification) ?>
@@ -234,7 +241,7 @@ use Bonfire\Users\Models\UserModel;
     <div class="d-flex justify-content-between align-items-center mb-4">
         <h5 class="fw-bold text-dark mb-0">
             <i data-lucide="users" class="me-2"></i>
-            Attendance List (<?= count($attendees) ?>)
+            <?= lang('Hr.attendanceList') ?> (<?= count($attendees) ?>)
         </h5>
         
     </div>
@@ -242,7 +249,7 @@ use Bonfire\Users\Models\UserModel;
     <?php if (empty($attendees)): ?>
         <div class="text-center py-5 text-muted">
             <i data-lucide="user-x" style="width: 60px; height: 60px;" class="mb-3 opacity-50"></i>
-            <p class="mb-0">No employees assigned to this training yet.</p>
+            <p class="mb-0"><?= lang('Hr.noEmployeesAssigned') ?></p>
         </div>
     <?php else: ?>
         <form id="attendance-form">
@@ -254,11 +261,11 @@ use Bonfire\Users\Models\UserModel;
                     <thead class="table-light">
                         <tr>
                             <th>#</th>
-                            <th>Employee</th>
-                            <th>Employee Code</th>
-                            <th>Department</th>
-                            <th>Status</th>
-                            <th>Action</th>
+                            <th><?= lang('Hr.employee') ?></th>
+                            <th><?= lang('Hr.employeeCode') ?></th>
+                            <th><?= lang('Hr.department') ?></th>
+                            <th><?= lang('Hr.status') ?></th>
+                            <th><?= lang('Hr.action') ?></th>
                         </tr>
                     </thead>
                     <tbody>
@@ -283,14 +290,14 @@ use Bonfire\Users\Models\UserModel;
                             <td><?= esc($attendee->department_name ?? '—') ?></td>
                             <td>
                                 <?php if ($attendee->status === 'attended'): ?>
-                                    <span class="badge bg-success">Attended</span>
+                                    <span class="badge bg-success"><?= lang('Hr.attended') ?></span>
 
                                 <?php elseif ($attendee->status === 'not_attended'): ?>
-                                    <span class="badge bg-danger">Not attended</span>
+                                    <span class="badge bg-danger"><?= lang('Hr.notAttended') ?></span>
 
                                 <?php else: ?>
                                     <span class="badge bg-secondary">
-                                        <?= esc($attendee->status ?: 'Unknown') ?>
+                                        <?= esc($attendee->status ?: lang('Hr.ceoPending')) ?>
                                     </span>
                                 <?php endif; ?>
                             </td>
@@ -308,30 +315,54 @@ use Bonfire\Users\Models\UserModel;
 
                                     <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="actionsDropdown<?= $attendee->hash_id ?>">
 
-                                        <!-- Request Show -->
-                                        <li>
-                                            
+                                        <?php if($attendee->result !== 'Completed'): ?>
+                                            <!-- Request Show -->
+                                            <li>
+                                                
+                                                <a class="dropdown-item"
+                                                    hx-get="<?= $adminLink. 'viewAttendee/'.$attendee->hash_id ?>"
+                                                    hx-target="#modals-container"
+                                                    hx-swap="innerHTML"
+                                                    _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
+                                                    <span class="ms-1 d-none d-md-inline"><?= lang('Hr.evaluate') ?></span>
+                                                </a>
+                                            </li>
+                                            <li><hr class="dropdown-divider"></li>
+                                                <!-- reject -->
+                                                <li>
+                                                    <a class="dropdown-item text-danger"
+                                                        href="#"
+                                                        hx-get="<?= $adminLink . 'removeEmployeeFrom/' . esc($attendee->hash_id) ?>"
+                                                        hx-target="#modals-container"
+                                                        hx-trigger="click"
+                                                        hx-swap="innerHTML"
+                                                        _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
+                                                        <?= lang('Hr.notAttended') ?>
+                                                    </a>
+                                                </li>
+                                             <li><hr class="dropdown-divider"></li>
+                                                <!-- reject -->
+                                                <li>
+                                                    <a class="dropdown-item text-success"
+                                                        href="#"
+                                                        hx-get="<?= $adminLink . 'finishEvaluation/' . esc($attendee->hash_id) ?>"
+                                                        hx-target="#modals-container"
+                                                        hx-trigger="click"
+                                                        hx-swap="innerHTML"
+                                                        _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
+                                                        <?= lang('Hr.finishEvaluation') ?>
+                                                    </a>
+                                                </li>
+                                        <?php endif; ?>
+                                        <?php if($attendee->result === 'Completed'): ?>
                                             <a class="dropdown-item"
-                                                hx-get="<?= $adminLink. 'viewAttendee/'.$attendee->hash_id ?>"
+                                                hx-get="<?= $adminLink. 'viewAttendeeClosed/'.$attendee->hash_id ?>"
                                                 hx-target="#modals-container"
                                                 hx-swap="innerHTML"
                                                 _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                                <span class="ms-1 d-none d-md-inline">Evaluate</span>
+                                                <span class="ms-1 d-none d-md-inline"><?= lang('Hr.show') ?></span>
                                             </a>
-                                        </li>
-                                        <li><hr class="dropdown-divider"></li>
-                                            <!-- reject -->
-                                            <li>
-                                                <a class="dropdown-item text-danger"
-                                                    href="#"
-                                                    hx-get="<?= $adminLink . 'removeEmployeeFrom/' . esc($attendee->hash_id) ?>"
-                                                    hx-target="#modals-container"
-                                                    hx-trigger="click"
-                                                    hx-swap="innerHTML"
-                                                    _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                                    Not attended
-                                                </a>
-                                            </li>
+                                        <?php endif; ?>
                                     </ul>
                                 </div>
                             </td>

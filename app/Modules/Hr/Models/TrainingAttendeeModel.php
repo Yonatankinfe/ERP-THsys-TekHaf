@@ -64,11 +64,19 @@ class TrainingAttendeeModel extends Model
      * @return array|null
      */
     public function getTraningAttendeesByTrainingId($trainingId){
-        return $this->select('training_attendees.*, users.first_name, users.last_name, employees.employee_code')
+        return $this->db->table($this->table)->select('training_attendees.*, users.first_name, users.last_name, employees.employee_code')
                     ->join('users', 'users.id = training_attendees.employee_user_id', 'left')
                     ->join('employees', 'employees.user_id = users.id', 'left')
                     ->where('training_attendees.training_id', $trainingId)
-                    ->findAll();
+                    ->get()->getResult();
+    }
+
+    /**
+     * getting the training by hash id
+     * @return object|null
+     */
+    public function getTraningByHashId($hash_id){
+        return $this->where('hash_id', $hash_id)->first();
     }
 
     /**

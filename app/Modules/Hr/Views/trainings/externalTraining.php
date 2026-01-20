@@ -37,11 +37,11 @@
 <x-page-head>
     <div class="row align-items-center">
         <div class="col">
-            <a href="<?= site_url(ADMIN_AREA . '/trainings') ?>" class="text-decoration-none text-secondary small mb-2 d-inline-block">
-                <i class="fas fa-arrow-left me-1"></i> Back to Training
+            <a href="<?= $adminLink ?>" class="text-decoration-none text-secondary small mb-2 d-inline-block">
+                <i class="fas fa-arrow-left me-1"></i> <?= lang('Hr.backToTraining') ?>
             </a>
-            <h2 class="mb-0">CEO Pending External Training Requests</h2>
-            <p class="text-muted mb-0">Review and approve external training requests</p>
+            <h2 class="mb-0"><?= lang('Hr.ceoPendingExternal') ?></h2>
+            <p class="text-muted mb-0"><?= lang('Hr.ceoPendingDesc') ?></p>
         </div>
     </div>
 </x-page-head>
@@ -54,9 +54,9 @@
             <div class="card-body p-4">
                 <div class="d-flex align-items-center justify-content-between">
                     <div>
-                        <p class="text-muted mb-2 fw-medium">This Week</p>
+                        <p class="text-muted mb-2 fw-medium"><?= lang('Hr.thisWeek') ?></p>
                         <h3 class="mb-0 text-primary"><?= $thisWeekCount ?></h3>
-                        <small class="text-primary"><i class="fas fa-calendar-week me-1"></i> New Requests</small>
+                        <small class="text-primary"><i class="fas fa-calendar-week me-1"></i> <?= lang('Hr.newRequests') ?></small>
                     </div>
                     <div class="icon-wrapper bg-primary bg-gradient text-white">
                         <i data-lucide="calendar-days"></i>
@@ -72,9 +72,9 @@
             <div class="card-body p-4">
                 <div class="d-flex align-items-center justify-content-between">
                     <div>
-                        <p class="text-muted mb-2 fw-medium">This Month</p>
+                        <p class="text-muted mb-2 fw-medium"><?= lang('Hr.thisMonth') ?></p>
                         <h3 class="mb-0 text-info"><?= $thisMonthCount ?></h3>
-                        <small class="text-info"><i class="fas fa-calendar-alt me-1"></i> New Requests</small>
+                        <small class="text-info"><i class="fas fa-calendar-alt me-1"></i> <?= lang('Hr.newRequests') ?></small>
                     </div>
                     <div class="icon-wrapper bg-info bg-gradient text-white">
                         <i data-lucide="calendar-range"></i>
@@ -90,9 +90,9 @@
             <div class="card-body p-4">
                 <div class="d-flex align-items-center justify-content-between">
                     <div>
-                        <p class="text-muted mb-2 fw-medium">This Year</p>
+                        <p class="text-muted mb-2 fw-medium"><?= lang('Hr.thisYear') ?></p>
                         <h3 class="mb-0 text-success"><?= $thisYearCount ?></h3>
-                        <small class="text-success"><i class="fas fa-calendar-check me-1"></i> New Requests</small>
+                        <small class="text-success"><i class="fas fa-calendar-check me-1"></i> <?= lang('Hr.newRequests') ?></small>
                     </div>
                     <div class="icon-wrapper bg-success bg-gradient text-white">
                         <i data-lucide="calendar-search"></i>
@@ -108,9 +108,9 @@
             <div class="card-body p-4">
                 <div class="d-flex align-items-center justify-content-between">
                     <div>
-                        <p class="text-muted mb-2 fw-medium">Total Pending</p>
+                        <p class="text-muted mb-2 fw-medium"><?= lang('Hr.totalPending') ?></p>
                         <h3 class="mb-0 text-warning fw-bold"><?= $totalPending ?></h3>
-                        <small class="text-warning fw-bold"><i class="fas fa-exclamation-triangle me-1"></i> Awaiting CEO Approval</small>
+                        <small class="text-warning fw-bold"><i class="fas fa-exclamation-triangle me-1"></i> <?= lang('Hr.awaitingCEOApproval') ?></small>
                     </div>
                     <div class="icon-wrapper bg-warning bg-gradient text-white">
                         <i data-lucide="alert-circle"></i>
@@ -123,10 +123,10 @@
 
 <x-admin-box>
     <div class="d-flex justify-content-between align-items-center mb-4">
-        <h5 class="mb-0">CEO Pending Requests</h5>
+        <h5 class="mb-0"><?= lang('Hr.ceoPendingRequests') ?></h5>
         <div class="input-group w-25">
             <span class="input-group-text bg-light border-end-0"><i class="fas fa-search text-muted"></i></span>
-            <input type="search" id="table-search" class="form-control border-start-0" placeholder="Search...">
+            <input type="search" id="table-search" class="form-control border-start-0" placeholder="<?= lang('Hr.search') ?>...">
         </div>
     </div>
 
@@ -134,20 +134,13 @@
         <table class="table table-hover align-middle" id="pending-table" style="width:100%">
             <thead class="bg-light">
                 <tr>
-                    <th>Course Name</th>
-                    <th>Requested On</th>
-                    <th class="text-end">Actions</th>
+                    <th><?= lang('Hr.courseName') ?></th>
+                    <th><?= lang('Hr.requestedOn') ?></th>
+                    <th class="text-end"><?= lang('Hr.actions') ?></th>
                 </tr>
             </thead>
             <tbody>
-                <?php if (empty($training)): ?>
-                    <tr>
-                        <td colspan="7" class="text-center py-5 text-muted">
-                            <i data-lucide="inbox" style="width:48px;height:48px;" class="mb-3"></i><br>
-                            No CEO pending requests
-                        </td>
-                    </tr>
-                <?php else: ?>
+
                     <?php foreach ($training as $req): ?>
                         <tr>
                             <td class="fw-medium"><?= esc($req->course_name ?? $req->name) ?></td>
@@ -158,24 +151,27 @@
                                     <button class="btn btn-sm btn-light dropdown-toggle" data-bs-toggle="dropdown">
                                         <i class="fas fa-ellipsis-h"></i>
                                     </button>
+                                    
                                     <ul class="dropdown-menu dropdown-menu-end">
                                         <li>
                                             <a class="dropdown-item" href="<?= $adminLink . 'requestShow/' . $req->hash_id ?>">
-                                                <i class="fas fa-eye me-2"></i> Show
+                                                <i class="fas fa-eye me-2"></i> <?= lang('Hr.show') ?>
                                             </a>
                                         </li>
 
                                         <li>
+                                            <li><hr class="dropdown-divider"></li>
                                             <a class="dropdown-item text-success"
                                                 hx-get="<?= $adminLink . 'externalTrainingApproveFrom/' . $req->hash_id ?>"
                                                 hx-target="#modals-container"
                                                 hx-swap="innerHTML"
                                                 _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                                <i class="fas fa-check me-2"></i> Approve
+                                                <i class="fas fa-check me-2"></i> <?= lang('Hr.approve') ?>
                                             </a>
                                         </li>
                                          <!-- Back to Draft -->
                                         <li>
+                                            <li><hr class="dropdown-divider"></li>
                                             <a class="dropdown-item text-success"
                                                 href="#"
                                                 hx-get="<?= $adminLink . 'backTodraft/' . esc($req->hash_id) ?>"
@@ -183,12 +179,13 @@
                                                 hx-trigger="click"
                                                 hx-swap="innerHTML"
                                                 _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                                <i class="fa-solid fa-rotate-left me-2"></i> Back to Draft
+                                                <i class="fa-solid fa-rotate-left me-2"></i> <?= lang('Hr.backToDraft') ?>
                                             </a>
                                         </li>
 
                                         <!-- Reject -->
                                         <li>
+                                            <li><hr class="dropdown-divider"></li>
                                             <a class="dropdown-item text-danger"
                                                 href="#"
                                                 hx-get="<?= $adminLink . 'rejectTrainingForm/' . esc($req->hash_id) ?>"
@@ -196,7 +193,7 @@
                                                 hx-trigger="click"
                                                 hx-swap="innerHTML"
                                                 _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                                <i class="fa-solid fa-xmark me-2"></i> Reject
+                                                <i class="fa-solid fa-xmark me-2"></i> <?= lang('Hr.reject') ?>
                                             </a>
                                         </li>
                                     </ul>
@@ -204,7 +201,7 @@
                             </td>
                         </tr>
                     <?php endforeach; ?>
-                <?php endif; ?>
+
             </tbody>
         </table>
     </div>
@@ -222,7 +219,7 @@
             pageLength: 15,
             dom: 'rtip',
             language: {
-                emptyTable: "No CEO pending requests found"
+                emptyTable: "<?= lang('Hr.noCeoRequests') ?>"
             }
         });
 

@@ -16,7 +16,7 @@ use Bonfire\Users\Models\UserModel;
 <x-page-head>
     <div class="row align-items-center mb-3">
         <div class="col">
-            <a href="<?= site_url(ADMIN_AREA . '/trainings') ?>" class="text-decoration-none text-secondary small mb-2 d-inline-block">
+            <a href="<?= site_url(ADMIN_AREA . '/hr/trainings') ?>" class="text-decoration-none text-secondary small mb-2 d-inline-block">
                 <i class="fas fa-arrow-left me-1"></i> Back to Dashboard
             </a>
             <h2 class="fw-bold mb-0"><?= lang('Trainings.requestTraining') ?></h2>
@@ -24,8 +24,7 @@ use Bonfire\Users\Models\UserModel;
         </div>
     </div>
 </x-page-head>
-
-<form action="<?= site_url(ADMIN_AREA . '/trainings/saveRequestDepartment') ?>" method="post" id="trainingForm">
+<form action="<?= $adminLink . '/saveRequestDepartment' ?>" method="post" id="trainingForm">
     <?= csrf_field() ?>
 
     <!-- Step 1: Training Essentials -->

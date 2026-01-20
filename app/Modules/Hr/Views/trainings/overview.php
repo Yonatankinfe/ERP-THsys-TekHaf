@@ -69,33 +69,33 @@
     <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
         <div>
             <a href="<?= site_url(ADMIN_AREA . '/trainings') ?>" class="text-decoration-none text-secondary small mb-2 d-inline-block">
-                <i class="fas fa-arrow-left me-1"></i> Back to Training
+                <i class="fas fa-arrow-left me-1"></i> <?= lang('Hr.backToTraining') ?>
             </a>
             <h2 class="fw-bold text-dark mb-1"><?= $pageTitle ?></h2>
             <p class="text-muted mb-0">
-                Data Period: <span class="badge bg-light text-dark border ms-1" id="period-label"><?= $periodTitle ?></span>
+                <?= lang('Hr.dataPeriod') ?>: <span class="badge bg-light text-dark border ms-1" id="period-label"><?= $periodTitle ?></span>
             </p>
         </div>
 
         <div class="filter-bar d-flex gap-2 align-items-center flex-wrap">
             <div class="d-flex align-items-center text-muted small me-2">
-                <i data-lucide="filter" class="me-1" style="width:16px"></i> Filters:
+                <i data-lucide="filter" class="me-1" style="width:16px"></i> <?= lang('Hr.filters') ?>:
             </div>
             <select id="filterChart" class="form-select" style="width: auto;">
-                <option value="this_month" <?= $filter === 'this_month' ? 'selected' : '' ?>>This Month</option>
-                <option value="past_30" <?= $filter === 'past_30' ? 'selected' : '' ?>>Past 30 Days</option>
-                <option value="past_60" <?= $filter === 'past_60' ? 'selected' : '' ?>>Past 60 Days</option>
-                <option value="past_90" <?= $filter === 'past_90' ? 'selected' : '' ?>>Past 90 Days</option>
-                <option value="custom">Custom Range</option>
+                <option value="this_month" <?= $filter === 'this_month' ? 'selected' : '' ?>><?= lang('Hr.thisMonth') ?></option>
+                <option value="past_30" <?= $filter === 'past_30' ? 'selected' : '' ?>><?= lang('Hr.past30Days') ?></option>
+                <option value="past_60" <?= $filter === 'past_60' ? 'selected' : '' ?>><?= lang('Hr.past60Days') ?></option>
+                <option value="past_90" <?= $filter === 'past_90' ? 'selected' : '' ?>><?= lang('Hr.past90Days') ?></option>
+                <option value="custom"><?= lang('Hr.customRange') ?></option>
             </select>
 
             <div class="d-flex gap-2">
-                <input type="text" id="start_date" class="form-control flatpickr" placeholder="Start Date" style="width: 140px;">
-                <input type="text" id="end_date" class="form-control flatpickr" placeholder="End Date" style="width: 140px;">
+                <input type="text" id="start_date" class="form-control flatpickr" placeholder="<?= lang('Hr.startDate') ?>" style="width: 140px;">
+                <input type="text" id="end_date" class="form-control flatpickr" placeholder="<?= lang('Hr.endDate') ?>" style="width: 140px;">
             </div>
 
             <button id="applyFilter" class="btn btn-primary btn-sm px-3 rounded-3">
-                 Apply
+                 <?= lang('Hr.apply') ?>
             </button>  
         </div>
     </div>
@@ -107,7 +107,7 @@
             <div class="card-body p-4">
                 <div class="d-flex align-items-center justify-content-between">
                     <div>
-                        <p class="text-muted mb-2 fw-medium small text-uppercase ls-1">Scheduled</p>
+                        <p class="text-muted mb-2 fw-medium small text-uppercase ls-1"><?= lang('Hr.scheduled') ?></p>
                         <h3 class="mb-0 fw-bold text-dark"><?= $scheduledThisMonth ?></h3>
                     </div>
                     <div class="icon-wrapper text-white" style="background: var(--success-gradient)">
@@ -123,7 +123,7 @@
             <div class="card-body p-4">
                 <div class="d-flex align-items-center justify-content-between">
                     <div>
-                        <p class="text-muted mb-2 fw-medium small text-uppercase ls-1">Total Requests</p>
+                        <p class="text-muted mb-2 fw-medium small text-uppercase ls-1"><?= lang('Hr.totalRequests') ?></p>
                         <h3 class="mb-0 fw-bold text-dark"><?= $requestsThisMonth ?></h3>
                     </div>
                     <div class="icon-wrapper text-white" style="background: var(--primary-gradient)">
@@ -139,7 +139,7 @@
             <div class="card-body p-4">
                 <div class="d-flex align-items-center justify-content-between">
                     <div>
-                        <p class="text-muted mb-2 fw-medium small text-uppercase ls-1">External Pending</p>
+                        <p class="text-muted mb-2 fw-medium small text-uppercase ls-1"><?= lang('Hr.externalPending') ?></p>
                         <h3 class="mb-0 fw-bold text-dark"><?= $externalPending ?></h3>
                     </div>
                     <div class="icon-wrapper text-white" style="background: var(--warning-gradient)">
@@ -155,7 +155,7 @@
             <div class="card-body p-4">
                 <div class="d-flex align-items-center justify-content-between">
                     <div>
-                        <p class="text-muted mb-2 fw-medium small text-uppercase ls-1">Completed</p>
+                        <p class="text-muted mb-2 fw-medium small text-uppercase ls-1"><?= lang('Hr.completed') ?></p>
                         <h3 class="mb-0 fw-bold text-dark"><?= $completedThisMonth ?></h3>
                     </div>
                     <div class="icon-wrapper text-white" style="background: var(--info-gradient)">
@@ -172,7 +172,7 @@
     <div class="col">
         <div class="card dashboard-card shadow-sm h-100">
             <div class="card-header-clean">
-                <h5>Training Status</h5>
+                <h5><?= lang('Hr.trainingStatus') ?></h5>
             </div>
             <div class="card-body">
                 <div id="donut_chart" style="height: 350px;"></div>
@@ -180,21 +180,12 @@
         </div>
     </div>
 
-    <div class="col">
-        <div class="card dashboard-card shadow-sm h-100">
-            <div class="card-header-clean">
-                <h5>Requests by Branch</h5>
-            </div>
-            <div class="card-body">
-                <div id="branch_chart" style="height: 350px;"></div>
-            </div>
-        </div>
-    </div>
+ 
 
     <div class="col">
         <div class="card dashboard-card shadow-sm h-100">
             <div class="card-header-clean">
-                <h5>Requests by Department</h5>
+                <h5><?= lang('Hr.requestsByDepartment') ?></h5>
             </div>
             <div class="card-body">
                 <div id="department_chart" style="height: 350px;"></div>
@@ -205,7 +196,7 @@
     <div class="col">
         <div class="card dashboard-card shadow-sm h-100">
             <div class="card-header-clean">
-                <h5>Top Requesting Employees</h5>
+                <h5><?= lang('Hr.topRequestingEmployees') ?></h5>
             </div>
             <div class="card-body">
                 <div id="employee_chart" style="height: 350px;"></div>
@@ -219,190 +210,80 @@
 <x-admin-box>
     <h4 class="mb-3">
         <i data-lucide="calendar" class="align-text-bottom me-2"></i>
-        Training Schedule Calendar
+        <?= lang('Hr.trainingScheduleCalendar') ?>
     </h4>
     <div class="card border-0 shadow-sm">
         <style>
-                        .legend-dot { width:12px; height:12px; border-radius:50%; display:inline-block; box-shadow:0 1px 2px rgba(0,0,0,0.08); }
-                        .legend-item small { font-size:.85rem; }
-                        .legend-dot.draft { background:#6c757d; }           /* gray */
-                        .legend-dot.scheduled { background:#198754; }       /* green (bootstrap success) */
-                        .legend-dot.approved { background:#198754; }        /* green */
-                        .legend-dot.pending { background: #ffc107;}
-                        .legend-dot.rejected { background: #ff2407ff;}
-                        .legend-dot.completedtraning { background: #0066ffff;}
-                        .legend-dot.completed {background: purple;}      /* green */
-                        @media (max-width:576px){ .legend-item small { font-size:.78rem } }
-                    </style>
+            .legend-dot { width:12px; height:12px; border-radius:50%; display:inline-block; box-shadow:0 1px 2px rgba(0,0,0,0.08); }
+            .legend-item small { font-size:.85rem; }
+            .legend-dot.draft { background:#6c757d; }           /* gray */
+            .legend-dot.scheduled { background:#198754; }       /* green (bootstrap success) */
+            .legend-dot.approved { background:#198754; }        /* green */
+            .legend-dot.pending { background: #ffc107;}
+            .legend-dot.rejected { background: #ff2407ff;}
+            .legend-dot.completedtraning { background: #0066ffff;}
+            .legend-dot.completed {background: purple;}      /* green */
+            @media (max-width:576px){ .legend-item small { font-size:.78rem } }
+        </style>
 
-                    <div class="d-flex flex-wrap gap-3 align-items-center mb-3">
-                      
+        <div class="d-flex flex-wrap gap-3 align-items-center mb-3">
+            <div class="legend-item d-flex align-items-center">
+                <span class="legend-dot approved me-2"></span>
+                <small class="text-success"><?= lang('Hr.scheduled') ?></small>
+            </div>
 
-                    
+            <div class="legend-item d-flex align-items-center">
+                <span class="legend-dot completed me-2"></span>
+                <small class=""><?= lang('Hr.externalTraining') ?></small>
+            </div>
 
-                        <div class="legend-item d-flex align-items-center">
-                            <span class="legend-dot approved me-2"></span>
-                            <small class="text-success">Scheduled</small>
-                        </div>
+            <div class="legend-item d-flex align-items-center">
+                <span class="legend-dot completedtraning me-2"></span>
+                <small class="text-success"><?= lang('Hr.completed') ?></small>
+            </div>
 
-                        <div class="legend-item d-flex align-items-center">
-                            <span class="legend-dot completed me-2"></span>
-                            <small class="">External traning</small>
-                        </div>
+            <div class="legend-item d-flex align-items-center">
+                <span class="legend-dot pending me-2"></span>
+                <small class=""><?= lang('Hr.pending') ?></small>
+            </div>
 
-                        <div class="legend-item d-flex align-items-center">
-                            <span class="legend-dot completedtraning me-2"></span>
-                            <small class="text-success">Completed</small>
-                        </div>
-
-                         <div class="legend-item d-flex align-items-center">
-                            <span class="legend-dot pending me-2"></span>
-                            <small class="">Pending</small>
-                        </div>
-
-                        <div class="legend-item d-flex align-items-center">
-                            <span class="legend-dot rejected me-2"></span>
-                            <small class="">Rejected</small>
-                        </div>
-
-
-                    </div>
+            <div class="legend-item d-flex align-items-center">
+                <span class="legend-dot rejected me-2"></span>
+                <small class=""><?= lang('Hr.rejected') ?></small>
+            </div>
+        </div>
         <div class="card-body p-4">
             <div id="fullcalendar"></div>
         </div>
     </div>
 </x-admin-box>
 
-
-
-
-
-
 <!-- 2. Breakdown Tabs (Same pattern) -->
 <x-admin-box>
-    <h4 class="mb-4">Training Requests Breakdown</h4>
+    <h4 class="mb-4"><?= lang('Hr.trainingRequestsBreakdown') ?></h4>
 
     <!-- Tabs: By Branch / Department / Employee -->
     <ul class="nav nav-underline mb-4" id="breakdownTabs" role="tablist">
-        <li class="nav-item">
-            <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#breakdown-branch">
-                By Branch
-            </button>
-        </li>
-        <li class="nav-item">
+        <li class="nav-item active">
             <button class="nav-link" data-bs-toggle="tab" data-bs-target="#breakdown-dept">
-                By Department
+                <?= lang('Hr.byDepartment') ?>
             </button>
         </li>
         <li class="nav-item">
             <button class="nav-link" data-bs-toggle="tab" data-bs-target="#breakdown-emp">
-                By Employee
+                <?= lang('Hr.byEmployee') ?>
             </button>
         </li>
     </ul>
 
     <div class="tab-content">
-        <!-- ==================== BY BRANCH ==================== -->
-        <div class="tab-pane fade show active" id="breakdown-branch">
-            <div class="d-flex justify-content-end mb-3">
-                <div class="position-relative w-100 w-md-50 w-lg-40">
-                    <div class="input-group">
-                        <span class="input-group-text bg-light border-end-0"><i class="fas fa-search text-muted"></i></span>
-                        <input type="search" id="branch-search" class="form-control border-start-0" placeholder="Search in branch...">
-                    </div>
-                </div>
-            </div>
-
-            <div class="table-responsive">
-                <table class="table table-hover table-sm" id="branch-breakdown-table">
-                    <thead class="table-light">
-                        <tr>
-                            <th>Branch</th>
-                            <th>Training</th>
-                            <th>Requested</th>
-                            <th>Start Date</th>
-                            <th>End Date</th>
-                            <th>Duration</th>
-                            <th>Cost</th>
-                            <th>Status</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <?php foreach ($byBranch ?? [] as $branchName => $list): ?>
-                            <?php foreach ($list as $t): ?>
-                                <tr>
-                                    <td><strong><?= esc($branchName) ?></strong></td>
-                                    <td><?= esc($t->name) ?></td>
-                                    <td data-order="<?= strtotime($t->created_at) ?>">
-                                        <?= date('M d, Y', strtotime($t->created_at)) ?>
-                                    </td>
-                                    <td><?= date('M d, Y', strtotime($t->start_date)) ?></td>
-                                    <td><?= date('M d, Y', strtotime($t->end_date)) ?></td>
-                                    <td>
-                                        <?php
-                                            $start = strtotime($t->start_date);
-                                            $end   = strtotime($t->end_date);
-
-                                            // Calculate day difference (+1 to include both start & end dates)
-                                            $days = round(($end - $start) / 86400) + 1;
-                                        ?>
-
-                                        <?= $days ?> days
-                                    </td>
-                                    <td><?= $t->estimated_cost ?></td>
-                                    
-                                    <td>
-                                        <?php
-                                            $status = strtolower($t->status);
-
-                                            // Badge colors based on status
-                                            switch ($status) {
-                                                case 'rejected':
-                                                    $badgeClass = 'bg-danger'; // red
-                                                    break;
-
-                                                case 'draft':
-                                                    $badgeClass = 'bg-secondary'; // gray
-                                                    break;
-
-                                                case 'schedule':
-                                                case 'scheduled':
-                                                case 'completed':
-                                                    $badgeClass = 'bg-success'; // green
-                                                    break;
-
-                                                case 'ceo pending':
-                                                case 'ceo_pending':
-                                                case 'ceopending':
-                                                    $badgeClass = 'bg-secondary'; // custom purple class (added below)
-                                                    break;
-
-                                                case 'pending':
-                                                default:
-                                                    $badgeClass = 'bg-warning text-dark'; // yellow
-                                                    break;
-                                            }
-                                        ?>
-
-                                        <span class="badge <?= $badgeClass ?>">
-                                            <?=  ucfirst(str_replace('_', ' ', $t->status))  ?>
-                                        </span>
-                                    </td>
-                                </tr>
-                            <?php endforeach; ?>
-                        <?php endforeach; ?>
-                    </tbody>
-                </table>
-            </div>
-        </div>
-
         <!-- ==================== BY DEPARTMENT ==================== -->
-        <div class="tab-pane fade" id="breakdown-dept">
+        <div class="tab-pane fade show active" id="breakdown-dept">
             <div class="d-flex justify-content-end mb-3">
                 <div class="position-relative w-100 w-md-50 w-lg-40">
                     <div class="input-group">
                         <span class="input-group-text bg-light border-end-0"><i class="fas fa-search text-muted"></i></span>
-                        <input type="search" id="dept-search" class="form-control border-start-0" placeholder="Search in department...">
+                        <input type="search" id="dept-search" class="form-control border-start-0" placeholder="<?= lang('Hr.searchInDepartment') ?>...">
                     </div>
                 </div>
             </div>
@@ -411,15 +292,15 @@
                 <table class="table table-hover table-sm" id="dept-breakdown-table">
                     <thead class="table-light">
                         <tr>
-                            <th>Department</th>
-                            <th>Employee</th>
-                            <th>Training</th>
-                            <th>Requested</th>
-                            <th>Start Date</th>
-                            <th>End Date</th>
-                            <th>Duration</th>
-                            <th>Cost</th>
-                            <th>Status</th>
+                            <th><?= lang('Hr.department') ?></th>
+                            <th><?= lang('Hr.employee') ?></th>
+                            <th><?= lang('Hr.training') ?></th>
+                            <th><?= lang('Hr.requested') ?></th>
+                            <th><?= lang('Hr.startDate') ?></th>
+                            <th><?= lang('Hr.endDate') ?></th>
+                            <th><?= lang('Hr.duration') ?></th>
+                            <th><?= lang('Hr.cost') ?></th>
+                            <th><?= lang('Hr.status') ?></th>
                         </tr>
                     </thead>
                     <tbody>
@@ -443,7 +324,7 @@
                                             $days = round(($end - $start) / 86400) + 1;
                                         ?>
 
-                                        <?= $days ?> days
+                                        <?= $days ?> <?= lang('Hr.days') ?>
                                     </td>
                                     <td><?= $t->estimated_cost ?></td>
                                     <td>
@@ -480,7 +361,7 @@
                                         ?>
 
                                         <span class="badge <?= $badgeClass ?>">
-                                            <?=  ucfirst(str_replace('_', ' ', $t->status))  ?>
+                                            <?= lang('Hr.' . str_replace('_', ' ', $t->status)) ?? ucfirst(str_replace('_', ' ', $t->status)) ?>
                                         </span>
                                     </td>
                                 </tr>
@@ -497,7 +378,7 @@
                 <div class="position-relative w-100 w-md-50 w-lg-40">
                     <div class="input-group">
                         <span class="input-group-text bg-light border-end-0"><i class="fas fa-search text-muted"></i></span>
-                        <input type="search" id="emp-search" class="form-control border-start-0" placeholder="Search employee...">
+                        <input type="search" id="emp-search" class="form-control border-start-0" placeholder="<?= lang('Hr.searchEmployee') ?>...">
                     </div>
                 </div>
             </div>
@@ -506,17 +387,17 @@
                 <table class="table table-hover table-sm" id="emp-breakdown-table">
                     <thead class="table-light">
                         <tr>
-                            <th>Employee</th>
-                            <th>Department</th>
-                            <th>Training</th>
-                            <th>Requested</th>
-                            <th>Start Date</th>
-                            <th>End Date</th>
-                            <th>Duration</th>
-                            <th>Cost</th>
-                            <th>Job Title</th>
-                            <th>Job Grade</th>
-                            <th>Status</th>
+                            <th><?= lang('Hr.employee') ?></th>
+                            <th><?= lang('Hr.department') ?></th>
+                            <th><?= lang('Hr.training') ?></th>
+                            <th><?= lang('Hr.requested') ?></th>
+                            <th><?= lang('Hr.startDate') ?></th>
+                            <th><?= lang('Hr.endDate') ?></th>
+                            <th><?= lang('Hr.duration') ?></th>
+                            <th><?= lang('Hr.cost') ?></th>
+                            <th><?= lang('Hr.jobTitle') ?></th>
+                            <th><?= lang('Hr.jobGrade') ?></th>
+                            <th><?= lang('Hr.status') ?></th>
                         </tr>
                     </thead>
                     <tbody>
@@ -530,59 +411,58 @@
                                         <?= date('M d, Y', strtotime($t->created_at)) ?>
                                     </td>
                                     <td><?= date('M d, Y', strtotime($t->start_date)) ?></td>
-                            <td><?= date('M d, Y', strtotime($t->end_date)) ?></td>
-                            <td>
-                                <?php
-                                    $start = strtotime($t->start_date);
-                                    $end   = strtotime($t->end_date);
+                                    <td><?= date('M d, Y', strtotime($t->end_date)) ?></td>
+                                    <td>
+                                        <?php
+                                            $start = strtotime($t->start_date);
+                                            $end   = strtotime($t->end_date);
 
-                                    // Calculate day difference (+1 to include both start & end dates)
-                                    $days = round(($end - $start) / 86400) + 1;
-                                ?>
+                                            // Calculate day difference (+1 to include both start & end dates)
+                                            $days = round(($end - $start) / 86400) + 1;
+                                        ?>
 
-                                <?= $days ?> days
-                            </td>
-                            <td><?= $t->estimated_cost ?></td>
-                            <td><?= esc($t->job_title ?? '—') ?></td>
-                            <td><?= esc($t->grade ?? '—') ?></td>
-                            <td>
-                                <?php
-                                    $status = strtolower($t->status);
+                                        <?= $days ?> <?= lang('Hr.days') ?>
+                                    </td>
+                                    <td><?= $t->estimated_cost ?></td>
+                                    <td><?= esc($t->job_title ?? '—') ?></td>
+                                    <td><?= esc($t->grade ?? '—') ?></td>
+                                    <td>
+                                        <?php
+                                            $status = strtolower($t->status);
 
-                                    // Badge colors based on status
-                                    switch ($status) {
-                                        case 'rejected':
-                                            $badgeClass = 'bg-danger'; // red
-                                            break;
+                                            // Badge colors based on status
+                                            switch ($status) {
+                                                case 'rejected':
+                                                    $badgeClass = 'bg-danger'; // red
+                                                    break;
 
-                                        case 'draft':
-                                            $badgeClass = 'bg-secondary'; // gray
-                                            break;
+                                                case 'draft':
+                                                    $badgeClass = 'bg-secondary'; // gray
+                                                    break;
 
-                                        case 'schedule':
-                                        case 'scheduled':
-                                        case 'completed':
-                                            $badgeClass = 'bg-success'; // green
-                                            break;
+                                                case 'schedule':
+                                                case 'scheduled':
+                                                case 'completed':
+                                                    $badgeClass = 'bg-success'; // green
+                                                    break;
 
-                                        case 'ceo pending':
-                                        case 'ceo_pending':
-                                        case 'ceopending':
-                                            $badgeClass = 'bg-secondary'; 
-                                            break;
+                                                case 'ceo pending':
+                                                case 'ceo_pending':
+                                                case 'ceopending':
+                                                    $badgeClass = 'bg-secondary'; 
+                                                    break;
 
+                                                case 'pending':
+                                                default:
+                                                    $badgeClass = 'bg-warning text-dark'; // yellow
+                                                    break;
+                                            }
+                                        ?>
 
-                                        case 'pending':
-                                        default:
-                                            $badgeClass = 'bg-warning text-dark'; // yellow
-                                            break;
-                                    }
-                                ?>
-
-                                <span class="badge <?= $badgeClass ?>">
-                                    <?= ucfirst($t->status) ?>
-                                </span>
-                            </td>
+                                        <span class="badge <?= $badgeClass ?>">
+                                            <?= lang('Hr.' . $t->status) ?? ucfirst($t->status) ?>
+                                        </span>
+                                    </td>
                                 </tr>
                             <?php endforeach; ?>
                         <?php endforeach; ?>
@@ -691,36 +571,33 @@ document.addEventListener('DOMContentLoaded', function () {
     function drawInitialCharts() {
         drawCharts(
             <?= json_encode($donutData) ?>,
-            <?= json_encode($branchChart) ?>,
             <?= json_encode($deptChart) ?>,
             <?= json_encode($employeeChart) ?>
         );
     }
 
-    function drawCharts(donut, branch, dept, emp) {
+    function drawCharts(donut, dept, emp) {
         // Donut Chart
+        const donutData = donut && donut.length > 1 ? donut : [['Status', 'Count'], ['No Data', 1]];
         new google.visualization.PieChart(document.getElementById('donut_chart'))
-            .draw(google.visualization.arrayToDataTable(donut), {
+            .draw(google.visualization.arrayToDataTable(donutData), {
                 pieHole: 0.4,
                 colors: ['#ffc107','#28a745','#17a2b8','#6c757d','#dc3545'],
                 legend: {position: 'right'},
                 chartArea: {width: '85%', height: '80%'}
             });
 
-        // Branch Chart
-        new google.charts.Bar(document.getElementById('branch_chart'))
-            .draw(google.visualization.arrayToDataTable(branch),
-                  google.charts.Bar.convertOptions({colors: ['#0d6efd'], legend: {position: 'none'}}));
-
         // Department Chart
+        const deptData = dept && dept.length > 1 ? dept : [['Department', 'Requests'], ['No Data', 0]];
         new google.charts.Bar(document.getElementById('department_chart'))
-            .draw(google.visualization.arrayToDataTable(dept),
-                  google.charts.Bar.convertOptions({colors: ['#198754'], legend: {position: 'none'}}));
+            .draw(google.visualization.arrayToDataTable(deptData),
+                google.charts.Bar.convertOptions({colors: ['#198754'], legend: {position: 'none'}}));
 
         // Employee Chart
+        const empData = emp && emp.length > 1 ? emp : [['Employee', 'Requests'], ['No Data', 0]];
         new google.charts.Bar(document.getElementById('employee_chart'))
-            .draw(google.visualization.arrayToDataTable(emp),
-                  google.charts.Bar.convertOptions({bars: 'horizontal', colors: ['#6f42c1'], legend: {position: 'none'}}));
+            .draw(google.visualization.arrayToDataTable(empData),
+                google.charts.Bar.convertOptions({bars: 'horizontal', colors: ['#6f42c1'], legend: {position: 'none'}}));
     }
 
     // === FullCalendar ===
@@ -812,7 +689,7 @@ document.addEventListener('DOMContentLoaded', function () {
         // Show loading state
         periodLabel.textContent = 'Loading...';
 
-        fetch('<?= site_url("admin/trainings/data") ?>?' + params.toString())
+        fetch('<?= site_url("admin/hr/trainings/data") ?>?' + params.toString())
             .then(response => {
                 console.log('Response status:', response.status);
                 if (!response.ok) {
@@ -823,7 +700,7 @@ document.addEventListener('DOMContentLoaded', function () {
             .then(data => {
                 console.log('Response data:', data);
                 if (data.success) {
-                    drawCharts(data.donutData, data.branchChart, data.deptChart, data.employeeChart);
+                    drawCharts(data.donutData, data.deptChart, data.employeeChart);
                     periodLabel.textContent = data.periodTitle;
                 } else {
                     throw new Error(data.message || 'Unknown error');

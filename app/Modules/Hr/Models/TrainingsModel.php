@@ -227,16 +227,15 @@ class TrainingsModel extends Model
      */
     public function getSelectedEmployees($startDate, $endDate, $limit = 10)
     {
-        return $this->select('CONCAT(users.first_name, " ", users.last_name) as name, COUNT(*) as total')
+        return $this->select('CONCAT(users.first_name, " ", users.last_name) as name, COUNT(*) as total', false)
             ->join('employees', 'employees.id = training.employee_id')
             ->join('users', 'users.id = employees.user_id')
-            ->where('training.status', 'completed')
-            ->where('training.type', 'user')
-            ->where('training.start_date >=', $startDate)
-            ->where('training.end_date <=', $endDate)
+            ->where('training.created_at >=', $startDate)
+            ->where('training.created_at <=', $endDate)
             ->groupBy('users.id')
             ->orderBy('total', 'DESC')
             ->findAll($limit);
+            
     }
 
     /**
@@ -245,13 +244,11 @@ class TrainingsModel extends Model
      * @param string $endDate
      */
     public function getSelectedDepartments($startDate, $endDate){
-        return $this->select('departments.name as dept, COUNT(*) as total')
+        return $this->select('departments.title as dept, COUNT(*) as total')
             ->join('employees', 'employees.id = training.employee_id')
-            ->join('departments', 'departments.id = employees.department_id')
-            ->where('training.status', 'completed')
-            ->where('training.type', 'user')
-            ->where('training.start_date >=', $startDate)
-            ->where('training.end_date <=', $endDate)
+            ->join('departments', 'departments.id = employees.department_id', 'left')
+            ->where('training.created_at >=', $startDate)
+            ->where('training.created_at <=', $endDate)
             ->groupBy('departments.id')
             ->orderBy('total', 'DESC')
             ->findAll();

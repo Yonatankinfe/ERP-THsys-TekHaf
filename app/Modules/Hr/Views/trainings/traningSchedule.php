@@ -177,7 +177,14 @@ use Bonfire\Users\Models\UserModel;
                     </div>
                     <div>
                         <label class="d-block text-muted small fw-bold text-uppercase mb-1"><?= lang('Hr.trainingProvider') ?></label>
-                        <p class="mb-0 text-dark fw-medium"><?= esc($training->training_provider) ?></p>
+                        <p class="mb-0 text-dark fw-medium">
+                            <?php if(!empty($training->training_provider)): ?>
+                                <?= esc($training->training_provider) ?>
+                            <?php endif; ?> 
+                            <?php if($trainerUserID !== null && isset($trainerName)): ?>
+                                <?= esc($trainerName->first_name . ' ' . $trainerName->last_name) ?>
+                            <?php endif; ?>
+                        </p>
                     </div>
                 </div>
             </div>

@@ -4,7 +4,7 @@
     <form id="backtodraftform" method="post" action="<?= $adminLink . 'removeEmployee/' . esc($trainingAttendee->hash_id) ?>">
         <div class="modal-content">
           <div class="modal-header">
-            <h5 class="modal-title" id="rejectModalLabel">Not attended</h5>
+            <h5 class="modal-title" id="rejectModalLabel"><?= lang('Hr.notAttended') ?></h5>
             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="<?= lang('Branches.close') ?>"onclick="closeModal()"></button>
           </div>
           <div class="modal-body">

@@ -211,7 +211,7 @@
                                 <?= esc($attendee->first_name . ' ' . $attendee->last_name) ?>
                                 <span class="employee-badge"><?= esc($attendee->employee_code) ?></span>
                             </h5>
-                            <small class="text-muted">Training Evaluation</small>
+                            <small class="text-muted"><?= lang('Hr.trainingEvaluation') ?></small>
                         </div>
                         <button type="button" class="btn-close ms-auto" data-bs-dismiss="modal" aria-label="<?= lang('Branches.close') ?>" onclick="closeModal()"></button>
                     </div>
@@ -225,21 +225,9 @@
                                 <i data-lucide="briefcase" stroke-width="2" width="22" height="22"></i>
                             </div>
                             <div class="info-content">
-                                <span class="info-label">Department</span>
+                                <span class="info-label"><?= lang('Hr.department') ?></span>
                                 <span class="info-value">
                                     <?= esc($attendee->department_name) ?>
-                                </span>
-                            </div>
-                        </div>
-
-                        <div class="info-item">
-                            <div class="icon-box branch">
-                                <i data-lucide="map-pin" stroke-width="2" width="22" height="22"></i>
-                            </div>
-                            <div class="info-content">
-                                <span class="info-label">Branch</span>
-                                <span class="info-value">
-                                    <?= esc($attendee->branch_name) ?>
                                 </span>
                             </div>
                         </div>
@@ -251,9 +239,9 @@
                         <div class="d-flex justify-content-between align-items-center w-100">
                             <div>
                                 <label class="form-check-label fw-bold text-dark mb-1" for="attendedCheckbox">
-                                    Attended Training
+                                    <?= lang('Hr.attendedTraining') ?>
                                 </label>
-                                <div class="text-muted small">Enable to fill out evaluation details</div>
+                                <div class="text-muted small"><?= lang('Hr.attendedTrainingDesc') ?></div>
                             </div>
                                 <div class="form-check form-switch">
                                 <input class="form-check-input" 
@@ -270,16 +258,16 @@
                     <div id="evaluationSection">
                         <div class="d-flex align-items-center gap-2 mb-4">
                             <i data-lucide="clipboard-check" class="text-primary"></i>
-                            <h6 class="fw-bold m-0 text-dark">Evaluation Feedback</h6>
+                            <h6 class="fw-bold m-0 text-dark"><?= lang('Hr.evaluationFeedback') ?></h6>
                         </div>
 
                         <?php
                         $levelNames = [
-                            'level_1' => 'Reaction',
-                            'level_2' => 'Learning',
-                            'level_3' => 'Application',
-                            'level_4' => 'Behavior',
-                            'level_5' => 'Results'
+                            'level_1' => lang('Hr.reactionLevel'),
+                            'level_2' => lang('Hr.learningLevel'),
+                            'level_3' => lang('Hr.applicationLevel'),
+                            'level_4' => lang('Hr.behaviorLevel'),
+                            'level_5' => lang('Hr.resultsLevel')
                         ];
 
                         $hasQuestions = false;
@@ -289,7 +277,7 @@
                         ?>
                             <div class="level-section">
                                 <h6 class="level-title">
-                                    <span class="text-uppercase small text-muted">Level <?= substr($levelKey, -1) ?></span>
+                                    <span class="text-uppercase small text-muted"><?= lang('Hr.level') ?> <?= substr($levelKey, -1) ?></span>
                                     <?= esc($levelTitle) ?>
                                 </h6>
 
@@ -300,7 +288,7 @@
                                             class="form-control custom-textarea"
                                             name="evaluations[<?= $levelKey ?>][<?= htmlspecialchars($question, ENT_QUOTES) ?>]"
                                             rows="3"
-                                            placeholder="Enter your observations here..."><?= 
+                                            placeholder="<?= lang('Hr.observationsPlaceholder') ?>"><?= 
                                                 isset($employeeAnswers[$levelKey][$question]) 
                                                     ? esc($employeeAnswers[$levelKey][$question]) 
                                                     : '' 
@@ -314,8 +302,8 @@
                             <div class="alert alert-light border d-flex align-items-center gap-3 p-3 rounded-3">
                                 <i data-lucide="info" class="text-info"></i>
                                 <div>
-                                    <strong>No evaluation questions configured.</strong><br>
-                                    <small class="text-muted">The first submission for this training will define the questions.</small>
+                                    <strong><?= lang('Hr.noQuestionsTitle') ?></strong><br>
+                                    <small class="text-muted"><?= lang('Hr.noQuestionsDesc') ?></small>
                                 </div>
                             </div>
                         <?php endif; ?>
@@ -326,11 +314,11 @@
   
                     <button type="submit" class="btn btn-primary rounded-pill btn-save shadow-sm">
                         <i data-lucide="save" size="18"></i>
-                        Save Evaluation
+                        <?= lang('Hr.saveEvaluation') ?>
                     </button>
                     
                     <button type="button" class="btn btn-light rounded-pill px-4 fw-medium text-muted" data-bs-dismiss="modal" onclick="closeModal()">
-                        <?= lang('Branches.cancel') ?>
+                        <?= lang('Hr.cancel') ?>
                     </button>
                 </div>
             </div>

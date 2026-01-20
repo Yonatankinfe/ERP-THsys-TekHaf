@@ -85,7 +85,7 @@ class DepartmentsModel extends Model
                     ->where('deleted_at', null)
                     ->first();
     }
-
+    
     /**
      * get department by hash id
      */

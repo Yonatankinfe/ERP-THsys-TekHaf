@@ -331,6 +331,7 @@ class EmployeesModel extends Model
 
         return null;
     }
+
     /**
      * get employee by user id
      * @return object|null

@@ -305,9 +305,10 @@ class TrainingsController extends AdminController
         $data = [
             'department'     => $department,
             'employeesResult' => $employeesResult,
+            'adminLink'      => $this->adminLink,
         ];
 
-        $view = $this->viewPrefix . 'trainings/_request_department_pending';
+        $view = $this->viewPrefix . 'trainings/requestDepartment';
         return $this->render($view, $data);
 
     }
@@ -329,6 +330,17 @@ class TrainingsController extends AdminController
         }
 
         $attendees = $this->trainingAttendeeModel->getTraningAttendeesByTrainingId($training->id);
+        $trainerUserID = null; 
+        $trainerName   = null;
+
+        if (!empty($training->trainer_name)) {
+
+            $trainerUserID = $this->employeeModel->getEmployeeById($training->trainer_name);
+
+            if ($trainerUserID && !empty($trainerUserID->user_id)) {
+                $trainerName = $this->userModel->getEmployeeNameByUserId($trainerUserID->user_id);
+            }
+        }
 
         helper('form');
         
@@ -337,6 +349,8 @@ class TrainingsController extends AdminController
         $data = [
             'training' => $training,
             'attendees' => $attendees,
+            'trainerUserID' => $trainerUserID,
+            'trainerName'   => $trainerName ?? null,
             'employeesAll' => $employeesAll,
             'adminLink' => $this->adminLink,
         ];
@@ -360,15 +374,28 @@ class TrainingsController extends AdminController
 
         // Get all attendees with attendance status
         $attendees = $this->trainingAttendeeModel->getSelectedFieldsAttendeesByTrainingId($training->id);
+        $trainerUserID = null; 
+        $trainerName   = null;
+
+        if (!empty($training->trainer_name)) {
+
+            $trainerUserID = $this->employeeModel->getEmployeeById($training->trainer_name);
+
+            if ($trainerUserID && !empty($trainerUserID->user_id)) {
+                $trainerName = $this->userModel->getEmployeeNameByUserId($trainerUserID->user_id);
+            }
+        }
 
         helper('form');
         $data =[
             'training'   => $training,
             'attendees'  => $attendees,
+            'trainerUserID' => $trainerUserID,
+            'trainerName'   => $trainerName ?? null,
             'adminLink'  => $this->adminLink,
         ];
 
-        $view = $this->viewPrefix . 'trainings/view_schedule';
+        $view = $this->viewPrefix . 'trainings/viewSchedule';
 
         return $this->render($view , $data);
     }
@@ -418,7 +445,7 @@ class TrainingsController extends AdminController
             'employeeAnswers'  => $employeeAnswers,
             'adminLink'        => $this->adminLink,
         ];
-        $view = $this->viewPrefix . 'trainings/view_attendee';
+        $view = $this->viewPrefix . 'trainings/_view_attendee';
         return $this->render($view , $data);
     }
 
@@ -551,7 +578,65 @@ class TrainingsController extends AdminController
         $traniningID = $trainingAttendee->training_id;
         $traningHashID = $this->trainingsModel->getTraningById($traniningID);
 
-         return redirect()->to($this->adminLink.'viewSchedule/'.$traningHashID->hash_id)->with('success', 'Success removed employee form the list');
+         return redirect()->to($this->adminLink.'viewSchedule/'.$traningHashID->hash_id)->with('success', 'Removed from the attendee list');
+    }
+
+    /**
+     * finishin/closing Traning evaluation module
+     * @param string $hashID
+     * @return string|RedirectResponce
+     */
+    public function finishEvaluation($hash_id){
+
+        if(!$hash_id){
+            return redirect()->to($this->adminLink)->with('error', 'Invalid attendee identifier.');
+        }
+
+        
+        $training = $this->trainingAttendeeModel->getAttendeeByHashId($hash_id);
+
+         if (! $training) {
+            return redirect()->to($this->adminLink)->with('error', lang('Hr.trainingNotFound'));
+        }
+
+         $data = [
+            'training' => $training,
+            'adminLink' => $this->adminLink,
+        ];
+
+
+        $view = $this->viewPrefix . 'trainings/_finish_evaluation';
+
+        return $this->render($view , $data);
+    }
+
+    /**
+     * finishin/closing Traning evaluation
+     * @param string $hashID
+     * @return string|RedirectResponce
+     * 
+     */
+    public function finishEvaluationEmployee($hash_id){
+
+        if(!$hash_id){
+            return redirect()->to($this->adminLink)->with('error', 'Invalid attendee identifier.');
+        }
+
+        
+        $trainingAttendee = $this->trainingAttendeeModel->getAttendeeByHashId($hash_id);
+
+        if (! $trainingAttendee) {
+            return redirect()->to($this->adminLink)->with('error', lang('Hr.trainingNotFound'));
+        }
+
+        $trainingAttendee->result = 'Completed';
+        $this->trainingAttendeeModel->save($trainingAttendee);
+        $traniningID = $trainingAttendee->training_id;
+        $traningHashID = $this->trainingsModel->getTraningById($traniningID);
+
+         return redirect()->to($this->adminLink.'viewSchedule/'.$traningHashID->hash_id)->with('success', 'Finished the evaluation');
+
+
     }
     
     /**
@@ -597,7 +682,7 @@ class TrainingsController extends AdminController
          $training->status = 'completed';
          $this->trainingsModel->save($training);
 
-        return redirect()->to($this->adminLink . 'viewSchedule/'.$hash_id)->with('success', 'Training converted to draft successfully.');
+        return redirect()->to($this->adminLink . 'viewSchedule/'.$hash_id)->with('success', 'Training successfully completed.');
 
        
     }
@@ -871,7 +956,7 @@ class TrainingsController extends AdminController
         helper('form');
 
         $data = [
-            'allPending'     => $allPending,
+            'training'     => $allPending,
             'thisWeekCount'  => $thisWeekCount,
             'thisMonthCount' => $thisMonthCount,
             'thisYearCount'  => $thisYearCount,
@@ -899,7 +984,19 @@ class TrainingsController extends AdminController
         }
 
         $attendees = $this->trainingAttendeeModel->getSelectedFieldsAttendeesByTrainingId($training->id);
+        $trainerUserID = null; 
+        $trainerName   = null;
 
+        if (!empty($training->trainer_name)) {
+
+            $trainerUserID = $this->employeeModel->getEmployeeById($training->trainer_name);
+
+            if ($trainerUserID && !empty($trainerUserID->user_id)) {
+                $trainerName = $this->userModel->getEmployeeNameByUserId($trainerUserID->user_id);
+            }
+        }
+
+        
         // Fetch attachments
         $attachments = [];
         if ($training->attachment) {
@@ -914,6 +1011,8 @@ class TrainingsController extends AdminController
         $data =[
             'training'   => $training,
             'attendees'  => $attendees,
+            'trainerUserID' => $trainerUserID,
+            'trainerName'   => $trainerName ?? null,
             'attachments' => $attachments,
             'adminLink'  => $this->adminLink,
         ];
@@ -922,6 +1021,55 @@ class TrainingsController extends AdminController
 
         return $this->render($view, $data);
     
+    }
+
+    /**
+     * displaying the closed evaluation form
+     * @return string|RedirectResponse
+     */
+    public function viewAttendeeClosed($hash_id){
+
+       $attendee = $this->trainingAttendeeModel->getSelectedFieldsAttendeeByHashId($hash_id);
+
+        if (!$attendee) {
+            return redirect()->to($this->adminLink)->with('error', lang('Hr.attendeeNotFound'));
+        }
+
+        // Step 1: Get ALL evaluations for this training (from any employee)
+        $allEvaluations = $this->trainingEvaluationModel->getTrainingEvaluationsByTrainingId($attendee->training_id);
+
+        // Step 2: Extract UNIQUE questions per level
+        $uniqueQuestions = [];
+        foreach ($allEvaluations as $eval) {
+            if (!empty(trim($eval->question))) {
+                $uniqueQuestions[$eval->evaluation_level][$eval->question] = true;
+            }
+        }
+
+        // Convert to simple array and sort
+        foreach ($uniqueQuestions as $level => &$questions) {
+            $questions = array_keys($questions);
+            sort($questions);
+        }
+
+        // Step 3: Get THIS employee's answers (for pre-filling)
+        $employeeAnswers = [];
+        $thisEmployeeEvals = $this->trainingEvaluationModel->getTrainingEmployeeEvaluations($attendee->training_id, $attendee->employee_user_id);
+
+        foreach ($thisEmployeeEvals as $eval) {
+            $employeeAnswers[$eval->evaluation_level][$eval->question] = $eval->answer;
+        }
+
+        helper('form');
+        $data = [
+            'attendee'         => $attendee,
+            'uniqueQuestions'  => $uniqueQuestions,
+            'employeeAnswers'  => $employeeAnswers,
+            'adminLink'        => $this->adminLink,
+        ];
+        $view = $this->viewPrefix . 'trainings/_show_evaluation';
+        return $this->render($view , $data);
+
     }
 
     /**
@@ -952,7 +1100,7 @@ class TrainingsController extends AdminController
             'adminLink' => $this->adminLink,
         ];
 
-        $view = $this->viewPrefix . 'trainings/re_schedule';
+        $view = $this->viewPrefix . 'trainings/reScheduled';
 
         return $this->render($view, $data);
 
@@ -1063,7 +1211,7 @@ class TrainingsController extends AdminController
             'adminLink' => $this->adminLink,
         ];
 
-        $view = $this->viewPrefix . 'trainings/externalTrainingApprove';
+        $view = $this->viewPrefix . 'trainings/_external_training_approve';
        return $this->render($view, $data);
     }
 
@@ -1172,7 +1320,6 @@ class TrainingsController extends AdminController
                 'byBranch'            => $byBranch,
                 'byEmployee'          => $byEmployee,
                 'donutData'           => $chartData['donut'],
-                'branchChart'         => $chartData['branch'],
                 'deptChart'           => $chartData['department'],
                 'employeeChart'       => $chartData['employee'],
                 'calendarEvents'      => json_encode($calendarEvents, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
@@ -1221,7 +1368,6 @@ class TrainingsController extends AdminController
         $data = [
             'success'       => true,
             'donutData'     => $chartData['donut'],
-            'branchChart'   => $chartData['branch'],
             'deptChart'     => $chartData['department'],
             'employeeChart' => $chartData['employee'],
             'periodTitle'   => $title
@@ -1540,7 +1686,7 @@ class TrainingsController extends AdminController
 
 
         $employee = $this->employeesModel->getEmployeeByUserId($userId);
-        $deptHead = $this->departmentsModel->getDepartmentHeadByEmployeeId($employee->id);
+        $deptHead = $this->departmentsModel->getDepartmentByHeadEmployeeId($employee->id);
         $department = $this->departmentsModel->getDepartmentByHashId($hash_id);
 
         if (!$department) {
@@ -1920,8 +2066,8 @@ class TrainingsController extends AdminController
         $userIds = $this->request->getPost('user_ids') ?? [];
 
         // Hard delete existing attendees directly via DB to bypass callbacks
-        $this->trainingAttendeeModel->db->table($this->trainingAttendeeModel->table)
-            ->getTrainingAttendeesByTrainingId($training->id);
+        $this->trainingAttendeeModel->deleteTrainingAttendeesByTrainingId($training->id);
+
 
         // Insert new attendees
         foreach ($userIds as $userId) {
