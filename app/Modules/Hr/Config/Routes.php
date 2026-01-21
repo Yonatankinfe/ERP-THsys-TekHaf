@@ -296,4 +296,37 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Hr\Controllers'], static
     });
 
 
+    // Jobs
+    $routes->group('hr/jobs', static function ($routes) {
+
+        $routes->match(['GET', 'POST'], '/', 'JobsController::list', ['as' => 'jobs-list']);
+        $routes->get('internal-vacancies', 'JobsController::internalVacancies', ['as' => 'jobs-internal-vacancies']);
+        $routes->get('new', 'JobsController::create', ['as' => 'job-new']);
+        $routes->get('show/(:any)', 'JobsController::show/$1', ['as' => 'job-show']);
+        $routes->get('edit/(:any)', 'JobsController::edit/$1', ['as' => 'job-edit']);
+        $routes->post('request-approval/(:any)', 'JobsController::requestApproval/$1');
+        $routes->post('validateField/(:any)', 'JobsController::validateField/$1');
+        $routes->post('requestceo/(:any)', 'JobsController::requestceoApproval/$1');
+        $routes->post('approve/(:any)', 'JobsController::approve/$1');
+        $routes->post('rejected/(:any)', 'JobsController::rejected/$1');
+        $routes->post('backtodraft/(:any)', 'JobsController::backtToDraft/$1');
+        $routes->post('rejectedbyHR/(:any)', 'JobsController::rejectedByHR/$1');
+        $routes->post('search', 'JobsController::search', ['as' => 'jobs-search']);
+        $routes->post('save', 'JobsController::save');
+        $routes->get('(:num)/delete', 'JobsController::delete/$1', ['as' => 'job-delete']);
+        $routes->post('delete-batch', 'JobsController::deleteBatch');
+        
+    
+        $routes->get('rejectedceoForm/(:any)?', 'JobsController::rejectedCeoForm/$1', ['as' => 'jobs-rejectedceoForm']);
+        $routes->get('approvalform/(:any)', 'JobsController::approvalform/$1', ['as' => 'jobs-approvalform']);
+        $routes->get('backtodraftform/(:any)', 'JobsController::backToDraftForm/$1', ['as' => 'jobs-backtodraftform']);
+        $routes->get('rejectedform/(:any)?', 'JobsController::rejectedform/$1', ['as' => 'jobs-rejectedform']);
+        $routes->get('requestform/(:any)?', 'JobsController::requestForm/$1', ['as' => 'jobs-requestform']);
+        $routes->get('requestceoform/(:any)?', 'JobsController::requestCeoForm/$1', ['as' => 'jobs-requestceoform']);
+        $routes->get('rejectedhrform/(:any)?', 'JobsController::rejectedHrForm/$1', ['as' => 'jobs-rejectedhrform']);
+        $routes->get('approvalformceo/(:any)?', 'JobsController::approvalFormCeo/$1', ['as' => 'jobs-approvalformceo']);
+
+    });
+
+
 });

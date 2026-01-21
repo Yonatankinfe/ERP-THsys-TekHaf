@@ -1,7 +1,6 @@
 <?php
 
-namespace App\Models;
-
+namespace App\Modules\Hr\Models;
 use CodeIgniter\Model;
 
 class SignupModel extends Model

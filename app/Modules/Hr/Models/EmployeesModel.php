@@ -350,6 +350,8 @@ class EmployeesModel extends Model
                     ->first();
     }
 
+    
+
     /**
      * get employees by department id
      * @return array|Employee[]

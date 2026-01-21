@@ -117,6 +117,23 @@ class PersonnelsModel extends Model
         return $results;
     }
 
+
+    /**
+     * get personnel request by request number
+     * @param string $requestNumber The request number
+     * @return Personnel|null The personnel request entity or null if not found
+     */
+    public function getRequestByRequestNumber(string $requestNumber)
+    {
+        return $this->where('request_number', $requestNumber)->first();
+    }
+
+    /**
+     * Get request numbers by department ID, including those where the department ID is part of a comma-separated list.
+     *
+     * @param int $departmentId The ID of the department
+     * @return array Array of request numbers
+     */
     public function getRequestNumbersByDepartment(int $departmentId): array
     {
         // Instantiate the PersonnelsModel

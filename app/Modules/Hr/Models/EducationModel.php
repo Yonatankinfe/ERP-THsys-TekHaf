@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Models;
+namespace App\Modules\Hr\Models;
 
 use CodeIgniter\Model;
 
@@ -36,6 +36,19 @@ class EducationModel extends Model
         
 
     ];
+
+    /**
+     * Get educations for applicant
+     * @param int $applicantId
+     * @return array
+     */
+    public function getEducationsForApplicant($applicantId)
+    {
+        return $this->where('applicant_id', $applicantId)
+                    ->where('deleted_at', null)
+                    ->findAll();
+    }
+
     public function getByApplicantID($applicantID) {
         return $this
             ->where('applicant_id', $applicantID)

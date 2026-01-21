@@ -85,12 +85,12 @@ class DisciplinesModel extends Model
     }
 
     /**
- * Get the name (title) of a discipline by its ID
- *
- * @param int $id
- * @return string|null
- */
-public function getDisciplinesName($id)
+     * Get the name (title) of a discipline by its ID
+     *
+     * @param int $id
+     * @return string|null
+     */
+    public function getDisciplinesName($id)
     {
         $discipline = $this->find($id);
 
@@ -102,6 +102,19 @@ public function getDisciplinesName($id)
         return is_array($discipline) ? ($discipline['title'] ?? null) : ($discipline->title ?? null);
     }
     
+    /**
+     * Get recent discipline cases for employee
+     * @param int $employeeId
+     * @param string $cutoffDate
+     * @return array
+     */
+    public function getRecentDisciplineCases($employeeId, $cutoffDate)
+    {
+        return $this->where('employee_id', $employeeId)
+                    ->where('date_of_incident >=', $cutoffDate)
+                    ->where('deleted_at', null)
+                    ->findAll();
+    }
     public function deleteMeta(array $data): array
     {
         // if it is a soft delete, return at once

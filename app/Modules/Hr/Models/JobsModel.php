@@ -32,6 +32,9 @@ class JobsModel extends Model
         'salary_benefits_visible',
         'benefits',
         'position_type',
+        'job_type',
+        'internal_performance_requirement',
+        'internal_years_at_position',
         'required_skills',
         'posted_date',
         'closing_date',
@@ -49,6 +52,16 @@ class JobsModel extends Model
         'hr_reviewed_at',
         'private_remark',
         'public_remark',
+        'internal_performance_requirement',
+        'internal_years_at_position',
+        'use_external_interview',
+        'use_external_written_exam',
+        'use_external_technical_exam',
+        'use_internal_written_exam',
+        'use_internal_interview',
+        'use_internal_technical_exam',
+        'use_internal_performance',
+        'use_internal_tenure',
         'is_active',
         'created_at',
         'updated_at',
@@ -119,6 +132,15 @@ class JobsModel extends Model
                     'required' => 'The Closing date is required.'
                 ]
             ],
+            'job_type' => [
+                'rules' => 'permit_empty|in_list[internal,external]',
+            ],
+            'internal_performance_requirement' => [
+                'rules' => 'permit_empty|numeric|greater_than_equal_to[0]|less_than_equal_to[100]',
+            ],
+            'internal_years_at_position' => [
+                'rules' => 'permit_empty|integer|greater_than_equal_to[0]',
+            ],
         ];
     }
 
@@ -150,6 +172,18 @@ class JobsModel extends Model
     }
 
     /**
+     * get open internal jobs
+     * @return array<Job> Array of open internal jobs
+     */
+    public function getJobInternalOpen()
+    {
+        return $this->where('status', 'open')
+                    ->where('job_type', 'internal')
+                    ->where('deleted_at', null)
+                    ->findAll();
+    }
+
+    /**
      * Retrieves the job title by job ID.
      *
      * @param int $id The job ID
@@ -161,6 +195,14 @@ class JobsModel extends Model
         return $job ? $job->title : null;
     }
 
+    /**
+     * get job by hash id
+     * @return Job|null The job entity or null if not found
+     */
+    public function getJobByHashId($hashId)
+    {
+        return $this->where('hash_id', $hashId)->first();
+    }
 
 
     /**
@@ -232,7 +274,26 @@ class JobsModel extends Model
 
         return $data;
     }
-    
+    public function countOpenExternalJobs(): int
+{
+    return $this->where('status', 'open')
+                ->where('job_type', 'external')
+                ->where('deleted_at IS NULL')
+                ->countAllResults();
+}
+
+/**
+ * Returns only open jobs that are external.
+ */
+public function filterOpenExternalJobs(): array
+{
+    $query = $this->builder()
+                  ->where('status', 'open')
+                  ->where('job_type', 'external')
+                  ->where('deleted_at IS NULL');
+
+    return $query->get()->getResult($this->returnType);
+}
 }
 
 
