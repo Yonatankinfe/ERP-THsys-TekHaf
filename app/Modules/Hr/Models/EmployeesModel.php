@@ -188,7 +188,6 @@ class EmployeesModel extends Model
     /**
      * Override find to join with users table.
      */
-
     public function find($id = null)
     {
         $this->select(
@@ -202,6 +201,30 @@ class EmployeesModel extends Model
         );
         return parent::find($id);
     }
+
+    /**
+     * getting employee by department and employment status
+     * active and probation only
+    */
+    public function getEmployeeByDepartmentAndEmploymentStatus($departmentId)
+    {
+        return $this->builder()
+                    ->select('employees.*, users.first_name, users.last_name')
+                    ->join('users', 'users.id = employees.user_id')
+                    ->where('employees.department_id', $departmentId) 
+                    ->whereIn('employees.employment_status', ['active', 'probation'])
+                    ->get()
+                    ->getResult();
+    }
+
+    /**
+     * get current user id 
+     * 
+     */
+    public function getUserIDEmployee($currentUserId){
+        return $this->where('user_id', $currentUserId)->first();
+    }
+    
 
     public function findAll(?int $limit = null, int $offset = 0)
     {
@@ -308,15 +331,47 @@ class EmployeesModel extends Model
 
         return null;
     }
-    
+
+    /**
+     * get employee by user id
+     * @return object|null
+     */
     public function getEmployeeByUserId(int $userId): ?object
     {
         return $this->where('user_id', $userId)->first();
     }
 
-    public function getEmployeeIdByUserId(int $userId): ?int
+    /**
+     * get employee by employee id
+     * @return object|null
+     */
+    public function getEmployeeById($employeeId){
+        return $this->where('employees.id',$employeeId)
+                    ->first();
+    }
+
+    /**
+     * get employees by department id
+     * @return array|Employee[]
+     */
+    public function getEmployeesByDepartmentId($departmentid)
     {
-        $employee = $this->select('id')->where('user_id', $userId)->first();
+        return $this->builder()
+                ->select('employees.*, users.first_name, users.last_name')
+                    ->join('users', 'users.id = employees.user_id')
+                    ->where('employees.department_id', $departmentid) 
+                    ->whereIn('employees.employment_status', ['active', 'probation'])
+                    ->get()
+                    ->getResult();
+    }
+
+    /**
+     * get employee id by user id
+     * @return string|null
+     */
+    public function getEmployeeIdByUserId(int $userId): ?string
+    {
+        $employee = $this->where('user_id', $userId)->first();
         return $employee ? $employee->id : null;
     }
     

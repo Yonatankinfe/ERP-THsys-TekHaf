@@ -2,21 +2,21 @@
 
 namespace App\Modules\Departments\Models;
 
+use App\Modules\Departments\Entities\Department;
 use CodeIgniter\Model;
 
 class DepartmentsModel extends Model
 {
-    protected $table = 'departments';
-    protected $primaryKey = 'id';
-
-    protected $returnType = \App\Modules\Departments\Entities\Department::class; // default array
+    protected $table          = 'departments';
+    protected $primaryKey     = 'id';
+    protected $returnType     = Department::class; // default array
     protected $useSoftDeletes = true;
 
     // should match the categories rule in_list
-    public $departmentCategories = [];
-    public $categoriesKeys = [];
-
+    public $departmentCategories   = [];
+    public $categoriesKeys   = [];
     protected $allowedFields = [
+        'id',
         'hash_id',
         'title',
         'employee_id',
@@ -24,91 +24,176 @@ class DepartmentsModel extends Model
         'status',
         'approval_status',
         'approved_by',
-        'rejected_by',
         'approved_at',
         'approval_comment',
+        'rejected_by',
         'rejected_at',
         'rejected_comment',
-        'created_by',
-        'updated_by',
         'revert_by',
         'revert_at',
         'revert_comment',
+        'created_by',
+        'updated_by'
     ];
 
-    public $validationRules = [];
 
-    protected $useTimestamps = true;
-    protected $createdField = 'created_at';
-    protected $updatedField = 'updated_at';
-    protected $deleted_at = 'deleted_at';
+    public $validationRules   = [];
+    protected $allowCallbacks = true;
+    protected $beforeDelete   = ['deleteMeta'];
+    protected $useTimestamps  = true;
+    protected $createdField   = 'created_at';
+    protected $updatedField   = 'updated_at';
+    protected $deleted_at     = 'deleted_at';
 
     public function __construct()
     {
         parent::__construct();
 
-        /* $this->departmentCategories = [
-            'Finance'    => lang('Departments.labelFinance'),
-            'Marketing' => lang('Departments.labelMarketing'),
+        $this->departmentCategories = [
+            'News'    => lang('Departments.labelNewsSingle'),
+            'Article' => lang('Departments.labelArticle'),
             'Department'    => lang('Departments.labelDepartment')];
 
         $this->categoriesKeys = implode(',', array_keys($this->departmentCategories));
-        */
 
         $this->validationRules = [
             'id' => [
                 'rules' => 'permit_empty|numeric',
             ],
-            'title' => [
-                'label' => lang('Departments.title'),
-                'rules' => 'required|min_length[6]|max_length[100]',
-            ],
-            'description' => [
-                'label' => lang('Departments.description'),
-                'rules' => 'permit_empty|min_length[6]',
-            ],
+           'title' => [
+                'label' => 'Title',
+                'rules' => 'required|is_unique[departments.title,id,{id}]',//if i need to setup lenght limit
+            ]
         ];
     }
 
     /**
-     *
-     * @return array|null
+     * get department by employee id
      */
-    public function getDepartments()
-    {
-        $query = $this->db->query('(SELECT * FROM ' . $this->table . ') ');
-
-        return $query->getResultArray();
-    }
-
-    // Custom method to get sorted departments
-    public function getSortedDepartments($orderBy = 'title', $order = 'ASC')
-    {
-        return $this->orderBy($orderBy, $order)->findAll();
+    public function getEmployeeDepartment($employeeId){
+        return $this->where('employee_id', $employeeId)
+                    ->where('deleted_at', null)
+                    ->first();
     }
 
     /**
-     * Event-triggered method to delete department meta info if the department is being purged
-     * from the system
+     * get department by head employee id
+     * @return Department|null
      */
+    public function getDepartmentByHeadEmployeeId($employeeId){
+        return $this->where('employee_id', $employeeId)
+                    ->where('deleted_at', null)
+                    ->first();
+    }
+    
+    /**
+     * get department by hash id
+     */
+    public function getDepartmentByHashId($hashId)
+    {
+        return $this->where('hash_id', $hashId)
+                    ->first();
+    }
 
     /**
+    * get department by id
+    * @return Department|null
+    */
+    public function getDepartmentById($departmentId){
+        return $this->where('id', $departmentId)
+                    ->where('deleted_at', null)
+                    ->first();
+    }
+
+    /**
+     * get departments with given status
+     * @return array
+     */
+    public function getDepartmentsWihStatus($status = 'active'){
+        return $this->where('status', $status)
+                    ->where('deleted_at', null)
+                    ->findAll();
+    }
+
+    /**
+     * get department heads with their department names
+     * and only active not soft deleted
+     * @return array
+     */
+    public function getEmployeeDepartmentHeads()
+    {
+        return $this->select('
+            departments.employee_id as id,
+            departments.title as department_name
+        ')
+            ->where('departments.deleted_at', null)
+            ->where('departments.status', 'active')
+            ->where('departments.employee_id IS NOT NULL')
+            ->where('departments.employee_id !=', 0)
+            ->findAll();
+    }
+
+    /**
+     * get employees by department id
+     * @return array
+     */
+    public function getEmployeeByDepartmentId($departmentId){
+        return $this->where('department_id', $departmentId)
+                    ->where('status', 'active')
+                    ->where('deleted_at', null)
+                    ->findAll();
+    }
+
+
+     /**
      * Get all departments with approval_status = 'approved'
      *
      * @return array|Department[]
      */
     public function getApprovedDepartments()
     {
-        return $this->where('approval_status', 'approved')->orderBy('title', 'ASC')->findAll();
+        return $this->where('approval_status', 'approved')
+                    ->findAll();
+    }
+
+
+    /*
+    * get the department head that are 
+    * active not 0 or null 
+    * and not soft deleted 
+    *
+    * Get all active department heads with user and employee details
+    * @return array
+    */
+    public function getDepartmentHeadsWithDetails()
+    {
+        return $this->select('
+            departments.id AS department_id,
+            departments.title AS department_name,
+            employees.id AS employee_id,
+            employees.employee_code,
+            employees.cell_phone AS phone,
+            users.first_name,
+            users.last_name,
+            users.id AS user_id
+        ')
+        ->join('employees', 'employees.id = departments.employee_id', 'left')
+        ->join('users', 'users.id = employees.user_id', 'left')
+        ->where('departments.deleted_at', null)
+        ->where('departments.status', 'active')
+        ->where('departments.employee_id IS NOT NULL')
+        ->where('departments.employee_id !=', 0)
+        ->where('employees.user_id IS NOT NULL') // safety
+        ->findAll();
     }
 
     /**
-     * Get the name (title) of a department by its ID
-     *
-     * @param int $id
-     * @return string|null
-     */
-    public function getDepartmentsName($id)
+ * Get the name (title) of a department by its ID
+ *
+ * @param int $id
+ * @return string|null
+ */
+public function getDepartmentsName($id)
     {
         $department = $this->find($id);
 
@@ -117,43 +202,34 @@ class DepartmentsModel extends Model
         }
 
         // Handle both entity and array cases
-        return is_array($department)
-            ? $department['title'] ?? null
-            : $department->title ?? null;
+        return is_array($department) ? ($department['title'] ?? null) : ($department->title ?? null);
     }
-
+    
     public function deleteMeta(array $data): array
     {
         // if it is a soft delete, return at once
-        if (!$data['purge']) {
+        if (! $data['purge']) {
             return $data;
         }
 
         $department = $this->withDeleted()->find($data['id'][0]); // Retrieve the entity
 
-        if (!$department) {
+        if (! $department) {
             return $data;
         }
 
-        if (!empty($department->allMeta())) {
+        if (! empty($department->allMeta())) {
             $department->deleteResourceMeta();
         }
 
         return $data;
     }
-
-    /**
-     * Generate unique hash id
-     */
-    public function generateUniqueHashId()
-    {
-        // Generate 16 random bytes of binary data
-        $randomBytes = random_bytes(9);
-
-        // Convert the binary data to a hexadecimal string
-        $hashId = bin2hex($randomBytes);
-
-        return $hashId;
-    }
     
 }
+
+
+
+
+
+
+

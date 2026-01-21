@@ -258,13 +258,7 @@ $userModel = new UserModel();
 <x-admin-box>
     <!-- Tabs -->
     <ul class="nav nav-underline mb-3" id="myTab" role="tablist">
-        <li class="nav-item" role="presentation">
-            <button class="nav-link active fw-normal" id="balance-tab"
-                    data-bs-toggle="tab" data-bs-target="#balance-tab-pane"
-                    type="button" role="tab" aria-controls="balance-tab-pane" aria-selected="true">
-                <i data-lucide="wallet"></i> <?= lang('Hr.balance') ?>
-            </button>
-        </li>
+        
 
         <?php if (!empty($leaveRequest)) : ?>
             <li class="nav-item" role="presentation">
@@ -276,11 +270,19 @@ $userModel = new UserModel();
             </li>
         <?php endif; ?>
 
-        <li class="nav-item" role="presentation">
-            <button class="nav-link fw-normal" id="requests-tab"
+        <li class="nav-item-active" role="presentation">
+            <button class="nav-link active fw-normal" id="requests-tab"
                     data-bs-toggle="tab" data-bs-target="#requests-tab-pane"
                     type="button" role="tab" aria-controls="requests-tab-pane" aria-selected="false">
                 <i data-lucide="file-text"></i> <?= lang('Hr.leaveRequests') ?>
+            </button>
+        </li>
+
+        <li class="nav-item" role="presentation">
+            <button class="nav-link fw-normal" id="balance-tab"
+                    data-bs-toggle="tab" data-bs-target="#balance-tab-pane"
+                    type="button" role="tab" aria-controls="balance-tab-pane" aria-selected="true">
+                <i data-lucide="wallet"></i> <?= lang('Hr.balance') ?>
             </button>
         </li>
     </ul>
@@ -288,7 +290,7 @@ $userModel = new UserModel();
     <!-- Tab Panes -->
     <div class="tab-content" id="myTabContent">
         <!-- Balance Tab -->
-        <div class="tab-pane fade show active" id="balance-tab-pane" role="tabpanel" aria-labelledby="balance-tab" tabindex="0">
+        <div class="tab-pane fade" id="balance-tab-pane" role="tabpanel" aria-labelledby="balance-tab" tabindex="0">
             <div class="card-body p-4">
                 <?php if (!empty($Allleavebalance)): ?>
                     <ul class="list-group list-group-flush">
@@ -441,7 +443,7 @@ $userModel = new UserModel();
         <?php endif; ?>
 
         <!-- Leave Requests Tab -->
-        <div class="tab-pane fade" id="requests-tab-pane" role="tabpanel" aria-labelledby="requests-tab" tabindex="0">
+        <div class="tab-pane fade show active" id="requests-tab-pane" role="tabpanel" aria-labelledby="requests-tab" tabindex="0">
             <div class="col-md-16 pt-3 pb-3">
                 <div class="position-relative">
                     <div class="d-flex justify-content-end">
@@ -495,93 +497,92 @@ $userModel = new UserModel();
                     </tr>
                     </thead>
                     <tbody>
-                    <?php foreach ($leave as $leaveItem) : ?>
-                        <tr>
-                            <td class="px-4 py-2"><?= esc(ucfirst($employeeName)) ?>
-                                <div class="small text-muted">+251 <?=  $employee->cell_phone ?></div> 
-                            </td>
-                            
-                            <td class="px-4 py-2"><?= esc($leaveTypeNames[$leaveItem->id]) ?></td>
-                            <td class="px-4 py-2"><?= !empty($leaveItem->submitted_at) ? date('M j, Y', strtotime($leaveItem->submitted_at)) : 'N/A' ?></td>
-                            <td class="px-4 py-2"><?= !empty($leaveItem->start_date) ? date('M j, Y', strtotime($leaveItem->start_date)) : 'N/A' ?></td>
-                            <td class="px-4 py-2"><?= !empty($leaveItem->end_date) ? date('M j, Y', strtotime($leaveItem->end_date)) : 'N/A' ?></td>
-                            <td class="px-4 py-2"><?= !empty($leaveItem->return_date) ? date('M j, Y', strtotime($leaveItem->return_date)) : 'N/A' ?></td>
+                        <?php foreach ($leave as $leaveItem) : ?>
+                            <tr>
+                                <td class="px-4 py-2"><?= esc(ucfirst($employeeName)) ?>
+                                    <div class="small text-muted">+251 <?=  $employee->cell_phone ?></div> 
+                                </td>
+                                
+                                <td class="px-4 py-2"><?= esc($leaveTypeNames[$leaveItem->id]) ?></td>
+                                <td class="px-4 py-2"><?= !empty($leaveItem->submitted_at) ? date('M j, Y', strtotime($leaveItem->submitted_at)) : 'N/A' ?></td>
+                                <td class="px-4 py-2"><?= !empty($leaveItem->start_date) ? date('M j, Y', strtotime($leaveItem->start_date)) : 'N/A' ?></td>
+                                <td class="px-4 py-2"><?= !empty($leaveItem->end_date) ? date('M j, Y', strtotime($leaveItem->end_date)) : 'N/A' ?></td>
+                                <td class="px-4 py-2"><?= !empty($leaveItem->return_date) ? date('M j, Y', strtotime($leaveItem->return_date)) : 'N/A' ?></td>
 
-                            <td class="px-4 py-2">
-                                <?php
-                                $statusBadge = match ($leaveItem->status) {
-                                    'approved' => 'bg-success-subtle text-success-emphasis',
-                                    'rejected' => 'bg-danger-subtle text-danger-emphasis',
-                                    'pending'  => 'bg-warning-subtle text-warning-emphasis',
-                                    'draft'    => 'bg-secondary-subtle text-secondary-emphasis',
-                                    default    => 'bg-light text-dark',
-                                };
-                                ?>
-                                <span class="badge <?= $statusBadge ?> rounded-pill">
-                                    <?= esc(ucfirst($leaveItem->status ?? 'Pending')) ?>
-                                </span>
-                            </td>
-                            
-                            <td class="text-end px-4 py-2">
-                                <div class="btn-group">
-                                    <button type="button" class="btn btn-sm btn-light dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
-                                        <i class="fas fa-ellipsis-h"></i>
-                                    </button>
-                                    <ul class="dropdown-menu dropdown-menu-end">
-                                        <?php if ($leaveItem->status === 'draft'): ?>
-                                            <li>
-                                                <a class="dropdown-item" 
-                                                    hx-get="<?= $adminLink . 'showLeave/' . esc($leaveItem->hash_id) ?>"
-                                                    hx-target="#modals-container"
-                                                    hx-trigger="click"
-                                                    hx-swap="innerHTML"
-                                                    _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop"
-                                                    >
-                                                    <?= lang('Hr.show') ?>
-                                                </a>
-                                            </li>
-                                            <li>
-                                                <a class="dropdown-item" 
-                                                    hx-get="<?= $adminLink . 'editLeave/' . esc($leaveItem->hash_id) ?>"
-                                                    hx-target="#modals-container"
-                                                    hx-trigger="click"
-                                                    hx-swap="innerHTML"
-                                                    _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop"
-                                                    >
-                                                    <?= lang('Hr.edit') ?>
-                                                </a>
-                                            </li>
-                                            <li>
-                                                <a class="dropdown-item"
-                                                    hx-get="<?= $adminLink . 'request-approvalfrom/' . esc($leaveItem->hash_id) ?>"
-                                                    hx-target="#modals-container"
-                                                    hx-trigger="click"
-                                                    hx-swap="innerHTML"
-                                                     _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">    
-                                                <?= lang('Hr.request') ?>
-                                                </a>
-                                            </li>
-                              
+                                <td class="px-4 py-2">
+                                    <?php
+                                    $statusBadge = match ($leaveItem->status) {
+                                        'approved' => 'bg-success-subtle text-success-emphasis',
+                                        'rejected' => 'bg-danger-subtle text-danger-emphasis',
+                                        'pending'  => 'bg-warning-subtle text-warning-emphasis',
+                                        'draft'    => 'bg-secondary-subtle text-secondary-emphasis',
+                                        default    => 'bg-light text-dark',
+                                    };
+                                    ?>
+                                    <span class="badge <?= $statusBadge ?> rounded-pill">
+                                        <?= esc(ucfirst($leaveItem->status ?? 'Pending')) ?>
+                                    </span>
+                                </td>
+                                
+                                <td class="text-end px-4 py-2">
+                                    <div class="btn-group">
+                                        <button type="button" class="btn btn-sm btn-light dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+                                            <i class="fas fa-ellipsis-h"></i>
+                                        </button>
+                                        <ul class="dropdown-menu dropdown-menu-end">
+                                            <?php if ($leaveItem->status === 'draft'): ?>
+                                                <li>
+                                                    <a class="dropdown-item" 
+                                                        hx-get="<?= $adminLink . 'showLeave/' . esc($leaveItem->hash_id) ?>"
+                                                        hx-target="#modals-container"
+                                                        hx-trigger="click"
+                                                        hx-swap="innerHTML"
+                                                        _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop"
+                                                        >
+                                                        <?= lang('Hr.show') ?>
+                                                    </a>
+                                                </li>
+                                                <li>
+                                                    <a class="dropdown-item" 
+                                                        hx-get="<?= $adminLink . 'editLeave/' . esc($leaveItem->hash_id) ?>"
+                                                        hx-target="#modals-container"
+                                                        hx-trigger="click"
+                                                        hx-swap="innerHTML"
+                                                        _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop"
+                                                        >
+                                                        <?= lang('Hr.edit') ?>
+                                                    </a>
+                                                </li>
+                                                <li>
+                                                    <a class="dropdown-item"
+                                                        hx-get="<?= $adminLink . 'request-approvalfrom/' . esc($leaveItem->hash_id) ?>"
+                                                        hx-target="#modals-container"
+                                                        hx-trigger="click"
+                                                        hx-swap="innerHTML"
+                                                         _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">    
+                                                    <?= lang('Hr.request') ?>
+                                                    </a>
+                                                </li>
+                                  
 
-                                        <?php elseif ($leaveItem->status === 'pending' || $leaveItem->status === 'approved'): ?>
-                                            <li>
-                                               <a class="dropdown-item" 
-                                                    hx-get="<?= $adminLink . 'showLeave/' . esc($leaveItem->hash_id) ?>"
-                                                    hx-target="#modals-container"
-                                                    hx-trigger="click"
-                                                    hx-swap="innerHTML"
-                                                    _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop"
-                                                    >
-                                                    <?= lang('Hr.show') ?>
-                                                </a>
-                                            </li>
-                                        <?php endif; ?>
-                                    </ul>
-
-                                </div>
-                            </td>
-                        </tr>
-                    <?php endforeach; ?>
+                                            <?php elseif ($leaveItem->status === 'pending' || $leaveItem->status === 'approved'): ?>
+                                                <li>
+                                                   <a class="dropdown-item" 
+                                                        hx-get="<?= $adminLink . 'showLeave/' . esc($leaveItem->hash_id) ?>"
+                                                        hx-target="#modals-container"
+                                                        hx-trigger="click"
+                                                        hx-swap="innerHTML"
+                                                        _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop"
+                                                        >
+                                                        <?= lang('Hr.show') ?>
+                                                    </a>
+                                                </li>
+                                            <?php endif; ?>
+                                        </ul>
+                                    </div>
+                                </td>
+                            </tr>
+                        <?php endforeach; ?>
                     </tbody>
                 </table>
             </div>

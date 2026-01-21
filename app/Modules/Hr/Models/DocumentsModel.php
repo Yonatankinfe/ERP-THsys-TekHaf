@@ -67,7 +67,22 @@ class DocumentsModel extends Model
         ];
     }
 
-  public function getDocument(int $emplyeeID, string $documentType): ?object 
+    /**
+     * Get attachment documents by their IDs
+     */
+    public function getAttachmentsByIds(array $attachmentIds){
+        return $this->whereIn('id', $attachmentIds)
+                    ->findAll();
+    }
+
+    /**
+     * Get document for a specific employee and document type
+     *
+     * @param int $emplyeeID
+     * @param string $documentType
+     * @return object|null
+     */
+    public function getDocument(int $emplyeeID, string $documentType): ?object 
     {
         return $this->where('employee_id', $emplyeeID)
                     ->where('document_type', $documentType)
@@ -88,7 +103,29 @@ class DocumentsModel extends Model
                     ->limit(1)
                     ->first(); 
     }
-    
+
+    /**
+     * get documents by their IDs
+     * @param array $attachmentIds
+     * @return array
+     */
+    public function getDocumentsByIdsForTraning($attachmentIds){
+        return $this->whereIn('id', $attachmentIds)
+                    ->findAll();
+    }
+
+    /**
+     * Get multiple documents by their IDs
+     * 
+     * @param array $documentIds Array of document IDs
+     * @param array $selectFields Fields to select (default: all)
+     * @return array
+     */
+    public function getDocumentsByIds($documentIds)
+    {
+        return $this->whereIn('id', $documentIds)
+                    ->findAll();
+    }
 
     /**
      * Event-triggered method to delete employee meta info if the employee is being purged

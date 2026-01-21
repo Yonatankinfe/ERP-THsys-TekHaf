@@ -64,6 +64,13 @@ class AuthGroups extends BonfireAuthGroups
             'description' =>
                 'Have access to CRM tools, sales reports, and marketing resources. They can update and manage customer data, track lead generation efforts, and access analytics relevant to customer engagement. Their permissions focus on customer interaction data rather than internal operations.',
         ],
+
+        'employee_user' => [
+            'title'       => 'Employee',
+            'description' => 'Regular employee with limited access to assigned tasks and information.',
+        ],
+
+
         'financemanager' => [
             'title' => 'Finance Manager',
             'description' =>
@@ -1106,7 +1113,22 @@ class AuthGroups extends BonfireAuthGroups
             'stocktransfer.*',
             'suppliers.*',            
                    
-        ],        
+        ],
+        
+        'employee_user' => [
+            'admin.*',
+            'groups.*',
+            'users.*',
+            'beta.*',
+            'widgets.*',
+            'consent.*',
+            'recycler.*',
+            'site.*',
+            'logs.*',
+            'me.*',
+            'pages.*',
+            'departments.*'
+        ],
 
         'procurement_officer' => [
             'admin.access',

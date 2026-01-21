@@ -41,6 +41,46 @@ class Module extends BaseModule
         ]);
 
         $sidebar->menu('sidebar')->collection('content')->addItem($disciplines);
-      
+
+        // personnels
+        $personnels  = new MenuItem([
+            'title'           => lang('Hr.personnel'),
+            'namedRoute'      => 'personnels-list',
+            'fontAwesomeIcon' => 'fas fa-file-signature',
+            'permission'      => 'personnels.view',
+        ]);
+
+        $sidebar->menu('sidebar')->collection('content')->addItem($personnels);
+
+
+        // performances
+        $performances  = new MenuItem([
+            'title'           => lang('Hr.performanceTitle'),
+            'namedRoute'      => 'performances-list',
+            'fontAwesomeIcon' => 'fa-solid fa-gauge',
+            'permission'      => 'performances.view',
+        ]);
+
+        $sidebar->menu('sidebar')->collection('content')->addItem($performances);
+
+        // grievances
+        $grievances  = new MenuItem([
+            'title'           => lang('Hr.grievanceTitle'),
+            'namedRoute'      => 'grievances-list',
+            'fontAwesomeIcon' => 'fa-solid fa-comments',
+            'permission'      => 'grievances.view',
+        ]);
+
+        $sidebar->menu('sidebar')->collection('content')->addItem($grievances);
+
+        //training
+        $trainings  = new MenuItem([
+            'title'           =>  lang('Hr.trainingTitle'),
+            'namedRoute'      => 'trainings-list',
+            'fontAwesomeIcon' => 'fa-solid fa-graduation-cap',
+            'permission'      => 'trainings.view',
+        ]);
+
+        $sidebar->menu('sidebar')->collection('content')->addItem($trainings);
     }
 }
