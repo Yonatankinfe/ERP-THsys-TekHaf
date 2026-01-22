@@ -81,7 +81,7 @@ $report_links = [
 ];
 
 $settings_links = [
-      'Company' => 'settings/company',
+    'Company' => 'settings/company',
     'Document' => 'settings/documents',
     'Specification' => 'items/categories',
     'Banks' => 'settings/banks',
@@ -96,6 +96,10 @@ $settings_links = [
     'Users' => 'settings/users',
     'Widgets' => 'settings/widgets',
   
+];
+
+$documents_links = [
+    'Documents' => 'documents',
 ];
 
 ?> 
@@ -283,6 +287,13 @@ $settings_links = [
             <?php endforeach; ?>
         </ul>
         </div>
+        </li>
+
+        <!-- Documents Group -->
+        <li class="nav-item">
+        <a class="nav-link <?= is_active_url(['documents']) ?>" href="<?= site_url(ADMIN_AREA . '/documents') ?>">
+        <i class="fas fa-file"></i> <span>Documents</span>
+        </a>
         </li>
 
         <!-- Qpmmetrics Group -->

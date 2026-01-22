@@ -19,8 +19,12 @@ class DocumentsModel extends Model
     public $categoriesKeys   = [];
     protected $allowedFields = [
         'hash_id',
+        'title',
+        'description',
         'document_number',
         'document_type',
+        'document_types',
+        'document_type_id',
         'employee_id',
         'path',
         'document_id',
@@ -91,17 +95,17 @@ class DocumentsModel extends Model
     }
 
     /**
-     * Get the most recent document of a specific type
+     * Get the most recent document whose document_number starts with the given prefix.
      *
-     * @param string $documentType
+     * @param string $prefix
      * @return object|array|null
      */
-    public function getLatestDocumentByType(string $documentType)
+    public function getLatestDocumentByType(string $prefix)
     {
-        return $this->where('document_type', $documentType)
+        return $this->like('document_number', $prefix, 'after')
                     ->orderBy('id', 'DESC')
                     ->limit(1)
-                    ->first(); 
+                    ->first();
     }
 
     /**

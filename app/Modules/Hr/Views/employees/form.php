@@ -291,7 +291,7 @@
                     </div>
                 </div>
 
- <div class="col-md-6">
+                <div class="col-md-6">
                     <label for="select_supervisor"><?= lang('Hr.Supervisor') ?> <span class="text-danger">*</span></label>
                     <input type="hidden" id="supervisor_id" name="supervisor_id" value="<?= old('supervisor_id', '') ?>">
                     <div class="dropdown">
@@ -356,7 +356,7 @@
                     </div>
                 </div>                
 
-<!-- Hire Date Display -->
+            <!-- Hire Date Display -->
                 <div class="col-md-6">
                     <label for="hire_date" class=""><?= lang('Hr.hireDate') ?></label>
                     <div class="line-input-group d-flex align-items-center border-bottom">

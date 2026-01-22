@@ -14,7 +14,8 @@ use CodeIgniter\HTTP\ResponseInterface;
 
 use App\Modules\Company\Models\LeaveTypeModel;
 use App\Modules\Hr\Models\EmployeesWorkExperienceModel;
-use App\Modules\Hr\Models\DocumentsModel;
+use App\Modules\Documents\Models\DocumentsModel;
+use App\Modules\Documents\Services\DocumentsService;
 use App\Modules\Hr\Models\EmployeesEducationHistoryModel;
 use App\Modules\Hr\Models\TrainingAttendeeModel;
 use App\Modules\Hr\Models\TrainingsModel;
@@ -32,7 +33,7 @@ use App\Modules\Payroll\Models\PensionRulesModel;
 use App\Modules\Payroll\Models\BanksModel;
 use App\Modules\Payroll\Models\DeductionTypesModel;
 use App\Modules\Payroll\Models\BenefitTypesModel;
-
+use App\Modules\Documents\Models\DocumentTypeModel;
 
 use App\Modules\Hr\Entities\Employee;
 
@@ -71,6 +72,7 @@ class EmployeesController extends AdminController
     protected $users;
     protected $usersModel;
     protected $documentsModel;
+    protected $documentsService;
     protected $providentFundModel;
     protected $trainingAttendeeModel;
     protected $workExperiencesEmployeeModel;
@@ -87,6 +89,7 @@ class EmployeesController extends AdminController
     protected $employeeBankModel;
     protected $pensionRulesModel;
     protected $benefitTypeModel;
+    protected $documentTypeModel;
 
     /**
      * @var string The theme used for rendering views.
@@ -126,6 +129,7 @@ class EmployeesController extends AdminController
         $this->users = new UserModel();
         $this->usersModel = new UserModel();
         $this->documentsModel = new DocumentsModel();
+        $this->documentsService = new DocumentsService();
         $this->providentFundModel = new ProvidentFundPlansModel();
         $this->pensionRulesModel = new PensionRulesModel();
         $this->workExperiencesEmployeeModel = new EmployeesWorkExperienceModel();
@@ -142,6 +146,7 @@ class EmployeesController extends AdminController
         $this->employeeBenefitModel = new EmployeeBenefitModel();
         $this->employeeBankModel = new EmployeeBankModel();
         $this->benefitTypeModel = new BenefitTypesModel();
+        $this->documentTypeModel = new DocumentTypeModel();
     }
 
     /**
@@ -287,21 +292,41 @@ class EmployeesController extends AdminController
         $user = $this->users->find($userId);
         $emplyeeID = $employee->id;
 
-        $policeDocument = $this->documentsModel->getDocument(
-            $emplyeeID,
-            "police_certificate",
+        $employeeDocumentsByOwner = $this->documentsService->getDocumentsFor(
+            'employees',
+            $emplyeeID
         );
-        $medicalDocument = $this->documentsModel->getDocument(
-            $emplyeeID,
-            "medical_certificate",
+
+        $employeeDocumentsById = $this->documentsService->getDocumentsByEmployee(
+            $emplyeeID
         );
-        $personalGuarantorDocument = $this->documentsModel->getDocument(
-            $emplyeeID,
-            "personal_guarantor",
+
+        $allEmployeeDocuments = [];
+
+        foreach (array_merge($employeeDocumentsByOwner, $employeeDocumentsById) as $doc) {
+            if (! isset($doc->id)) {
+                continue;
+            }
+            $allEmployeeDocuments[$doc->id] = $doc;
+        }
+
+        $allEmployeeDocuments = array_values($allEmployeeDocuments);
+
+        $policeDocument = $this->findLatestDocumentByPrefix(
+            $allEmployeeDocuments,
+            'PC/AI/'
         );
-        $experienceDocuments = $this->documentsModel->getDocument(
-            $emplyeeID,
-            "experience_letter",
+        $medicalDocument = $this->findLatestDocumentByPrefix(
+            $allEmployeeDocuments,
+            'MC/AI/'
+        );
+        $personalGuarantorDocument = $this->findLatestDocumentByPrefix(
+            $allEmployeeDocuments,
+            'PG/AI/'
+        );
+        $experienceDocuments = $this->findAllDocumentsByPrefix(
+            $allEmployeeDocuments,
+            'EL/AI/'
         );
 
         $workExperiences = $this->workExperiencesEmployeeModel->getByEmployeeID(
@@ -1009,21 +1034,44 @@ class EmployeesController extends AdminController
 
         $emplyeeID = $employee->id;
 
-        $policeDocument = $this->documentsModel->getDocument(
-            $emplyeeID,
-            "police_certificate",
+        // Load all documents related to this employee using the shared
+        // DocumentsService helpers, then identify the four HR slots by
+        // their document_number prefixes.
+        $employeeDocumentsByOwner = $this->documentsService->getDocumentsFor(
+            'employees',
+            $emplyeeID
         );
-        $medicalDocument = $this->documentsModel->getDocument(
-            $emplyeeID,
-            "medical_certificate",
+
+        $employeeDocumentsById = $this->documentsService->getDocumentsByEmployee(
+            $emplyeeID
         );
-        $personalGuarantorDocument = $this->documentsModel->getDocument(
-            $emplyeeID,
-            "personal_guarantor",
+
+        $allEmployeeDocuments = [];
+
+        foreach (array_merge($employeeDocumentsByOwner, $employeeDocumentsById) as $doc) {
+            if (! isset($doc->id)) {
+                continue;
+            }
+            $allEmployeeDocuments[$doc->id] = $doc;
+        }
+
+        $allEmployeeDocuments = array_values($allEmployeeDocuments);
+
+        $policeDocument = $this->findLatestDocumentByPrefix(
+            $allEmployeeDocuments,
+            'PC/AI/'
         );
-        $experienceDocuments = $this->documentsModel->getDocument(
-            $emplyeeID,
-            "experience_letter",
+        $medicalDocument = $this->findLatestDocumentByPrefix(
+            $allEmployeeDocuments,
+            'MC/AI/'
+        );
+        $personalGuarantorDocument = $this->findLatestDocumentByPrefix(
+            $allEmployeeDocuments,
+            'PG/AI/'
+        );
+        $experienceDocuments = $this->findAllDocumentsByPrefix(
+            $allEmployeeDocuments,
+            'EL/AI/'
         );
 
         $supervisorNumber = $employee->supervisor_id;
@@ -1188,47 +1236,7 @@ class EmployeesController extends AdminController
             ];
         }
     }
-    // adding document for employee other attachment
-    public function addDocument($hash_id)
-    {
-        $employee = $this->employeesModel
-            ->where("employees.hash_id", $hash_id)
-            ->first();
-
-        if (!$employee) {
-            return redirect()
-                ->to($this->backLink)
-                ->with("error", "Invalid employee ID.");
-        }
-
-        helper("form");
-        return $this->render($this->viewPrefix . "_add_attachment", [
-            "employee" => $employee,
-            "adminLink" => $this->adminLink,
-        ]);
-    }
-
-    //adding employee medical document
-    public function addMedicalDocument($hash_id)
-    {
-        $employee = $this->employeesModel
-            ->where("employees.hash_id", $hash_id)
-            ->first();
-
-        if (!$employee) {
-            return redirect()
-                ->to($this->backLink)
-                ->with("error", "Invalid employee ID.");
-        }
-
-        helper("form");
-        return $this->render($this->viewPrefix . "_add_medical_attachment", [
-            "employee" => $employee,
-            "adminLink" => $this->adminLink,
-        ]);
-    }
-
-    //serch for employee supervisor
+          //serch for employee supervisor
     public function search(): ResponseInterface
     {
         $this->userModel = new UserModel();
@@ -1286,6 +1294,57 @@ class EmployeesController extends AdminController
 
         return $this->response->setBody($output);
     }
+    // adding document for employee other attachment
+    public function addDocument($hash_id)
+    {
+        $employee = $this->employeesModel
+            ->where("employees.hash_id", $hash_id)
+            ->first();
+
+        if (!$employee) {
+            return redirect()
+                ->to($this->backLink)
+                ->with("error", "Invalid employee ID.");
+        }
+
+        helper("form");
+        return $this->render($this->viewPrefix . "/employees/_add_attachment", [
+            "employee" => $employee,
+            "adminLink" => $this->adminLink,
+            "documentTypes" => $this->documentTypeModel
+                ->orderBy("name", "ASC")
+                ->findAll(),
+        ]);
+    }
+
+
+    //adding employee medical document
+    public function addMedicalDocument($hash_id)
+    {
+        $employee = $this->employeesModel
+            ->where("employees.hash_id", $hash_id)
+            ->first();
+
+        if (!$employee) {
+            return redirect()
+                ->to($this->backLink)
+                ->with("error", "Invalid employee ID.");
+        }
+
+        helper("form");
+        return $this->render(
+            $this->viewPrefix . "/employees/_add_medical_attachment",
+            [
+                "employee" => $employee,
+                "adminLink" => $this->adminLink,
+                "documentTypes" => $this->documentTypeModel
+                    ->orderBy("name", "ASC")
+                    ->findAll(),
+            ],
+        );
+    }
+
+  
     // medical attachment form employee
     public function medicalAttachment($hash_id)
     {
@@ -1314,9 +1373,12 @@ class EmployeesController extends AdminController
 
             $newName = $file->getRandomName();
 
-            $lastDocument = $this->documentsModel->getLatestDocumentByType(
-                "medical_certificate",
-            );
+            $documentTypeId = (int) $this->request->getPost("document_type_id");
+            $docType = $documentTypeId
+                ? $this->documentTypeModel->find($documentTypeId)
+                : null;
+
+            $lastDocument = $this->documentsModel->getLatestDocumentByType("MC/AI/");
 
             $nextNumber = $lastDocument
                 ? (int) preg_replace(
@@ -1351,9 +1413,14 @@ class EmployeesController extends AdminController
 
             $documentData = [
                 "hash_id" => $this->generateUniqueHashId(),
-                "document_type" => "medical_certificate",
+                "title" => $this->request->getPost("title"),
+                "description" => $this->request->getPost("description"),
+                "document_type" => $docType->name ?? null,
                 "document_number" => $documentNumber,
+                "document_types" => "employees",
+                "document_type_id" => $documentTypeId ?: null,
                 "employee_id" => $employee->id,
+                "type_id" => $employee->id,
                 "uploaded_at" => date("Y-m-d H:i:s"),
                 "path" => $filePath,
 
@@ -1401,11 +1468,14 @@ class EmployeesController extends AdminController
 
         helper("form");
         return $this->render(
-            $this->viewPrefix . "_add_personal_guarantor_attachment",
+            $this->viewPrefix . "/employees/_add_personal_guarantor_attachment",
             [
                 "employee" => $employee,
                 "hash_id" => $hash_id,
                 "adminLink" => $this->adminLink,
+                "documentTypes" => $this->documentTypeModel
+                    ->orderBy("name", "ASC")
+                    ->findAll(),
             ],
         );
     }
@@ -1438,9 +1508,12 @@ class EmployeesController extends AdminController
 
             $newName = $file->getRandomName();
 
-            $lastDocument = $this->documentsModel->getLatestDocumentByType(
-                "personal_guarantor",
-            );
+            $documentTypeId = (int) $this->request->getPost("document_type_id");
+            $docType = $documentTypeId
+                ? $this->documentTypeModel->find($documentTypeId)
+                : null;
+
+            $lastDocument = $this->documentsModel->getLatestDocumentByType("PG/AI/");
 
             $nextNumber = $lastDocument
                 ? (int) preg_replace(
@@ -1478,9 +1551,14 @@ class EmployeesController extends AdminController
 
             $documentData = [
                 "hash_id" => $this->generateUniqueHashId(),
-                "document_type" => "personal_guarantor",
+                "title" => $this->request->getPost("title"),
+                "description" => $this->request->getPost("description"),
+                "document_type" => $docType->name ?? null,
                 "document_number" => $documentNumber,
+                "document_types" => "employees",
+                "document_type_id" => $documentTypeId ?: null,
                 "employee_id" => $employee->id,
+                "type_id" => $employee->id,
                 "uploaded_at" => date("Y-m-d H:i:s"),
                 "path" => $filePath,
                 // 'generated_date' => date('Y-m-d H:i:s'),
@@ -1525,10 +1603,16 @@ class EmployeesController extends AdminController
         }
 
         helper("form");
-        return $this->render($this->viewPrefix . "_add_experience_attachment", [
-            "employee" => $employee,
-            "adminLink" => $this->adminLink,
-        ]);
+        return $this->render(
+            $this->viewPrefix . "/employees/_add_experience_attachment",
+            [
+                "employee" => $employee,
+                "adminLink" => $this->adminLink,
+                "documentTypes" => $this->documentTypeModel
+                    ->orderBy("name", "ASC")
+                    ->findAll(),
+            ],
+        );
     }
 
     //Adding expernace document for employee form
@@ -1559,9 +1643,12 @@ class EmployeesController extends AdminController
 
             $newName = $file->getRandomName();
 
-            $lastDocument = $this->documentsModel->getLatestDocumentByType(
-                "experience_letter",
-            );
+            $documentTypeId = (int) $this->request->getPost("document_type_id");
+            $docType = $documentTypeId
+                ? $this->documentTypeModel->find($documentTypeId)
+                : null;
+
+            $lastDocument = $this->documentsModel->getLatestDocumentByType("EL/AI/");
 
             $nextNumber = $lastDocument
                 ? (int) preg_replace(
@@ -1596,9 +1683,14 @@ class EmployeesController extends AdminController
 
             $documentData = [
                 "hash_id" => $this->generateUniqueHashId(),
-                "document_type" => "experience_letter",
+                "title" => $this->request->getPost("title"),
+                "description" => $this->request->getPost("description"),
+                "document_type" => $docType->name ?? null,
                 "document_number" => $documentNumber,
+                "document_types" => "employees",
+                "document_type_id" => $documentTypeId ?: null,
                 "employee_id" => $employee->id,
+                "type_id" => $employee->id,
                 "uploaded_at" => date("Y-m-d H:i:s"),
                 "path" => $filePath,
                 // 'generated_date' => date('Y-m-d H:i:s'),
@@ -1666,9 +1758,12 @@ class EmployeesController extends AdminController
                 // Generate unique filename
                 $newName = $file->getRandomName();
 
-                $lastDocument = $this->documentsModel->getLatestDocumentByType(
-                    $type,
-                );
+                $documentTypeId = (int) $this->request->getPost("document_type_id");
+                $docType = $documentTypeId
+                    ? $this->documentTypeModel->find($documentTypeId)
+                    : null;
+
+                $lastDocument = $this->documentsModel->getLatestDocumentByType("PC/AI/");
 
                 $nextNumber = $lastDocument
                     ? (int) preg_replace(
@@ -1711,9 +1806,14 @@ class EmployeesController extends AdminController
                 // Prepare document data
                 $documentData = [
                     "hash_id" => $this->generateUniqueHashId(), // Ensure this method exists
-                    "document_type" => $type,
+                    "title" => $this->request->getPost("title"),
+                    "description" => $this->request->getPost("description"),
+                    "document_type" => $docType->name ?? null,
                     "document_number" => $documentNumber,
+                    "document_types" => "employees",
+                    "document_type_id" => $documentTypeId ?: null,
                     "employee_id" => $employee->id,
+                    "type_id" => $employee->id,
                     "uploaded_at" => date("Y-m-d H:i:s"),
                     "path" => $filePath,
                     //'generated_date' => date('Y-m-d H:i:s'),
@@ -2878,6 +2978,65 @@ class EmployeesController extends AdminController
 
         return $this->response->setJSON($vehicles);
     }
+      private function findLatestDocumentByPrefix(array $documents, string $prefix): ?object
+        {
+            $filtered = [];
+
+            foreach ($documents as $doc) {
+                if (!isset($doc->document_number)) {
+                    continue;
+                }
+
+                $number = (string) $doc->document_number;
+
+                if (strpos($number, $prefix) === 0) {
+                    $filtered[] = $doc;
+                }
+            }
+
+            if (empty($filtered)) {
+                return null;
+            }
+
+            usort($filtered, function ($a, $b) {
+                $aId = isset($a->id) ? (int) $a->id : 0;
+                $bId = isset($b->id) ? (int) $b->id : 0;
+
+                return $bId <=> $aId;
+            });
+
+            return $filtered[0];
+        }
+
+        /**
+         * Helper: from a list of document objects, return all documents whose
+         * document_number starts with the given prefix, ordered from newest to oldest.
+         */
+        private function findAllDocumentsByPrefix(array $documents, string $prefix): array
+        {
+            $filtered = [];
+
+            foreach ($documents as $doc) {
+                if (!isset($doc->document_number)) {
+                    continue;
+                }
+
+                $number = (string) $doc->document_number;
+
+                if (strpos($number, $prefix) === 0) {
+                    $filtered[] = $doc;
+                }
+            }
+
+            usort($filtered, function ($a, $b) {
+                $aId = isset($a->id) ? (int) $a->id : 0;
+                $bId = isset($b->id) ? (int) $b->id : 0;
+
+                return $bId <=> $aId;
+            });
+
+            return array_values($filtered);
+        }
 
     public function savePayrollSettings()
     {
