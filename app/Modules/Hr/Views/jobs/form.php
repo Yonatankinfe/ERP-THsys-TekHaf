@@ -2,7 +2,7 @@
 use Bonfire\Users\Models\UserModel;
 $userModel = new UserModel();
 $positionsList = $positions ?? [];
-$positionsPlaceholder = lang('Jobs.selectPosition');
+$positionsPlaceholder = lang('Hr.selectPosition');
 if ($positionsPlaceholder === 'Jobs.selectPosition') {
     $positionsPlaceholder = 'Select position';
 }
@@ -12,8 +12,8 @@ if ($positionsPlaceholder === 'Jobs.selectPosition') {
 <?php $this->section('main') ?>
 
 <x-page-head>
-    <a href="<?= site_url(ADMIN_AREA . '/jobs') ?>" class="back">← <?= lang('Jobs.jobTitle') ?></a>
-    <h2><?= ! is_null($job->id ?? null) ? lang('Jobs.editJobPost') : lang('Jobs.postJobs') ?></h2> 
+    <a href="<?= $adminLink ?>" class="back">← <?= lang('Hr.jobTitle') ?></a>
+    <h2><?= ! is_null($job->id ?? null) ? lang('Hr.editJobPost') : lang('Hr.postJobs') ?></h2> 
 </x-page-head>
 
 <!-- Include Bootstrap 5, jQuery, Summernote, and Flatpickr CDN -->
@@ -40,18 +40,18 @@ if ($positionsPlaceholder === 'Jobs.selectPosition') {
                 </div>
             </div>
             <div class="d-flex justify-content-between text-muted small">
-                <span class="fw-medium"><?= lang('Jobs.general') ?></span>
-                <span class="fw-medium"><?= lang('Jobs.qualificationsSkills') ?></span>
-                <span class="fw-medium"><?= lang('Jobs.additionalDetails') ?></span>
+                <span class="fw-medium"><?= lang('Hr.general') ?></span>
+                <span class="fw-medium"><?= lang('Hr.qualificationsSkills') ?></span>
+                <span class="fw-medium"><?= lang('Hr.additionalDetails') ?></span>
             </div>
         </div>
 
         <!-- Section 1: Basic Information -->
         <div id="section1" class="section">
-            <h3 class="fs-5 fw-semibold mb-3"><?= lang('Jobs.general') ?></h3>
+            <h3 class="fs-5 fw-semibold mb-3"><?= lang('Hr.general') ?></h3>
             <div class="row g-3">
                 <div class="col-md-6">
-                    <label for="title" class="   "><?= lang('Jobs.title') ?> <span class="text-danger">*</span></label>
+                    <label for="title" class="   "><?= lang('Hr.title') ?> <span class="text-danger">*</span></label>
                     <select class="form-select" id="title" name="title" required>
                         <option value=""><?= esc($positionsPlaceholder) ?></option>
                         <?php foreach ($positionsList as $position): ?>
@@ -63,12 +63,12 @@ if ($positionsPlaceholder === 'Jobs.selectPosition') {
                     <div class="invalid-feedback">The job title is required.</div>
                 </div>
                  <div class="col-md-6">
-                    <label for="position_type" class="   "><?= lang('Jobs.positionType') ?></label>
+                    <label for="position_type" class="   "><?= lang('Hr.positionType') ?></label>
                     <select class="form-select" id="position_type" name="position_type">
                         <option value=""></option>
-                        <option value="full_time" <?= old('position_type', $job->position_type ?? '') === 'full_time' ? 'selected' : '' ?>><?= lang('Jobs.fullTime') ?></option>
-                        <option value="part_time" <?= old('position_type', $job->position_type ?? '') === 'part_time' ? 'selected' : '' ?>><?= lang('Jobs.partTime') ?></option>
-                        <option value="contract" <?= old('position_type', $job->position_type ?? '') === 'contract' ? 'selected' : '' ?>><?= lang('Jobs.contract') ?></option>
+                        <option value="full_time" <?= old('position_type', $job->position_type ?? '') === 'full_time' ? 'selected' : '' ?>><?= lang('Hr.fullTime') ?></option>
+                        <option value="part_time" <?= old('position_type', $job->position_type ?? '') === 'part_time' ? 'selected' : '' ?>><?= lang('Hr.partTime') ?></option>
+                        <option value="contract" <?= old('position_type', $job->position_type ?? '') === 'contract' ? 'selected' : '' ?>><?= lang('Hr.contract') ?></option>
                     </select>
                 </div>
             </div>
@@ -82,24 +82,9 @@ if ($positionsPlaceholder === 'Jobs.selectPosition') {
                         <option value="internal" <?= $currentJobType === 'internal' ? 'selected' : '' ?>>Internal</option>
                     </select>
                 </div>
-            </div>
 
-            <div id="internal_criteria" class="row g-3 mt-3 d-none">
-                <div class="col-md-6">
-                    <label for="internal_performance_requirement" class="   ">Internal Performance Requirement (%)</label>
-                    <input type="number" min="0" max="100" step="1" class="form-control" id="internal_performance_requirement" name="internal_performance_requirement" value="<?= old('internal_performance_requirement', $job->internal_performance_requirement ?? '') ?>">
-                </div>
-                <div class="col-md-6">
-                    <label for="internal_years_at_position" class="   ">Minimum Years at Position (Internal)</label>
-                    <input type="number" min="0" step="1" class="form-control" id="internal_years_at_position" name="internal_years_at_position" value="<?= old('internal_years_at_position', $job->internal_years_at_position ?? '') ?>">
-                </div>
-            </div>
-
-            
-            
-            <div class="row g-3">
                <div class="col-md-6">
-                    <label for="request_number_button" class=""><?= lang('Jobs.requestNumber') ?> <span class="text-danger">*</span></label>
+                    <label for="request_number_button" class=""><?= lang('Hr.requestNumber') ?> <span class="text-danger">*</span></label>
                     <input type="hidden" id="request_number" name="request_number" value="<?= old('request_number', $job->request_number ?? '') ?>">
                     <div class="dropdown">
                         <button class="btn btn-light border w-100 text-start d-flex justify-content-between align-items-center" type="button" id="request_number_button" data-bs-toggle="dropdown" aria-expanded="false">
@@ -121,15 +106,31 @@ if ($positionsPlaceholder === 'Jobs.selectPosition') {
                     </div>
                     <div class="invalid-feedback">The personnel request is required.</div>
                 </div>
+          
             </div>
+
+            <div id="internal_criteria" class="row g-3 mt-3 d-none">
+                <div class="col-md-6">
+                    <label for="internal_performance_requirement" class="   ">Internal Performance Requirement (%)</label>
+                    <input type="number" min="0" max="100" step="1" class="form-control" id="internal_performance_requirement" name="internal_performance_requirement" value="<?= old('internal_performance_requirement', $job->internal_performance_requirement ?? '') ?>">
+                </div>
+                <div class="col-md-6">
+                    <label for="internal_years_at_position" class="   ">Minimum Years at Position (Internal)</label>
+                    <input type="number" min="0" step="1" class="form-control" id="internal_years_at_position" name="internal_years_at_position" value="<?= old('internal_years_at_position', $job->internal_years_at_position ?? '') ?>">
+                </div>
+            </div>
+
+            
+            
+            
             <div class="row g-3 mt-3">
                 <div class="col-md-6">
-                    <label for="posted_date" class=""><?= lang('Jobs.postedDate') ?><span class="text-danger">*</span></label>
+                    <label for="posted_date" class=""><?= lang('Hr.postedDate') ?><span class="text-danger">*</span></label>
                     <input type="text" class="form-control flatpickr" id="posted_date_input" required>
                     <input type="hidden" id="posted_date" name="posted_date" value="<?= old('posted_date', $job->posted_date ?? date('Y-m-d')) ?>">
                 </div>
                 <div class="col-md-6">
-                    <label for="closing_date" class=""><?= lang('Jobs.closingDate') ?></label>
+                    <label for="closing_date" class=""><?= lang('Hr.closingDate') ?></label>
                     <input type="text" class="form-control flatpickr" id="closing_date_input">
                     <input type="hidden" id="closing_date" name="closing_date" value="<?= old('closing_date', $job->closing_date ?? '') ?>">
                 </div>
@@ -138,7 +139,7 @@ if ($positionsPlaceholder === 'Jobs.selectPosition') {
                 <div class="accordion-item">
                     <h2 class="accordion-header" id="jobSummaryHeading">
                         <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#jobSummaryCollapse" aria-expanded="false" aria-controls="jobSummaryCollapse">
-                            <?= lang('Jobs.jobSummary') ?> <span class="text-danger">*</span>
+                            <?= lang('Hr.jobSummary') ?> <span class="text-danger">*</span>
                         </button>
                     </h2>
                     <div id="jobSummaryCollapse" class="accordion-collapse collapse" aria-labelledby="jobSummaryHeading" data-bs-parent="#additionalDetailsAccordion">
@@ -152,7 +153,7 @@ if ($positionsPlaceholder === 'Jobs.selectPosition') {
                 <div class="accordion-item">
                     <h2 class="accordion-header" id="responsibilitiesHeading">
                         <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#responsibilitiesCollapse" aria-expanded="false" aria-controls="responsibilitiesCollapse">
-                            <?= lang('Jobs.responsibilities') ?>
+                            <?= lang('Hr.responsibilities') ?>
                         </button>
                     </h2>
                     <div id="responsibilitiesCollapse" class="accordion-collapse collapse" aria-labelledby="responsibilitiesHeading" data-bs-parent="#additionalDetailsAccordion">
@@ -166,12 +167,12 @@ if ($positionsPlaceholder === 'Jobs.selectPosition') {
 
         <!-- Section 2: Qualifications & Skills -->
         <div id="section2" class="section d-none">
-            <h3 class="fs-5 fw-semibold mb-3"><?= lang('Jobs.qualificationsSkills') ?></h3>
+            <h3 class="fs-5 fw-semibold mb-3"><?= lang('Hr.qualificationsSkills') ?></h3>
             <div class="accordion py-4" id="qualificationsAccordion">
                 <div class="accordion-item">
                     <h2 class="accordion-header" id="minimumQualificationsHeading">
                         <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#minimumQualificationsCollapse" aria-expanded="false" aria-controls="minimumQualificationsCollapse">
-                            <?= lang('Jobs.minimumQualifications') ?>
+                            <?= lang('Hr.minimumQualifications') ?>
                         </button>
                     </h2>
                     <div id="minimumQualificationsCollapse" class="accordion-collapse collapse" aria-labelledby="minimumQualificationsHeading" data-bs-parent="#qualificationsAccordion">
@@ -183,7 +184,7 @@ if ($positionsPlaceholder === 'Jobs.selectPosition') {
                 <div class="accordion-item">
                     <h2 class="accordion-header" id="preferredQualificationsHeading">
                         <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#preferredQualificationsCollapse" aria-expanded="false" aria-controls="preferredQualificationsCollapse">
-                            <?= lang('Jobs.preferredQualifications') ?>
+                            <?= lang('Hr.preferredQualifications') ?>
                         </button>
                     </h2>
                     <div id="preferredQualificationsCollapse" class="accordion-collapse collapse" aria-labelledby="preferredQualificationsHeading" data-bs-parent="#qualificationsAccordion">
@@ -195,13 +196,13 @@ if ($positionsPlaceholder === 'Jobs.selectPosition') {
             </div>
             <div class="row g-3 mt-3">
                 <div class="col-md-4">
-                    <label for="experience_level" class=""><?= lang('Jobs.experienceLevel') ?></label>
+                    <label for="experience_level" class=""><?= lang('Hr.experienceLevel') ?></label>
                     <select class="form-select" id="experience_level" name="experience_level">
                         <option value=""></option>
-                        <option value="entry" <?= old('experience_level', $job->experience_level ?? '') === 'entry' ? 'selected' : '' ?>><?= lang('Jobs.entryLevel') ?></option>
-                        <option value="mid" <?= old('experience_level', $job->experience_level ?? '') === 'mid' ? 'selected' : '' ?>><?= lang('Jobs.midLevel') ?></option>
-                        <option value="senior" <?= old('experience_level', $job->experience_level ?? '') === 'senior' ? 'selected' : '' ?>><?= lang('Jobs.seniorLevel') ?></option>
-                        <option value="executive" <?= old('experience_level', $job->experience_level ?? '') === 'executive' ? 'selected' : '' ?>><?= lang('Jobs.executive') ?></option>
+                        <option value="entry" <?= old('experience_level', $job->experience_level ?? '') === 'entry' ? 'selected' : '' ?>><?= lang('Hr.entryLevel') ?></option>
+                        <option value="mid" <?= old('experience_level', $job->experience_level ?? '') === 'mid' ? 'selected' : '' ?>><?= lang('Hr.midLevel') ?></option>
+                        <option value="senior" <?= old('experience_level', $job->experience_level ?? '') === 'senior' ? 'selected' : '' ?>><?= lang('Hr.seniorLevel') ?></option>
+                        <option value="executive" <?= old('experience_level', $job->experience_level ?? '') === 'executive' ? 'selected' : '' ?>><?= lang('Hr.executive') ?></option>
                     </select>
                 </div>
 
@@ -209,7 +210,7 @@ if ($positionsPlaceholder === 'Jobs.selectPosition') {
 
 
                 <div class="col-md-4">
-                    <label for="education_level" class="   "><?= lang('Jobs.educationLevel') ?></label>
+                    <label for="education_level" class="   "><?= lang('Hr.educationLevel') ?></label>
                     <div id="educationContainer">
                         <?php
                         // Split stored education levels into an array
@@ -232,28 +233,28 @@ if ($positionsPlaceholder === 'Jobs.selectPosition') {
                     </div>
                 </div>
                  <div class="col-md-4">
-                        <label for="field_of_study" class="   "><?= lang('Jobs.fieldOfStudy') ?></label>
+                        <label for="field_of_study" class="   "><?= lang('Hr.fieldOfStudy') ?></label>
                         <input type="text" class="form-control" id="field_of_study" name="field_of_study" value="<?= old('field_of_study', $job->field_of_study ?? '') ?>">
                     </div>
                 <div class="row g-3 mt-3">
                    
                     <div class="col-md-6">
-                        <label for="cgpa" class="   "><?= lang('Jobs.cgpa') ?></label>
+                        <label for="cgpa" class="   "><?= lang('Hr.cgpa') ?></label>
                         <input type="number" step="0.01" class="form-control" id="cgpa" name="cgpa" value="<?= old('cgpa', $job->cgpa ?? '') ?>">
                     </div>
                     <div class="col-md-6">
-                        <label for="required_work_experience" class="   "><?= lang('Jobs.requiredWorkExperience') ?></label>
+                        <label for="required_work_experience" class="   "><?= lang('Hr.requiredWorkExperience') ?></label>
                         <input type="number" class="form-control" id="required_work_experience" name="required_work_experience" value="<?= old('required_work_experience', $job->required_work_experience ?? '') ?>">
                     </div>
                 </div>
                 
             <div class="row g-3">
                 <div class="col-md-6">
-                    <label for="job_code" class="   "><?= lang('Jobs.jobCode') ?></label>
+                    <label for="job_code" class="   "><?= lang('Hr.jobCode') ?></label>
                     <input type="text" class="form-control" id="job_code" name="job_code" value="<?= old('job_code', $job->job_code ?? '') ?>">
                 </div>
                 <div class="col-md-6">
-                    <label for="number_of_positions" class="   "><?= lang('Jobs.numberOfPositions') ?></label>
+                    <label for="number_of_positions" class="   "><?= lang('Hr.numberOfPositions') ?></label>
                     <input type="number" class="form-control" id="number_of_positions" name="number_of_positions" value="<?= old('number_of_positions', $job->number_of_positions ?? '1') ?>" min="1">
                 </div>
             </div>
@@ -261,7 +262,7 @@ if ($positionsPlaceholder === 'Jobs.selectPosition') {
 
              
             <div class="mt-4">
-                <label for="required_skills" class="   "><?= lang('Jobs.requiredSkills') ?></label>
+                <label for="required_skills" class="   "><?= lang('Hr.requiredSkills') ?></label>
                 <div id="skillsContainer">
                     <?php 
                     $skills = old('required_skills', isset($job->required_skills) ? (is_array($job->required_skills) ? $job->required_skills : explode(',', $job->required_skills)) : ['']);
@@ -270,40 +271,54 @@ if ($positionsPlaceholder === 'Jobs.selectPosition') {
                     <div class="input-group d-flex align-items-center mb-2">
                         <input type="text" class="form-control" name="required_skills[]" value="<?= trim($skill) ?>" placeholder=" ">
                         <?php if ($index > 0): ?>
-                        <button type="button" class="btn btn-outline-danger rounded-pill ms-2 remove-skill-btn"><?= lang('Jobs.remove') ?></button>
+                        <button type="button" class="btn btn-outline-danger rounded-pill ms-2 remove-skill-btn"><?= lang('Hr.remove') ?></button>
                         <?php endif; ?>
                     </div>
                     <?php endforeach; ?>
                 </div>
-                <button type="button" id="addSkillBtn" class="btn btn-outline-secondary rounded-pill mt-2"><?= lang('Jobs.addSkill') ?></button>
+                <button type="button" id="addSkillBtn" class="btn btn-outline-secondary rounded-pill mt-2"><?= lang('Hr.addSkill') ?></button>
             </div>
         </div>
 
         <!-- Section 3: Additional Details -->
         <div id="section3" class="section d-none">
-            <h3 class="fs-5 fw-semibold mb-3"><?= lang('Jobs.additionalDetails') ?></h3>
+            <h3 class="fs-5 fw-semibold mb-3"><?= lang('Hr.additionalDetails') ?></h3>
             <div class="row g-3">
                 <div class="col-md-4">
-                    <label for="salary_min" class="   "><?= lang('Jobs.salaryMin') ?></label>
+                    <label for="salary_min" class="   "><?= lang('Hr.salaryMin') ?></label>
                     <input type="number" class="form-control" id="salary_min" name="salary_min" value="<?= old('salary_min', $job->salary_min ?? '') ?>" step="0.01">
                 </div>
                 <div class="col-md-4">
-                    <label for="salary_max" class="   "><?= lang('Jobs.salaryMax') ?></label>
+                    <label for="salary_max" class="   "><?= lang('Hr.salaryMax') ?></label>
                     <input type="number" class="form-control" id="salary_max" name="salary_max" value="<?= old('salary_max', $job->salary_max ?? '') ?>" step="0.01">
                 </div>
                 <div class="col-md-4 d-flex align-items-end">
                     <div class="form-check">
-                        <input class="form-check-input" type="checkbox" id="salary_benefits_visible" name="salary_benefits_visible" value="1" <?= old('salary_benefits_visible', $job->salary_benefits_visible ?? false) ? 'checked' : '' ?>>
-                        <label class="form-check-label" for="salary_benefits_visible"><?= lang('Jobs.salaryBenefitsVisible') ?></label>
+                        <!-- Hidden input ensures 0 is sent if unchecked -->
+                        <input type="hidden" name="salary_benefits_visible" value="0">
+
+                        <input
+                            class="form-check-input"
+                            type="checkbox"
+                            id="salary_benefits_visible"
+                            name="salary_benefits_visible"
+                            value="1"
+                            <?= old('salary_benefits_visible', $job->salary_benefits_visible ?? 0) ? 'checked' : '' ?>
+                        >
+
+                        <label class="form-check-label" for="salary_benefits_visible">
+                            <?= lang('Hr.salaryBenefitsVisible') ?>
+                        </label>
                     </div>
                 </div>
+
             </div>
             <div class="mt-4">
-                <label for="benefits" class="   "><?= lang('Jobs.benefits') ?></label>
+                <label for="benefits" class="   "><?= lang('Hr.benefits') ?></label>
                 <textarea class="form-control" id="benefits" name="benefits" rows="4"><?= old('benefits', $job->benefits ?? '') ?></textarea>
             </div>
             <div class="mt-4">
-                <label for="categories" class="">Select Category</label>
+                <label for="categories" class="">Select category</label>
                 <div id="categoriesContainer">
                     <?php
                     // Split stored categories into an array, or use a single empty select if none exist
@@ -356,7 +371,6 @@ if ($positionsPlaceholder === 'Jobs.selectPosition') {
                                     <option value="Veterinary Services" <?php echo $category === 'Veterinary Services' ? 'selected' : ''; ?>>Veterinary Services</option>
                                     <option value="Warehouse, Supply Chain and Distribution" <?php echo $category === 'Warehouse, Supply Chain and Distribution' ? 'selected' : ''; ?>>Warehouse, Supply Chain and Distribution</option>
                                     <option value="Water and Sanitation" <?php echo $category === 'Water and Sanitation' ? 'selected' : ''; ?>>Water and Sanitation</option>
-
                             </select>
                             <?php if ($category !== ''): ?>
                                 <button type="button" class="btn btn-outline-danger remove-category-btn">Remove</button>
@@ -443,7 +457,7 @@ if ($positionsPlaceholder === 'Jobs.selectPosition') {
            
             <div class="col-md-6">
                 <div class="mt-2">
-                    <label for="registration_place" class=""><?= lang('Jobs.registrationPlace') ?></label>
+                    <label for="registration_place" class=""><?= lang('Hr.registrationPlace') ?></label>
                     <input type="text" class="form-control" id="registration_place" name="registration_place" value="<?= old('registration_place', $job->registration_place ?? '') ?>">
                 </div>
             </div>
@@ -452,11 +466,11 @@ if ($positionsPlaceholder === 'Jobs.selectPosition') {
                 <div id="remarksSection" class="d-none mt-3">
                     <div class="row g-3">
                         <div class="col-md-6">
-                            <label for="private_remark" class=""><?= lang('Jobs.privateRemark') ?></label>
+                            <label for="private_remark" class=""><?= lang('Hr.privateRemark') ?></label>
                             <textarea class="form-control" id="private_remark" name="private_remark" rows="3"><?= old('private_remark', $job->private_remark ?? '') ?></textarea>
                         </div>
                         <div class="col-md-6">
-                            <label for="public_remark" class=""><?= lang('Jobs.publicRemark') ?></label>
+                            <label for="public_remark" class=""><?= lang('Hr.publicRemark') ?></label>
                             <textarea class="form-control" id="public_remark" name="public_remark" rows="3"><?= old('public_remark', $job->public_remark ?? '') ?></textarea>
                         </div>
                     </div>
@@ -647,13 +661,13 @@ if ($positionsPlaceholder === 'Jobs.selectPosition') {
         <!-- Navigation Buttons -->
         <div class="d-flex justify-content-between mt-4">
             <button type="button" id="prevBtn" class="btn btn-outline-secondary rounded-pill px-4 d-none">
-                <i class="bi bi-arrow-left me-2"></i><?= lang('Jobs.previous') ?>
+                <i class="bi bi-arrow-left me-2"></i><?= lang('Hr.previous') ?>
             </button>
             <button type="button" id="nextBtn" class="btn btn-primary rounded-pill px-4">
-                <?= lang('Jobs.next') ?><i class="bi bi-arrow-right ms-2"></i>
+                <?= lang('Hr.next') ?><i class="bi bi-arrow-right ms-2"></i>
             </button>
             <button type="submit" id="submitBtn" class="btn btn-primary rounded-pill px-4 d-none">
-                <i class="bi bi-save me-2"></i><?= lang('Employees.save') ?>
+                </i><?= lang('Hr.save') ?>
             </button>
         </div>
     </x-admin-box>
@@ -864,7 +878,7 @@ document.getElementById('addSkillBtn').addEventListener('click', () => {
     newInputGroup.className = 'input-group d-flex align-items-center mb-2';
     newInputGroup.innerHTML = `
         <input type="text" class="form-control" name="required_skills[]">
-        <button type="button" class="btn btn-outline-danger rounded-pill ms-2 remove-skill-btn"><?= lang('Jobs.remove') ?></button>
+        <button type="button" class="btn btn-outline-danger rounded-pill ms-2 remove-skill-btn"><?= lang('Hr.remove') ?></button>
     `;
     container.appendChild(newInputGroup);
 });

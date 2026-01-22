@@ -81,6 +81,16 @@ class SignupModel extends Model
 
     ];
 
+    /**
+     * get the applicant by id
+     * @param id
+     * @return array
+     */ 
+    public function getApplicantsByIds($applicantIds){
+        return $this->whereIn('id', $applicantIds)
+                    ->findAll();
+    }
+
     protected $validationMessages = [];
 
     protected $allowCallbacks = true;

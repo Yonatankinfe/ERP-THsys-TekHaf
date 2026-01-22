@@ -184,6 +184,120 @@ class JobsModel extends Model
     }
 
     /**
+     * get open jobs
+     * @return array
+     */
+    public function getOpenStatus()
+    {
+        return $this->where('status', 'open')
+                    ->where('job_type', 'internal')
+                    ->where('deleted_at', null)
+                    ->findAll();
+    }
+
+    /**
+     * Get jobs with applied filters
+     *
+     * @param array       $filters   Associative array of filters
+     * @param string|null $context   'internal' or null/other
+     * @param int|null    $userId    Authenticated user ID (for draft visibility)
+     * @return array
+     */
+    public function getFilteredJobs(array $filters, ?string $context = null, ?int $userId = null): array
+    {
+        $query = $this;
+
+        // Base context filters
+        if ($context === 'internal') {
+            $query = $query->where('status', 'open')
+                           ->where('job_type', 'internal')
+                           ->where('deleted_at', null);
+        } else {
+            if ($userId) {
+                $query = $query->groupStart()
+                               ->where('status !=', 'draft')
+                               ->orGroupStart()
+                                   ->where('status', 'draft')
+                                   ->where('requested_by', $userId)
+                               ->groupEnd()
+                               ->groupEnd();
+            } else {
+                $query = $query->where('status !=', 'draft');
+            }
+        }
+
+        // Individual filters
+        if (!empty($filters['searchQuery'])) {
+            $query = $query->like('title', $filters['searchQuery'], 'both', true);
+        }
+
+        if (!empty($filters['statuses'])) {
+            $query = $query->whereIn('status', $filters['statuses']);
+        }
+
+        if (!empty($filters['location'])) {
+            $query = $query->like('registration_place', $filters['location'], 'both', true);
+        }
+
+        if (!empty($filters['education'])) {
+            $query = $query->like('education_level', $filters['education'], 'both', true);
+        }
+
+        if (!empty($filters['experienceLevels'])) {
+            $query = $query->whereIn('experience_level', $filters['experienceLevels']);
+        }
+
+        if (!empty($filters['positionTypes'])) {
+            $query = $query->whereIn('position_type', $filters['positionTypes']);
+        }
+
+        if (!empty($filters['jobTypes'])) {
+            $query = $query->whereIn('job_type', $filters['jobTypes']);
+        }
+
+        if ($filters['workExperience'] !== null && $filters['workExperience'] !== '') {
+            $query = $query->where('required_work_experience >=', (int) $filters['workExperience']);
+        }
+
+        // Multi-value LIKE filters (changed to OR logic – this is likely the intended behavior)
+        if (!empty($filters['categories'])) {
+            $validCategories = array_filter(array_map('trim', $filters['categories']));
+            if (!empty($validCategories)) {
+                $query = $query->groupStart();
+                $first = true;
+                foreach ($validCategories as $category) {
+                    if ($first) {
+                        $query = $query->like('category', $category, 'both', true);
+                        $first = false;
+                    } else {
+                        $query = $query->orLike('category', $category, 'both', true);
+                    }
+                }
+                $query = $query->groupEnd();
+            }
+        }
+
+        if (!empty($filters['departments'])) {
+            $validDepartments = array_filter(array_map('trim', $filters['departments']));
+            if (!empty($validDepartments)) {
+                $query = $query->groupStart();
+                $first = true;
+                foreach ($validDepartments as $department) {
+                    if ($first) {
+                        $query = $query->like('department', $department, 'both', true);
+                        $first = false;
+                    } else {
+                        $query = $query->orLike('department', $department, 'both', true);
+                    }
+                }
+                $query = $query->groupEnd();
+            }
+        }
+
+        return $query->findAll();
+    }
+
+    /**
      * Retrieves the job title by job ID.
      *
      * @param int $id The job ID

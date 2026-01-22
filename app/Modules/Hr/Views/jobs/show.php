@@ -17,7 +17,7 @@ $isEmployeeUser = $currentUser && $currentUser->inGroup('employee_user') && ! $i
     <div class="col">
         <div class="row align-items-start">
             <div class="col-md-7">
-                <a href="<?= site_url(ADMIN_AREA . '/jobs') ?>" class="back">← <?= lang('Jobs.jobTitle') ?></a>
+                <a href="<?= site_url(ADMIN_AREA . '/jobs') ?>" class="back">← <?= lang('Hr.jobTitle') ?></a>
                 <h2 class="mb-0"><?= $job->title ?></h2>
             </div>
             <div class="col ms-auto text-end">
@@ -25,94 +25,94 @@ $isEmployeeUser = $currentUser && $currentUser->inGroup('employee_user') && ! $i
                     <div class="actions d-flex flex-wrap gap-2 justify-content-end">
                         <?php if ($job->status === 'hr_pending' && (auth()->user()->inGroup('hr_manager') || auth()->user()->inGroup('superadmin') || auth()->user()->inGroup('admin') || auth()->user()->inGroup('ceo'))): ?>
                             <button class="d-inline-flex align-items-center btn btn-outline-primary px-4 py-2 rounded-pill publish-btn"
-                                hx-get="<?= site_url(ADMIN_AREA . '/jobs/approvalformceo/' . esc($job->hash_id)) ?>"
+                                hx-get="<?= url_to('jobs-approvalformceo', esc($job->hash_id)) ?>"
                                 hx-target="#modals-container"
                                 hx-trigger="click"
                                 hx-swap="innerHTML"
                                 _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                <?= lang('Jobs.publish') ?>
+                                <?= lang('Hr.publish') ?>
                             </button>
                             <button class="d-inline-flex align-items-center btn btn-outline-primary px-4 py-2 rounded-pill backtodraft-btn"
-                                hx-get="<?= site_url(ADMIN_AREA . '/jobs/backtodraftform/' . esc($job->hash_id)) ?>"
+                                hx-get="<?= url_to('jobs-backtodraftform',esc($job->hash_id)) ?>"
                                 hx-target="#modals-container"
                                 hx-trigger="click"
                                 hx-swap="innerHTML"
                                 _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                <?= lang('Jobs.backToDraft') ?>
+                                <?= lang('Hr.backToDraft') ?>
                             </button>
                             <button class="d-inline-flex align-items-center btn btn-outline-danger px-4 py-2 rounded-pill rejected-btn"
-                                hx-get="<?= site_url(ADMIN_AREA . '/jobs/rejectedceoForm/' . esc($job->hash_id)) ?>"
+                                hx-get="<?= url_to('jobs-rejectedceoForm',esc($job->hash_id)) ?>"
                                 hx-target="#modals-container"
                                 hx-trigger="click"
                                 hx-swap="innerHTML"
                                 _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                <?= lang('Jobs.rejected') ?>
+                                <?= lang('Hr.rejected') ?>
                             </button>
                         <?php elseif ($job->status === 'draft'): ?>
                             <a href="<?= $adminLink . 'edit/' . esc($job->hash_id) ?>"
                                 class="d-inline-flex align-items-center btn btn-outline-primary px-4 py-2 rounded-pill edit-btn">
-                                <?= lang('Employees.edit') ?>
+                                <?= lang('Hr.edit') ?>
                             </a>
                             <?php if (auth()->user()->inGroup('hr_manager') || auth()->user()->inGroup('superadmin') || auth()->user()->inGroup('admin') || auth()->user()->inGroup('ceo')): ?>
                                 <button class="d-inline-flex align-items-center btn btn-outline-primary px-4 py-2 rounded-pill publish-btn"
-                                    hx-get="<?= site_url(ADMIN_AREA . '/jobs/approvalformceo/' . esc($job->hash_id)) ?>"
+                                    hx-get="<?= url_to('jobs-approvalformceo', esc($job->hash_id)) ?>"
                                     hx-target="#modals-container"
                                     hx-trigger="click"
                                     hx-swap="innerHTML"
                                     _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                    <?= lang('Jobs.publish') ?>
+                                    <?= lang('Hr.publish') ?>
                                 </button>
                                 <button class="d-inline-flex align-items-center btn btn-outline-danger px-4 py-2 rounded-pill rejected-btn"
-                                    hx-get="<?= site_url(ADMIN_AREA . '/jobs/rejectedceoForm/' . esc($job->hash_id)) ?>"
+                                    hx-get="<?= url_to('jobs-rejectedceoForm',esc($job->hash_id)) ?>"
                                     hx-target="#modals-container"
                                     hx-trigger="click"
                                     hx-swap="innerHTML"
                                     _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                    <?= lang('Jobs.rejected') ?>
+                                    <?= lang('Hr.rejected') ?>
                                 </button>
                             <?php else: ?>
                                 <button class="d-inline-flex align-items-center btn btn-outline-primary px-4 py-2 rounded-pill request-approval-btn"
-                                    hx-get="<?= site_url(ADMIN_AREA . '/jobs/requestform/' . esc($job->hash_id)) ?>"
+                                    hx-get="<?= url_to('jobs-requestform',esc($job->hash_id)) ?>"
                                     hx-target="#modals-container"
                                     hx-trigger="click"
                                     hx-swap="innerHTML"
                                     _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                    <?= lang('Jobs.requestApproval') ?>
+                                    <?= lang('Hr.requestApproval') ?>
                                 </button>
                             <?php endif; ?>
                         <?php elseif ($job->status === 'hr_pending' && auth()->user()->inGroup('hr_manager')): ?>
                             <button class="d-inline-flex align-items-center btn btn-outline-primary px-4 py-2 rounded-pill request-ceo-btn"
-                                hx-get="<?= site_url(ADMIN_AREA . '/jobs/requestceoform/' . esc($job->hash_id)) ?>"
+                                hx-get="<?= url_to('jobs-requestceoform',esc($job->hash_id)) ?>"
                                 hx-target="#modals-container"
                                 hx-trigger="click"
                                 hx-swap="innerHTML"
                                 _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                <?= lang('Jobs.requestCEO') ?>
+                                <?= lang('Hr.requestCEO') ?>
                             </button>
                             <button class="d-inline-flex align-items-center btn btn-outline-primary px-4 py-2 rounded-pill backtodraft-btn"
-                                hx-get="<?= site_url(ADMIN_AREA . '/jobs/backtodraftform/' . esc($job->hash_id)) ?>"
+                                hx-get="<?= url_to('jobs-backtodraftform',esc($job->hash_id)) ?>"
                                 hx-target="#modals-container"
                                 hx-trigger="click"
                                 hx-swap="innerHTML"
                                 _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                <?= lang('Jobs.backToDraft') ?>
+                                <?= lang('Hr.backToDraft') ?>
                             </button>
                             <button class="d-inline-flex align-items-center btn btn-outline-danger px-4 py-2 rounded-pill rejected-btn"
-                                hx-get="<?= site_url(ADMIN_AREA . '/jobs/rejectedhrform/' . esc($job->hash_id)) ?>"
+                                hx-get="<?= url_to('jobs-rejectedhrform/',esc($job->hash_id)) ?>"
                                 hx-target="#modals-container"
                                 hx-trigger="click"
                                 hx-swap="innerHTML"
                                 _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                <?= lang('Jobs.rejected') ?>
+                                <?= lang('Hr.rejected') ?>
                             </button>
                         <?php elseif (in_array($job->status, ['publish', 'rejected']) && (auth()->user()->inGroup('superadmin') || auth()->user()->inGroup('hr_manager'))): ?>
                             <button class="d-inline-flex align-items-center btn btn-outline-primary px-4 py-2 rounded-pill backtodraft-btn"
-                                hx-get="<?= site_url(ADMIN_AREA . '/jobs/backtodraftform/' . esc($job->hash_id)) ?>"
+                                hx-get="<?= url_to('jobs-backtodraftform',esc($job->hash_id)) ?>"
                                 hx-target="#modals-container"
                                 hx-trigger="click"
                                 hx-swap="innerHTML"
                                 _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                <?= lang('Jobs.backToDraft') ?>
+                                <?= lang('Hr.backToDraft') ?>
                             </button>
                         <?php endif; ?>
                     </div>
@@ -145,19 +145,19 @@ $isEmployeeUser = $currentUser && $currentUser->inGroup('employee_user') && ! $i
                 <div class="row px-1">
                     <div class="col">
                         <?php if ($job->status === 'draft'): ?>
-                            <span class="badge bg-secondary bg-opacity-80 text-white rounded-pill mb-2"><?= lang('Branches.draft') ?></span>
+                            <span class="badge bg-secondary bg-opacity-80 text-white rounded-pill mb-2"><?= lang('Hr.draft') ?></span>
                         <?php elseif ($job->status === 'hr_pending'): ?>
-                            <span class="badge bg-warning bg-opacity-80 text-dark rounded-pill mb-2"><?= lang('Jobs.hrPending') ?></span>
+                            <span class="badge bg-warning bg-opacity-80 text-dark rounded-pill mb-2"><?= lang('Hr.hrPending') ?></span>
                         <?php elseif ($job->status === 'open'): ?>
-                            <span class="badge bg-success bg-opacity-80 text-white rounded-pill mb-2"><?= lang('Jobs.open') ?></span>
+                            <span class="badge bg-success bg-opacity-80 text-white rounded-pill mb-2"><?= lang('Hr.open') ?></span>
                         <?php elseif ($job->status === 'closed'): ?>
-                            <span class="badge bg-danger bg-opacity-80 text-white rounded-pill mb-2"><?= lang('Jobs.closed') ?></span>
+                            <span class="badge bg-danger bg-opacity-80 text-white rounded-pill mb-2"><?= lang('Hr.closed') ?></span>
                         <?php elseif ($job->status === 'rejected'): ?>
-                            <span class="badge bg-danger bg-opacity-80 text-white rounded-pill"><?= lang('Branches.rejected') ?></span>
+                            <span class="badge bg-danger bg-opacity-80 text-white rounded-pill"><?= lang('Hr.rejected') ?></span>
                         <?php elseif ($job->status === 'archived'): ?>
-                            <span class="badge bg-dark bg-opacity-80 text-white rounded-pill mb-2"><?= lang('Jobs.archived') ?></span>
+                            <span class="badge bg-dark bg-opacity-80 text-white rounded-pill mb-2"><?= lang('Hr.archived') ?></span>
                         <?php else: ?>
-                            <span class="badge bg-secondary bg-opacity-80 text-muted rounded-pill mb-2"><?= lang('Jobs.unknown') ?></span>
+                            <span class="badge bg-secondary bg-opacity-80 text-muted rounded-pill mb-2"><?= lang('Hr.unknown') ?></span>
                         <?php endif; ?>
                     </div>
                 </div>
@@ -171,7 +171,7 @@ $isEmployeeUser = $currentUser && $currentUser->inGroup('employee_user') && ! $i
                             hx-trigger="click"
                             hx-swap="innerHTML"
                             _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                            <?= lang('Jobs.apply') ?>
+                            <?= lang('Hr.apply') ?>
                         </button>
                     </div>
                 </div>
@@ -181,33 +181,33 @@ $isEmployeeUser = $currentUser && $currentUser->inGroup('employee_user') && ! $i
             <?php if ($isHrUser): ?>
             <div class="card card-sm col-md-5">
                 <div class="card-body">
-                    <h6 class="card-title fw-semibold mb-1 fs-6"><?= lang("Jobs.personnelRequests") ?></h6>
+                    <h6 class="card-title fw-semibold mb-1 fs-6"><?= lang('Hr.personnelRequests') ?></h6>
                     <?php if (!empty($personnelRequest) && is_object($personnelRequest) && $personnelRequest->request_number === $job->request_number): ?>
                         <div class="col g-1">
                             <div class="row-auto d-flex align-items-center gap-1 p-1">
-                                <span class="fw-medium col-4 fs-7"><?= lang("Jobs.requestNo") ?>:</span>
+                                <span class="fw-medium col-4 fs-7"><?= lang('Hr.requestNo') ?>:</span>
                                 <span class="fs-7"><?= esc($personnelRequest->request_number) ?: 'N/A' ?></span>
                             </div>
                             <div class="row-auto d-flex align-items-center gap-1 p-1">
-                                <span class="fw-medium col-4 fs-7"><?= lang("Jobs.title") ?>:</span>
+                                <span class="fw-medium col-4 fs-7"><?= lang('Hr.title') ?>:</span>
                                 <span class="fs-7 text-truncate"><?= esc($personnelRequest->position_title) ?: 'N/A' ?></span>
                             </div>
                             <div class="row-auto d-flex align-items-center gap-1 p-1">
-                                <span class="fw-medium col-4 fs-7"><?= lang("Jobs.type") ?>:</span>
+                                <span class="fw-medium col-4 fs-7"><?= lang('Hr.type') ?>:</span>
                                 <span class="fs-7"><?= esc(ucfirst(str_replace('_', ' ', $personnelRequest->position_type))) ?: 'N/A' ?></span>
                             </div>
                             <div class="row-auto d-flex align-items-center gap-1 p-1">
-                                <span class="fw-medium col-4 fs-7"><?= lang("Jobs.positions") ?>:</span>
+                                <span class="fw-medium col-4 fs-7"><?= lang('Hr.positions') ?>:</span>
                                 <span class="fs-7"><?= esc($personnelRequest->number_of_positions) ?: 'N/A' ?></span>
                             </div>
                             <div class="row-auto d-flex align-items-center gap-1 p-1">
-                                <span class="fw-medium col-4 fs-7"><?= lang("Jobs.budget") ?>:</span>
+                                <span class="fw-medium col-4 fs-7"><?= lang('Hr.budget') ?>:</span>
                                 <span class="fs-7"><?= esc($personnelRequest->budget_amount) ? number_format($personnelRequest->budget_amount, 2) : 'N/A' ?></span>
                             </div>
                             <div class="row-auto d-flex align-items-center gap-1 p-1">
                                 <a href="<?= $adminLinktoPR . 'show/' . esc($personnelRequest->hash_id) ?>"
                                     class="d-inline-flex align-items-center btn btn-outline-primary px-3 btn-sm rounded-pill edit-btn">
-                                    <?= lang('Jobs.show') ?>
+                                    <?= lang('Hr.show') ?>
                                 </a>
                             </div>
                         </div>
@@ -244,7 +244,7 @@ if (!empty($actionBy)) {
     <x-admin-box>
         <!-- Minimum qualification -->
             <div class="">
-                <h5 class="fw-semibold"><?= lang('Jobs.minimumQualifications') ?></h5>
+                <h5 class="fw-semibold"><?= lang('Hr.minimumQualifications') ?></h5>
             <ul class="list-disc pl-5">
                     <?php
                     // Split the qualifications by periods and semicolons, then filter out empty entries
@@ -263,7 +263,7 @@ if (!empty($actionBy)) {
     <x-admin-box>
         <!-- preferred qualifications -->
             <div class="">
-                <h5 class="fw-semibold"><?= lang('Jobs.preferredQualifications') ?></h5>
+                <h5 class="fw-semibold"><?= lang('Hr.preferredQualifications') ?></h5>
             <ul class="list-disc pl-5">
                     <?php
                     // Split the qualifications by periods and semicolons, then filter out empty entries
@@ -281,15 +281,15 @@ if (!empty($actionBy)) {
 <x-admin-box>
     <!-- job summery -->
     <div class="">
-        <h5 class="fw-semibold"><?= lang('Jobs.about') ?></h5>
+        <h5 class="fw-semibold"><?= lang('Hr.about') ?></h5>
    <div class="col g-3 py-2">
     <div class="row-auto d-flex align-items-center gap-2 p-2">
-        <h6 class="mb-0" style="width: 150px;"><?= lang('Jobs.jobType') ?>:</h6>
+        <h6 class="mb-0" style="width: 150px;"><?= lang('Hr.jobType') ?>:</h6>
         <span><?= esc(ucfirst(ucwords(str_replace('_', ' ',$job->position_type)))) ?></span>
     </div>
     <?php if ($job->salary_benefits_visible == 1 && (!empty($job->salary_min) || !empty($job->salary_max))): ?>
         <div class="row-auto d-flex align-items-center gap-2 p-2">
-            <h6 class="mb-0" style="width: 150px;"><?= lang('Jobs.salary') ?>:</h6>
+            <h6 class="mb-0" style="width: 150px;"><?= lang('Hr.salary') ?>:</h6>
             <span>
                 <?php
                 if (!empty($job->salary_min) && !empty($job->salary_max)) {
@@ -304,27 +304,27 @@ if (!empty($actionBy)) {
         </div>
     <?php endif; ?>
     <div class="row-auto d-flex align-items-center gap-2 p-2">
-        <h6 class="mb-0" style="width: 150px;"><?= lang('Jobs.education') ?>:</h6>
+        <h6 class="mb-0" style="width: 150px;"><?= lang('Hr.education') ?>:</h6>
         <span><?= esc($job->education_level) ?></span>
     </div>
     <?php if (!empty($job->field_of_study) && $job->field_of_study !== null): ?>
         <div class="row-auto d-flex align-items-center gap-2 p-2">
-            <h6 class="mb-0" style="width: 150px;"><?= lang('Jobs.fieldOfStudy') ?>:</h6>
+            <h6 class="mb-0" style="width: 150px;"><?= lang('Hr.fieldOfStudy') ?>:</h6>
             <span><?= esc($job->field_of_study) ?></span>
         </div>
     <?php endif; ?>
     <?php if (!empty($job->cgpa) && $job->cgpa !== null): ?>
         <div class="row-auto d-flex align-items-center gap-2 p-2">
-            <h6 class="mb-0" style="width: 150px;"><?= lang('Jobs.cgpa') ?>:</h6>
+            <h6 class="mb-0" style="width: 150px;"><?= lang('Hr.cgpa') ?>:</h6>
             <span><?= esc($job->cgpa) ?></span>
         </div>
     <?php endif; ?>
     <div class="row-auto d-flex align-items-center gap-2 p-2">
-        <h6 class="mb-0" style="width: 150px;"><?= lang('Jobs.yearsOfExperience') ?>:</h6>
+        <h6 class="mb-0" style="width: 150px;"><?= lang('Hr.yearsOfExperience') ?>:</h6>
         <span><?= esc($job->required_work_experience) ?></span>
     </div>
     <div class="row-auto d-flex align-items-center gap-2 p-2">
-        <h6 class="mb-0" style="width: 150px;"><?= lang('Jobs.vacancies') ?>:</h6>
+        <h6 class="mb-0" style="width: 150px;"><?= lang('Hr.vacancies') ?>:</h6>
         <span><?= esc($job->number_of_positions) ?></span>
     </div>
     <p><?= $job->job_summary ?></p>
@@ -393,7 +393,7 @@ if (!empty($actionBy)) {
         <?php if (!empty($job->responsibilities) && $job->responsibilities !== null): ?>
             <!-- responsibilities qualifications -->
                 <div class="">
-                    <h5 class="fw-semibold"><?= lang('Jobs.responsibilities') ?></h5>
+                    <h5 class="fw-semibold"><?= lang('Hr.responsibilities') ?></h5>
                 <ul class="list-disc pl-5">
                         <?php
                         // Split the qualifications by periods and semicolons, then filter out empty entries
@@ -412,7 +412,7 @@ if (!empty($actionBy)) {
         <?php if (!empty($job->benefits) && $job->benefits !== null): ?>
             <!-- benefits qualifications -->
                 <div class="">
-                    <h5 class="fw-semibold"><?= lang('Jobs.benefits') ?></h5>
+                    <h5 class="fw-semibold"><?= lang('Hr.benefits') ?></h5>
                 <ul class="list-disc pl-5">
                         <?php
                         // Split the qualifications by periods and semicolons, then filter out empty entries
@@ -430,7 +430,7 @@ if (!empty($actionBy)) {
         <?php if (!empty($job->public_remark) && $job->public_remark !== null): ?>
             <div class="bg-light border-start border-5 border-secondary rounded-3 p-4">
                 <h5 class="fw-semibold mb-2">
-                    <i class="bi bi-lock-fill"></i> <?= lang('Jobs.publicRemark') ?>
+                    <i class="bi bi-lock-fill"></i> <?= lang('Hr.publicRemark') ?>
                 </h5>
 
                 <div class="bg-white p-3 mt-3 rounded">
@@ -443,7 +443,7 @@ if (!empty($actionBy)) {
         <?php if (!empty($job->private_remark) && $job->private_remark !== null): ?>
             <div class="bg-light border-start border-5 border-secondary rounded-3 p-4 py-2">
                 <h5 class="fw-semibold mb-2">
-                    <i class="bi bi-lock-fill"></i> <?= lang('Jobs.privateRemark') ?>
+                    <i class="bi bi-lock-fill"></i> <?= lang('Hr.privateRemark') ?>
                 </h5>
                 <p class="text-muted small">
                     <i class="bi bi-info-circle-fill"></i> These remarks are for internal use only and are <strong class="text-danger">not</strong> visible to applicants.
@@ -461,7 +461,7 @@ if (!empty($actionBy)) {
     <x-admin-box>
         <!-- Required Skills -->
         <div class="mb-4">
-            <h5 class="fw-semibold mb-2"><?= lang('Jobs.requiredSkills') ?></h5>
+            <h5 class="fw-semibold mb-2"><?= lang('Hr.requiredSkills') ?></h5>
             <div class="d-flex flex-wrap gap-2">
                 <?php
                 // Split the skills by commas, then filter out empty entries
@@ -477,7 +477,7 @@ if (!empty($actionBy)) {
         <?php if (!empty($job->category) && $job->category !== null): ?>
             <!-- catagory -->
             <div class="mb-4">
-                <h5 class="fw-semibold mb-2"><?= lang('Jobs.catagory') ?></h5>
+                <h5 class="fw-semibold mb-2"><?= lang('Hr.catagory') ?></h5>
                 <div class="d-flex flex-wrap gap-2">
                     <?php
                     // Split the categories by commas, then filter out empty entries
@@ -493,15 +493,16 @@ if (!empty($actionBy)) {
     </x-admin-box>
 <?php endif; ?>
 
+
 <?php if ($isHrUser): ?>
 <x-admin-box>
   <table id="jobs" class="table table-hover" style="width:100%">
     <thead>
       <tr>
-        <th><?= lang('Jobs.comment') ?></th>
-        <th><?= lang('Jobs.actionBy') ?></th>
-        <th><?= lang('Jobs.actionAt') ?></th>
-        <th><?= lang('jobs.status') ?></th>
+        <th><?= lang('Hr.comment') ?></th>
+        <th><?= lang('Hr.actionBy') ?></th>
+        <th><?= lang('Hr.actionAt') ?></th>
+        <th><?= lang('Hr.status') ?></th>
       </tr>
     </thead>
     <tbody>
@@ -535,21 +536,21 @@ if (!empty($actionBy)) {
       </td>
       <td>
         <?php if ($job->status === 'draft'): ?>
-            <span class="badge bg-secondary bg-opacity-80 text-white rounded-pill"><?= lang('Branches.draft') ?></span>
+            <span class="badge bg-secondary bg-opacity-80 text-white rounded-pill"><?= lang('Hr.draft') ?></span>
         <?php elseif ($job->status === 'pending'): ?>
-            <span class="badge bg-warning bg-opacity-80 text-dark rounded-pill"><?= lang('Branches.pending') ?></span>
+            <span class="badge bg-warning bg-opacity-80 text-dark rounded-pill"><?= lang('Hr.pending') ?></span>
         <?php elseif ($job->status === 'hr_pending'): ?>
-            <span class="badge bg-warning bg-opacity-80 text-dark rounded-pill"><?= lang('Jobs.hr_pending') ?></span>
+            <span class="badge bg-warning bg-opacity-80 text-dark rounded-pill"><?= lang('Hr.hr_pending') ?></span>
         <?php elseif ($job->status === 'ceo_pending'): ?>
-            <span class="badge bg-warning bg-opacity text-dark rounded-pill"><?= lang('Jobs.ceoPending') ?></span>
+            <span class="badge bg-warning bg-opacity text-dark rounded-pill"><?= lang('Hr.ceoPending') ?></span>
         <?php elseif ($job->status === 'open'): ?>
-            <span class="badge bg-success bg-opacity-80 text-white rounded-pill"><?= lang('Jobs.publish') ?></span>
+            <span class="badge bg-success bg-opacity-80 text-white rounded-pill"><?= lang('Hr.publish') ?></span>
         <?php elseif ($job->status === 'publish'): ?>
-            <span class="badge bg-success bg-opacity-80 text-white rounded-pill"><?= lang('Branches.publish') ?></span>
+            <span class="badge bg-success bg-opacity-80 text-white rounded-pill"><?= lang('Hr.publish') ?></span>
         <?php elseif ($job->status === 'rejected'): ?>
-            <span class="badge bg-danger bg-opacity-80 text-white rounded-pill"><?= lang('jobs.rejected') ?></span>
+            <span class="badge bg-danger bg-opacity-80 text-white rounded-pill"><?= lang('Hr.rejected') ?></span>
         <?php elseif ($job->status === 'closed'): ?>
-            <span class="badge bg-danger bg-opacity-80 text-white rounded-pill"><?= lang('jobs.closed') ?></span>
+            <span class="badge bg-danger bg-opacity-80 text-white rounded-pill"><?= lang('Hr.closed') ?></span>
         <?php else: ?>
             <span class="badge bg-secondary bg-opacity-80 text-muted rounded-pill">Unknown</span>
         <?php endif; ?>
@@ -564,6 +565,8 @@ if (!empty($actionBy)) {
         table.draw();
     });
     </script>
+</x-admin-box>
+<x-admin-box>
 
 <?php if ($job->job_type === 'internal' && ! empty($internalApplicants)): ?>
     <?php
@@ -987,7 +990,7 @@ if (!empty($actionBy)) {
                                                     hx-trigger="click"
                                                     hx-swap="innerHTML"
                                                     _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                                    <?= lang('Jobs.add') ?>
+                                                    <?= lang('Hr.add') ?>
                                                 </button>
                                             <?php endif; ?>
                                         </td>
@@ -1004,7 +1007,7 @@ if (!empty($actionBy)) {
                                                     hx-trigger="click"
                                                     hx-swap="innerHTML"
                                                     _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                                    <?= lang('Jobs.add') ?>
+                                                    <?= lang('Hr.add') ?>
                                                 </button>
                                             <?php endif; ?>
                                         </td>
@@ -1021,7 +1024,7 @@ if (!empty($actionBy)) {
                                                     hx-trigger="click"
                                                     hx-swap="innerHTML"
                                                     _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                                    <?= lang('Jobs.add') ?>
+                                                    <?= lang('Hr.add') ?>
                                                 </button>
                                             <?php endif; ?>
                                         </td>
@@ -1048,7 +1051,7 @@ if (!empty($actionBy)) {
                                                     hx-trigger="click"
                                                     hx-swap="innerHTML"
                                                     _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                                    <?= lang('Jobs.add') ?>
+                                                    <?= lang('Hr.add') ?>
                                                 </button>
                                             <?php endif; ?>
                                         </td>
@@ -1311,7 +1314,7 @@ if (!empty($actionBy)) {
             }
         });
     });
-    </script>
+</script>
 
 <?php endif; ?>
 
@@ -1333,12 +1336,687 @@ if (!empty($actionBy)) {
     <div class="tab-content mt-2" id="applicantsTabsContent">
         <!-- External Applicants Tab -->
         <div class="tab-pane fade show active" id="applicants" role="tabpanel" aria-labelledby="applicants-tab">
+            <div class="card border-0 mb-4">
+                <div class="col-md-16 py-4">
+                    <div class="position-relative">
+                        <div class="d-flex justify-content-end">
+                            <div class="position-relative w-100 w-sm-50 w-lg-40">
+                                <div class="input-group">
+                                    <span class="input-group-text bg-light border-end-0"><i class="fas fa-search text-muted"></i></span>
+                                    <input type="search" id="external-search-filter" class="form-control border-start-0" placeholder="Search by name, skill, etc...">
+                                    <button id="external-filter-toggle-button" class="btn btn-light border" type="button" aria-label="Additional Filters">
+                                        <i class="fas fa-sliders-h"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="external-filter-panel" class="d-none position-absolute top-100 end-0 w-100 w-md-75 w-lg-50 mt-2" style="z-index: 10;">
+                            <div class="card shadow-lg">
+                                <div class="card-body p-4">
+                                    <div class="row g-3">
+                                        <div class="col-md-4">
+                                            <label for="external-experience-filter" class="">Experience</label>
+                                            <select id="external-experience-filter" class="form-select">
+                                                <option value="">Any</option>
+                                                <option value="0-2">0-2 years</option>
+                                                <option value="3-5">3-5 years</option>
+                                                <option value="6-10">6-10 years</option>
+                                                <option value="10+">10+ years</option>
+                                            </select>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <label for="external-education-filter" class="">Education</label>
+                                            <select id="external-education-filter" class="form-select">
+                                                <option value="">Any</option>
+                                                <option value="Certificate">Certificate</option>
+                                                <option value="Diploma">Diploma</option>
+                                                <option value="Advanced Diploma">Advanced Diploma</option>
+                                                <option value="Bachelor's Degree">Bachelor's Degree</option>
+                                                <option value="Master's Degree">Master's Degree</option>
+                                                <option value="Doctorate / PhD">Doctorate / PhD</option>
+                                                <option value="Professional Certification">Professional Certification</option>
+                                                <option value="TVET Level I">TVET Level I</option>
+                                                <option value="TVET Level II">TVET Level II</option>
+                                                <option value="TVET Level III">TVET Level III</option>
+                                                <option value="TVET Level IV">TVET Level IV</option>
+                                                <option value="TVET Level V">TVET Level V</option>
+                                            </select>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <label for="external-score-filter" class="">Score</label>
+                                            <select id="external-score-filter" class="form-select">
+                                                <option value="">All</option>
+                                                <option value="91-100">91-100% (Excellent)</option>
+                                                <option value="81-90">81-90% (Great)</option>
+                                                <option value="71-80">71-80% (Very Good)</option>
+                                                <option value="61-70">61-70% (Good)</option>
+                                                <option value="50-60">50-60% (Pass)</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div class="d-flex justify-content-end gap-2 p-2">
+                                        <button id="external-clear-filters-button" class="btn btn-light rounded-pill">Clear</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="table-responsive mt-3">
+                <?php if (! empty($applicants)): ?>
+                    <table class="table table-hover align-middle" id="external-applicants-table">
+                        <thead>
+                            <tr>
+                                <th class="px-3 py-2">Applicant</th>
+                                <th class="px-3 py-2">Age / Experience</th>
+                                <th class="px-3 py-2">Education</th>
+                                <th class="px-3 py-2 text-center">Score</th>
+                                <th class="px-3 py-2 text-end">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach ($applicants as $applicant): ?>
+                                <?php
+                                    $firstName   = trim($applicant['first_name'] ?? '');
+                                    $fatherName  = trim($applicant['father_name'] ?? '');
+                                    $grandName   = trim($applicant['grand_father_name'] ?? '');
+                                    $fullName    = trim($firstName . ' ' . $fatherName . ' ' . $grandName);
+                                    $fullName    = $fullName !== '' ? $fullName : ($applicant['email'] ?? 'N/A');
+
+                                    $initials = strtoupper(mb_substr($firstName, 0, 1)) . strtoupper(mb_substr($fatherName, 0, 1));
+
+                                    $dateOfBirth = $applicant['date_of_birth'] ?? null;
+                                    $ageYears    = $dateOfBirth
+                                        ? date_diff(date_create($dateOfBirth), date_create('today'))->y
+                                        : null;
+
+                                    $experienceYears = $applicant['total_work_experience_years'] ?? null;
+
+                                    $degreeRaw   = (string) ($applicant['highest_degree_name'] ?? '');
+                                    $degreeLabel = $degreeRaw !== ''
+                                        ? ucwords(str_replace(['_', '/'], [' ', ' / '], $degreeRaw))
+                                        : 'N/A';
+
+                                    $degreeEndRaw   = $applicant['highest_degree_end_date'] ?? null;
+                                    $degreeEndLabel = $degreeEndRaw ? date('M Y', strtotime($degreeEndRaw)) : '';
+
+                                    $score       = (int) ($applicant['score'] ?? 0);
+
+                                    $applicantHashId = $applicant['hash_id'] ?? '';
+                                ?>
+                                <tr data-id="<?= esc($applicantHashId) ?>" data-experience="<?= esc($experienceYears ?? 0) ?>">
+                                    <td class="px-3 py-2">
+                                        <div class="d-flex align-items-center">
+                                            <div class="flex-shrink-0">
+                                                <div class="d-inline-flex align-items-center justify-content-center rounded-circle fw-medium bg-secondary-subtle text-secondary" style="width: 48px; height:48px; font-size:1.1rem;">
+                                                    <?= esc($initials) ?>
+                                                </div>
+                                            </div>
+                                            <div class="flex-grow-1 ms-3">
+                                                <div class="fw-bold">
+                                                    <a class="text-dark text-decoration-none" href="<?= url_to('recruitment-show', $applicantHashId) ?>">
+                                                        <?= esc($fullName) ?>
+                                                    </a>
+                                                </div>
+                                                <div class="small text-muted">
+                                                    <?= esc($applicant['email'] ?? '') ?><br />
+                                                    <?= esc($applicant['phone_number'] ?? '') ?>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="px-3 py-2" data-experience="<?= esc($experienceYears ?? 0) ?>">
+                                        <div class="fw-medium">
+                                            <?= $ageYears !== null ? esc($ageYears) . ' years old' : 'N/A' ?>
+                                        </div>
+                                        <div class="small text-muted">
+                                            <?= $experienceYears !== null ? esc($experienceYears) . ' yrs exp.' : 'N/A' ?>
+                                        </div>
+                                        <span style="display: none;">
+                                            <?= esc($applicant['username'] ?? '') ?>
+                                            <?= esc($applicant['skills'] ?? '') ?>
+                                            <?= esc($applicant['first_name'] ?? '') ?>
+                                            <?= esc($applicant['father_name'] ?? '') ?>
+                                            <?= esc($applicant['grand_father_name'] ?? '') ?>
+                                            <?= esc($applicant['deleted_at'] ?? '') ?>
+                                            <?= esc($applicant['updated_at'] ?? '') ?>
+                                        </span>
+                                    </td>
+                                    <td class="px-3 py-2">
+                                        <div class="fw-medium"><?= esc($degreeLabel) ?></div>
+                                        <?php if ($degreeEndLabel !== ''): ?>
+                                            <div class="small text-muted"><?= esc($degreeEndLabel) ?></div>
+                                        <?php endif; ?>
+                                    </td>
+                                    <td class="px-3 py-2 text-center">
+                                        <?php
+                                            $scoreNormalized = max(0, min(100, (int) $score));
+                                            $angle           = $scoreNormalized * 3.6;
+                                            $scoreColor      = '#35dc5fff';
+                                        ?>
+                                        <div class="d-inline-flex justify-content-center align-items-center rounded-circle"
+                                             style="width: 50px; height: 50px; background: conic-gradient(<?= $scoreColor ?> <?= $angle ?>deg, #e9ecef 0deg);">
+                                            <div class="d-flex justify-content-center align-items-center rounded-circle bg-white"
+                                                 style="width: 40px; height: 40px;">
+                                                <span class="fw-bold" style="color: <?= $scoreColor ?>; font-size: 0.8rem;">
+                                                    <?= esc($scoreNormalized) ?>%
+                                                </span>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="text-end px-3 py-2">
+                                        <div class="btn-group">
+                                            <a href="<?= url_to('recruitment-show', $applicantHashId) ?>" class="btn btn-sm btn-light" title="<?= lang('Hr.show') ?>">
+                                                <i class="fas fa-eye"></i>
+                                            </a>
+                                            <div class="btn-group" role="group">
+                                                <button type="button" class="btn btn-sm btn-light dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" title="More Actions">
+                                                    <i class="fas fa-ellipsis-h"></i>
+                                                </button>
+                                                <ul class="dropdown-menu dropdown-menu-end">
+                                                    <li>
+                                                        <button class="dropdown-item cursor-pointer"
+                                                            hx-get="<?= site_url(ADMIN_AREA . '/recruitments/shortlistapproval/' . esc($applicantHashId) . '/' . esc($job->hash_id)) ?>"
+                                                            hx-target="#modals-container"
+                                                            hx-trigger="click"
+                                                            hx-swap="innerHTML"
+                                                            _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
+                                                            <i class="fas fa-star fa-fw me-2"></i><?= lang('Recruitment.shortList') ?>
+                                                        </button>
+                                                    </li>
+                                                    <li>
+                                                        <a class="dropdown-item" href="<?= url_to('recruitment-show', $applicantHashId) ?>">
+                                                            <i class="fas fa-file-alt fa-fw me-2"></i><?= lang('Hr.show') ?>
+                                                        </a>
+                                                    </li>
+                                                </ul>
+                                            </div>
+                                        </div>
+                                    </td>
+                                </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                <?php else: ?>
+                    <p class="text-muted px-3 py-2 mb-0">No applicants have applied for this job yet.</p>
+                <?php endif; ?>
+            </div>
         </div>
 
         <!-- External Shortlisted Tab -->
         <div class="tab-pane fade" id="shortlisted" role="tabpanel" aria-labelledby="shortlisted-tab">
+            <div class="card border-0 mb-4">
+                <div class="col-md-16 py-4">
+                    <div class="position-relative">
+                        <div class="d-flex justify-content-end">
+                            <div class="position-relative w-100 w-sm-50 w-lg-40">
+                                <div class="input-group">
+                                    <span class="input-group-text bg-light border-end-0"><i class="fas fa-search text-muted"></i></span>
+                                    <input type="search" id="external-search-filter-shortlist" class="form-control border-start-0" placeholder="Search by name, skill, etc...">
+                                    <button id="external-filter-toggle-shortlist-button" class="btn btn-light border" type="button" aria-label="Additional Filters">
+                                        <i class="fas fa-sliders-h"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="external-filter-panel-shortlist" class="d-none position-absolute top-100 end-0 w-100 w-md-75 w-lg-50 mt-2" style="z-index: 10;">
+                            <div class="card shadow-lg">
+                                <div class="card-body p-4">
+                                    <div class="row g-3">
+                                        <div class="col-md-4">
+                                            <label for="external-scoreFilter-exam-shortlist" class="">Exam Score</label>
+                                            <select id="external-scoreFilter-exam-shortlist" class="form-select">
+                                                <option value="">All</option>
+                                                <option value="91-100">91-100%</option>
+                                                <option value="81-90">81-90%</option>
+                                                <option value="71-80">71-80%</option>
+                                                <option value="61-70">61-70%</option>
+                                                <option value="50-60">50-60%</option>
+                                                <option value="41-50">41-50%</option>
+                                                <option value="31-40">31-40%</option>
+                                                <option value="21-30">21-30%</option>
+                                                <option value="11-20">11-20%</option>
+                                                <option value="1-10">1-10%</option>
+                                            </select>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <label for="external-scoreFilter-interview-shortlist" class="">Interview Score</label>
+                                            <select id="external-scoreFilter-interview-shortlist" class="form-select">
+                                                <option value="">All</option>
+                                                <option value="91-100">91-100%</option>
+                                                <option value="81-90">81-90%</option>
+                                                <option value="71-80">71-80%</option>
+                                                <option value="61-70">61-70%</option>
+                                                <option value="50-60">50-60%</option>
+                                                <option value="41-50">41-50%</option>
+                                                <option value="31-40">31-40%</option>
+                                                <option value="21-30">21-30%</option>
+                                                <option value="11-20">11-20%</option>
+                                                <option value="1-10">1-10%</option>
+                                            </select>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <label for="external-total-score-shortlist" class="">Total score</label>
+                                            <select id="external-total-score-shortlist" class="form-select">
+                                                <option value="">All</option>
+                                                <option value="91-100">91-100%</option>
+                                                <option value="81-90">81-90%</option>
+                                                <option value="71-80">71-80%</option>
+                                                <option value="61-70">61-70%</option>
+                                                <option value="50-60">50-60%</option>
+                                                <option value="41-50">41-50%</option>
+                                                <option value="31-40">31-40%</option>
+                                                <option value="21-30">21-30%</option>
+                                                <option value="11-20">11-20%</option>
+                                                <option value="1-10">1-10%</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div class="d-flex justify-content-end gap-2 p-2">
+                                        <button id="external-clear-filters-shortlist-button" class="btn btn-light rounded-pill">Clear</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="table-responsive mt-3">
+                <?php
+                    $shortlistedApplicants = array_filter($applicants ?? [], static function ($a) {
+                        $status = strtolower((string) ($a['status'] ?? ''));
+                        return $status === 'shortlisted';
+                    });
+                ?>
+
+                <?php if (! empty($shortlistedApplicants)): ?>
+                    <table class="table table-hover align-middle" id="external-shortlisted-table">
+                        <thead>
+                            <tr>
+                                <th class="px-3 py-2">Applicant</th>
+                                <?php if (! empty($job->use_external_written_exam)): ?>
+                                    <th class="px-3 py-2">Exam</th>
+                                <?php endif; ?>
+
+                                <?php if (! empty($job->use_external_interview)): ?>
+                                    <th class="px-3 py-2">Interview</th>
+                                <?php endif; ?>
+
+                                <th class="px-3 py-2 text-center">Score</th>
+                                <th class="px-3 py-2 text-end">Actions</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            <?php foreach ($shortlistedApplicants as $applicant): ?>
+                                <?php
+                                    $firstName   = trim($applicant['first_name'] ?? '');
+                                    $fatherName  = trim($applicant['father_name'] ?? '');
+                                    $grandName   = trim($applicant['grand_father_name'] ?? '');
+                                    $fullName    = trim($firstName . ' ' . $fatherName . ' ' . $grandName);
+                                    $fullName    = $fullName !== '' ? $fullName : ($applicant['email'] ?? 'N/A');
+
+                                    $degreeRaw   = (string) ($applicant['highest_degree_name'] ?? '');
+                                    $degreeLabel = $degreeRaw !== ''
+                                        ? ucwords(str_replace(['_', '/'], [' ', ' / '], $degreeRaw))
+                                        : 'N/A';
+
+                                    $score         = (int) round(((int) ($applicant['total_score'] ?? 0)) / 2);
+
+                                    $statusRaw     = (string) ($applicant['status'] ?? 'shortlisted');
+                                    $status        = strtolower($statusRaw);
+                                    $applicantHashId = $applicant['hash_id'] ?? '';
+                                ?>
+
+                                <tr data-id="<?= esc($applicantHashId) ?>" data-exam-result="<?= (int) ($applicant['exam_result'] ?? 0) ?>" data-interview-result="<?= (int) ($applicant['interview_result'] ?? 0) ?>" data-total-result="<?= esc($score) ?>">
+                                    <td class="px-3 py-2">
+                                        <div class="fw-semibold">
+                                            <a class="text-decoration-none" href="<?= url_to('recruitment-show', $applicantHashId) ?>">
+                                                <?= esc($fullName) ?>
+                                            </a>
+                                        </div>
+                                        <div class="small text-muted">
+                                            <?= esc($applicant['email'] ?? '') ?>
+                                        </div>
+                                    </td>
+
+                                    <?php if (! empty($job->use_external_written_exam)): ?>
+                                    <td class="px-3 py-2">
+                                        <?php if (! empty($applicant['has_exam'])): ?>
+                                            <div class="fw-medium"><?= (int) ($applicant['exam_result'] ?? 0) ?>%</div>
+                                        <?php else: ?>
+                                            <button class="btn btn-sm btn-outline-primary rounded-pill px-3 py-1"
+                                                hx-get="<?= site_url(ADMIN_AREA . '/recruitments/exam_result/' . esc($job->hash_id) . '/' . esc($applicantHashId)) ?>"
+                                                hx-target="#modals-container"
+                                                hx-trigger="click"
+                                                hx-swap="innerHTML"
+                                                _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
+                                                <?= lang('Hr.add') ?>
+                                            </button>
+                                        <?php endif; ?>
+                                    </td>
+                                    <?php endif; ?>
+
+                                    <?php if (! empty($job->use_external_interview)): ?>
+                                    <td class="px-3 py-2">
+                                        <?php if (! empty($applicant['has_interview'])): ?>
+                                            <div class="fw-medium"><?= (int) ($applicant['interview_result'] ?? 0) ?>%</div>
+                                        <?php else: ?>
+                                            <button class="btn btn-sm btn-outline-primary rounded-pill px-3 py-1"
+                                                hx-get="<?= site_url(ADMIN_AREA . '/recruitments/interview_result/' . esc($job->hash_id) . '/' . esc($applicantHashId)) ?>"
+                                                hx-target="#modals-container"
+                                                hx-trigger="click"
+                                                hx-swap="innerHTML"
+                                                _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
+                                                <?= lang('Hr.add') ?>
+                                            </button>
+                                        <?php endif; ?>
+                                    </td>
+                                    <?php endif; ?>
+
+                                    <td class="px-3 py-2 text-center">
+                                        <?php
+                                            $scoreNormalized = max(0, min(100, (int) $score));
+                                            $angle           = $scoreNormalized * 3.6;
+                                            $scoreColor      = '#35dc5fff';
+                                        ?>
+                                        <div class="d-inline-flex justify-content-center align-items-center rounded-circle"
+                                             style="width: 50px; height: 50px; background: conic-gradient(<?= $scoreColor ?> <?= $angle ?>deg, #e9ecef 0deg);">
+                                            <div class="d-flex justify-content-center align-items-center rounded-circle bg-white"
+                                                 style="width: 40px; height: 40px;">
+                                                <span class="fw-bold" style="color: <?= $scoreColor ?>; font-size: 0.8rem;">
+                                                    <?= esc($scoreNormalized) ?>%
+                                                </span>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="px-3 py-2 text-end">
+                                        <div class="btn-group">
+                                            <a href="<?= url_to('recruitment-show', $applicantHashId) ?>" class="btn btn-sm btn-light" title="<?= lang('Hr.show') ?>">
+                                                <i class="fas fa-eye"></i>
+                                            </a>
+                                            <button type="button" class="btn btn-sm btn-light dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-expanded="false">
+                                                <span class="visually-hidden">Toggle actions</span>
+                                            </button>
+                                            <ul class="dropdown-menu dropdown-menu-end">
+                                                <?php if (! empty($job->use_external_written_exam)): ?>
+                                                <li>
+                                                    <button class="dropdown-item cursor-pointer"
+                                                        hx-get="<?= site_url(ADMIN_AREA . '/recruitments/edit_exam_result/' . esc($job->hash_id) . '/' . esc($applicantHashId)) ?>"
+                                                        hx-target="#modals-container"
+                                                        hx-trigger="click"
+                                                        hx-swap="innerHTML"
+                                                        _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
+                                                        <i class="fas fa-edit fa-fw me-2"></i><?= lang('Recruitment.editExam') ?>
+                                                    </button>
+                                                </li>
+                                                <?php endif; ?>
+
+                                                <?php if (! empty($job->use_external_interview)): ?>
+                                                <li>
+                                                    <button class="dropdown-item cursor-pointer"
+                                                        hx-get="<?= site_url(ADMIN_AREA . '/recruitments/edit_interview_result/' . esc($job->hash_id) . '/' . esc($applicantHashId)) ?>"
+                                                        hx-target="#modals-container"
+                                                        hx-trigger="click"
+                                                        hx-swap="innerHTML"
+                                                        _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
+                                                        <i class="fas fa-pencil-alt fa-fw me-2"></i><?= lang('Recruitment.editInterview') ?>
+                                                    </button>
+                                                </li>
+                                                <?php endif; ?>
+
+                                                <li>
+                                                    <a class="dropdown-item" href="<?= url_to('recruitment-show', $applicantHashId) ?>">
+                                                        <i class="fas fa-eye fa-fw me-2"></i><?= lang('Hr.show') ?>
+                                                    </a>
+                                                </li>
+                                                <li><hr class="dropdown-divider"></li>
+                                                <li>
+                                                    <button class="dropdown-item text-success cursor-pointer"
+                                                        hx-get="<?= site_url(ADMIN_AREA . '/recruitments/applicant_to_employee/' . esc($applicantHashId) . '/' . esc($job->hash_id)) ?>"
+                                                        hx-target="#modals-container"
+                                                        hx-trigger="click"
+                                                        hx-swap="innerHTML"
+                                                        _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
+                                                        <i class="fas fa-user-check fa-fw me-2"></i><?= lang('Recruitment.hire') ?>
+                                                    </button>
+                                                </li>
+                                                <li>
+                                                    <button class="dropdown-item text-danger cursor-pointer"
+                                                        hx-get="<?= site_url(ADMIN_AREA . '/recruitments/back_to_pending/' . esc($job->hash_id) . '/' . esc($applicantHashId)) ?>"
+                                                        hx-target="#modals-container"
+                                                        hx-trigger="click"
+                                                        hx-swap="innerHTML"
+                                                        _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
+                                                        <i class="fas fa-times-circle fa-fw me-2"></i><?= lang('Recruitment.backToPending') ?>
+                                                    </button>
+                                                </li>
+                                            </ul>
+                                        </div>
+                                    </td>
+
+                                </tr>
+
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                <?php else: ?>
+                    <p class="text-muted px-3 py-2 mb-0">No applicants have been shortlisted yet.</p>
+                <?php endif; ?>
+            </div>
         </div>
     </div>
+
+    <script>
+    $(document).ready(function() {
+        var extApplicantsTable = $('#external-applicants-table');
+        var extShortlistedTable = $('#external-shortlisted-table');
+
+        if (extApplicantsTable.length && $.fn.DataTable) {
+            extApplicantsTable = extApplicantsTable.DataTable({
+                searching: true,
+                dom: 'lrtip',
+                responsive: true,
+                autoWidth: false
+            });
+
+            // External Applicants: search
+            $('#external-search-filter').on('keyup', function() {
+                extApplicantsTable.search(this.value).draw();
+            });
+
+            // External Applicants: education filter (column 2)
+            $('#external-education-filter').on('change', function() {
+                var value = $(this).val();
+                extApplicantsTable.column(2).search(value).draw();
+            });
+
+            // External Applicants: experience filter (uses data-experience on Age/Experience column)
+            $('#external-experience-filter').on('change', function() {
+                var range = $(this).val();
+                $.fn.dataTable.ext.search.push(function(settings, data, dataIndex) {
+                    if (settings.nTable.getAttribute('id') !== 'external-applicants-table') {
+                        return true;
+                    }
+                    if (!range) return true;
+                    var rowNode = extApplicantsTable.row(dataIndex).node();
+                    var experience = parseInt($(rowNode).find('td:eq(1)').attr('data-experience')) || 0;
+                    if (range === '0-2') return experience >= 0 && experience <= 2;
+                    if (range === '3-5') return experience >= 3 && experience <= 5;
+                    if (range === '6-10') return experience >= 6 && experience <= 10;
+                    if (range === '10+') return experience > 10;
+                    return true;
+                });
+                extApplicantsTable.draw();
+                $.fn.dataTable.ext.search.pop();
+            });
+
+            // External Applicants: score filter (0-100 on score column text)
+            $('#external-score-filter').on('change', function() {
+                var range = $(this).val();
+                if (!range) {
+                    extApplicantsTable.column(3).search('').draw();
+                    return;
+                }
+
+                var bounds = range.split('-');
+                var min = parseInt(bounds[0]) || 0;
+                var max = parseInt(bounds[1]) || 100;
+
+                $.fn.dataTable.ext.search.push(function(settings, data, dataIndex) {
+                    if (settings.nTable.getAttribute('id') !== 'external-applicants-table') {
+                        return true;
+                    }
+                    var cellText = (data[3] || '').toString();
+                    var score = parseInt(cellText.replace(/[^0-9]/g, '')) || 0;
+                    return score >= min && score <= max;
+                });
+
+                extApplicantsTable.draw();
+                $.fn.dataTable.ext.search.pop();
+            });
+
+            // External Applicants: filter panel toggle & clear
+            var externalFilterToggleButton = $('#external-filter-toggle-button');
+            var externalFilterPanel = $('#external-filter-panel');
+            var externalClearButton = $('#external-clear-filters-button');
+
+            externalFilterToggleButton.on('click', function(event) {
+                event.stopPropagation();
+                externalFilterPanel.toggleClass('d-none');
+            });
+
+            externalClearButton.on('click', function() {
+                $('#external-search-filter').val('');
+                $('#external-experience-filter').val('');
+                $('#external-education-filter').val('');
+                $('#external-score-filter').val('');
+                $.fn.dataTable.ext.search.length = 0;
+                extApplicantsTable.search('').columns().search('').draw();
+                externalFilterPanel.addClass('d-none');
+            });
+
+            // Close external applicants filter panel when clicking outside
+            $(document).on('click', function(event) {
+                if (!externalFilterPanel.hasClass('d-none') &&
+                    !externalFilterPanel.is(event.target) &&
+                    externalFilterPanel.has(event.target).length === 0 &&
+                    !externalFilterToggleButton.is(event.target) &&
+                    externalFilterToggleButton.has(event.target).length === 0) {
+                    externalFilterPanel.addClass('d-none');
+                }
+            });
+        }
+
+        if (extShortlistedTable.length && $.fn.DataTable) {
+            extShortlistedTable = extShortlistedTable.DataTable({
+                searching: true,
+                dom: 'lrtip',
+                responsive: true,
+                autoWidth: false
+            });
+
+            // External Shortlisted: search
+            $('#external-search-filter-shortlist').on('keyup', function() {
+                extShortlistedTable.search(this.value).draw();
+            });
+
+            // External Shortlisted: exam score filter
+            $('#external-scoreFilter-exam-shortlist').on('change', function() {
+                var range = $(this).val();
+                $.fn.dataTable.ext.search.push(function(settings, data, dataIndex) {
+                    if (settings.nTable.getAttribute('id') !== 'external-shortlisted-table') {
+                        return true;
+                    }
+                    if (!range) return true;
+                    var rowNode = extShortlistedTable.row(dataIndex).node();
+                    var score = parseFloat($(rowNode).attr('data-exam-result')) || 0;
+                    var bounds = range.split('-');
+                    var min = parseFloat(bounds[0]) || 0;
+                    var max = parseFloat(bounds[1]) || 100;
+                    return score >= min && score <= max;
+                });
+                extShortlistedTable.draw();
+                $.fn.dataTable.ext.search.pop();
+            });
+
+            // External Shortlisted: interview score filter
+            $('#external-scoreFilter-interview-shortlist').on('change', function() {
+                var range = $(this).val();
+                $.fn.dataTable.ext.search.push(function(settings, data, dataIndex) {
+                    if (settings.nTable.getAttribute('id') !== 'external-shortlisted-table') {
+                        return true;
+                    }
+                    if (!range) return true;
+                    var rowNode = extShortlistedTable.row(dataIndex).node();
+                    var score = parseFloat($(rowNode).attr('data-interview-result')) || 0;
+                    var bounds = range.split('-');
+                    var min = parseFloat(bounds[0]) || 0;
+                    var max = parseFloat(bounds[1]) || 100;
+                    return score >= min && score <= max;
+                });
+                extShortlistedTable.draw();
+                $.fn.dataTable.ext.search.pop();
+            });
+
+            // External Shortlisted: total score filter (uses data-total-result attribute)
+            $('#external-total-score-shortlist').on('change', function() {
+                var range = $(this).val();
+                $.fn.dataTable.ext.search.push(function(settings, data, dataIndex) {
+                    if (settings.nTable.getAttribute('id') !== 'external-shortlisted-table') {
+                        return true;
+                    }
+                    if (!range) return true;
+                    var rowNode = extShortlistedTable.row(dataIndex).node();
+                    var score = parseFloat($(rowNode).attr('data-total-result')) || 0;
+                    var bounds = range.split('-');
+                    var min = parseFloat(bounds[0]) || 0;
+                    var max = parseFloat(bounds[1]) || 100;
+                    return score >= min && score <= max;
+                });
+                extShortlistedTable.draw();
+                $.fn.dataTable.ext.search.pop();
+            });
+
+            // External Shortlisted: filter panel toggle & clear
+            var externalFilterToggleShortlistButton = $('#external-filter-toggle-shortlist-button');
+            var externalFilterPanelShortlist = $('#external-filter-panel-shortlist');
+            var externalClearShortlistButton = $('#external-clear-filters-shortlist-button');
+
+            externalFilterToggleShortlistButton.on('click', function(event) {
+                event.stopPropagation();
+                externalFilterPanelShortlist.toggleClass('d-none');
+            });
+
+            externalClearShortlistButton.on('click', function() {
+                $('#external-search-filter-shortlist').val('');
+                $('#external-scoreFilter-exam-shortlist').val('');
+                $('#external-scoreFilter-interview-shortlist').val('');
+                $('#external-total-score-shortlist').val('');
+                $.fn.dataTable.ext.search.length = 0;
+                extShortlistedTable.search('').columns().search('').draw();
+                externalFilterPanelShortlist.addClass('d-none');
+            });
+
+            // Close external shortlisted filter panel when clicking outside
+            $(document).on('click', function(event) {
+                if (!externalFilterPanelShortlist.hasClass('d-none') &&
+                    !externalFilterPanelShortlist.is(event.target) &&
+                    externalFilterPanelShortlist.has(event.target).length === 0 &&
+                    !externalFilterToggleShortlistButton.is(event.target) &&
+                    externalFilterToggleShortlistButton.has(event.target).length === 0) {
+                    externalFilterPanelShortlist.addClass('d-none');
+                }
+            });
+        }
+    });
+    </script>
+
 <?php endif; ?>
 
 </x-admin-box>

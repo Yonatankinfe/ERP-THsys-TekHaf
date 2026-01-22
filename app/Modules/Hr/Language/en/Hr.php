@@ -2225,6 +2225,7 @@ return [
 
     //Jobs
 
+    'selectPosition' => 'Select position',
     'branchTitle'       => 'Personnel requests',
     'branch'            => 'branch',
     'position_title' => 'Position title',
@@ -2239,6 +2240,7 @@ return [
     'history' => 'History',
     'gender' => 'Gender',
     'male' => 'Male',
+    'PublishJob' => 'Publish job',
     'languages' => 'Languages',
     'addLanguage' => 'Add language',
     'female' => 'Female',
