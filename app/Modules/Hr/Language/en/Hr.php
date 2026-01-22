@@ -149,6 +149,8 @@ return [
     'addExperienceLetter' => 'Add Experience Letter',
     'policeCertificate'       => 'Police Certificate',
     'criminalRecordCheck'     => 'Criminal record check',
+    'documentType'     => 'Document type',
+    'selectType'     => 'Select type',
     'experienceLetter' => 'Experience Letter',
     'previousEmploymentDocument' => 'Previous employment experience document.',
     'TVETLevelII' => 'TVET Level II',

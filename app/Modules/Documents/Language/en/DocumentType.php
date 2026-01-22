@@ -15,6 +15,8 @@ return [
     'view'                  => 'Show',
     'edit'                  => 'Edit',
     'delete'                => 'Delete',
+    'download'                => 'Download',
+    'clear'                => 'Clear',
 
     'createdSuccessfully'   => 'Document type created successfully.',
     'createFailed'          => 'Failed to create document type.',

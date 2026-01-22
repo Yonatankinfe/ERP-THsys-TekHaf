@@ -16,7 +16,7 @@ use CodeIgniter\HTTP\RequestInterface;
 use CodeIgniter\HTTP\ResponseInterface;
 use App\Modules\Branches\Models\BranchesModel;
 use App\Modules\Departments\Models\DepartmentsModel;
-use App\Modules\Hr\Models\DocumentsModel;
+use App\Modules\Documents\Models\DocumentsModel;
 use App\Modules\Hr\Models\DocumentTypeModel;
 use App\Modules\Hr\Models\LeavePlanModel;
 use App\Modules\Hr\Models\LeavePlanDateModel;

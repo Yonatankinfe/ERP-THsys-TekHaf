@@ -16,4 +16,12 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Documents\Controllers'],
     $routes->get('settings/documents/documentTypesEdit/(:any)', 'DocumentTypesController::documentTypesEdit/$1');
     $routes->get('settings/documents/documentTypesDelete/(:any)', 'DocumentTypesController::documentTypesDelete/$1');
     $routes->post('settings/documents/documentTypeRemove/(:any)', 'DocumentTypesController::documentTypeRemove/$1');
+
+    // Central Documents management
+    $routes->get('documents', 'DocumentsController::index');
+    $routes->get('documents/edit/(:any)', 'DocumentsController::edit/$1');
+    $routes->get('documents/edit-modal/(:any)', 'DocumentsController::editModal/$1');
+    $routes->get('documents/delete-modal/(:any)', 'DocumentsController::deleteModal/$1');
+    $routes->post('documents/update/(:any)', 'DocumentsController::update/$1');
+    $routes->post('documents/delete/(:any)', 'DocumentsController::delete/$1');
 });

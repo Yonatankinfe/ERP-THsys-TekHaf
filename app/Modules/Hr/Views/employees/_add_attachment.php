@@ -18,6 +18,31 @@
                 <?php endif; ?>
                 <form action="<?= $adminLink . 'attachment/' . esc($employee->hash_id) ?>" method="post" enctype="multipart/form-data" autocomplete="off">
                     <?= csrf_field() ?>
+                    <?php
+                        $employeeFullName = trim(($employee->first_name ?? '') . ' ' . ($employee->father_name ?? '') . ' ' . ($employee->last_name ?? ''));
+                        $defaultTitle     = trim($employeeFullName . ' - ' . lang('Employees.policeCertificate'));
+                    ?>
+                    <div class="row mb-3">
+                        <div class="col-md-8">
+                            <label class="form-label">Title</label>
+                            <input type="text" name="title" class="form-control" value="<?= esc($defaultTitle) ?>">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Document Type</label>
+                            <select name="document_type_id" class="form-select" required>
+                                <option value="">Select type</option>
+                                <?php if (! empty($documentTypes)) : ?>
+                                    <?php foreach ($documentTypes as $type) : ?>
+                                        <option value="<?= esc($type->id) ?>"><?= esc($type->name) ?></option>
+                                    <?php endforeach ?>
+                                <?php endif ?>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Description</label>
+                        <textarea name="description" rows="2" class="form-control"></textarea>
+                    </div>
                     <div class="row">
                         <div class="col">
                             <div class="card h-100 text-center p-3">

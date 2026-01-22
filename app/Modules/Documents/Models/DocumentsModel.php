@@ -68,26 +68,29 @@ class DocumentsModel extends Model
         ];
     }
 
-  public function getDocument(int $emplyeeID, string $documentType): ?object 
+    public function getDocument(int $emplyeeID, string $documentType): ?object
     {
         return $this->where('employee_id', $emplyeeID)
                     ->where('document_type', $documentType)
                     ->where('deleted_at', null)
+                    ->orderBy('id', 'DESC')
                     ->first();
     }
 
     /**
-     * Get the most recent document of a specific type
+     * Get the most recent document whose document_number starts with the given prefix.
      *
-     * @param string $documentType
+     * sequential prefixes like PC/AI/, MC/AI/, PG/AI/, EL/AI/.
+     *
+     * @param string $prefix
      * @return object|array|null
      */
-    public function getLatestDocumentByType(string $documentType)
+    public function getLatestDocumentByType(string $prefix)
     {
-        return $this->where('document_type', $documentType)
+        return $this->like('document_number', $prefix, 'after')
                     ->orderBy('id', 'DESC')
                     ->limit(1)
-                    ->first(); 
+                    ->first();
     }
     
 
