@@ -3,7 +3,7 @@
     <div class="modal-dialog">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title" id="approvalModalLabel"><?= lang('Jobs.editProfile') ?></h5>
+                <h5 class="modal-title" id="approvalModalLabel"><?= lang('Hr.editProfile') ?></h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" onclick="closeModal()"></button>
             </div>
             <form action="<?= $adminLink . 'applicantProfile/' . esc($applicant['hash_id']) ?>" method="post">
@@ -11,37 +11,37 @@
 
                 <!-- Gender -->
                     <div class="mb-3">
-                        <label class=""><?= lang('Jobs.gender') ?></label><br>
+                        <label class=""><?= lang('Hr.gender') ?></label><br>
 
                         <div class="form-check form-check-inline">
                             <input class="form-check-input" type="radio" 
                                 id="genderMale" name="gender" value="Male"
                                 <?= old('gender', isset($applicant['gender']) ? $applicant['gender'] : '') === 'male' ? 'checked' : '' ?>>
-                            <label class="form-check-label" for="genderMale"><?= lang('Jobs.male') ?></label>
+                            <label class="form-check-label" for="genderMale"><?= lang('Hr.male') ?></label>
                         </div>
 
                         <div class="form-check form-check-inline">
                             <input class="form-check-input" type="radio" 
                                 id="genderFemale" name="gender" value="Female"
                                 <?= old('gender', isset($applicant['gender']) ? $applicant['gender'] : '') === 'female' ? 'checked' : '' ?>>
-                            <label class="form-check-label" for="genderFemale"><?= lang('Jobs.female') ?></label>
+                            <label class="form-check-label" for="genderFemale"><?= lang('Hr.female') ?></label>
                         </div>
                     </div>
 
                     <!-- Date of Birth -->
                     <div class="mb-3">
-                        <label for="date_of_birth" class=""><?= lang('Jobs.dateOfBirth') ?></label>
+                        <label for="date_of_birth" class=""><?= lang('Hr.dateOfBirth') ?></label>
                         <input type="date" class="form-control" id="date_of_birth" name="date_of_birth" value="<?= old('date_of_birth', isset($applicant['date_of_birth']) ? $applicant['date_of_birth'] : '') ?>">
                     </div>
 
                      <div class="mb-3">
-                        <label for="address" class=""><?= lang('Jobs.address') ?></label>
+                        <label for="address" class=""><?= lang('Hr.address') ?></label>
                         <input type="text" class="form-control" id="address" name="address" value="<?= old('address', isset($applicant['address']) ? $applicant['address'] : '') ?>">
                     </div>
 
                     <!-- Skills -->
                     <div class="col-md-12 mb-3">
-                        <label for="skills" class=""><?= lang('Jobs.skills') ?></label>
+                        <label for="skills" class=""><?= lang('Hr.skills') ?></label>
                         <div id="skillsContainer">
                             <?php
                             $skills = old('skills', isset($applicant['skills']) ? (is_array($applicant['skills']) ? $applicant['skills'] : array_filter(explode(',', $applicant['skills']), 'trim')) : ['']);
@@ -50,18 +50,18 @@
                                 <div class="input-group d-flex align-items-center mb-2">
                                     <input type="text" class="form-control" name="skills[]" value="<?= esc(trim($skill)) ?>" placeholder="" >
                                     <?php if ($index > 0): ?>
-                                        <button type="button" class="btn btn-outline-danger btn-sm rounded-pill ms-2 remove-skill-btn"><?= lang('Jobs.remove') ?></button>
+                                        <button type="button" class="btn btn-outline-danger btn-sm rounded-pill ms-2 remove-skill-btn"><?= lang('Hr.remove') ?></button>
                                     <?php endif; ?>
                                 </div>
                             <?php endforeach; ?>
                         </div>
-                        <button type="button" id="addSkillBtn" class="btn btn-outline-secondary btn-sm rounded-pill mt-2"><?= lang('Jobs.addSkill') ?></button>
+                        <button type="button" id="addSkillBtn" class="btn btn-outline-secondary btn-sm rounded-pill mt-2"><?= lang('Hr.addSkill') ?></button>
                     </div>
 
                     <!-- Language -->
                      
                     <div class="col-md-12 mb-3">
-                        <label class="form-label"><?= lang('Jobs.languages') ?></label>
+                        <label class="form-label"><?= lang('Hr.languages') ?></label>
                         <div id="languagesContainer">
                             <?php
                             // Parse languages from database or old input
@@ -91,17 +91,17 @@
                                         <option value="Native" <?= $languageLevel === 'Native' ? 'selected' : '' ?>>Native</option>
                                     </select>
                                     <?php if ($index > 0): ?>
-                                        <button type="button" class="btn btn-outline-danger btn-sm rounded-pill ms-2 remove-language-btn"><?= lang('Jobs.remove') ?></button>
+                                        <button type="button" class="btn btn-outline-danger btn-sm rounded-pill ms-2 remove-language-btn"><?= lang('Hr.remove') ?></button>
                                     <?php endif; ?>
                                 </div>
                             <?php endforeach; ?>
                         </div>
-                        <button type="button" id="addLanguageBtn" class="btn btn-outline-secondary btn-sm rounded-pill mt-2"><?= lang('Jobs.addLanguage') ?></button>
+                        <button type="button" id="addLanguageBtn" class="btn btn-outline-secondary btn-sm rounded-pill mt-2"><?= lang('Hr.addLanguage') ?></button>
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="submit" class="btn btn-primary rounded-pill"><?= lang('Jobs.save') ?></button>
-                    <button type="button" class="btn btn-light rounded-pill" data-bs-dismiss="modal" onclick="closeModal()"><?= lang('Branches.cancel') ?></button>
+                    <button type="submit" class="btn btn-primary rounded-pill"><?= lang('Hr.save') ?></button>
+                    <button type="button" class="btn btn-light rounded-pill" data-bs-dismiss="modal" onclick="closeModal()"><?= lang('Hr.cancel') ?></button>
                 </div>
             </form>
         </div>
@@ -116,7 +116,7 @@
         newInputGroup.className = 'input-group d-flex align-items-center mb-2';
         newInputGroup.innerHTML = `
             <input type="text" class="form-control" name="skills[]">
-            <button type="button" class="btn btn-outline-danger btn-sm rounded-pill ms-2 remove-skill-btn"><?= lang('Jobs.remove') ?></button>
+            <button type="button" class="btn btn-outline-danger btn-sm rounded-pill ms-2 remove-skill-btn"><?= lang('Hr.remove') ?></button>
         `;
         container.appendChild(newInputGroup);
     });
@@ -155,7 +155,7 @@
                 <option value="Fluent">Fluent</option>
                 <option value="Native">Native</option>
             </select>
-            <button type="button" class="btn btn-outline-danger btn-sm rounded-pill remove-language-btn"><?= lang('Jobs.remove') ?></button>
+            <button type="button" class="btn btn-outline-danger btn-sm rounded-pill remove-language-btn"><?= lang('Hr.remove') ?></button>
         `;
         container.appendChild(newLanguageGroup);
     });

@@ -90,6 +90,59 @@ class SignupModel extends Model
         return $this->whereIn('id', $applicantIds)
                     ->findAll();
     }
+    
+    /** 
+     * Get applicant by hash id
+     * @param string $applicantHashId
+     * @return object|null
+     */
+    public function getByHashId($applicantHashId)
+    {
+        return $this->where('hash_id', $applicantHashId)->first();
+    }
+
+    /**
+     * Get applicant by 
+     * @param string $personHashId
+     * @return object|null
+     */
+    public function getApplicantByPersonalHashID($personHashId)
+    {
+        return $this->where('hash_id', $personHashId)->first();
+    }
+
+    /**
+     * get education by applicant id
+     * @param int $applicantId
+     * @return array
+     */
+    public function getEducationByApplicantId($applicantId)
+    {
+        return $this->where('id', $applicantId)
+                    ->first();
+    }
+
+    /**
+     * Get work experience by applicant id
+     * @param int $workExperience
+     * @return array
+     */
+    public function getWorkExperienceById($workExperience)
+    {
+        return $this->where('id', $workExperience)
+                    ->first();
+    }
+    
+     /**
+     *
+     * Get application by hash id
+     * @param string $hashId
+     * 
+     */
+    public function getApplicantByHashID($hashId)
+    {
+        return $this->where('hash_id', $hashId)->first();
+    }
 
     protected $validationMessages = [];
 

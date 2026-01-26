@@ -1519,7 +1519,7 @@ if (!empty($actionBy)) {
                                                 <ul class="dropdown-menu dropdown-menu-end">
                                                     <li>
                                                         <button class="dropdown-item cursor-pointer"
-                                                            hx-get="<?= site_url(ADMIN_AREA . '/recruitments/shortlistapproval/' . esc($applicantHashId) . '/' . esc($job->hash_id)) ?>"
+                                                            hx-get="<?= site_url(ADMIN_AREA . '/hr/recruitments/shortlistapproval/' . esc($applicantHashId) . '/' . esc($job->hash_id)) ?>"
                                                             hx-target="#modals-container"
                                                             hx-trigger="click"
                                                             hx-swap="innerHTML"

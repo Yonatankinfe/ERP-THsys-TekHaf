@@ -36,6 +36,16 @@ class PromotionApplicationsModel extends Model
     }
 
     /**
+     * get promotion by job and employee Id
+     * @return object
+     */
+    public function getPromotionApplicationByJobAndEmployee($jobId, $employeeId)
+    {
+        return $this->where('job_id', $jobId)
+                    ->where('employee_id', $employeeId);
+    }
+
+    /**
      * get 
      * 
      */

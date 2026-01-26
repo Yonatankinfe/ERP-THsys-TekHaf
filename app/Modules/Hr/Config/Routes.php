@@ -332,9 +332,6 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Hr\Controllers'], static
     $routes->group('hr/recruitments', static function ($routes) {
 
         $routes->match(['GET', 'POST'], '/', 'RecruitmentsController::list', ['as' => 'recruitments-list']);
-        $routes->get('new', 'RecruitmentsController::create', ['as' => 'recruitment-new']);
-        $routes->get('show/(:any)', 'RecruitmentsController::show/$1', ['as' => 'recruitment-show']);
-        $routes->get('edit/(:any)', 'RecruitmentsController::edit/$1', ['as' => 'recruitment-edit']);
         $routes->post('request-approval/(:any)', 'RecruitmentsController::requestApproval/$1');
         $routes->post('requestceo/(:any)', 'RecruitmentsController::requestceoApproval/$1');
         $routes->post('approve/(:any)', 'RecruitmentsController::approve/$1');
@@ -353,9 +350,20 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Hr\Controllers'], static
         $routes->post('editWorkApplicantExperance/(:segment)', 'RecruitmentsController::editWorkApplicantExperance/$1');
         $routes->post('removeApplicantWorkExperance/(:segment)', 'RecruitmentsController::removeApplicantWorkExperance/$1');
         $routes->post('search', 'RecruitmentsController::search');
-        $routes->get('shortlistapproval/(:segment)/(:segment)', 'RecruitmentsController::shortListApproval/$1/$2');
-        $routes->get('exam_result/(:segment)/(:segment)', 'RecruitmentsController::examResult/$1/$2');
-        $routes->get('interview_result/(:segment)/(:segment)', 'RecruitmentsController::interviewResult/$1/$2');
+        $routes->post('save', 'RecruitmentsController::save');
+        $routes->post('delete-batch', 'RecruitmentsController::deleteBatch');
+        $routes->post('validateField/(:any)', 'RecruitmentsController::validateField/$1');
+        $routes->get('new', 'RecruitmentsController::create', ['as' => 'recruitment-new']);
+        $routes->get('show/(:any)', 'RecruitmentsController::show/$1', ['as' => 'recruitment-show']);
+        $routes->get('edit/(:any)', 'RecruitmentsController::edit/$1', ['as' => 'recruitment-edit']);
+        $routes->get('(:num)/delete', 'RecruitmentsController::delete/$1', ['as' => 'recruitment-delete']);
+
+
+
+        
+        $routes->get('shortlistapproval/(:segment)/(:segment)', 'RecruitmentsController::shortListApproval/$1/$2',['as' => 'recruitment-shortlistapproval']);
+        $routes->get('exam_result/(:segment)/(:segment)', 'RecruitmentsController::examResult/$1/$2',['as' => 'recruitment-examResult']);
+        $routes->get('interview_result/(:segment)/(:segment)', 'RecruitmentsController::interviewResult/$1/$2',['as' => 'recruitment-interviewResult']);
         $routes->get('edit_exam_result/(:segment)/(:segment)', 'RecruitmentsController::editExamResult/$1/$2');
         $routes->get('editApplicantProfile/(:segment)', 'RecruitmentsController::editApplicantProfile/$1');
         $routes->get('edit_interview_result/(:segment)/(:segment)', 'RecruitmentsController::editInterviewResult/$1/$2');
@@ -365,10 +373,7 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Hr\Controllers'], static
         $routes->get('edit_applicant_work_experience/(:segment)', 'RecruitmentsController::editApplicantWorkExperience/$1');
         $routes->get('remove_applicant_work_experience/(:segment)', 'RecruitmentsController::removeApplicantWorkExperience/$1');
         $routes->get('applicant_to_employee/(:segment)/(:segment)', 'RecruitmentsController::applicantToEmployee/$1/$2');
-        $routes->post('save', 'RecruitmentsController::save');
-        $routes->get('(:num)/delete', 'RecruitmentsController::delete/$1', ['as' => 'recruitment-delete']);
-        $routes->post('delete-batch', 'RecruitmentsController::deleteBatch');
-        $routes->post('validateField/(:any)', 'RecruitmentsController::validateField/$1');
+        
 
     });
 

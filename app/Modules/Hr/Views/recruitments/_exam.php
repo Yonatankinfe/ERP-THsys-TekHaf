@@ -39,7 +39,6 @@
 flatpickr("#exam_date", {
     enableTime: false,    // Disable time selection (date only)
     dateFormat: "Y-m-d",  // Format as YYYY-MM-DD
-
     disableMobile: "true",
     "locale": {
     "firstDayOfWeek": 1 

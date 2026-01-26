@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Modules\Recruitment\Config;
+namespace App\Modules\Hr\Config;
 
 use CodeIgniter\Config\BaseConfig;
 

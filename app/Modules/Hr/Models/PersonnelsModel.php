@@ -117,6 +117,15 @@ class PersonnelsModel extends Model
         return $results;
     }
 
+    /**
+     * Get employee by person hash ID
+     * @param string $personHashId
+     * @return object|null
+     */
+    public function getEmployeeByPersonHashId($personHashId)
+    {
+        return $this->where('hash_id', $personHashId)->first();
+    }
 
     /**
      * get personnel request by request number

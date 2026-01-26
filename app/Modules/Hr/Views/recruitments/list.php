@@ -4,7 +4,7 @@
 <x-page-head>
     <div class="row align-items-center">
         <div class="col-md-6">
-            <h2 class="fs-3 mb-3 mb-md-0"><?= lang('Recruitment.recruitment') ?></h2>
+            <h2 class="fs-3 mb-3 mb-md-0"><?= lang('Hr.recruitment') ?></h2>
         </div>
     </div>
 </x-page-head>
@@ -38,37 +38,37 @@
                         
                         <!-- Experience Filter -->
                         <div class="col-md-6">
-                            <label for="experience-filter" class="form-label">Experience</label>
+                            <label for="experience-filter" class="form-label"><?= lang('Hr.experience') ?></label>
                             <select id="experience-filter" class="form-select">
-                                <option value="">Any</option>
-                                <option value="0-2">0-2 years</option>
-                                <option value="3-5">3-5 years</option>
-                                <option value="6-10">6-10 years</option>
-                                <option value="10+">10+ years</option>
+                                <option value=""><?= lang('Hr.any') ?></option>
+                                <option value="0-2"><?= lang('Hr.experienceYears.0-2') ?></option>
+                                <option value="3-5"><?= lang('Hr.experienceYears.3-5') ?></option>
+                                <option value="6-10"><?= lang('Hr.experienceYears.6-10') ?></option>
+                                <option value="10+"><?= lang('Hr.experienceYears.10+') ?></option>
                             </select>
                         </div>
                         <!-- Education Filter -->
                         <div class="col-md-6">
                             <label for="education-filter" class="form-label">Education</label>
                             <select id="education-filter" class="form-select">
-                                <option value="">Any</option>
-                                <option value="Certificate">Certificate</option>
-                                <option value="Diploma">Diploma</option>
-                                <option value="Advanced Diploma">Advanced Diploma</option>
-                                <option value="Bachelor's Degree">Bachelor's Degree</option>
-                                <option value="Master's Degree">Master's Degree</option>
-                                <option value="Doctorate / PhD">Doctorate / PhD</option>
-                                <option value="Professional Certification">Professional Certification</option>
-                                <option value="Tvet Level I">TVET Level I</option>
-                                <option value="Tvet Level II">TVET Level II</option>
-                                <option value="Tvet Level III">TVET Level III</option>
-                                <option value="Tvet Level IV">TVET Level IV</option>
-                                <option value="Tvet Level V">TVET Level V</option>
+                                <option value=""><?= lang('Hr.any') ?></option>
+                                <option value="Certificate"><?= lang('Hr.educationLevels.certificate') ?></option>
+                                <option value="Diploma"><?= lang('Hr.educationLevels.diploma') ?></option>
+                                <option value="Advanced Diploma"><?= lang('Hr.educationLevels.advanced_diploma') ?></option>
+                                <option value="Bachelor's Degree"><?= lang('Hr.educationLevels.bachelor') ?></option>
+                                <option value="Master's Degree"><?= lang('Hr.educationLevels.master') ?></option>
+                                <option value="Doctorate / PhD"><?= lang('Hr.educationLevels.phd') ?></option>
+                                <option value="Professional Certification"><?= lang('Hr.educationLevels.professional_certification') ?></option>
+                                <option value="Tvet Level I"><?= lang('Hr.educationLevels.tvet_i') ?></option>
+                                <option value="Tvet Level II"><?= lang('Hr.educationLevels.tvet_ii') ?></option>
+                                <option value="Tvet Level III"><?= lang('Hr.educationLevels.tvet_iii') ?></option>
+                                <option value="Tvet Level IV"><?= lang('Hr.educationLevels.tvet_iv') ?></option>
+                                <option value="Tvet Level V"><?= lang('Hr.educationLevels.tvet_v') ?></option>
                             </select>
                         </div>
                     </div>
                     <div class="d-flex justify-content-end gap-2 p-2">
-                        <button id="clear-filters-button" class="btn btn-light rounded-pill">Clear</button>
+                        <button id="clear-filters-button" class="btn btn-light rounded-pill"><?= lang('Hr.clearFiltersButton') ?></button>
                     </div>
                 </div>
             </div>
@@ -83,11 +83,11 @@
         <table class="table table-borderless table-hover align-middle" id="applicants-table">
             <thead>
                 <tr>
-                    <th class="px-3 py-2">Applicant</th>
-                    <th class="px-3 py-2">Age / Experience</th>
-                    <th class="px-3 py-2">Education</th>
-                    <th class="px-3 py-2">Created at</th>
-                    <th class="px-3 py-2 text-end">Actions</th>
+                    <th class="px-3 py-2"><?= lang('Hr.applicant') ?></th>
+                    <th class="px-3 py-2"><?= lang('Hr.ageExperience') ?></th>
+                    <th class="px-3 py-2"><?= lang('Hr.education') ?></th>
+                    <th class="px-3 py-2"><?= lang('Hr.createdAt') ?></th>
+                    <th class="px-3 py-2 text-end"><?= lang('Hr.actions') ?></th>
                 </tr>
             </thead>
             <tbody class="p-2">

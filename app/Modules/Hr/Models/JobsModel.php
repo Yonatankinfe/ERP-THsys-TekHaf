@@ -144,7 +144,7 @@ class JobsModel extends Model
         ];
     }
 
-        /**
+    /**
      * Filter personnel requests by user ID, returning non-draft requests or draft requests created by the user.
      *
      * @param int $userId The ID of the authenticated user
@@ -172,6 +172,17 @@ class JobsModel extends Model
     }
 
     /**
+     * get by hash id
+     * @param string $hashId
+     *  @return Job|null The job entity or null if not found
+     */
+    public function getByHashId($hashId)
+    {
+        return $this->where('hash_id', $hashId)->first();
+    }
+
+
+    /**
      * get open internal jobs
      * @return array<Job> Array of open internal jobs
      */
@@ -181,6 +192,18 @@ class JobsModel extends Model
                     ->where('job_type', 'internal')
                     ->where('deleted_at', null)
                     ->findAll();
+    }
+
+    /**
+     * get job by applicant and job id
+     * @return object|null
+     */
+    public function getByApplicantAndJob($applicantId, $jobId)
+    {
+        return $this->where('applicant_id', $applicantId)
+                    ->where('job_id', $jobId)
+                    ->where('deleted_at', null)
+                    ->first();
     }
 
     /**

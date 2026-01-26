@@ -7,8 +7,8 @@ $userModel = new UserModel();
 <?php $this->section('main') ?>
 
 <x-page-head>
-    <a href="<?= site_url(ADMIN_AREA . '/recruitments') ?>" class="back">&larr; <?= lang('Personnel_Requests.personnelRequestTitle') ?></a>
-    <h2><?= ! is_null($recruitment->id ?? null) ? lang('Personnel_Requests.editPersonnelRequests') : lang('Personnel_Requests.newPersonnelRequestes') ?></h2> 
+    <a href="<?= site_url(ADMIN_AREA . '/recruitments') ?>" class="back">&larr; <?= lang('Hr.personnelRequestTitle') ?></a>
+    <h2><?= ! is_null($recruitment->id ?? null) ? lang('Hr.editPersonnelRequests') : lang('Hr.newPersonnelRequestes') ?></h2> 
 </x-page-head>
 
 <form action="<?= $adminLink . 'save' ?>" method="post" autocomplete="off">
@@ -23,11 +23,11 @@ $userModel = new UserModel();
         <div class="d-flex flex-row align-items-start mb-4 gap-5">
             <div>
                 <dd class="fw-bold fs-5 mb-0"><?= esc($departmentName) ?></dd>
-                <dt class="text-muted fw-normal"><?= lang('Personnel_Requests.department') ?></dt>
+                <dt class="text-muted fw-normal"><?= lang('Hr.department') ?></dt>
             </div>
             <div class="px-5">
                 <dd class="fw-bold fs-5 mb-0"><?= esc($requesterName) ?></dd>
-                <dt class="text-muted fw-normal"><?= lang('Personnel_Requests.requester') ?></dt>
+                <dt class="text-muted fw-normal"><?= lang('Hr.requester') ?></dt>
             </div>
         </div>
     </dl>
@@ -37,12 +37,12 @@ $userModel = new UserModel();
 <ul class="nav nav-tabs nav-fill" id="infoTabs" role="tablist" style="margin-bottom: -2px;">
     <li class="nav-item" role="presentation">
         <button class="nav-link active" id="details-tab" data-bs-toggle="tab" data-bs-target="#details" type="button" role="tab" aria-controls="details" aria-selected="true">
-            <?= lang('Personnel_Requests.general') ?>
+            <?= lang('Hr.general') ?>
         </button>
     </li>
     <li class="nav-item" role="presentation">
         <button class="nav-link" id="additional-tab" data-bs-toggle="tab" data-bs-target="#additional" type="button" role="tab" aria-controls="additional" aria-selected="false">
-            <?= lang('Personnel_Requests.additional') ?>
+            <?= lang('Hr.additional') ?>
         </button>
     </li>
 </ul>
@@ -54,12 +54,12 @@ $userModel = new UserModel();
                     <?php if (! is_null($recruitment->id ?? null) && ! empty($recruitment->request_number)) : ?>
                         <!-- Request Number (shown only in edit view) -->
                         <div class="col-md-6 mb-3 mb-md-0">
-                            <label for="request_number" class=""><?= lang('Personnel_Requests.requestNumber') ?></label>
+                            <label for="request_number" class=""><?= lang('Hr.requestNumber') ?></label>
                             <input type="text" class="form-control" id="request_number" name="request_number" value="<?= esc($recruitment->request_number) ?>" readonly>
                         </div>
                         <!-- Position title -->
                         <div class="col-md-6 mb-3 mb-md-0">
-                            <label for="position_title" class=""><?= lang('Personnel_Requests.positionTitle') ?>
+                            <label for="position_title" class=""><?= lang('Hr.positionTitle') ?>
                                 <span class="text-danger">*</span>
                             </label>
                             <input type="text" class="form-control" id="position_title" name="position_title" value="<?= old('position_title', $recruitment->position_title ?? '') ?>" required>
@@ -67,7 +67,7 @@ $userModel = new UserModel();
                     <?php else : ?>
                         <!-- Position title (full width for new requests) -->
                         <div class="col-md-12 mb-3 mb-md-0">
-                            <label for="position_title" class=""><?= lang('Personnel_Requests.positionTitle') ?>
+                            <label for="position_title" class=""><?= lang('Hr.positionTitle') ?>
                                 <span class="text-danger">*</span>
                             </label>
                             <input type="text" class="form-control" id="position_title" name="position_title" value="<?= old('position_title', $recruitment->position_title ?? '') ?>" required>
@@ -77,14 +77,14 @@ $userModel = new UserModel();
                 <div class="row mb-3">
                     <!-- Number of positions -->
                     <div class="col-md-6">
-                        <label for="number_of_positions" class=""><?= lang('Personnel_Requests.numberOfPositions') ?>
+                        <label for="number_of_positions" class=""><?= lang('Hr.numberOfPositions') ?>
                             <span class="text-danger">*</span>
                         </label>
                         <input type="number" min="1" class="form-control" id="number_of_positions" name="number_of_positions" value="<?= old('number_of_positions', $recruitment->number_of_positions ?? '') ?>" required>
                     </div>
                     <!-- expected_start_date -->
                     <div class="col-md-6">
-                        <label for="expected_start_date" class=""><?= lang('Personnel_Requests.expectedStartDate') ?><span class="text-danger">*</span></label>
+                        <label for="expected_start_date" class=""><?= lang('Hr.expectedStartDate') ?><span class="text-danger">*</span></label>
                         <?php
                             $dob = old('expected_start_date', $recruitment->expected_start_date ?? '');
                             [$y, $m, $d] = $dob ? explode('-', $dob) : ['', '', ''];
@@ -126,45 +126,45 @@ $userModel = new UserModel();
                 <div class="row mb-3">
                     <!-- request type -->
                     <div class="col-md-6 mb-3 mb-md-0">
-                        <label for="request_type" class=""><?= lang('Personnel_Requests.requestType') ?>
+                        <label for="request_type" class=""><?= lang('Hr.requestType') ?>
                             <span class="text-danger">*</span>
                         </label>
                         <select class="form-select" id="request_type" name="request_type" required>
                             <?php $currentRequestType = old('request_type', $recruitment->request_type ?? ''); ?>
                             <option selected disabled value=""></option>
-                            <option value="long_term" <?= $currentRequestType == 'long_term' ? 'selected' : '' ?>><?= lang('Personnel_Requests.longtTerm') ?></option>
-                            <option value="annual" <?= $currentRequestType == 'annual' ? 'selected' : '' ?>><?= lang('Personnel_Requests.annual') ?></option>
+                            <option value="long_term" <?= $currentRequestType == 'long_term' ? 'selected' : '' ?>><?= lang('Hr.longtTerm') ?></option>
+                            <option value="annual" <?= $currentRequestType == 'annual' ? 'selected' : '' ?>><?= lang('Hr.annual') ?></option>
                         </select>
                     </div>
                     <!-- position type -->
                     <div class="col-md-6">
-                        <label for="position_type" class=""><?= lang('Personnel_Requests.positionType') ?></label>
+                        <label for="position_type" class=""><?= lang('Hr.positionType') ?></label>
                         <select class="form-select" id="position_type" name="position_type" required>
                             <?php $currentPositionType = old('position_type', $recruitment->position_type ?? ''); ?>
                             <option selected disabled value=""></option>
-                            <option value="full_time" <?= $currentPositionType == 'full_time' ? 'selected' : '' ?>><?= lang('Personnel_Requests.fullTime') ?></option>
-                            <option value="part_time" <?= $currentPositionType == 'part_time' ? 'selected' : '' ?>><?= lang('Personnel_Requests.partTime') ?></option>
-                            <option value="contractor" <?= $currentPositionType == 'contractor' ? 'selected' : '' ?>><?= lang('Personnel_Requests.contract') ?></option>
+                            <option value="full_time" <?= $currentPositionType == 'full_time' ? 'selected' : '' ?>><?= lang('Hr.fullTime') ?></option>
+                            <option value="part_time" <?= $currentPositionType == 'part_time' ? 'selected' : '' ?>><?= lang('Hr.partTime') ?></option>
+                            <option value="contractor" <?= $currentPositionType == 'contractor' ? 'selected' : '' ?>><?= lang('Hr.contract') ?></option>
                         </select>
                     </div>
                 </div>
                 <div class="row mb-3">
                     <div class="col-md-6">
-                        <label for="budget_amount" class=""><?= lang('Personnel_Requests.budgetAmount') ?>
+                        <label for="budget_amount" class=""><?= lang('Hr.budgetAmount') ?>
                             <span class="text-danger">*</span>
                         </label>
                         <input type="number" class="form-control" id="budget_amount" name="budget_amount" value="<?= old('budget_amount', $recruitment->budget_amount ?? '') ?>" required>
                     </div>
                      <!-- priority level -->
                     <div class="col-md-6 mb-3 mb-md-0">
-                        <label for="priority_level" class=""><?= lang('Personnel_Requests.priorityLevel') ?></label>
+                        <label for="priority_level" class=""><?= lang('Hr.priorityLevel') ?></label>
                         <select class="form-select" id="priority_level" name="priority_level" required>
                             <?php $currentPriority = old('priority_level', $recruitment->priority_level ?? ''); ?>
                             <option selected disabled value=""></option>
-                            <option value="low" <?= $currentPriority == 'low' ? 'selected' : '' ?>><?= lang('Personnel_Requests.low') ?></option>
-                            <option value="medium" <?= $currentPriority == 'medium' ? 'selected' : '' ?>><?= lang('Personnel_Requests.medium') ?></option>
-                            <option value="high" <?= $currentPriority == 'high' ? 'selected' : '' ?>><?= lang('Personnel_Requests.high') ?></option>
-                            <option value="urgent" <?= $currentPriority == 'urgent' ? 'selected' : '' ?>><?= lang('Personnel_Requests.urgent') ?></option>
+                            <option value="low" <?= $currentPriority == 'low' ? 'selected' : '' ?>><?= lang('Hr.low') ?></option>
+                            <option value="medium" <?= $currentPriority == 'medium' ? 'selected' : '' ?>><?= lang('Hr.medium') ?></option>
+                            <option value="high" <?= $currentPriority == 'high' ? 'selected' : '' ?>><?= lang('Hr.high') ?></option>
+                            <option value="urgent" <?= $currentPriority == 'urgent' ? 'selected' : '' ?>><?= lang('Hr.urgent') ?></option>
                         </select>
                     </div>
                 </div>
@@ -322,7 +322,7 @@ $userModel = new UserModel();
                     <div class="accordion-item">
                         <h2 class="accordion-header" id="reasonHeading">
                             <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#reasonCollapse" aria-expanded="false" aria-controls="reasonCollapse">
-                                <?= lang('Personnel_Requests.reason') ?>
+                                <?= lang('Hr.reason') ?>
                             </button>
                         </h2>
                         <div id="reasonCollapse" class="accordion-collapse collapse" aria-labelledby="reasonHeading" data-bs-parent="#additionalAccordion">
@@ -335,7 +335,7 @@ $userModel = new UserModel();
                     <div class="accordion-item">
                         <h2 class="accordion-header" id="notesHeading">
                             <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#notesCollapse" aria-expanded="false" aria-controls="notesCollapse">
-                                <?= lang('Personnel_Requests.note') ?>
+                                <?= lang('Hr.note') ?>
                             </button>
                         </h2>
                         <div id="notesCollapse" class="accordion-collapse collapse" aria-labelledby="notesHeading" data-bs-parent="#additionalAccordion">
@@ -348,7 +348,7 @@ $userModel = new UserModel();
                     <div class="accordion-item">
                         <h2 class="accordion-header" id="summaryHeading">
                             <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#summaryCollapse" aria-expanded="false" aria-controls="summaryCollapse">
-                                <?= lang('Personnel_Requests.summary') ?>
+                                <?= lang('Hr.summary') ?>
                             </button>
                         </h2>
                         <div id="summaryCollapse" class="accordion-collapse collapse" aria-labelledby="summaryHeading" data-bs-parent="#additionalAccordion">
@@ -360,7 +360,7 @@ $userModel = new UserModel();
                 </div>
                 <!-- Required Skills -->
                 <div class="mt-4">
-                    <label for="required_skills" class=""><?= lang('Personnel_Requests.requiredSkills') ?></label>
+                    <label for="required_skills" class=""><?= lang('Hr.requiredSkills') ?></label>
                     <div id="skillsContainer">
                         <?php
                         // Split stored skills into an array, or use a single empty input if none exist
@@ -376,7 +376,7 @@ $userModel = new UserModel();
                             </div>
                         <?php endforeach; ?>
                     </div>
-                    <button type="button" class="btn btn-outline-dark rounded-pill mt-2" id="addSkillBtn"><?= lang('Personnel_Requests.addSkill') ?></button>
+                    <button type="button" class="btn btn-outline-dark rounded-pill mt-2" id="addSkillBtn"><?= lang('Hr.addSkill') ?></button>
                 </div>
             </div>
             <div class="text-end mt-4">

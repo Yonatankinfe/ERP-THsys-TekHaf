@@ -104,6 +104,138 @@ class RecruitmentsModel extends Model
     }
 
     /**
+     * Get exam for applicant
+     * @param int $applicant
+     * @param int $application
+     * 
+     */
+    public function getApplicantExam($applicant, $applicationJobId)
+    {
+        return $this->select('result, interviewer, expected_salary, remarks, created_at')
+                    ->where('applicant_id', $applicant)
+                    ->where('job_id', $applicationJobId)
+                    ->where('type', 'exam')
+                    ->where('deleted_at', null)
+                    ->first();
+    }
+
+    /**
+     * get job interview by job id
+     * @param int $jobId
+     * 
+     */
+   public function  getJobInterviewByJobId($jobId)
+    {
+        return $this->where('job_id', $jobId)
+                    ->where('type', 'interview')
+                    ->where('deleted_at', null);
+    }
+
+
+    /**
+     * Get applicant recruitment by job and applicant
+     * @param int $applicantId
+     *  @param int $jobId
+     */
+    public function getApplicantRecruitmentByJobAndApplicant($applicantId, $jobId)
+    {
+        return $this->where('applicant_id', $applicantId)
+                    ->where('job_id', $jobId)
+                    ->where('deleted_at', null)
+                    ->first();
+    }
+
+    /**
+     * Get applicant application by job id
+     * @param int $applicantId
+     * @param int $jobId
+     * @return object|null
+     */   
+    public function getApplicantApplicationByJobId($applicantId, $jobId)
+    {
+        return $this->where('applicant_id', $applicantId)
+                    ->where('job_id', $jobId)
+                    ->where('deleted_at', null)
+                    ->first();
+    }
+
+    /**
+     * get interview by job id
+     * @param int $jobId
+     */
+    public function getInterviewByJobId($jobId){
+
+        return $this->where('job_id', $jobId)
+                    ->where('type', 'interview')
+                    ->where('deleted_at', null);
+    }
+
+
+    /**
+     * 
+     * Get interview for applicant
+     * @param int $applicant
+     * @param
+     */
+    public function getApplicantInterview($applicant, $applicationJobId)
+    {
+        return $this->select('result, interviewer, expected_salary, remarks, created_at')
+                    ->where('applicant_id', $applicant)
+                    ->where('job_id', $applicationJobId)
+                    ->where('type', 'interview')
+                    ->where('deleted_at', null)
+                    ->first();
+    }
+
+    /**
+     * get technical exam for applicant
+     * @param int $applicant
+     * @param int $job
+     * 
+     */
+    public function getApplicantTechnicalExam($applicant, $job)
+    {
+        return $this->recruitmentsModel
+                ->where('applicant_id', $applicant['id'])
+                ->where('job_id', $job->id)
+                ->where('type', 'technical_exam')
+                ->where('deleted_at', null)
+                ->first();
+    }
+
+    /**
+     * get technical exam by job id
+     * @param int $jobId
+     */
+    public function getTechnicalExamByJobId($jobId){
+
+        return $this->where('job_id', $jobId)
+                    ->where('type', 'technical_exam')
+                    ->where('deleted_at', null);
+    }
+
+    /**
+     * get employee by id
+     * @param int $employeeId
+     *  @return array
+     */
+    public function getEmployeeById($employeeId)
+    {
+        return $this->where('employee_id', $employeeId);
+
+    }
+
+    /**
+     * get applicant by id
+     * @param int $applicantId
+     * @return array
+     */
+    public function getApplicantById($applicantId)
+    {
+        return $this->where('applicant_id', $applicantId);
+    }
+
+    /**
      * Get interview for employee
      * @param int $employeeId
      * @param int $jobId

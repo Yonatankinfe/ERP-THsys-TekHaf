@@ -49,12 +49,68 @@ class EducationModel extends Model
                     ->findAll();
     }
 
+    /**
+     * Get education by hash id
+     * @param string $hashId
+     * @return array
+     */
+    public function getByHashId(string $hashId)
+    {
+        return $this->where('hash_id', $hashId)->first();
+    }
+
+    
+    /**
+     * Get applicant education by applicant id
+     * @param int $applicantId
+     * @return array
+     */    
+    public function getApplicantEducationByApplicantId($applicantId)
+    {
+        return $this->where('applicant_id', $applicantId)
+                    ->where('deleted_at', null)
+                    ->findAll();
+    }
+
+    /**
+     * 
+     * Get education records for a specific applicant.
+     * @param int $applicatID 
+     * 
+     */
+    public function getEducationModel($applicantID)
+    {
+        return  $this->where('applicant_id', $applicantID)
+                ->where('deleted_at', null)
+                ->findAll();
+    }
+
+    /**
+     * Get education by hash id
+     * @param string $hashId
+     * @return array
+     */
+    public function getEducationByHashId(string $hashId)
+    {
+        return $this->where('hash_id', $hashId)->first();
+    }
+    
+    /**
+     * get applicant by id
+     * 
+     * @param int $applicantID
+     * @return array
+     */
     public function getByApplicantID($applicantID) {
         return $this
             ->where('applicant_id', $applicantID)
             ->where('deleted_at', null)
             ->findAll();
     }
+
+    
+
+
 
 
     protected $validationMessages = [];

@@ -1,6 +1,6 @@
 <?php 
 use Bonfire\Users\Models\UserModel;
-use App\Modules\Jobs\Models\JobsModel;
+use App\Modules\Hr\Models\JobsModel;
 
 $JobsModel = new JobsModel();
 $userModel = new UserModel();
@@ -12,7 +12,7 @@ $userModel = new UserModel();
 <x-page-head>
     <div class="row">
         <div class="col pb-3">
-            <a href="<?= site_url(ADMIN_AREA . '/recruitments') ?>" class="back">← <?= lang('Recruitment.recruitment') ?></a>
+            <a href="<?= site_url(ADMIN_AREA . '/hr/recruitments') ?>" class="back">← <?= lang('Hr.recruitment') ?></a>
             <h2> <?= $applicant['first_name'].' '.$applicant['father_name'].' '.$applicant['grand_father_name'] ?></h2>
         </div>
         
@@ -25,7 +25,7 @@ $userModel = new UserModel();
                 <i data-lucide="briefcase"></i>
               </div>
               <div>
-                  <h5 class="text-muted mb-1"><?= lang('Jobs.totalWorkExperience') ?></h5>
+                  <h5 class="text-muted mb-1"><?= lang('Hr.totalWorkExperience') ?></h5>
                   <h5 class="fs-2 text-dark mb-0"><?= !empty($applicant['total_work_experience_years']) ? $applicant['total_work_experience_years'] : '0 '; ?> Years</h5>
               </div>
           </div>
@@ -39,7 +39,7 @@ $userModel = new UserModel();
                    <i data-lucide="graduation-cap"></i>
               </div>
               <div>
-                  <h5 class="text-muted mb-1"><?= lang('Jobs.education') ?></h5>
+                  <h5 class="text-muted mb-1"><?= lang('Hr.education') ?></h5>
                   <h5 class="fs-2  text-dark mb-0"><?= esc(ucwords(str_replace('_', ' ', $applicant['highest_degree_name']))) ?></h5>
               </div>
           </div>
@@ -48,7 +48,7 @@ $userModel = new UserModel();
 </div>
 <x-admin-box>
    <div class="col d-flex justify-content-between align-items-center pb-3">
-        <h2 class="fs-3 text-dark mb-0"><?= lang('Jobs.myProfile') ?></h2>
+        <h2 class="fs-3 text-dark mb-0"><?= lang('Hr.myProfile') ?></h2>
         
         <button class="btn btn-outline-primary d-flex align-items-center rounded-pill editprofile-btn"
             hx-get="<?= $adminLink . 'editApplicantProfile/' . esc($applicant['hash_id']) ?>"
@@ -57,38 +57,38 @@ $userModel = new UserModel();
             hx-swap="innerHTML"
             _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
             <i data-lucide="edit" class="me-2" style="width:16px;"></i>
-            <?= lang('Jobs.editProfile') ?>
+            <?= lang('Hr.editProfile') ?>
         </button>
     </div>
 
    <div class="row g-4">
       <div class="col-12">
-          <h3 class="fs-5 fw-semibold text-dark mb-3 border-bottom pb-2"><?= lang('Jobs.personalInformation') ?></h3>
+          <h3 class="fs-5 fw-semibold text-dark mb-3 border-bottom pb-2"><?= lang('Hr.personalInformation') ?></h3>
           <div class="row gy-3">
-              <div class="col-sm-3 profile-info-label"><?= lang('Jobs.fullName') ?></div>
+              <div class="col-sm-3 profile-info-label"><?= lang('Hr.fullName') ?></div>
               <div class="col-sm-9"><?= $applicant['first_name'].' '.$applicant['father_name'].' '.$applicant['grand_father_name'] ?></div>
-              <div class="col-sm-3 profile-info-label"><?= lang('Jobs.dateOfBirth') ?></div>
+              <div class="col-sm-3 profile-info-label"><?= lang('Hr.dateOfBirth') ?></div>
               <div class="col-sm-9"><?= $applicant['date_of_birth'] ?></div>
-               <div class="col-sm-3 profile-info-label"><?= lang('Jobs.gender') ?></div>
+               <div class="col-sm-3 profile-info-label"><?= lang('Hr.gender') ?></div>
               <div class="col-sm-9"><?= esc(ucfirst($applicant['gender'])) ?></div>
           </div>
       </div>
       <div class="col-12">
-          <h3 class="fs-5 fw-semibold text-dark mt-4 mb-3 border-bottom pb-2"><?= lang('Jobs.contactDetails') ?></h3>
+          <h3 class="fs-5 fw-semibold text-dark mt-4 mb-3 border-bottom pb-2"><?= lang('Hr.contactDetails') ?></h3>
           <div class="row gy-3">
-              <div class="col-sm-3 profile-info-label"><?= lang('Jobs.address') ?></div>
+              <div class="col-sm-3 profile-info-label"><?= lang('Hr.address') ?></div>
               <div class="col-sm-9"><?= $applicant['address'] ?></div>
-              <div class="col-sm-3 profile-info-label"><?= lang('Jobs.emailAddress') ?></div>
+              <div class="col-sm-3 profile-info-label"><?= lang('Hr.emailAddress') ?></div>
               <div class="col-sm-9"><?= $applicant['email'] ?></div>
-              <div class="col-sm-3 profile-info-label"><?= lang('Jobs.phoneNumber') ?></div>
+              <div class="col-sm-3 profile-info-label"><?= lang('Hr.phoneNumber') ?></div>
               <div class="col-sm-9">+251 <?= $applicant['phone_number'] ?></div>
           </div>
       </div>
 
     <div class="col-12">
-    <h3 class="fs-5 fw-semibold text-dark mt-4 mb-3 border-bottom pb-2"><?= lang('Jobs.skills') ?></h3>
+    <h3 class="fs-5 fw-semibold text-dark mt-4 mb-3 border-bottom pb-2"><?= lang('Hr.skills') ?></h3>
     <div class="row gy-3">
-        <div class="col-sm-3 profile-info-label"><?= lang('Jobs.skills') ?></div>
+        <div class="col-sm-3 profile-info-label"><?= lang('Hr.skills') ?></div>
         <div class="col-sm-9 d-flex flex-wrap gap-2">
             <?php
             // Convert skills string to array if necessary
@@ -107,9 +107,9 @@ $userModel = new UserModel();
 
     <?php if(!empty($language)): ?>
     <div class="col-12">
-        <h3 class="fs-5 fw-semibold text-dark mt-4 mb-3 border-bottom pb-2"><?= lang('Jobs.languages') ?></h3>
+        <h3 class="fs-5 fw-semibold text-dark mt-4 mb-3 border-bottom pb-2"><?= lang('Hr.languages') ?></h3>
         <div class="row gy-3">
-            <div class="col-sm-3 profile-info-label"><?= lang('Jobs.languages') ?></div>
+            <div class="col-sm-3 profile-info-label"><?= lang('Hr.languages') ?></div>
             <div class="col-sm-9 d-flex flex-column gap-2">
                 <?php
                 // Normalize $language to a string
@@ -176,7 +176,7 @@ $userModel = new UserModel();
 
 <div class="col-12">
     <div class="col d-flex justify-content-between align-items-center pb-3">
-        <h3 class="fs-5 fw-semibold text-dark mt-4 mb-3 border-bottom pb-2"><?= lang('Jobs.workExperience') ?></h3>        
+        <h3 class="fs-5 fw-semibold text-dark mt-4 mb-3 border-bottom pb-2"><?= lang('Hr.workExperience') ?></h3>        
         
     </div>
     <?php if (!empty($workExperiences)): ?>
@@ -203,7 +203,7 @@ $userModel = new UserModel();
                                 hx-trigger="click"
                                 hx-swap="innerHTML"
                                 _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                <i class="fa fa-edit"></i> <?= lang('Jobs.edit') ?>
+                                <i class="fa fa-edit"></i> <?= lang('Hr.edit') ?>
                             </button>
 
                             <button class="btn btn-sm btn-outline-danger rounded-pill"
@@ -212,7 +212,7 @@ $userModel = new UserModel();
                                 hx-trigger="click"
                                 hx-swap="innerHTML"
                                 _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                <i class="fa fa-trash"></i> <?= lang('Jobs.delete') ?>
+                                <i class="fa fa-trash"></i> <?= lang('Hr.delete') ?>
                             </button>
                         </div>
                     <?php endif; ?>
@@ -225,7 +225,7 @@ $userModel = new UserModel();
 </div>
 
 <div class="col-12">
-    <h3 class="fs-5 fw-semibold text-dark mt-4 mb-3 border-bottom pb-2"><?= lang('Jobs.education') ?></h3>
+    <h3 class="fs-5 fw-semibold text-dark mt-4 mb-3 border-bottom pb-2"><?= lang('Hr.education') ?></h3>
     <?php if (!empty($educationHistory)): ?>
         <?php foreach ($educationHistory as $education): ?>
             <div class="row align-items-start g-3 py-3 rounded hover-bg-light">
@@ -253,7 +253,7 @@ $userModel = new UserModel();
                             hx-swap="innerHTML"
                             _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop"
                         >
-                            <i class="fa fa-edit"></i> <?= lang('Jobs.edit') ?>
+                            <i class="fa fa-edit"></i> <?= lang('Hr.edit') ?>
                         </button>
                         <button class="btn btn-sm btn-outline-danger rounded-pill"
                             hx-get="<?= $adminLink . 'remove_applicant_education/' . esc($education['hash_id']) ?>"                  
@@ -262,7 +262,7 @@ $userModel = new UserModel();
                             hx-swap="innerHTML"
                             _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop"
                         >
-                            <i class="fa fa-trash"></i> <?= lang('Jobs.delete') ?>
+                            <i class="fa fa-trash"></i> <?= lang('Hr.delete') ?>
                         </button>
                     </div>
                 <?php endif; ?>
@@ -278,7 +278,7 @@ $userModel = new UserModel();
 </x-admin-box>
 
 <x-admin-box>
-            <h3 class="fs-5 fw-bold text-dark mb-4"><?= lang('Jobs.history') ?></h3>
+            <h3 class="fs-5 fw-bold text-dark mb-4"><?= lang('Hr.history') ?></h3>
 
             <?php if (!empty($applications)): ?>
                 <div class="accordion accordion-flush" id="applicationHistoryAccordion">
@@ -380,7 +380,7 @@ $userModel = new UserModel();
                                                 hx-get="<?= site_url(ADMIN_AREA . '/recruitments/exam_result/' . esc($application->job_hash_id) . '/' . esc($applicant['hash_id'])) ?>"
                                                 hx-target="#modals-container" hx-trigger="click" hx-swap="innerHTML"
                                                 _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                            <i class="bi bi-plus-lg"></i> <?= lang('Recruitment.addExam') ?>
+                                            <i class="bi bi-plus-lg"></i> <?= lang('Hr.addExam') ?>
                                         </button>
                                     </div>
                                 <?php endif; ?>
@@ -424,47 +424,44 @@ $userModel = new UserModel();
                                                 hx-get="<?= site_url(ADMIN_AREA . '/recruitments/interview_result/' . esc($application->job_hash_id) . '/' . esc($applicant['hash_id'])) ?>"
                                                 hx-target="#modals-container" hx-trigger="click" hx-swap="innerHTML"
                                                 _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                            <i class="bi bi-plus-lg"></i> <?= lang('Recruitment.addInterview') ?>
+                                            <i class="bi bi-plus-lg"></i> <?= lang('Hr.addInterview') ?>
                                         </button>
                                     </div>
                                 <?php endif; ?>
                             </div>
                         </div>
-    
-    <hr class="my-4">
+                        <hr class="my-4">
 
-    <div class="d-flex justify-content-between align-items-center">
-        <span class="fw-bold">Total Score</span>
-        <span class="fw-bold fs-5 text-primary"><?= esc($application->total_score) ?>%</span>
-    </div>
-</div>
-                                        <?php if ((auth()->user()->inGroup('superadmin') || auth()->user()->inGroup('admin') || auth()->user()->inGroup('ceo') || auth()->user()->inGroup('hr_manager')) && ($application->status == 'pending')): ?>
-                                            <div class="col-auto actions">
-                                                <button class="d-inline-flex align-items-center btn btn-outline-success px-4 g-2 py-2 rounded-pill request-ceo-btn"
-                                                    hx-get="<?= site_url(ADMIN_AREA . '/recruitments/shortlistapproval/' . esc($applicant['hash_id']) . '/' . esc($application->job_hash_id)) ?>"                                    
-                                                    hx-target="#modals-container"
-                                                    hx-trigger="click"
-                                                    hx-swap="innerHTML"
-                                                    _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                                    <?= lang('Recruitment.shortList') ?>
-                                                </button>
-                                            </div>
-                                        <?php endif; ?>
-
-        
-                                    </div>
-                                </div>
-                            </div>
-                        <?php endforeach; ?>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="fw-bold">Total Score</span>
+                            <span class="fw-bold fs-5 text-primary"><?= esc($application->total_score) ?>%</span>
+                        </div>
                     </div>
-                </div>
+                                <?php if ((auth()->user()->inGroup('superadmin') || auth()->user()->inGroup('admin') || auth()->user()->inGroup('ceo') || auth()->user()->inGroup('hr_manager')) && ($application->status == 'pending')): ?>
+                                    <div class="col-auto actions">
+                                        <button class="d-inline-flex align-items-center btn btn-outline-success px-4 g-2 py-2 rounded-pill request-ceo-btn"
+                                            hx-get="<?= url_to('recruitments-shortlistapproval', esc($applicant['hash_id']), esc($application->job_hash_id)) ?>"                                    
+                                            hx-target="#modals-container"
+                                            hx-trigger="click"
+                                            hx-swap="innerHTML"
+                                            _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
+                                            <?= lang('Hr.shortList') ?>
+                                        </button>
+                                    </div>
+                                <?php endif; ?>
+                            </div>
+                        </div>
+                    </div>
+                <?php endforeach; ?>
+            </div>
+        </div>
 
-            <?php else: ?>
-                <div class="text-center p-5 bg-light rounded-3">
-                    <i class="bi bi-folder-x fs-1 text-muted mb-3"></i>
-                    <p class="mb-0 text-muted">Haven't applied to any jobs yet.</p>
-                </div>
-            <?php endif; ?>
+    <?php else: ?>
+        <div class="text-center p-5 bg-light rounded-3">
+            <i class="bi bi-folder-x fs-1 text-muted mb-3"></i>
+            <p class="mb-0 text-muted">Haven't applied to any jobs yet.</p>
+        </div>
+    <?php endif; ?>
        
 </x-admin-box>
 

@@ -1,6 +1,6 @@
 <?php 
 use Bonfire\Users\Models\UserModel;
-use App\Modules\Jobs\Models\JobsModel;
+use App\Modules\Hr\Models\JobsModel;
 
 $JobsModel = new JobsModel();
 $userModel = new UserModel();
@@ -11,7 +11,7 @@ $userModel = new UserModel();
 <div class="modal fade" id="modal" style="display:block;">
   <div class="modal-dialog modal-lg">
     <form id="rejectForm" method="post" action="<?= $adminLink . 'shortlist/' . esc($applicant["hash_id"]) . '/' . esc($job->hash_id) ?>">      <div class="modal-content">
-        <div class="modal-header">
+        <div class="modal-header border-0">
           <h5 class="modal-title" id="hireModalLabel">Confirm shortlist</h5>
           <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" onclick="closeModal()"></button>
         </div>
@@ -31,7 +31,7 @@ $userModel = new UserModel();
                     <i data-lucide="briefcase" class="icon-lg"></i>
                   </div>
                   <div>
-                    <h5 class="text-muted mb-0"><?= lang('Jobs.totalWorkExperience') ?></h5>
+                    <h5 class="text-muted mb-0"><?= lang('Hr.totalWorkExperience') ?></h5>
                     <h5 class="fs-5 text-dark mb-0 fw-semibold">
                       <?= !empty($applicant['total_work_experience_years']) ? $applicant['total_work_experience_years'] : '0 '; ?>
                       Years
@@ -47,7 +47,7 @@ $userModel = new UserModel();
                     <i data-lucide="graduation-cap" class="icon-lg"></i>
                   </div>
                   <div>
-                    <h5 class="text-muted mb-0"><?= lang('Jobs.education') ?></h5>
+                    <h5 class="text-muted mb-0"><?= lang('Hr.education') ?></h5>
                     <h5 class="fs-5 text-dark mb-0 fw-semibold">
                       <?= esc(ucwords(str_replace('_', ' ', $applicant['highest_degree_name']))) ?>
                     </h5>
@@ -60,36 +60,36 @@ $userModel = new UserModel();
           <div class="bg-light p-4 rounded-3 mb-4">
             <div class="row g-4 mb-4">
               <div class="col-md-6">
-                <h3 class="fs-6 fw-semibold text-dark mb-2 border-bottom pb-2">
-                  <i data-lucide="user" class="me-2 icon-sm text-primary"></i><?= lang('Jobs.personalInformation') ?>
+                <h3 class="fs-6 fw-semibold text-dark mb-2 border-0 pb-2">
+                  <i data-lucide="user" class="me-2 icon-sm text-primary"></i><?= lang('Hr.personalInformation') ?>
                 </h3>
                 <div class="row gy-2 small">
-                  <div class="col-5 text-muted"><?= lang('Jobs.fullName') ?>:</div>
+                  <div class="col-5 text-muted"><?= lang('Hr.fullName') ?>:</div>
                   <div class="col-7 text-dark fw-medium">
                     <?= esc($applicant['first_name'] . ' ' . $applicant['father_name'] . ' ' . $applicant['grand_father_name']) ?>
                   </div>
-                  <div class="col-5 text-muted"><?= lang('Jobs.dateOfBirth') ?>:</div>
+                  <div class="col-5 text-muted"><?= lang('Hr.dateOfBirth') ?>:</div>
                   <div class="col-7 text-dark fw-medium"><?= esc($applicant['date_of_birth']) ?></div>
-                  <div class="col-5 text-muted"><?= lang('Jobs.gender') ?>:</div>
+                  <div class="col-5 text-muted"><?= lang('Hr.gender') ?>:</div>
                   <div class="col-7 text-dark fw-medium"><?= esc(ucfirst($applicant['gender'])) ?></div>
                 </div>
               </div>
               <div class="col-md-6">
-                <h3 class="fs-6 fw-semibold text-dark mb-2 border-bottom pb-2">
-                  <i data-lucide="phone" class="me-2 icon-sm text-primary"></i><?= lang('Jobs.contactDetails') ?>
+                <h3 class="fs-6 fw-semibold text-dark mb-2 border-0 pb-2">
+                  <i data-lucide="phone" class="me-2 icon-sm text-primary"></i><?= lang('Hr.contactDetails') ?>
                 </h3>
                 <div class="row gy-2 small">
-                  <div class="col-5 text-muted"><?= lang('Jobs.emailAddress') ?>:</div>
+                  <div class="col-5 text-muted"><?= lang('Hr.emailAddress') ?>:</div>
                   <div class="col-7 text-dark fw-medium"><?= esc($applicant['email']) ?></div>
-                  <div class="col-5 text-muted"><?= lang('Jobs.phoneNumber') ?>:</div>
+                  <div class="col-5 text-muted"><?= lang('Hr.phoneNumber') ?>:</div>
                   <div class="col-7 text-dark fw-medium">+251 <?= esc($applicant['phone_number']) ?></div>
                 </div>
               </div>
             </div>
 
             <div class="mb-4">
-              <h3 class="fs-6 fw-semibold text-dark mb-2 border-bottom pb-2">
-                <i data-lucide="check-circle" class="me-2 icon-sm text-primary"></i><?= lang('Jobs.skills') ?>
+              <h3 class="fs-6 fw-semibold text-dark mb-2 border-0 pb-2">
+                <i data-lucide="check-circle" class="me-2 icon-sm text-primary"></i><?= lang('Hr.skills') ?>
               </h3>
               <div class="d-flex flex-wrap gap-2">
                 <?php
@@ -108,8 +108,8 @@ $userModel = new UserModel();
             </div>
 
             <div class="mb-4">
-              <h3 class="fs-6 fw-semibold text-dark mb-2 border-bottom pb-2">
-                <i data-lucide="briefcase" class="me-2 icon-sm text-primary"></i><?= lang('Jobs.workExperience') ?>
+              <h3 class="fs-6 fw-semibold text-dark mb-2 border-0 pb-2">
+                <i data-lucide="briefcase" class="me-2 icon-sm text-primary"></i><?= lang('Hr.workExperience') ?>
               </h3>
               <?php if (!empty($workExperiences)): ?>
                 <?php foreach ($workExperiences as $experience): ?>
@@ -131,8 +131,8 @@ $userModel = new UserModel();
             </div>
 
             <div class="mb-4">
-              <h3 class="fs-6 fw-semibold text-dark mb-2 border-bottom pb-2">
-                <i data-lucide="graduation-cap" class="me-2 icon-sm text-primary"></i><?= lang('Jobs.education') ?>
+              <h3 class="fs-6 fw-semibold text-dark mb-2 border-0 pb-2">
+                <i data-lucide="graduation-cap" class="me-2 icon-sm text-primary"></i><?= lang('Hr.education') ?>
               </h3>
               <?php if (!empty($educationHistory)): ?>
                 <?php foreach ($educationHistory as $education): ?>
@@ -156,8 +156,8 @@ $userModel = new UserModel();
             </div>
 
             <div>
-              <h3 class="fs-6 fw-semibold text-dark mb-2 border-bottom pb-2">
-                <i data-lucide="history" class="me-2 icon-sm text-primary"></i><?= lang('Jobs.history') ?>
+              <h3 class="fs-6 fw-semibold text-dark mb-2 border-0 pb-2">
+                <i data-lucide="history" class="me-2 icon-sm text-primary border-0"></i><?= lang('Hr.history') ?>
               </h3>
               <?php if (!empty($applications)): ?>
                 <div class="accordion accordion-flush" id="applicationHistoryAccordion">
@@ -225,7 +225,7 @@ $userModel = new UserModel();
             </div>
           </div>
         </div>
-        <div class="modal-footer">
+        <div class="modal-footer border-0">
             <button type="button" class="btn btn-primary rounded-pill" id="confirmApprovalBtn" onclick="document.getElementById('rejectForm').submit()">Yes, Shortlist</button>
             <button type="button" class="btn btn-light rounded-pill" data-bs-dismiss="modal" onclick="closeModal()"><?= lang('Branches.cancel') ?></button>
          </div>

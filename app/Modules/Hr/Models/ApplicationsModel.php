@@ -59,6 +59,56 @@ class ApplicationsModel extends Model
                     ->first();
     }
 
+    /**
+     *
+     * Get application by hash id
+     * @param string $hashId
+     * 
+     */
+    public function getApplicantByHashID($hashId)
+    {
+        return $this->where('hash_id', $hashId)->first();
+    }
+
+    /**
+     * Get applications and job details for a specific applicant.
+     * @param int $applicantId
+     */
+    public function getApplicationsAndJob($applicantId)
+    {
+        return $this->select('applications.*, jobs.hash_id as job_hash_id')
+                ->join('jobs', 'jobs.id = applications.job_id', 'left')
+                ->where('applications.applicant_id', $applicantId)
+                ->where('applications.deleted_at', null)
+                ->findAll();
+    }
+
+      
+    /**
+     * Get application by hash id
+     * @param string $hashId
+     * @return array
+     */    
+    public function getApplicantApplicationByJobId($applicantId, $jobId)
+    {
+        return $this->where('applicant_id', $applicantId)
+                    ->where('job_id', $jobId)
+                    ->where('deleted_at', null)
+                    ->first();
+    }
+
+    /**
+     * Get applicant applications with job hash IDs.
+     * @param int $applicantId
+     */
+    public function getApplicantApplicationsWithJobHash($applicantId)
+    {
+        return $this->select('applications.*, jobs.hash_id as job_hash_id')
+                ->join('jobs', 'jobs.id = applications.job_id', 'left')
+                ->where('applications.applicant_id', $applicantId)
+                ->where('applications.deleted_at', null)
+                ->findAll();
+    }
 
     protected $validationMessages = [];
 

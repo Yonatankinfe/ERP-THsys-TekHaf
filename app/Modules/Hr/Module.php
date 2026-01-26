@@ -91,5 +91,14 @@ class Module extends BaseModule
             'permission' => 'jobs.view',
         ]);
         $sidebar->menu('sidebar')->collection('content')->addItem($item);
+
+        // recruitments
+        $item    = new MenuItem([
+            'title'           => lang('Hr.recruitment'),
+            'namedRoute'      => 'recruitments-list',
+            'fontAwesomeIcon' => 'fas fa-tasks',
+            'permission'      => 'recruitments.view',
+        ]);
+        $sidebar->menu('sidebar')->collection('content')->addItem($item);
     }
 }
