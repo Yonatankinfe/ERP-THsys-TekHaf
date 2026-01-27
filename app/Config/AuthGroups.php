@@ -330,6 +330,14 @@ class AuthGroups extends BonfireAuthGroups
         'departments.settings' =>
             'Can manage departments settings in admin area',
 
+        // Branches module related permissions:
+        'branches.list'          => 'Can view list of branches',
+        'branches.view'          => 'Can view branches details',
+        'branches.create'        => 'Can create new branches',
+        'branches.edit'          => 'Can edit existing branches',
+        'branches.delete'        => 'Can delete existing branches',
+        'branches.settings'      => 'Can manage branches settings in admin area',
+
         // Quality Performance Measurement (QPM) items module related permissions:
         'qpmitems.list' =>
             'Can view list of quality performance measurement (QPM) items',
@@ -732,6 +740,7 @@ class AuthGroups extends BonfireAuthGroups
             'banks.*',
             'vehicleidentification.*',
             'taxrates.*',
+            'branches.*',
             'quotereports.*',
             'salesreports.*',
             'vehicles.*',
