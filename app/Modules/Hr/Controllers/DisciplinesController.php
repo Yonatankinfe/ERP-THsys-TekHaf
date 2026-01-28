@@ -596,10 +596,6 @@ public function create()
         return redirect()->to($this->adminLink . 'show/' . $discipline->hash_id)->with('message', lang('Disciplines.successfullRequested', [$discipline->title]));
     }
 
-
-
-
-
     private function generateUniqueHashId(): string
     {
         // Generate 9 random bytes (results in 18 hex characters)

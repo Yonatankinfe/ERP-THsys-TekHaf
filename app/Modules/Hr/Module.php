@@ -100,5 +100,14 @@ class Module extends BaseModule
             'permission'      => 'recruitments.view',
         ]);
         $sidebar->menu('sidebar')->collection('content')->addItem($item);
+
+        // transfers
+        $item    = new MenuItem([
+            'title'           => lang('Hr.transferTitle'),
+            'namedRoute'      => 'transfers-list',
+            'fontAwesomeIcon' => 'fa-solid fa-right-left',
+            'permission'      => 'transfers.view',
+        ]);
+        $sidebar->menu('sidebar')->collection('content')->addItem($item);
     }
 }

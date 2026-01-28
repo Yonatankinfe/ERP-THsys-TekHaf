@@ -95,6 +95,19 @@ class BranchesModel extends Model
     public function getApprovedBranchs()
     {
         return $this->where('approval_status', 'approved')
+                    ->orderBy('branch_name', 'ASC')
+                    ->findAll();
+    }
+
+    /**
+     * Get all branches
+     * @return array|Branch[]
+     * 
+     */
+    public function getApprovedBranches()
+    {
+        return $this->where('approval_status', 'approved')
+                    ->orderBy('branch_name', 'ASC')
                     ->findAll();
     }
     
@@ -138,6 +151,7 @@ class BranchesModel extends Model
         return $this->where('hash_id', $hashId)->first();
     }
 
+
     /**
      * Approve a branch
      *
@@ -174,6 +188,19 @@ class BranchesModel extends Model
         $branch->rejected_at = $now;
         
         return $this->save($branch);
+    }
+
+    /**
+     * Get employee's current branch
+     *
+     * @param int $branchId Branch ID
+     * @return object|null Branch object or null if not found
+     */
+    public function getEmployeeBranch($branchId)
+    {
+        return $this->where('branches.id', $branchId)
+                    ->where('approval_status', 'approved')
+                    ->first();
     }
 
     /**

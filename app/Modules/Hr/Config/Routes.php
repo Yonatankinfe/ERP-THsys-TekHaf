@@ -357,10 +357,6 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Hr\Controllers'], static
         $routes->get('show/(:any)', 'RecruitmentsController::show/$1', ['as' => 'recruitment-show']);
         $routes->get('edit/(:any)', 'RecruitmentsController::edit/$1', ['as' => 'recruitment-edit']);
         $routes->get('(:num)/delete', 'RecruitmentsController::delete/$1', ['as' => 'recruitment-delete']);
-
-
-
-        
         $routes->get('shortlistapproval/(:segment)/(:segment)', 'RecruitmentsController::shortListApproval/$1/$2',['as' => 'recruitment-shortlistapproval']);
         $routes->get('exam_result/(:segment)/(:segment)', 'RecruitmentsController::examResult/$1/$2',['as' => 'recruitment-examResult']);
         $routes->get('interview_result/(:segment)/(:segment)', 'RecruitmentsController::interviewResult/$1/$2',['as' => 'recruitment-interviewResult']);
@@ -373,7 +369,37 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Hr\Controllers'], static
         $routes->get('edit_applicant_work_experience/(:segment)', 'RecruitmentsController::editApplicantWorkExperience/$1');
         $routes->get('remove_applicant_work_experience/(:segment)', 'RecruitmentsController::removeApplicantWorkExperience/$1');
         $routes->get('applicant_to_employee/(:segment)/(:segment)', 'RecruitmentsController::applicantToEmployee/$1/$2');
-        
+    });
+
+
+    //Transfers
+
+    $routes->group('hr/transfers', static function ($routes) {
+   
+        $routes->match(['GET', 'POST'], '/', 'TransfersController::list', ['as' => 'transfers-list']);
+        $routes->post('delete-batch', 'TransfersController::deleteBatch');
+        $routes->post('validateField/(:any)', 'TransfersController::validateField/$1');
+        $routes->post('requestSupervisor/(:any)', 'TransfersController::requestSupervisor/$1');
+        $routes->post('save', 'TransfersController::save');
+        $routes->post('rejected/(:any)', 'TransfersController::rejected/$1');
+        $routes->post('approve/(:any)', 'TransfersController::approve/$1');
+        $routes->post('supervisorApprove/(:any)', 'TransfersController::supervisorApprove/$1');
+        $routes->post('rejectedSupervisor/(:any)', 'TransfersController::rejectedSupervisor/$1');
+        $routes->post('backtodraftSupervisor/(:any)', 'TransfersController::backToDraftSupervisor/$1');
+        $routes->get('new', 'TransfersController::create', ['as' => 'transfer-new']);
+        $routes->get('approvalform/(:any)', 'TransfersController::approvalForm/$1', ['as' => 'transfer-approvalform']);
+        $routes->get('backtodraftform/(:any)', 'TransfersController::backToDraftForm/$1', ['as' => 'transfer-backtodraftform']);
+        $routes->get('rejectForm/(:any)?', 'TransfersController::rejectForm/$1', ['as' => 'transfer-rejectedform']);
+        $routes->get('show/(:any)', 'TransfersController::show/$1', ['as' => 'transfer-show']);
+        $routes->get('edit/(:any)', 'TransfersController::edit/$1', ['as' => 'transfer-edit']);
+        $routes->get('(:num)/delete', 'TransfersController::delete/$1', ['as' => 'transfer-delete']);
+        $routes->get('requestes', 'TransfersController::requestes');
+        $routes->get('showForm/(:any)', 'TransfersController::showForm/$1');
+        $routes->get('approveForm/(:any)', 'TransfersController::approveForm/$1');
+        $routes->get('rejectSupervisorForm/(:any)', 'TransfersController::rejectSupervisorForm/$1');
+        $routes->get('backToDraftSupervisorForm/(:any)', 'TransfersController::backToDraftSupervisorForm/$1');
+        $routes->get('approveSupervisorForm/(:any)', 'TransfersController::approveSupervisorForm/$1');
+        $routes->get('requestSupervisorForm/(:any)', 'TransfersController::requestSupervisorForm/$1');
 
     });
 
