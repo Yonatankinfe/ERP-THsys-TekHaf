@@ -43,11 +43,21 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Company\Controllers'], s
     $routes->get('settings/company/edit/(:any)', 'CompanySettingsController::edit/$1');
     $routes->get('settings/company/delete/(:any)', 'CompanySettingsController::delete/$1');
 
-
+    // Job Settings Routes
+    $routes->get('settings/company/job-settings/add', 'CompanySettingsController::jobSettingsAdd');
+    $routes->post('settings/company/job-settings/store', 'CompanySettingsController::jobSettingsStore');
     //htmx - Work Settings
     $routes->get('settings/company/work-settings/add', 'CompanySettingsController::addWorkSettings');
     $routes->get('settings/company/work-settings/show/(:num)', 'CompanySettingsController::showWorkSettings/$1');
     $routes->get('settings/company/work-settings/edit/(:num)', 'CompanySettingsController::editWorkSettings/$1');
     $routes->get('settings/company/work-settings/delete/(:num)', 'CompanySettingsController::deleteWorkSettings/$1');
 
+    // Succession Rules Routes
+    $routes->get('settings/company/succession-rules/add', 'CompanySettingsController::addSuccessionRule');
+    $routes->post('settings/company/succession-rules/store', 'CompanySettingsController::storeSuccessionRule');
+    $routes->get('settings/company/succession-rules/show/(:any)', 'CompanySettingsController::showSuccessionRule/$1');
+    $routes->get('settings/company/succession-rules/edit/(:any)', 'CompanySettingsController::editSuccessionRule/$1');
+    $routes->post('settings/company/succession-rules/update/(:any)', 'CompanySettingsController::updateSuccessionRule/$1');
+    $routes->get('settings/company/succession-rules/delete/(:any)', 'CompanySettingsController::deleteSuccessionRule/$1');
+    $routes->post('settings/company/succession-rules/remove/(:any)', 'CompanySettingsController::removeSuccessionRule/$1');
 });

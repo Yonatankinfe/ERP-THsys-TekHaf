@@ -18,7 +18,10 @@ use App\Modules\Documents\Services\DocumentsService;
 use App\Modules\Company\Models\CompanyModel;
 use App\Modules\Company\Models\LeaveTypeModel;
 use App\Modules\Company\Models\CompanyWorkSettingsModel;
+use App\Modules\JobSettings\Models\PositionsModel;
+use App\Modules\Company\Models\SuccessionRulesModel;
 use App\Modules\Payroll\Models\BanksModel;
+use App\Modules\Company\Models\JobSettingsModel;
 
 
 class CompanySettingsController extends AdminController
@@ -26,7 +29,6 @@ class CompanySettingsController extends AdminController
     protected $theme      = 'Admin';
     protected $adminLink;
     protected $viewPrefix = 'App\Modules\Company\Views\\';
-
     protected $companyModel;
     protected $leaveModel;
     protected $workSettingsModel;
@@ -47,7 +49,7 @@ class CompanySettingsController extends AdminController
         $this->leaveModel        = new LeaveTypeModel();
         $this->workSettingsModel = new CompanyWorkSettingsModel();
         $this->banksModel        = new BanksModel();
-        $this->documentTypeModel = new DocumentTypeModel();
+        //$this->documentTypeModel = new DocumentTypeModel();
         $this->documentsService  = new DocumentsService();
         $this->documentsModel    = new DocumentsModel();
     }
@@ -57,6 +59,13 @@ class CompanySettingsController extends AdminController
      */
     public function index()
     {
+        $JobSettingsModel = new JobSettingsModel();
+        $SuccessionRulesModel = new SuccessionRulesModel();
+        $WorkSettingsModel = new CompanyWorkSettingsModel();
+
+
+        $successionRulesLink = site_url(ADMIN_AREA . '/settings/company/succession-rules/');
+        $jobSettingsLink     = site_url(ADMIN_AREA . '/settings/company/job-settings/');
         $adminLink        = $this->adminLink;
         $workSettingsLink = site_url(ADMIN_AREA . '/settings/company/work-settings/');
 
@@ -65,8 +74,10 @@ class CompanySettingsController extends AdminController
         $leave        = $this->leaveModel->findall();
         $workSettings = $this->workSettingsModel->findall();
         $banks        = $this->banksModel->findAll();
-
-        $documenTypes = $this->documentTypeModel->findall();
+        //$documenTypes = $this->documentTypeModel->findall();
+        $workSettings = $WorkSettingsModel->findall();
+        $successionRules = $SuccessionRulesModel->getActiveRulesWithPositions();
+        $jobSettings     = $JobSettingsModel->getSettings();
 
         $companyDocuments = [];
         if ($company) {
@@ -78,16 +89,21 @@ class CompanySettingsController extends AdminController
         }
 
         return $this->render($this->viewPrefix . 'company_settings', [
-            'config'    => config('Company'),
-            'activeTab' => setting('Company.protocol') ?? 'smtp',
-            'leave' => $leave,
+            'config'            => config('Company'),
+            'activeTab'         => setting('Company.protocol') ?? 'smtp',
+            'leave'             => $leave,
             'workSettings'      => $workSettings,
+            'successionRules'   => $successionRules,
+            'jobSettings'        => $jobSettings,
             'banks'             => $banks,
-            'documenTypes'      => $documenTypes,
+            //'documenTypes'      => $documenTypes,
             'companyDocuments'  => $companyDocuments,
             'adminLink'         => $this->adminLink,
+            'successionRulesLink' => $successionRulesLink,
             'workSettingsLink'  => $workSettingsLink,
             'company'           => $company, 
+            'jobSettingsLink'   => $jobSettingsLink,
+
         ]);
     }
 
@@ -803,6 +819,268 @@ class CompanySettingsController extends AdminController
             return redirect()->to($workSettingsLink)->with('success', 'Work settings removed successfully');
         } else {
             return redirect()->back()->withInput()->with('error', 'Work settings could not be removed');
+        }
+    }
+
+    public function jobSettingsAdd()
+{
+    $jobSettingsModel = new JobSettingsModel();
+    $jobSettings      = $jobSettingsModel->getSettings();
+    $jobSettingsLink  = site_url(ADMIN_AREA . '/settings/company/job-settings/');
+
+    helper('form');
+
+    return $this->render($this->viewPrefix . '_add_job_setting', [
+        'jobSettings'     => $jobSettings,
+        'jobSettingsLink' => $jobSettingsLink,
+    ]);
+}
+
+public function jobSettingsStore()
+{
+    $jobSettingsModel = new JobSettingsModel();
+    $adminLink        = site_url(ADMIN_AREA . '/settings/company/');
+
+    $rules = [
+        'external_interview_weight'       => 'permit_empty|numeric|greater_than_equal_to[0]|less_than_equal_to[100]',
+        'external_written_exam_weight'    => 'permit_empty|numeric|greater_than_equal_to[0]|less_than_equal_to[100]',
+        'external_technical_exam_weight'  => 'permit_empty|numeric|greater_than_equal_to[0]|less_than_equal_to[100]',
+        'internal_exam_weight'            => 'permit_empty|numeric|greater_than_equal_to[0]|less_than_equal_to[100]', // written exam
+        'internal_technical_exam_weight'  => 'permit_empty|numeric|greater_than_equal_to[0]|less_than_equal_to[100]',
+        'internal_interview_weight'       => 'permit_empty|numeric|greater_than_equal_to[0]|less_than_equal_to[100]',
+        'internal_performance_weight'     => 'permit_empty|numeric|greater_than_equal_to[0]|less_than_equal_to[100]',
+        'internal_personnel_file_weight'  => 'permit_empty|numeric|greater_than_equal_to[0]|less_than_equal_to[100]',
+        'internal_tenure_weight'          => 'permit_empty|numeric|greater_than_equal_to[0]|less_than_equal_to[100]',
+    ];
+
+    if (! $this->validate($rules)) {
+        return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
+    }
+
+    $externalInterview = (float) ($this->request->getPost('external_interview_weight') ?? 0);
+    $externalWritten   = (float) ($this->request->getPost('external_written_exam_weight') ?? 0);
+    $externalTechnical = (float) ($this->request->getPost('external_technical_exam_weight') ?? 0);
+
+    // Internal: treat internal_exam_weight as written exam weight, and add separate weights
+    $internalWritten     = (float) ($this->request->getPost('internal_exam_weight') ?? 0);
+    $internalTechnical   = (float) ($this->request->getPost('internal_technical_exam_weight') ?? 0);
+    $internalInterview   = (float) ($this->request->getPost('internal_interview_weight') ?? 0);
+    $internalPerformance = (float) ($this->request->getPost('internal_performance_weight') ?? 0);
+    $internalPersonnel   = (float) ($this->request->getPost('internal_personnel_file_weight') ?? 0);
+    $internalTenure      = (float) ($this->request->getPost('internal_tenure_weight') ?? 0);
+
+    $externalTotal = $externalInterview + $externalWritten + $externalTechnical;
+    $internalTotal = $internalWritten
+        + $internalTechnical
+        + $internalInterview
+        + $internalPerformance
+        + $internalTenure
+        + $internalPersonnel;
+
+    $errors = [];
+
+    if ($externalTotal > 0 && abs($externalTotal - 100) > 0.01) {
+        $errors['external_total'] = 'External job evaluation weights must add up to 100%.';
+    }
+
+    if ($internalTotal > 0 && abs($internalTotal - 100) > 0.01) {
+        $errors['internal_total'] = 'Internal job evaluation weights must add up to 100%.';
+    }
+
+    if (! empty($errors)) {
+        return redirect()->to($adminLink)->with('errors', $errors);
+    }
+
+    $data = [
+        'external_interview_weight'       => $externalInterview,
+        'external_written_exam_weight'    => $externalWritten,
+        'external_technical_exam_weight'  => $externalTechnical,
+        'internal_exam_weight'            => $internalWritten,
+        'internal_technical_exam_weight'  => $internalTechnical,
+        'internal_interview_weight'       => $internalInterview,
+        'internal_performance_weight'     => $internalPerformance,
+        'internal_tenure_weight'          => $internalTenure,
+        'internal_personnel_file_weight'  => $internalPersonnel,
+    ];
+
+    $jobSettingsModel->saveSettings($data);
+
+    return redirect()->to($adminLink)->with('success', 'Job settings have been saved.');
+}
+
+public function addSuccessionRule()
+    {
+        $PositionsModel = new PositionsModel();
+        $successionRulesLink = site_url(ADMIN_AREA . '/settings/company/');
+        
+        $positions = $PositionsModel->getActivePositions();
+        
+        helper('form');
+        return $this->render($this->viewPrefix . '_add_succession_rule', [
+            'positions' => $positions,
+            'successionRulesLink' => $successionRulesLink,
+        ]);
+    }
+
+    public function storeSuccessionRule()
+    {
+        $SuccessionRulesModel = new SuccessionRulesModel();
+        $successionRulesLink = site_url(ADMIN_AREA . '/settings/company/');
+
+        // Validation rules
+        $rules = [
+            'from_position_id' => 'required|integer',
+            'to_position_id' => 'required|integer',
+            'rule_name' => 'required|string|min_length[2]|max_length[255]',
+            'minimum_years_in_position' => 'permit_empty|integer|greater_than_equal_to[0]',
+            'minimum_performance_rating' => 'permit_empty|decimal|greater_than_equal_to[0]|less_than_equal_to[5]'
+        ];
+
+        if (!$this->validate($rules)) {
+            return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
+        }
+
+        // Check if rule already exists between these positions
+        $fromPositionId = $this->request->getPost('from_position_id');
+        $toPositionId = $this->request->getPost('to_position_id');
+        
+        if ($SuccessionRulesModel->ruleExists($fromPositionId, $toPositionId)) {
+            return redirect()->back()->withInput()->with('error', 'A succession rule already exists between these positions');
+        }
+
+        $data = [
+            'from_position_id' => $fromPositionId,
+            'to_position_id' => $toPositionId,
+            'rule_name' => $this->request->getPost('rule_name'),
+            'minimum_years_in_position' => $this->request->getPost('minimum_years_in_position') ?: null,
+            'minimum_performance_rating' => $this->request->getPost('minimum_performance_rating') ?: null,
+            'description' => $this->request->getPost('description'),
+            'is_active' => 1,
+            'created_by' => auth()->id()
+        ];
+
+        if ($SuccessionRulesModel->insert($data)) {
+            return redirect()->to($successionRulesLink)->with('success', 'Succession rule added successfully');
+        } else {
+            return redirect()->back()->withInput()->with('error', 'Succession rule could not be added');
+        }
+    }
+
+
+    public function showSuccessionRule($hashId)
+    {
+        $SuccessionRulesModel = new SuccessionRulesModel();
+        
+        $successionRule = $SuccessionRulesModel->getByHashIdWithPositions($hashId);
+        if (!$successionRule) {
+            return redirect()->back()->with('error', 'Succession rule not found');
+        }
+
+        helper('form');
+        return $this->render($this->viewPrefix . '_show_succession_rule', [
+            'successionRule' => $successionRule,
+        ]);
+    }
+
+    public function editSuccessionRule($hashId)
+    {
+        $SuccessionRulesModel = new SuccessionRulesModel();
+        $PositionsModel = new PositionsModel();
+        $successionRulesLink = site_url(ADMIN_AREA . '/settings/company/');
+        
+        $successionRule = $SuccessionRulesModel->getByHashId($hashId);
+        if (!$successionRule) {
+            return redirect()->back()->with('error', 'Succession rule not found');
+        }
+        
+        $positions = $PositionsModel->getActivePositions();
+
+        helper('form');
+        return $this->render($this->viewPrefix . '_edit_succession_rule', [
+            'successionRule' => $successionRule,
+            'positions' => $positions,
+            'successionRulesLink' => $successionRulesLink
+        ]);
+    }
+
+    public function updateSuccessionRule($hashId)
+    {
+        $SuccessionRulesModel = new SuccessionRulesModel();
+        $successionRulesLink = site_url(ADMIN_AREA . '/settings/company/');
+
+        $successionRule = $SuccessionRulesModel->getByHashId($hashId);
+        if (!$successionRule) {
+            return redirect()->to($successionRulesLink)->with('error', 'Succession rule not found');
+        }
+
+        // Validation rules
+        $rules = [
+            'from_position_id' => 'required|integer',
+            'to_position_id' => 'required|integer',
+            'rule_name' => 'required|string|min_length[2]|max_length[255]',
+            'minimum_years_in_position' => 'permit_empty|integer|greater_than_equal_to[0]',
+            'minimum_performance_rating' => 'permit_empty|decimal|greater_than_equal_to[0]|less_than_equal_to[5]'
+        ];
+
+        if (!$this->validate($rules)) {
+            return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
+        }
+
+        // Check if rule already exists between these positions (excluding current rule)
+        $fromPositionId = $this->request->getPost('from_position_id');
+        $toPositionId = $this->request->getPost('to_position_id');
+        
+        if ($SuccessionRulesModel->ruleExists($fromPositionId, $toPositionId, $successionRule->id)) {
+            return redirect()->back()->withInput()->with('error', 'A succession rule already exists between these positions');
+        }
+
+        $data = [
+            'from_position_id' => $fromPositionId,
+            'to_position_id' => $toPositionId,
+            'rule_name' => $this->request->getPost('rule_name'),
+            'minimum_years_in_position' => $this->request->getPost('minimum_years_in_position') ?: null,
+            'minimum_performance_rating' => $this->request->getPost('minimum_performance_rating') ?: null,
+            'description' => $this->request->getPost('description')
+        ];
+
+        if ($SuccessionRulesModel->update($successionRule->id, $data)) {
+            return redirect()->to($successionRulesLink)->with('success', 'Succession rule updated successfully');
+        } else {
+            return redirect()->back()->withInput()->with('error', 'Succession rule could not be updated');
+        }
+    }
+
+    public function deleteSuccessionRule($hashId)
+    {
+        $SuccessionRulesModel = new SuccessionRulesModel();
+        $successionRulesLink = site_url(ADMIN_AREA . '/settings/company/');
+        
+        $successionRule = $SuccessionRulesModel->getByHashIdWithPositions($hashId);
+        if (!$successionRule) {
+            return redirect()->back()->with('error', 'Succession rule not found');
+        }
+
+        helper('form');
+        return $this->render($this->viewPrefix . '_remove_succession_rule', [
+            'successionRule' => $successionRule,
+            'successionRulesLink' => $successionRulesLink
+        ]);
+    }
+
+    public function removeSuccessionRule($hashId)
+    {
+        $SuccessionRulesModel = new SuccessionRulesModel();
+        $successionRulesLink = site_url(ADMIN_AREA . '/settings/company/');
+        
+        $successionRule = $SuccessionRulesModel->getByHashId($hashId);
+        if (!$successionRule) {
+            return redirect()->back()->with('error', 'Succession rule not found');
+        }
+
+        if ($SuccessionRulesModel->delete($successionRule->id)) {
+            return redirect()->to($successionRulesLink)->with('success', 'Succession rule removed successfully');
+        } else {
+            return redirect()->back()->with('error', 'Succession rule could not be removed');
         }
     }
 
