@@ -18,7 +18,7 @@
                         type="button" role="tab"
                         aria-controls="company-info-pane" aria-selected="true">
                     <i data-lucide="building-2" class="me-2 icon-sm text-dark"></i>
-                    Company Info
+                    <?= lang('Company.tabCompanyInfo') ?>
                 </button>
             </li>
             <li class="nav-item" role="presentation">
@@ -34,7 +34,7 @@
                     data-bs-toggle="tab" data-bs-target="#work-settings-pane"
                     type="button" role="tab" aria-controls="work-settings-pane" aria-selected="false">
                     <i data-lucide="clock" class="me-2 icon-sm text-dark"></i>
-                    Work Settings
+                    <?= lang('Company.tabWorkSettings') ?>
                 </button>
             </li>
             <li class="nav-item" role="presentation">
@@ -42,7 +42,7 @@
                     data-bs-toggle="tab" data-bs-target="#documents-pane"
                     type="button" role="tab" aria-controls="documents-pane" aria-selected="false">
                     <i data-lucide="file-text" class="me-2 icon-sm text-dark"></i>
-                    Documents
+                    <?= lang('Company.tabDocuments') ?>
                 </button>
             </li>
             <li class="nav-item" role="presentation">
@@ -50,7 +50,7 @@
                         data-bs-toggle="tab" data-bs-target="#succession-rules-pane"
                         type="button" role="tab" aria-controls="succession-rules-pane" aria-selected="false">
                     <i data-lucide="arrow-up-right" class="me-2 icon-sm text-dark"></i>
-                    Succession Rules
+                    <?= lang('Company.tabSuccessionRules') ?>
                 </button>
             </li>
             <li class="nav-item" role="presentation">
@@ -58,7 +58,7 @@
                     data-bs-toggle="tab" data-bs-target="#job-settings-pane"
                     type="button" role="tab" aria-controls="job-settings-pane" aria-selected="false">
                     <i data-lucide="briefcase" class="me-2 icon-sm text-dark"></i>
-                    Job Settings
+                    <?= lang('Company.tabJobSettings') ?>
                 </button>
             </li>
         </ul>
@@ -135,7 +135,7 @@
                                     <div class="line-input-group">
                                         <i data-lucide="home" class="icon-sm me-2 text-muted"></i>
                                         <input type="text" name="house_number" class="form-control"
-                                            placeholder="<?= lang('Company.houseNumber') ?>."
+                                            placeholder="<?= lang('Company.houseNumber') ?>"
                                             value="<?= esc(old('house_number', $company->house_number ?? '')) ?>">
                                     </div>
                                 </div>
@@ -255,11 +255,11 @@
 
                     <div class="col-md-6">
                         <div class="form-field-block">
-                            <lable class=" ">Payment Bank</lable>
+                            <lable class=" "><?= lang('Company.paymentBank') ?></lable>
                             <div class="line-input-group">
                                 <i data-lucide="landmark" class="icon-sm text-muted"></i>
                                 <select name="payment_bank_id" class="form-control">
-                                    <option value="">Select Payment Bank</option>
+                                    <option value=""><?= lang('Company.selectPaymentBank') ?></option>
                                     <?php if (isset($banks) && is_array($banks)): ?>
                                         <?php foreach ($banks as $bank): ?>
                                             <option value="<?= esc($bank->id) ?>" 
@@ -270,7 +270,7 @@
                                     <?php endif; ?>
                                 </select>
                             </div>
-                            <small class="text-muted">Select the bank where the company sends employee salary payments</small>
+                            <small class="text-muted"><?= lang('Company.paymentBankDescription') ?></small>
                         </div>
                     </div>
 
@@ -286,7 +286,7 @@
                 <div class="position-relative w-100 w-sm-50 w-lg-40">
                     <div class="input-group">
                         <span class="input-group-text bg-light border-end-0"><i class="fas fa-search text-muted"></i></span>
-                        <input type="search" id="search-filter" class="form-control border-start-0" placeholder="Search leave types...">
+                        <input type="search" id="search-filter" class="form-control border-start-0" placeholder="<?= lang('Company.searchLeaveTypes') ?>">
                         <button id="filter-toggle-button" class="btn btn-light border" type="button" aria-label="Additional Filters">
                             <i class="fas fa-sliders-h"></i>
                         </button>
@@ -295,7 +295,7 @@
                     <div id="filter-panel" class="d-none position-absolute top-100 end-0 w-100 w-md-75 w-lg-50 mt-2" style="z-index: 10;">
                         <div class="card shadow-lg">
                             <div class="card-body p-4">
-                                <h5 class="card-title mb-3"><?= lang('Company.filterTitle') ?> </h5>
+                                <h5 class="card-title mb-3"><?= lang('Company.filterTitle') ?></h5>
                                 <div class="row g-3">
                                     <div class="col-md-4">
                                         <label for="is-paid-filter" class="form-label"><?= lang('Company.paidStatus') ?></label>
@@ -319,7 +319,7 @@
                                         <select id="max-days-filter" class="form-select">
                                             <option value=""><?= lang('Company.all') ?></option>
                                             <option value="0-10"><?= lang('Company.range0_10') ?></option>
-                                            <option value="11-20"><?= lang('Company.range11_20') ?> </option>
+                                            <option value="11-20"><?= lang('Company.range11_20') ?></option>
                                             <option value="21-30"><?= lang('Company.range21_30') ?></option>
                                             <option value="31+"><?= lang('Company.range31Plus') ?></option>
                                         </select>
@@ -350,9 +350,9 @@
                     <thead>
                         <tr>
                             <th class="px-4 py-3"><?= lang('Company.thType') ?></th>
-                            <th class="px-4 py-3"><?= lang('Company.thCode') ?> </th>
+                            <th class="px-4 py-3"><?= lang('Company.thCode') ?></th>
                             <th class="px-4 py-3"><?= lang('Company.thMaxDays') ?></th>
-                            <th class="px-4 py-3"><?= lang('Company.thPaidStatus') ?> </th>
+                            <th class="px-4 py-3"><?= lang('Company.thPaidStatus') ?></th>
                             <th class="px-4 py-3 text-end"><?= lang('Company.thActions') ?></th>
                         </tr>
                     </thead>
@@ -398,14 +398,14 @@
                                 </td>
                                 <td class="px-4 py-2">
                                     <div class="">
-                                        <?= esc($leaveType->max_days_per_year) ?> days
+                                        <?= esc($leaveType->max_days_per_year) ?> <?= lang('Company.days') ?>
                                     </div>
                                 </td>
                                 <td class="px-4 py-2">
                                     <?php if ($leaveType->is_paid) : ?>
-                                        <span class="badge bg-success-subtle text-success-emphasis rounded-pill">Paid</span>
+                                        <span class="badge bg-success-subtle text-success-emphasis rounded-pill"><?= lang('Company.paid') ?></span>
                                     <?php else : ?>
-                                        <span class="badge bg-secondary-subtle text-secondary-emphasis rounded-pill">Unpaid</span>
+                                        <span class="badge bg-secondary-subtle text-secondary-emphasis rounded-pill"><?= lang('Company.unpaid') ?></span>
                                     <?php endif; ?>
                                 </td>
                                 <td class="text-end px-4 py-2">
@@ -426,6 +426,7 @@
                                                 <?= lang('Company.show') ?>
                                             </a>
                                         </li>
+                                         <li><hr class="dropdown-divider"></li>
                                         <li>
                                             <a href="#" class="pointer text-dark text-decoration-none mx-2"
                                                 hx-get="<?= $adminLink . 'edit/' . esc($leaveType->hash_id) ?>"
@@ -474,7 +475,7 @@
                         hx-trigger="click"
                         hx-swap="innerHTML"
                         _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                        <span><?= lang('Company.addWorkSettings') ?></span>
+                        <span><?= lang('Company.add') ?></span>
                     </button>
                 </div>
             </div>
@@ -524,34 +525,56 @@
                                         <?= date('M d, Y', strtotime($setting->created_at)) ?>
                                     </div>
                                 </td>
+                               
                                 <td class="text-end px-4 py-2">
-                                    <div class="btn-group g-2">
-                                        <a href="#" class="pointer text-dark text-decoration-none mx-2"
-                                            hx-get="<?= $workSettingsLink . 'show/' . esc($setting->id) ?>"
-                                            hx-target="#modals-container"
-                                            hx-trigger="click"
-                                            hx-swap="innerHTML"
-                                            _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                            <i class="fas fa-eye"></i>
-                                        </a>
+                                    <div class="dropdown">
+                                        <button class="btn btn-light btn-sm dropdown-toggle" type="button"  data-bs-toggle="dropdown" aria-expanded="false">
+                                            <i class="fas fa-ellipsis-h"></i>
+                                        </button>
+                                        <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="companyDocActions<?= esc($setting->id) ?>">
+                                                <li>
+                                                    <a href="#" class="pointer text-dark text-decoration-none mx-2"
+                                                        hx-get="<?= $workSettingsLink . 'show/' . esc($setting->id) ?>"
+                                                        hx-target="#modals-container"
+                                                        hx-trigger="click"
+                                                        hx-swap="innerHTML"
+                                                        _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
+                                                        <i class="fas fa-eye"></i>
+                                                        <?= lang('Company.view') ?>
+                                                    </a>
+                                                 
+                                                </li>
 
-                                        <a href="#" class="pointer text-dark text-decoration-none mx-2"
-                                            hx-get="<?= $workSettingsLink . 'edit/' . esc($setting->id) ?>"
-                                            hx-target="#modals-container"
-                                            hx-trigger="click"
-                                            hx-swap="innerHTML"
-                                            _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                            <i class="fas fa-pencil-alt"></i>
-                                        </a>
+                                            <li><hr class="dropdown-divider"></li>
 
-                                        <a href="#" class="pointer text-danger text-decoration-none mx-2"
-                                            hx-get="<?= $workSettingsLink . 'delete/' . esc($setting->id) ?>"
-                                            hx-target="#modals-container"
-                                            hx-trigger="click"
-                                            hx-swap="innerHTML"
-                                            _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                            <i class="fas fa-trash"></i>
-                                        </a>
+                                            <li>
+                                                <a href="#" class="pointer text-dark text-decoration-none mx-2"
+                                                    hx-get="<?= $workSettingsLink . 'edit/' . esc($setting->id) ?>"
+                                                    hx-target="#modals-container"
+                                                    hx-trigger="click"
+                                                    hx-swap="innerHTML"
+                                                    _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
+                                                    <i class="fas fa-pencil-alt"></i>
+                                                    <?= lang('Company.edit') ?>
+
+                                                </a>
+                                                
+                                            </li>
+
+                                            <li><hr class="dropdown-divider"></li>
+
+                                            <li>
+                                                <a href="#" class="pointer text-danger text-decoration-none mx-2"
+                                                    hx-get="<?= $workSettingsLink . 'delete/' . esc($setting->id) ?>"
+                                                    hx-target="#modals-container"
+                                                    hx-trigger="click"
+                                                    hx-swap="innerHTML"
+                                                    _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
+                                                    <i class="fas fa-trash"></i>
+                                                    <?= lang('Company.delete') ?>
+                                                </a>
+                                            </li>
+                                        </ul>
                                     </div>
                                 </td>
                             </tr>
@@ -567,11 +590,11 @@
 
                     <div class="input-group">
                         <span class="input-group-text bg-light border-end-0"><i class="fas fa-search text-muted"></i></span>
-                        <input type="search" id="company-documents-search" class="form-control border-start-0" placeholder="Search documents...">
+                        <input type="search" id="company-documents-search" class="form-control border-start-0" placeholder="<?= lang('Company.searchDocuments') ?>">
                     </div>
                 </div>
                 <div class="d-flex align-items-center">
-                    <button class="btn btn-primary rounded-pill d-flex align-items-center px-3 gap-2"
+                    <button class="btn btn-outline-primary rounded-pill d-flex align-items-center  px-3 gap-2"
                         hx-get="<?= site_url(ADMIN_AREA . '/settings/company/documents/add') ?>"
                         hx-target="#modals-container"
                         hx-trigger="click"
@@ -586,10 +609,10 @@
                 <table class="table table-borderless table-hover align-middle" id="company-documents-table">
                     <thead>
                         <tr>
-                            <th class="px-4 py-3">Document</th>
-                            <th class="px-4 py-3">Type</th>
-                            <th class="px-4 py-3">Uploaded At</th>
-                            <th class="px-4 py-3 text-end">Actions</th>
+                            <th class="px-4 py-3"><?= lang('Company.document') ?></th>
+                            <th class="px-4 py-3"><?= lang('Company.type') ?></th>
+                            <th class="px-4 py-3"><?= lang('Company.uploadedAt') ?></th>
+                            <th class="px-4 py-3 text-end"><?= lang('Company.thActions') ?></th>
                         </tr>
                     </thead>
 
@@ -639,7 +662,7 @@
                                                            href="<?= base_url($document->path) ?>"
                                                            target="_blank"
                                                            rel="noopener noreferrer">
-                                                            View
+                                                            <?= lang('Company.view') ?>
                                                         </a>
                                                     </li>
                                                 <?php endif; ?>
@@ -654,7 +677,7 @@
                                                        hx-trigger="click"
                                                        hx-swap="innerHTML"
                                                        _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                                        Edit
+                                                        <?= lang('Company.edit') ?>
                                                     </a>
                                                 </li>
 
@@ -668,7 +691,7 @@
                                                        hx-trigger="click"
                                                        hx-swap="innerHTML"
                                                        _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                                        Delete
+                                                        <?= lang('Company.delete') ?>
                                                     </a>
                                                 </li>
                                             </ul>
@@ -678,7 +701,7 @@
                             <?php endforeach; ?>
                         <?php else : ?>
                             <tr>
-                                <td colspan="4" class="text-center text-muted py-4">No documents found for this company.</td>
+                                <td colspan="4" class="text-center text-muted py-4"><?= lang('Company.noDocumentsFound') ?></td>
                             </tr>
                         <?php endif; ?>
                     </tbody>
@@ -692,7 +715,7 @@
             <div class="position-relative w-100 w-sm-50 w-lg-40">
                 <div class="input-group">
                     <span class="input-group-text bg-light border-end-0"><i class="fas fa-search text-muted"></i></span>
-                    <input type="search" id="succession-search-filter" class="form-control border-start-0" placeholder="Search succession rules...">
+                    <input type="search" id="succession-search-filter" class="form-control border-start-0" placeholder="<?= lang('Company.searchSuccessionRules') ?>">
                 </div>
             </div>
             <div class="d-flex align-items-center gap-3">
@@ -702,7 +725,7 @@
                     hx-trigger="click"
                     hx-swap="innerHTML"
                     _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                    <span>Add Succession Rule</span>
+                    <span><?= lang('Company.add') ?></span>
                 </button>
             </div>
         </div>
@@ -711,12 +734,12 @@
             <table class="table table-borderless table-hover align-middle" id="succession-rules-table">
                 <thead>
                     <tr>
-                        <th class="px-4 py-3">Rule Name</th>
-                        <th class="px-4 py-3">From Position</th>
-                        <th class="px-4 py-3">To Position</th>
-                        <th class="px-4 py-3">Min Years</th>
-                        <th class="px-4 py-3">Min Performance</th>
-                        <th class="px-4 py-3 text-end">Actions</th>
+                        <th class="px-4 py-3"><?= lang('Company.ruleName') ?></th>
+                        <th class="px-4 py-3"><?= lang('Company.fromPosition') ?></th>
+                        <th class="px-4 py-3"><?= lang('Company.toPosition') ?></th>
+                        <th class="px-4 py-3"><?= lang('Company.minYears') ?></th>
+                        <th class="px-4 py-3"><?= lang('Company.minPerformance') ?></th>
+                        <th class="px-4 py-3 text-end"><?= lang('Company.thActions') ?></th>
                     </tr>
                 </thead>
                 <tbody>
@@ -756,7 +779,7 @@
                                 </td>
                                 <td class="px-4 py-2">
                                     <div class="">
-                                        <?= esc($rule->minimum_years_in_position) ?> years
+                                        <?= esc($rule->minimum_years_in_position) ?> <?= lang('Company.years') ?>
                                     </div>
                                 </td>
                                 <td class="px-4 py-2">
@@ -778,7 +801,7 @@
                                                     hx-swap="innerHTML"
                                                     _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
                                                     <i class="fas fa-eye me-2"></i>
-                                                    View
+                                                    <?= lang('Company.view') ?>
                                                 </a>
                                             </li>
                                             <li>
@@ -789,7 +812,7 @@
                                                     hx-swap="innerHTML"
                                                     _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
                                                     <i class="fas fa-pencil-alt me-2"></i>
-                                                    Edit
+                                                    <?= lang('Company.edit') ?>
                                                 </a>
                                             </li>
                                             <li>
@@ -800,7 +823,7 @@
                                                     hx-swap="innerHTML"
                                                     _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
                                                     <i class="fas fa-trash me-2"></i>
-                                                    Delete
+                                                    <?= lang('Company.delete') ?>
                                                 </a>
                                             </li>
                                         </ul>
@@ -812,8 +835,8 @@
                         <tr>
                             <td colspan="6" class="text-center py-4 text-muted">
                                 <i class="fas fa-arrow-up-right fa-2x mb-2"></i>
-                                <p>No succession rules defined yet.</p>
-                                <p class="small">Click "Add Succession Rule" to create your first succession path.</p>
+                                <p><?= lang('Company.noSuccessionRules') ?></p>
+                                <p class="small"><?= lang('Company.successionRulesDescription') ?></p>
                             </td>
                         </tr>
                     <?php endif; ?>
@@ -825,9 +848,9 @@
     <div class="tab-pane fade" id="job-settings-pane" role="tabpanel" aria-labelledby="job-settings-tab" tabindex="0">
         <div class="d-flex justify-content-between align-items-center mb-4">
             <div>
-                <h5 class="fw-semibold mb-1">Job Evaluation Settings</h5>
+                <h5 class="fw-semibold mb-1"><?= lang('Company.jobEvaluationSettings') ?></h5>
                 <p class="text-muted small mb-0">
-                    Configure how internal and external applicants are scored for jobs (percentage weights).
+                    <?= lang('Company.jobSettingsDescription') ?>
                 </p>
             </div>
             <div class="d-flex align-items-center gap-3">
@@ -838,7 +861,7 @@
                             hx-trigger="click"
                             hx-swap="innerHTML"
                             _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                        <span>Edit Job Settings</span>
+                        <span><?= lang('Company.edit') ?></span>
                     </button>
                 <?php else : ?>
                     <button class="btn btn mt-2 btn-outline-primary rounded-pill d-flex align-items-center px-2 gap-2"
@@ -847,7 +870,7 @@
                             hx-trigger="click"
                             hx-swap="innerHTML"
                             _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                        <span>Add Job Settings</span>
+                        <span><?= lang('Company.add') ?></span>
                     </button>
                 <?php endif; ?>
             </div>
@@ -859,20 +882,20 @@
                     <div class="card shadow-sm border-0">
                         <div class="card-body">
                             <h6 class="fw-semibold mb-3">
-                                External Job Evaluation
+                                <?= lang('Company.externalJobEvaluation') ?>
                             </h6>
                             <dl class="row mb-0">
-                                <dt class="col-7">Interview</dt>
+                                <dt class="col-7"><?= lang('Company.interview') ?></dt>
                                 <dd class="col-5 text-end">
                                     <?= number_format((float) ($jobSettings->external_interview_weight ?? 0), 2) ?>%
                                 </dd>
 
-                                <dt class="col-7">Written Exam</dt>
+                                <dt class="col-7"><?= lang('Company.writtenExam') ?></dt>
                                 <dd class="col-5 text-end">
                                     <?= number_format((float) ($jobSettings->external_written_exam_weight ?? 0), 2) ?>%
                                 </dd>
 
-                                <dt class="col-7">Technical Exam</dt>
+                                <dt class="col-7"><?= lang('Company.technicalExam') ?></dt>
                                 <dd class="col-5 text-end">
                                     <?= number_format((float) ($jobSettings->external_technical_exam_weight ?? 0), 2) ?>%
                                 </dd>
@@ -885,35 +908,35 @@
                     <div class="card shadow-sm border-0">
                         <div class="card-body">
                             <h6 class="fw-semibold mb-3">
-                                Internal Job Evaluation
+                                <?= lang('Company.internalJobEvaluation') ?>
                             </h6>
                             <dl class="row mb-0">
-                                <dt class="col-7">Written Exam</dt>
+                                <dt class="col-7"><?= lang('Company.writtenExam') ?></dt>
                                 <dd class="col-5 text-end">
                                     <?= number_format((float) ($jobSettings->internal_exam_weight ?? 0), 2) ?>%
                                 </dd>
 
-                                <dt class="col-7">Technical Exam</dt>
+                                <dt class="col-7"><?= lang('Company.technicalExam') ?></dt>
                                 <dd class="col-5 text-end">
                                     <?= number_format((float) ($jobSettings->internal_technical_exam_weight ?? 0), 2) ?>%
                                 </dd>
 
-                                <dt class="col-7">Interview</dt>
+                                <dt class="col-7"><?= lang('Company.interview') ?></dt>
                                 <dd class="col-5 text-end">
                                     <?= number_format((float) ($jobSettings->internal_interview_weight ?? 0), 2) ?>%
                                 </dd>
 
-                                <dt class="col-7">Performance</dt>
+                                <dt class="col-7"><?= lang('Company.performance') ?></dt>
                                 <dd class="col-5 text-end">
                                     <?= number_format((float) ($jobSettings->internal_performance_weight ?? 0), 2) ?>%
                                 </dd>
 
-                                <dt class="col-7">Experience / Tenure</dt>
+                                <dt class="col-7"><?= lang('Company.experienceTenure') ?></dt>
                                 <dd class="col-5 text-end">
                                     <?= number_format((float) ($jobSettings->internal_tenure_weight ?? 0), 2) ?>%
                                 </dd>
 
-                                <dt class="col-7">Personnel File Quality</dt>
+                                <dt class="col-7"><?= lang('Company.personnelFileQuality') ?></dt>
                                 <dd class="col-5 text-end">
                                     <?= number_format((float) ($jobSettings->internal_personnel_file_weight ?? 0), 2) ?>%
                                 </dd>
@@ -925,9 +948,9 @@
         <?php else : ?>
             <div class="text-center text-muted py-4">
                 <i class="fas fa-balance-scale fa-2x mb-3"></i>
-                <p class="mb-1">No job evaluation settings defined yet.</p>
+                <p class="mb-1"><?= lang('Company.noJobSettings') ?></p>
                 <p class="small mb-0">
-                    Click “Add Job Settings” to define how applicants are scored.
+                    <?= lang('Company.jobSettingsInstruction') ?>
                 </p>
             </div>
         <?php endif; ?>

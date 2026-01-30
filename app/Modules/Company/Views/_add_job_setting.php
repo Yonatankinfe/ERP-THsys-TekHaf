@@ -3,7 +3,7 @@
     <div class="modal-dialog modal-lg" role="document">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title">Add Job Settings</h5>
+                <h5 class="modal-title">Add job settings</h5>
                 <button type="button" class="btn-close" onclick="closeModal()" aria-label="Close"></button>
             </div>
             <form action="<?= site_url(ADMIN_AREA . '/settings/company/job-settings/store') ?>" method="post">
@@ -11,7 +11,7 @@
                 <div class="modal-body">
                     <div class="row g-4">
                         <div class="col-lg-6">
-                            <h6 class="fw-semibold mb-3">External Job Evaluation</h6>
+                            <h6 class="fw-semibold mb-3">External job evaluation</h6>
                             <p class="text-muted small mb-3">
                                 Set the percentage weights used to score external applicants. The total should be 100%.
                             </p>
@@ -27,7 +27,7 @@
                             </div>
 
                             <div class="mb-3">
-                                <label for="external_written_exam_weight" class="form-label">Written Exam (%)</label>
+                                <label for="external_written_exam_weight" class="form-label">Written exam (%)</label>
                                 <input type="number"
                                        min="0" max="100" step="0.01"
                                        class="form-control"
@@ -37,7 +37,7 @@
                             </div>
 
                             <div class="mb-3">
-                                <label for="external_technical_exam_weight" class="form-label">Technical Exam (%)</label>
+                                <label for="external_technical_exam_weight" class="form-label">Technical exam (%)</label>
                                 <input type="number"
                                        min="0" max="100" step="0.01"
                                        class="form-control"
@@ -48,13 +48,13 @@
                         </div>
 
                         <div class="col-lg-6">
-                            <h6 class="fw-semibold mb-3">Internal Job Evaluation</h6>
+                            <h6 class="fw-semibold mb-3">Internal job evaluation</h6>
                             <p class="text-muted small mb-3">
                                 Set the percentage weights used to score internal applicants. The total should be 100%.
                             </p>
 
                             <div class="mb-3">
-                                <label for="internal_exam_weight" class="form-label">Written Exam (%)</label>
+                                <label for="internal_exam_weight" class="form-label">Written exam (%)</label>
                                 <input type="number"
                                        min="0" max="100" step="0.01"
                                        class="form-control"
@@ -64,7 +64,7 @@
                             </div>
 
                             <div class="mb-3">
-                                <label for="internal_technical_exam_weight" class="form-label">Technical Exam (%)</label>
+                                <label for="internal_technical_exam_weight" class="form-label">Technical exam (%)</label>
                                 <input type="number"
                                        min="0" max="100" step="0.01"
                                        class="form-control"
@@ -104,7 +104,7 @@
                             </div>
 
                             <div class="mb-3">
-                                <label for="internal_personnel_file_weight" class="form-label">Personnel File Quality (%)</label>
+                                <label for="internal_personnel_file_weight" class="form-label">Personnel file quality (%)</label>
                                 <input type="number"
                                        min="0" max="100" step="0.01"
                                        class="form-control"
@@ -124,8 +124,8 @@
                     <?php endif; ?>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" onclick="closeModal()">Cancel</button>
-                    <button type="submit" class="btn btn-primary">Save Job Settings</button>
+                    <button type="submit" class="btn btn-outline-primary rounded-pill">Save</button>
+                    <button type="button" class="btn btn-outline-secondary rounded-pill" onclick="closeModal()">Cancel</button>
                 </div>
             </form>
         </div>

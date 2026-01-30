@@ -68,12 +68,45 @@ class DocumentsModel extends Model
         ];
     }
 
+    /**
+     * Get a specific document for an employee by document type
+     *
+     * @param int $emplyeeID
+     * @param string $documentType
+     * @return object|null
+     */
   public function getDocument(int $emplyeeID, string $documentType): ?object 
     {
         return $this->where('employee_id', $emplyeeID)
                     ->where('document_type', $documentType)
                     ->where('deleted_at', null)
                     ->first();
+    }
+
+    /** 
+     * Get a document by its hash ID
+     * 
+     * @param string $hashId
+     * @return object|null
+     */
+    public function getDocumentByHashId($hashId)
+    {
+        return $this->where('hash_id', $hashId)
+                    ->where('deleted_at', null)
+                    ->first();
+    }
+
+    /**
+     * Get all company documents
+     * @param int $companyId
+     * @return array
+     */
+    public function getCompanyDocuments($companyId)
+    {
+        return $this->where('document_types', 'company_informations')
+                    ->where('type_id', $companyId)
+                    ->orderBy('uploaded_at', 'DESC')
+                    ->findAll();
     }
 
     /**

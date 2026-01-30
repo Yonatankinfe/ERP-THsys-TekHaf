@@ -37,7 +37,6 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Company\Controllers'], s
     $routes->post('settings/company/documents/remove/(:any)', 'CompanySettingsController::removeCompanyDocument/$1');
 
     //htmx
-
     $routes->get('settings/company/add', 'CompanySettingsController::addLeaveType');
     $routes->get('settings/company/show/(:any)', 'CompanySettingsController::show/$1');
     $routes->get('settings/company/edit/(:any)', 'CompanySettingsController::edit/$1');
