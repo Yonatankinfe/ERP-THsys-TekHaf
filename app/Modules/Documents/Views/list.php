@@ -3,7 +3,7 @@
 <?php $this->section('main') ?>
 
 <x-page-head>
-    <h2>Documents</h2>
+    <h2><?= lang('DocumentType.documents') ?></h2>
 </x-page-head>
 
 <style>
@@ -13,8 +13,9 @@
 
     .documents-toolbar {
         display: flex;
-        justify-content: flex-end;
+        justify-content: space-between;
         align-items: center;
+        gap: 0.5rem;
         margin-bottom: 0.5rem;
     }
 
@@ -159,6 +160,8 @@
         position: relative;
         max-width: 640px;
         margin: 0 auto 0.75rem;
+        display: flex;
+        align-items: center;
     }
 
     .documents-search-input {
@@ -167,6 +170,7 @@
         border-color: transparent;
         background-color: #f1f3f5;
         box-shadow: none;
+        flex: 1 1 auto;
     }
 
     .documents-search-input::placeholder {
@@ -207,27 +211,129 @@
         border-color: #4dabf7;
         box-shadow: 0 0 0 0.08rem rgba(13, 110, 253, 0.25);
     }
+
+    .documents-filter-toggle {
+        display: inline-flex;
+        align-items: center;
+        padding: 0.25rem 1.5rem 0.25rem 0.75rem; 
+        border-radius: 999px;
+        border: 1px solid #dee2e6;
+        background-color: #f8f9fa;
+        color: #495057;
+        font-size: 0.8rem; 
+        cursor: pointer;
+        min-width: 130px;
+    }
+
+    .documents-filter-toggle input[type="checkbox"] {
+        display: none;
+    }
+
+    .documents-filter-toggle-icon {
+        font-size: 0.9rem;
+    }
+
+    .documents-filter-toggle-label {
+        margin-left: 0.35rem;
+    }
+
+    .documents-filter-toggle.documents-filter-toggle--active {
+        background-color: #0d6efd;
+        border-color: #0d6efd;
+        color: #fff;
+    }
+
+    .documents-filter-toggle.documents-filter-toggle--active .documents-filter-toggle-label {
+        color: #fff;
+    }
 </style>
 
 <x-admin-box>
     <div class="documents-toolbar">
-        <div class="btn-group btn-group-sm" role="group" aria-label="View mode">
-            <button type="button" class="btn btn-outline-secondary active" id="view-toggle-cards">
-                <i class="fas fa-th-large"></i>
-            </button>
-            <button type="button" class="btn btn-outline-secondary" id="view-toggle-list">
-                <i class="fas fa-list"></i>
+        <div class="d-flex align-items-center">
+            <div class="btn-group btn-group-sm me-2" role="group" aria-label="View mode">
+                <button type="button" class="btn btn-outline-secondary active" id="view-toggle-cards">
+                    <i class="fas fa-th-large"></i>
+                </button>
+                <button type="button" class="btn btn-outline-secondary" id="view-toggle-list">
+                    <i class="fas fa-list"></i>
+                </button>
+            </div>
+
+            <?php
+                $currentSortLabel = 'Date: Newest first';
+                if (isset($sort)) {
+                    if ($sort === 'oldest') {
+                        $currentSortLabel = 'Date: Oldest first';
+                    } elseif ($sort === 'size_desc') {
+                        $currentSortLabel = 'Size: Largest first';
+                    } elseif ($sort === 'size_asc') {
+                        $currentSortLabel = 'Size: Smallest first';
+                    }
+                }
+            ?>
+
+            <div class="dropdown ms-2">
+                <button
+                    class="btn btn-outline-secondary btn-sm dropdown-toggle"
+                    type="button"
+                    id="documents-sort-dropdown"
+                    data-bs-toggle="dropdown"
+                    aria-expanded="false"
+                >
+                    Sort by
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="documents-sort-dropdown">
+                    <li class="dropdown-header">
+                        Sorted by: <?= esc($currentSortLabel) ?>
+                    </li>
+                    <li>
+                        <a href="#" class="dropdown-item<?= isset($sort) && $sort === 'newest' ? ' active' : '' ?>" data-sort-value="newest">
+                            Date: Newest first
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#" class="dropdown-item<?= isset($sort) && $sort === 'oldest' ? ' active' : '' ?>" data-sort-value="oldest">
+                            Date: Oldest first
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#" class="dropdown-item<?= isset($sort) && $sort === 'size_desc' ? ' active' : '' ?>" data-sort-value="size_desc">
+                            Size: Largest first
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#" class="dropdown-item<?= isset($sort) && $sort === 'size_asc' ? ' active' : '' ?>" data-sort-value="size_asc">
+                            Size: Smallest first
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="d-flex justify-content-end">
+            <button
+                type="button"
+                class="btn btn-primary border rounded-pill btn-sm d-flex align-items-center"
+                hx-get="<?= url_to('documents-add-modal') ?>"
+                hx-target="#modals-container"
+                hx-trigger="click"
+                hx-swap="innerHTML"
+                _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop"
+            >
+                <?= lang('Company.addDocument') ?>
             </button>
         </div>
     </div>
 
-    <!-- <form
+    <form
         id="documents-filter-form"
-        action="<?= site_url(ADMIN_AREA . '/documents') ?>"
+        action="<?= url_to('documents-list') ?>"
         method="get"
         class="mb-3"
         >
-        <div class="row justify-content-center mb-2">
+        <input type="hidden" name="sort" value="<?= esc($sort ?? 'newest') ?>">
+        <div class="row justify-content-center mb-2 g-0">
             <div class="col-12 col-lg-8">
                 <div class="documents-search-wrapper">
                     <span class="documents-search-icon">
@@ -238,29 +344,28 @@
                         name="q"
                         value="<?= esc($search ?? '') ?>"
                         class="form-control documents-search-input"
-                        placeholder="Search documents"
+                        placeholder="<?= lang('DocumentType.searchDocuments') ?>"
                     >
+                    <button type="submit" class="btn border btn-outline-secondary btn-sm ms-2">
+                        <i class="fas fa-search"></i>
+                    </button>
                 </div>
             </div>
         </div>
 
         <div class="row documents-filters-row justify-content-center g-2">
             <div class="col-auto">
-                <select name="owner" class="form-select documents-filter-pill">
-                    <option value="">All owners</option>
-                    <?php if (! empty($ownerTypes)) : ?>
-                        <?php foreach ($ownerTypes as $owner) : ?>
-                            <option value="<?= esc($owner->document_types) ?>" <?= (isset($selectedOwner) && $selectedOwner === $owner->document_types) ? 'selected' : '' ?>>
-                                <?= esc($owner->document_types) ?>
-                            </option>
-                        <?php endforeach ?>
-                    <?php endif ?>
+                <select name="file_type" class="form-select documents-filter-pill">
+                    <option value=""><?= lang('DocumentType.allFileTypes') ?></option>
+                    <option value="pdf" <?= isset($selectedFileType) && $selectedFileType === 'pdf' ? 'selected' : '' ?>>PDF</option>
+                    <option value="docx" <?= isset($selectedFileType) && $selectedFileType === 'docx' ? 'selected' : '' ?>>Word (DOCX)</option>
+                    <option value="xlsx" <?= isset($selectedFileType) && $selectedFileType === 'xlsx' ? 'selected' : '' ?>>Excel (XLSX)</option>
                 </select>
             </div>
 
             <div class="col-auto">
                 <select name="document_type_id" class="form-select documents-filter-pill">
-                    <option value="">All types</option>
+                    <option value=""><?= lang('DocumentType.allDocumentTypes') ?></option>
                     <?php if (! empty($documentTypes)) : ?>
                         <?php foreach ($documentTypes as $type) : ?>
                             <option value="<?= esc($type->id) ?>" <?= (isset($selectedTypeId) && (int) $selectedTypeId === (int) $type->id) ? 'selected' : '' ?>>
@@ -269,6 +374,50 @@
                         <?php endforeach ?>
                     <?php endif ?>
                 </select>
+            </div>
+
+            <div class="col-auto">
+                <label
+                    for="documents-filter-mine"
+                    class="documents-filter-toggle <?= ! empty($onlyMine) ? 'documents-filter-toggle--active' : '' ?>"
+                >
+                    <input
+                        class="form-check-input"
+                        type="checkbox"
+                        name="mine"
+                        value="1"
+                        id="documents-filter-mine"
+                        <?= ! empty($onlyMine) ? 'checked' : '' ?>
+                    >
+                    <span class="documents-filter-toggle-icon">
+                        <i class="fas fa-user"></i>
+                    </span>
+                    <span class="documents-filter-toggle-label">
+                        <?= lang('DocumentType.uploadedByMe') ?>
+                    </span>
+                </label>
+            </div>
+
+            <div class="col-auto">
+                <label
+                    for="documents-filter-only-pinned"
+                    class="documents-filter-toggle <?= ! empty($onlyPinned) ? 'documents-filter-toggle--active' : '' ?>"
+                >
+                    <input
+                        class="form-check-input"
+                        type="checkbox"
+                        name="only_pinned"
+                        value="1"
+                        id="documents-filter-only-pinned"
+                        <?= ! empty($onlyPinned) ? 'checked' : '' ?>
+                    >
+                    <span class="documents-filter-toggle-icon">
+                        <i class="fas fa-star"></i>
+                    </span>
+                    <span class="documents-filter-toggle-label">
+                        <?= lang('DocumentType.pinnedOnly') ?>
+                    </span>
+                </label>
             </div>
 
             <div class="col-auto">
@@ -296,16 +445,17 @@
                     class="btn documents-clear-btn d-flex align-items-center justify-content-center"
                 >
                     <i class="fas fa-times-circle me-1"></i>
-                    <span><?= lang('DocumentType.clear')  ?></span>
+                    <span><?= lang('DocumentType.clear') ?></span>
                 </button>
             </div>
         </div>
-    </form> -->
+    </form>
 
     <?php if (! empty($documents)) : ?>
         <div
             id="documents-cards-view"
             class="row g-3 documents-grid documents-view"
+            _="on htmx:afterSwap from .document-card-actions if event.target.querySelector('i.fas.fa-star') then put event.target.closest('.col-12') at the start of me end"
         >
             <?php foreach ($documents as $document) : ?>
                 <div class="col-12 col-sm-6 col-md-4 col-lg-3">
@@ -315,7 +465,18 @@
                     >
                         <div class="card-body d-flex flex-column text-center">
                             <div class="mb-2">
-                                <i class="fas fa-file-alt document-card-icon"></i>
+                                <?php
+                                    $cardIconClass = 'fa-file-alt';
+                                    $cardExt = strtolower((string) ($document->file_extension ?? ''));
+                                    if ($cardExt === 'pdf') {
+                                        $cardIconClass = 'fa-file-pdf';
+                                    } elseif (in_array($cardExt, ['doc', 'docx'], true)) {
+                                        $cardIconClass = 'fa-file-word';
+                                    } elseif (in_array($cardExt, ['xls', 'xlsx'], true)) {
+                                        $cardIconClass = 'fa-file-excel';
+                                    }
+                                ?>
+                                <i class="fas <?= esc($cardIconClass) ?> document-card-icon"></i>
                             </div>
 
                             <h5 class="card-title document-card-title mb-1">
@@ -333,7 +494,7 @@
                             <div class="document-card-meta mb-3">
                                 <?php if (! empty($document->document_types)) : ?>
                                     <div>
-                                        Owner: <?= esc($document->document_types) ?>
+                                        <?= lang('DocumentType.owner') ?>: <?= esc($document->document_types) ?>
                                         <?php if (! empty($document->type_id)) : ?>
                                             (#<?= esc($document->type_id) ?>)
                                         <?php endif ?>
@@ -341,11 +502,11 @@
                                 <?php endif ?>
 
                                 <?php if (! empty($document->uploaded_at)) : ?>
-                                    <div>Uploaded: <?= esc($document->uploaded_at) ?></div>
+                                    <div><?= lang('DocumentType.uploaded') ?>: <?= esc($document->uploaded_at) ?></div>
                                 <?php endif ?>
 
                                 <?php if (! empty($document->document_type)) : ?>
-                                    <div>Type: <?= esc($document->document_type) ?></div>
+                                    <div><?= lang('DocumentType.documentType') ?>: <?= esc($document->document_type) ?></div>
                                 <?php endif ?>
                             </div>
 
@@ -374,79 +535,7 @@
                                     <?php endif ?>
                                 </div>
 
-                                <div class="document-card-actions btn-group">
-                                    <button
-                                        type="button"
-                                        class="btn btn-sm btn-outline-secondary"
-                                        data-bs-toggle="dropdown"
-                                        aria-expanded="false"
-                                        title="Actions"
-                                    >
-                                        <i class="fas fa-ellipsis-v"></i>
-                                    </button>
-                                    <ul class="dropdown-menu dropdown-menu-end">
-                                        <?php if (! empty($document->url)) : ?>
-                                            <li>
-                                                <a
-                                                    class="dropdown-item"
-                                                    href="<?= esc($document->url) ?>"
-                                                    target="_blank"
-                                                >
-                                                                                                        <?= lang('DocumentType.view')  ?>
-
-                                                </a>
-                                            </li>
-                                            <li>
-                                                <a
-                                                    class="dropdown-item"
-                                                    href="<?= esc($document->url) ?>"
-                                                    download
-                                                >
-                                                    <?= lang('DocumentType.download')  ?>
-                                                </a>
-                                            </li>
-                                            <li><hr class="dropdown-divider"></li>
-                                        <?php else : ?>
-                                            <li>
-                                                <span class="dropdown-item disabled">                                                    <?= lang('DocumentType.view')  ?>
-</span>
-                                            </li>
-                                            <li>
-                                                <span class="dropdown-item disabled">                                                    <?= lang('DocumentType.download')  ?>
-</span>
-                                            </li>
-                                            <li><hr class="dropdown-divider"></li>
-                                        <?php endif ?>
-                                        <li>
-                                            <a
-                                                class="dropdown-item"
-                                                href="#"
-                                                hx-get="<?= site_url(ADMIN_AREA . '/documents/edit-modal/' . esc($document->hash_id)) ?>"
-                                                hx-target="#modals-container"
-                                                hx-trigger="click"
-                                                hx-swap="innerHTML"
-                                                _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop"
-                                            >
-                                                                                                    <?= lang('DocumentType.edit')  ?>
-
-                                            </a>
-                                        </li>
-                                        <li><hr class="dropdown-divider"></li>
-                                        <li>
-                                            <a
-                                                class="dropdown-item text-danger"
-                                                href="#"
-                                                hx-get="<?= site_url(ADMIN_AREA . '/documents/delete-modal/' . esc($document->hash_id)) ?>"
-                                                hx-target="#modals-container"
-                                                hx-trigger="click"
-                                                hx-swap="innerHTML"
-                                                _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop"
-                                            >
-                                                Delete
-                                            </a>
-                                        </li>
-                                    </ul>
-                                </div>
+                                <?= view('App\\Modules\\Documents\\Views\\_pin_actions', ['document' => $document, 'context' => 'card']) ?>
                             </div>
 
                         </div>
@@ -460,15 +549,18 @@
                 <table class="table table-hover align-middle mb-0 documents-table">
                     <thead>
                         <tr>
-                            <th>Name</th>
-                            <th>Number</th>
-                            <th>Owner</th>
-                            <th>Type</th>
-                            <th>Uploaded</th>
-                            <th class="text-end">Actions</th>
+                            <th><?= lang('DocumentType.name') ?></th>
+                            <th><?= lang('DocumentType.number') ?></th>
+                            <th><?= lang('DocumentType.owner') ?></th>
+                            <th><?= lang('DocumentType.documentType') ?></th>
+                            <th><?= lang('DocumentType.uploaded') ?></th>
+                            <th><?= lang('DocumentType.size') ?></th>
+                            <th class="text-end"><?= lang('DocumentType.actions') ?></th>
                         </tr>
                     </thead>
-                    <tbody>
+                    <tbody
+                        _="on htmx:afterSwap from .document-card-actions if event.target.querySelector('i.fas.fa-star') then put event.target.closest('tr') at the start of me end"
+                    >
                         <?php foreach ($documents as $document) : ?>
                             <?php
                                 $listTypeText  = $document->document_type ?? '';
@@ -484,6 +576,16 @@
                                 } elseif ($typeLabel === 'production' || $typeLabel === 'commercial') {
                                     $listTypeClass = 'bg-warning text-dark';
                                 }
+
+                                $fileIconClass = 'fa-file-alt';
+                                $rowExt = strtolower((string) ($document->file_extension ?? ''));
+                                if ($rowExt === 'pdf') {
+                                    $fileIconClass = 'fa-file-pdf';
+                                } elseif (in_array($rowExt, ['doc', 'docx'], true)) {
+                                    $fileIconClass = 'fa-file-word';
+                                } elseif (in_array($rowExt, ['xls', 'xlsx'], true)) {
+                                    $fileIconClass = 'fa-file-excel';
+                                }
                             ?>
                             <tr
                                 class="documents-table-row"
@@ -491,7 +593,7 @@
                             >
                                 <td>
                                     <div class="d-flex align-items-center">
-                                        <i class="fas fa-file-alt text-muted me-2"></i>
+                                        <i class="fas <?= esc($fileIconClass) ?> text-muted me-2"></i>
                                         <span class="documents-table-name">
                                             <?= esc($document->title ?? $document->document_type ?? 'Document') ?>
                                         </span>
@@ -527,76 +629,32 @@
                                         &mdash;
                                     <?php endif ?>
                                 </td>
+                                <td>
+                                    <?php
+                                        $sizeLabel = null;
+                                        if (isset($document->file_size) && (int) $document->file_size > 0) {
+                                            $bytes = (int) $document->file_size;
+                                            if ($bytes >= 1073741824) {
+                                                $sizeLabel = round($bytes / 1073741824, 2) . ' GB';
+                                            } elseif ($bytes >= 1048576) {
+                                                $sizeLabel = round($bytes / 1048576, 2) . ' MB';
+                                            } elseif ($bytes >= 1024) {
+                                                $sizeLabel = round($bytes / 1024, 2) . ' KB';
+                                            } else {
+                                                $sizeLabel = $bytes . ' B';
+                                            }
+                                        }
+                                    ?>
+                                    <?php if ($sizeLabel !== null) : ?>
+                                        <span class="documents-table-date">
+                                            <?= esc($sizeLabel) ?>
+                                        </span>
+                                    <?php else : ?>
+                                        &mdash;
+                                    <?php endif ?>
+                                </td>
                                 <td class="text-end">
-                                    <div class="btn-group btn-group-sm document-card-actions">
-                                        <button
-                                            type="button"
-                                            class="btn btn-outline-secondary"
-                                            data-bs-toggle="dropdown"
-                                            aria-expanded="false"
-                                            title="Actions"
-                                        >
-                                            <i class="fas fa-ellipsis-v"></i>
-                                        </button>
-                                        <ul class="dropdown-menu dropdown-menu-end">
-                                            <?php if (! empty($document->url)) : ?>
-                                                <li>
-                                                    <a
-                                                        class="dropdown-item"
-                                                        href="<?= esc($document->url) ?>"
-                                                        target="_blank"
-                                                    >
-                                                        View
-                                                    </a>
-                                                </li>
-                                                <li>
-                                                    <a
-                                                        class="dropdown-item"
-                                                        href="<?= esc($document->url) ?>"
-                                                        download
-                                                    >
-                                                        Download
-                                                    </a>
-                                                </li>
-                                                <li><hr class="dropdown-divider"></li>
-                                            <?php else : ?>
-                                                <li>
-                                                    <span class="dropdown-item disabled">View</span>
-                                                </li>
-                                                <li>
-                                                    <span class="dropdown-item disabled">Download</span>
-                                                </li>
-                                                <li><hr class="dropdown-divider"></li>
-                                            <?php endif ?>
-                                            <li>
-                                                <a
-                                                    class="dropdown-item"
-                                                    href="#"
-                                                    hx-get="<?= site_url(ADMIN_AREA . '/documents/edit-modal/' . esc($document->hash_id)) ?>"
-                                                    hx-target="#modals-container"
-                                                    hx-trigger="click"
-                                                    hx-swap="innerHTML"
-                                                    _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop"
-                                                >
-                                                    Edit
-                                                </a>
-                                            </li>
-                                            <li><hr class="dropdown-divider"></li>
-                                            <li>
-                                                <a
-                                                    class="dropdown-item text-danger"
-                                                    href="#"
-                                                    hx-get="<?= site_url(ADMIN_AREA . '/documents/delete-modal/' . esc($document->hash_id)) ?>"
-                                                    hx-target="#modals-container"
-                                                    hx-trigger="click"
-                                                    hx-swap="innerHTML"
-                                                    _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop"
-                                                >
-                                                    Delete
-                                                </a>
-                                            </li>
-                                        </ul>
-                                    </div>
+                                    <?= view('App\\Modules\\Documents\\Views\\_pin_actions', ['document' => $document, 'context' => 'row']) ?>
                                 </td>
                             </tr>
                         <?php endforeach ?>
@@ -608,7 +666,7 @@
         <div class="row">
             <div class="col-12">
                 <div class="text-center py-4 text-muted">
-                    No documents found.
+                    <?= lang('DocumentType.noDocumentsFound') ?>
                 </div>
             </div>
         </div>
@@ -724,32 +782,16 @@
         var filterForm = document.getElementById('documents-filter-form');
         if (filterForm) {
             var searchInput = filterForm.querySelector('input[name="q"]');
-            var filterInputs = filterForm.querySelectorAll('select, input[type="date"]');
+            var filterInputs = filterForm.querySelectorAll('select, input[type="date"], input[type="checkbox"]');
             var clearButton = document.getElementById('documents-filter-clear');
+            var sortInput = filterForm.querySelector('input[name="sort"]');
+            var sortLinks = document.querySelectorAll('#documents-sort-dropdown + .dropdown-menu a[data-sort-value]');
 
             filterInputs.forEach(function (input) {
                 input.addEventListener('change', function () {
                     filterForm.submit();
                 });
             });
-
-            if (searchInput) {
-                var searchTimer = null;
-                var lastSearchValue = searchInput.value;
-
-                searchInput.addEventListener('keyup', function () {
-                    if (searchTimer) {
-                        clearTimeout(searchTimer);
-                    }
-
-                    searchTimer = setTimeout(function () {
-                        if (searchInput.value !== lastSearchValue) {
-                            lastSearchValue = searchInput.value;
-                            filterForm.submit();
-                        }
-                    }, 500);
-                });
-            }
 
             if (clearButton) {
                 clearButton.addEventListener('click', function () {
@@ -758,7 +800,11 @@
                     }
 
                     filterInputs.forEach(function (input) {
-                        input.value = '';
+                        if (input.tagName.toLowerCase() === 'select' || input.type === 'date') {
+                            input.value = '';
+                        } else if (input.type === 'checkbox') {
+                            input.checked = false;
+                        }
                     });
 
                     try {
@@ -771,7 +817,24 @@
                         // ignore
                     }
 
+                    if (sortInput) {
+                        sortInput.value = 'newest';
+                    }
+
                     filterForm.submit();
+                });
+            }
+
+            if (sortInput && sortLinks.length) {
+                sortLinks.forEach(function (link) {
+                    link.addEventListener('click', function (event) {
+                        event.preventDefault();
+
+                        var value = link.getAttribute('data-sort-value') || '';
+                        sortInput.value = value || 'newest';
+
+                        filterForm.submit();
+                    });
                 });
             }
         }

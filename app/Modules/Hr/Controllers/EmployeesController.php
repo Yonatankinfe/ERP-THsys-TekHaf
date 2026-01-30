@@ -297,13 +297,9 @@ class EmployeesController extends AdminController
             $emplyeeID
         );
 
-        $employeeDocumentsById = $this->documentsService->getDocumentsByEmployee(
-            $emplyeeID
-        );
-
         $allEmployeeDocuments = [];
 
-        foreach (array_merge($employeeDocumentsByOwner, $employeeDocumentsById) as $doc) {
+        foreach ($employeeDocumentsByOwner as $doc) {
             if (! isset($doc->id)) {
                 continue;
             }
@@ -1042,13 +1038,9 @@ class EmployeesController extends AdminController
             $emplyeeID
         );
 
-        $employeeDocumentsById = $this->documentsService->getDocumentsByEmployee(
-            $emplyeeID
-        );
-
         $allEmployeeDocuments = [];
 
-        foreach (array_merge($employeeDocumentsByOwner, $employeeDocumentsById) as $doc) {
+        foreach ($employeeDocumentsByOwner as $doc) {
             if (! isset($doc->id)) {
                 continue;
             }
@@ -1361,6 +1353,10 @@ class EmployeesController extends AdminController
         $file = $this->request->getFile("medical_certificate");
 
         if ($file && $file->isValid()) {
+            $fileSize = $file->getSize();
+            $uploadedBy = function_exists("auth") && auth()->user()
+                ? auth()->id()
+                : null;
             if ($file->getMimeType() !== "application/pdf") {
                 return redirect()
                     ->to($this->backLink)
@@ -1409,7 +1405,8 @@ class EmployeesController extends AdminController
                     ->with("error", "Failed to upload medical certificate.");
             }
             $type = "medical_certificate";
-            $filePath = "public\\uploads\\documents\\$type\\$newName";
+           
+            $filePath = "uploads/documents/{$type}/{$newName}";
 
             $documentData = [
                 "hash_id" => $this->generateUniqueHashId(),
@@ -1421,8 +1418,11 @@ class EmployeesController extends AdminController
                 "document_type_id" => $documentTypeId ?: null,
                 "employee_id" => $employee->id,
                 "type_id" => $employee->id,
+                "uploaded_by" => $uploadedBy,
+                "updated_by" => $uploadedBy,
                 "uploaded_at" => date("Y-m-d H:i:s"),
                 "path" => $filePath,
+                "file_size" => $fileSize,
 
                 //'generated_date' => date('Y-m-d H:i:s'),
                 //'file_name' => $newName,
@@ -1496,6 +1496,10 @@ class EmployeesController extends AdminController
         $file = $this->request->getFile("personal_guarantor");
 
         if ($file && $file->isValid()) {
+            $fileSize = $file->getSize();
+            $uploadedBy = function_exists("auth") && auth()->user()
+                ? auth()->id()
+                : null;
             if ($file->getMimeType() !== "application/pdf") {
                 return redirect()
                     ->to($this->backLink)
@@ -1547,7 +1551,7 @@ class EmployeesController extends AdminController
                     );
             }
 
-            $filePath = "public\\uploads\\documents\\personal_guarantor\\$newName";
+            $filePath = "uploads/documents/personal_guarantor/{$newName}";
 
             $documentData = [
                 "hash_id" => $this->generateUniqueHashId(),
@@ -1559,8 +1563,11 @@ class EmployeesController extends AdminController
                 "document_type_id" => $documentTypeId ?: null,
                 "employee_id" => $employee->id,
                 "type_id" => $employee->id,
+                "uploaded_by" => $uploadedBy,
+                "updated_by" => $uploadedBy,
                 "uploaded_at" => date("Y-m-d H:i:s"),
                 "path" => $filePath,
+                "file_size" => $fileSize,
                 // 'generated_date' => date('Y-m-d H:i:s'),
                 // 'file_name' => $newName,
             ];
@@ -1631,6 +1638,10 @@ class EmployeesController extends AdminController
         $file = $this->request->getFile("experience_letter");
 
         if ($file && $file->isValid()) {
+            $fileSize = $file->getSize();
+            $uploadedBy = function_exists("auth") && auth()->user()
+                ? auth()->id()
+                : null;
             if ($file->getMimeType() !== "application/pdf") {
                 return redirect()
                     ->to($this->backLink)
@@ -1679,7 +1690,7 @@ class EmployeesController extends AdminController
                     ->with("error", "Failed to upload experience letter.");
             }
 
-            $filePath = "public\\uploads\\documents\\experience_letter\\$newName";
+            $filePath = "uploads/documents/experience_letter/{$newName}";
 
             $documentData = [
                 "hash_id" => $this->generateUniqueHashId(),
@@ -1691,8 +1702,11 @@ class EmployeesController extends AdminController
                 "document_type_id" => $documentTypeId ?: null,
                 "employee_id" => $employee->id,
                 "type_id" => $employee->id,
+                "uploaded_by" => $uploadedBy,
+                "updated_by" => $uploadedBy,
                 "uploaded_at" => date("Y-m-d H:i:s"),
                 "path" => $filePath,
+                "file_size" => $fileSize,
                 // 'generated_date' => date('Y-m-d H:i:s'),
                 // 'file_name' => $newName,
             ];
@@ -1742,6 +1756,10 @@ class EmployeesController extends AdminController
             $file = $this->request->getFile($type);
 
             if ($file) {
+                $fileSize = $file->getSize();
+                $uploadedBy = function_exists("auth") && auth()->user()
+                    ? auth()->id()
+                    : null;
                 // Validate PDF only
                 if ($file->getMimeType() !== "application/pdf") {
                     return redirect()
@@ -1802,7 +1820,7 @@ class EmployeesController extends AdminController
                                 ".",
                         );
                 }
-                $filePath = "public\\uploads\\documents\\$type\\$newName";
+                $filePath = "uploads/documents/{$type}/{$newName}";
                 // Prepare document data
                 $documentData = [
                     "hash_id" => $this->generateUniqueHashId(), // Ensure this method exists
@@ -1814,8 +1832,11 @@ class EmployeesController extends AdminController
                     "document_type_id" => $documentTypeId ?: null,
                     "employee_id" => $employee->id,
                     "type_id" => $employee->id,
+                    "uploaded_by" => $uploadedBy,
+                    "updated_by" => $uploadedBy,
                     "uploaded_at" => date("Y-m-d H:i:s"),
                     "path" => $filePath,
+                    "file_size" => $fileSize,
                     //'generated_date' => date('Y-m-d H:i:s'),
                     //'file_name' => $newName,
                 ];

@@ -22,5 +22,14 @@ class Module extends BaseModule
         ]);
 
         $sidebar->menu('sidebar')->collection('settings')->addItem($item);
+
+        $reportsItem = new MenuItem([
+            'title'           => 'Documents Reports',
+            'namedRoute'      => 'documents-reports-list',
+            'fontAwesomeIcon' => 'fas fa-chart-column',
+            'permission'      => 'documents.list',
+        ]);
+
+        $sidebar->menu('sidebar')->collection('content')->addItem($reportsItem);
     }
 }
