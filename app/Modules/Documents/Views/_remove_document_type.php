@@ -1,7 +1,7 @@
 <div id="modal-backdrop" class="modal-backdrop fade" style="display:block;"></div>
 <div class="modal fade" id="modal" style="display:block;">
     <div class="modal-dialog modal-dialog-centered">
-        <form action="<?= site_url(ADMIN_AREA . '/settings/documents/documentTypeRemove/' . esc($documentType->hash_id)) ?>" method="post">
+        <form action="<?= url_to('documents-types-remove', esc($documentType->hash_id)) ?>" method="post">
             <?= csrf_field() ?>
             <div class="modal-content">
                 <div class="modal-header border-0">

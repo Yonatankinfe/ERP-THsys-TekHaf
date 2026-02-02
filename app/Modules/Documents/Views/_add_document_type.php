@@ -1,7 +1,7 @@
 <div id="modal-backdrop" class="modal-backdrop fade" style="display:block;"></div>
 <div class="modal fade" id="modal" style="display:block;">
   <div class="modal-dialog modal-md modal-dialog-centered">
-      <form action="<?= $adminLink . 'documentTypeStore' ?>" method="post">
+      <form action="<?= url_to('documents-types-store') ?>" method="post">
         <div class="modal-content">
           <div class="modal-header border-0">
             <h5 class="modal-title" id="rejectModalLabel"><?= lang('Company.add') ?></h5>
@@ -25,6 +25,22 @@
                   <?php if (session('errors.description')): ?>
                     <div class="invalid-feedback d-block"><?= esc(session('errors.description')) ?></div>
                   <?php endif; ?>
+                </div>
+              </div>
+
+              <div class="col-md-12">
+                <div class="form-check mb-2">
+                  <input
+                    class="form-check-input"
+                    type="checkbox"
+                    id="requires_approval"
+                    name="requires_approval"
+                    value="1"
+                    <?= old('requires_approval') ? 'checked' : '' ?>
+                  >
+                  <label class="form-check-label" for="requires_approval">
+                    <?= lang('DocumentType.requiresApproval') ?>
+                  </label>
                 </div>
               </div>
             </div>

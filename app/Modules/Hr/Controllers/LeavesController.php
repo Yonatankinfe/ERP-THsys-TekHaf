@@ -494,7 +494,8 @@ private function checkRenewalEligibility($employeeId, $leaveBalance, $annualLeav
                         return redirect()->to($this->adminLink)->with('error', 'Failed to upload document.');
                     }
 
-                    $filePath = "public\\uploads\\documents\\" . $documentType . "\\" . $newName;
+                
+                    $filePath = 'uploads/documents/' . $documentType . '/' . $newName;
 
                     $documentData = [
                         'hash_id' => $this->generateUniqueHashId(),

@@ -1,7 +1,7 @@
 <div id="modal-backdrop" class="modal-backdrop fade" style="display:block;"></div>
 <div class="modal fade" id="modal" style="display:block;">
     <div class="modal-dialog modal-lg modal-dialog-centered">
-        <form action="<?= site_url(ADMIN_AREA . '/documents/update/' . esc($document->hash_id)) ?>" method="post">
+        <form action="<?= url_to('documents-update', esc($document->hash_id)) ?>" method="post">
             <?= csrf_field() ?>
             <div class="modal-content">
                 <div class="modal-header border-0">
@@ -53,7 +53,7 @@
                         </div>
                     </div>
 
-                    <div class="row  mb-3">
+                    <!-- <div class="row  mb-3">
                         <div class="col-md-12">
                             <label class="form-label">Owner</label>
                             <input
@@ -63,7 +63,7 @@
                                 disabled
                             >
                         </div>
-                    </div>
+                    </div> -->
 
                     <div class="row  mb-3">
                         <div class="col-md-12">

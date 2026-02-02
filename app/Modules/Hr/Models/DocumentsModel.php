@@ -25,7 +25,6 @@ class DocumentsModel extends Model
         'document_type',
         'document_types',
         'document_type_id',
-        'employee_id',
         'path',
         'document_id',
         'type_id',
@@ -45,12 +44,6 @@ class DocumentsModel extends Model
     protected $updatedField   = 'updated_at';
     protected $deleted_at     = 'deleted_at';
 
-       public function getByEmployeeID($employeeId)
-        {
-            return $this->where('employee_id', $employeeId)
-                        ->where('deleted_at', null)
-                        ->findAll();
-        }
 
     public function __construct()
     {
@@ -88,8 +81,7 @@ class DocumentsModel extends Model
      */
     public function getDocument(int $emplyeeID, string $documentType): ?object 
     {
-        return $this->where('employee_id', $emplyeeID)
-                    ->where('document_type', $documentType)
+        return $this->where('document_type', $documentType)
                     ->where('deleted_at', null)
                     ->first();
     }

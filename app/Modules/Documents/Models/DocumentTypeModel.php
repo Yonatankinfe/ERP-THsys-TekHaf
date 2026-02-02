@@ -19,6 +19,7 @@ class DocumentTypeModel extends Model
         'hash_id',
         'name',
         'description',
+        'requires_approval',
         'created_by',
         'updated_by',
         'deleted_at'
