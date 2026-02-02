@@ -16,7 +16,7 @@ use CodeIgniter\HTTP\RequestInterface;
 use CodeIgniter\HTTP\ResponseInterface;
 use App\Modules\Branches\Models\BranchesModel;
 use App\Modules\Departments\Models\DepartmentsModel;
-use App\Modules\Hr\Models\DocumentsModel;
+use App\Modules\Documents\Models\DocumentsModel;
 use App\Modules\Hr\Models\DocumentTypeModel;
 use App\Modules\Hr\Models\LeavePlanModel;
 use App\Modules\Hr\Models\LeavePlanDateModel;
@@ -494,7 +494,8 @@ private function checkRenewalEligibility($employeeId, $leaveBalance, $annualLeav
                         return redirect()->to($this->adminLink)->with('error', 'Failed to upload document.');
                     }
 
-                    $filePath = "public\\uploads\\documents\\" . $documentType . "\\" . $newName;
+                
+                    $filePath = 'uploads/documents/' . $documentType . '/' . $newName;
 
                     $documentData = [
                         'hash_id' => $this->generateUniqueHashId(),

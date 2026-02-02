@@ -72,6 +72,7 @@ class DocumentTypesController extends AdminController
             'hash_id'     => $this->generateUniqueHashId(),
             'name'        => $this->request->getPost('name'),
             'description' => $this->request->getPost('description'),
+            'requires_approval' => $this->request->getPost('requires_approval') ? 1 : 0,
         ];
 
         if ($this->documentTypes->insert($data)) {
@@ -116,6 +117,7 @@ class DocumentTypesController extends AdminController
         $data = [
             'name'        => $this->request->getPost('name'),
             'description' => $this->request->getPost('description'),
+            'requires_approval' => $this->request->getPost('requires_approval') ? 1 : 0,
         ];
 
         if ($this->documentTypes->update($document->id, $data)) {

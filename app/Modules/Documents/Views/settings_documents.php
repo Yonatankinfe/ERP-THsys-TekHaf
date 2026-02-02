@@ -13,13 +13,14 @@
         <div>
             <button
                 class="btn btn-primary rounded-pill d-flex align-items-center px-3 gap-2"
-                hx-get="<?= site_url(ADMIN_AREA . '/settings/documents/documentTypesAdd') ?>"
+                hx-get="<?= url_to('documents-types-add') ?>"
                 hx-target="#modals-container"
                 hx-trigger="click"
                 hx-swap="innerHTML"
                 _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
                 <span><?= lang('DocumentType.addDocumentType') ?></span>
             </button>
+            
         </div>
     </div>
 
@@ -29,6 +30,7 @@
                 <tr>
                     <th class="px-4 py-3"><?= lang('DocumentType.name') ?></th>
                     <th class="px-4 py-3"><?= lang('DocumentType.description') ?></th>
+                    <th class="px-4 py-3"><?= lang('DocumentType.requiresApproval') ?></th>
                     <th class="px-4 py-3 text-end"><?= lang('DocumentType.actions') ?></th>
                 </tr>
             </thead>
@@ -44,16 +46,24 @@
                             <td class="px-4 py-2">
                                 <?= esc($type->description) ?>
                             </td>
+                            <td class="px-4 py-2">
+                                <?php if (! empty($type->requires_approval)) : ?>
+                                    <span class="badge bg-success ">Yes</span>
+                                <?php else : ?>
+                                    &mdash;
+                                <?php endif; ?>
+                            </td>
                             <td class="text-end px-4 py-2">
                                 <div class="dropdown">
                                     <button class="btn btn-light btn-sm dropdown-toggle" type="button" id="docTypeActions<?= $index ?>" data-bs-toggle="dropdown" aria-expanded="false">
                                         <i class="fas fa-ellipsis-h"></i>
                                     </button>
                                     <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="docTypeActions<?= $index ?>">
-                                        <li>
+                                       
+                                    <li>
                                             <a class="dropdown-item"
                                                href="#"
-                                               hx-get="<?= site_url(ADMIN_AREA . '/settings/documents/documentTypeShow/' . esc($type->hash_id)) ?>"
+                                               hx-get="<?= url_to('documents-types-show', esc($type->hash_id)) ?>"
                                                hx-target="#modals-container"
                                                hx-trigger="click"
                                                hx-swap="innerHTML"
@@ -65,7 +75,7 @@
                                         <li>
                                             <a class="dropdown-item"
                                                href="#"
-                                               hx-get="<?= site_url(ADMIN_AREA . '/settings/documents/documentTypesEdit/' . esc($type->hash_id)) ?>"
+                                               hx-get="<?= url_to('documents-types-edit', esc($type->hash_id)) ?>"
                                                hx-target="#modals-container"
                                                hx-trigger="click"
                                                hx-swap="innerHTML"
@@ -77,7 +87,7 @@
                                         <li>
                                             <a class="dropdown-item text-danger"
                                                href="#"
-                                               hx-get="<?= site_url(ADMIN_AREA . '/settings/documents/documentTypesDelete/' . esc($type->hash_id)) ?>"
+                                               hx-get="<?= url_to('documents-types-delete', esc($type->hash_id)) ?>"
                                                hx-target="#modals-container"
                                                hx-trigger="click"
                                                hx-swap="innerHTML"

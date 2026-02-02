@@ -698,6 +698,13 @@ class AuthGroups extends BonfireAuthGroups
         'stocktransfer.reject' => 'Can reject a stock transfer voucher',
         'stocktransfer.settings' => 'Can manage stock transfer voucher settings in admin area',                
 
+        'documents.list' => 'Can view list of documents',
+        'documents.view' => 'Can view document details',
+        'documents.create' => 'Can upload new documents',
+        'documents.edit' => 'Can edit existing documents',
+        'documents.delete' => 'Can delete existing documents',
+        'documents.settings' => 'Can manage documents settings in admin area',
+
 
     ];
 
@@ -766,7 +773,8 @@ class AuthGroups extends BonfireAuthGroups
             'performances.*',
             'payroll.*',
             'trainings.*',
-            'transfers.*'
+            'transfers.*',
+            'documents.*'
 
         ],
         'admin' => [
