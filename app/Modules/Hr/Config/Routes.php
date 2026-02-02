@@ -144,6 +144,8 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Hr\Controllers'], static
 
     });    
 
+    //performances
+
     $routes->group('hr/performances', static function ($routes) {
 
         $routes->match(['GET', 'POST'], '/', 'PerformancesController::list', ['as' => 'performances-list']);

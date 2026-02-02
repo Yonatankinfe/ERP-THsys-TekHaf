@@ -62,8 +62,8 @@
                             <hr class="my-4">
                             <h6 class="mb-3">
                                 <i data-lucide="clock" class="me-2"></i>
-                                Half-Day Settings
-                                <small class="text-muted">(Configure specific days as half-days)</small>
+                                 <?= lang('Company.halfDaySettings') ?>
+                                <small class="text-muted">(<?= lang('Company.halfDaySettingsDesc') ?>)</small>
                             </h6>
                             
                             <?php 
@@ -93,11 +93,11 @@
                                         <div class="accordion-body">
                                             <div class="row g-3">
                                                 <div class="col-md-6">
-                                                    <label for="half_day_start_<?= $key ?>" class="form-label">Start Time</label>
+                                                    <label for="half_day_start_<?= $key ?>" class="form-label"><?= lang('Company.startTime') ?></label>
                                                     <input type="time" class="form-control" id="half_day_start_<?= $key ?>" name="half_day_start_<?= $key ?>" value="<?= esc($dayConfig['start_time'] ?? '08:30') ?>" <?= $isHalfDay ? '' : 'disabled' ?>>
                                                 </div>
                                                 <div class="col-md-6">
-                                                    <label for="half_day_end_<?= $key ?>" class="form-label">End Time</label>
+                                                    <label for="half_day_end_<?= $key ?>" class="form-label"><?= lang('Company.endTime') ?></label>
                                                     <input type="time" class="form-control" id="half_day_end_<?= $key ?>" name="half_day_end_<?= $key ?>" value="<?= esc($dayConfig['end_time'] ?? '12:30') ?>" <?= $isHalfDay ? '' : 'disabled' ?>>
                                                 </div>
                                                 <div class="col-md-6">

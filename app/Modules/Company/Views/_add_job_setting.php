@@ -1,23 +1,23 @@
 <div class="modal-backdrop fade show" id="modal-backdrop"></div>
 <div class="modal fade show d-block" id="modal" tabindex="-1" role="dialog">
-    <div class="modal-dialog modal-lg" role="document">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable modal-dialog-centered" role="document">
         <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title">Add job settings</h5>
-                <button type="button" class="btn-close" onclick="closeModal()" aria-label="Close"></button>
+            <div class="modal-header border-0">
+                <h5 class="modal-title"><?= lang('Company.addJobSettings') ?></h5>
+                <button type="button" class="btn-close" onclick="closeModal()" aria-label="<?= lang('Company.close') ?>"></button>
             </div>
             <form action="<?= site_url(ADMIN_AREA . '/settings/company/job-settings/store') ?>" method="post">
                 <?= csrf_field() ?>
-                <div class="modal-body">
+                <div class="modal-body border-0">
                     <div class="row g-4">
                         <div class="col-lg-6">
-                            <h6 class="fw-semibold mb-3">External job evaluation</h6>
+                            <h6 class="fw-semibold mb-3"><?= lang('Company.externalJobEvaluation') ?></h6>
                             <p class="text-muted small mb-3">
-                                Set the percentage weights used to score external applicants. The total should be 100%.
+                                <?= lang('Company.externalJobEvaluationDesc') ?>
                             </p>
 
                             <div class="mb-3">
-                                <label for="external_interview_weight" class="form-label">Interview (%)</label>
+                                <label for="external_interview_weight" class="form-label"><?= lang('Company.interview') ?> (%)</label>
                                 <input type="number"
                                        min="0" max="100" step="0.01"
                                        class="form-control"
@@ -27,7 +27,7 @@
                             </div>
 
                             <div class="mb-3">
-                                <label for="external_written_exam_weight" class="form-label">Written exam (%)</label>
+                                <label for="external_written_exam_weight" class="form-label"><?= lang('Company.writtenExam') ?> (%)</label>
                                 <input type="number"
                                        min="0" max="100" step="0.01"
                                        class="form-control"
@@ -37,7 +37,7 @@
                             </div>
 
                             <div class="mb-3">
-                                <label for="external_technical_exam_weight" class="form-label">Technical exam (%)</label>
+                                <label for="external_technical_exam_weight" class="form-label"><?= lang('Company.technicalExam') ?> (%)</label>
                                 <input type="number"
                                        min="0" max="100" step="0.01"
                                        class="form-control"
@@ -48,13 +48,13 @@
                         </div>
 
                         <div class="col-lg-6">
-                            <h6 class="fw-semibold mb-3">Internal job evaluation</h6>
+                            <h6 class="fw-semibold mb-3"><?= lang('Company.internalJobEvaluation') ?></h6>
                             <p class="text-muted small mb-3">
-                                Set the percentage weights used to score internal applicants. The total should be 100%.
+                                <?= lang('Company.internalJobEvaluationDesc') ?>
                             </p>
 
                             <div class="mb-3">
-                                <label for="internal_exam_weight" class="form-label">Written exam (%)</label>
+                                <label for="internal_exam_weight" class="form-label"><?= lang('Company.writtenExam') ?> (%)</label>
                                 <input type="number"
                                        min="0" max="100" step="0.01"
                                        class="form-control"
@@ -64,7 +64,7 @@
                             </div>
 
                             <div class="mb-3">
-                                <label for="internal_technical_exam_weight" class="form-label">Technical exam (%)</label>
+                                <label for="internal_technical_exam_weight" class="form-label"><?= lang('Company.technicalExam') ?> (%)</label>
                                 <input type="number"
                                        min="0" max="100" step="0.01"
                                        class="form-control"
@@ -74,7 +74,7 @@
                             </div>
 
                             <div class="mb-3">
-                                <label for="internal_interview_weight" class="form-label">Interview (%)</label>
+                                <label for="internal_interview_weight" class="form-label"><?= lang('Company.interview') ?> (%)</label>
                                 <input type="number"
                                        min="0" max="100" step="0.01"
                                        class="form-control"
@@ -84,7 +84,7 @@
                             </div>
 
                             <div class="mb-3">
-                                <label for="internal_performance_weight" class="form-label">Performance (%)</label>
+                                <label for="internal_performance_weight" class="form-label"><?= lang('Company.performance') ?> (%)</label>
                                 <input type="number"
                                        min="0" max="100" step="0.01"
                                        class="form-control"
@@ -94,7 +94,7 @@
                             </div>
 
                             <div class="mb-3">
-                                <label for="internal_tenure_weight" class="form-label">Experience / Tenure (%)</label>
+                                <label for="internal_tenure_weight" class="form-label"><?= lang('Company.experienceTenure') ?> (%)</label>
                                 <input type="number"
                                        min="0" max="100" step="0.01"
                                        class="form-control"
@@ -104,7 +104,7 @@
                             </div>
 
                             <div class="mb-3">
-                                <label for="internal_personnel_file_weight" class="form-label">Personnel file quality (%)</label>
+                                <label for="internal_personnel_file_weight" class="form-label"><?= lang('Company.personnelFileQuality') ?> (%)</label>
                                 <input type="number"
                                        min="0" max="100" step="0.01"
                                        class="form-control"
@@ -123,9 +123,9 @@
                         </div>
                     <?php endif; ?>
                 </div>
-                <div class="modal-footer">
-                    <button type="submit" class="btn btn-outline-primary rounded-pill">Save</button>
-                    <button type="button" class="btn btn-outline-secondary rounded-pill" onclick="closeModal()">Cancel</button>
+                <div class="modal-footer border-0">
+                    <button type="submit" class="btn btn-outline-primary rounded-pill"><?= lang('Company.save') ?></button>
+                    <button type="button" class="btn btn-outline-secondary rounded-pill" onclick="closeModal()"><?= lang('Company.cancel') ?></button>
                 </div>
             </form>
         </div>

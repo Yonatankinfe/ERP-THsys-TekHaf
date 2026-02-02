@@ -112,6 +112,20 @@ class SignupModel extends Model
     }
 
     /**
+     * 
+     * 
+     */
+    public function getEmployeesDetailsByEmployeeID()
+    {
+        return $this->select('users.id, users.first_name, users.last_name, employees.id as employee_id, employees.employee_code, employees.cell_phone')
+                                    ->join('employees', 'employees.user_id = users.id', 'inner')
+                                    ->where('users.deleted_at', null)
+                                    ->where('employees.deleted_at', null)
+                                    ->findAll();
+
+    }
+
+    /**
      * get education by applicant id
      * @param int $applicantId
      * @return array

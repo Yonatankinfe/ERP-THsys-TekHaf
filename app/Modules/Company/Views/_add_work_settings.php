@@ -61,8 +61,8 @@
                             <hr class="my-4">
                             <h6 class="mb-3">
                                 <i data-lucide="clock" class="me-2"></i>
-                                Half-Day Settings
-                                <small class="text-muted">(Configure specific days as half-days)</small>
+                                <?= lang('Company.halfDaySettings') ?>
+                                <small class="text-muted">(<?= lang('Company.halfDaySettingsDesc') ?>)</small>
                             </h6>
                             
                             <div class="accordion" id="halfDayAccordion">
@@ -73,7 +73,7 @@
                                             <div class="form-check me-3">
                                                 <input class="form-check-input" type="checkbox" name="half_day_<?= $key ?>" id="half_day_<?= $key ?>" onchange="toggleHalfDaySettings('<?= $key ?>')">
                                                 <label class="form-check-label" for="half_day_<?= $key ?>">
-                                                    <?= $day ?> - Half Day
+                                                    <?= $day ?> - Half day
                                                 </label>
                                             </div>
                                         </button>
@@ -82,19 +82,19 @@
                                         <div class="accordion-body">
                                             <div class="row g-3">
                                                 <div class="col-md-6">
-                                                    <label for="half_day_start_<?= $key ?>" class="form-label">Start Time</label>
+                                                    <label for="half_day_start_<?= $key ?>" class="form-label"><?= lang('Company.startTime') ?></label>
                                                     <input type="time" class="form-control" id="half_day_start_<?= $key ?>" name="half_day_start_<?= $key ?>" value="08:30" disabled>
                                                 </div>
                                                 <div class="col-md-6">
-                                                    <label for="half_day_end_<?= $key ?>" class="form-label">End Time</label>
+                                                    <label for="half_day_end_<?= $key ?>" class="form-label"><?= lang('Company.endTime') ?></label>
                                                     <input type="time" class="form-control" id="half_day_end_<?= $key ?>" name="half_day_end_<?= $key ?>" value="12:30" disabled>
                                                 </div>
                                                 <div class="col-md-6">
-                                                    <label for="half_day_break_start_<?= $key ?>" class="form-label">Break Start (Optional)</label>
+                                                    <label for="half_day_break_start_<?= $key ?>" class="form-label">breakStart (Optional)</label>
                                                     <input type="time" class="form-control" id="half_day_break_start_<?= $key ?>" name="half_day_break_start_<?= $key ?>" disabled>
                                                 </div>
                                                 <div class="col-md-6">
-                                                    <label for="half_day_break_end_<?= $key ?>" class="form-label">Break End (Optional)</label>
+                                                    <label for="half_day_break_end_<?= $key ?>" class="form-label">breakEnd (Optional)</label>
                                                     <input type="time" class="form-control" id="half_day_break_end_<?= $key ?>" name="half_day_break_end_<?= $key ?>" disabled>
                                                 </div>
                                             </div>
@@ -107,8 +107,9 @@
                     </div>
                 </div>
                 <div class="modal-footer border-0">
-                    <button type="button" class="btn btn-secondary" onclick="closeModal()"><?= lang('Company.cancel') ?></button>
-                    <button type="submit" class="btn btn-primary"><?= lang('Company.saveWorkSettings') ?></button>
+                    <button type="submit" class="btn btn-outline-primary "><?= lang('Company.saveWorkSettings') ?></button>
+                    <button type="button" class="btn btn-outline-secondary rounded-pill" onclick="closeModal()"><?= lang('Company.cancel') ?></button>
+
                 </div>
             </form>
         </div>

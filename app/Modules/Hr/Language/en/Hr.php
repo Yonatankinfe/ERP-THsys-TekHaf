@@ -88,16 +88,11 @@ return [
     'anyStatus' => 'Any status',
     'allTitles' => 'All titles',
     'Supervisor' => 'Supervisor',
-      // Stats / Headers
     'totalEmployees'     => 'Total employees',
     'underPension'       => 'Under pension',
-
-    // Tabs
     'employees'          => 'Employees',
     'employee'           => 'Employee',
     'probation'          => 'Probation',
-
-    // Filters & Search
     'filterOptions'      => 'Filter options',
     'jobTitle'           => 'Job title',
     'allTitles'          => 'All titles',
@@ -115,12 +110,10 @@ return [
     'years'              => 'years',
      'orientation'               => 'Orientation',
     'induction'                 => 'Induction',
-
     'personalAndBirthDetails'   => 'Personal & Birth Details',
     'city'                      => 'City',
     'region'                    => 'Region',
     'woredaKebele'              => 'Woreda/Kebele',
-
     'single'                    => 'Single',
     'married'                   => 'Married',
     'divorced'                  => 'Divorced',
@@ -158,14 +151,12 @@ return [
         'addMedicalCertificate' => 'Add Medical Certificate',
     'medicalCertificate' => 'Medical Certificate',
     'healthClearanceDocument' => 'Health clearance document.',
-
     'identificationAndContactInfo' => 'Identification & Contact Info',
     'emergencyContact'             => 'Emergency Contact',
     'month'              => 'month',
     'months'             => 'months',
     'attachments' => 'Attachments',
     'isSupervisorQuestion'      => 'Is this employee a supervisor?',
-
     'uploaded' => 'Uploaded',
     'unknown' => 'Unknown',
     'delete' => 'Delete',
@@ -246,7 +237,6 @@ return [
     'employmentDetails' => 'Employment details',
     'salary' => 'Salary',
     'jobCodeGrade' => 'Job code / Grade',
-
     'yes' => 'Yes',
     'no' => 'No',
     'workingDays' => 'Working days',
@@ -1584,12 +1574,27 @@ return [
     'content'         => 'Content',
     'category'        => 'Category',
     'savePerformance'        => 'Save performance',
-    'deleteSelected'  => 'Delete Selected',
+    'deleteSelected'  => 'Delete selected',
     'id'              => 'ID',
     'excerpt'         => 'Excerpt',
     'updated'         => 'Updated',
     'editperformance'         => 'Edit',
     'performancesClassByCat' => 'Performances classified by category',
+    'allocation' => 'Allocation',
+    'assignedEmployees' => 'Assigned Employees',
+    'supervisor' => 'Supervisor',
+    'completed'  => 'Completed',
+    'performanceRating' => 'Performance rating',
+    'cumulativeScore' => 'Cumulative Score',
+    'totalTarget' => 'Total Target',
+    'totalPerformance' => 'TOTAL PERFORMANCE',
+    'editScore' => 'Edit score',
+    'addScore'  => 'Add score',
+    'score' => 'Score',
+    'target' => 'Target',
+    'comments' => 'Comments',
+    'goalDescription' => 'Goal description',
+    'evidence' => 'Evidence',
 
     // Discipline 
 

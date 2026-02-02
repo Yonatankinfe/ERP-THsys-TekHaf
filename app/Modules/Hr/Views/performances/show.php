@@ -126,7 +126,8 @@
                 <div class="icon-shape bg-soft-warning me-3"><i data-lucide="user-check"></i></div>
                 <div>
                     <span class="text-label d-block"><?= lang('Hr.createdBy') ?></span>
-                    <span class="text-value small"><?= esc($performance->creator->first_name) ?></span>
+
+                    <span class="text-value small"><?= esc($performance->creator->first_name ?? 'N/A') ?></span>
                 </div>
             </div>
         </div>
@@ -185,9 +186,13 @@
                                         </span>
                                     </div>
                                     <div class="p-2 row-auto text-end">
-                                        <a href="<?= esc(url_to('performance-showDepartmentCEO',$assignment->department_hash_id,$performance->hash_id)) ?>" class="btn btn-sm btn-outline-primary rounded-pill text-capitalize">
-                                            <?= lang('Hr.view') ?>
-                                        </a>
+                                        <?php if(!empty($assignment->department_hash_id)): ?>
+                                            <?php if(!empty($performance->hash_id)): ?>
+                                                <a href="<?= esc(url_to('performance-showDepartmentCEO',$assignment->department_hash_id,$performance->hash_id)) ?>" class="btn btn-sm btn-outline-primary rounded-pill text-capitalize">
+                                                    <?= lang('Hr.view') ?>
+                                                </a>
+                                            <?php endif; ?>
+                                        <?php endif; ?>
                                     </div>
                                 </div>
                             </div>
@@ -431,13 +436,16 @@
                                                 </button>
                                                 <ul class="dropdown-menu">
                                                     <li>
-                                                        <a href="<?= url_to('performance-showDepartmentCEO',$assignment->department_hash_id,$performance->hash_id) ?>"
-                                                           class="dropdown-item">
-                                                          <i class="fas fa-eye me-2"></i>
-                                                            <?= lang('Hr.view')  ?>
-                                                        </a>
+                                                        <?php if(!empty($assignment->department_hash_id)): ?>
+                                                            <?php if(!empty($performance->hash_id)): ?>
+                                                                <a href="<?= url_to('performance-showDepartmentCEO',$assignment->department_hash_id,$performance->hash_id) ?>"
+                                                                    class="dropdown-item">
+                                                                    <i class="fas fa-eye me-2"></i>
+                                                                        <?= lang('Hr.view')  ?>
+                                                                    </a>
+                                                            <?php endif; ?>
+                                                        <?php endif; ?>
                                                     </li>
-                                                    
                                                 </ul>
                                             </div>
                                         </td>

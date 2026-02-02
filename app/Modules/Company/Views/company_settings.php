@@ -804,6 +804,7 @@
                                                     <?= lang('Company.view') ?>
                                                 </a>
                                             </li>
+                                            <li><hr class="dropdown-divider"></li>
                                             <li>
                                                 <a class="dropdown-item" href="#"
                                                     hx-get="<?= $successionRulesLink . 'edit/' . esc($rule->hash_id) ?>"
@@ -815,6 +816,7 @@
                                                     <?= lang('Company.edit') ?>
                                                 </a>
                                             </li>
+                                            <li><hr class="dropdown-divider"></li>
                                             <li>
                                                 <a class="dropdown-item text-danger" href="#"
                                                     hx-get="<?= $successionRulesLink . 'delete/' . esc($rule->hash_id) ?>"

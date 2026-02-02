@@ -284,6 +284,7 @@ class TrainingsController extends AdminController
 
         return $this->render($view, $data);
     }
+
     
     /**
      * Request pending for department training

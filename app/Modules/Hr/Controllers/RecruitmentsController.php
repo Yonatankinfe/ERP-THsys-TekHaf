@@ -752,7 +752,7 @@ class RecruitmentsController extends AdminController
             'adminLink' => $this->adminLink,
         ];
 
-        $view = $this->viewPrefix . 'recruitments/_shortlist_approval';
+        $view = $this->viewPrefix . 'recruitments/_shortlist';
 
         return $this->render($view ,$data);
     }
@@ -1301,7 +1301,7 @@ class RecruitmentsController extends AdminController
      */
     public function editApplicantProfile($hash_id)
     {
-        $applicant = $this->signupModel->getByHashId($hash_id);
+        $applicant = $this->sigingModel->getByHashId($hash_id);
 
         // Check if applicant exists
         if (!$applicant) {
@@ -1327,7 +1327,7 @@ class RecruitmentsController extends AdminController
      */
     public function editApplicantEducation($hash_id)
     {
-        $signupModel = new SignupModel(); 
+        $sigingModel = new SignupModel(); 
         $educationModel = new EducationModel();
         $educationHistory = $this->educationModel->getByHashId($hash_id);
             if (!$educationHistory) {
@@ -1378,7 +1378,7 @@ class RecruitmentsController extends AdminController
     public function editWorkApplicantExperance($hash_id){
 
         $workExperience = $this->workExperienceModel->getByHashId($hash_id);
-        $applicant = $this->signupModel->getWorkExperienceById($workExperience['applicant_id']);
+        $applicant = $this->sigingModel->getWorkExperienceById($workExperience['applicant_id']);
 
         if (!$workExperience) {
             return redirect()->to('/dashboard')->with('error', 'Work experience not found');
@@ -1452,7 +1452,7 @@ class RecruitmentsController extends AdminController
         }
 
         // Get the current total work experience from signup model
-        $applicant = $this->signupModel->find($applicantID);
+        $applicant = $this->sigingModel->find($applicantID);
         $currentTotalExperience = $applicant['total_work_experience_years'] ?? 0;
 
         // Recalculate total by subtracting the deleted experience duration
@@ -1467,7 +1467,7 @@ class RecruitmentsController extends AdminController
 
         if ($updated) {
             // Update the total work experience in signup model
-            $this->signupModel->update($applicantID, [
+            $this->sigingModel->update($applicantID, [
                 'total_work_experience_years' => round($newTotalExperience, 2),
                 'updated_at' => $now
             ]);
@@ -1515,7 +1515,7 @@ class RecruitmentsController extends AdminController
     {
         // Find record by hash_id
         $educationHistory = $this->educationModel->getByHashId($hash_id);
-        $applicant = $this->signupModel->getEducationByApplicantId($educationHistory['applicant_id']);
+        $applicant = $this->sigingModel->getEducationByApplicantId($educationHistory['applicant_id']);
 
         if (!$educationHistory) {
             return redirect()->to($this->adminLink)->with('error', 'Education not found');
@@ -1545,7 +1545,7 @@ class RecruitmentsController extends AdminController
     public function editEducationForApplicant($hash_id){
 
         $education = $this->educationModel->getByHashId($hash_id);
-        $applicant = $this->signupModel->getEducationByApplicantId($education['applicant_id']);
+        $applicant = $this->sigingModel->getEducationByApplicantId($education['applicant_id']);
         if (!$education) {
             return redirect()->to($this->adminLink)->with('error', 'Education record not found');
         }
@@ -1577,7 +1577,7 @@ class RecruitmentsController extends AdminController
      */
     public function applicantProfile($hash_id)
     {
-        $applicant = $this->signupModel->getByHashId($hash_id);
+        $applicant = $this->sigingModel->getByHashId($hash_id);
 
         if (!$applicant) {
         return redirect()->to($this->adminLink)->with('error', 'Application not found.');
@@ -1611,10 +1611,10 @@ class RecruitmentsController extends AdminController
             'language' => $languageString ?: null,
         ];
 
-        if ($this->signupModel->save($data)) {
+        if ($this->sigingModel->save($data)) {
             return redirect()->to($this->adminLink.'show/'.$hash_id)->with('success', 'Profile updated successfully');
         } else {
-            $errors = $this->signupModel->errors();
+            $errors = $this->sigingModel->errors();
             return redirect()->back()->withInput()->with('errors', $errors ?: ['Unable to update profile']);
         }
 
