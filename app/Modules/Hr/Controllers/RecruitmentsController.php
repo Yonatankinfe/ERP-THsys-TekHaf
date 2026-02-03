@@ -1525,10 +1525,7 @@ class RecruitmentsController extends AdminController
         $now = date('Y-m-d H:i:s');
 
         // Update the deleted_at column instead of deleting
-        $updated = $this->educationModel
-            ->where('id', $educationHistory['id'])
-            ->set(['deleted_at' => $now])
-            ->update();
+        $updated = $this->educationModel->updateEducationHistory($educationHistoryId,$now);
 
         if ($updated) {
                 return redirect()->to($this->adminLink.'show/'.$applicant['hash_id'])->with('success', 'Education removed successfully');

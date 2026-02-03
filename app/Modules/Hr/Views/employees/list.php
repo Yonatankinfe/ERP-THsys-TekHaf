@@ -8,19 +8,29 @@ $departmentModel = new DepartmentsModel();
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
 
 <x-page-head>
-        <div class="row">
-            <div class="col">
-                <h2><?= lang('Hr.employeeTitle') ?></h2>
+    <div class="row align-items-center">
+        <div class="col">
+            <h2><?= lang('Hr.employeeTitle') ?></h2>
+        </div>
+        <?php if (auth()->user()->can('employees.create') || 
+                  auth()->user()->inGroup('superadmin') ||
+                  auth()->user()->inGroup('admin') || 
+                  auth()->user()->inGroup('ceo')): 
+            ?>
+            <div class="col-auto">
+                <a href="<?= url_to('employee-new') ?>" class="d-inline-flex align-items-center btn btn-primary px-4 py-2 rounded-pill">
+                    <?= lang('Hr.new') ?>
+                </a>
             </div>
-        </div>    
+        <?php endif; ?>
+    </div>
 </x-page-head>
 
     <?php
-    
-    // --- Pre-calculate stats and filters for efficiency ---
-    $totalEmployees = count($employees);
-    $underPensionCount = count(array_filter($employees, fn($e) => $e->is_under_pension === 'Yes'));
-    $uniqueJobTitles = array_unique(array_column($employees, 'job_title'));
+        // --- Pre-calculate stats and filters for efficiency ---
+        $totalEmployees = count($employees);
+        $underPensionCount = count(array_filter($employees, fn($e) => $e->is_under_pension === 'Yes'));
+        $uniqueJobTitles = array_unique(array_column($employees, 'job_title'));
     ?>
 
     <div class="row">

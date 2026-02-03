@@ -408,7 +408,7 @@ public function show($hashId)
     }
 
     $personnelsModel = model($this->modelPrefix . 'PersonnelsModel');
-    $personnel = $personnelsModel->where('hash_id', $hashId)->first();
+    $personnel = $personnelsModel->getersonnalByhashId($hashId);
 
     if (! $personnel) {
         log_message('error', "No personnel found: '{$hashId}'");
@@ -435,7 +435,7 @@ public function show($hashId)
 public function approve($hashId)
 {
     $personnelsModel = model($this->modelPrefix . 'PersonnelsModel');
-    $personnel = $personnelsModel->where('hash_id', $hashId)->first();
+    $personnel = $personnelsModel->getersonnalByhashId($hashId);
 
     if (! $personnel) {
         return redirect()->to($this->adminLink)->with('error', 'Personnel request not found.');
@@ -480,7 +480,7 @@ public function approve($hashId)
     public function rejected($hashId)
     {
         $personnelsModel = model($this->modelPrefix . 'PersonnelsModel');
-        $personnel = $personnelsModel->where('hash_id', $hashId)->first();
+        $personnel = $personnelsModel->getersonnalByhashId($hashId);
 
         if (! $personnel) {
             return redirect()->to($this->adminLink)->with('error', 'Personnel request not found.');
@@ -505,7 +505,7 @@ public function approve($hashId)
     public function backToDraft($hashId)
     {
         $personnelsModel = model($this->modelPrefix . 'PersonnelsModel');
-        $personnel = $personnelsModel->where('hash_id', $hashId)->first();
+        $personnel = $personnelsModel->getersonnalByhashId($hashId);
 
         if (! $personnel) {
             return redirect()->to($this->adminLink)->with('error', 'Personnel request not found.');
@@ -530,7 +530,7 @@ public function approve($hashId)
         }
 
         $personnelsModel = model($this->modelPrefix . 'PersonnelsModel');
-        $personnels = $personnelsModel->where('hash_id', $hash_id)->first();
+        $personnels = $personnelsModel->getersonnalByhashId($hash_id);
 
         if (! $personnels) {
             return redirect()->to($this->adminLink)->with('error', lang('Hr.requestNotFound'));
@@ -546,7 +546,6 @@ public function approve($hashId)
     /* public function rejectedby($hashId)
     {
         $personnelsModel = model($this->modelPrefix . 'PersonnelsModel');
-        $personnel = $personnelsModel->where('hash_id', $hashId)->first();
 
         if (! $personnel) {
             return redirect()->to($this->adminLink)->with('error', 'Personnel request not found.');
@@ -620,7 +619,7 @@ public function approve($hashId)
     public function requestApproval($hashId)
     {
         $personnelsModel = model($this->modelPrefix . 'PersonnelsModel');
-        $personnel = $personnelsModel->where('hash_id', $hashId)->first();
+        $personnel = $personnelsModel->getersonnalByhashId($hashId);
 
         if (! $personnel) {
             return redirect()->to($this->adminLink)->with('error', 'Personnel request not found.');
@@ -635,7 +634,7 @@ public function approve($hashId)
         public function requestCeoApproval($hashId)
     {
         $personnelsModel = model($this->modelPrefix . 'PersonnelsModel');
-        $personnel = $personnelsModel->where('hash_id', $hashId)->first();
+        $personnel = $personnelsModel->getersonnalByhashId($hashId);
 
         if (! $personnel) {
             return redirect()->to($this->adminLink)->with('error', 'Personnel request not found.');
@@ -655,7 +654,7 @@ public function approve($hashId)
     }
 
     $personnelsModel = model($this->modelPrefix . 'PersonnelsModel');
-    $personnels = $personnelsModel->where('hash_id', $hash_id)->first();
+    $personnels = $personnelsModel->getersonnalByhashId($hash_id);
 
     if (! $personnels) {
         return redirect()->to($this->adminLink)->with('error', lang('Hr.requestNotFound'));
@@ -675,7 +674,7 @@ public function approve($hashId)
     }
 
     $personnelsModel = model($this->modelPrefix . 'PersonnelsModel');
-    $personnels = $personnelsModel->where('hash_id', $hash_id)->first();
+    $personnels = $personnelsModel->getersonnalByhashId($hash_id);
 
     if (! $personnels) {
         return redirect()->to($this->adminLink)->with('error', lang('Hr.requestNotFound'));
@@ -695,7 +694,7 @@ public function approve($hashId)
     }
 
     $personnelsModel = model($this->modelPrefix . 'PersonnelsModel');
-    $personnels = $personnelsModel->where('hash_id', $hash_id)->first();
+    $personnels = $personnelsModel->getersonnalByhashId($hash_id);
 
     if (! $personnels) {
         return redirect()->to($this->adminLink)->with('error', lang('Hr.requestNotFound'));
@@ -715,7 +714,7 @@ public function approve($hashId)
     }
 
     $personnelsModel = model($this->modelPrefix . 'PersonnelsModel');
-    $personnels = $personnelsModel->where('hash_id', $hash_id)->first();
+    $personnels = $personnelsModel->getersonnalByhashId($hash_id);
 
     if (! $personnels) {
         return redirect()->to($this->adminLink)->with('error', lang('Hr.requestNotFound'));
@@ -735,7 +734,7 @@ public function approve($hashId)
     }
 
     $personnelsModel = model($this->modelPrefix . 'PersonnelsModel');
-    $personnels = $personnelsModel->where('hash_id', $hash_id)->first();
+    $personnels = $personnelsModel->getersonnalByhashId($hash_id);
 
     if (! $personnels) {
         return redirect()->to($this->adminLink)->with('error', lang('Hr.requestNotFound'));
@@ -752,7 +751,7 @@ public function approve($hashId)
  public function rejectedByHR($hashId)
     {
         $personnelsModel = model($this->modelPrefix . 'PersonnelsModel');
-        $personnel = $personnelsModel->where('hash_id', $hashId)->first();
+        $personnel = $personnelsModel->getersonnalByhashId($hash_id);
 
         if (! $personnel) {
             return redirect()->to($this->adminLink)->with('error', 'Personnel request not found.');

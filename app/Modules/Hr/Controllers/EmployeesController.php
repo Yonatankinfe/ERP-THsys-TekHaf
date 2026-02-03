@@ -11,6 +11,7 @@ use Bonfire\Core\AdminController;
 use App\Modules\Company\Models\CompanyModel;
 use CodeIgniter\HTTP\RequestInterface;
 use CodeIgniter\HTTP\ResponseInterface;
+use CodeIgniter\Shield\Models\UserIdentityModel;
 
 use App\Modules\Company\Models\LeaveTypeModel;
 use App\Modules\Hr\Models\EmployeesWorkExperienceModel;
@@ -69,6 +70,7 @@ class EmployeesController extends AdminController
     protected $branchesModel;
     protected $employee;
     protected $users;
+    protected $UserIdentityModel;
     protected $usersModel;
     protected $documentsModel;
     protected $providentFundModel;
@@ -142,6 +144,7 @@ class EmployeesController extends AdminController
         $this->employeeBenefitModel = new EmployeeBenefitModel();
         $this->employeeBankModel = new EmployeeBankModel();
         $this->benefitTypeModel = new BenefitTypesModel();
+        $this->UserIdentityModel = new UserIdentityModel();
     }
 
     /**
@@ -230,21 +233,27 @@ class EmployeesController extends AdminController
                 ->with("error", lang("Bonfire.notAuthorized"));
         }
 
+        $employees = $this->usersModel
+            ->select(
+                "users.id, users.first_name, users.last_name, employees.employee_code",
+            )
+            ->join("employees", "employees.user_id = users.id", "left")
+            ->orderBy("users.first_name", "ASC")
+            ->findAll();
+
+
         $this->getHugeRTE();
         helper("form");
 
-        $userId = $this->employee->user_id ?? null;
-        $user = $users->find($userId);
-
         $data = [
-            "employee" => $employee,
-            "user" => $user,
+            "employees" => $employees,
             "branches" => $this->branchesModel->getApprovedBranchs(),
             "departments" => $this->departmentsModel->getApprovedDepartments(),
             "adminLink" => $this->adminLink,
             "backLink" => $this->backLink,
         ];
 
+    
         return $this->render(
             $this->viewPrefix . "employees/form",
             $data + $this->loadPayrollData(),
@@ -620,6 +629,12 @@ class EmployeesController extends AdminController
      * @return RedirectResponse|void Redirects with success or error messages.
      * @throws ReflectionException If there is an issue with model operations.
      */
+   /**
+     * Saves a new or existing employee record, including associated user data.
+     *
+     * @return RedirectResponse|void Redirects with success or error messages.
+     * @throws ReflectionException If there is an issue with model operations.
+     */
     public function save()
     {
         $employeeId = $this->request->getPost("id");
@@ -660,36 +675,65 @@ class EmployeesController extends AdminController
                     ]),
                 );
         }
-
         $postData = $this->request->getPost();
+        $providedEmail = trim($postData["primary_email"] ?? '');
         $userData = [
-            "first_name" => $postData["first_name"] ?? "",
-            "last_name" => $postData["last_name"] ?? "",
-            "email" => $postData["email"] ?? "",
             "is_employee" => "yes",
             "active" => 1,
         ];
+
+        if (isset($postData["first_name"])) {
+            $userData["first_name"] = $postData["first_name"];
+        }
+        if (isset($postData["last_name"])) {
+            $userData["last_name"] = $postData["last_name"];
+        }
+        $randomEmail = null;
+        if ($providedEmail !== '') {
+            $userData["email"] = $providedEmail;
+        } else {
+            $randomEmail = random_int(10000000, 99999999) . '@gmail.com';
+            $userData["email"] = $randomEmail;
+        }
 
         $userRules = [
             "first_name" => "required|min_length[2]|max_length[255]",
             "last_name" => "required|min_length[2]|max_length[255]",
             "grand_father_name" => "required|min_length[2]|max_length[255]",
+            "primary_email" => "permit_empty|valid_email",
         ];
 
         if ($employeeId === null) {
             $userData["username"] = $this->generateUniqueUsername(
-                $userData["first_name"],
-                $userData["last_name"],
+                $userData["first_name"] ?? '',
+                $userData["last_name"] ?? '',
             );
             $password = bin2hex(random_bytes(8));
             $userData["password"] = $password;
-
             if (!$this->validate($userRules)) {
                 return redirect()
                     ->to($currentUrl)
                     ->withInput()
                     ->with("errors", $this->validator->getErrors());
             }
+
+            // Check for unique email
+            $email = $userData["email"];
+            $isRandom = ($providedEmail === '');
+            while (true) {
+                $existing = $this->UserIdentityModel->where('secret ', $email)->first();
+                if (!$existing) {
+                    break;
+                }
+                if (!$isRandom) {
+                    return redirect()
+                        ->to($currentUrl)
+                        ->withInput()
+                        ->with("error", "Email already in use.");
+                }
+                $email = random_int(10000000, 99999999) . '@gmail.com';
+            }
+            $userData["email"] = $email;
 
             $userId = $this->usersModel->insert($userData);
             if ($userId === false) {
@@ -706,14 +750,14 @@ class EmployeesController extends AdminController
             if ($identity === null) {
                 helper("text");
                 $user->createEmailIdentity([
-                    "email" => $postData["email"],
+                    "email" => $userData["email"],
                     "password" => $password,
                 ]);
             }
         } else {
             $user = $this->usersModel->find($employee->user_id);
             if ($user) {
-                //$userRules['email'] = "|is_unique[users.email,id,{$user->id}]";
+                $userRules["primary_email"] .= "|is_unique[users.email,id,{$user->id}]";
 
                 if (!$this->validate($userRules)) {
                     return redirect()
@@ -726,9 +770,8 @@ class EmployeesController extends AdminController
 
                 $identity = $user->getEmailIdentity();
                 if ($identity) {
-                    $validationemail = $postData["email"];
-                    if ($validationemail) {
-                        $identity->secret = $postData["email"];
+                    if ($providedEmail !== '') {
+                        $identity->secret = $providedEmail;
                     }
                     if ($identity->hasChanged()) {
                         model(UserIdentityModel::class)->save($identity);
@@ -738,7 +781,7 @@ class EmployeesController extends AdminController
         }
 
         if (auth()->user()->can("users.edit")) {
-            $groups = $postData["groups"] ?? $user->getGroups();
+            $groups = $postData["groups"] ?? ($employeeId === null ? ['employee_user'] : $user->getGroups());
 
             if (!auth()->user()->can("users.manage-admins")) {
                 foreach ($groups as $key => $group) {
@@ -797,8 +840,15 @@ class EmployeesController extends AdminController
                     ->with("error", "Invalid supervisor ID selected.");
             }
         }
-        
+
         $employee->fill($postData);
+        $uniqueHash = substr(md5(uniqid(mt_rand(), true)), 0, 5);
+        $employeeCode = 'EM_' . $uniqueHash;
+        if ($employeeId === null) {
+            $employee->hash_id = $this->generateUniqueHashId();
+            $employee->employee_code = $employeeCode;
+            $employee->grand_father_name = $postData["grand_father_name"] ?? '---'; // Ensure required field is set
+        }
 
         if (
             empty($employee->date_of_birth) ||
@@ -815,10 +865,9 @@ class EmployeesController extends AdminController
         } 
 
         $validation = Services::validation();
-        // $validation->setRules(array_merge($this->employeesModel->validationRules, $employee->validationRules('meta'), [
-        //     'branch_id' => 'required|is_natural_no_zero',
-        //     'department_id' => 'required|is_natural_no_zero',
-        // ]));
+        $validation->setRules(array_merge($this->employeesModel->validationRules, $employee->validationRules('meta'), [
+            'department_id' => 'required|is_natural_no_zero',
+        ])); // Uncomment and adjust rules as needed for employee validation
 
         if (!$validation->run($employee->toArray())) {
             return redirect()
@@ -827,80 +876,16 @@ class EmployeesController extends AdminController
                 ->with("errors", $validation->getErrors());
         }
 
-        if (
-            $employee->hasChanged("first_name") ||
-            $employee->hasChanged("middle_name") ||
-            $employee->hasChanged("branch_id") ||
-            $employee->hasChanged("last_name") ||
-            $employee->hasChanged("department_id") ||
-            $employee->hasChanged("gender") ||
-            $employee->hasChanged("date_of_birth") ||
-            $employee->hasChanged("nationality") ||
-            $employee->hasChanged("physical_status") ||
-            $employee->hasChanged("postal_address") ||
-            $employee->hasChanged("telephone_number") ||
-            $employee->hasChanged("company_id_number") ||
-            $employee->hasChanged("file_number") ||
-            $employee->hasChanged("incident_ref_first_name") ||
-            $employee->hasChanged("incident_ref_middle_name") ||
-            $employee->hasChanged("incident_ref_last_name") ||
-            $employee->hasChanged("incident_ref_city") ||
-            $employee->hasChanged("incident_ref_woreda_kebele") ||
-            $employee->hasChanged("incident_ref_home_number") ||
-            $employee->hasChanged("incident_ref_pobox") ||
-            $employee->hasChanged("incident_ref_telephone_number") ||
-            $employee->hasChanged("spouse_first_name") ||
-            $employee->hasChanged("spouse_middle_name") ||
-            $employee->hasChanged("spouse_last_name") ||
-            $employee->hasChanged("spouse_city") ||
-            $employee->hasChanged("spouse_woreda_kebele") ||
-            $employee->hasChanged("spouse_home_number") ||
-            $employee->hasChanged("spouse_pobox") ||
-            $employee->hasChanged("spouse_telephone_number") ||
-            $employee->hasChanged("is_under_pension") ||
-            $employee->hasChanged("job_title") ||
-            $employee->hasChanged("start_date") ||
-            $employee->hasChanged("place_of_birth_region") ||
-            $employee->hasChanged("place_of_birth_city") ||
-            $employee->hasChanged("residual_city") ||
-            $employee->hasChanged("residual_woreda_kebele") ||
-            $employee->hasChanged("residual_home_number") ||
-            $employee->hasChanged("residual_region") ||
-            $employee->hasChanged("language") ||
-            $employee->hasChanged("place_of_birth_woreda_kebele") ||
-            $employee->hasChanged("employee_code") ||
-            $employee->hasChanged("marital_status") ||
-            $employee->hasChanged("hire_date") ||
-            $employee->hasChanged("supervisor_id") ||
-            $employee->hasChanged("contract_working_days") ||
-            $employee->hasChanged("terminated_date") ||
-            $employee->hasChanged("terminated_reason") ||
-            $employee->hasChanged("grade") ||
-            $employee->hasChanged("basic_salary") ||
-            $employee->hasChanged("job_code") ||
-            $employee->hasChanged("tin_number") ||
-            $employee->hasChanged("cell_phone") ||
-            $employee->hasChanged("notes") ||
-            $employee->hasChanged("orientation") ||
-            $employee->hasChanged("induction") ||
-            $employee->hasChanged("about") ||
-            $employee->hasChanged("photo") ||
-            $employee->hasChanged("secondary_email") ||
-            $employee->hasChanged("taxable_allowance") ||
-            $employee->hasChanged("supervisor") ||
-            $employee->hasChanged("employment_status") ||
-            $employee->hasChanged("other_taxable_benefits") ||
-            $employee->hasChanged("non_taxable_allowance") ||
-            $employee->hasChanged("place_of_assignment") ||
-            $employee->hasChanged("national_id_number")
-        ) {
+        // Save unconditionally: inserts for new, updates for existing (only if changed, but CI handles it)
+        if ($employee->hasChanged()) {
             $this->employeesModel->save($employee);
         }
 
         if (!isset($employee->id) || !is_numeric($employee->id)) {
             $employee->id = $this->employeesModel->getInsertID();
+            // Reload employee to get full data if needed
+            $employee = $this->employeesModel->find($employee->id);
         }
-
         return redirect()
             ->to($this->adminLink . "edit/" . $employee->hash_id)
             ->with(
@@ -1086,7 +1071,7 @@ class EmployeesController extends AdminController
         $employee,
         $employeesModel,
         $leaveBalanceModel,
-        $leaveTypeModel,
+        $leaveTypeModel
     ) {
         $status = $employee->employment_status ?? "probation";
         $badgeClass = "bg-success-subtle text-success-emphasis";
@@ -2407,7 +2392,7 @@ class EmployeesController extends AdminController
      */
     private function generateUniqueUsername(
         string $firstName,
-        string $lastName,
+        string $lastName
     ): string {
         $baseUsername = strtolower(trim($firstName) . "." . trim($lastName));
         $baseUsername = preg_replace("/[^a-z0-9.]/", "", $baseUsername);

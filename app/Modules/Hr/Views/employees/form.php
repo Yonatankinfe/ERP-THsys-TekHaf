@@ -1,9 +1,11 @@
 <?php $this->extend('master') ?>
 <?php $this->section('main') ?>
 <?php
-    $fullName = trim(esc($employee->first_name . ' ' . $employee->father_name . ' ' . $employee->last_name));
-    $jobTitle = esc($employee->job_title ?? 'Job Title Not Set'); // Added job title
-    $initials = !empty($employee->first_name) ? strtoupper(substr($employee->first_name, 0, 1) . substr($employee->father_name, 0, 1)) : 'N/A';
+    if (! is_null($employee->id ?? null)){
+        $fullName = trim(esc($employee->first_name . ' ' . $employee->father_name . ' ' . $employee->last_name));
+        $jobTitle = esc($employee->job_title ?? 'Job Title Not Set'); // Added job title
+        $initials = !empty($employee->first_name) ? strtoupper(substr($employee->first_name, 0, 1) . substr($employee->father_name, 0, 1)) : 'N/A';
+    }     
 ?>
 <x-page-head>
     <div class="row">
@@ -46,19 +48,19 @@
         </div>
        <div class='col-md-4'>
             <input type="text" id="first_name" name="first_name" 
-                class="form-control border-0 shadow-none px-3 fw-bold"
+                class="form-control  shadow-none px-3 fw-bold"
                 placeholder="First name"  
                 value="<?= old('first_name', $user->first_name ?? '') ?>" required>
         </div>
-         <div class='col-md-3'>
+         <div class='col-md-4'>
             <input type="text" id="last_name" name="last_name" 
-                class="form-control border-0 shadow-none px-3 fw-bold"
+                class="form-control  shadow-none px-3 fw-bold"
                 placeholder="Father name"  
                 value="<?= old('last_name', $user->last_name ?? '') ?>" required>
         </div>
             <div class='col-md-3'> 
             <input type="text" id="grand_father_name" name="grand_father_name" 
-                class="form-control border-0 shadow-none px-3 fw-bold"
+                class="form-control  shadow-none px-3 fw-bold"
                 placeholder="Grand father name"  
                 value="<?= old('grand_father_name', $employee->grand_father_name ?? '----') ?>">
         </div>
@@ -84,7 +86,7 @@
         <div class="w-100 px-4">
             <div class="line-input-group d-flex align-items-center border-bottom ">
                 <i class="bi bi-envelope fs-5 text-secondary me-3"></i>
-                <input type="email" class="form-control border-0 shadow-none px-0" placeholder="Email Address" value="<?= old('email', $user->email ?? '') ?>" 
+                <input type="email" class="form-control border-0 shadow-none px-0" placeholder="Email Address" name="primary_email" value="<?= old('primary_email', $user->email ?? '') ?>" 
                     <?= isset($employee->id) ? 'readonly' : '' ?>>
             </div>
 
@@ -1635,7 +1637,7 @@ document.addEventListener('DOMContentLoaded', function() {
                                 hx-trigger="click"
                                 hx-swap="innerHTML"
                                 _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                <i class="fa fa-trash"></i> <?= lang('Jobs.delete') ?>
+                                <i class="fa fa-trash"></i> <?= lang('Hr.delete') ?>
                             </button>
 
                     <?php endif; ?>
@@ -1689,7 +1691,7 @@ document.addEventListener('DOMContentLoaded', function() {
                             hx-trigger="click"
                             hx-swap="innerHTML"
                             _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                            <i class="fa fa-trash"></i> <?= lang('Jobs.delete') ?>
+                            <i class="fa fa-trash"></i> <?= lang('Hr.delete') ?>
                         </button>
                     <?php endif; ?>
                 </div>
@@ -1741,7 +1743,7 @@ document.addEventListener('DOMContentLoaded', function() {
                         hx-trigger="click"
                         hx-swap="innerHTML"
                         _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                        <i class="fa fa-trash"></i> <?= lang('Jobs.delete') ?>
+                        <i class="fa fa-trash"></i> <?= lang('Hr.delete') ?>
                     </button>
                 <?php endif; ?>
                 </div>
@@ -1798,9 +1800,8 @@ document.addEventListener('DOMContentLoaded', function() {
                                 hx-trigger="click"
                                 hx-swap="innerHTML"
                                 _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                <i class="fa fa-trash"></i> <?= lang('Jobs.delete') ?>
+                                <i class="fa fa-trash"></i> <?= lang('Hr.delete') ?>
                             </button>
-                           
                     <?php endif; ?>
                     </div>
                 
@@ -1816,23 +1817,25 @@ document.addEventListener('DOMContentLoaded', function() {
                 </div>
             </div>
         <?php endif; ?>
-        <button 
-            class="btn btn-outline-primary d-flex align-items-center mt-4 rounded-pill"
-            hx-get="<?= $adminLink . 'addExperienceDocument/' . esc($hash_id) ?>"
-            hx-target="#modals-container"
-            hx-trigger="click"
-            hx-swap="innerHTML"
-            _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-            <i data-lucide="plus" class="me-2" style="width:16px;"></i>
-            <?= lang('Hr.addExperienceLetter') ?>
-        </button>
+        <?php if (!empty($hash_id)): ?>
+            <button 
+                class="btn btn-outline-primary d-flex align-items-center mt-4 rounded-pill"
+                hx-get="<?= $adminLink . 'addExperienceDocument/' . esc($hash_id) ?>"
+                hx-target="#modals-container"
+                hx-trigger="click"
+                hx-swap="innerHTML"
+                _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
+                <i data-lucide="plus" class="me-2" style="width:16px;"></i>
+                <?= lang('Hr.addExperienceLetter') ?>
+            </button>
+        <?php endif; ?>
     </div>
 </x-admin-box>
 
 <x-admin-box>
   <div class="col-12">
     <div class="col d-flex justify-content-between align-items-center pb-3">
-        <h3 class="fs-5 fw-semibold text-dark mt-4 mb-3 border-bottom pb-2"><?= lang('Jobs.workExperience') ?></h3>        
+        <h3 class="fs-5 fw-semibold text-dark mt-4 mb-3 border-bottom pb-2"><?= lang('Hr.workExperience') ?></h3>        
         
     </div>
     <?php if (!empty($workExperiences)): ?>
@@ -1855,44 +1858,48 @@ document.addEventListener('DOMContentLoaded', function() {
             </div>
             <?php if (auth()->user()->inGroup('superadmin') || auth()->user()->inGroup('admin') || auth()->user()->inGroup('ceo') || auth()->user()->inGroup('hr_manager')): ?>
             <div class="col p-2 px-2">
-                <button class="btn btn-sm btn-outline-primary rounded-pill"
-                    hx-get="<?= $adminLink . 'edit_employee_work_experience/'. esc($experience->hash_id) ?>"
-                    hx-target="#modals-container"
-                    hx-trigger="click"
-                    hx-swap="innerHTML"
-                    _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                    <i class="fa fa-edit"></i> <?= lang('Jobs.edit') ?>
-                </button>
-
-                <button class="btn btn-sm btn-outline-danger rounded-pill"
-                    hx-get="<?= $adminLink . 'remove_applicant_work_experience/' . esc($experience->hash_id) ?>"
-                    hx-target="#modals-container"
-                    hx-trigger="click"
-                    hx-swap="innerHTML"
-                    _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                    <i class="fa fa-trash"></i> <?= lang('Jobs.delete') ?>
-                </button>
+                <?php if (!empty($experience->hash_id)): ?>
+                    <button class="btn btn-sm btn-outline-primary rounded-pill"
+                        hx-get="<?= $adminLink . 'edit_employee_work_experience/'. esc($experience->hash_id) ?>"
+                        hx-target="#modals-container"
+                        hx-trigger="click"
+                        hx-swap="innerHTML"
+                        _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
+                        <i class="fa fa-edit"></i> <?= lang('Hr.edit') ?>
+                    </button>
+                <?php endif; ?>
+                <?php if (!empty($experience->hash_id)): ?>
+                    <button class="btn btn-sm btn-outline-danger rounded-pill"
+                        hx-get="<?= $adminLink . 'remove_applicant_work_experience/' . esc($experience->hash_id) ?>"
+                        hx-target="#modals-container"
+                        hx-trigger="click"
+                        hx-swap="innerHTML"
+                        _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
+                        <i class="fa fa-trash"></i> <?= lang('Hr.delete') ?>
+                    </button>
+                <?php endif; ?>
             </div>
         <?php endif; ?>
         <?php endforeach; ?>
     <?php else: ?>
         <div class="text-muted">No work experience available</div>
     <?php endif; ?>
-     <button 
-        class="btn btn-outline-primary d-flex align-items-center mt-4 rounded-pill"
-        hx-get="<?= site_url(ADMIN_AREA . '/employees/addWorkExperienceEmployee/' . esc($hash_id)) ?>"
-        hx-target="#modals-container"
-        hx-trigger="click"
-        hx-swap="innerHTML"
-        _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop"
-    >
-        <i data-lucide="plus" class="me-2" style="width:16px;"></i>
-        <?= lang('Jobs.addWorkExperience') ?>
-    </button>
+    <?php if (!empty($hash_id)): ?>
+        <button 
+            class="btn btn-outline-primary d-flex align-items-center mt-4 rounded-pill"
+            hx-get="<?= site_url(ADMIN_AREA . '/employees/addWorkExperienceEmployee/' . esc($hash_id)) ?>"
+            hx-target="#modals-container"
+            hx-trigger="click"
+            hx-swap="innerHTML"
+            _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
+            <i data-lucide="plus" class="me-2" style="width:16px;"></i>
+            <?= lang('Hr.addWorkExperience') ?>
+        </button>
+    <?php endif; ?>
 </div>
 
 <div class="col-12">
-    <h3 class="fs-5 fw-semibold text-dark mt-4 mb-3 border-bottom pb-2"><?= lang('Jobs.education') ?></h3>
+    <h3 class="fs-5 fw-semibold text-dark mt-4 mb-3 border-bottom pb-2"><?= lang('Hr.education') ?></h3>
     <?php if (!empty($educationHistory)): ?>
         <?php foreach ($educationHistory as $education): ?>
             <div class="row align-items-start g-3 py-3 rounded hover-bg-light">
@@ -1922,7 +1929,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     hx-trigger="click"
                     hx-swap="innerHTML"
                     _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                    <i class="fa fa-edit"></i> <?= lang('Jobs.edit') ?>
+                    <i class="fa fa-edit"></i> <?= lang('Hr.edit') ?>
                 </button>
 
                 <button class="btn btn-sm btn-outline-danger rounded-pill"
@@ -1931,7 +1938,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     hx-trigger="click"
                     hx-swap="innerHTML"
                     _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                    <i class="fa fa-trash"></i> <?= lang('Jobs.delete') ?>
+                    <i class="fa fa-trash"></i> <?= lang('Hr.delete') ?>
                 </button>
             </div>
         <?php endif; ?>
@@ -1939,17 +1946,18 @@ document.addEventListener('DOMContentLoaded', function() {
     <?php else: ?>
         <div class="text-muted">No education history available</div>
     <?php endif; ?>
-    <button 
-        class="btn btn-outline-primary d-flex align-items-center mt-4 rounded-pill"
-        hx-get="<?= site_url(ADMIN_AREA . '/employees/addEducationEmployee/' . esc($hash_id)) ?>"
-        hx-target="#modals-container"
-        hx-trigger="click"
-        hx-swap="innerHTML"
-        _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop"
-    >
-        <i data-lucide="plus" class="me-2" style="width:16px;"></i>
-         <?= lang('Jobs.addEducation') ?>
-    </button>
+    <?php if (!empty($hash_id)): ?>
+        <button 
+            class="btn btn-outline-primary d-flex align-items-center mt-4 rounded-pill"
+            hx-get="<?= site_url(ADMIN_AREA . '/employees/addEducationEmployee/' . esc($hash_id)) ?>"
+            hx-target="#modals-container"
+            hx-trigger="click"
+            hx-swap="innerHTML"
+            _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
+            <i data-lucide="plus" class="me-2" style="width:16px;"></i>
+            <?= lang('Hr.addEducation') ?>
+        </button>
+    <?php endif; ?>
 </div>                                                   
 </x-admin-box>
 
@@ -1961,21 +1969,21 @@ document.addEventListener('DOMContentLoaded', function() {
     <li class="nav-item" role="presentation">
         <button class="nav-link active text-dark fw-semibold" id="about-tab" data-bs-toggle="tab" 
             data-bs-target="#about-tab-pane" type="button" role="tab" aria-controls="about-tab-pane" aria-selected="true">
-            <i data-lucide="user" class="me-1 text-secondary" style="width:16px;"></i> <?= lang('Jobs.about') ?>
+            <i data-lucide="user" class="me-1 text-secondary" style="width:16px;"></i> <?= lang('Hr.about') ?>
         </button>
     </li>
 
     <li class="nav-item" role="presentation">
         <button class="nav-link text-secondary fw-medium" id="notes-tab" data-bs-toggle="tab" 
             data-bs-target="#notes-tab-pane" type="button" role="tab" aria-controls="notes-tab-pane" aria-selected="false">
-            <i data-lucide="notebook" class="me-1 text-muted" style="width:16px;"></i> <?= lang('Jobs.notes') ?>
+            <i data-lucide="notebook" class="me-1 text-muted" style="width:16px;"></i> <?= lang('Hr.notes') ?>
         </button>
     </li>
 
          <li class="nav-item" role="presentation">
             <button class="nav-link text-secondary fw-medium" id="languages-tab" data-bs-toggle="tab" 
                 data-bs-target="#languages-tab-pane" type="button" role="tab" aria-controls="languages-tab-pane" aria-selected="false">
-                <i data-lucide="globe" class="me-1 text-muted" style="width:16px;"></i> <?= lang('Jobs.languages') ?>
+                <i data-lucide="globe" class="me-1 text-muted" style="width:16px;"></i> <?= lang('Hr.languages') ?>
             </button>
         </li>
     
@@ -1984,7 +1992,7 @@ document.addEventListener('DOMContentLoaded', function() {
         <li class="nav-item" role="presentation">
             <button class="nav-link text-danger fw-medium" id="terminated-tab" data-bs-toggle="tab" 
                 data-bs-target="#terminated-tab-pane" type="button" role="tab" aria-controls="terminated-tab-pane" aria-selected="false">
-                <i data-lucide="user-x" class="me-1 text-danger" style="width:16px;"></i> <?= lang('Jobs.terminated') ?>
+                <i data-lucide="user-x" class="me-1 text-danger" style="width:16px;"></i> <?= lang('Hr.terminated') ?>
             </button>
         </li>
   
@@ -2012,7 +2020,7 @@ document.addEventListener('DOMContentLoaded', function() {
      <!-- Languages Tab -->
         <div class="tab-pane fade" id="languages-tab-pane" role="tabpanel" aria-labelledby="languages-tab" tabindex="0">
             <div class="p-3">
-                <h6 class="fw-semibold text-dark"><?= lang('Jobs.languages') ?></h6>
+                <h6 class="fw-semibold text-dark"><?= lang('Hr.languages') ?></h6>
                         <div id="languagesContainer">
                             <?php
                             // Parse languages from database or old input
@@ -2025,7 +2033,7 @@ document.addEventListener('DOMContentLoaded', function() {
                             ?>
                                 <div class="input-group mb-2">
                                     <select class="form-select" name="languages[name][]">
-                                        <option value="" disabled <?= empty($languageName) ? 'selected' : '' ?>><?= lang('Jobs.selectLanguage') ?></option>
+                                        <option value="" disabled <?= empty($languageName) ? 'selected' : '' ?>><?= lang('Hr.selectLanguage') ?></option>
                                         <option value="English" <?= $languageName === 'English' ? 'selected' : '' ?>><?= lang('Hr.english') ?></option>
                                         <option value="Amharic" <?= $languageName === 'Amharic' ? 'selected' : '' ?>><?= lang('Hr.amharic') ?></option>
                                         <option value="Spanish" <?= $languageName === 'Spanish' ? 'selected' : '' ?>><?= lang('Hr.spanish') ?></option>
@@ -2034,20 +2042,20 @@ document.addEventListener('DOMContentLoaded', function() {
                                         <option value="Chinese" <?= $languageName === 'Chinese' ? 'selected' : '' ?>><?= lang('Hr.chinese') ?></option>
                                     </select>
                                     <select class="form-select" name="languages[level][]">
-                                        <option value="" disabled <?= empty($languageLevel) ? 'selected' : '' ?>><?= lang('Jobs.selectLevel') ?></option>
-                                        <option value="Beginner" <?= $languageLevel === 'Beginner' ? 'selected' : '' ?>><?= lang('Jobs.beginner') ?></option>
-                                        <option value="Intermediate" <?= $languageLevel === 'Intermediate' ? 'selected' : '' ?>><?= lang('Jobs.intermediate') ?></option>
-                                        <option value="Advanced" <?= $languageLevel === 'Advanced' ? 'selected' : '' ?>><?= lang('Jobs.advanced') ?></option>
-                                        <option value="Fluent" <?= $languageLevel === 'Fluent' ? 'selected' : '' ?>><?= lang('Jobs.fluent') ?></option>
-                                        <option value="Native" <?= $languageLevel === 'Native' ? 'selected' : '' ?>><?= lang('Jobs.native') ?></option>
+                                        <option value="" disabled <?= empty($languageLevel) ? 'selected' : '' ?>><?= lang('Hr.selectLevel') ?></option>
+                                        <option value="Beginner" <?= $languageLevel === 'Beginner' ? 'selected' : '' ?>><?= lang('Hr.beginner') ?></option>
+                                        <option value="Intermediate" <?= $languageLevel === 'Intermediate' ? 'selected' : '' ?>><?= lang('Hr.intermediate') ?></option>
+                                        <option value="Advanced" <?= $languageLevel === 'Advanced' ? 'selected' : '' ?>><?= lang('Hr.advanced') ?></option>
+                                        <option value="Fluent" <?= $languageLevel === 'Fluent' ? 'selected' : '' ?>><?= lang('Hr.fluent') ?></option>
+                                        <option value="Native" <?= $languageLevel === 'Native' ? 'selected' : '' ?>><?= lang('Hr.native') ?></option>
                                     </select>
                                     <?php if ($index > 0): ?>
-                                        <button type="button" class="btn btn-outline-danger btn-sm rounded-pill ms-2 remove-language-btn"><?= lang('Jobs.remove') ?></button>
+                                        <button type="button" class="btn btn-outline-danger btn-sm rounded-pill ms-2 remove-language-btn"><?= lang('Hr.remove') ?></button>
                                     <?php endif; ?>
                                 </div>
                             <?php endforeach; ?>
                         </div>
-                        <button type="button" id="addLanguageBtn" class="btn btn-outline-secondary btn-sm rounded-pill mt-2"><?= lang('Jobs.addLanguage') ?></button>
+                        <button type="button" id="addLanguageBtn" class="btn btn-outline-secondary btn-sm rounded-pill mt-2"><?= lang('Hr.addLanguage') ?></button>
             </div>
 
             <script>
@@ -2073,7 +2081,7 @@ document.addEventListener('DOMContentLoaded', function() {
                         <option value="Fluent">Fluent</option>
                         <option value="Native">Native</option>
                     </select>
-                    <button type="button" class="btn btn-outline-danger btn-sm rounded-pill remove-language-btn"><?= lang('Jobs.remove') ?></button>
+                    <button type="button" class="btn btn-outline-danger btn-sm rounded-pill remove-language-btn"><?= lang('Hr.remove') ?></button>
                 `;
                 container.appendChild(newLanguageGroup);
             });
@@ -2090,7 +2098,7 @@ document.addEventListener('DOMContentLoaded', function() {
     
     <div class="tab-pane fade" id="terminated-tab-pane" role="tabpanel" aria-labelledby="terminated-tab" tabindex="0">
         <dl class="row mt-4">
-            <dt class="col-sm-3"><?= lang('Jobs.terminationDate') ?></dt>
+            <dt class="col-sm-3"><?= lang('Hr.terminationDate') ?></dt>
             <dd class="col-sm-9 fw-semibold">
             <div>
                 <div class="line-input-group d-flex align-items-center border-bottom">
@@ -2110,7 +2118,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     <div class="d-flex gap-2 w-100">
                         <!-- Day -->
                         <select id="terminated_day" class="form-select border-0 shadow-none flex-fill">
-                            <option value="" disabled <?= empty($td) ? 'selected' : '' ?>><?= lang('Jobs.day') ?></option>
+                            <option value="" disabled <?= empty($td) ? 'selected' : '' ?>><?= lang('Hr.day') ?></option>
                             <?php for ($i = 1; $i <= 31; $i++): ?>
                                 <option value="<?= $i ?>" <?= (int)$td === $i ? 'selected' : '' ?>><?= $i ?></option>
                             <?php endfor; ?>
@@ -2118,7 +2126,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
                         <!-- Month -->
                         <select id="terminated_month" class="form-select border-0 shadow-none flex-fill">
-                            <option value="" disabled <?= empty($tm) ? 'selected' : '' ?>><?= lang('Jobs.month') ?></option>
+                            <option value="" disabled <?= empty($tm) ? 'selected' : '' ?>><?= lang('Hr.month') ?></option>
                             <?php foreach ($months as $num => $name): ?>
                                 <option value="<?= $num ?>" <?= (int)$tm === $num ? 'selected' : '' ?>><?= $name ?></option>
                             <?php endforeach; ?>
@@ -2126,7 +2134,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
                         <!-- Year -->
                         <select id="terminated_year" class="form-select border-0 shadow-none flex-fill">
-                            <option value="" disabled <?= empty($ty) ? 'selected' : '' ?>><?= lang('Jobs.year') ?></option>
+                            <option value="" disabled <?= empty($ty) ? 'selected' : '' ?>><?= lang('Hr.year') ?></option>
                             <?php for ($yr = $currentYear; $yr >= $currentYear - 100; $yr--): ?>
                                 <option value="<?= $yr ?>" <?= (int)$ty === $yr ? 'selected' : '' ?>><?= $yr ?></option>
                             <?php endfor; ?>
@@ -2165,7 +2173,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 document.addEventListener('DOMContentLoaded', updateTerminatedDate);
         </script>
 
-            <dt class="col-sm-3"><?= lang('Jobs.reasonForTermination') ?></dt>
+            <dt class="col-sm-3"><?= lang('Hr.reasonForTermination') ?></dt>
             <dd class="col-sm-9">                        
                 <textarea class="form-control" name="terminated_reason" rows="4"><?= old('terminated_reason', $employee->terminated_reason ?? '') ?></textarea>
             </dd>

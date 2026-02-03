@@ -1062,7 +1062,7 @@ class JobsController extends AdminController
                     return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized'));
                 }
 
-                $jobs = $this->jobsModel->where('hash_id', $hash_id)->first();
+                $jobs = $this->jobsModel->getJobByHashId($hash_id);
 
                 if (! $jobs) {
                     return redirect()->to($this->adminLink)->with('error', lang('Hr.requestNotFound'));
@@ -1173,7 +1173,6 @@ class JobsController extends AdminController
             /* public function rejectedby($hashId)
             {
                 $jobsModel = model($this->modelPrefix . 'JobsModel');
-                $job = $jobsModel->where('hash_id', $hashId)->first();
 
                 if (! $job) {
                     return redirect()->to($this->adminLink)->with('error', 'Personnel request not found.');
