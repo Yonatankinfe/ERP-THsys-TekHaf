@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Models;
+namespace App\Modules\Loans\Models;
 
 use CodeIgniter\Model;
 
@@ -20,6 +20,12 @@ class LoansModel extends Model
         'monthly_payment',
         'start_date',
         'status',
+        'request_status',
+        'requested_at',
+        'reviewed_by',
+        'reviewed_at',
+        'review_notes',
+        'supporting_documents',
         'created_at',
         'updated_at'
     ];
@@ -35,7 +41,7 @@ class LoansModel extends Model
         ],
         'loan_type' => [
             'label' => 'Loan Type',
-            'rules' => 'required|in_list[Short-term Loan,Long-term Loan,Emergency Advance]',
+            'rules' => 'required|max_length[255]',
         ],
         'principal_amount' => [
             'label' => 'Principal Amount',
@@ -59,7 +65,11 @@ class LoansModel extends Model
         ],
         'status' => [
             'label' => 'Status',
-            'rules' => 'required|in_list[Active,Paid,Defaulted]',
+            'rules' => 'permit_empty|in_list[Active,Paid,Defaulted]',
+        ],
+        'request_status' => [
+            'label' => 'Request Status',
+            'rules' => 'permit_empty|in_list[draft,pending,approved,rejected]',
         ],
     ];
 
@@ -156,6 +166,21 @@ class LoansModel extends Model
             'Active' => 'Active',
             'Paid' => 'Paid',
             'Defaulted' => 'Defaulted'
+        ];
+    }
+
+    /**
+     * Get loan request statuses for dropdown
+     *
+     * @return array
+     */
+    public function getRequestStatuses()
+    {
+        return [
+            'draft' => 'Draft',
+            'pending' => 'Pending Review',
+            'approved' => 'Approved',
+            'rejected' => 'Rejected'
         ];
     }
 }

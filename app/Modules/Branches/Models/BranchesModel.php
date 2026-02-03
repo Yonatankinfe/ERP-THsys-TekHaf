@@ -99,7 +99,16 @@ class BranchesModel extends Model
                     ->findAll();
     }
 
-    
+    /**
+     * Get branches for dropdown/selects (approved branches ordered by name).
+     *
+     * @return array|Branch[]
+     */
+    public function getBranchesForDropdown()
+    {
+        return $this->getApprovedBranchs();
+    }
+
 
 /**
  * Get the name (branch_name) of a branch by its ID

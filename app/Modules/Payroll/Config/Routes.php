@@ -25,7 +25,8 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Payroll\Controllers'], s
             $routes->post('save', 'BanksController::save', ['as' => 'payroll-banks-save']);
             $routes->get('show/(:segment)', 'BanksController::show/$1', ['as' => 'payroll-banks-show']);
             $routes->get('edit/(:segment)', 'BanksController::edit/$1', ['as' => 'payroll-banks-edit']);
-            $routes->get('delete/(:segment)', 'BanksController::delete/$1', ['as' => 'payroll-banks-delete']);
+            $routes->get('delete-modal/(:segment)', 'BanksController::deleteModal/$1', ['as' => 'payroll-banks-delete-modal']);
+            $routes->post('delete/(:segment)', 'BanksController::delete/$1', ['as' => 'payroll-banks-delete']);
             $routes->get('debug', 'BanksController::debug', ['as' => 'payroll-banks-debug']);
         });
 
@@ -48,7 +49,8 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Payroll\Controllers'], s
             $routes->post('save', 'IncomeTaxRulesController::save', ['as' => 'payroll-income-tax-rules-save']);
             $routes->get('show/(:segment)', 'IncomeTaxRulesController::show/$1', ['as' => 'payroll-income-tax-rules-show']);
             $routes->get('edit/(:segment)', 'IncomeTaxRulesController::edit/$1', ['as' => 'payroll-income-tax-rules-edit']);
-            $routes->get('delete/(:segment)', 'IncomeTaxRulesController::delete/$1', ['as' => 'payroll-income-tax-rules-delete']);
+            $routes->get('delete-modal/(:segment)', 'IncomeTaxRulesController::deleteModal/$1', ['as' => 'payroll-income-tax-rules-delete-modal']);
+            $routes->post('delete/(:segment)', 'IncomeTaxRulesController::delete/$1', ['as' => 'payroll-income-tax-rules-delete']);
         });
 
         // Benefit Types routes within Payroll module
@@ -58,7 +60,8 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Payroll\Controllers'], s
             $routes->post('save', 'BenefitTypesController::save', ['as' => 'payroll-benefit-types-save']);
             $routes->get('show/(:segment)', 'BenefitTypesController::show/$1', ['as' => 'payroll-benefit-types-show']);
             $routes->get('edit/(:segment)', 'BenefitTypesController::edit/$1', ['as' => 'payroll-benefit-types-edit']);
-            $routes->get('delete/(:segment)', 'BenefitTypesController::delete/$1', ['as' => 'payroll-benefit-types-delete']);
+            $routes->get('delete-modal/(:segment)', 'BenefitTypesController::deleteModal/$1', ['as' => 'payroll-benefit-types-delete-modal']);
+            $routes->post('delete/(:segment)', 'BenefitTypesController::delete/$1', ['as' => 'payroll-benefit-types-delete']);
         });
 
         // Deduction Types routes within Payroll module
@@ -68,7 +71,8 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Payroll\Controllers'], s
             $routes->post('save', 'DeductionTypesController::save', ['as' => 'payroll-deduction-types-save']);
             $routes->get('show/(:segment)', 'DeductionTypesController::show/$1', ['as' => 'payroll-deduction-types-show']);
             $routes->get('edit/(:segment)', 'DeductionTypesController::edit/$1', ['as' => 'payroll-deduction-types-edit']);
-            $routes->get('delete/(:segment)', 'DeductionTypesController::delete/$1', ['as' => 'payroll-deduction-types-delete']);
+            $routes->get('delete-modal/(:segment)', 'DeductionTypesController::deleteModal/$1', ['as' => 'payroll-deduction-types-delete-modal']);
+            $routes->post('delete/(:segment)', 'DeductionTypesController::delete/$1', ['as' => 'payroll-deduction-types-delete']);
         });
         // Provident Fund Plans routes within Payroll module
         $routes->group('provident-fund-plans', static function ($routes) {
@@ -77,7 +81,8 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Payroll\Controllers'], s
             $routes->post('save', 'ProvidentFundPlansController::save', ['as' => 'payroll-provident-fund-plans-save']);
             $routes->get('show/(:segment)', 'ProvidentFundPlansController::show/$1', ['as' => 'payroll-provident-fund-plans-show']);
             $routes->get('edit/(:segment)', 'ProvidentFundPlansController::edit/$1', ['as' => 'payroll-provident-fund-plans-edit']);
-            $routes->get('delete/(:segment)', 'ProvidentFundPlansController::delete/$1', ['as' => 'payroll-provident-fund-plans-delete']);
+            $routes->get('delete-modal/(:segment)', 'ProvidentFundPlansController::deleteModal/$1', ['as' => 'payroll-provident-fund-plans-delete-modal']);
+            $routes->post('delete/(:segment)', 'ProvidentFundPlansController::delete/$1', ['as' => 'payroll-provident-fund-plans-delete']);
         });
 
         // Pension Rules routes within Payroll module
@@ -87,17 +92,8 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Payroll\Controllers'], s
             $routes->post('save', 'PensionRulesController::save', ['as' => 'payroll-pension-rules-save']);
             $routes->get('show/(:segment)', 'PensionRulesController::show/$1', ['as' => 'payroll-pension-rules-show']);
             $routes->get('edit/(:segment)', 'PensionRulesController::edit/$1', ['as' => 'payroll-pension-rules-edit']);
-            $routes->get('delete/(:segment)', 'PensionRulesController::delete/$1', ['as' => 'payroll-pension-rules-delete']);
-        });
-
-        $routes->group('loans', static function ($routes) {
-            $routes->get('/', 'LoansController::index', ['as' => 'payroll-loans-list']);
-            $routes->get('create', 'LoansController::create', ['as' => 'payroll-loans-create']);
-            $routes->post('save', 'LoansController::save', ['as' => 'payroll-loans-save']);
-            $routes->get('show/(:segment)', 'LoansController::show/$1', ['as' => 'payroll-loans-show']);
-            $routes->get('edit/(:segment)', 'LoansController::edit/$1', ['as' => 'payroll-loans-edit']);
-            $routes->get('transactions/(:segment)', 'LoansController::transactions/$1', ['as' => 'payroll-loans-transactions']);
-            $routes->get('delete/(:segment)', 'LoansController::delete/$1', ['as' => 'payroll-loans-delete']);
+            $routes->get('delete-modal/(:segment)', 'PensionRulesController::deleteModal/$1', ['as' => 'payroll-pension-rules-delete-modal']);
+            $routes->post('delete/(:segment)', 'PensionRulesController::delete/$1', ['as' => 'payroll-pension-rules-delete']);
         });
 
         $routes->group('medical-excess', static function ($routes) {
@@ -138,6 +134,7 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Payroll\Controllers'], s
             $routes->get('edit/(:segment)', 'PayrollPeriodsController::edit/$1');
             $routes->post('update/(:segment)', 'PayrollPeriodsController::update/$1');
             $routes->get('delete/(:segment)', 'PayrollPeriodsController::delete/$1');
+            $routes->get('change-status-modal/(:segment)', 'PayrollPeriodsController::changeStatusModal/$1');
             $routes->post('change-status/(:segment)', 'PayrollPeriodsController::changeStatus/$1');
             $routes->post('bulk-change-status', 'PayrollPeriodsController::bulkChangeStatus');
             $routes->get('generate-next-modal', 'PayrollPeriodsController::generateNextModal');
@@ -150,9 +147,9 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Payroll\Controllers'], s
             $routes->get('verify-sheet-modal/(:segment)', 'PayrollPeriodsController::verifySheetModal/$1');
             $routes->get('approve-sheet-modal/(:segment)', 'PayrollPeriodsController::approveSheetModal/$1');
             $routes->get('paid-sheet-modal/(:segment)', 'PayrollPeriodsController::paidSheetModal/$1');
-            $routes->match(['get', 'post'], 'bulk-verify-modal/(:segment)', 'PayrollPeriodsController::bulkVerifyModal/$1');
-            $routes->match(['get', 'post'], 'bulk-approve-modal/(:segment)', 'PayrollPeriodsController::bulkApproveModal/$1');
-            $routes->match(['get', 'post'], 'bulk-paid-modal/(:segment)', 'PayrollPeriodsController::bulkPaidModal/$1');
+            $routes->match(['GET', 'POST'], 'bulk-verify-modal/(:segment)', 'PayrollPeriodsController::bulkVerifyModal/$1');
+            $routes->match(['GET', 'POST'], 'bulk-approve-modal/(:segment)', 'PayrollPeriodsController::bulkApproveModal/$1');
+            $routes->match(['GET', 'POST'], 'bulk-paid-modal/(:segment)', 'PayrollPeriodsController::bulkPaidModal/$1');
             $routes->post('update-sheet-status/(:segment)', 'PayrollPeriodsController::updateSheetStatus/$1');
             $routes->post('bulk-update-status/(:segment)', 'PayrollPeriodsController::bulkUpdateStatus/$1');
             $routes->get('export-payroll/(:segment)', 'PayrollPeriodsController::exportPayroll/$1');
@@ -167,6 +164,7 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Payroll\Controllers'], s
         $routes->group('reports', static function ($routes) {
             $routes->get('/', 'PayrollReportsController::index');
             $routes->get('export/(:segment)', 'PayrollReportsController::export/$1');
+            $routes->get('print/(:segment)/(:segment)', 'PayrollReportsController::print/$1/$2');
             
             $routes->get('analytics/summary', 'PayrollReportsController::analyticsSummary');
             $routes->get('analytics/gross-pay-trend', 'PayrollReportsController::analyticsGrossPayTrend');

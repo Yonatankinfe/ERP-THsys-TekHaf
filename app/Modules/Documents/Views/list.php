@@ -57,6 +57,7 @@
         font-weight: 600;
         color: #34495e;
     }
+    
 
     .document-card-number {
         font-size: 0.8rem;

@@ -4,7 +4,7 @@ return [
     // Page headers
     'payrollPeriodsTitle' => 'Payroll periods',
     'managePayrollPeriods' => 'Manage payroll periods and processing cycles',
-    'createPeriod' => 'Create period',
+    'createPeriod' => 'New period',
     'editPeriod' => 'Edit period',
     'periodDetails' => 'Period details',
     'createPeriodDescription' => 'Create a new payroll period for processing employee salaries',
@@ -58,6 +58,14 @@ return [
     'markCompleted' => 'Mark as completed',
     'startProcessing'=> 'Start processing',
     'employeesProcessed' => 'Employees processed',
+    
+    // Bulk actions bar
+    'periodsSelected' => 'period(s) selected',
+    'bulkSelectStatusPlaceholder' => 'Select status',
+    'bulkMarkProcessing' => 'Mark as processing',
+    'bulkMarkCompleted' => 'Mark as completed',
+    'bulkMarkLocked' => 'Mark as locked',
+    'apply' => 'Apply',
     
     // Statistics
     'totalPeriods' => 'Total periods',

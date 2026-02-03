@@ -1,8 +1,9 @@
 <div id="modal-backdrop" class="modal-backdrop fade" style="display:block;"></div>
 <div class="modal fade" id="modal" style="display:block;">
-    <div class="modal-dialog modal-dialog-centered modal-xld ">
+    <div class="modal-dialog modal-dialog-centered modal-md ">
         <form action="<?= url_to('documents-approve', esc($document->hash_id)) ?>" method="post">
             <?= csrf_field() ?>
+            <input type="hidden" name="return_url" value="<?= esc($returnUrl ?? current_url()) ?>">
             <div class="modal-content">
                 <div class="modal-header border-0">
                     <h5 class="modal-title"><?= lang('DocumentType.approve') ?> Document</h5>

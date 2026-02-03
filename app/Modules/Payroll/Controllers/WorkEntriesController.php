@@ -9,6 +9,8 @@ use Bonfire\Core\AdminController;
 use CodeIgniter\HTTP\RequestInterface;
 use CodeIgniter\HTTP\ResponseInterface;
 use Psr\Log\LoggerInterface;
+use App\Modules\Hr\Models\EmployeesModel;
+use App\Modules\Departments\Models\DepartmentsModel;
 
 class WorkEntriesController extends AdminController
 {
@@ -37,28 +39,16 @@ class WorkEntriesController extends AdminController
                 $year = (int)($this->request->getGet('year') ?? date('Y'));
                 $month = (int)($this->request->getGet('month') ?? date('n'));
         
-        $workEntries = $this->workEntriesModel
-        ->select('work_entries.*, users.first_name,
-                  employees.employee_code, employees.employee_number, employees.department_id,
-                  departments.title as department_name')
-        ->join('employees', 'employees.id = work_entries.employee_id', 'left')
-        ->join('users', 'users.id = employees.user_id', 'left')
-        ->join('departments', 'departments.id = employees.department_id', 'left')
-        ->where('YEAR(work_entries.date)', $year)
-        ->where('MONTH(work_entries.date)', $month)
-        ->orderBy('users.first_name, work_entries.date')
-        ->findAll();
+        $workEntries = $this->workEntriesModel->getCalendarEntriesByMonth($year, $month);
 
         $stats = $this->workEntriesModel->getWorkEntriesStats();
         
         $calendarData = $this->organizeEntriesForCalendar($workEntries, $year, $month);
-        $departmentsModel = model('App\Modules\Departments\Models\DepartmentsModel');
-        $departments = $departmentsModel->select('id, title')
-                               ->where('status', 'Active')
-                               ->orderBy('title', 'ASC')
-                               ->findAll();
+        $departmentsModel = model(DepartmentsModel::class);
+        $departments = $departmentsModel->getActiveDepartments();
 
-        return $this->render($this->viewPrefix . 'index', [
+        $view = $this->viewPrefix . 'index';
+        $data = [
             'workEntries' => $workEntries,
             'calendarData' => $calendarData,
             'stats' => $stats,
@@ -66,7 +56,9 @@ class WorkEntriesController extends AdminController
             'currentMonth' => $month,
             'adminLink' => $this->adminLink,
             'departments' => $departments,
-        ]);
+        ];
+
+        return $this->render($view, $data);
     }
 
   
@@ -109,20 +101,23 @@ class WorkEntriesController extends AdminController
             return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized'));
         }
 
-        $workEntry = $this->workEntriesModel->where('hash_id', $hashId)->first();
+        $workEntry = $this->workEntriesModel->findByHashId($hashId);
 
         if (!$workEntry) {
             return redirect()->to($this->adminLink)->with('error', 'Work entry not found.');
         }
 
-        $employeesModel = model('App\Modules\Employees\Models\EmployeesModel');
-        $employee = $employeesModel->find($workEntry->employee_id);
+        $employeesModel = model(EmployeesModel::class);
+        $employee       = $employeesModel->find($workEntry->employee_id);
 
-        return $this->render($this->viewPrefix . 'show', [
+        $view = $this->viewPrefix . 'show';
+        $data = [
             'workEntry' => $workEntry,
             'employee' => $employee,
             'adminLink' => $this->adminLink,
-        ]);
+        ];
+
+        return $this->render($view, $data);
     }
 
     /**
@@ -134,7 +129,7 @@ class WorkEntriesController extends AdminController
             return redirect()->back()->with('error', lang('Bonfire.notAuthorized'));
         }
 
-        $workEntry = $this->workEntriesModel->where('hash_id', $hashId)->first();
+        $workEntry = $this->workEntriesModel->findByHashId($hashId);
 
         if ($workEntry === null) {
             return redirect()->back()->with('error', 'Work entry not found.');
@@ -148,17 +143,20 @@ class WorkEntriesController extends AdminController
             'work_start_time' => $workSettings->work_start_time ?? '08:30',
             'work_end_time' => $workSettings->work_end_time ?? '17:30',
         ];
-        $employeesModel = model('App\Modules\Employees\Models\EmployeesModel');
-        $employee = $employeesModel->find($workEntry->employee_id);
+        $employeesModel = model(EmployeesModel::class);
+        $employee       = $employeesModel->find($workEntry->employee_id);
 
         helper('form');
 
-        return $this->render($this->viewPrefix . 'form', [
+        $view = $this->viewPrefix . 'form';
+        $data = [
             'workEntry' => $workEntry,
             'employee' => $employee,
             'adminLink' => $this->adminLink,
             'companyWorkSettings' => $companyWorkSettings,
-        ]);
+        ];
+
+        return $this->render($view, $data);
     }
 
     /**
@@ -262,11 +260,11 @@ class WorkEntriesController extends AdminController
             ]);
         }
 
-        $year = $this->request->getPost('year');
-        $month = $this->request->getPost('month');
+        $year         = (int) $this->request->getPost('year');
+        $month        = (int) $this->request->getPost('month');
         $departmentId = $this->request->getPost('department_id');
 
-        if (!$year || !$month) {
+        if (! $year || ! $month) {
             return $this->response->setJSON([
                 'success' => false,
                 'message' => 'Year and month are required.'
@@ -274,17 +272,11 @@ class WorkEntriesController extends AdminController
         }
 
         try {
-            $builder = $this->workEntriesModel
-                ->where('YEAR(work_entries.date)', $year)
-                ->where('MONTH(work_entries.date)', $month)
-                ->where('work_entries.status', 'Logged'); 
+            $departmentFilter = $departmentId !== null && $departmentId !== ''
+                ? (int) $departmentId
+                : null;
 
-            if (!empty($departmentId)) {
-                $builder->join('employees', 'employees.id = work_entries.employee_id', 'left')
-                        ->where('employees.department_id', $departmentId);
-            }
-
-            $workEntries = $builder->findAll();
+            $workEntries = $this->workEntriesModel->getPendingEntriesForMonth($year, $month, $departmentFilter);
 
             if (empty($workEntries)) {
                 return $this->response->setJSON([
@@ -362,18 +354,19 @@ class WorkEntriesController extends AdminController
             $employeeKey = $entry->employee_id;
             if (!isset($employees[$employeeKey])) {
                 $employees[$employeeKey] = [
-                    'id' => $entry->employee_id,
-    'name' => trim(($entry->first_name ?? '') . ' ' . ($entry->middle_name ?? '') . ' ' . ($entry->last_name ?? '')),
-    'employee_code' => $entry->employee_code ?? '',
-    'employee_number' => $entry->employee_number ?? '',
-    'department_id' => $entry->department_id ?? '',
-    'department_name' => $entry->department_name ?? '',
-    'entries' => []
+                    'id'              => $entry->employee_id,
+                     'name'            => trim(($entry->first_name ?? '') . ' ' . ($entry->father_name ?? '')),
+                    'father_name'     => $entry->father_name ?? '',
+                    'employee_code'   => $entry->employee_code ?? '',
+                    'employee_number' => $entry->employee_number ?? '',
+                    'department_id'   => $entry->department_id ?? '',
+                    'department_name' => $entry->department_name ?? '',
+                    'entries'         => [],
                 ];
 
-    log_message('debug', 'Employee: ' . $employees[$employeeKey]['name'] . 
-    ', Dept ID: ' . $employees[$employeeKey]['department_id'] . 
-    ', Dept Name: ' . $employees[$employeeKey]['department_name']);
+                log_message('debug', 'Employee: ' . $employees[$employeeKey]['name'] .
+                    ', Dept ID: ' . $employees[$employeeKey]['department_id'] .
+                    ', Dept Name: ' . $employees[$employeeKey]['department_name']);
             }
         }
         
@@ -397,28 +390,21 @@ class WorkEntriesController extends AdminController
  */
 public function ajaxCalendar()
 {
-    $year = (int)($this->request->getGet('year') ?? date('Y'));
+    $year  = (int)($this->request->getGet('year') ?? date('Y'));
     $month = (int)($this->request->getGet('month') ?? date('n'));
-    
-    $workEntries = $this->workEntriesModel
-        ->select('work_entries.*, users.first_name,
-                  employees.employee_code, employees.employee_number, employees.department_id,
-                  departments.title as department_name')
-        ->join('employees', 'employees.id = work_entries.employee_id', 'left')
-        ->join('users', 'users.id = employees.user_id', 'left')
-        ->join('departments', 'departments.id = employees.department_id', 'left')
-        ->where('YEAR(work_entries.date)', $year)
-        ->where('MONTH(work_entries.date)', $month)
-        ->orderBy('users.first_name, work_entries.date')
-        ->findAll();
-    
+
+    $workEntries  = $this->workEntriesModel->getCalendarEntriesByMonth($year, $month);
     $calendarData = $this->organizeEntriesForCalendar($workEntries, $year, $month);
-    
-    return $this->render($this->viewPrefix . '_calendar_table', [
+
+    $view = $this->viewPrefix . '_calendar_table';
+    $data = [
         'calendarData' => $calendarData,
-        'adminLink' => $this->adminLink,
-    ]);
+        'adminLink'    => $this->adminLink,
+    ];
+
+    return $this->render($view, $data);
 }
+
     /**
      * Display the generate work entries modal
      */
@@ -428,14 +414,26 @@ public function ajaxCalendar()
             return $this->response->setJSON(['error' => lang('Bonfire.notAuthorized')]);
         }
 
+        $year  = (int) ($this->request->getGet('year') ?? date('Y'));
+        $month = (int) ($this->request->getGet('month') ?? date('n'));
+
+        $baseDate  = sprintf('%04d-%02d-01', $year, $month);
+        $startDate = date('Y-m-01', strtotime($baseDate));
+        $endDate   = date('Y-m-t', strtotime($baseDate));
+
         $workSettingsModel = model('App\Modules\Company\Models\CompanyWorkSettingsModel');
         $workSettings = $workSettingsModel->getWorkSettings();
         $workingDays = $workSettingsModel->getWorkingDaysArray();
 
-        return $this->render($this->viewPrefix . '_generate_modal', [
+        $view = $this->viewPrefix . '_generate_modal';
+        $data = [
             'workSettings' => $workSettings,
             'workingDays' => $workingDays,
-        ]);
+            'startDate'   => $startDate,
+            'endDate'     => $endDate,
+        ];
+
+        return $this->render($view, $data);
     }
 
     /**
@@ -447,7 +445,10 @@ public function loadImportModal()
         return $this->response->setJSON(['error' => lang('Bonfire.notAuthorized')]);
     }
 
-    return $this->render($this->viewPrefix . '_import_modal', []);
+    $view = $this->viewPrefix . '_import_modal';
+    $data = [];
+
+    return $this->render($view, $data);
 }
 /**
  * Download Excel template for attendance import
@@ -600,7 +601,7 @@ public function importAttendance()
         $spreadsheet = $reader->load($file->getTempName());
         $worksheet = $spreadsheet->getActiveSheet();
         
-        $employeesModel = model('App\Modules\Employees\Models\EmployeesModel');
+        $employeesModel = model(EmployeesModel::class);
         $imported = 0;
         $updated = 0;
         $errors = [];

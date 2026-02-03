@@ -1,38 +1,34 @@
 <!-- Generate Work Entries Modal -->
 <div class="modal fade" id="generateModal" tabindex="-1" aria-labelledby="generateModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content">
+        <div class="modal-content border-0 shadow-sm">
+
             <form action="<?= site_url(ADMIN_AREA . '/payroll/work-entries/generate') ?>" method="post" id="generateForm">
                 <?= csrf_field() ?>
                 
-                <div class="modal-header border-0 pb-0">
-                    <h5 class="modal-title" id="generateModalLabel">
-                        <i data-lucide="calendar-plus" class="me-2"></i><?= lang('WorkEntries.generateWorkEntries') ?>
-                    </h5>
+                <div class="modal-header border-0 pb-0 px-4 pt-4 align-items-start">
+                    <div>
+                        <h5 class="modal-title d-flex align-items-center" id="generateModalLabel">
+                            <span class="rounded-circle bg-primary bg-opacity-10 d-inline-flex align-items-center justify-content-center me-2" style="width: 32px; height: 32px;">
+                                <i data-lucide="calendar-plus" class="text-primary" style="width: 18px; height: 18px;"></i>
+                            </span>
+                            <span><?= lang('WorkEntries.generateWorkEntries') ?></span>
+                        </h5>
+                    
+                    </div>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 
                 <div class="modal-body px-4 py-3">
-                    <div class="alert alert-info border-0 bg-info bg-opacity-10">
-                        <div class="d-flex">
-                            <i data-lucide="info" class="text-info me-2 flex-shrink-0" style="width: 20px; height: 20px;"></i>
-                            <div>
-                                <strong><?= lang('WorkEntries.generateWorkEntriesInfo') ?></strong><br>
-                                <small class="text-muted">
-                                    <?= lang('WorkEntries.generateWorkEntriesDescription') ?>
-                                </small>
-                            </div>
-                        </div>
-                    </div>
-                    
-                    <div class="row">
+
+                    <div class="row mt-2">
                         <div class="col-md-6 mb-3">
                             <label for="start_date" class="form-label"><?= lang('WorkEntries.startDate') ?> <span class="text-danger">*</span></label>
                             <input type="date" 
                                    class="form-control" 
                                    id="start_date" 
                                    name="start_date" 
-                                   value="<?= date('Y-m-01') ?>"
+                                   value="<?= isset($startDate) ? esc($startDate) : date('Y-m-01') ?>"
                                    required>
                         </div>
                         <div class="col-md-6 mb-3">
@@ -41,7 +37,7 @@
                                    class="form-control" 
                                    id="end_date" 
                                    name="end_date" 
-                                   value="<?= date('Y-m-t') ?>"
+                                   value="<?= isset($endDate) ? esc($endDate) : date('Y-m-t') ?>"
                                    required>
                         </div>
                     </div>

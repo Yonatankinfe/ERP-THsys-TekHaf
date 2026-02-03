@@ -35,11 +35,14 @@ class DeductionTypesController extends AdminController
         }
 
         $deductionTypes = $this->deductionTypesModel->findAll();
-
-        return $this->render($this->viewPrefix . 'index', [
+        
+        $view = $this->viewPrefix . 'index';
+        $data = [
             'deductionTypes' => $deductionTypes,
             'adminLink'      => $this->adminLink,
-        ]);
+        ];
+
+        return $this->render($view, $data);
     }
 
     /**
@@ -54,10 +57,16 @@ class DeductionTypesController extends AdminController
         $deductionType = new DeductionType();
         helper('form');
 
-        return $this->render($this->viewPrefix . 'form', [
+        $view = $this->request->hasHeader('HX-Request')
+            ? $this->viewPrefix . '_form_modal'
+            : $this->viewPrefix . 'form';
+        
+        $data = [
             'deductionType' => $deductionType,
             'adminLink'     => $this->adminLink,
-        ]);
+        ];
+
+        return $this->render($view, $data);
     }
 
     /**
@@ -69,18 +78,21 @@ class DeductionTypesController extends AdminController
             return redirect()->back()->with('error', lang('Bonfire.notAuthorized'));
         }
 
-        $deductionType = $this->deductionTypesModel->where('hash_id', $hashId)->first();
+        $deductionType = $this->deductionTypesModel->findByHashId($hashId);
 
         if ($deductionType === null) {
             return redirect()->back()->with('error', lang('Bonfire.resourceNotFound', ['Deduction Type']));
         }
 
         helper('form');
-
-        return $this->render($this->viewPrefix . 'form', [
+        
+        $view = $this->viewPrefix . '_form_modal';
+        $data = [
             'deductionType' => $deductionType,
             'adminLink'     => $this->adminLink,
-        ]);
+        ];
+
+        return $this->render($view, $data);
     }
 
     /**
@@ -132,14 +144,44 @@ class DeductionTypesController extends AdminController
         
         $deductionType = $this->deductionTypesModel->where('hash_id', $hashId)->first();
 
-        if (!$deductionType) {
+        if (! $deductionType) {
             return redirect()->to($this->adminLink)->with('error', 'Deduction Type not found.');
         }
 
-        return $this->render($this->viewPrefix . 'show', [
+        $view = $this->request->hasHeader('HX-Request')
+            ? $this->viewPrefix . '_show_modal'
+            : $this->viewPrefix . 'show';
+        
+        $data = [
             'deductionType' => $deductionType,
             'adminLink'     => $this->adminLink,
-        ]);
+        ];
+
+        return $this->render($view, $data);
+    }
+
+    /**
+     * Load delete confirmation modal for a deduction type (HTMX).
+     */
+    public function deleteModal($hashId)
+    {
+        if (! auth()->user()->can('payroll.delete')) {
+            return redirect()->back()->with('error', lang('Bonfire.notAuthorized'));
+        }
+
+        $deductionType = $this->deductionTypesModel->where('hash_id', $hashId)->first();
+
+        if (! $deductionType) {
+            return redirect()->back()->with('error', 'Deduction Type not found.');
+        }
+
+        $view = $this->viewPrefix . '_delete_modal';
+        $data = [
+            'deductionType' => $deductionType,
+            'adminLink'     => $this->adminLink,
+        ];
+
+        return $this->render($view, $data);
     }
 
     /**
@@ -161,7 +203,7 @@ class DeductionTypesController extends AdminController
             return redirect()->back()->with('error', lang('Bonfire.unknownError'));
         }
 
-        return redirect()->back()->with('message', lang('Bonfire.resourceDeleted', ['Deduction Type']));
+        return redirect()->to($this->adminLink)->with('message', lang('Bonfire.resourceDeleted', ['Deduction Type']));
     }
 
     /**

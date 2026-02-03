@@ -408,7 +408,8 @@
 
         if (!Array.isArray(rawData) || rawData.length <= 1) {
             return;
-        }
+        } 
+        
 
         var data = google.visualization.arrayToDataTable(rawData);
 

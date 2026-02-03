@@ -281,6 +281,13 @@ class AuthGroups extends BonfireAuthGroups
         'leave.delete'        => 'Can delete existing Leave',
         'leave.settings'      => 'Can manage Leave settings in admin area',
 
+        'loans.list'          => 'Can view list of loans',
+        'loans.view'          => 'Can view loans details',
+        'loans.create'        => 'Can create new loans',
+        'loans.edit'          => 'Can edit existing loans',
+        'loans.delete'        => 'Can delete existing loans',
+        'loans.settings'      => 'Can manage loans settings in admin area',
+
         'transfers.list'          => 'Can view list of transfer request',
         'transfers.view'          => 'Can view transfer request details',
         'transfers.create'        => 'Can create new transfer',

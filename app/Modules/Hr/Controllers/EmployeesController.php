@@ -410,7 +410,7 @@ class EmployeesController extends AdminController
         // Load the add work experience view
         helper("form");
         return $this->render(
-            $this->viewPrefix . "_add_work_experience_employee",
+            $this->viewPrefix . "/employees/_add_work_experience_employee",
             [
                 "employee" => $employee,
                 "adminLink" => $this->adminLink,
@@ -1421,6 +1421,7 @@ class EmployeesController extends AdminController
                 "uploaded_by" => $uploadedBy,
                 "updated_by" => $uploadedBy,
                 "uploaded_at" => date("Y-m-d H:i:s"),
+                "status" => "pending",
                 "path" => $filePath,
                 "file_size" => $fileSize,
 
@@ -1566,6 +1567,7 @@ class EmployeesController extends AdminController
                 "uploaded_by" => $uploadedBy,
                 "updated_by" => $uploadedBy,
                 "uploaded_at" => date("Y-m-d H:i:s"),
+                "status" => "pending",
                 "path" => $filePath,
                 "file_size" => $fileSize,
                 // 'generated_date' => date('Y-m-d H:i:s'),
@@ -1705,6 +1707,7 @@ class EmployeesController extends AdminController
                 "uploaded_by" => $uploadedBy,
                 "updated_by" => $uploadedBy,
                 "uploaded_at" => date("Y-m-d H:i:s"),
+                "status" => "pending",
                 "path" => $filePath,
                 "file_size" => $fileSize,
                 // 'generated_date' => date('Y-m-d H:i:s'),
@@ -1835,6 +1838,7 @@ class EmployeesController extends AdminController
                     "uploaded_by" => $uploadedBy,
                     "updated_by" => $uploadedBy,
                     "uploaded_at" => date("Y-m-d H:i:s"),
+                    "status" => "pending",
                     "path" => $filePath,
                     "file_size" => $fileSize,
                     //'generated_date' => date('Y-m-d H:i:s'),
@@ -1958,7 +1962,7 @@ class EmployeesController extends AdminController
 
         helper("form");
         return $this->render(
-            $this->viewPrefix . "_remove_experience_attachment",
+            $this->viewPrefix . "/employees/_remove_experience_attachment",
             [
                 "document" => $document,
                 "adminLink" => $this->adminLink,

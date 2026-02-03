@@ -91,7 +91,7 @@ class WorkEntriesModel extends Model
      */
     public function generateWorkEntries(string $startDate, string $endDate): bool
     {
-        $employeesModel = model('App\Modules\Employees\Models\EmployeesModel');
+        $employeesModel = model('App\\Modules\\Hr\\Models\\EmployeesModel');
         $workSettingsModel = model('App\Modules\Company\Models\CompanyWorkSettingsModel');
         
         $employees = $employeesModel->findAll();
@@ -182,25 +182,26 @@ class WorkEntriesModel extends Model
     }
 
     /**
-     * Get work entries for a specific month and year
+     * Get work entries for a specific month and year with employee and department info
+     * used for the Work Entries calendar.
      *
      * @param int $year
      * @param int $month
      * @return array
      */
-    public function getWorkEntriesByMonth(int $year, int $month): array
+    public function getCalendarEntriesByMonth(int $year, int $month): array
     {
-        $startDate = sprintf('%04d-%02d-01', $year, $month);
-        $endDate = date('Y-m-t', strtotime($startDate));
-        
-        return $this->select('work_entries.*, u.first_name, u.last_name')
-                    ->join('employees e', 'e.id = work_entries.employee_id')
-                    ->join('users u', 'u.id = e.user_id')
-                    ->where('work_entries.date >=', $startDate)
-                    ->where('work_entries.date <=', $endDate)
-                    ->orderBy('u.first_name')
-                    ->orderBy('work_entries.date')
-                    ->findAll();
+        return $this
+            ->select('work_entries.*, users.first_name, users.last_name as father_name,
+                      employees.employee_code, employees.employee_number, employees.department_id,
+                      departments.title as department_name')
+            ->join('employees', 'employees.id = work_entries.employee_id', 'left')
+            ->join('users', 'users.id = employees.user_id', 'left')
+            ->join('departments', 'departments.id = employees.department_id', 'left')
+            ->where('YEAR(work_entries.date)', $year)
+            ->where('MONTH(work_entries.date)', $month)
+            ->orderBy('users.first_name, work_entries.date')
+            ->findAll();
     }
 
     /**
@@ -218,6 +219,41 @@ class WorkEntriesModel extends Model
             'pending_approvals' => $this->where('status', 'Logged')->countAllResults(),
             'approved_entries' => $this->where('status', 'Approved')->countAllResults()
         ];
+    }
+
+    /**
+     * Get all pending (Logged) work entries for a specific year/month,
+     * optionally filtered by department.
+     *
+     * @param int      $year
+     * @param int      $month
+     * @param int|null $departmentId
+     *
+     * @return array|WorkEntry[]
+     */
+    public function getPendingEntriesForMonth(int $year, int $month, ?int $departmentId = null)
+    {
+        $builder = $this->where('YEAR(work_entries.date)', $year)
+                        ->where('MONTH(work_entries.date)', $month)
+                        ->where('work_entries.status', 'Logged');
+
+        if ($departmentId !== null) {
+            $builder = $builder->join('employees', 'employees.id = work_entries.employee_id', 'left')
+                               ->where('employees.department_id', $departmentId);
+        }
+
+        return $builder->findAll();
+    }
+
+    /**
+     * Find a single work entry by its hash ID.
+     *
+     * @param string $hashId
+     * @return WorkEntry|null
+     */
+    public function findByHashId(string $hashId): ?WorkEntry
+    {
+        return $this->where('hash_id', $hashId)->first();
     }
 
     /**

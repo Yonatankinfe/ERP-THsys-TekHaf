@@ -257,7 +257,10 @@
 
 <script>
 function loadGenerateModal() {
-    fetch('<?= $adminLink ?>generate-modal')
+    const month = document.getElementById('calendarMonth').value;
+    const year  = document.getElementById('calendarYear').value;
+
+    fetch('<?= $adminLink ?>generate-modal?year=' + year + '&month=' + month)
         .then(response => response.text())
         .then(html => {
             const container = document.getElementById('modals-container');
@@ -276,7 +279,6 @@ function loadGenerateModal() {
                 script.remove();
             });
             
-            // Reinitialize lucide icons
             if (typeof lucide !== 'undefined') {
                 lucide.createIcons();
             }
@@ -361,7 +363,6 @@ function showWorkEntryGenerationLoader() {
     
     document.body.appendChild(overlay);
     
-    // Initialize lucide icons in the overlay
     if (typeof lucide !== 'undefined') {
         lucide.createIcons();
     }

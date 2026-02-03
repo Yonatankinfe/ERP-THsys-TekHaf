@@ -11,14 +11,14 @@
         </div>
         <div class="d-flex gap-2">
             <button type="button" 
-                    class="btn btn-success" 
+                    class="btn btn-outline-primary rounded-pill" 
                     hx-get="<?= $adminLink ?>generate-next-modal" 
                     hx-target="#modalContainer" 
                     hx-swap="innerHTML">
                 <i data-lucide="plus-circle" class="me-2"></i><?= lang('PayrollPeriods.generateNext') ?>
             </button>
-            <a href="<?= $adminLink ?>create" class="btn btn-primary">
-                <i data-lucide="plus" class="me-2"></i><?= lang('PayrollPeriods.createPeriod') ?>
+            <a href="<?= $adminLink ?>create" class="btn btn-primary rounded-pill">
+                <?= lang('PayrollPeriods.createPeriod') ?>
             </a>
         </div>
     </div>
@@ -29,7 +29,7 @@
             <div class="card border-0 shadow-sm h-100">
                 <div class="card-body p-4">
                     <div class="d-flex align-items-center">
-                        <div class="bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 60px; height: 60px;">
+                        <div class="bg-light rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 60px; height: 60px;">
                             <i data-lucide="calendar" class="text-primary" style="width: 24px; height: 24px;"></i>
                         </div>
                         <div class="flex-grow-1 ms-3">
@@ -44,8 +44,8 @@
             <div class="card border-0 shadow-sm h-100">
                 <div class="card-body p-4">
                     <div class="d-flex align-items-center">
-                        <div class="bg-secondary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 60px; height: 60px;">
-                            <i data-lucide="edit-3" class="text-secondary" style="width: 24px; height: 24px;"></i>
+                        <div class="bg-light rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 60px; height: 60px;">
+                            <i data-lucide="edit-3" class="text-primary" style="width: 24px; height: 24px;"></i>
                         </div>
                         <div class="flex-grow-1 ms-3">
                             <h6 class="text-muted mb-1"><?= lang('PayrollPeriods.draftPeriods') ?></h6>
@@ -59,8 +59,8 @@
             <div class="card border-0 shadow-sm h-100">
                 <div class="card-body p-4">
                     <div class="d-flex align-items-center">
-                        <div class="bg-warning bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 60px; height: 60px;">
-                            <i data-lucide="clock" class="text-warning" style="width: 24px; height: 24px;"></i>
+                        <div class="bg-light rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 60px; height: 60px;">
+                            <i data-lucide="clock" class="text-primary" style="width: 24px; height: 24px;"></i>
                         </div>
                         <div class="flex-grow-1 ms-3">
                             <h6 class="text-muted mb-1"><?= lang('PayrollPeriods.processingPeriods') ?></h6>
@@ -74,8 +74,8 @@
             <div class="card border-0 shadow-sm h-100">
                 <div class="card-body p-4">
                     <div class="d-flex align-items-center">
-                        <div class="bg-success bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 60px; height: 60px;">
-                            <i data-lucide="check-circle" class="text-success" style="width: 24px; height: 24px;"></i>
+                        <div class="bg-light rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 60px; height: 60px;">
+                            <i data-lucide="check-circle" class="text-primary" style="width: 24px; height: 24px;"></i>
                         </div>
                         <div class="flex-grow-1 ms-3">
                             <h6 class="text-muted mb-1"><?= lang('PayrollPeriods.completedPeriods') ?></h6>
@@ -88,31 +88,20 @@
     </div>
 
     <!-- Search and Filter Section -->
-    <div class="card border-0 shadow-sm mb-4">
-        <div class="card-header bg-white border-0 px-4 py-3">
-            <div class="d-flex justify-content-between align-items-center">
-                <h6 class="mb-0">
-                    <i data-lucide="search" class="me-2" style="width: 20px; height: 20px;"></i>
-                    <?= lang('PayrollPeriods.searchAndFilter') ?>
-                </h6>
-                <button type="button" class="btn btn-outline-secondary btn-sm" onclick="clearFilters()">
-                    <i data-lucide="x" class="me-1" style="width: 14px; height: 14px;"></i>
-                    <?= lang('PayrollPeriods.clearFilters') ?>
-                </button>
-            </div>
-        </div>
-        <div class="card-body px-4 py-3">
+    <div class="card border-0 shadow-sm mb-3">
+      
+        <div class="card-body px-3 py-2">
             <form method="get" action="<?= $adminLink ?>" id="filterForm">
-                <div class="row g-3">
+                <div class="row g-2 align-items-end">
                     <!-- Search -->
                     <div class="col-md-4">
-                        <label for="search" class="form-label"><?= lang('PayrollPeriods.searchPeriods') ?></label>
-                        <div class="input-group">
-                            <span class="input-group-text">
-                                <i data-lucide="search" style="width: 16px; height: 16px;"></i>
+                        <label for="search" class="form-label mb-1 small text-muted"><?= lang('PayrollPeriods.searchPeriods') ?></label>
+                        <div class="input-group input-group-sm">
+                            <span class="input-group-text bg-light border-end-0">
+                                <i data-lucide="search" style="width: 14px; height: 14px;"></i>
                             </span>
                             <input type="text" 
-                                   class="form-control" 
+                                   class="form-control border-start-0 form-control-sm" 
                                    id="search" 
                                    name="search"
                                    placeholder="<?= lang('PayrollPeriods.searchPlaceholder') ?>"
@@ -123,8 +112,8 @@
 
                     <!-- Year Filter -->
                     <div class="col-md-3">
-                        <label for="year" class="form-label"><?= lang('PayrollPeriods.year') ?></label>
-                        <select class="form-select" id="year" name="year" onchange="submitFilter()">
+                        <label for="year" class="form-label mb-1 small text-muted"><?= lang('PayrollPeriods.year') ?></label>
+                        <select class="form-select form-select-sm" id="year" name="year" onchange="submitFilter()">
                             <option value=""><?= lang('PayrollPeriods.allYears') ?></option>
                             <?php foreach ($years as $year): ?>
                                 <option value="<?= $year ?>" <?= ($filters['year'] == $year) ? 'selected' : '' ?>>
@@ -136,8 +125,8 @@
 
                     <!-- Status Filter -->
                     <div class="col-md-3">
-                        <label for="status" class="form-label"><?= lang('PayrollPeriods.status') ?></label>
-                        <select class="form-select" id="status" name="status" onchange="submitFilter()">
+                        <label for="status" class="form-label mb-1 small text-muted"><?= lang('PayrollPeriods.status') ?></label>
+                        <select class="form-select form-select-sm" id="status" name="status" onchange="submitFilter()">
                             <option value=""><?= lang('PayrollPeriods.allStatuses') ?></option>
                             <option value="Draft" <?= ($filters['status'] == 'Draft') ? 'selected' : '' ?>><?= lang('PayrollPeriods.draft') ?></option>
                             <option value="Processing" <?= ($filters['status'] == 'Processing') ? 'selected' : '' ?>><?= lang('PayrollPeriods.processing') ?></option>
@@ -145,7 +134,12 @@
                             <option value="Locked" <?= ($filters['status'] == 'Locked') ? 'selected' : '' ?>><?= lang('PayrollPeriods.locked') ?></option>
                         </select>
                     </div>
-
+                     <div class="col-md-2">
+   <button type="button" class="btn btn-outline-secondary btn-sm" onclick="clearFilters()">
+                    <i data-lucide="x" class="me-1" style="width: 14px; height: 14px;"></i>
+                    <?= lang('PayrollPeriods.clearFilters') ?>
+                </button>
+                </div>
                 </div>
             </form>
         </div>
@@ -157,22 +151,22 @@
         <div class="card-header bg-white border-0 px-4 py-3" id="bulkActionsBar" style="display: none;">
             <div class="d-flex justify-content-between align-items-center">
                 <div>
-                    <span class="fw-medium"><span id="selectedCount">0</span> period(s) selected</span>
+                    <span class="fw-medium"><span id="selectedCount">0</span> <?= lang('PayrollPeriods.periodsSelected') ?></span>
                 </div>
                 <div class="d-flex gap-2">
                     <select class="form-select form-select-sm" id="bulkStatus" style="width: auto;">
-                        <option value="">Select Status</option>
-                        <option value="Processing">Mark as Processing</option>
-                        <option value="Completed">Mark as Completed</option>
-                        <option value="Locked">Mark as Locked</option>
+                        <option value=""><?= lang('PayrollPeriods.bulkSelectStatusPlaceholder') ?></option>
+                        <option value="Processing"><?= lang('PayrollPeriods.bulkMarkProcessing') ?></option>
+                        <option value="Completed"><?= lang('PayrollPeriods.bulkMarkCompleted') ?></option>
+                        <option value="Locked"><?= lang('PayrollPeriods.bulkMarkLocked') ?></option>
                     </select>
                     <button type="button" class="btn btn-primary btn-sm" onclick="applyBulkAction()">
                         <i data-lucide="check" class="me-1" style="width: 14px; height: 14px;"></i>
-                        Apply
+                        <?= lang('PayrollPeriods.apply') ?>
                     </button>
                     <button type="button" class="btn btn-outline-secondary btn-sm" onclick="clearSelection()">
                         <i data-lucide="x" class="me-1" style="width: 14px; height: 14px;"></i>
-                        Cancel
+                        <?= lang('PayrollPeriods.cancel') ?>
                     </button>
                 </div>
             </div>
@@ -185,7 +179,7 @@
                         <thead class="bg-light">
                             <tr>
                                 <th class="px-4 py-3" style="width: 40px;">
-                                    <input type="checkbox" class="form-check-input" id="selectAll" onchange="toggleSelectAll()">
+                                    <input type="checkbox" class="form-check-input" id="selectAll" onchange="toggleSelectAllPeriods()">
                                 </th>
                                 <th class="px-4 py-3 text-muted fw-medium"><?= lang('PayrollPeriods.periodName') ?></th>
                                 <th class="px-4 py-3 text-muted fw-medium"><?= lang('PayrollPeriods.dateRange') ?></th>
@@ -202,9 +196,9 @@
                                     </td>
                                     <td class="px-4 py-3">
                                         <div class="d-flex align-items-center">
-                                            <div class="bg-<?= $period->getStatusColor() ?> bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 40px; height: 40px;">
+                                            <!-- <div class="bg-<?= $period->getStatusColor() ?> bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 40px; height: 40px;">
                                                 <i data-lucide="calendar" class="text-<?= $period->getStatusColor() ?>" style="width: 18px; height: 18px;"></i>
-                                            </div>
+                                            </div> -->
                                             <div>
                                                 <div class="fw-medium">
                                                     <a href="<?= $adminLink ?>payroll-sheets/<?= $period->hash_id ?>" class="text-decoration-none">
@@ -262,7 +256,11 @@
                                                     <li><hr class="dropdown-divider"></li>
                                                     <?php foreach ($period->getNextAllowedStatuses() as $nextStatus): ?>
                                                         <li>
-                                                            <a class="dropdown-item" href="#" onclick="changeStatus('<?= $period->hash_id ?>', '<?= $nextStatus ?>')">
+                                                            <a class="dropdown-item"
+                                                               href="#"
+                                                               hx-get="<?= $adminLink ?>change-status-modal/<?= $period->hash_id ?>?status=<?= urlencode($nextStatus) ?>"
+                                                               hx-target="#modalContainer"
+                                                               hx-swap="innerHTML">
                                                                 <i data-lucide="arrow-right" class="me-2" style="width: 16px; height: 16px;"></i>
                                                                 <?= lang('PayrollPeriods.changeTo') ?> <?= $nextStatus ?>
                                                             </a>
@@ -306,6 +304,8 @@
 <div class="modal fade" id="generateNextPeriodModal" tabindex="-1" aria-labelledby="generateNextPeriodModalLabel" aria-hidden="true">
     <div id="modalContainer"></div>
 </div>
+
+<?= view('App\\Modules\\Payroll\\Views\\PayrollPeriods\\_payroll_generation_loader') ?>
 
 <script>
 document.addEventListener('DOMContentLoaded', function() {
@@ -379,7 +379,6 @@ function clearFilters() {
 // HTMX event listeners for modal
 document.body.addEventListener('htmx:afterSwap', function(event) {
     if (event.detail.target.id === 'modalContainer') {
-        // Reinitialize lucide icons in the modal
         if (typeof lucide !== 'undefined') {
             lucide.createIcons();
         }
@@ -390,7 +389,6 @@ document.body.addEventListener('htmx:afterSwap', function(event) {
     }
 });
 
-// Function to show loading overlay when form is submitted
 function showLoadingOverlay() {
     // Hide the modal first
     const modalElement = document.getElementById('generateNextPeriodModal');
@@ -399,85 +397,19 @@ function showLoadingOverlay() {
         modal.hide();
     }
     
-    // Show loading overlay
     showPayrollGenerationLoader();
     
-    // Return true to allow form submission to continue
     return true;
 }
 
 function showPayrollGenerationLoader() {
-    // Create loading overlay
-    const overlay = document.createElement('div');
-    overlay.id = 'payrollGenerationLoader';
-    overlay.style.cssText = `
-        position: fixed;
-        top: 0;
-        left: 0;
-        width: 100%;
-        height: 100%;
-        background: rgba(0, 0, 0, 0.8);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        z-index: 9999;
-        backdrop-filter: blur(5px);
-    `;
-    
-    overlay.innerHTML = `
-        <div style="
-            background: white;
-            border-radius: 16px;
-            padding: 40px 60px;
-            text-align: center;
-            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
-            max-width: 500px;
-            animation: fadeInScale 0.3s ease-out;
-        ">
-            <div style="margin-bottom: 24px;">
-                <div class="spinner-border text-success" role="status" style="width: 4rem; height: 4rem; border-width: 0.3rem;">
-                    <span class="visually-hidden">Loading...</span>
-                </div>
-            </div>
-            <h4 style="color: #2c3e50; margin-bottom: 12px; font-weight: 600;">Generating Payroll Period</h4>
-            <p style="color: #6c757d; margin-bottom: 20px; font-size: 15px;">Please wait while we create the next payroll period and generate payroll sheets for all employees...</p>
-            <div style="
-                background: #f8f9fa;
-                border-radius: 8px;
-                padding: 16px;
-                margin-top: 20px;
-            ">
-                <div style="display: flex; align-items: center; justify-content: center; gap: 8px; color: #495057; font-size: 14px;">
-                    <div class="spinner-grow spinner-grow-sm text-success" role="status"></div>
-                    <span>Processing employee data...</span>
-                </div>
-            </div>
-            <p style="color: #95a5a6; margin-top: 20px; margin-bottom: 0; font-size: 13px;">
-                <i data-lucide="info" style="width: 14px; height: 14px; margin-right: 4px;"></i>
-                This may take a few moments depending on the number of employees
-            </p>
-        </div>
-    `;
-    
-    // Add animation keyframes
-    const style = document.createElement('style');
-    style.textContent = `
-        @keyframes fadeInScale {
-            from {
-                opacity: 0;
-                transform: scale(0.9);
-            }
-            to {
-                opacity: 1;
-                transform: scale(1);
-            }
-        }
-    `;
-    document.head.appendChild(style);
-    
-    document.body.appendChild(overlay);
-    
-    // Initialize lucide icons in the overlay
+    const overlay = document.getElementById('payrollGenerationLoader');
+    if (!overlay) {
+        return;
+    }
+
+    overlay.style.display = 'flex';
+
     if (typeof lucide !== 'undefined') {
         lucide.createIcons();
     }
@@ -534,12 +466,19 @@ function deletePeriod(hashId) {
 }
 
 // Bulk Actions Functions
-function toggleSelectAll() {
+function toggleSelectAllPeriods() {
     const selectAll = document.getElementById('selectAll');
     const checkboxes = document.querySelectorAll('.period-checkbox');
+
+    const allChecked = Array.from(checkboxes).every(cb => cb.checked);
+    const newState = !allChecked;
+
     checkboxes.forEach(checkbox => {
-        checkbox.checked = selectAll.checked;
+        checkbox.checked = newState;
     });
+
+    selectAll.checked = newState;
+
     updateBulkActions();
 }
 

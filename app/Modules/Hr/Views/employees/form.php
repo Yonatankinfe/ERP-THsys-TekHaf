@@ -1614,36 +1614,93 @@ document.addEventListener('DOMContentLoaded', function() {
             <h3 class="fs-5 fw-semibold text-dark mt-4 mb-3 border-bottom pb-2"><?= lang('Hr.attachments') ?></h3>
         </div>
 
-        <!-- Document Display -->
+        <?php
+            $currentUser = auth()->user();
+            $currentUserId = (int) ($currentUser->id ?? 0);
+            $employeeSupervisorId = isset($employee->supervisor_id) ? (int) $employee->supervisor_id : 0;
+            $canApproveEmployeeDocuments = $currentUser && (
+                $currentUser->inGroup('superadmin') ||
+                ($employeeSupervisorId > 0 && $employeeSupervisorId === $currentUserId)
+            );
+        ?>
+        <!-- Police Certificate Display -->
         <?php if (!empty($policeDocument)): ?>
             <div class="row align-items-start g-3 py-3 rounded hover-bg-light">
                 <div class="col-auto text-primary">
                     <i data-lucide="paperclip"></i>
                 </div>
-                <div class="col">
-                    <h4 class="fs-6 fw-bold mb-1"><?= esc(ucfirst(str_replace('_', ' ', $policeDocument->document_type))) ?></h4>
-                    <p class="text-muted mb-1"><?= esc($policeDocument->document_number) ?></p>
-                    <small class="text-muted">
-                        <?= lang('Hr.uploaded') ?>: <?= $policeDocument->uploaded_at ? date('M d, Y', strtotime($policeDocument->uploaded_at)) : 'Unknown' ?>
-                    </small>
-                     <?php if (auth()->user()->inGroup('superadmin', 'admin', 'ceo', 'hr_manager')): ?>
-                        <br/>
+                <div class="col d-flex align-items-start gap-2">
+                    <div>
+                        <h4 class="fs-6 fw-bold mb-1"><?= esc(ucfirst(str_replace('_', ' ', $policeDocument->document_type))) ?></h4>
+                        <p class="text-muted mb-1"><?= esc($policeDocument->document_number) ?></p>
+                        <small class="text-muted d-block">
+                            <?= lang('Hr.uploaded') ?>: <?= $policeDocument->uploaded_at ? date('M d, Y', strtotime($policeDocument->uploaded_at)) : 'Unknown' ?>
+                            <?php if (isset($policeDocument->status) && $policeDocument->status): ?>
+                                <span class="badge bg-<?= $policeDocument->status === 'approved' ? 'success' : 'warning' ?>">
+                                    <?= esc(ucfirst($policeDocument->status)) ?>
+                                </span>
+                            <?php endif; ?>
+                        </small>
+                    </div>
+                    <?php if (auth()->user()->inGroup('superadmin', 'admin', 'ceo', 'hr_manager')): ?>
+                        <div class="ms-2">
+                            <div class="dropdown">
+                                <button
+                                    class="btn btn-sm btn-outline-secondary border-0"
+                                    type="button"
+                                    id="policeDocumentActions"
+                                    data-bs-toggle="dropdown"
+                                    aria-expanded="false"
+                                >
+                                    <i class="bi bi-three-dots-vertical"></i>
+                                </button>
+                                <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="policeDocumentActions">
+                                    <li>
+                                        <a
+                                            class="dropdown-item"
+                                            href="<?= site_url($policeDocument->path) ?>"
+                                            target="_blank"
+                                        >
+                                            <?= lang('DocumentType.view') ?>
+                                        </a>
+                                    </li>
 
-                         <button class="btn btn-sm mt-2 btn-outline-danger rounded-pill"
-                                hx-get="<?= $adminLink . 'police_document_remove/' . esc($policeDocument->hash_id) ?>"
-                                hx-target="#modals-container"
-                                hx-trigger="click"
-                                hx-swap="innerHTML"
-                                _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                <i class="fa fa-trash"></i> <?= lang('Jobs.delete') ?>
-                            </button>
+                                    <?php if (isset($policeDocument->status) && $policeDocument->status === 'pending' && auth()->user()->can('documents.edit') && $canApproveEmployeeDocuments): ?>
+                                        <li><hr class="dropdown-divider"></li>
+                                        <li>
+                                            <a
+                                                class="dropdown-item text-success"
+                                                href="#"
+                                                hx-get="<?= url_to('documents-approve-modal', esc($policeDocument->hash_id)) ?>"
+                                                hx-target="#modals-container"
+                                                hx-trigger="click"
+                                                hx-swap="innerHTML"
+                                                _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop"
+                                            >
+                                                <?= lang('DocumentType.approve') ?>
+                                            </a>
+                                        </li>
+                                    <?php endif; ?>
 
+                                    <li><hr class="dropdown-divider"></li>
+                                    <li>
+                                        <a
+                                            class="dropdown-item text-danger"
+                                            href="#"
+                                            hx-get="<?= $adminLink . 'police_document_remove/' . esc($policeDocument->hash_id) ?>"
+                                            hx-target="#modals-container"
+                                            hx-trigger="click"
+                                            hx-swap="innerHTML"
+                                            _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop"
+                                        >
+                                            <?= lang('DocumentType.delete') ?>
+                                        </a>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
                     <?php endif; ?>
                 </div>
-                <?php if (auth()->user()->inGroup('superadmin', 'admin', 'ceo', 'hr_manager')): ?>
-                    <div class="col-auto p-2">
-                    </div>
-                <?php endif; ?>
             </div>
         <?php else: ?>
             <div class="row align-items-start g-3 py-3 rounded hover-bg-light">
@@ -1654,8 +1711,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     <div class="text-muted">No police document available</div>
                 </div>
             </div>
-            <!-- Add Button (only for authorized users and when no police document exists) -->
-            <?php if (!empty($hash_id) && auth()->user()->inGroup('superadmin', 'admin', 'ceo', 'hr_manager')): ?>
+            <?php if (! empty($hash_id) && auth()->user()->inGroup('superadmin', 'admin', 'ceo', 'hr_manager')): ?>
                 <button 
                     class="btn btn-outline-primary d-flex align-items-center mt-4 rounded-pill"
                     hx-get="<?= $adminLink . 'addDocument/' . esc($hash_id) ?>"
@@ -1664,36 +1720,90 @@ document.addEventListener('DOMContentLoaded', function() {
                     hx-swap="innerHTML"
                     _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
                     <i data-lucide="plus" class="me-2" style="width:16px;"></i>
-                    <?= lang('Hr.addDocument') ?>
+                    <?= lang('Hr.addPoliceCertificate') ?>
                 </button>
             <?php endif; ?>
         <?php endif; ?>
 
 
         <!-- Medical Certificate Display -->
-       <?php if (!empty($medicalDocument)): ?>
+        <?php if (!empty($medicalDocument)): ?>
             <div class="row align-items-start g-3 py-3 rounded hover-bg-light">
                 <div class="col-auto text-primary">
                     <i data-lucide="paperclip"></i>
                 </div>
-                <div class="col">
-                    <h4 class="fs-6 fw-bold mb-1"><?= esc(ucfirst(str_replace('_', ' ', $medicalDocument->document_type))) ?></h4>
-                    <p class="text-muted mb-1"><?= esc($medicalDocument->document_number) ?: 'No document number' ?></p>
-                    <small class="text-muted">
-                        <?= lang('Hr.uploaded') ?>: <?= $medicalDocument->uploaded_at ? date('M d, Y', strtotime($medicalDocument->uploaded_at)) : 'Unknown' ?>
-                    </small>
+                <div class="col d-flex align-items-start gap-2">
+                    <div>
+                        <h4 class="fs-6 fw-bold mb-1"><?= esc(ucfirst(str_replace('_', ' ', $medicalDocument->document_type))) ?></h4>
+                        <p class="text-muted mb-1"><?= esc($medicalDocument->document_number) ?: 'No document number' ?></p>
+                        <small class="text-muted d-block">
+                            <?= lang('Hr.uploaded') ?>: <?= $medicalDocument->uploaded_at ? date('M d, Y', strtotime($medicalDocument->uploaded_at)) : 'Unknown' ?>
+                            <?php if (isset($medicalDocument->status) && $medicalDocument->status): ?>
+                                <span class="badge bg-<?= $medicalDocument->status === 'approved' ? 'success' : 'warning' ?>">
+                                    <?= esc(ucfirst($medicalDocument->status)) ?>
+                                </span>
+                            <?php endif; ?>
+                        </small>
+                    </div>
                     <?php if (auth()->user()->inGroup('superadmin', 'admin', 'ceo', 'hr_manager')): ?>
-                        <br/>
-                        <button class="btn btn-sm mt-2 btn-outline-danger rounded-pill"
-                            hx-get="<?= $adminLink . 'medical_document_remove/' . esc($medicalDocument->hash_id) ?>"                        hx-target="#modals-container"
-                            hx-trigger="click"
-                            hx-swap="innerHTML"
-                            _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                            <i class="fa fa-trash"></i> <?= lang('Jobs.delete') ?>
-                        </button>
+                        <div class="ms-2">
+                            <div class="dropdown">
+                                <button
+                                    class="btn btn-sm btn-outline-secondary border-0"
+                                    type="button"
+                                    id="medicalDocumentActions"
+                                    data-bs-toggle="dropdown"
+                                    aria-expanded="false"
+                                >
+                                    <i class="bi bi-three-dots-vertical"></i>
+                                </button>
+                                <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="medicalDocumentActions">
+                                    <li>
+                                        <a
+                                            class="dropdown-item"
+                                            href="<?= site_url($medicalDocument->path) ?>"
+                                            target="_blank"
+                                        >
+                                            <?= lang('DocumentType.view') ?>
+                                        </a>
+                                    </li>
+
+                                    <?php if (isset($medicalDocument->status) && $medicalDocument->status === 'pending' && auth()->user()->can('documents.edit') && $canApproveEmployeeDocuments): ?>
+                                        <li><hr class="dropdown-divider"></li>
+                                        <li>
+                                            <a
+                                                class="dropdown-item text-success"
+                                                href="#"
+                                                hx-get="<?= url_to('documents-approve-modal', esc($medicalDocument->hash_id)) ?>"
+                                                hx-target="#modals-container"
+                                                hx-trigger="click"
+                                                hx-swap="innerHTML"
+                                                _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop"
+                                            >
+                                                <?= lang('DocumentType.approve') ?>
+                                            </a>
+                                        </li>
+                                    <?php endif; ?>
+
+                                    <li><hr class="dropdown-divider"></li>
+                                    <li>
+                                        <a
+                                            class="dropdown-item text-danger"
+                                            href="#"
+                                            hx-get="<?= $adminLink . 'medical_document_remove/' . esc($medicalDocument->hash_id) ?>"
+                                            hx-target="#modals-container"
+                                            hx-trigger="click"
+                                            hx-swap="innerHTML"
+                                            _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop"
+                                        >
+                                            <?= lang('DocumentType.delete') ?>
+                                        </a>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
                     <?php endif; ?>
                 </div>
-
             </div>
         <?php else: ?>
             <div class="row align-items-start g-3 py-3 rounded hover-bg-light">
@@ -1704,9 +1814,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     <div class="text-muted">No medical certificate available</div>
                 </div>
             </div>
-        <?php endif; ?>
-        <?php if (!empty($hash_id) && auth()->user()->inGroup('superadmin', 'admin', 'ceo', 'hr_manager')): ?>
-            <?php if (empty($medicalDocument)): ?>
+            <?php if (! empty($hash_id) && auth()->user()->inGroup('superadmin', 'admin', 'ceo', 'hr_manager')): ?>
                 <button 
                     class="btn btn-outline-primary d-flex align-items-center mt-4 rounded-pill"
                     hx-get="<?= $adminLink . 'addMedicalDocument/' . esc($hash_id) ?>"
@@ -1715,11 +1823,11 @@ document.addEventListener('DOMContentLoaded', function() {
                     hx-swap="innerHTML"
                     _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
                     <i data-lucide="plus" class="me-2" style="width:16px;"></i>
-                    <?= lang('Hr.addDocument') ?>
+                    <?= lang('Hr.addMedicalCertificate') ?>
                 </button>
             <?php endif; ?>
         <?php endif; ?>
- 
+
 
         <!-- Personal Guarantor Display -->
         <?php if (!empty($personalGuarantorDocument)): ?>
@@ -1727,25 +1835,78 @@ document.addEventListener('DOMContentLoaded', function() {
                 <div class="col-auto text-primary">
                     <i data-lucide="paperclip"></i>
                 </div>
-                <div class="col">
-                    <h4 class="fs-6 fw-bold mb-1"><?= esc(ucfirst(str_replace('_', ' ', $personalGuarantorDocument->document_type))) ?></h4>
-                    <p class="text-muted mb-1"><?= esc($personalGuarantorDocument->document_number) ?: 'No document number' ?></p>
-                    <small class="text-muted">
-                        <?= lang('Hr.uploaded') ?>: <?= $personalGuarantorDocument->uploaded_at ? date('M d, Y', strtotime($personalGuarantorDocument->uploaded_at)) : 'Unknown' ?>
-                    </small>
-                <?php if (auth()->user()->inGroup('superadmin', 'admin', 'ceo', 'hr_manager')): ?>
-                    <br/>
-                    <button class="btn btn-sm mt-2 btn-outline-danger rounded-pill"
-                        hx-get="<?= $adminLink . 'personal_guarantor_document_remove/' . esc($personalGuarantorDocument->hash_id) ?>"
-                        hx-target="#modals-container"
-                        hx-trigger="click"
-                        hx-swap="innerHTML"
-                        _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                        <i class="fa fa-trash"></i> <?= lang('Jobs.delete') ?>
-                    </button>
-                <?php endif; ?>
+                <div class="col d-flex align-items-start gap-2">
+                    <div>
+                        <h4 class="fs-6 fw-bold mb-1"><?= esc(ucfirst(str_replace('_', ' ', $personalGuarantorDocument->document_type))) ?></h4>
+                        <p class="text-muted mb-1"><?= esc($personalGuarantorDocument->document_number) ?: 'No document number' ?></p>
+                        <small class="text-muted d-block">
+                            <?= lang('Hr.uploaded') ?>: <?= $personalGuarantorDocument->uploaded_at ? date('M d, Y', strtotime($personalGuarantorDocument->uploaded_at)) : 'Unknown' ?>
+                            <?php if (isset($personalGuarantorDocument->status) && $personalGuarantorDocument->status): ?>
+                                <span class="badge bg-<?= $personalGuarantorDocument->status === 'approved' ? 'success' : 'warning' ?>">
+                                    <?= esc(ucfirst($personalGuarantorDocument->status)) ?>
+                                </span>
+                            <?php endif; ?>
+                        </small>
+                    </div>
+                    <?php if (auth()->user()->inGroup('superadmin', 'admin', 'ceo', 'hr_manager')): ?>
+                        <div class="ms-2">
+                            <div class="dropdown">
+                                <button
+                                    class="btn btn-sm btn-outline-secondary border-0"
+                                    type="button"
+                                    id="personalGuarantorDocumentActions"
+                                    data-bs-toggle="dropdown"
+                                    aria-expanded="false"
+                                >
+                                    <i class="bi bi-three-dots-vertical"></i>
+                                </button>
+                                <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="personalGuarantorDocumentActions">
+                                    <li>
+                                        <a
+                                            class="dropdown-item"
+                                            href="<?= site_url($personalGuarantorDocument->path) ?>"
+                                            target="_blank"
+                                        >
+                                            <?= lang('DocumentType.view') ?>
+                                        </a>
+                                    </li>
+
+                                    <?php if (isset($personalGuarantorDocument->status) && $personalGuarantorDocument->status === 'pending' && auth()->user()->can('documents.edit') && $canApproveEmployeeDocuments): ?>
+                                        <li><hr class="dropdown-divider"></li>
+                                        <li>
+                                            <a
+                                                class="dropdown-item text-success"
+                                                href="#"
+                                                hx-get="<?= url_to('documents-approve-modal', esc($personalGuarantorDocument->hash_id)) ?>"
+                                                hx-target="#modals-container"
+                                                hx-trigger="click"
+                                                hx-swap="innerHTML"
+                                                _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop"
+                                            >
+                                                <?= lang('DocumentType.approve') ?>
+                                            </a>
+                                        </li>
+                                    <?php endif; ?>
+
+                                    <li><hr class="dropdown-divider"></li>
+                                    <li>
+                                        <a
+                                            class="dropdown-item text-danger"
+                                            href="#"
+                                            hx-get="<?= $adminLink . 'personal_guarantor_document_remove/' . esc($personalGuarantorDocument->hash_id) ?>"
+                                            hx-target="#modals-container"
+                                            hx-trigger="click"
+                                            hx-swap="innerHTML"
+                                            _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop"
+                                        >
+                                            <?= lang('DocumentType.delete') ?>
+                                        </a>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+                    <?php endif; ?>
                 </div>
-                
             </div>
         <?php else: ?>
             <div class="row align-items-start g-3 py-3 rounded hover-bg-light">
@@ -1756,23 +1917,17 @@ document.addEventListener('DOMContentLoaded', function() {
                     <div class="text-muted">No personal guarantor document available</div>
                 </div>
             </div>
-        <?php endif; ?>
-
-        <!-- Add Button (only for authorized users and when any document is missing) -->
-        <?php if (!empty($hash_id) && auth()->user()->inGroup('superadmin', 'admin', 'ceo', 'hr_manager') && (empty($policeDocument) || empty($medicalDocument) || empty($personalGuarantorDocument))): ?>
-             <?php if (empty($personalGuarantorDocument)): ?>
+            <?php if (! empty($hash_id) && auth()->user()->inGroup('superadmin', 'admin', 'ceo', 'hr_manager')): ?>
                 <button 
                     class="btn btn-outline-primary d-flex align-items-center mt-4 rounded-pill"
-                    hx-get="<?= $adminLink . 'addPersonalGuarantorDocument/' . esc($hash_id)  ?>"
+                    hx-get="<?= $adminLink . 'addPersonalGuarantorDocument/' . esc($hash_id) ?>"
                     hx-target="#modals-container"
                     hx-trigger="click"
                     hx-swap="innerHTML"
                     _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
                     <i data-lucide="plus" class="me-2" style="width:16px;"></i>
-                    <?= lang('Hr.addDocument') ?>
+                    <?= lang('Hr.addPersonalGuarantorDocument') ?>
                 </button>
-
-                
             <?php endif; ?>
         <?php endif; ?>
 
@@ -1784,26 +1939,78 @@ document.addEventListener('DOMContentLoaded', function() {
                     <div class="col-auto text-primary">
                         <i data-lucide="paperclip"></i>
                     </div>
-                    <div class="col">
-                        <h4 class="fs-6 fw-bold mb-1"><?= esc(ucfirst(str_replace('_', ' ', $experienceDocument->document_type))) ?></h4>
-                        <p class="text-muted mb-1"><?= esc($experienceDocument->document_number) ?: 'No document number' ?></p>
-                        <small class="text-muted">
-                            <?= lang('Hr.uploaded') ?>: <?= $experienceDocument->uploaded_at ? date('M d, Y', strtotime($experienceDocument->uploaded_at)) : 'Unknown' ?>
-                        </small>
-                        <br/>
+                    <div class="col d-flex align-items-start gap-2">
+                        <div>
+                            <h4 class="fs-6 fw-bold mb-1"><?= esc(ucfirst(str_replace('_', ' ', $experienceDocument->document_type))) ?></h4>
+                            <p class="text-muted mb-1"><?= esc($experienceDocument->document_number) ?: 'No document number' ?></p>
+                            <small class="text-muted d-block">
+                                <?= lang('Hr.uploaded') ?>: <?= $experienceDocument->uploaded_at ? date('M d, Y', strtotime($experienceDocument->uploaded_at)) : 'Unknown' ?>
+                                <?php if (isset($experienceDocument->status) && $experienceDocument->status): ?>
+                                    <span class="badge bg-<?= $experienceDocument->status === 'approved' ? 'success' : 'warning' ?>">
+                                        <?= esc(ucfirst($experienceDocument->status)) ?>
+                                    </span>
+                                <?php endif; ?>
+                            </small>
+                        </div>
                         <?php if (auth()->user()->inGroup('superadmin', 'admin', 'ceo', 'hr_manager')): ?>
-                            <button class="btn btn-sm mt-2 btn-outline-danger rounded-pill"
-                                hx-get="<?= $adminLink . 'experience_document_remove/' . esc($experienceDocument->hash_id) ?>"
-                                hx-target="#modals-container"
-                                hx-trigger="click"
-                                hx-swap="innerHTML"
-                                _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                <i class="fa fa-trash"></i> <?= lang('Jobs.delete') ?>
-                            </button>
-                           
-                    <?php endif; ?>
+                            <div class="ms-2">
+                                <div class="dropdown">
+                                    <button
+                                        class="btn btn-sm btn-outline-secondary border-0"
+                                        type="button"
+                                        id="experienceDocumentActions-<?= esc($experienceDocument->hash_id) ?>"
+                                        data-bs-toggle="dropdown"
+                                        aria-expanded="false"
+                                    >
+                                        <i class="bi bi-three-dots-vertical"></i>
+                                    </button>
+                                    <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="experienceDocumentActions-<?= esc($experienceDocument->hash_id) ?>">
+                                        <li>
+                                            <a
+                                                class="dropdown-item"
+                                                href="<?= site_url($experienceDocument->path) ?>"
+                                                target="_blank"
+                                            >
+                                                <?= lang('DocumentType.view') ?>
+                                            </a>
+                                        </li>
+
+                                        <?php if (isset($experienceDocument->status) && $experienceDocument->status === 'pending' && auth()->user()->can('documents.edit') && $canApproveEmployeeDocuments): ?>
+                                            <li><hr class="dropdown-divider"></li>
+                                            <li>
+                                                <a
+                                                    class="dropdown-item text-success"
+                                                    href="#"
+                                                    hx-get="<?= url_to('documents-approve-modal', esc($experienceDocument->hash_id)) ?>"
+                                                    hx-target="#modals-container"
+                                                    hx-trigger="click"
+                                                    hx-swap="innerHTML"
+                                                    _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop"
+                                                >
+                                                    <?= lang('DocumentType.approve') ?>
+                                                </a>
+                                            </li>
+                                        <?php endif; ?>
+
+                                        <li><hr class="dropdown-divider"></li>
+                                        <li>
+                                            <a
+                                                class="dropdown-item text-danger"
+                                                href="#"
+                                                hx-get="<?= $adminLink . 'experience_document_remove/' . esc($experienceDocument->hash_id) ?>"
+                                                hx-target="#modals-container"
+                                                hx-trigger="click"
+                                                hx-swap="innerHTML"
+                                                _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop"
+                                            >
+                                                <?= lang('DocumentType.delete') ?>
+                                            </a>
+                                        </li>
+                                    </ul>
+                                </div>
+                            </div>
+                        <?php endif; ?>
                     </div>
-                
                 </div>
             <?php endforeach; ?>
         <?php else: ?>
@@ -1828,9 +2035,6 @@ document.addEventListener('DOMContentLoaded', function() {
         </button>
     </div>
 </x-admin-box>
-
-<x-admin-box>
-  <div class="col-12">
     <div class="col d-flex justify-content-between align-items-center pb-3">
         <h3 class="fs-5 fw-semibold text-dark mt-4 mb-3 border-bottom pb-2"><?= lang('Jobs.workExperience') ?></h3>        
         
@@ -1880,7 +2084,7 @@ document.addEventListener('DOMContentLoaded', function() {
     <?php endif; ?>
      <button 
         class="btn btn-outline-primary d-flex align-items-center mt-4 rounded-pill"
-        hx-get="<?= site_url(ADMIN_AREA . '/employees/addWorkExperienceEmployee/' . esc($hash_id)) ?>"
+        hx-get="<?= site_url(ADMIN_AREA . '/hr/employees/addWorkExperienceEmployee/' . esc($hash_id)) ?>"
         hx-target="#modals-container"
         hx-trigger="click"
         hx-swap="innerHTML"
@@ -1941,7 +2145,7 @@ document.addEventListener('DOMContentLoaded', function() {
     <?php endif; ?>
     <button 
         class="btn btn-outline-primary d-flex align-items-center mt-4 rounded-pill"
-        hx-get="<?= site_url(ADMIN_AREA . '/employees/addEducationEmployee/' . esc($hash_id)) ?>"
+        hx-get="<?= site_url(ADMIN_AREA . '/hr/employees/addEducationEmployee/' . esc($hash_id)) ?>"
         hx-target="#modals-container"
         hx-trigger="click"
         hx-swap="innerHTML"

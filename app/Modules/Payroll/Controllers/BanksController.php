@@ -35,11 +35,14 @@ class BanksController extends AdminController
         }
 
         $banks = $this->banksModel->findAll();
-
-        return $this->render($this->viewPrefix . 'index', [
+        
+        $view = $this->viewPrefix . 'index';
+        $data = [
             'banks'     => $banks,
             'adminLink' => $this->adminLink,
-        ]);
+        ];
+
+        return $this->render($view, $data);
     }
 
     /**
@@ -54,10 +57,40 @@ class BanksController extends AdminController
         $bank = new Bank();
         helper('form');
 
-        return $this->render($this->viewPrefix . 'form', [
+        $view = $this->request->hasHeader('HX-Request')
+            ? $this->viewPrefix . '_form_modal'
+            : $this->viewPrefix . 'form';
+        
+        $data = [
             'bank'      => $bank,
             'adminLink' => $this->adminLink,
-        ]);
+        ];
+
+        return $this->render($view, $data);
+    }
+
+    /**
+     * Load delete confirmation modal for a bank (HTMX).
+     */
+    public function deleteModal($hash_id)
+    {
+        if (! auth()->user()->can('payroll.delete')) {
+            return redirect()->back()->with('error', lang('Bonfire.notAuthorized'));
+        }
+
+        $bank = $this->banksModel->findByHashId($hash_id);
+
+        if (! $bank) {
+            return redirect()->back()->with('error', 'Bank not found.');
+        }
+
+        $view = $this->viewPrefix . '_delete_modal';
+        $data = [
+            'bank'      => $bank,
+            'adminLink' => $this->adminLink,
+        ];
+
+        return $this->render($view, $data);
     }
 
     /**
@@ -69,7 +102,7 @@ class BanksController extends AdminController
             return redirect()->back()->with('error', lang('Bonfire.notAuthorized'));
         }
 
-        $bank = $this->banksModel->where('hash_id', $hashId)->first();
+        $bank = $this->banksModel->findByHashId($hashId);
 
         if ($bank === null) {
             return redirect()->back()->with('error', lang('Bonfire.resourceNotFound', ['Bank']));
@@ -77,10 +110,16 @@ class BanksController extends AdminController
 
         helper('form');
 
-        return $this->render($this->viewPrefix . 'form', [
+        $view = $this->request->hasHeader('HX-Request')
+            ? $this->viewPrefix . '_form_modal'
+            : $this->viewPrefix . 'form';
+        
+        $data = [
             'bank'      => $bank,
             'adminLink' => $this->adminLink,
-        ]);
+        ];
+
+        return $this->render($view, $data);
     }
 
     /**
@@ -131,14 +170,20 @@ class BanksController extends AdminController
 
         $bank = $this->banksModel->where('hash_id', $hash_id)->first();
 
-        if (!$bank) {
+        if (! $bank) {
             return redirect()->to($this->adminLink)->with('error', 'Bank not found.');
         }
 
-        return $this->render($this->viewPrefix . 'show', [
+        $view = $this->request->hasHeader('HX-Request')
+            ? $this->viewPrefix . '_show_modal'
+            : $this->viewPrefix . 'show';
+        
+        $data = [
             'bank'      => $bank,
             'adminLink' => $this->adminLink,
-        ]);
+        ];
+
+        return $this->render($view, $data);
     }
 
     /**
@@ -161,7 +206,7 @@ class BanksController extends AdminController
             return redirect()->back()->with('error', lang('Bonfire.unknownError'));
         }
 
-        return redirect()->back()->with('message', lang('Bonfire.resourceDeleted', ['Bank']));
+        return redirect()->to($this->adminLink)->with('message', lang('Bonfire.resourceDeleted', ['Bank']));
     }
 
     /**

@@ -35,11 +35,13 @@ class ProvidentFundPlansController extends AdminController
         }
 
         $providentFundPlans = $this->providentFundPlansModel->findAll();
-
-        return $this->render($this->viewPrefix . 'index', [
+        $view = $this->viewPrefix . 'index';
+        $data = [
             'providentFundPlans' => $providentFundPlans,
             'adminLink'          => $this->adminLink,
-        ]);
+        ];
+
+        return $this->render($view, $data);
     }
 
     /**
@@ -54,10 +56,15 @@ class ProvidentFundPlansController extends AdminController
         $providentFundPlan = new ProvidentFundPlan();
         helper('form');
 
-        return $this->render($this->viewPrefix . 'form', [
+        $view = $this->request->hasHeader('HX-Request')
+            ? $this->viewPrefix . '_form_modal'
+            : $this->viewPrefix . 'form';
+        $data = [
             'providentFundPlan' => $providentFundPlan,
             'adminLink'         => $this->adminLink,
-        ]);
+        ];
+
+        return $this->render($view, $data);
     }
 
     /**
@@ -76,11 +83,13 @@ class ProvidentFundPlansController extends AdminController
         }
 
         helper('form');
-
-        return $this->render($this->viewPrefix . 'form', [
+        $view = $this->viewPrefix . '_form_modal';
+        $data = [
             'providentFundPlan' => $providentFundPlan,
             'adminLink'         => $this->adminLink,
-        ]);
+        ];
+
+        return $this->render($view, $data);
     }
 
     /**
@@ -131,14 +140,42 @@ class ProvidentFundPlansController extends AdminController
         
         $providentFundPlan = $this->providentFundPlansModel->where('hash_id', $hashId)->first();
 
-        if (!$providentFundPlan) {
+        if (! $providentFundPlan) {
             return redirect()->to($this->adminLink)->with('error', 'Provident Fund Plan not found.');
         }
 
-        return $this->render($this->viewPrefix . 'show', [
+        $view = $this->request->hasHeader('HX-Request')
+            ? $this->viewPrefix . '_show_modal'
+            : $this->viewPrefix . 'show';
+        $data = [
             'providentFundPlan' => $providentFundPlan,
             'adminLink'         => $this->adminLink,
-        ]);
+        ];
+
+        return $this->render($view, $data);
+    }
+
+    /**
+     * Load delete confirmation modal for a provident fund plan (HTMX).
+     */
+    public function deleteModal($hashId)
+    {
+        if (! auth()->user()->can('payroll.delete')) {
+            return redirect()->back()->with('error', lang('Bonfire.notAuthorized'));
+        }
+
+        $providentFundPlan = $this->providentFundPlansModel->where('hash_id', $hashId)->first();
+
+        if (! $providentFundPlan) {
+            return redirect()->back()->with('error', 'Provident Fund Plan not found.');
+        }
+        $view = $this->viewPrefix . '_delete_modal';
+        $data = [
+            'providentFundPlan' => $providentFundPlan,
+            'adminLink'         => $this->adminLink,
+        ];
+
+        return $this->render($view, $data);
     }
 
     /**
@@ -160,7 +197,7 @@ class ProvidentFundPlansController extends AdminController
             return redirect()->back()->with('error', lang('Bonfire.unknownError'));
         }
 
-        return redirect()->back()->with('message', lang('Bonfire.resourceDeleted', ['Provident Fund Plan']));
+        return redirect()->to($this->adminLink)->with('message', lang('Bonfire.resourceDeleted', ['Provident Fund Plan']));
     }
 
     /**

@@ -50,9 +50,17 @@ foreach ($sheets as $sheet) {
                 <p class="text-warning mb-0"><i data-lucide="alert-triangle" class="me-1" style="width: 16px; height: 16px;"></i><?= lang('Payroll.noPaymentBankConfigured') ?></p>
             <?php endif; ?>
         </div>
-        <button class="btn btn-outline-primary" onclick="window.print()">
-            <i data-lucide="printer" class="me-1" style="width: 16px; height: 16px;"></i><?= lang('Payroll.print') ?>
-        </button>
+        <?php if (empty($isPrint ?? false)): ?>
+            <?php if (!empty($printUrl ?? '')): ?>
+                <a class="btn btn-outline-primary" href="<?= esc($printUrl) ?>" target="_blank" rel="noopener noreferrer">
+                    <i data-lucide="printer" class="me-1" style="width: 16px; height: 16px;"></i><?= lang('Payroll.print') ?>
+                </a>
+            <?php else: ?>
+                <button class="btn btn-outline-primary" onclick="window.print()">
+                    <i data-lucide="printer" class="me-1" style="width: 16px; height: 16px;"></i><?= lang('Payroll.print') ?>
+                </button>
+            <?php endif; ?>
+        <?php endif; ?>
     </div>
 
     <?php if (empty($bankGroups)): ?>
@@ -103,25 +111,29 @@ foreach ($sheets as $sheet) {
             </div>
         <?php endforeach; ?>
 
-        <div class="card bg-light mt-4">
-            <div class="card-body">
-                <div class="row">
-                    <div class="col-md-6">
-                        <h6 class="text-muted mb-1"><?= lang('Payroll.totalEmployees') ?></h6>
-                        <h3 class="mb-0"><?= number_format($totalEmployees) ?></h3>
-                    </div>
-                    <div class="col-md-6 text-md-end">
-                        <h6 class="text-muted mb-1"><?= lang('Payroll.totalNetPay') ?></h6>
-                        <h3 class="mb-0 text-success"><?= number_format($totalNetPay, 2) ?></h3>
+        <?php if (empty($isPrint ?? false)): ?>
+            <div class="card bg-light mt-4">
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h6 class="text-muted mb-1"><?= lang('Payroll.totalEmployees') ?></h6>
+                            <h3 class="mb-0"><?= number_format($totalEmployees) ?></h3>
+                        </div>
+                        <div class="col-md-6 text-md-end">
+                            <h6 class="text-muted mb-1"><?= lang('Payroll.totalNetPay') ?></h6>
+                            <h3 class="mb-0 text-success"><?= number_format($totalNetPay, 2) ?></h3>
+                        </div>
                     </div>
                 </div>
             </div>
-        </div>
+        <?php endif; ?>
     <?php endif; ?>
 </div>
 
-<script>
-if (typeof lucide !== 'undefined') {
-    lucide.createIcons();
-}
-</script>
+<?php if (empty($isPrint ?? false)): ?>
+    <script>
+    if (typeof lucide !== 'undefined') {
+        lucide.createIcons();
+    }
+    </script>
+<?php endif; ?>
