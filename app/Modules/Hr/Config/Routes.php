@@ -144,6 +144,8 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Hr\Controllers'], static
 
     });    
 
+    //performances
+
     $routes->group('hr/performances', static function ($routes) {
 
         $routes->match(['GET', 'POST'], '/', 'PerformancesController::list', ['as' => 'performances-list']);
@@ -295,5 +297,112 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Hr\Controllers'], static
         $routes->post('validateField/(:any)', 'TrainingsController::validateField/$1');
     });
 
+
+    // Jobs
+    $routes->group('hr/jobs', static function ($routes) {
+
+        $routes->match(['GET', 'POST'], '/', 'JobsController::list', ['as' => 'jobs-list']);
+        $routes->get('internal-vacancies', 'JobsController::internalVacancies', ['as' => 'jobs-internal-vacancies']);
+        $routes->get('new', 'JobsController::create', ['as' => 'job-new']);
+        $routes->get('show/(:any)', 'JobsController::show/$1', ['as' => 'job-show']);
+        $routes->get('edit/(:any)', 'JobsController::edit/$1', ['as' => 'job-edit']);
+        $routes->post('request-approval/(:any)', 'JobsController::requestApproval/$1');
+        $routes->post('validateField/(:any)', 'JobsController::validateField/$1');
+        $routes->post('requestceo/(:any)', 'JobsController::requestceoApproval/$1');
+        $routes->post('approve/(:any)', 'JobsController::approve/$1');
+        $routes->post('rejected/(:any)', 'JobsController::rejected/$1');
+        $routes->post('backtodraft/(:any)', 'JobsController::backToDraft/$1');
+        $routes->post('rejectedbyHR/(:any)', 'JobsController::rejectedByHR/$1');
+        $routes->post('search', 'JobsController::search', ['as' => 'jobs-search']);
+        $routes->post('save', 'JobsController::save');
+        $routes->get('(:num)/delete', 'JobsController::delete/$1', ['as' => 'job-delete']);
+        $routes->post('delete-batch', 'JobsController::deleteBatch');
+        $routes->get('rejectedceoForm/(:any)?', 'JobsController::rejectedCeoForm/$1', ['as' => 'jobs-rejectedceoForm']);
+        $routes->get('approvalform/(:any)', 'JobsController::approvalform/$1', ['as' => 'jobs-approvalform']);
+        $routes->get('backtodraftform/(:any)', 'JobsController::backToDraftForm/$1', ['as' => 'jobs-backtodraftform']);
+        $routes->get('rejectedform/(:any)?', 'JobsController::rejectedform/$1', ['as' => 'jobs-rejectedform']);
+        $routes->get('requestform/(:any)?', 'JobsController::requestForm/$1', ['as' => 'jobs-requestform']);
+        $routes->get('requestceoform/(:any)?', 'JobsController::requestCeoForm/$1', ['as' => 'jobs-requestceoform']);
+        $routes->get('rejectedhrform/(:any)?', 'JobsController::rejectedHrForm/$1', ['as' => 'jobs-rejectedhrform']);
+        $routes->get('approvalformceo/(:any)?', 'JobsController::approvalFormCeo/$1', ['as' => 'jobs-approvalformceo']);
+
+    });
+
+
+    //Recruitments
+
+    $routes->group('hr/recruitments', static function ($routes) {
+
+        $routes->match(['GET', 'POST'], '/', 'RecruitmentsController::list', ['as' => 'recruitments-list']);
+        $routes->post('request-approval/(:any)', 'RecruitmentsController::requestApproval/$1');
+        $routes->post('requestceo/(:any)', 'RecruitmentsController::requestceoApproval/$1');
+        $routes->post('approve/(:any)', 'RecruitmentsController::approve/$1');
+        $routes->post('rejected/(:any)', 'RecruitmentsController::rejected/$1');
+        $routes->post('backtodraft/(:any)', 'RecruitmentsController::backtodraft/$1');
+        $routes->post('rejectedbyHR/(:any)', 'RecruitmentsController::rejectedbyHR/$1');
+        $routes->post('shortlist/(:segment)/(:segment)', 'RecruitmentsController::shortlist/$1/$2');
+        $routes->post('saveExamResult/(:segment)/(:segment)', 'RecruitmentsController::saveExamResult/$1/$2');
+        $routes->post('saveInterviewResult/(:segment)/(:segment)', 'RecruitmentsController::saveInterviewResult/$1/$2');
+        $routes->post('editExam/(:segment)/(:segment)', 'RecruitmentsController::editExam/$1/$2');
+        $routes->post('applicantProfile/(:segment)', 'RecruitmentsController::applicantProfile/$1');
+        $routes->post('editInterview/(:segment)/(:segment)', 'RecruitmentsController::editInterview/$1/$2');
+        $routes->post('backToPendingApplicant/(:segment)/(:segment)', 'RecruitmentsController::backToPendingApplicant/$1/$2');
+        $routes->post('editEducationForApplicant/(:segment)', 'RecruitmentsController::editEducationForApplicant/$1');
+        $routes->post('removeApplicantEducation/(:segment)', 'RecruitmentsController::removeApplicantEducation/$1');
+        $routes->post('editWorkApplicantExperance/(:segment)', 'RecruitmentsController::editWorkApplicantExperance/$1');
+        $routes->post('removeApplicantWorkExperance/(:segment)', 'RecruitmentsController::removeApplicantWorkExperance/$1');
+        $routes->post('search', 'RecruitmentsController::search');
+        $routes->post('save', 'RecruitmentsController::save');
+        $routes->post('delete-batch', 'RecruitmentsController::deleteBatch');
+        $routes->post('validateField/(:any)', 'RecruitmentsController::validateField/$1');
+        $routes->get('new', 'RecruitmentsController::create', ['as' => 'recruitment-new']);
+        $routes->get('show/(:any)', 'RecruitmentsController::show/$1', ['as' => 'recruitment-show']);
+        $routes->get('edit/(:any)', 'RecruitmentsController::edit/$1', ['as' => 'recruitment-edit']);
+        $routes->get('(:num)/delete', 'RecruitmentsController::delete/$1', ['as' => 'recruitment-delete']);
+        $routes->get('shortlistapproval/(:segment)/(:segment)', 'RecruitmentsController::shortListApproval/$1/$2',['as' => 'recruitment-shortlistapproval']);
+        $routes->get('exam_result/(:segment)/(:segment)', 'RecruitmentsController::examResult/$1/$2',['as' => 'recruitment-examResult']);
+        $routes->get('interview_result/(:segment)/(:segment)', 'RecruitmentsController::interviewResult/$1/$2',['as' => 'recruitment-interviewResult']);
+        $routes->get('edit_exam_result/(:segment)/(:segment)', 'RecruitmentsController::editExamResult/$1/$2');
+        $routes->get('editApplicantProfile/(:segment)', 'RecruitmentsController::editApplicantProfile/$1');
+        $routes->get('edit_interview_result/(:segment)/(:segment)', 'RecruitmentsController::editInterviewResult/$1/$2');
+        $routes->get('back_to_pending/(:segment)/(:segment)', 'RecruitmentsController::backToPending/$1/$2');
+        $routes->get('edit_applicant_education/(:segment)', 'RecruitmentsController::editApplicantEducation/$1');
+        $routes->get('remove_applicant_education/(:segment)', 'RecruitmentsController::removeEducationApplicant/$1');
+        $routes->get('edit_applicant_work_experience/(:segment)', 'RecruitmentsController::editApplicantWorkExperience/$1');
+        $routes->get('remove_applicant_work_experience/(:segment)', 'RecruitmentsController::removeApplicantWorkExperience/$1');
+        $routes->get('applicant_to_employee/(:segment)/(:segment)', 'RecruitmentsController::applicantToEmployee/$1/$2');
+    });
+
+
+    //Transfers
+
+    $routes->group('hr/transfers', static function ($routes) {
+   
+        $routes->match(['GET', 'POST'], '/', 'TransfersController::list', ['as' => 'transfers-list']);
+        $routes->post('delete-batch', 'TransfersController::deleteBatch');
+        $routes->post('validateField/(:any)', 'TransfersController::validateField/$1');
+        $routes->post('requestSupervisor/(:any)', 'TransfersController::requestSupervisor/$1');
+        $routes->post('save', 'TransfersController::save');
+        $routes->post('rejected/(:any)', 'TransfersController::rejected/$1');
+        $routes->post('approve/(:any)', 'TransfersController::approve/$1');
+        $routes->post('supervisorApprove/(:any)', 'TransfersController::supervisorApprove/$1');
+        $routes->post('rejectedSupervisor/(:any)', 'TransfersController::rejectedSupervisor/$1');
+        $routes->post('backtodraftSupervisor/(:any)', 'TransfersController::backToDraftSupervisor/$1');
+        $routes->get('new', 'TransfersController::create', ['as' => 'transfer-new']);
+        $routes->get('approvalform/(:any)', 'TransfersController::approvalForm/$1', ['as' => 'transfer-approvalform']);
+        $routes->get('backtodraftform/(:any)', 'TransfersController::backToDraftForm/$1', ['as' => 'transfer-backtodraftform']);
+        $routes->get('rejectForm/(:any)?', 'TransfersController::rejectForm/$1', ['as' => 'transfer-rejectedform']);
+        $routes->get('show/(:any)', 'TransfersController::show/$1', ['as' => 'transfer-show']);
+        $routes->get('edit/(:any)', 'TransfersController::edit/$1', ['as' => 'transfer-edit']);
+        $routes->get('(:num)/delete', 'TransfersController::delete/$1', ['as' => 'transfer-delete']);
+        $routes->get('requestes', 'TransfersController::requestes');
+        $routes->get('showForm/(:any)', 'TransfersController::showForm/$1');
+        $routes->get('approveForm/(:any)', 'TransfersController::approveForm/$1');
+        $routes->get('rejectSupervisorForm/(:any)', 'TransfersController::rejectSupervisorForm/$1');
+        $routes->get('backToDraftSupervisorForm/(:any)', 'TransfersController::backToDraftSupervisorForm/$1');
+        $routes->get('approveSupervisorForm/(:any)', 'TransfersController::approveSupervisorForm/$1');
+        $routes->get('requestSupervisorForm/(:any)', 'TransfersController::requestSupervisorForm/$1');
+
+    });
 
 });

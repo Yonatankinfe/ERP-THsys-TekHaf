@@ -4,25 +4,27 @@ $userModel = new UserModel();
 ?>
 
 <?php $this->extend('master') ?>
+
 <?php $this->section('main') ?>
+
 <x-page-head>
     <div class="row">
         <div class="col">
-            <a href="<?= site_url(ADMIN_AREA . '/branches') ?>" class="back">← <?= lang('Branches.branchTitle') ?></a>
+            <a href="<?= url_to('branches-list') ?>" class="back">← <?= lang('Branches.branchTitle') ?></a>
             <h2><?= $branch->branch_name ?></h2>
         </div>
         <?php if (auth()->user()->can('branches.create')): ?>
             <div class="col-auto actions">
                 <?php if ($branch->approval_status === 'draft'): ?>
                     <!-- Show Edit button for all with permission -->
-                    <a href="<?= $adminLink . 'edit/' . esc($branch->hash_id) ?>"
+                    <a href="<?= url_to('branch-edit', esc($branch->hash_id)) ?>"
                         class="d-inline-flex align-items-center btn btn-outline-primary px-4 py-2 rounded-pill edit-btn">
-                        <?= lang('Employees.edit') ?>
+                        <?= lang('Hr.edit') ?>
                     </a>
                     <?php if (auth()->user()->inGroup('superadmin') || auth()->user()->inGroup('admin') || auth()->user()->inGroup('ceo')): ?>
                         <!-- Approve button -->
                         <button class="d-inline-flex align-items-center btn btn-outline-primary px-4 g-2 py-2 rounded-pill approve-btn"
-                            hx-get="<?= site_url(ADMIN_AREA . '/branches/approvalform/' . esc($branch->hash_id)) ?>"
+                            hx-get="<?= url_to('branch-approvalform', esc($branch->hash_id)) ?>"
                             hx-target="#modals-container"
                             hx-trigger="click"
                             hx-swap="innerHTML"
@@ -31,7 +33,7 @@ $userModel = new UserModel();
                         </button>
                         <!-- Rejected button -->
                         <button class="d-inline-flex align-items-center btn btn-outline-danger px-4 g-2 py-2 rounded-pill rejected-btn"
-                            hx-get="<?= site_url(ADMIN_AREA . '/branches/rejectedform/' . esc($branch->hash_id)) ?>"
+                            hx-get="<?= url_to('branch-rejectedform', esc($branch->hash_id)) ?>"
                             hx-target="#modals-container"
                             hx-trigger="click"
                             hx-swap="innerHTML"
@@ -40,16 +42,19 @@ $userModel = new UserModel();
                         </button>
                     <?php else: ?>
                         <!-- Show Request for Approval for non-superadmin, non-admin, non-ceo users -->
-                        <a href="#"
-                            class="d-inline-flex align-items-center btn btn-outline-primary px-4 py-2 rounded-pill request-approval-btn"
-                            data-id="<?= esc($branch->hash_id) ?>">
-                            <?= lang('Branches.requestApproval') ?>
-                        </a>
+                        <button class="d-inline-flex align-items-center btn btn-outline-primary px-4 py-2 rounded-pill request-approval-btn"
+                            hx-get="<?= url_to('branch-requestform',esc($branch->hash_id)) ?>"
+                            hx-target="#modals-container"
+                            hx-trigger="click"
+                            hx-swap="innerHTML"
+                            _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
+                        <?= lang('Branches.requestApproval') ?>
+                    </button>
                     <?php endif; ?>
                 <?php elseif ($branch->approval_status === 'pending' && (auth()->user()->inGroup('superadmin') || auth()->user()->inGroup('admin') || auth()->user()->inGroup('ceo'))): ?>
                     <!-- Approve button for pending status -->
                     <button class="d-inline-flex align-items-center btn btn-outline-primary px-4 g-2 py-2 rounded-pill approve-btn"
-                        hx-get="<?= site_url(ADMIN_AREA . '/branches/approvalform/' . esc($branch->hash_id)) ?>"
+                        hx-get="<?= url_to('branch-approvalform', esc($branch->hash_id)) ?>"
                         hx-target="#modals-container"
                         hx-trigger="click"
                         hx-swap="innerHTML"
@@ -58,7 +63,7 @@ $userModel = new UserModel();
                     </button>
                     <!-- Back to Draft button for pending status -->
                     <button class="d-inline-flex align-items-center btn btn-outline-primary px-4 g-2 py-2 rounded-pill back-to-draft-btn"
-                        hx-get="<?= site_url(ADMIN_AREA . '/branches/backtodraftform/' . esc($branch->hash_id)) ?>"
+                        hx-get="<?= url_to('branch-backtodraftform', esc($branch->hash_id)) ?>"
                         hx-target="#modals-container"
                         hx-trigger="click"
                         hx-swap="innerHTML"
@@ -67,7 +72,7 @@ $userModel = new UserModel();
                     </button>
                     <!-- Rejected button for pending status -->
                     <button class="d-inline-flex align-items-center btn btn-outline-danger px-4 g-2 py-2 rounded-pill rejected-btn"
-                        hx-get="<?= site_url(ADMIN_AREA . '/branches/rejectedform/' . esc($branch->hash_id)) ?>"
+                        hx-get="<?= url_to('branch-rejectedform', esc($branch->hash_id)) ?>"
                         hx-target="#modals-container"
                         hx-trigger="click"
                         hx-swap="innerHTML"
@@ -77,7 +82,7 @@ $userModel = new UserModel();
                 <?php elseif (in_array($branch->approval_status, ['approved', 'rejected']) && auth()->user()->inGroup('superadmin')): ?>
                     <!-- Back to Draft button for superadmin when status is approved or rejected -->
                     <button class="d-inline-flex align-items-center btn btn-outline-primary px-4 g-2 py-2 rounded-pill back-to-draft-btn"
-                        hx-get="<?= site_url(ADMIN_AREA . '/branches/backtodraftform/' . esc($branch->hash_id)) ?>"
+                        hx-get="<?= url_to('branch-backtodraftform', esc($branch->hash_id)) ?>"
                         hx-target="#modals-container"
                         hx-trigger="click"
                         hx-swap="innerHTML"
@@ -89,7 +94,6 @@ $userModel = new UserModel();
         <?php endif; ?>
     </div>
 </x-page-head>
-
 
 <?php 
   $user = $userModel->find($branch->created_by);
@@ -106,21 +110,21 @@ $userModel = new UserModel();
   ? ($userupdated->first_name . ' ' . $userupdated->last_name) 
   : 'N/A';
 
-
   $employee = null;
-            foreach ($employeesAll as $e) {
-                if ($e->employee_id == $branch->employee_id) {
-                    $employee = $e;
-                    break;
-                }
-            }   
-    $fullName = $employee ? trim($employee->first_name . ' ' . $employee->last_name) : 'N/A';
-           
+  foreach ($employeesAll as $e) {
+    if ($e->employee_id == $branch->employee_id) {
+        $employee = $e;
+        break;
+    }
+  }   
+  $fullName = $employee ? trim($employee->first_name . ' ' . $employee->last_name) : 'N/A';
 ?>
+
 <x-admin-box>
   <h3><?= lang('Branches.about') ?></h3>
   <p><?= esc($branch->description) ?></p>
 </x-admin-box>
+
 <x-admin-box>
   <div class="row text-center mt-4">
     <?php if($branch->employee_id): ?>
@@ -129,10 +133,10 @@ $userModel = new UserModel();
             <p class="text-muted"><?= esc($fullName) ?></p>
         </div>
     <?php endif; ?>
-  <div class="col-sm-4 mb-2">
+    <div class="col-sm-4 mb-2">
       <h5 class="fw-semibold"><?= lang('Branches.country') ?></h5>
       <p class="text-muted"><?= esc($branch->country) ?></p>
-  </div>
+    </div>
     <div class="col-sm-4 mb-2">
       <h5 class="fw-semibold"> <?= lang('Branches.city') ?></h5>
       <p class="text-muted"><?= esc($branch->city) ?></p>
@@ -158,7 +162,6 @@ $userModel = new UserModel();
     <div class="col-sm-4 mb-2">
       <h5 class="fw-semibold"><?= lang('Branches.status') ?></h5>
       <p class="text-muted"><?= esc($branch->status) ?></p>
-      
     </div>            
     <div class="col-sm-4 mb-2 pt-2">
       <h5 class="fw-semibold"><?= lang('branches.createdBy') ?></h5>
@@ -255,10 +258,3 @@ $userModel = new UserModel();
 </x-admin-box>
 
 <?php $this->endSection() ?>
-
-
-
-
-
-
-     

@@ -92,7 +92,7 @@
                 <div class="icon-shape bg-soft-success me-3"><i data-lucide="pie-chart"></i></div>
                 <div>
                     <span class="text-label d-block"><?= lang('Hr.weight') ?></span>
-                    <span class="text-value"><?= esc($performance->total_weight ?? '0') ?>% Allocation</span>
+                    <span class="text-value"><?= esc($performance->total_weight ?? '0') ?>% <?= lang('Hr.allocation') ?></span>
                 </div>
             </div>
         </div>
@@ -101,7 +101,15 @@
                 <div class="icon-shape bg-soft-warning me-3"><i data-lucide="user-check"></i></div>
                 <div>
                     <span class="text-label d-block"><?= lang('Hr.createdBy') ?></span>
-                    <span class="text-value small"><?= esc($performance->creator->first_name) ?></span>
+                    <?php if(!empty($performance->creator->first_name)): ?>
+                        <?php if($performance->creator->first_name !== null): ?>
+                            <span class="text-value small"><?= esc($performance->creator->first_name) ?></span>
+                        <?php else: ?>
+                            <span class="text-value small"><?= esc('N/A') ?></span>
+                        <?php endif; ?>
+                    <?php else: ?>
+                        <span class="text-value small"><?= esc('N/A') ?></span>
+                    <?php endif; ?>  
                 </div>
             </div>
         </div>
@@ -120,7 +128,7 @@
     <div class="col-lg-9">
         <div class="d-flex align-items-center mb-3">
             <i data-lucide="users" class="text-primary me-2"></i>
-            <h5 class="fw-bold m-0 text-dark">Assigned Employees</h5>
+            <h5 class="fw-bold m-0 text-dark"><?= lang('Hr.assignedEmployees') ?></h5>
         </div>
         <?php if (!empty($assignments)): ?>
             <?php foreach ($assignments as $assignment): ?>
@@ -139,13 +147,13 @@
                                             <div class="small text-muted">
                                                 <i data-lucide="briefcase" class="me-1" style="width:12px"></i> <?= esc($assignment->department_name) ?>
                                                 <span class="mx-2">|</span>
-                                                <i data-lucide="shield" class="me-1" style="width:12px"></i> Supervisor: <?= esc($assignment->supervisor_first_name) ?>
+                                                <i data-lucide="shield" class="me-1" style="width:12px"></i> <?= lang('Hr.supervisor') ?>: <?= esc($assignment->supervisor_first_name) ?>
                                             </div>
                                         </div>
                                     </div>
                                 </div>
                                 <div class="col-auto text-end">
-                                    <span class="text-label d-block" style="font-size:0.65rem">Status</span>
+                                    <span class="text-label d-block" style="font-size:0.65rem"><?= lang('Hr.status') ?></span>
                                  
                                     <span class="badge rounded-pill bg-soft-<?= match($assignment->status) {
                                         'active', 'completed' => 'success',
@@ -164,15 +172,15 @@
                            <table class="table align-middle mb-0">
                                 <thead>
                                     <tr>
-                                        <th class="ps-4">Goal Description</th>
-                                        <th class="text-center">Target</th>
-                                        <th class="text-center">Score</th>
-                                        <th>Comments</th>
-                                        <th class="text-end pe-4">Evidence</th>
+                                        <th class="ps-4"><?= lang('Hr.goalDescription') ?></th>
+                                        <th class="text-center"><?= lang('Hr.target') ?></th>
+                                        <th class="text-center"><?= lang('Hr.score') ?></th>
+                                        <th><?= lang('Hr.Comments') ?></th>
+                                        <th class="text-end pe-4"><?= lang('Hr.evidence') ?></th>
                                         <?php if($assignment->status == 'in_review' && (auth()->user()->inGroup('superadmin') ||
                                                                                         auth()->user()->inGroup('admin') ||
                                                                                         auth()->user()->inGroup('ceo'))): ?>
-                                            <th class="text-end">Actions</th>
+                                            <th class="text-end"><?= lang('Hr.actions') ?></th>
                                         <?php endif; ?>
                                     </tr>
                                 </thead>
@@ -270,7 +278,7 @@
                                                                 hx-trigger="click"
                                                                 hx-swap="innerHTML"
                                                                 _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                                                <?= $isCalculated ? 'Add' : 'Add' ?> score
+                                                                <?= $isCalculated ? 'Add' : 'Add' ?> <?= lang('Hr.score') ?>
                                                             </button>
                                                         <?php elseif (!empty($goal->score)): ?>
                                                             <button class="btn btn-sm btn-outline-primary rounded-pill text-capitalize"
@@ -279,7 +287,7 @@
                                                                 hx-trigger="click"
                                                                 hx-swap="innerHTML"
                                                                 _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                                                Edit score
+                                                                <?= lang('Hr.editScore') ?>
                                                             </button>
                                                         <?php endif; ?>
                                                     </td>
@@ -319,7 +327,7 @@
                                                                     hx-trigger="click"
                                                                     hx-swap="innerHTML"
                                                                     _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                                                    Add score
+                                                                    <?= lang('Hr.addScore') ?>
                                                                 </button>
                                                             <?php else: ?>
                                                                 <button class="btn btn-sm btn-outline-primary rounded-pill text-capitalize"
@@ -328,7 +336,7 @@
                                                                     hx-trigger="click"
                                                                     hx-swap="innerHTML"
                                                                     _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                                                    Edit score
+                                                                    <?= lang('Hr.editScore') ?>
                                                                 </button>
                                                             <?php endif; ?>
                                                         </td>
@@ -345,15 +353,15 @@
                                                 <div class="icon-shape bg-white border icon-sm me-2 shadow-sm">
                                                     <i data-lucide="sigma" class="text-primary" style="width:14px"></i>
                                                 </div>
-                                                TOTAL PERFORMANCE
+                                                <?= lang('Hr.totalPerformance') ?>
                                             </div>
                                         </td>
                                         <td class="text-center py-3">
-                                            <div class="text-label mb-0" style="font-size: 0.65rem;">Total Target</div>
+                                            <div class="text-label mb-0" style="font-size: 0.65rem;"><?= lang('Hr.totalTarget') ?></div>
                                             <span class="fw-bold text-dark"><?= number_format($totalTarget, 2) ?>%</span>
                                         </td>
                                         <td class="text-center py-3">
-                                            <div class="text-label mb-0" style="font-size: 0.65rem;">Cumulative Score</div>
+                                            <div class="text-label mb-0" style="font-size: 0.65rem;"><?= lang('Hr.cumulativeScore') ?></div>
                                             <?php
                                             if ($assignment->status === 'completed' && $assignment->total_score !== null) {
                                                 $averageScoreRaw = (float)$assignment->total_score;
@@ -378,7 +386,7 @@
                                             </span>
                                         </td>
                                         <td class="text-center py-3">
-                                            <div class="text-label mb-0" style="font-size: 0.65rem;">Performance Rating</div>
+                                            <div class="text-label mb-0" style="font-size: 0.65rem;"><?= lang('Hr.performanceRating') ?></div>
                                             <div class="small text-muted mt-1" id="performance-text">
                                                 <?= esc(ucfirst(str_replace('_', ' ', $performanceText ?? 'N/A'))) ?>
                                             </div>
@@ -389,7 +397,7 @@
                                                         class="btn btn-sm btn-outline-primary rounded-pill text-capitalize complete-performance-btn"
                                                         data-hash="<?= esc($assignment->hash_id) ?>"
                                                         data-total-score="<?= number_format($averageScoreRaw, 2) ?>">
-                                                    Completed
+                                                    <?= lang('Hr.completed') ?>
                                                 </button>
                                             </td>
                                         <?php endif; ?>

@@ -134,6 +134,98 @@ class DepartmentsModel extends Model
     }
 
     /**
+     * Get active departments for dropdown selection
+     * 
+     * @return array Departments list with id and title
+     */
+    public function getActiveDepartmentsForDropdown()
+    {
+        $departments = $this->select('id, title')
+                            ->where('status', 'Active')
+                            ->orderBy('title', 'ASC')
+                            ->findAll();
+        
+        $departmentsList = [];
+        foreach ($departments as $department) {
+            $departmentsList[] = [
+                'id' => $department->id,
+                'title' => $department->title
+            ];
+        }
+        
+        return $departmentsList;
+    }
+
+    /**
+     * Approve a department
+     *
+     * @param object $department Department object
+     * @param string $comment Approval comment
+     * @param int $userId User ID who approved
+     * @param string $now Current date
+     * @return bool Save result
+     */
+    public function approveDepartment($department, $comment, $userId, $now)
+    {
+        $department->approval_status = 'approved';
+        $department->approval_comment = $comment;
+        $department->approved_by = $userId;
+        $department->approved_at = $now;
+        
+        return $this->save($department);
+    }
+
+    /**
+     * Reject a department
+     *
+     * @param object $department Department object
+     * @param string $comment Rejection comment
+     * @param int $userId User ID who rejected
+     * @param string $now Current date
+     * @return bool Save result
+     */
+    public function rejectDepartment($department, $comment, $userId, $now)
+    {
+        $department->approval_status = 'rejected';
+        $department->rejected_comment = $comment;
+        $department->rejected_by = $userId;
+        $department->rejected_at = $now;
+        
+        return $this->save($department);
+    }
+
+    /**
+     * Revert a department to draft status
+     *
+     * @param object $department Department object
+     * @param string $comment Revert comment
+     * @param int $userId User ID who reverted
+     * @param string $now Current date
+     * @return bool Save result
+     */
+    public function revertToDraft($department, $comment, $userId, $now)
+    {
+        $department->approval_status = 'draft';
+        $department->revert_comment = $comment;
+        $department->revert_by = $userId;
+        $department->revert_at = $now;
+        
+        return $this->save($department);
+    }
+
+    /**
+     * Request approval for a department
+     *
+     * @param object $department Department object
+     * @return bool Save result
+     */
+    public function requestApproval($department)
+    {
+        $department->approval_status = 'pending';
+        return $this->save($department);
+    }
+
+    /**
      * get employees by department id
      * @return array
      */

@@ -1,7 +1,6 @@
 <?php
 
-namespace App\Models;
-
+namespace App\Modules\Hr\Models;
 use CodeIgniter\Model;
 
 class SignupModel extends Model
@@ -81,6 +80,83 @@ class SignupModel extends Model
         ],
 
     ];
+
+    /**
+     * get the applicant by id
+     * @param id
+     * @return array
+     */ 
+    public function getApplicantsByIds($applicantIds){
+        return $this->whereIn('id', $applicantIds)
+                    ->findAll();
+    }
+    
+    /** 
+     * Get applicant by hash id
+     * @param string $applicantHashId
+     * @return object|null
+     */
+    public function getByHashId($applicantHashId)
+    {
+        return $this->where('hash_id', $applicantHashId)->first();
+    }
+
+    /**
+     * Get applicant by 
+     * @param string $personHashId
+     * @return object|null
+     */
+    public function getApplicantByPersonalHashID($personHashId)
+    {
+        return $this->where('hash_id', $personHashId)->first();
+    }
+
+    /**
+     * 
+     * 
+     */
+    public function getEmployeesDetailsByEmployeeID()
+    {
+        return $this->select('users.id, users.first_name, users.last_name, employees.id as employee_id, employees.employee_code, employees.cell_phone')
+                                    ->join('employees', 'employees.user_id = users.id', 'inner')
+                                    ->where('users.deleted_at', null)
+                                    ->where('employees.deleted_at', null)
+                                    ->findAll();
+
+    }
+
+    /**
+     * get education by applicant id
+     * @param int $applicantId
+     * @return array
+     */
+    public function getEducationByApplicantId($applicantId)
+    {
+        return $this->where('id', $applicantId)
+                    ->first();
+    }
+
+    /**
+     * Get work experience by applicant id
+     * @param int $workExperience
+     * @return array
+     */
+    public function getWorkExperienceById($workExperience)
+    {
+        return $this->where('id', $workExperience)
+                    ->first();
+    }
+    
+     /**
+     *
+     * Get application by hash id
+     * @param string $hashId
+     * 
+     */
+    public function getApplicantByHashID($hashId)
+    {
+        return $this->where('hash_id', $hashId)->first();
+    }
 
     protected $validationMessages = [];
 

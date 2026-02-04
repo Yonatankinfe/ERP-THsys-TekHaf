@@ -9,427 +9,523 @@ use CodeIgniter\HTTP\IncomingRequest;
 use CodeIgniter\HTTP\RedirectResponse;
 use App\Modules\Branches\Entities\Branch;
 use Bonfire\Core\AdminController;
-use App\Modules\Employees\Models\EmployeesModel;
+use App\Modules\Hr\Models\EmployeesModel;
 use CodeIgniter\HTTP\RequestInterface;
 use CodeIgniter\HTTP\ResponseInterface;
 use Psr\Log\LoggerInterface;
 use CodeIgniter\I18n\Time;
-
-
 use Bonfire\Users\Models\UserModel;
-$userModel = new UserModel();
-
-
-// use CodeIgniter\Database\Exceptions\DataException;
 
 class BranchesController extends AdminController
 {
+    /**
+     * Filter object for branch listings
+     * 
+     * @var object
+     */
     protected $branchesFilter;
+    
+    /**
+     * Branch model instance
+     * 
+     * @var \App\Modules\Branches\Models\BranchesModel
+     */
     protected $branchesModel;
+
+    /**
+     * user model instance
+     * @var \Bonfire\Users\Models\UserModel
+     */
+    protected $userModel;
+    
+    /**
+     * Admin link for branch operations
+     * 
+     * @var string
+     */
     protected $adminLink;
-    protected $theme       = 'Admin';
-    protected $viewPrefix  = 'App\Modules\Branches\Views\\';
+    
+    /**
+     * Theme for rendering views
+     * 
+     * @var string
+     */
+    protected $theme = 'Admin';
+    
+    /**
+     * View path prefix
+     * 
+     * @var string
+     */
+    protected $viewPrefix = 'App\Modules\Branches\Views\\';
+    
+    /**
+     * Model path prefix
+     * 
+     * @var string
+     */
     protected $modelPrefix = 'App\Modules\Branches\Models\\';
 
+    /**
+     * Initialize the controller
+     *
+     * @param RequestInterface $request
+     * @param ResponseInterface $response
+     * @param LoggerInterface $logger
+     */
     public function initController(
         RequestInterface $request,
         ResponseInterface $response,
         LoggerInterface $logger
     ) {
         parent::initController($request, $response, $logger);
-        /** user code below */
+        
         $this->branchesFilter = model($this->modelPrefix . 'BranchesFilter');
-        $this->adminLink   = site_url(ADMIN_AREA . '/branches/');
+        $this->branchesModel = model($this->modelPrefix . 'BranchesModel');
+        $this->userModel = new UserModel();
+        $this->adminLink = site_url(ADMIN_AREA . '/settings/branches/');
     }
 
+    /**
+     * Display list of all branches with filtering and pagination
+     *
+     * @return RedirectResponse|string
+     */
     public function list()
     {
-        if (! auth()->user()->can('branches.list')) {
+        if (!auth()->user()->can('branches.list')) {
             return redirect()->to(ADMIN_AREA)->with('error', lang('Bonfire.notAuthorized'));
         }
 
-        // will need to replace next with
         $this->branchesFilter->filter($this->request->getGet('filters'));
-        $userModel = new UserModel();
-
-        $employeesAll = $userModel->select('users.id, users.first_name, users.last_name, employees.id as employee_id, employees.employee_code, employees.cell_phone')
-                            ->join('employees', 'employees.user_id = users.id', 'inner')
-                            ->where('users.deleted_at', null)
-                            ->where('employees.deleted_at', null)
-                            ->findAll();
-
+        
+        // Get employees with details from UserModel
+        $employeesAll = $this->userModel->getEmployeesWithDetails();
+        
+        // Determine view based on HTMX request
         $view = $this->request->hasHeader('HX-Request')
             ? $this->viewPrefix . '_table'
             : $this->viewPrefix . 'list';
 
-        return $this->render($view, [
+        $data = [
             'headers' => [
-                'id'         => lang('Branches.id'),
-                'title'      => lang('Branches.title'),
-                'excerpt'    => lang('Branches.excerpt'),
-                'category'   => lang('Branches.category'),
+                'id' => lang('Branches.id'),
+                'title' => lang('Branches.title'),
+                'excerpt' => lang('Branches.excerpt'),
+                'category' => lang('Branches.category'),
                 'updated_at' => lang('Branches.updated'),
             ],
             'showSelectAll' => true,
-            'employeesAll'   => $employeesAll,
-            'branches'         => $this->branchesFilter->findAll(),//$this->branchesFilter->paginate(setting('Site.perbranch')),
-            'pager'         => $this->branchesFilter->pager,
-            'adminLink'      => $this->adminLink,
-        ]);
+            'employeesAll' => $employeesAll,
+            'branches' => $this->branchesFilter->findAll(),
+            'pager' => $this->branchesFilter->pager,
+            'adminLink' => $this->adminLink,
+        ];
+
+        return $this->render($view, $data);
     }
 
     /**
-     * Display the "new branch" form.
+     * Display form to create a new branch
+     *
+     * @return RedirectResponse|string
      */
     public function create()
     {
-        if (! auth()->user()->can('branches.create')) {
+        if (!auth()->user()->can('branches.create')) {
             return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized'));
         }
 
-        $branchesModel = model($this->modelPrefix . 'BranchesModel');
-        $branch       = new Branch();
-        // dd($branch->id);
-        // TODO: transfer this to templates / views and make automatic
-        // $viewMeta = service('viewMeta');
-        // $viewMeta->setTitle('Sukurti puslapį' . ' | ' . setting('Site.siteName'));
+        $branch = new Branch();
+        
+        // Get employees with details from UserModel
+        $employeesAll = $this->userModel->getEmployeesWithDetails();
+        
+        // Initialize rich text editor
         $this->getHugeRTE();
-
-        $userModel = new UserModel();
-        $employeesAll = $userModel->select('users.id, users.first_name, users.last_name, employees.id as employee_id, employees.employee_code, employees.cell_phone')
-                    ->join('employees', 'employees.user_id = users.id', 'inner')
-                    ->where('users.deleted_at', null)
-                    ->where('employees.deleted_at', null)
-                    ->findAll();
-
-
+        
         helper('form');
 
-        return $this->render($this->viewPrefix . 'form', [
-            'branch'           => $branch,
-            'employeesAll'   => $employeesAll,
-            'adminLink'      => $this->adminLink,
-            
-        ]);
+        $data = [
+            'branch' => $branch,
+            'employeesAll' => $employeesAll,
+            'adminLink' => $this->adminLink,
+        ];
+
+        $view = $this->viewPrefix . 'form';
+
+        return $this->render($view, $data);
     }
- public function approvalForm($hash_id)
+
+    /**
+     * Display approval form for a branch
+     *
+     * @param string $hash_id Branch hash ID
+     * @return RedirectResponse|string
+     */
+    public function approvalForm($hash_id)
     {
-        if (! auth()->user()->can('branches.create')) {
+        if (!auth()->user()->can('branches.create')) {
             return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized'));
         }
 
-        $branchesModel = model($this->modelPrefix . 'BranchesModel');
-        $branch = $branchesModel->where('hash_id', $hash_id)->first();
+        $branch = $this->branchesModel->getBranchByHashId($hash_id);
 
-        if (! $branch) {
+        if (!$branch) {
             return redirect()->to($this->adminLink)->with('error', lang('Branches.branchNotFound'));
         }
 
         helper('form');
 
-        return $this->render($this->viewPrefix . '_approval', [
+        $data = [
             'branch' => $branch,
             'adminLink' => $this->adminLink,
-        ]);
-    }
-    
+        ];
 
-     public function backToDraftForm($hash_id)
+        $view = $this->viewPrefix . '_approval';
+
+        return $this->render($view, $data);
+    }
+
+    /**
+     * Display back to draft form for a branch
+     *
+     * @param string $hash_id Branch hash ID
+     * @return RedirectResponse|string
+     */
+    public function backToDraftForm($hash_id)
     {
-        if (! auth()->user()->can('branches.create')) {
+        if (!auth()->user()->can('branches.create')) {
             return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized'));
         }
 
-        $branchesModel = model($this->modelPrefix . 'BranchesModel');
-        $branch = $branchesModel->where('hash_id', $hash_id)->first();
+        $branch = $this->branchesModel->getBranchByHashId($hash_id);
 
-        if (! $branch) {
+        if (!$branch) {
             return redirect()->to($this->adminLink)->with('error', lang('Branches.branchNotFound'));
         }
 
         helper('form');
 
-        return $this->render($this->viewPrefix . '_back_to_draft', [
+        $data = [
             'branch' => $branch,
             'adminLink' => $this->adminLink,
-        ]);
+        ];
+        $view =  $this->viewPrefix . '_back_to_draft';
+
+        return $this->render($view, $data);
     }
+
+    /**
+     * Display rejection form for a branch
+     *
+     * @param string $hash_id Branch hash ID
+     * @return RedirectResponse|string
+     */
     public function rejectedForm($hash_id)
     {
-        if (! auth()->user()->can('branches.create')) {
+        if (!auth()->user()->can('branches.create')) {
             return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized'));
         }
 
-        $branchesModel = model($this->modelPrefix . 'BranchesModel');
-        $branch = $branchesModel->where('hash_id', $hash_id)->first();
+        $branch = $this->branchesModel->getBranchByHashId($hash_id);
 
-        if (! $branch) {
+        if (!$branch) {
             return redirect()->to($this->adminLink)->with('error', lang('Branches.branchNotFound'));
         }
 
         helper('form');
 
-        return $this->render($this->viewPrefix . '_reject', [
+        $data = [
             'branch' => $branch,
             'adminLink' => $this->adminLink,
-        ]);
+        ];
+
+        $view = $this->viewPrefix . '_reject';
+
+        return $this->render($view, $data);
     }
-   /**
-     * Display the Edit form for a single branch.
+
+    /**
+     * Display edit form for a branch
      *
+     * @param string $hashId Branch hash ID
      * @return RedirectResponse|string
      */
     public function edit($hashId)
     {
-        if (! auth()->user()->can('users.edit')) {
+        if (!auth()->user()->can('users.edit')) {
             return redirect()->back()->with('error', lang('Bonfire.notAuthorized'));
         }
 
-        $branchesModel = model($this->modelPrefix . 'branchesModel');
+        $branch = $this->branchesModel->getBranchByHashId($hashId);
 
-        $branch = $branchesModel->where('hash_id', $hashId)->first();
+        if ($branch === null) {
+            return redirect()->back()->with('error', lang('Bonfire.resourceNotFound', [lang('branches.branch')]));
+        }
 
+        // Restrict editing for certain statuses unless superadmin
         $restrictedStatuses = ['approved', 'rejected', 'ceo_pending', 'hr_pending'];
-        // Check if the current request has a restricted status
         if (in_array($branch->approval_status, $restrictedStatuses)) {
-            // Only allow superadmin to edit
             if (!auth()->user()->inGroup('superadmin')) {
                 return redirect()->back()->with('error', 'You are not authorized to edit this request.');
             }
         }
 
-        if ($branch === null) {
-            return redirect()->back()->with('error', lang('Bonfire.resourceNotFound', [lang('branches.branch')]));
-        }
-        $userModel = new UserModel();
-        $employeesAll = $userModel->select('users.id, users.first_name, users.last_name, employees.id as employee_id, employees.employee_code, employees.cell_phone')
-                                ->join('employees', 'employees.user_id = users.id', 'inner')
-                                ->where('users.deleted_at', null)
-                                ->where('employees.deleted_at', null)
-                                ->findAll();
+        // Get employees with details
+        $employeesAll = $this->userModel->getEmployeesWithDetails();
 
         $this->getHugeRTE();
-
         helper('form');
 
-        return $this->render($this->viewPrefix . 'form', [
-            'branch'           => $branch,
-            'employeesAll'     => $employeesAll,
-            'adminLink'      => $this->adminLink,
-        ]);
+        $data = [
+            'branch' => $branch,
+            'employeesAll' => $employeesAll,
+            'adminLink' => $this->adminLink,
+        ];
+
+        $view = $this->viewPrefix . 'form';
+
+        return $this->render($view, $data);
     }
 
     /**
-     * Creates new or saves an edited a branch.
+     * Save a new or existing branch
      *
-     * @return RedirectResponse|void
-     *
+     * @return RedirectResponse
      * @throws ReflectionException
      */
     public function save()
     {
         $branchId = $this->request->getPost('id');
-        // need this link to use in ->to instead of ->back
-        // (because it is messed up by htmx validation calls)
         $currentUrl = $this->adminLink . ($branchId ?: 'new');
 
-        if (! auth()->user()->can('branches.edit')) {
+        if (!auth()->user()->can('branches.edit')) {
             return redirect()->to($currentUrl)->with('error', lang('Bonfire.notAuthorized'));
         }
 
-        $branchesModel = model($this->modelPrefix . 'branchesModel');
-
         $branch = $branchId !== null
-            ? $branchesModel->find($branchId)
-            : new branch();
+            ? $this->branchesModel->find($branchId)
+            : new Branch();
 
-        /**
-         * if there is a branch id (so we run an update operation)
-         * but such branch is not in db:
-         */
-        /** @phpstan-ignore-next-line */
         if ($branch === null) {
             return redirect()->to($currentUrl)->withInput()->with('error', lang('Bonfire.resourceNotFound', [lang('branches.branch')]));
         }
 
-        /** set the post values to the object */
-        
+        // Fill and update branch data
         $branch->fill($this->request->getPost());
-        /** storing the id to store the updated by value  */
         $userId = auth()->user()->id ?? null;
 
         if (empty($branch->hash_id)) {
-        
             $branch->created_by = $userId;
-
-        // If you want to store the user ID instead, use this:
             $branch->hash_id = $this->generateUniqueHashId();
-    }else{
-        // set updated_by for existing record
-        $branch->updated_by = $userId;
-    }
-    
+        } else {
+            $branch->updated_by = $userId;
+        }
 
+        // Validate the branch
         $validation = Services::validation();
+        $validation->setRules(array_merge($this->branchesModel->validationRules, $branch->validationRules('meta')));
 
-        /** add validation rules of meta to the model */
-        $validation->setRules(array_merge($branchesModel->validationRules, $branch->validationRules('meta')));
-
-        // $branchesModel->checkRules();
-
-        /** attempt validate */
-        if (! $validation->run($branch->toArray())) {
-            // dd($validation->getErrors());
+        if (!$validation->run($branch->toArray())) {
             return redirect()->to($currentUrl)->withInput()->with('errors', $validation->getErrors());
         }
 
-        /** do the saving */
-        if ($branch->hasChanged('branch_name')||
-            $branch->hasChanged('employee_id')||
-            $branch->hasChanged('description')||
-            $branch->hasChanged('status')||
-            $branch->hasChanged('country')||
-            $branch->hasChanged('phone_number')||
-            $branch->hasChanged('email')||
-            $branch->hasChanged('address')||
-            $branch->hasChanged('city')||
-            $branch->hasChanged('postal_code')||
+        // Save if any field changed
+        if ($branch->hasChanged('branch_name') ||
+            $branch->hasChanged('employee_id') ||
+            $branch->hasChanged('description') ||
+            $branch->hasChanged('status') ||
+            $branch->hasChanged('country') ||
+            $branch->hasChanged('phone_number') ||
+            $branch->hasChanged('email') ||
+            $branch->hasChanged('address') ||
+            $branch->hasChanged('city') ||
+            $branch->hasChanged('postal_code') ||
             $branch->hasChanged('opening_date')
         ) {
-            $branchesModel->save($branch);
+            $this->branchesModel->save($branch);
         }
 
-        if (! isset($branch->id) || ! is_numeric(($branch->id))) {
-            $branch->id = $branchesModel->getInsertID();
+        if (!isset($branch->id) || !is_numeric(($branch->id))) {
+            $branch->id = $this->branchesModel->getInsertID();
         }
 
         $branch->syncMeta($this->request->getPost('meta') ?? []);
 
-        return redirect()->to($this->adminLink .'edit/'.  $branch->hash_id)->with('message', lang('Bonfire.resourceSaved', [lang('branches.branch')]));
+        return redirect()->to($this->adminLink . 'edit/' . $branch->hash_id)->with('message', lang('Bonfire.resourceSaved', [lang('branches.branch')]));
     }
-   
-    public function show($hashId){
-            if (!$hashId) {
-                return redirect()->to($this->adminLink .'/')->with('error', 'Missing branch identifier.');
-            }
-
-            $branchesModel = model($this->modelPrefix . 'BranchesModel');
-            $branch = $branchesModel->where('hash_id', $hashId)->first();
-            $userModel = new UserModel();
-    
-            if (!$branch) {
-                log_message('error', "No branch founded: '{$hashId}'");
-            }
-
-            $employeesAll = $userModel->select('users.id, users.first_name, users.last_name, employees.id as employee_id, employees.employee_code, employees.cell_phone')
-                            ->join('employees', 'employees.user_id = users.id', 'inner')
-                            ->where('users.deleted_at', null)
-                            ->where('employees.deleted_at', null)
-                            ->findAll();
-            
-            return $this->render($this->viewPrefix . 'show', [
-                'branch'           => $branch,
-                'employeesAll'     => $employeesAll,
-                'adminLink'      => $this->adminLink,
-                
-            ]);
-    }
-
-
-    public function approve($hashId)
-            {
-            $branchesModel = model($this->modelPrefix . 'BranchesModel');
-            $branch = $branchesModel->where('hash_id', $hashId)->first();
-
-            if (!$branch) {
-                 return redirect()->back()->with('error', 'Branch not found.');
-            }
-
-                $comment = $this->request->getPost('comment');
-                $now = date('Y-m-d');// if the time is needed add this H:i:s
-                
-            
-                $branch->approval_status = 'approved'; 
-                $branch->approval_comment = $comment;
-                $branch->approved_by = auth()->user()->id;
-                $branch->approved_at = $now;
-                $branchesModel->save($branch);
-
-                return redirect()->to($this->adminLink . 'show/' . $branch->hash_id)->with('message', lang('Branches.successfullApproved', [$branch->title]));
-            }
-
-
-            public function rejected($hashId)
-            {
-
-
-            $branchesModel = model($this->modelPrefix . 'BranchesModel');
-            $branch = $branchesModel->where('hash_id', $hashId)->first();
-
-            if (!$branch) {
-                 return redirect()->back()->with('error', 'Branch not found.');
-            }
-
-                $comment = $this->request->getPost('comment_rejection');
-                $now = date('Y-m-d');// if the time is needed add this H:i:s
-            
-                $branch->approval_status = 'rejected'; 
-                $branch->rejected_comment = $comment;
-                $branch->rejected_by = auth()->user()->id;
-                $branch->rejected_at = $now;
-                $branchesModel->save($branch);
-
-                return redirect()->to($this->adminLink . 'show/' . $branch->hash_id)->with('message', lang('Branches.successfullRejected', [$branch->title]));
-            }
-
-
-             public function backToDraft($hashId)
-            {
-
-
-            $branchesModel = model($this->modelPrefix . 'BranchesModel');
-            $branch = $branchesModel->where('hash_id', $hashId)->first();
-
-            if (!$branch) {
-                 return redirect()->back()->with('error', 'Branch not found.');
-            }
-
-                $comment = $this->request->getPost('comment_back-to-draft');
-                $now = date('Y-m-d');// if the time is needed add this H:i:s
-            
-            
-                $branch->approval_status = 'draft';
-                $branch->revert_comment = $comment;
-                $branch->revert_by = auth()->user()->id;
-                $branch->revert_at = $now;
-                
-                
-                $branchesModel->save($branch);
-
-                return redirect()->to($this->adminLink)->with('message', lang('Branches.successfullConvertedToDraft', [$branch->title]));
-            }
-
 
     /**
-     * Delete the specified user.
+     * Display request approval form for a branch
      *
+     * @param string $hash_id Branch hash ID
+     * @return RedirectResponse|string
+     */
+    public function requestForm($hash_id)
+    {
+        if (! auth()->user()->can('branches.create'))
+        {
+            return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized'));
+        }
+
+        $branch = $this->branchesModel->getBranchByHashId($hash_id);
+
+        if (! $branch) {
+            return redirect()->to($this->adminLink)->with('error', lang('Branches.branchNotFound'));
+        }
+
+        helper('form');
+
+        $data = [
+            'branch' => $branch,
+            'adminLink' => $this->adminLink,
+        ];
+
+        $view = $this->viewPrefix . '_request_form';
+
+        return $this->render($view,$data);
+    }
+
+    /**
+     * Display branch details
+     *
+     * @param string $hashId Branch hash ID
+     * @return RedirectResponse|string
+     */
+    public function show($hashId)
+    {
+        if (!$hashId) {
+            return redirect()->to($this->adminLink . '/')->with('error', 'Missing branch identifier.');
+        }
+
+        $branch = $this->branchesModel->getBranchByHashId($hashId);
+
+        if (!$branch) {
+            log_message('error', "No branch found: '{$hashId}'");
+            return redirect()->to($this->adminLink)->with('error', 'Branch not found.');
+        }
+
+        $employeesAll = $this->userModel->getEmployeesWithDetails();
+
+        $data = [
+            'branch' => $branch,
+            'employeesAll' => $employeesAll,
+            'adminLink' => $this->adminLink,
+        ];
+
+        $view = $this->viewPrefix . 'show';
+
+        return $this->render($view, $data);
+    }
+
+    /**
+     * Handle request approval for a branch
+     *
+     * @param string $hashId Branch hash ID
+     * @return \CodeIgniter\HTTP\ResponseInterface
+     */
+    public function requestApprovalShow($hashId)
+    {
+
+        $branch = $this->branchesModel->getBranchByHashId($hashId);
+
+        if (!$branch) {
+            return redirect()->back()->with('error', 'Branch not found.');
+        }
+
+        $branch->approval_status = 'pending'; 
+        $this->branchesModel->save($branch);
+
+        return redirect()->to($this->adminLink.'show/'.$hashId)->with('message', lang('Branches.successfullRequested'));
+
+    }
+
+    /**
+     * Approve a branch request
+     *
+     * @param string $hashId Branch hash ID
+     * @return RedirectResponse
+     */
+    public function approve($hashId)
+    {
+        $branch = $this->branchesModel->getBranchByHashId($hashId);
+
+        if (!$branch) {
+            return redirect()->back()->with('error', 'Branch not found.');
+        }
+
+        $comment = $this->request->getPost('comment');
+        $now = date('Y-m-d');
+
+        $this->branchesModel->approveBranch($branch, $comment, auth()->user()->id, $now);
+
+        return redirect()->to($this->adminLink . 'show/' . $branch->hash_id)->with('message', lang('Branches.successfullApproved', [$branch->title]));
+    }
+
+    /**
+     * Reject a branch request
+     *
+     * @param string $hashId Branch hash ID
+     * @return RedirectResponse
+     */
+    public function rejected($hashId)
+    {
+        $branch = $this->branchesModel->getBranchByHashId($hashId);
+
+        if (!$branch) {
+            return redirect()->back()->with('error', 'Branch not found.');
+        }
+
+        $comment = $this->request->getPost('comment_rejection');
+        $now = date('Y-m-d');
+
+        $this->branchesModel->rejectBranch($branch, $comment, auth()->user()->id, $now);
+
+        return redirect()->to($this->adminLink . 'show/' . $branch->hash_id)->with('message', lang('Branches.successfullRejected', [$branch->title]));
+    }
+
+    /**
+     * Move a branch back to draft status
+     *
+     * @param string $hashId Branch hash ID
+     * @return RedirectResponse
+     */
+    public function backToDraft($hashId)
+    {
+        $branch = $this->branchesModel->getBranchByHashId($hashId);
+
+        if (!$branch) {
+            return redirect()->back()->with('error', 'Branch not found.');
+        }
+
+        $comment = $this->request->getPost('comment_back-to-draft');
+        $now = date('Y-m-d');
+
+        $this->branchesModel->revertToDraft($branch, $comment, auth()->user()->id, $now);
+
+        return redirect()->to($this->adminLink)->with('message', lang('Branches.successfullConvertedToDraft', [$branch->title]));
+    }
+
+    /**
+     * Delete a single branch
+     *
+     * @param int $branchId Branch ID
      * @return RedirectResponse
      */
     public function delete(int $branchId)
     {
-        if (! auth()->user()->can('branches.delete')) {
+        if (!auth()->user()->can('branches.delete')) {
             return redirect()->back()->with('error', lang('Bonfire.notAuthorized'));
         }
 
-        $branchesModel = model($this->modelPrefix . 'BranchesModel');
-        /** @var User|null $user */
-        $branch = $branchesModel->find($branchId);
+        $branch = $this->branchesModel->find($branchId);
 
         if ($branch === null) {
             return redirect()->back()->with('error', lang('Bonfire.resourceNotFound', [lang('Branches.branch')]));
         }
 
-        if (! $branchesModel->delete($branch->id)) {
+        if (!$this->branchesModel->delete($branch->id)) {
             return redirect()->back()->with('error', lang('Bonfire.unknownError'));
         }
 
@@ -437,12 +533,13 @@ class BranchesController extends AdminController
     }
 
     /**
-     * Deletes multiple branches from the database.
-     * Called via the checked() records in the table.
+     * Delete multiple branches in batch
+     *
+     * @return RedirectResponse
      */
     public function deleteBatch()
     {
-        if (! auth()->user()->can('branches.delete')) {
+        if (!auth()->user()->can('branches.delete')) {
             return redirect()->back()->with('error', lang('Bonfire.notAuthorized'));
         }
 
@@ -453,9 +550,7 @@ class BranchesController extends AdminController
         }
         $ids = array_keys($ids);
 
-        $branchesModel = model($this->modelPrefix . 'BranchesModel');
-
-        if (! $branchesModel->delete($ids)) {
+        if (!$this->branchesModel->delete($ids)) {
             return redirect()->back()->with('error', lang('Bonfire.unknownError'));
         }
 
@@ -463,70 +558,71 @@ class BranchesController extends AdminController
     }
 
     /**
-     * Validation for any field
+     * Validate a specific field
+     *
+     * @param string $fieldName Field name to validate
+     * @return string Validation error message
      */
     public function validateField(string $fieldName): string
     {
-        $branchesModel = model($this->modelPrefix . 'BranchesModel');
         $validation = Services::validation();
-        $validation->setRules($branchesModel->getValidationRules(['only' => [$fieldName, 'id']]));
+        $validation->setRules($this->branchesModel->getValidationRules(['only' => [$fieldName, 'id']]));
         $validation->withRequest($this->request)->run();
 
         return $validation->getError($fieldName);
     }
 
+    /**
+     * Request approval for a branch
+     *
+     * @param string $hashId Branch hash ID
+     * @return \CodeIgniter\HTTP\ResponseInterface
+     */
+    public function requestApproval($hashId)
+    {
+        $branch = $this->branchesModel->getBranchByHashId($hashId);
+
+        if (!$branch) {
+            return redirect()->back()->with('error', 'Branch not found.');
+        }
+
+        $this->branchesModel->requestApproval($branch);
+
+        return $this->response->setJSON(['status' => 'success']);
+    }
+
+    /**
+     * Initialize rich text editor for the view
+     */
     private function getHugeRTE()
     {
         $viewMeta = service('viewMeta');
         $viewMeta->addScript([
-            'src'            => 'https://cdn.jsdelivr.net/npm/hugerte@1/hugerte.min.js',
+            'src' => 'https://cdn.jsdelivr.net/npm/hugerte@1/hugerte.min.js',
             'referrerpolicy' => 'origin',
         ]);
         $script = view('\App\Modules\Branches\Views\_hugerte', [
             'locale' => $this->request->getLocale(),
-            'url'    => $this->adminLink . 'validateField/content',
+            'url' => $this->adminLink . 'validateField/content',
         ]);
         $viewMeta->addRawScript($script);
-        
     }
-    public function requestApproval($hashId)
 
-
-
-        {
-    
-            $branchesModel = model($this->modelPrefix . 'BranchesModel');
-            $branch = $branchesModel->where('hash_id', $hashId)->first();
-
-            if (!$branch) {
-               return redirect()->back()->with('error', 'Branch not found.');
-            }
-
-            $branch->approval_status = 'pending'; // or whatever status you use
-            $branchesModel->save($branch);
-
-            return $this->response->setJSON(['status' => 'success']);
-        }
-
-
-
-
-
+    /**
+     * Generate unique hash ID for a branch
+     *
+     * @return string Generated hash ID
+     */
     private function generateUniqueHashId(): string
     {
-        // Generate 9 random bytes (results in 18 hex characters)
-        // You can adjust the number of bytes (e.g., 16 for 32 hex chars) if needed
         $randomBytes = random_bytes(9);
-
-        // Convert the binary data to a hexadecimal string
         $hashId = bin2hex($randomBytes);
 
-        // Optional: Check for collisions (very unlikely with 9 bytes, but good practice for critical systems)
-        // $branchModel = new BranchModel();
-        // while ($branchModel->where('hash_id', $hashId)->first()) {
-        //     $randomBytes = random_bytes(9);
-        //     $hashId = bin2hex($randomBytes);
-        // }
+        // Check for collisions
+        while ($this->branchesModel->where('hash_id', $hashId)->first()) {
+            $randomBytes = random_bytes(9);
+            $hashId = bin2hex($randomBytes);
+        }
 
         return $hashId;
     }

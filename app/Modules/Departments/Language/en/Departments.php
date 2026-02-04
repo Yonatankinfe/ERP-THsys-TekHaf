@@ -23,6 +23,7 @@ return [
     'approved' => 'Approved',
     'approve' => 'Approve',
     'reject' => 'Reject',
+    'successfullRequested' => 'Successfully requested for approval',
     'active' => 'Active',
     'actionBy' => 'Action by',
     'actionAt' => 'Action at',

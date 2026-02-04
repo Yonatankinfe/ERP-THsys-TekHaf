@@ -34,13 +34,39 @@ class WorkexperanceModel extends Model
 
     ];
 
-
+    /**
+     * getByApplicantID
+     * @param $applicantId int
+     */
    public function getByApplicantID($applicantId)
-{
-    return $this->where('applicant_id', $applicantId)
-                ->where('deleted_at', null)
-                ->findAll();
-}
+    {
+        return $this->where('applicant_id', $applicantId)
+                    ->where('deleted_at', null)
+                    ->findAll();
+    }
+    
+    /**
+     * Update work experience by hash id
+     * @param string $hash_id
+     * @param array $now
+     * @return bool
+     */ 
+    public function updateWorkExperienceHashId($hash_id, $now)
+    {
+        return $this->where('hash_id', $hash_id)
+                    ->set(['deleted_at' => $now])
+                    ->update();
+    }
+
+    /**
+     * Get work experience by hash id
+     *  @param string $hashId
+     * @return array
+     */
+    public function getByHashId(string $hashId)
+    {
+        return $this->where('hash_id', $hashId)->first();
+    }
 
     protected $validationMessages = [];
 
