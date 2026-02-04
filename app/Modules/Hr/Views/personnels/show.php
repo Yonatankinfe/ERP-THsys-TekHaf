@@ -17,7 +17,7 @@ $userModel = new UserModel();
                 <?php if ($personnel->request_status === 'ceo_pending' && (auth()->user()->inGroup('superadmin') || auth()->user()->inGroup('admin') || auth()->user()->inGroup('ceo'))): ?>
                     <!-- Approve button for ceo_pending -->
                     <button class="d-inline-flex align-items-center btn btn-outline-primary px-4 g-2 py-2 rounded-pill approve-btn"
-                        hx-get="<?= site_url(ADMIN_AREA . '/hr/personnels/approvalformceo/' . esc($personnel->hash_id)) ?>"
+                        hx-get="<?= url_to('personnels-approvalformceo', esc($personnel->hash_id)) ?>"
                         hx-target="#modals-container"
                         hx-trigger="click"
                         hx-swap="innerHTML"
@@ -26,7 +26,7 @@ $userModel = new UserModel();
                     </button>
                     <!-- Back to Draft button for ceo_pending -->
                     <button class="d-inline-flex align-items-center btn btn-outline-primary px-4 g-2 py-2 rounded-pill backtodraft-btn"
-                        hx-get="<?= site_url(ADMIN_AREA . '/hr/personnels/backtodraftform/' . esc($personnel->hash_id)) ?>"
+                        hx-get="<?= url_to('personnels-backtodraftform', esc($personnel->hash_id)) ?>"
                         hx-target="#modals-container"
                         hx-trigger="click"
                         hx-swap="innerHTML"
@@ -35,7 +35,7 @@ $userModel = new UserModel();
                     </button>
                     <!-- Reject button for ceo_pending -->
                     <button class="d-inline-flex align-items-center btn btn-outline-danger px-4 g-2 py-2 rounded-pill rejected-btn"
-                        hx-get="<?= site_url(ADMIN_AREA . '/hr/personnels/rejectedceoForm/' . esc($personnel->hash_id)) ?>"
+                        hx-get="<?= url_to('personnels-rejectedceoForm', esc($personnel->hash_id)) ?>"
                         hx-target="#modals-container"
                         hx-trigger="click"
                         hx-swap="innerHTML"
@@ -51,7 +51,7 @@ $userModel = new UserModel();
                     <?php if (auth()->user()->inGroup('superadmin') || auth()->user()->inGroup('admin') || auth()->user()->inGroup('ceo')): ?>
                         <!-- Approve button -->
                         <button class="d-inline-flex align-items-center btn btn-outline-primary px-4 g-2 py-2 rounded-pill approve-btn"
-                            hx-get="<?= site_url(ADMIN_AREA . '/hr/personnels/approvalformceo/' . esc($personnel->hash_id)) ?>"
+                            hx-get="<?= url_to('personnels-approvalformceo', esc($personnel->hash_id)) ?>"
                             hx-target="#modals-container"
                             hx-trigger="click"
                             hx-swap="innerHTML"
@@ -62,7 +62,7 @@ $userModel = new UserModel();
                        
                         <!-- Reject button -->
                         <button class="d-inline-flex align-items-center btn btn-outline-danger px-4 g-2 py-2 rounded-pill rejected-btn"
-                            hx-get="<?= site_url(ADMIN_AREA . '/hr/personnels/rejectedceoForm/' . esc($personnel->hash_id)) ?>"
+                            hx-get="<?= url_to('personnels-rejectedceoForm', esc($personnel->hash_id)) ?>"
                             hx-target="#modals-container"
                             hx-trigger="click"
                             hx-swap="innerHTML"
@@ -72,7 +72,7 @@ $userModel = new UserModel();
                     <?php elseif (auth()->user()->inGroup('hr_manager')): ?>
                         <!-- Request CEO button for hr_manager when status is draft -->
                         <button class="d-inline-flex align-items-center btn btn-outline-primary px-4 g-2 py-2 rounded-pill request-ceo-btn"
-                            hx-get="<?= site_url(ADMIN_AREA . '/hr/personnels/requestceoform/' . esc($personnel->hash_id)) ?>"
+                            hx-get="<?= url_to('personnels-requestceoform',esc($personnel->hash_id)) ?>"
                             hx-target="#modals-container"
                             hx-trigger="click"
                             hx-swap="innerHTML"
@@ -82,7 +82,7 @@ $userModel = new UserModel();
                     <?php else: ?>
                         <!-- Show Request for Approval for non-superadmin, non-admin, non-ceo, non-hr_manager users -->
                         <button class="d-inline-flex align-items-center btn btn-outline-primary px-4 g-2 py-2 rounded-pill request-approval-btn"
-                            hx-get="<?= site_url(ADMIN_AREA . '/hr/personnels/requestform/' . esc($personnel->hash_id)) ?>"
+                            hx-get="<?= url_to('personnels-requestform',esc($personnel->hash_id)) ?>"
                             hx-target="#modals-container"
                             hx-trigger="click"
                             hx-swap="innerHTML"
@@ -93,7 +93,7 @@ $userModel = new UserModel();
                 <?php elseif ($personnel->request_status === 'hr_pending' && auth()->user()->inGroup('hr_manager')): ?>
                     <!-- Request CEO button for hr_manager when status is hr_pending -->
                     <button class="d-inline-flex align-items-center btn btn-outline-primary px-4 g-2 py-2 rounded-pill request-ceo-btn"
-                        hx-get="<?= site_url(ADMIN_AREA . '/hr/personnels/requestceoform/' . esc($personnel->hash_id)) ?>"
+                        hx-get="<?= url_to('personnels-requestceoform',esc($personnel->hash_id)) ?>"
                         hx-target="#modals-container"
                         hx-trigger="click"
                         hx-swap="innerHTML"
@@ -102,7 +102,7 @@ $userModel = new UserModel();
                     </button>
                     <!-- Back to Draft button for hr_manager when status is hr_pending -->
                     <button class="d-inline-flex align-items-center btn btn-outline-primary px-4 g-2 py-2 rounded-pill backtodraft-btn"
-                        hx-get="<?= site_url(ADMIN_AREA . '/hr/personnels/backtodraftform/' . esc($personnel->hash_id)) ?>"
+                        hx-get="<?= url_to('personnels-backtodraftform',esc($personnel->hash_id)) ?>"
                         hx-target="#modals-container"
                         hx-trigger="click"
                         hx-swap="innerHTML"
@@ -111,7 +111,7 @@ $userModel = new UserModel();
                     </button>
                     <!-- Reject button for hr_manager when status is hr_pending -->
                     <button class="d-inline-flex align-items-center btn btn-outline-danger px-4 g-2 py-2 rounded-pill rejected-btn"
-                        hx-get="<?= site_url(ADMIN_AREA . '/hr/personnels/rejectedhrform/' . esc($personnel->hash_id)) ?>"
+                        hx-get="<?= url_to('personnels-rejectedhrform',esc($personnel->hash_id)) ?>"
                         hx-target="#modals-container"
                         hx-trigger="click"
                         hx-swap="innerHTML"
@@ -121,7 +121,7 @@ $userModel = new UserModel();
                   <?php elseif (in_array($personnel->request_status, ['approved', 'rejected']) && auth()->user()->inGroup('superadmin')): ?>
                     <!-- Back to Draft button for superadmin when status is approved or rejected -->
                     <button class="d-inline-flex align-items-center btn btn-outline-primary px-4 g-2 py-2 rounded-pill backtodraft-btn"
-                        hx-get="<?= site_url(ADMIN_AREA . '/hr/personnels/backtodraftform/' . esc($personnel->hash_id)) ?>"
+                        hx-get="<?= url_to('personnels-backtodraftform',esc($personnel->hash_id)) ?>"
                         hx-target="#modals-container"
                         hx-trigger="click"
                         hx-swap="innerHTML"
@@ -153,7 +153,9 @@ $fullNameActionBy = $actionByUser ? ($actionByUser->first_name . ' ' . $actionBy
               <dl class="row mb-0 gy-0">
                 
                 <dt class="col-6 fw-semibold mb-1"><?= lang('Hr.positionType') ?></dt>
-                <dd class="col-6 text-muted mb-1"><?= esc($personnel->position_type) ?></dd>
+                <dd class="col-6 text-muted mb-1">
+                    <?= esc(ucfirst(str_replace('_', ' ', $personnel->position_type))) ?>
+                </dd>
 
                 <dt class="col-6 fw-semibold mb-1"><?= lang('Hr.numberOfPositions') ?></dt>
                 <dd class="col-6 text-muted mb-1"><?= esc($personnel->number_of_positions) ?></dd>

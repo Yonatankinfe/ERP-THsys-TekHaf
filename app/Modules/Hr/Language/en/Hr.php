@@ -1732,7 +1732,7 @@ return [
 
 
     //Personnels
-
+    'requestApproval'  => 'Request approval',
     'branchTitle'       => 'Personnel requests',
     'branch'            => 'branch',
     'position_title' => 'Position title',

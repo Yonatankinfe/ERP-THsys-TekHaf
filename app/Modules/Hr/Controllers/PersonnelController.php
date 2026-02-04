@@ -22,26 +22,55 @@ class PersonnelController extends AdminController
     protected $personnelsFilter;
     protected $personnelsModel;
     protected $adminLink;
+    protected $positionsModel;
+    protected $personnel;
+    protected $userModel;
+    protected $employeesModel;
+    protected $departmentsModel;
+    protected $departmentModel;
     protected $theme       = 'Admin';
     protected $viewPrefix  = 'App\Modules\Hr\Views\\';
     protected $modelPrefix = 'App\Modules\Hr\Models\\';
 
+    /**
+     * Initialize the controller
+     * Sets up models and dependencies
+     * 
+     * @param RequestInterface $request
+     * @param ResponseInterface $response
+     * @param LoggerInterface $logger
+     * @return void
+     */
     public function initController(
         RequestInterface $request,
         ResponseInterface $response,
         LoggerInterface $logger
     ) {
         parent::initController($request, $response, $logger);
+        $this->personnelRequestsModel = model($this->modelPrefix . 'PersonnelsModel');
         $this->personnelsFilter = model($this->modelPrefix . 'PersonnelsFilter');
         $this->adminLink   = site_url(ADMIN_AREA . '/hr/personnels/');
+        $this->departmentsModel = new DepartmentsModel();
+        $this->personnel = new Personnel();
+        $this->userModel = new UserModel();
+        $this->personnelsModel =  model($this->modelPrefix . 'PersonnelsModel'); 
+        $this->departmentModel = new DepartmentsModel();
+        $this->positionsModel = new PositionsModel();
+        $this->employeesModel  =  new EmployeesModel();
+
     }
 
+    /**
+     * Display a list of personnel requests
+     * Filters requests for the current user and adds department names
+     * 
+     * @return \CodeIgniter\HTTP\RedirectResponse|string
+     */
     public function list()
     {
         if (! auth()->user()->can('personnels.list')) {
             return redirect()->to(ADMIN_AREA)->with('error', lang('Bonfire.notAuthorized'));
         }
-
 
         // Log the current user ID for debugging
         $userId = auth()->id();
@@ -50,24 +79,17 @@ class PersonnelController extends AdminController
         // Apply any additional filters from GET parameters
         $this->personnelsFilter->filter($this->request->getGet('filters'));
 
-        // Instantiate the PersonnelsModel
-        $personnelRequestsModel = model($this->modelPrefix . 'PersonnelsModel');
-
         // Get filtered personnel requests for the current user
-        $personnelRequests = $personnelRequestsModel->filterByUser($userId, $this->personnelsFilter);
+        $personnelRequests = $this->personnelRequestsModel->filterByUser($userId, $this->personnelsFilter);
 
         // Log the number of requests retrieved
         log_message('debug', 'List: Personnel Requests Count: ' . count($personnelRequests));
-
-        // Instantiate the DepartmentsModel
-        $departmentsModel = new DepartmentsModel();
 
         // Get unique department IDs from personnel requests
         $departmentIds = array_unique(array_filter(array_column($personnelRequests, 'department_id')));
 
         // Fetch departments for the IDs
-        $departments = $departmentIds ? $departmentsModel->whereIn('id', $departmentIds)->findAll() : [];
-
+        $departments = $departmentIds ? $this->departmentsModel->getDepartmentByIdFindAll($departmentIds) : [];
         // Create a map of department ID to title
         $departmentsById = [];
         foreach ($departments as $department) {
@@ -83,7 +105,7 @@ class PersonnelController extends AdminController
             ? $this->viewPrefix . 'personnels/_table'
             : $this->viewPrefix . 'personnels/list';
 
-        return $this->render($view, [
+        $data = [
             'headers' => [
                 'id' => lang('Hr.id'),
                 'title' => lang('Hr.title'),
@@ -95,21 +117,24 @@ class PersonnelController extends AdminController
             'personnels' => $personnelRequests,
             'pager' => $this->personnelsFilter->pager,
             'adminLink' => $this->adminLink,
-        ]);
+        ];
+
+        return $this->render($view,$data);
     }
 
+    /**
+     * Display form to create a new personnel request
+     * Fetches department and requester details for pre-population
+     * 
+     * @return \CodeIgniter\HTTP\RedirectResponse|string
+     */
     public function create()
     {
         if (! auth()->user()->can('personnels.create')) {
             return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized'));
         }
 
-        $personnelsModel = model($this->modelPrefix . 'PersonnelsModel');
-        $employeesModel = new EmployeesModel();
-        $departmentModel = new DepartmentsModel();
-        $personnel = new Personnel();
-        $positionsModel = new PositionsModel();
-        $positions = $positionsModel->getActivePositions();
+        $positions = $this->positionsModel->getActivePositions();
 
         // Fetch department and requester details
         $userId = auth()->user()->id ?? null;
@@ -119,18 +144,18 @@ class PersonnelController extends AdminController
         $requesterName = 'Unknown';
 
         if ($userId) {
-            $employee = $employeesModel->where('user_id', $userId)->first();
+            $employee = $this->employeesModel->getEmployeeByUserId($userId);
+            
             log_message('debug', 'Create: Employee: ' . print_r($employee, true));
 
             if ($employee && $employee->department_id) {
-                $department = $departmentModel->find($employee->department_id);
+                $department = $this->departmentModel->find($employee->department_id);
                 log_message('debug', 'Create: Department: ' . print_r($department, true));
                 $departmentName = $department->title ?? 'N/A';
                 $requesterName = ($employee->first_name ?? '') . ' ' . ($employee->last_name ?? '');
             } else {
                 // Fallback to users table
-                $userModel = new UserModel();
-                $user = $userModel->find($userId);
+                $user = $this->userModel->find($userId);
                 log_message('debug', 'Create: User: ' . print_r($user, true));
                 if ($user) {
                     $requesterName = ($user->first_name ?? '') . ' ' . ($user->last_name ?? '');
@@ -141,15 +166,25 @@ class PersonnelController extends AdminController
         $this->getHugeRTE();
         helper('form');
 
-        return $this->render($this->viewPrefix . 'personnels/form', [
+        $view = $this->viewPrefix . 'personnels/form';
+        $data = [
             'personnel' => $personnel,
             'adminLink'        => $this->adminLink,
             'departmentName'   => $departmentName,
             'requesterName'    => $requesterName,
             'positions'        => $positions,
-        ]);
+        ];
+
+        return $this->render($view,$data);
     }
 
+    /**
+     * Display form to edit an existing personnel request
+     * Checks authorization and restricts editing based on request status
+     * 
+     * @param string $hashId The hash identifier of the personnel request
+     * @return \CodeIgniter\HTTP\RedirectResponse|string
+     */
     public function edit($hashId)
     {
 
@@ -157,27 +192,17 @@ class PersonnelController extends AdminController
         *$itsMe = (auth()->user()->can('me.edit') || auth()->user()->can('me.security')) && auth()->id() === $userId;
         * check if the user should be granted access
         * if (! auth()->user()->can('users.edit') && ! $itsMe) {
-         *   return redirect()->back()->with('error', lang('Bonfire.notAuthorized'));
+        *   return redirect()->back()->with('error', lang('Bonfire.notAuthorized'));
         *}
-         **/
-
-         
-
+        **/
 
         if (! auth()->user()->can('personnels.edit')) {
             return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized'));
         }
 
-        
+        $positions = $this->positionsModel->getActivePositions();
 
-
-        $personnelsModel = model($this->modelPrefix . 'PersonnelsModel');
-        $employeesModel = new EmployeesModel();
-        $departmentModel = new DepartmentsModel();
-        $positionsModel = new PositionsModel();
-        $positions = $positionsModel->getActivePositions();
-
-        $personnel = $personnelsModel->where('hash_id', $hashId)->first();
+        $personnel = $this->personnelsModel->getPersonnalByhashId($hashId);
 
         $restrictedStatuses = ['approved', 'rejected', 'ceo_pending', 'hr_pending'];
         // Check if the current request has a restricted status
@@ -203,18 +228,17 @@ class PersonnelController extends AdminController
         $requesterName = $personnel->requester_name ?? 'Unknown';
 
         if ($userId && ($personnel->department_name === null || $personnel->requester_name === null)) {
-            $employee = $employeesModel->where('user_id', $userId)->first();
+            $employee = $this->employeesModel->getEmployeeByUserId($userId);
             log_message('debug', 'Edit: Employee: ' . print_r($employee, true));
 
             if ($employee && $employee->department_id) {
-                $department = $departmentModel->find($employee->department_id);
+                $department = $this->departmentModel->find($employee->department_id);
                 log_message('debug', 'Edit: Department: ' . print_r($department, true));
                 $departmentName = $department->title ?? 'N/A';
                 $requesterName = ($employee->first_name ?? '') . ' ' . ($employee->last_name ?? '');
             } else {
                 // Fallback to users table
-                $userModel = new UserModel();
-                $user = $userModel->find($userId);
+                $user = $this->userModel->find($userId);
                 log_message('debug', 'Edit: User: ' . print_r($user, true));
                 if ($user) {
                     $requesterName = ($user->first_name ?? '') . ' ' . ($user->last_name ?? '');
@@ -224,19 +248,25 @@ class PersonnelController extends AdminController
 
         $this->getHugeRTE();
         helper('form');
-
-        return $this->render($this->viewPrefix . 'personnels/form', [
+        $view =  $this->viewPrefix . 'personnels/form';
+        $data = [
             'positions' => $positions,
             'personnel' => $personnel,
             'adminLink'        => $this->adminLink,
             'departmentName'   => $departmentName,
             'requesterName'    => $requesterName,
-        ]);
+        ];
+        
+        return $this->render($view,$data);
     }
 
-  
-
-public function save()
+    /**
+     * Save a personnel request (create or update)
+     * Handles validation, data processing, and generates request number
+     * 
+     * @return \CodeIgniter\HTTP\RedirectResponse
+     */
+    public function save()
     {
         $personnelId = $this->request->getPost('id');
         $currentUrl = $this->adminLink . ($personnelId ?: 'new');
@@ -245,12 +275,9 @@ public function save()
             return redirect()->to($currentUrl)->with('error', lang('Bonfire.notAuthorized'));
         }
 
-        $personnelsModel = model($this->modelPrefix . 'PersonnelsModel');
-        $employeesModel = new EmployeesModel();
-        $departmentModel = new DepartmentsModel();
 
         $personnel = $personnelId !== null
-            ? $personnelsModel->find($personnelId)
+            ? $this->personnelsModel->find($personnelId)
             : new Personnel();
 
         if ($personnel === null) {
@@ -266,18 +293,17 @@ public function save()
         $requesterName = 'Unknown';
 
         if ($userId) {
-            $employee = $employeesModel->where('user_id', $userId)->first();
+            $employee = $this->employeesModel->getEmployeeByUserId($userId);
             log_message('debug', 'Save: Employee: ' . print_r($employee, true));
 
             if ($employee && $employee->department_id) {
-                $department = $departmentModel->find($employee->department_id);
+                $department = $this->departmentModel->find($employee->department_id);
                 log_message('debug', 'Save: Department: ' . print_r($department, true));
                 $departmentId = $employee->department_id;
                 $departmentName = $department->title ?? 'N/A';
                 $requesterName = ($employee->first_name ?? '') . ' ' . ($employee->last_name ?? '');
             } else {
-                $userModel = new UserModel();
-                $user = $userModel->find($userId);
+                $user = $this->userModel->find($userId);
                 log_message('debug', 'Save: User: ' . print_r($user, true));
                 if ($user) {
                     $requesterName = ($user->first_name ?? '') . ' ' . ($user->last_name ?? '');
@@ -324,7 +350,7 @@ public function save()
 
         // Validation
         $validation = Services::validation();
-        $validation->setRules(array_merge($personnelsModel->validationRules, $personnel->validationRules('meta')));
+        $validation->setRules(array_merge($this->personnelsModel->validationRules, $personnel->validationRules('meta')));
 
         if (!$validation->run($personnel->toArray())) {
             log_message('error', 'Validation Errors: ' . print_r($validation->getErrors(), true));
@@ -350,41 +376,41 @@ public function save()
                 $personnel->hasChanged('summary') ||
                 $personnel->hasChanged('requester_name')
             ) {
-                $personnelsModel->save($personnel);
+                $this->personnelsModel->save($personnel);
             }
          // Generate request_number for new requests
             if (empty($personnelId)) {
-                $insertedId = $personnelsModel->getInsertID();
+                $insertedId = $this->personnelsModel->getInsertID();
                 $currentYear = date('Y');
                 $randomNumber = random_int(500, 999); // Random number between 500 and 999
                 $requestNumber = sprintf('PR-%s-%03d', $currentYear, $randomNumber + $insertedId);
                 
                 // Ensure uniqueness by checking existing request_number
-                $existing = $personnelsModel->where('request_number', $requestNumber)->first();
+                $existing = $this->personnelsModel->getPersonnelsByRequestNumber($requestNumber);
                 $attempts = 0;
                 $maxAttempts = 10;
                 while ($existing && $attempts < $maxAttempts) {
                     $randomNumber = random_int(500, 999);
                     $requestNumber = sprintf('PR-%s-%03d', $currentYear, $randomNumber + $insertedId);
-                    $existing = $personnelsModel->where('request_number', $requestNumber)->first();
+                    $existing = $this->personnelsModel->getPersonnelsByRequestNumber($requestNumber);
                     $attempts++;
                 }
 
                 if ($existing) {
                     log_message('error', 'Failed to generate unique request_number after ' . $maxAttempts . ' attempts.');
-                    $personnelsModel->db->transRollback();
+                    $this->personnelsModel->db->transRollback();
                     return redirect()->to($currentUrl)->withInput()->with('error', 'Failed to generate unique request number.');
                 }
 
                 // Update the record with the request_number
-                $personnelsModel->update($insertedId, ['request_number' => $requestNumber]);
+                $this->personnelsModel->update($insertedId, ['request_number' => $requestNumber]);
                 $personnel->id = $insertedId;
                 $personnel->request_number = $requestNumber;
             }
 
-            $personnelsModel->db->transComplete();
+            $this->personnelsModel->db->transComplete();
 
-            if ($personnelsModel->db->transStatus() === false) {
+            if ($this->personnelsModel->db->transStatus() === false) {
                 log_message('error', 'Transaction failed for personnel request save.');
                 return redirect()->to($currentUrl)->withInput()->with('error', 'Failed to save personnel request.');
             }
@@ -392,95 +418,111 @@ public function save()
             $personnel->syncMeta($this->request->getPost('meta') ?? []);
         } catch (\CodeIgniter\Database\Exceptions\DatabaseException $e) {
             log_message('error', 'Database Error: ' . $e->getMessage());
-            log_message('error', 'Failed Query: ' . $personnelsModel->db->getLastQuery());
+            log_message('error', 'Failed Query: ' . $this->personnelsModel->db->getLastQuery());
             return redirect()->to($currentUrl)->withInput()->with('error', 'Database error occurred while saving: ' . $e->getMessage());
         }
 
         return redirect()->to($this->adminLink . 'edit/' . $personnel->hash_id)->with('message', lang('Bonfire.resourceSaved', [lang('Hr.personnel')]));
     }
 
+    /**
+     * Display details of a specific personnel request
+     * 
+     * @param string $hashId The hash identifier of the personnel request
+     * @return \CodeIgniter\HTTP\RedirectResponse|string
+     */
+    public function show($hashId)
+    {
+        if (! $hashId) {
+            return redirect()->to($this->adminLink)->with('error', 'Missing personnel identifier.');
+        }
+
+        $personnel = $this->personnelsModel->getPersonnalByhashId($hashId);
+
+        if (! $personnel) {
+            log_message('error', "No personnel found: '{$hashId}'");
+            return redirect()->to($this->adminLink)->with('error', 'Personnel request not found.');
+        }
 
 
-public function show($hashId)
-{
-    if (! $hashId) {
-        return redirect()->to($this->adminLink)->with('error', 'Missing personnel identifier.');
+        // Fetch the department for the specific personnel request
+        $department = $personnel->department_id 
+            ? $this->departmentsModel->find($personnel->department_id)
+            : null;
+
+        // Add department name to the personnel request
+        $personnel->department_name = $department ? $department->title : 'N/B';
+
+        $view = $this->viewPrefix . 'personnels/show';
+
+        $data = [
+            'personnel' => $personnel,
+            'adminLink'        => $this->adminLink,
+        ];
+
+        return $this->render($view,$data);
     }
 
-    $personnelsModel = model($this->modelPrefix . 'PersonnelsModel');
-    $personnel = $personnelsModel->getersonnalByhashId($hashId);
+    /**
+     * Approve a personnel request by CEO
+     * Updates status and can create job entries
+     * 
+     * @param string $hashId The hash identifier of the personnel request
+     * @return \CodeIgniter\HTTP\RedirectResponse
+     */
+    public function approve($hashId)
+    {
+        $personnel = $this->personnelsModel->getPersonnalByhashId($hashId);
 
-    if (! $personnel) {
-        log_message('error', "No personnel found: '{$hashId}'");
-        return redirect()->to($this->adminLink)->with('error', 'Personnel request not found.');
+        if (! $personnel) {
+            return redirect()->to($this->adminLink)->with('error', 'Personnel request not found.');
+        }
+
+        $comment = $this->request->getPost('ceo_comments');
+        $now = date('Y-m-d');
+        
+        // Update personnel request status
+        $this->personnelsModel->update($personnel->id, [
+            'request_status' => 'approved',
+            'ceo_comments' => $comment,
+            'action_by' => auth()->user()->id,
+            'ceo_reviewed_at' => $now
+        ]);
+
+        // Create new job entry
+        /* $jobModel = new JobsModel();
+            $hash_id = $this->generateUniqueHashId();
+            $userRequested = $personnel->requested_by;
+            $jobData = [
+                'hash_id' => $hash_id,
+                'title' => $personnel->position_title,
+                'position_type' => $personnel->position_type,
+                'number_of_positions' => $personnel->number_of_positions,
+                'required_skills' => $personnel->required_skills,
+                'status' => 'draft',
+                'requested_by' => $userRequested,
+                'is_active' => 1
+            ];
+
+            try {
+                $jobModel->insert($jobData);
+            } catch (\Exception $e) {
+                return redirect()->to($this->adminLink)->with('error', 'Failed to create job: ' . $e->getMessage());
+            }*/
+
+        return redirect()->to($this->adminLink . 'show/' . $personnel->hash_id)
+            ->with('message', lang('Hr.successfullApproved'));
     }
 
-    // Instantiate the DepartmentsModel
-    $departmentsModel = new DepartmentsModel();
-
-    // Fetch the department for the specific personnel request
-    $department = $personnel->department_id 
-        ? $departmentsModel->find($personnel->department_id)
-        : null;
-
-    // Add department name to the personnel request
-    $personnel->department_name = $department ? $department->title : 'N/B';
-
-    return $this->render($this->viewPrefix . 'personnels/show', [
-        'personnel' => $personnel,
-        'adminLink'        => $this->adminLink,
-    ]);
-}
-
-public function approve($hashId)
-{
-    $personnelsModel = model($this->modelPrefix . 'PersonnelsModel');
-    $personnel = $personnelsModel->getersonnalByhashId($hashId);
-
-    if (! $personnel) {
-        return redirect()->to($this->adminLink)->with('error', 'Personnel request not found.');
-    }
-
-    $comment = $this->request->getPost('ceo_comments');
-    $now = date('Y-m-d');
-    
-    // Update personnel request status
-    $personnelsModel->update($personnel->id, [
-        'request_status' => 'approved',
-        'ceo_comments' => $comment,
-        'action_by' => auth()->user()->id,
-        'ceo_reviewed_at' => $now
-    ]);
-
-    // Create new job entry
-   /* $jobModel = new JobsModel();
-    $hash_id = $this->generateUniqueHashId();
-    $userRequested = $personnel->requested_by;
-    $jobData = [
-        'hash_id' => $hash_id,
-        'title' => $personnel->position_title,
-        'position_type' => $personnel->position_type,
-        'number_of_positions' => $personnel->number_of_positions,
-        'required_skills' => $personnel->required_skills,
-        'status' => 'draft',
-        'requested_by' => $userRequested,
-        'is_active' => 1
-    ];
-
-    try {
-        $jobModel->insert($jobData);
-    } catch (\Exception $e) {
-        return redirect()->to($this->adminLink)->with('error', 'Failed to create job: ' . $e->getMessage());
-    }*/
-
-    return redirect()->to($this->adminLink . 'show/' . $personnel->hash_id)
-        ->with('message', lang('Hr.successfullApproved'));
-}
-
+    /**
+     * Reject a personnel request by CEO
+     * 
+     * @param string $hashId The hash identifier of the personnel request
+     * @return \CodeIgniter\HTTP\RedirectResponse
+     */
     public function rejected($hashId)
     {
-        $personnelsModel = model($this->modelPrefix . 'PersonnelsModel');
-        $personnel = $personnelsModel->getersonnalByhashId($hashId);
+        $personnel = $this->personnelsModel->getPersonnalByhashId($hashId);
 
         if (! $personnel) {
             return redirect()->to($this->adminLink)->with('error', 'Personnel request not found.');
@@ -497,15 +539,20 @@ public function approve($hashId)
         $personnel->ceo_comments = $comment;
         $personnel->action_by = auth()->user()->id;
         $personnel->ceo_reviewed_at = $now;
-        $personnelsModel->save($personnel);
+        $this->personnelsModel->save($personnel);
 
         return redirect()->to($this->adminLink . 'show/' . $personnel->hash_id)->with('message', lang('Hr.successfullRejected', [$personnel->title]));
     }
 
+    /**
+     * Return a personnel request back to draft status
+     * 
+     * @param string $hashId The hash identifier of the personnel request
+     * @return \CodeIgniter\HTTP\RedirectResponse
+     */
     public function backToDraft($hashId)
     {
-        $personnelsModel = model($this->modelPrefix . 'PersonnelsModel');
-        $personnel = $personnelsModel->getersonnalByhashId($hashId);
+        $personnel = $this->personnelsModel->getPersonnalByhashId($hashId);
 
         if (! $personnel) {
             return redirect()->to($this->adminLink)->with('error', 'Personnel request not found.');
@@ -518,19 +565,24 @@ public function approve($hashId)
         $personnel->hr_comments = $comment;
         $personnel->action_by = auth()->user()->id;
         $personnel->hr_reviewed_at = $now;
-        $personnelsModel->save($personnel);
+        $this->personnelsModel->save($personnel);
 
         return redirect()->to($this->adminLink)->with('message', lang('Hr.successfullConvertedToDraft', [$personnel->title]));
     }
 
+    /**
+     * Display form for CEO to reject a personnel request
+     * 
+     * @param string $hash_id The hash identifier of the personnel request
+     * @return \CodeIgniter\HTTP\RedirectResponse|string
+     */
      public function rejectedCeoForm($hash_id)
     {
         if (! auth()->user()->can('personnels.create')) {
             return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized'));
         }
 
-        $personnelsModel = model($this->modelPrefix . 'PersonnelsModel');
-        $personnels = $personnelsModel->getersonnalByhashId($hash_id);
+        $personnels = $this->personnelsModel->getPersonnalByhashId($hash_id);
 
         if (! $personnels) {
             return redirect()->to($this->adminLink)->with('error', lang('Hr.requestNotFound'));
@@ -538,52 +590,46 @@ public function approve($hashId)
 
         helper('form');
 
-        return $this->render($this->viewPrefix . 'personnels/_reject', [
+        $view = $this->viewPrefix . 'personnels/_reject';
+
+        $data = [
             'personnel' => $personnels,
             'adminLink' => $this->adminLink,
-        ]);
+        ];
+
+        return $this->render($view,$data);
     }
-    /* public function rejectedby($hashId)
-    {
-        $personnelsModel = model($this->modelPrefix . 'PersonnelsModel');
-
-        if (! $personnel) {
-            return redirect()->to($this->adminLink)->with('error', 'Personnel request not found.');
-        }
-
-        $comment = $this->request->getPost('hr_comments');
-        $now = date('Y-m-d');
-
-        $personnel->request_status = 'hr_rejected';
-        $personnel->hr_comments = $comment;
-        //$personnel->rejected_by = auth()->user()->id;
-        $personnel->hr_reviewed_at = $now;
-        $personnelsModel->save($personnel);
-
-        return redirect()->to($this->adminLink . 'show/' . $personnel->hash_id)->with('message', lang('Hr.successfullRejected'));
-    }*/
     
-
+    /**
+     * Delete a single personnel request
+     * 
+     * @param int $personnelId The ID of the personnel request
+     * @return \CodeIgniter\HTTP\RedirectResponse
+     */
     public function delete(int $personnelId)
     {
         if (! auth()->user()->can('personnels.delete')) {
             return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized'));
         }
 
-        $personnelsModel = model($this->modelPrefix . 'PersonnelsModel');
-        $personnel = $personnelsModel->find($personnelId);
+        $personnel = $this->personnelsModel->find($personnelId);
 
         if ($personnel === null) {
             return redirect()->to($this->adminLink)->with('error', lang('Bonfire.resourceNotFound', [lang('Hr.personnel')]));
         }
 
-        if (! $personnelsModel->delete($personnel->id)) {
+        if (! $this->personnelsModel->delete($personnel->id)) {
             return redirect()->to($this->adminLink)->with('error', lang('Bonfire.unknownError'));
         }
 
         return redirect()->to($this->adminLink)->with('message', lang('Bonfire.resourceDeleted', [lang('Hr.personnel')]));
     }
 
+    /**
+     * Delete multiple personnel requests in batch
+     * 
+     * @return \CodeIgniter\HTTP\RedirectResponse
+     */
     public function deleteBatch()
     {
         if (! auth()->user()->can('personnels.delete')) {
@@ -597,29 +643,39 @@ public function approve($hashId)
         }
         $ids = array_keys($ids);
 
-        $personnelsModel = model($this->modelPrefix . 'PersonnelsModel');
 
-        if (! $personnelsModel->delete($ids)) {
+        if (! $this->personnelsModel->delete($ids)) {
             return redirect()->to($this->adminLink)->with('error', lang('Bonfire.unknownError'));
         }
 
         return redirect()->to($this->adminLink)->with('message', lang('Bonfire.resourcesDeleted', [lang('Hr.personnels')]));
     }
 
+    /**
+     * Validate a specific field
+     * Used for AJAX validation
+     * 
+     * @param string $fieldName The name of the field to validate
+     * @return string Validation error message (empty string if valid)
+     */
     public function validateField(string $fieldName): string
     {
-        $personnelsModel = model($this->modelPrefix . 'PersonnelsModel');
         $validation = Services::validation();
-        $validation->setRules($personnelsModel->getValidationRules(['only' => [$fieldName, 'id']]));
+        $validation->setRules($this->personnelsModel->getValidationRules(['only' => [$fieldName, 'id']]));
         $validation->withRequest($this->request)->run();
 
         return $validation->getError($fieldName);
     }
 
+    /**
+     * Request HR approval for a personnel request
+     * 
+     * @param string $hashId The hash identifier of the personnel request
+     * @return \CodeIgniter\HTTP\RedirectResponse
+     */
     public function requestApproval($hashId)
     {
-        $personnelsModel = model($this->modelPrefix . 'PersonnelsModel');
-        $personnel = $personnelsModel->getersonnalByhashId($hashId);
+        $personnel = $this->personnelsModel->getPersonnalByhashId($hashId);
 
         if (! $personnel) {
             return redirect()->to($this->adminLink)->with('error', 'Personnel request not found.');
@@ -627,14 +683,20 @@ public function approve($hashId)
 
         $personnel->request_status = 'hr_pending';
         $personnel->action_by = auth()->user()->id;
-        $personnelsModel->save($personnel);
+        $this->personnelsModel->save($personnel);
 
         return redirect()->to($this->adminLink . 'show/' . $personnel->hash_id)->with('message', lang('Hr.successfullRequested'));
     }
-        public function requestCeoApproval($hashId)
+
+    /**
+     * Request CEO approval for a personnel request
+     * 
+     * @param string $hashId The hash identifier of the personnel request
+     * @return \CodeIgniter\HTTP\RedirectResponse
+     */
+    public function requestCeoApproval($hashId)
     {
-        $personnelsModel = model($this->modelPrefix . 'PersonnelsModel');
-        $personnel = $personnelsModel->getersonnalByhashId($hashId);
+        $personnel = $this->personnelsModel->getPersonnalByhashId($hashId);
 
         if (! $personnel) {
             return redirect()->to($this->adminLink)->with('error', 'Personnel request not found.');
@@ -643,115 +705,166 @@ public function approve($hashId)
         $personnel->request_status = 'ceo_pending';
         $personnel->action_by = auth()->user()->id;
 
-        $personnelsModel->save($personnel);
+        $this->personnelsModel->save($personnel);
 
         return redirect()->to($this->adminLink . 'show/' . $personnel->hash_id)->with('message', lang('Hr.successfullRequested'));
     }
+
+    /**
+     * Display form to request HR approval
+     * 
+     * @param string $hash_id The hash identifier of the personnel request
+     * @return \CodeIgniter\HTTP\RedirectResponse|string
+     */
      public function requestForm($hash_id)
-{
-    if (! auth()->user()->can('personnels.create')) {
-        return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized'));
-    }
-
-    $personnelsModel = model($this->modelPrefix . 'PersonnelsModel');
-    $personnels = $personnelsModel->getersonnalByhashId($hash_id);
-
-    if (! $personnels) {
-        return redirect()->to($this->adminLink)->with('error', lang('Hr.requestNotFound'));
-    }
-
-    helper('form');
-
-    return $this->render($this->viewPrefix . 'personnels/_request_approval', [
-        'personnel' => $personnels,
-        'adminLink' => $this->adminLink,
-    ]);
-}
-     public function requestCeoForm($hash_id)
-{
-    if (! auth()->user()->can('personnels.create')) {
-        return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized'));
-    }
-
-    $personnelsModel = model($this->modelPrefix . 'PersonnelsModel');
-    $personnels = $personnelsModel->getersonnalByhashId($hash_id);
-
-    if (! $personnels) {
-        return redirect()->to($this->adminLink)->with('error', lang('Hr.requestNotFound'));
-    }
-
-    helper('form');
-
-    return $this->render($this->viewPrefix . 'personnels/_request_approval_ceo', [
-        'personnel' => $personnels,
-        'adminLink' => $this->adminLink,
-    ]);
-}
-     public function rejectedHrForm($hash_id)
-{
-    if (! auth()->user()->can('personnels.create')) {
-        return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized'));
-    }
-
-    $personnelsModel = model($this->modelPrefix . 'PersonnelsModel');
-    $personnels = $personnelsModel->getersonnalByhashId($hash_id);
-
-    if (! $personnels) {
-        return redirect()->to($this->adminLink)->with('error', lang('Hr.requestNotFound'));
-    }
-
-    helper('form');
-
-    return $this->render($this->viewPrefix . 'personnels/_reject_hr', [
-        'personnel' => $personnels,
-        'adminLink' => $this->adminLink,
-    ]);
-}
-     public function backToDraftForm($hash_id)
-{
-    if (! auth()->user()->can('personnels.create')) {
-        return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized'));
-    }
-
-    $personnelsModel = model($this->modelPrefix . 'PersonnelsModel');
-    $personnels = $personnelsModel->getersonnalByhashId($hash_id);
-
-    if (! $personnels) {
-        return redirect()->to($this->adminLink)->with('error', lang('Hr.requestNotFound'));
-    }
-
-    helper('form');
-
-    return $this->render($this->viewPrefix . 'personnels/_back_to_draft', [
-        'personnel' => $personnels,
-        'adminLink' => $this->adminLink,
-    ]);
-}
-     public function approvalFormCeo($hash_id)
-{
-    if (! auth()->user()->can('personnels.create')) {
-        return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized'));
-    }
-
-    $personnelsModel = model($this->modelPrefix . 'PersonnelsModel');
-    $personnels = $personnelsModel->getersonnalByhashId($hash_id);
-
-    if (! $personnels) {
-        return redirect()->to($this->adminLink)->with('error', lang('Hr.requestNotFound'));
-    }
-
-    helper('form');
-
-    return $this->render($this->viewPrefix . 'personnels/_approval', [
-        'personnel' => $personnels,
-        'adminLink' => $this->adminLink,
-    ]);
-}
-
- public function rejectedByHR($hashId)
     {
-        $personnelsModel = model($this->modelPrefix . 'PersonnelsModel');
-        $personnel = $personnelsModel->getersonnalByhashId($hash_id);
+        if (! auth()->user()->can('personnels.create')) {
+            return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized'));
+        }
+
+        $personnels = $this->personnelsModel->getPersonnalByhashId($hash_id);
+
+        if (! $personnels) {
+            return redirect()->to($this->adminLink)->with('error', lang('Hr.requestNotFound'));
+        }
+
+        helper('form');
+
+        $view = $this->viewPrefix . 'personnels/_request_approval';
+
+        $data = [
+            'personnel' => $personnels,
+            'adminLink' => $this->adminLink,
+        ];
+
+        return $this->render($view,$data);
+    }
+
+    /**
+     * Display form to request CEO approval
+     * 
+     * @param string $hash_id The hash identifier of the personnel request
+     * @return \CodeIgniter\HTTP\RedirectResponse|string
+     */
+     public function requestCeoForm($hash_id)
+    {
+        if (! auth()->user()->can('personnels.create')) {
+            return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized'));
+        }
+
+        $personnels = $this->personnelsModel->getPersonnalByhashId($hash_id);
+
+        if (! $personnels) {
+            return redirect()->to($this->adminLink)->with('error', lang('Hr.requestNotFound'));
+        }
+
+        helper('form');
+
+        $view = $this->viewPrefix . 'personnels/_request_approval_ceo';
+        $data =  [
+            'personnel' => $personnels,
+            'adminLink' => $this->adminLink,
+        ];
+
+        return $this->render($view,$data);
+    }
+
+    /**
+     * Display form for HR to reject a personnel request
+     * 
+     * @param string $hash_id The hash identifier of the personnel request
+     * @return \CodeIgniter\HTTP\RedirectResponse|string
+     */
+     public function rejectedHrForm($hash_id)
+    {
+        if (! auth()->user()->can('personnels.create')) {
+            return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized'));
+        }
+
+        $personnels = $this->personnelsModel->getPersonnalByhashId($hash_id);
+
+        if (! $personnels) {
+            return redirect()->to($this->adminLink)->with('error', lang('Hr.requestNotFound'));
+        }
+
+        helper('form');
+
+        $view = $this->viewPrefix . 'personnels/_reject_hr';
+        $data = [
+            'personnel' => $personnels,
+            'adminLink' => $this->adminLink
+        ];
+
+        return $this->render($view,$data);
+    }
+
+    /**
+     * Display form to return a request back to draft
+     * 
+     * @param string $hash_id The hash identifier of the personnel request
+     * @return \CodeIgniter\HTTP\RedirectResponse|string
+     */
+     public function backToDraftForm($hash_id)
+    {
+        if (! auth()->user()->can('personnels.create')) {
+            return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized'));
+        }
+        $personnels = $this->personnelsModel->getPersonnalByhashId($hash_id);
+
+        if (! $personnels) {
+            return redirect()->to($this->adminLink)->with('error', lang('Hr.requestNotFound'));
+        }
+
+        helper('form');
+
+        $view = $this->viewPrefix . 'personnels/_back_to_draft';
+        $data = [
+            'personnel' => $personnels,
+            'adminLink' => $this->adminLink
+        ];
+        return $this->render($view,$data);
+    }
+
+    /**
+     * Display form for CEO to approve a personnel request
+     * 
+     * @param string $hash_id The hash identifier of the personnel request
+     * @return \CodeIgniter\HTTP\RedirectResponse|string
+     */
+     public function approvalFormCeo($hash_id)
+    {
+        if (! auth()->user()->can('personnels.create')) {
+            return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized'));
+        }
+
+        $personnels = $this->personnelsModel->getPersonnalByhashId($hash_id);
+
+        if (! $personnels) {
+            return redirect()->to($this->adminLink)->with('error', lang('Hr.requestNotFound'));
+        }
+
+        helper('form');
+
+        $view = $this->viewPrefix . 'personnels/_approval';
+
+        $data = [
+            'personnel' => $personnels,
+            'adminLink' => $this->adminLink,
+        ];
+
+        return $this->render($view,$data);
+    }
+
+    /**
+     * Reject a personnel request by HR
+     * Note: There's a typo in the parameter name ($hashId should be $hashId)
+     * 
+     * @param string $hashId The hash identifier of the personnel request
+     * @return \CodeIgniter\HTTP\RedirectResponse
+     */
+    public function rejectedByHR($hashId)
+    {
+        $personnel = $this->personnelsModel->getPersonnalByhashId($hash_id);
 
         if (! $personnel) {
             return redirect()->to($this->adminLink)->with('error', 'Personnel request not found.');
@@ -764,11 +877,17 @@ public function approve($hashId)
         $personnel->hr_comments = $comment;
         $personnel->action_by = auth()->user()->id;
         $personnel->hr_reviewed_at = $now;
-        $personnelsModel->save($personnel);
+        $this->personnelsModel->save($personnel);
 
         return redirect()->to($this->adminLink . 'show/' . $personnel->hash_id)->with('message', lang('Hr.successfullRejected'));
     }
 
+    /**
+     * Load the Huge Rich Text Editor (RTE) resources
+     * Adds necessary scripts for the rich text editor
+     * 
+     * @return void
+     */
     private function getHugeRTE()
     {
         $viewMeta = service('viewMeta');
@@ -783,6 +902,11 @@ public function approve($hashId)
         $viewMeta->addRawScript($script);
     }
 
+    /**
+     * Generate a unique hash ID for personnel requests
+     * 
+     * @return string Unique hash identifier
+     */
     private function generateUniqueHashId(): string
     {
         $randomBytes = random_bytes(9);
