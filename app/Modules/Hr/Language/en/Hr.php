@@ -201,6 +201,8 @@ return [
     'spouseLastName' => 'Spouse last name',
     'spouseCity' => 'Spouse city',
     'city' => 'City',
+    'import' => 'Import',
+    'download' => 'Download',
     'woredaKebele' => 'Woreda/Kebele',
     'homeNo' => 'Home number',
     'spouseWoredaKebele' => 'Spouse woreda/kebele',

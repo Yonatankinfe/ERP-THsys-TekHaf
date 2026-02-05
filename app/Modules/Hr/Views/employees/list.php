@@ -18,9 +18,35 @@ $departmentModel = new DepartmentsModel();
                   auth()->user()->inGroup('ceo')): 
             ?>
             <div class="col-auto">
-                <a href="<?= url_to('employee-new') ?>" class="d-inline-flex align-items-center btn btn-primary px-4 py-2 rounded-pill">
-                    <?= lang('Hr.new') ?>
-                </a>
+                <div class="d-flex align-items-center gap-2">
+                    <!-- New button -->
+                    <a href="<?= url_to('employee-new') ?>"
+                    class="d-inline-flex align-items-center btn btn-primary px-4 py-2 rounded-pill">
+                        <?= lang('Hr.new') ?>
+                    </a>
+                    <div class="dropdown">
+                        <button class="btn btn-outline-secondary border-0 rounded-pill px-3 py-2"
+                                type="button"
+                                id="employeeOptions"
+                                data-bs-toggle="dropdown"
+                                aria-expanded="false">
+                            <i class="fas fa-ellipsis-v"></i>
+                        </button>
+
+                        <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="employeeOptions">
+                            <li>
+                                <button class="dropdown-item cursor-pointer"
+                                    hx-get="<?= url_to('employee-importEmployeeShow') ?>"
+                                    hx-target="#modals-container"
+                                    hx-trigger="click"
+                                    hx-swap="innerHTML"
+                                    _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
+                                    <?= lang('Hr.import') ?>
+                                </button>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
             </div>
         <?php endif; ?>
     </div>

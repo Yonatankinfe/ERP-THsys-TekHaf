@@ -12,7 +12,6 @@ use App\Modules\Company\Models\CompanyModel;
 use CodeIgniter\HTTP\RequestInterface;
 use CodeIgniter\HTTP\ResponseInterface;
 use CodeIgniter\Shield\Models\UserIdentityModel;
-
 use App\Modules\Company\Models\LeaveTypeModel;
 use App\Modules\Hr\Models\EmployeesWorkExperienceModel;
 use App\Modules\Hr\Models\DocumentsModel;
@@ -24,7 +23,6 @@ use App\Modules\Hr\Models\EmployeeDeductionModel;
 use App\Modules\Hr\Models\VehicleAssignmentModel;
 use App\Modules\Hr\Models\EmployeeBenefitModel;
 use App\Modules\Hr\Models\EmployeeBankModel;
-
 use Bonfire\Users\Models\UserModel;
 use App\Modules\Branches\Models\BranchesModel;
 use App\Modules\Departments\Models\DepartmentsModel;
@@ -253,7 +251,7 @@ class EmployeesController extends AdminController
             "backLink" => $this->backLink,
         ];
 
-    
+
         return $this->render(
             $this->viewPrefix . "employees/form",
             $data + $this->loadPayrollData(),
@@ -284,7 +282,7 @@ class EmployeesController extends AdminController
                 ->with(
                     "error",
                     lang("Bonfire.resourceNotFound", [
-                        lang("Hr.employee"),
+                        lang("Employees.employee"),
                     ]),
                 );
         }
@@ -295,6 +293,7 @@ class EmployeesController extends AdminController
         $userId = $employee->user_id ?? null;
         $user = $this->users->find($userId);
         $emplyeeID = $employee->id;
+
 
         $policeDocument = $this->documentsModel->getDocument(
             $emplyeeID,
@@ -312,6 +311,7 @@ class EmployeesController extends AdminController
             $emplyeeID,
             "experience_letter",
         );
+
 
         $workExperiences = $this->workExperiencesEmployeeModel->getByEmployeeID(
             $emplyeeID,
@@ -368,13 +368,12 @@ class EmployeesController extends AdminController
             "departments" => $this->departmentsModel->getApprovedDepartments(),
             "providentFundPlans" => $providentFundPlans,
             "pensionRules" => $pensionRules,
-            "payrollData" => $payrollData,
             "adminLink" => $this->adminLink,
             "backLink" => $this->backLink,
         ];
         $view = $this->viewPrefix . "employees/form";
 
-        return $this->render($view, $data);
+        return $this->render($view, $data + $payrollData);
     }
 
     //Adding employee work expernace
@@ -629,12 +628,6 @@ class EmployeesController extends AdminController
      * @return RedirectResponse|void Redirects with success or error messages.
      * @throws ReflectionException If there is an issue with model operations.
      */
-   /**
-     * Saves a new or existing employee record, including associated user data.
-     *
-     * @return RedirectResponse|void Redirects with success or error messages.
-     * @throws ReflectionException If there is an issue with model operations.
-     */
     public function save()
     {
         $employeeId = $this->request->getPost("id");
@@ -650,8 +643,8 @@ class EmployeesController extends AdminController
 
         $currentUrl =
             $employeeId && $hashId
-                ? $this->adminLink . "edit/" . $hashId
-                : $this->adminLink . "new";
+            ? $this->adminLink . "edit/" . $hashId
+            : $this->adminLink . "new";
 
         if (!auth()->user()->can("employees.edit")) {
             return redirect()
@@ -661,8 +654,8 @@ class EmployeesController extends AdminController
 
         $employee =
             $employeeId !== null
-                ? $this->employeesModel->find($employeeId)
-                : new Employee();
+            ? $this->employeesModel->find($employeeId)
+            : new Employee();
 
         if ($employee === null) {
             return redirect()
@@ -720,8 +713,9 @@ class EmployeesController extends AdminController
             // Check for unique email
             $email = $userData["email"];
             $isRandom = ($providedEmail === '');
+            $identityModel = model(UserIdentityModel::class);
             while (true) {
-                $existing = $this->UserIdentityModel->where('secret ', $email)->first();
+                $existing = $identityModel->where(['type' => 'email_password', 'secret' => $email])->first();
                 if (!$existing) {
                     break;
                 }
@@ -757,13 +751,23 @@ class EmployeesController extends AdminController
         } else {
             $user = $this->usersModel->find($employee->user_id);
             if ($user) {
-                $userRules["primary_email"] .= "|is_unique[users.email,id,{$user->id}]";
-
                 if (!$this->validate($userRules)) {
                     return redirect()
                         ->to($currentUrl)
                         ->withInput()
                         ->with("errors", $this->validator->getErrors());
+                }
+
+                // For update, only check unique if changing email
+                if (array_key_exists("email", $userData)) {
+                    $identityModel = model(UserIdentityModel::class);
+                    $existing = $identityModel->where(['type' => 'email_password', 'secret' => $userData["email"]])->first();
+                    if ($existing && $existing->user_id != $user->id) {
+                        return redirect()
+                            ->to($currentUrl)
+                            ->withInput()
+                            ->with("error", "Email already in use.");
+                    }
                 }
 
                 $this->usersModel->update($user->id, $userData);
@@ -841,14 +845,18 @@ class EmployeesController extends AdminController
             }
         }
 
+
+
         $employee->fill($postData);
-        $uniqueHash = substr(md5(uniqid(mt_rand(), true)), 0, 5);
-        $employeeCode = 'EM_' . $uniqueHash;
-        if ($employeeId === null) {
+        if (empty($employee->hash_id)) {
+
             $employee->hash_id = $this->generateUniqueHashId();
-            $employee->employee_code = $employeeCode;
             $employee->grand_father_name = $postData["grand_father_name"] ?? '---'; // Ensure required field is set
+            $uniqueHash = substr(md5(uniqid(mt_rand(), true)), 0, 5);
+            $employeeCode = 'EM_' . $uniqueHash;
+            $employee->employee_code = $employeeCode;
         }
+
 
         if (
             empty($employee->date_of_birth) ||
@@ -862,10 +870,13 @@ class EmployeesController extends AdminController
         // Generate employee number for new employees
         if (is_null($employee->employee_number)) {
             $employee->employee_number = $this->employeesModel->generateEmployeeNumber();
-        } 
+
+
+        }
 
         $validation = Services::validation();
         $validation->setRules(array_merge($this->employeesModel->validationRules, $employee->validationRules('meta'), [
+            'branch_id' => 'required|is_natural_no_zero',
             'department_id' => 'required|is_natural_no_zero',
         ])); // Uncomment and adjust rules as needed for employee validation
 
@@ -876,8 +887,74 @@ class EmployeesController extends AdminController
                 ->with("errors", $validation->getErrors());
         }
 
-        // Save unconditionally: inserts for new, updates for existing (only if changed, but CI handles it)
-        if ($employee->hasChanged()) {
+        // Save the employee - CI's Model handles insert vs update automatically
+        if (
+            $employee->hasChanged("first_name") ||
+            $employee->hasChanged("middle_name") ||
+            $employee->hasChanged("branch_id") ||
+            $employee->hasChanged("department_id") ||
+            $employee->hasChanged("last_name") ||
+            $employee->hasChanged("gender") ||
+            $employee->hasChanged("date_of_birth") ||
+            $employee->hasChanged("nationality") ||
+            $employee->hasChanged("physical_status") ||
+            $employee->hasChanged("postal_address") ||
+            $employee->hasChanged("telephone_number") ||
+            $employee->hasChanged("company_id_number") ||
+            $employee->hasChanged("file_number") ||
+            $employee->hasChanged("incident_ref_first_name") ||
+            $employee->hasChanged("incident_ref_middle_name") ||
+            $employee->hasChanged("incident_ref_last_name") ||
+            $employee->hasChanged("incident_ref_city") ||
+            $employee->hasChanged("incident_ref_woreda_kebele") ||
+            $employee->hasChanged("incident_ref_home_number") ||
+            $employee->hasChanged("incident_ref_pobox") ||
+            $employee->hasChanged("incident_ref_telephone_number") ||
+            $employee->hasChanged("spouse_first_name") ||
+            $employee->hasChanged("spouse_middle_name") ||
+            $employee->hasChanged("spouse_last_name") ||
+            $employee->hasChanged("spouse_city") ||
+            $employee->hasChanged("spouse_woreda_kebele") ||
+            $employee->hasChanged("spouse_home_number") ||
+            $employee->hasChanged("spouse_pobox") ||
+            $employee->hasChanged("spouse_telephone_number") ||
+            $employee->hasChanged("is_under_pension") ||
+            $employee->hasChanged("job_title") ||
+            $employee->hasChanged("start_date") ||
+            $employee->hasChanged("place_of_birth_region") ||
+            $employee->hasChanged("place_of_birth_city") ||
+            $employee->hasChanged("residual_city") ||
+            $employee->hasChanged("residual_woreda_kebele") ||
+            $employee->hasChanged("residual_home_number") ||
+            $employee->hasChanged("residual_region") ||
+            $employee->hasChanged("language") ||
+            $employee->hasChanged("place_of_birth_woreda_kebele") ||
+            $employee->hasChanged("employee_code") ||
+            $employee->hasChanged("marital_status") ||
+            $employee->hasChanged("hire_date") ||
+            $employee->hasChanged("supervisor_id") ||
+            $employee->hasChanged("contract_working_days") ||
+            $employee->hasChanged("terminated_date") ||
+            $employee->hasChanged("terminated_reason") ||
+            $employee->hasChanged("grade") ||
+            $employee->hasChanged("basic_salary") ||
+            $employee->hasChanged("job_code") ||
+            $employee->hasChanged("tin_number") ||
+            $employee->hasChanged("cell_phone") ||
+            $employee->hasChanged("notes") ||
+            $employee->hasChanged("orientation") ||
+            $employee->hasChanged("induction") ||
+            $employee->hasChanged("about") ||
+            $employee->hasChanged("photo") ||
+            $employee->hasChanged("secondary_email") ||
+            $employee->hasChanged("taxable_allowance") ||
+            $employee->hasChanged("supervisor") ||
+            $employee->hasChanged("employment_status") ||
+            $employee->hasChanged("other_taxable_benefits") ||
+            $employee->hasChanged("non_taxable_allowance") ||
+            $employee->hasChanged("place_of_assignment") ||
+            $employee->hasChanged("national_id_number")
+        ) {
             $this->employeesModel->save($employee);
         }
 
@@ -983,7 +1060,7 @@ class EmployeesController extends AdminController
                 log_message(
                     "error",
                     "Invalid status update date format for employee ID {$employee->id}: " .
-                        $e->getMessage(),
+                    $e->getMessage(),
                 );
                 $probationMessage = "<div class='alert alert-danger mt-3' role='alert'>
                                         <i data-lucide='alert-circle' class='me-2' style='width:16px;'></i>
@@ -1066,6 +1143,346 @@ class EmployeesController extends AdminController
         return $this->render($view, $data);
     }
 
+
+    /**
+     * display import module
+     * 
+     * @return 
+     */
+    public function importEmployeeShow()
+    {
+        helper("form");
+
+        $data = [
+            "adminLink" => $this->adminLink,
+        ];
+        $view = $this->viewPrefix . "employees/_import";
+        return $this->render($view, $data);
+    }
+    
+    /**
+     * creat employee and user using CSV or XLSX file
+     * 
+     * @return Redirect Responce 
+     * 
+     */
+    public function import()
+    {
+        if (!auth()->user()->can("employees.edit")) {
+            return redirect()
+                ->to($this->adminLink)
+                ->with("error", lang("Bonfire.notAuthorized"));
+        }
+
+        $file = $this->request->getFile('upload_file'); // Assume the input name is 'upload_file'
+
+        if (!$file || !$file->isValid()) {
+            return redirect()
+                ->to($this->adminLink)
+                ->with("error", "No valid file uploaded.");
+        }
+
+        $extension = strtolower($file->getExtension());
+        if (!in_array($extension, ['csv', 'xlsx'])) { // Dropped 'xls' support
+            return redirect()
+                ->to($this->adminLink)
+                ->with("error", "Unsupported file format. Only CSV or XLSX files are allowed. (XLS not supported without external libraries.)");
+        }
+
+        try {
+            $filePath = $file->getTempName();
+            $rows = [];
+
+            if ($extension === 'csv') {
+                // Native CSV parsing
+                $handle = fopen($filePath, 'r');
+                if ($handle === false) {
+                    throw new \Exception("Failed to open CSV file.");
+                }
+                $tempRows = [];
+                while (($row = fgetcsv($handle)) !== false) {
+                    $tempRows[] = $row;
+                }
+                fclose($handle);
+
+                $header = array_shift($tempRows);
+                // Normalize header keys: lowercase, replace spaces with underscores
+                foreach ($header as &$h) {
+                    $h = strtolower(preg_replace('/\s+/', '_', trim($h)));
+                }
+                unset($h);
+
+                // Recombine rows with headers
+                foreach ($tempRows as $row) {
+                    // Pad if necessary
+                    $row = array_pad($row, count($header), '');
+                    $rows[] = array_combine($header, $row);
+                }
+
+            } elseif ($extension === 'xlsx') {
+                // Native XLSX parsing using ZipArchive and SimpleXML
+                $zip = new \ZipArchive();
+                if ($zip->open($filePath) !== true) {
+                    throw new \Exception("Failed to open XLSX file.");
+                }
+
+                // Extract shared strings
+                $sharedStringsXml = $zip->getFromName('xl/sharedStrings.xml');
+                if ($sharedStringsXml === false) {
+                    throw new \Exception("Invalid XLSX file: missing sharedStrings.xml.");
+                }
+                $strings = simplexml_load_string($sharedStringsXml);
+                if ($strings === false) {
+                    throw new \Exception("Failed to parse sharedStrings.xml.");
+                }
+                $stringArr = [];
+                foreach ($strings->si as $si) {
+                    $stringArr[] = (string)$si->t;
+                }
+
+                // Extract worksheet data (assuming sheet1.xml, first sheet only)
+                $sheetXml = $zip->getFromName('xl/worksheets/sheet1.xml');
+                if ($sheetXml === false) {
+                    throw new \Exception("Invalid XLSX file: missing sheet1.xml.");
+                }
+                $sheet = simplexml_load_string($sheetXml);
+                if ($sheet === false) {
+                    throw new \Exception("Failed to parse sheet1.xml.");
+                }
+
+                // Parse rows with column indices
+                $tempRows = [];
+                foreach ($sheet->sheetData->row as $xmlRow) {
+                    $rowData = [];
+                    foreach ($xmlRow->c as $c) {
+                        $attr = $c->attributes();
+                        $ref = (string)$attr['r']; // e.g., "C3"
+                        preg_match('/([A-Z]+)(\d+)/', $ref, $matches);
+                        $colLetter = $matches[1];
+                        $colIndex = 0;
+                        for ($i = 0; $i < strlen($colLetter); $i++) {
+                            $colIndex = $colIndex * 26 + (ord(strtoupper($colLetter[$i])) - ord('A') + 1);
+                        }
+                        $colIndex--; // 0-based index
+                        if (isset($attr['t']) && $attr['t'] == 's') {
+                            $index = (int)$c->v;
+                            $value = isset($stringArr[$index]) ? $stringArr[$index] : '';
+                        } else {
+                            $value = (string)$c->v;
+                        }
+                        $rowData[$colIndex] = $value;
+                    }
+                    $tempRows[] = $rowData;
+                }
+                $zip->close();
+
+                // Determine max columns
+                $maxCols = 0;
+                foreach ($tempRows as $r) {
+                    if (!empty($r)) {
+                        $maxCols = max($maxCols, max(array_keys($r)) + 1);
+                    }
+                }
+
+                // Fill sparse rows
+                for ($i = 0; $i < count($tempRows); $i++) {
+                    $full = array_fill(0, $maxCols, '');
+                    foreach ($tempRows[$i] as $k => $v) {
+                        $full[$k] = $v;
+                    }
+                    $tempRows[$i] = $full;
+                }
+
+                // First row is header
+                $header = array_shift($tempRows);
+                // Normalize header keys
+                foreach ($header as &$h) {
+                    $h = strtolower(preg_replace('/\s+/', '_', trim($h)));
+                }
+                unset($h);
+
+                // Recombine data rows with headers
+                foreach ($tempRows as $row) {
+                    $rows[] = array_combine($header, $row);
+                }
+            }
+
+            // Now process the $rows as before (array of associative arrays)
+            $successCount = 0;
+            $errorMessages = [];
+            $rowIndex = 2; // Start from row 2 (after header)
+
+            foreach ($rows as $data) {
+                if (empty(trim(implode('', array_values($data))))) {
+                    $rowIndex++;
+                    continue;
+                }
+
+                // Map to postData keys
+                $postData = [];
+                $postData['first_name'] = trim($data['First Name'] ?? '');
+                $postData['last_name'] = trim($data['Last Name'] ?? '');
+                $postData['grand_father_name'] = trim($data['Grand Father Name'] ?? '');
+                $postData['primary_email'] = trim($data['Email'] ?? '');
+                $postData['physical_status'] = trim($data['physical_status'] ?? '');
+                $postData['postal_address'] = trim($data['postal_address'] ?? '');
+                $postData['telephone_number'] = trim($data['telephone_number'] ?? '');
+
+
+
+                // Proceed with user and employee creation (mimicking save() logic for new entries)
+                $employeeId = null;
+                $employee = new Employee();
+
+                $providedEmail = $postData["primary_email"];
+                $userData = [
+                    "is_employee" => "yes",
+                    "active" => 1,
+                    "first_name" => $postData["first_name"],
+                    "last_name" => $postData["last_name"],
+                ];
+
+                $randomEmail = null;
+                if ($providedEmail !== '') {
+                    $userData["email"] = $providedEmail;
+                } else {
+                    $randomEmail = random_int(10000000, 99999999) . '@gmail.com';
+                    $userData["email"] = $randomEmail;
+                }
+
+                $userRules = [
+                    "first_name" => "required|min_length[2]|max_length[255]",
+                    "last_name" => "required|min_length[2]|max_length[255]",
+                    "grand_father_name" => "required|min_length[2]|max_length[255]",
+                    "primary_email" => "permit_empty|valid_email",
+                ];
+
+                $validator = Services::validation();
+                $validator->setRules($userRules);
+                if (!$validator->run($postData)) {
+                    $errorMessages[] = "Row {$rowIndex}: " . implode(', ', $validator->getErrors());
+                    $rowIndex++;
+                    continue;
+                }
+
+                $userData["username"] = $this->generateUniqueUsername(
+                    $userData["first_name"],
+                    $userData["last_name"],
+                );
+                $password = bin2hex(random_bytes(8));
+                $userData["password"] = $password;
+
+                // Check for unique email
+                $email = $userData["email"];
+                $isRandom = ($providedEmail === '');
+                $identityModel = model(UserIdentityModel::class);
+                while (true) {
+                    $existing = $identityModel->where(['type' => 'email_password', 'secret' => $email])->first();
+                    if (!$existing) {
+                        break;
+                    }
+                    if (!$isRandom) {
+                        $errorMessages[] = "Row {$rowIndex}: Email already in use.";
+                        $rowIndex++;
+                        continue 2; // Skip to next row
+                    }
+                    $email = random_int(10000000, 99999999) . '@gmail.com';
+                }
+                $userData["email"] = $email;
+
+                $userId = $this->usersModel->insert($userData);
+                if ($userId === false) {
+                    $errorMessages[] = "Row {$rowIndex}: " . implode(', ', $this->usersModel->errors());
+                    $rowIndex++;
+                    continue;
+                }
+
+                $user = $this->usersModel->find($userId);
+                $postData["user_id"] = $userId;
+
+                $identity = $user->getEmailIdentity();
+                if ($identity === null) {
+                    helper("text");
+                    $user->createEmailIdentity([
+                        "email" => $userData["email"],
+                        "password" => $password,
+                    ]);
+                }
+
+                $groups = ['employee_user'];
+                if (auth()->user()->can("users.manage-admins")) {
+                    // Additional group logic if needed, but skipping for import
+                }
+                $user->syncGroups(...$groups);
+
+                $user->syncMeta($postData["meta"] ?? []);
+
+                // Languages (not in file, so empty)
+                $postData["language"] = '';
+
+                // Handle supervisor_id (not in file, unset)
+                unset($postData["supervisor_id"]);
+
+                $employee->fill($postData);
+                $employee->hash_id = $this->generateUniqueHashId();
+                $employee->grand_father_name = $postData["grand_father_name"] ?? '---';
+                $uniqueHash = substr(md5(uniqid(mt_rand(), true)), 0, 5);
+                $employee->employee_code = 'EM_' . $uniqueHash;
+                $employee->physical_status = 'fit';
+
+                if (empty($employee->date_of_birth) || $employee->date_of_birth === "0000-00-00") {
+                    $employee->date_of_birth = 
+                }
+
+                if (empty($employee->hired) || $employee->date_of_birth === "0000-00-00") {
+                    $employee->date_of_birth = 
+                }
+
+                // Generate employee number
+                if (is_null($employee->employee_number)) {
+                    $employee->employee_number = $this->employeesModel->generateEmployeeNumber();
+                }
+
+                // Employee validation (adjust rules as needed for import)
+                $validation = Services::validation();
+                $validation->setRules(array_merge($this->employeesModel->validationRules, $employee->validationRules('meta'), [
+                    // enter validation 
+                ]));
+
+                if (!$validation->run($employee->toArray())) {
+                    $errorMessages[] = "Row {$rowIndex}: " . implode(', ', $validation->getErrors());
+                    $rowIndex++;
+                    continue;
+                }
+
+                // Save employee
+                $this->employeesModel->save($employee);
+
+                if (!isset($employee->id) || !is_numeric($employee->id)) {
+                    $employee->id = $this->employeesModel->getInsertID();
+                }
+
+                $successCount++;
+                $rowIndex++;
+            }
+
+            $message = "Imported {$successCount} employees successfully.";
+            if (!empty($errorMessages)) {
+                $message .= " Errors: " . implode('; ', $errorMessages);
+            }
+
+            return redirect()
+                ->to($this->adminLink)
+                ->with("message", $message);
+
+        } catch (\Exception $e) {
+            return redirect()
+                ->to($this->adminLink)
+                ->with("error", "An error occurred during import: " . $e->getMessage());
+        }
+    }
+
+
     //process employee leave amount and status
     private function processEmployeeStatusAndLeave(
         $employee,
@@ -1142,7 +1559,7 @@ class EmployeesController extends AdminController
             if (!$this->employeesModel->save($data)) {
                 throw new Exception(
                     "Failed to update employee status: " .
-                        json_encode($this->employeesModel->errors()),
+                    json_encode($this->employeesModel->errors()),
                 );
             }
 
@@ -1247,8 +1664,8 @@ class EmployeesController extends AdminController
             foreach ($employees as $employee) {
                 $fullName = trim(
                     ($employee->first_name ?? "") .
-                        " " .
-                        ($employee->last_name ?? ""),
+                    " " .
+                    ($employee->last_name ?? ""),
                 );
                 $output .=
                     '
@@ -1305,10 +1722,10 @@ class EmployeesController extends AdminController
 
             $nextNumber = $lastDocument
                 ? (int) preg_replace(
-                        "/^MC\/AI\//",
-                        "",
-                        $lastDocument->document_number,
-                    ) + 1
+                    "/^MC\/AI\//",
+                    "",
+                    $lastDocument->document_number,
+                ) + 1
                 : 1;
 
             $documentNumber = "MC/AI/" . sprintf("%03d", $nextNumber);
@@ -1324,7 +1741,7 @@ class EmployeesController extends AdminController
                 log_message(
                     "error",
                     "Failed to upload file for medical certificate: " .
-                        $file->getErrorString(),
+                    $file->getErrorString(),
                 );
                 return redirect()
                     ->to($this->backLink)
@@ -1350,7 +1767,7 @@ class EmployeesController extends AdminController
                 log_message(
                     "error",
                     "Failed to save document details for medical certificate: " .
-                        json_encode($this->documentsModel->errors()),
+                    json_encode($this->documentsModel->errors()),
                 );
                 return redirect()
                     ->to($this->backLink)
@@ -1429,10 +1846,10 @@ class EmployeesController extends AdminController
 
             $nextNumber = $lastDocument
                 ? (int) preg_replace(
-                        "/^PG\/AI\//",
-                        "",
-                        $lastDocument->document_number,
-                    ) + 1
+                    "/^PG\/AI\//",
+                    "",
+                    $lastDocument->document_number,
+                ) + 1
                 : 1;
 
             $documentNumber = "PG/AI/" . sprintf("%03d", $nextNumber);
@@ -1448,7 +1865,7 @@ class EmployeesController extends AdminController
                 log_message(
                     "error",
                     "Failed to upload file for personal guarantor: " .
-                        $file->getErrorString(),
+                    $file->getErrorString(),
                 );
                 return redirect()
                     ->to($this->backLink)
@@ -1476,7 +1893,7 @@ class EmployeesController extends AdminController
                 log_message(
                     "error",
                     "Failed to save document details for personal guarantor: " .
-                        json_encode($this->documentsModel->errors()),
+                    json_encode($this->documentsModel->errors()),
                 );
                 return redirect()
                     ->to($this->backLink)
@@ -1550,10 +1967,10 @@ class EmployeesController extends AdminController
 
             $nextNumber = $lastDocument
                 ? (int) preg_replace(
-                        "/^EL\/AI\//",
-                        "",
-                        $lastDocument->document_number,
-                    ) + 1
+                    "/^EL\/AI\//",
+                    "",
+                    $lastDocument->document_number,
+                ) + 1
                 : 1;
 
             $documentNumber = "EL/AI/" . sprintf("%03d", $nextNumber);
@@ -1569,7 +1986,7 @@ class EmployeesController extends AdminController
                 log_message(
                     "error",
                     "Failed to upload file for experience letter: " .
-                        $file->getErrorString(),
+                    $file->getErrorString(),
                 );
                 return redirect()
                     ->to($this->backLink)
@@ -1594,7 +2011,7 @@ class EmployeesController extends AdminController
                 log_message(
                     "error",
                     "Failed to save document details for experience letter: " .
-                        json_encode($this->documentsModel->errors()),
+                    json_encode($this->documentsModel->errors()),
                 );
                 return redirect()
                     ->to($this->backLink)
@@ -1643,8 +2060,8 @@ class EmployeesController extends AdminController
                         ->with(
                             "error",
                             "Only PDF files are allowed for " .
-                                str_replace("_", " ", $type) .
-                                ".",
+                            str_replace("_", " ", $type) .
+                            ".",
                         );
                 }
 
@@ -1657,10 +2074,10 @@ class EmployeesController extends AdminController
 
                 $nextNumber = $lastDocument
                     ? (int) preg_replace(
-                            "/^PC\/AI\//",
-                            "",
-                            $lastDocument->document_number,
-                        ) + 1
+                        "/^PC\/AI\//",
+                        "",
+                        $lastDocument->document_number,
+                    ) + 1
                     : 1;
 
                 $documentNumber = "PC/AI/" . sprintf("%03d", $nextNumber);
@@ -1678,9 +2095,9 @@ class EmployeesController extends AdminController
                     log_message(
                         "error",
                         "Failed to upload file for " .
-                            $type .
-                            ": " .
-                            $file->getErrorString(),
+                        $type .
+                        ": " .
+                        $file->getErrorString(),
                     );
                     return redirect()
                         ->to($this->backLink)
@@ -1688,8 +2105,8 @@ class EmployeesController extends AdminController
                         ->with(
                             "error",
                             "Failed to upload " .
-                                str_replace("_", " ", $type) .
-                                ".",
+                            str_replace("_", " ", $type) .
+                            ".",
                         );
                 }
                 $filePath = "public\\uploads\\documents\\$type\\$newName";
@@ -1710,9 +2127,9 @@ class EmployeesController extends AdminController
                     log_message(
                         "error",
                         "Failed to save document details for " .
-                            $type .
-                            ": " .
-                            json_encode($this->documentsModel->errors()),
+                        $type .
+                        ": " .
+                        json_encode($this->documentsModel->errors()),
                     );
                     return redirect()
                         ->to($this->backLink)
@@ -1720,8 +2137,8 @@ class EmployeesController extends AdminController
                         ->with(
                             "error",
                             "Failed to save document details for " .
-                                str_replace("_", " ", $type) .
-                                ".",
+                            str_replace("_", " ", $type) .
+                            ".",
                         );
                 }
             }
@@ -2562,7 +2979,7 @@ class EmployeesController extends AdminController
                     ->with(
                         "error",
                         "Failed to update bank account: " .
-                            implode(", ", $this->employeeBankModel->errors()),
+                        implode(", ", $this->employeeBankModel->errors()),
                     );
             }
         } else {
@@ -2590,7 +3007,7 @@ class EmployeesController extends AdminController
                     ->with(
                         "error",
                         "Failed to add bank account: " .
-                            implode(", ", $this->employeeBankModel->errors()),
+                        implode(", ", $this->employeeBankModel->errors()),
                     );
             }
         }
@@ -2771,7 +3188,7 @@ class EmployeesController extends AdminController
             log_message(
                 "error",
                 "[GET_BANK_ACCOUNTS] Employee not found for hash ID: " .
-                    $hashId,
+                $hashId,
             );
             return $this->response->setJSON([
                 "success" => false,
@@ -2833,7 +3250,7 @@ class EmployeesController extends AdminController
         log_message(
             "info",
             "[GET_VEHICLE_ASSIGNMENTS] Received request for hash ID: " .
-                $hashId,
+            $hashId,
         );
 
         $employee = $this->employeesModel
@@ -2844,7 +3261,7 @@ class EmployeesController extends AdminController
             log_message(
                 "error",
                 "[GET_VEHICLE_ASSIGNMENTS] Employee not found for hash ID: " .
-                    $hashId,
+                $hashId,
             );
             return $this->response->setJSON([
                 "success" => false,
@@ -3204,7 +3621,7 @@ class EmployeesController extends AdminController
                 log_message(
                     "error",
                     "[GET_DEDUCTIONS] Employee not found for hash ID: " .
-                        $hashId,
+                    $hashId,
                 );
                 return $this->response->setJSON([
                     "success" => false,
@@ -3224,8 +3641,8 @@ class EmployeesController extends AdminController
             log_message(
                 "info",
                 "[GET_DEDUCTIONS] Retrieved " .
-                    count($deductions) .
-                    " deductions",
+                count($deductions) .
+                " deductions",
             );
 
             return $this->response->setJSON($deductions);
@@ -3286,7 +3703,7 @@ class EmployeesController extends AdminController
                 log_message(
                     "error",
                     "[PAYROLL_SETTINGS] Employee not found for hash ID: " .
-                        $hashId,
+                    $hashId,
                 );
                 return $this->response->setJSON([
                     "success" => false,
@@ -3297,9 +3714,9 @@ class EmployeesController extends AdminController
             log_message(
                 "info",
                 "[PAYROLL_SETTINGS] Found employee - ID: " .
-                    $employee->id .
-                    ", Hash: " .
-                    $employee->hash_id,
+                $employee->id .
+                ", Hash: " .
+                $employee->hash_id,
             );
 
             // Get employee payroll settings
@@ -3321,7 +3738,7 @@ class EmployeesController extends AdminController
             log_message(
                 "error",
                 "[PAYROLL_SETTINGS] Error loading payroll settings: " .
-                    $e->getMessage(),
+                $e->getMessage(),
             );
             $data = [
                 "success" => false,
@@ -3350,7 +3767,7 @@ class EmployeesController extends AdminController
             log_message(
                 "error",
                 "[GET_EMPLOYEE_BY_HASH] Employee not found for hash ID: " .
-                    $hashId,
+                $hashId,
             );
             return $this->response->setJSON([
                 "success" => false,
@@ -3361,11 +3778,11 @@ class EmployeesController extends AdminController
         log_message(
             "info",
             "[GET_EMPLOYEE_BY_HASH] Found employee - ID: " .
-                $employee->id .
-                ", Name: " .
-                ($employee->first_name ?? "N/A") .
-                " " .
-                ($employee->father_name ?? "N/A"),
+            $employee->id .
+            ", Name: " .
+            ($employee->first_name ?? "N/A") .
+            " " .
+            ($employee->father_name ?? "N/A"),
         );
 
         return $this->response->setJSON([

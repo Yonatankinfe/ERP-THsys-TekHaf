@@ -79,7 +79,6 @@ class TrainingsController extends AdminController
         if (! auth()->user()->can('trainings.list')) {
             return redirect()->to(ADMIN_AREA)->with('error', lang('Bonfire.notAuthorized'));
         }
-
         
         $userId = auth()->user()->id;
         $employee = $this->employeeModel->getEmployeeByUserId($userId);
@@ -96,7 +95,6 @@ class TrainingsController extends AdminController
 
         // === Rest of your existing logic (stats, calendar, etc.) ===
         $allTrainings = $this->trainingsModel->findAll();
-
         $scheduledCount = $this->trainingsModel->getTrainingsCountByStatus($status = 'scheduled');
         $requestedCount = $this->trainingsModel->getTrainingsCountByStatusAndUser('pending', $userId);
         $requestedCountTab = $this->trainingsModel->getTrainingsCountByStatusAndUser('draft', $userId) +
