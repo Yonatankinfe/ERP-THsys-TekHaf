@@ -30,6 +30,7 @@ return [
     'pending'         => 'Pending',
     'approved'        => 'Approved',
     'rejected'        => 'Rejected',
+    'close'        => 'Close',
     
     // Actions
     'approve'         => 'Approve',

@@ -8,7 +8,7 @@
             <nav aria-label="breadcrumb">
                 <ol class="breadcrumb mb-2">
                     <li class="breadcrumb-item"><a href="<?= $adminLink ?>"><?= lang('WorkEntries.workEntriesTitle') ?></a></li>
-                    <li class="breadcrumb-item"><a href="<?= site_url(ADMIN_AREA . '/payroll/work-entries/show/' . $workEntry->hash_id) ?>"><?= $workEntry->getFormattedDate() ?></a></li>
+                    <li class="breadcrumb-item"><a href="<?= url_to('payroll-work-entries-show', $workEntry->hash_id) ?>"><?= $workEntry->getFormattedDate() ?></a></li>
                     <li class="breadcrumb-item active"><?= lang('WorkEntries.editWorkEntry') ?></li>
                 </ol>
             </nav>
@@ -16,7 +16,7 @@
             <p class="text-muted mb-0"><?= esc($employee->first_name . ' ' . $employee->last_name) ?> - <?= $workEntry->getFormattedDate() ?></p>
         </div>
         <div>
-            <a href="<?= site_url(ADMIN_AREA . '/payroll/work-entries/show/' . $workEntry->hash_id) ?>" class="btn btn-secondary btn-sm">
+            <a href="<?= url_to('payroll-work-entries-show', $workEntry->hash_id) ?>" class="btn btn-secondary btn-sm">
                 <i data-lucide="arrow-left" class="me-1" style="width: 16px; height: 16px;"></i><?= lang('WorkEntries.back') ?>
             </a>
         </div>
@@ -32,7 +32,7 @@
         </div>
     <?php endif ?>
 
-    <form action="<?= site_url(ADMIN_AREA . '/payroll/work-entries/save') ?>" method="post" id="workEntryForm">
+    <form action="<?= url_to('payroll-work-entries-save') ?>" method="post" id="workEntryForm">
         <?= csrf_field() ?>
         <input type="hidden" name="id" value="<?= $workEntry->id ?>">
         <input type="hidden" name="hash_id" value="<?= $workEntry->hash_id ?>">
@@ -130,21 +130,16 @@
                     <div class="card-header bg-primary bg-opacity-10 border-0 px-4 py-3">
                         <h6 class="mb-0 text-primary">
                             <i data-lucide="briefcase" class="me-2" style="width: 20px; height: 20px;"></i>
-                            Regular Work Hours
+                            <?= lang('WorkEntries.regularWorkHours') ?>
                         </h6>
                     </div>
                     <div class="card-body px-4 py-3">
-                        <div class="alert alert-info border-0 bg-info bg-opacity-10 mb-3">
-                            <small>
-                                <i data-lucide="info" class="me-1" style="width: 14px; height: 14px;"></i>
-                                <strong>Regular hours</strong> are the standard working hours (up to 8 hours/day). Any hours beyond this are considered overtime.
-                            </small>
-                        </div>
+                       
                         
                         <div class="mb-3">
                             <label for="work_time" class="form-label fw-semibold">
                                 <i data-lucide="clock" class="me-1" style="width: 16px; height: 16px;"></i>
-                                Actual Work Time (Hours)
+                                <?= lang('WorkEntries.actualWorkTimeHours') ?>
                             </label>
                             <input type="number" 
                                    class="form-control form-control-lg" 
@@ -154,13 +149,13 @@
                                    min="0"
                                    value="<?= old('work_time', $workEntry->work_time ?? 0) ?>"
                                    placeholder="0.00">
-                            <div class="form-text">Total hours worked excluding breaks (e.g., 9.5 hours)</div>
+                            <div class="form-text"><?= lang('WorkEntries.hoursWorkedExcludingBreaks') ?></div>
                         </div>
                         
                         <div class="mb-0">
                             <label for="calculated_hours" class="form-label fw-semibold">
                                 <i data-lucide="check-circle" class="me-1" style="width: 16px; height: 16px;"></i>
-                                Payable Regular Hours <span class="text-danger">*</span>
+                                <?= lang('WorkEntries.payableRegularHours') ?> <span class="text-danger">*</span>
                             </label>
                             <input type="number" 
                                    class="form-control form-control-lg border-primary" 
@@ -172,32 +167,27 @@
                                    value="<?= old('calculated_hours', $workEntry->calculated_hours ?? 0) ?>"
                                    placeholder="0.00"
                                    required>
-                            <div class="form-text">Regular hours for payroll (max 8 hours/day)</div>
+                            <div class="form-text"><?= lang('WorkEntries.payableRegularHoursHelp') ?></div>
                         </div>
                     </div>
                 </div>
             </div>
             <!-- Total Overtime Summary -->
-            <div class="col-lg-6 mb-4">
+            <div class="col-lg-6 mb-4"> 
                 <div class="card border-0 shadow-sm h-100">
                     <div class="card-header bg-warning bg-opacity-10 border-0 px-4 py-3">
                         <h6 class="mb-0 text-warning">
                             <i data-lucide="zap" class="me-2" style="width: 20px; height: 20px;"></i>
-                            Total Overtime Hours
+                            <?= lang('WorkEntries.totalOvertimeHours') ?>
                         </h6>
                     </div>
                     <div class="card-body px-4 py-3">
-                        <div class="alert alert-warning border-0 bg-warning bg-opacity-10 mb-3">
-                            <small>
-                                <i data-lucide="alert-circle" class="me-1" style="width: 14px; height: 14px;"></i>
-                                <strong>Overtime</strong> is any work beyond regular hours. Break it down by type below for accurate payroll calculation.
-                            </small>
-                        </div>
+                       
                         
                         <div class="mb-3">
                             <label for="calculated_overtime_hours" class="form-label fw-semibold">
                                 <i data-lucide="trending-up" class="me-1" style="width: 16px; height: 16px;"></i>
-                                Total Overtime (Hours)
+                                <?= lang('WorkEntries.totalOvertimeHoursLabel') ?>
                             </label>
                             <input type="number" 
                                    class="form-control form-control-lg border-warning bg-warning bg-opacity-10" 
@@ -208,7 +198,7 @@
                                    value="<?= old('calculated_overtime_hours', $workEntry->calculated_overtime_hours ?? 0) ?>"
                                    placeholder="0.00"
                                    readonly>
-                            <div class="form-text">Auto-calculated from overtime breakdown below</div>
+                            <div class="form-text"><?= lang('WorkEntries.autoCalculatedFromBreakdown') ?></div>
                         </div>
                         
                         <!-- Hidden field for backward compatibility -->
@@ -219,28 +209,28 @@
                         
                         <div class="bg-light rounded p-3">
                             <div class="d-flex justify-content-between align-items-center mb-2">
-                                <small class="text-muted">Quick Summary:</small>
+                                <small class="text-muted"><?= lang('WorkEntries.quickSummary') ?>:</small>
                             </div>
                             <div id="overtime-summary" class="small">
                                 <div class="d-flex justify-content-between py-1">
-                                    <span><i data-lucide="sun" style="width: 14px; height: 14px;"></i> Working Day:</span>
-                                    <strong><span id="summary-normal">0.00</span> hrs</strong>
+                                    <span><i data-lucide="sun" style="width: 14px; height: 14px;"></i> <?= lang('WorkEntries.workingDay') ?>:</span>
+                                    <strong><span id="summary-normal">0.00</span> <?= lang('WorkEntries.hoursShort') ?></strong>
                                 </div>
                                 <div class="d-flex justify-content-between py-1">
-                                    <span><i data-lucide="moon" style="width: 14px; height: 14px;"></i> Night Time:</span>
-                                    <strong><span id="summary-night">0.00</span> hrs</strong>
+                                    <span><i data-lucide="moon" style="width: 14px; height: 14px;"></i> <?= lang('WorkEntries.nightTime') ?>:</span>
+                                    <strong><span id="summary-night">0.00</span> <?= lang('WorkEntries.hoursShort') ?></strong>
                                 </div>
                                 <div class="d-flex justify-content-between py-1">
-                                    <span><i data-lucide="calendar" style="width: 14px; height: 14px;"></i> Weekend:</span>
-                                    <strong><span id="summary-weekend">0.00</span> hrs</strong>
+                                    <span><i data-lucide="calendar" style="width: 14px; height: 14px;"></i> <?= lang('WorkEntries.weekendShort') ?>:</span>
+                                    <strong><span id="summary-weekend">0.00</span> <?= lang('WorkEntries.hoursShort') ?></strong>
                                 </div>
                                 <div class="d-flex justify-content-between py-1 border-top pt-2">
-                                    <span><i data-lucide="gift" style="width: 14px; height: 14px;"></i> Holiday:</span>
-                                    <strong><span id="summary-holiday">0.00</span> hrs</strong>
+                                    <span><i data-lucide="gift" style="width: 14px; height: 14px;"></i> <?= lang('WorkEntries.holidayShort') ?>:</span>
+                                    <strong><span id="summary-holiday">0.00</span> <?= lang('WorkEntries.hoursShort') ?></strong>
                                 </div>
                                 <div class="d-flex justify-content-between py-2 border-top mt-2 pt-2">
-                                    <strong>Total Overtime:</strong>
-                                    <strong class="text-warning"><span id="summary-total">0.00</span> hrs</strong>
+                                    <strong><?= lang('WorkEntries.totalOvertimeLabel') ?>:</strong>
+                                    <strong class="text-warning"><span id="summary-total">0.00</span> <?= lang('WorkEntries.hoursShort') ?></strong>
                                 </div>
                             </div>
                         </div>
@@ -250,16 +240,16 @@
         </div>
 
         <div class="row">
-                <!-- Overtime Type Breakdown -->
+            <!-- Overtime Type Breakdown -->
             <div class="col-lg-12 mb-4">
                 <div class="card border-0 shadow-sm">
                     <div class="card-header bg-warning bg-opacity-10 border-0 px-4 py-3">
                         <div class="d-flex justify-content-between align-items-center">
                             <h6 class="mb-0 text-warning">
                                 <i data-lucide="layers" class="me-2" style="width: 20px; height: 20px;"></i>
-                                Overtime Breakdown by Type
+                                <?= lang('WorkEntries.overtimeBreakdown') ?>
                             </h6>
-                            <small class="text-muted">Different rates apply to different overtime types</small>
+                            <small class="text-muted"><?= lang('WorkEntries.differentRatesApplyToOvertimeTypes') ?></small>
                         </div>
                     </div>
                     <div class="card-body px-4 py-4">
@@ -268,7 +258,7 @@
                             <div class="col-12">
                                 <label class="form-label fw-semibold mb-3">
                                     <i data-lucide="calendar-check" class="me-1" style="width: 16px; height: 16px;"></i>
-                                    Day Type Classification
+                                    <?= lang('WorkEntries.dayTypeClassification') ?>
                                 </label>
                                 <div class="d-flex gap-4">
                                     <div class="form-check form-check-inline">
@@ -281,7 +271,7 @@
                                                onchange="updateOvertimeTypes()">
                                         <label class="form-check-label" for="is_weekend">
                                             <i data-lucide="calendar" class="me-1" style="width: 14px; height: 14px;"></i>
-                                            Weekend Day
+                                            <?= lang('WorkEntries.weekendDay') ?>
                                         </label>
                                     </div>
                                     <div class="form-check form-check-inline">
@@ -294,11 +284,11 @@
                                                onchange="updateOvertimeTypes()">
                                         <label class="form-check-label" for="is_holiday">
                                             <i data-lucide="gift" class="me-1" style="width: 14px; height: 14px;"></i>
-                                            Public Holiday
+                                            <?= lang('WorkEntries.publicHoliday') ?>
                                         </label>
                                     </div>
                                 </div>
-                                <div class="form-text">Check if this day is a weekend or public holiday for proper overtime calculation</div>
+                                <div class="form-text"><?= lang('WorkEntries.dayTypeClassificationHelp') ?></div>
                             </div>
                         </div>
 
@@ -310,7 +300,7 @@
                                 <div class="border rounded p-3 h-100 bg-light">
                                     <label for="normal_days_overtime" class="form-label fw-semibold">
                                         <i data-lucide="sun" class="me-1 text-primary" style="width: 16px; height: 16px;"></i>
-                                        Working Day Overtime
+                                        <?= lang('WorkEntries.workingDayOvertime') ?>
                                     </label>
                                     <div class="input-group input-group-lg">
                                         <input type="number" 
@@ -321,10 +311,10 @@
                                                min="0"
                                                value="<?= old('normal_days_overtime', $workEntry->normal_days_overtime ?? 0) ?>"
                                                placeholder="0.00">
-                                        <span class="input-group-text">hrs</span>
+                                        <span class="input-group-text"><?= lang('WorkEntries.hoursShort') ?></span>
                                     </div>
                                     <div class="form-text mt-2">
-                                        <small>Overtime on regular working days (typically 1.5x rate)</small>
+                                        <small><?= lang('WorkEntries.overtimeWorkingDayRate') ?></small>
                                     </div>
                                 </div>
                             </div>
@@ -333,7 +323,7 @@
                                 <div class="border rounded p-3 h-100 bg-light">
                                     <label for="night_overtime" class="form-label fw-semibold">
                                         <i data-lucide="moon" class="me-1 text-info" style="width: 16px; height: 16px;"></i>
-                                        Night Time Overtime
+                                        <?= lang('WorkEntries.nightTimeOvertime') ?>
                                     </label>
                                     <div class="input-group input-group-lg">
                                         <input type="number" 
@@ -344,10 +334,10 @@
                                                min="0"
                                                value="<?= old('night_overtime', $workEntry->night_overtime ?? 0) ?>"
                                                placeholder="0.00">
-                                        <span class="input-group-text">hrs</span>
+                                        <span class="input-group-text"><?= lang('WorkEntries.hoursShort') ?></span>
                                     </div>
                                     <div class="form-text mt-2">
-                                        <small>Overtime during night hours (typically 2.0x rate)</small>
+                                        <small><?= lang('WorkEntries.overtimeNightRate') ?></small>
                                     </div>
                                 </div>
                             </div>
@@ -356,7 +346,7 @@
                                 <div class="border rounded p-3 h-100 bg-light">
                                     <label for="weekend_overtime" class="form-label fw-semibold">
                                         <i data-lucide="calendar" class="me-1 text-success" style="width: 16px; height: 16px;"></i>
-                                        Weekend Overtime
+                                        <?= lang('WorkEntries.weekendOvertime') ?>
                                     </label>
                                     <div class="input-group input-group-lg">
                                         <input type="number" 
@@ -367,10 +357,10 @@
                                                min="0"
                                                value="<?= old('weekend_overtime', $workEntry->weekend_overtime ?? 0) ?>"
                                                placeholder="0.00">
-                                        <span class="input-group-text">hrs</span>
+                                        <span class="input-group-text"><?= lang('WorkEntries.hoursShort') ?></span>
                                     </div>
                                     <div class="form-text mt-2">
-                                        <small>Overtime on weekends (typically 2.0x rate)</small>
+                                        <small><?= lang('WorkEntries.overtimeWeekendRate') ?></small>
                                     </div>
                                 </div>
                             </div>
@@ -379,7 +369,7 @@
                                 <div class="border rounded p-3 h-100 bg-light">
                                     <label for="holiday_overtime" class="form-label fw-semibold">
                                         <i data-lucide="gift" class="me-1 text-danger" style="width: 16px; height: 16px;"></i>
-                                        Holiday Overtime
+                                        <?= lang('WorkEntries.holidayOvertime') ?>
                                     </label>
                                     <div class="input-group input-group-lg">
                                         <input type="number" 
@@ -390,10 +380,10 @@
                                                min="0"
                                                value="<?= old('holiday_overtime', $workEntry->holiday_overtime ?? 0) ?>"
                                                placeholder="0.00">
-                                        <span class="input-group-text">hrs</span>
+                                        <span class="input-group-text"><?= lang('WorkEntries.hoursShort') ?></span>
                                     </div>
                                     <div class="form-text mt-2">
-                                        <small>Overtime on public holidays (typically 2.5x rate)</small>
+                                        <small><?= lang('WorkEntries.overtimeHolidayRate') ?></small>
                                     </div>
                                 </div>
                             </div>
@@ -403,8 +393,8 @@
                             <div class="d-flex align-items-start">
                                 <i data-lucide="lightbulb" class="text-info me-2 flex-shrink-0 mt-1" style="width: 18px; height: 18px;"></i>
                                 <div>
-                                    <strong>Tip:</strong> The sum of all overtime types should equal the total overtime hours shown above. 
-                                    Each type has a different pay rate multiplier applied during payroll calculation.
+                                    <strong><?= lang('WorkEntries.tip') ?? 'Tip:' ?></strong>
+                                    <?= lang('WorkEntries.differentRatesApplyToOvertimeTypes') ?>
                                 </div>
                             </div>
                         </div>
@@ -476,7 +466,7 @@
                     <div class="card-body px-4 py-3">
                         <div class="d-flex justify-content-between">
                             <div>
-                                <a href="<?= site_url(ADMIN_AREA . '/payroll/work-entries/show/' . $workEntry->hash_id) ?>" class="btn btn-secondary">
+                                <a href="<?= url_to('payroll-work-entries-show', $workEntry->hash_id) ?>" class="btn btn-secondary">
                                     <i data-lucide="x" class="me-1" style="width: 16px; height: 16px;"></i><?= lang('WorkEntries.cancel') ?>
                                 </a>
                             </div>
@@ -508,7 +498,7 @@ function calculateHours() {
     const clockOutTime = new Date('2000-01-01 ' + clockOut);
     
     if (clockOutTime <= clockInTime) {
-        alert('Clock out time must be after clock in time');
+        alert("<?= lang('WorkEntries.clockOutAfterClockIn') ?>");
         return;
     }
     
@@ -549,25 +539,25 @@ function calculateHours() {
             <div class="d-flex align-items-start">
                 <i data-lucide="calculator" class="text-info me-2 flex-shrink-0 mt-1" style="width: 16px; height: 16px;"></i>
                 <div class="flex-grow-1">
-                    <strong>Time Calculation:</strong><br>
+                    <strong><?= lang('WorkEntries.timeCalculationTitle') ?>:</strong><br>
                     <div class="row mt-2 small">
                         <div class="col-md-6">
-                            <strong>Total clocked time:</strong> ${diffHours.toFixed(2)} hours<br>
-                            <strong>Break time:</strong> ${companyBreakHours} hour(s)<br>
-                            <strong>Actual work time:</strong> ${workHours.toFixed(2)} hours<br>
-                            <strong>Regular hours (max ${companyWorkHours}):</strong> ${Math.min(workHours, companyWorkHours).toFixed(2)} hours
+                            <strong><?= lang('WorkEntries.totalClockedTime') ?>:</strong> ${diffHours.toFixed(2)} <?= lang('WorkEntries.hoursShort') ?><br>
+                            <strong><?= lang('WorkEntries.breakTime') ?>:</strong> ${companyBreakHours} <?= lang('WorkEntries.hoursShort') ?><br>
+                            <strong><?= lang('WorkEntries.actualWorkTime') ?>:</strong> ${workHours.toFixed(2)} <?= lang('WorkEntries.hoursShort') ?><br>
+                            <strong><?= lang('WorkEntries.regularHoursMax') ?>:</strong> ${Math.min(workHours, companyWorkHours).toFixed(2)} <?= lang('WorkEntries.hoursShort') ?>
                         </div>
                         <div class="col-md-6">
-                            <strong>Scheduled start:</strong> <?= date('H:i', strtotime($companyWorkSettings['work_start_time'] ?? '08:30')) ?><br>
-                            <strong>Scheduled end:</strong> <?= date('H:i', strtotime($companyWorkSettings['work_end_time'] ?? '17:30')) ?><br>
-                            <strong class="${lateMinutes > 0 ? 'text-warning' : 'text-success'}">Late minutes:</strong> ${lateMinutes} minutes<br>
-                            <strong class="${earlyMinutes > 0 ? 'text-info' : 'text-success'}">Early minutes:</strong> ${earlyMinutes} minutes
-                            ${overtimeHours > 0 ? `<br><strong class="text-warning">Overtime hours:</strong> ${overtimeHours.toFixed(2)} hours` : ''}
+                            <strong><?= lang('WorkEntries.scheduledStart') ?>:</strong> <?= date('H:i', strtotime($companyWorkSettings['work_start_time'] ?? '08:30')) ?><br>
+                            <strong><?= lang('WorkEntries.scheduledEnd') ?>:</strong> <?= date('H:i', strtotime($companyWorkSettings['work_end_time'] ?? '17:30')) ?><br>
+                            <strong class="${lateMinutes > 0 ? 'text-warning' : 'text-success'}"><?= lang('WorkEntries.lateMinutes') ?>:</strong> ${lateMinutes} minutes<br>
+                            <strong class="${earlyMinutes > 0 ? 'text-info' : 'text-success'}"><?= lang('WorkEntries.earlyMinutes') ?>:</strong> ${earlyMinutes} minutes
+                            ${overtimeHours > 0 ? `<br><strong class="text-warning"><?= lang('WorkEntries.overtimeHoursLabel') ?>:</strong> ${overtimeHours.toFixed(2)} <?= lang('WorkEntries.hoursShort') ?>` : ''}
                         </div>
                     </div>
                     <small class="text-muted mt-2 d-block">
                         <i data-lucide="info" class="me-1" style="width: 12px; height: 12px;"></i>
-                        Note: Overtime breakdown by type should be set manually by HR
+                        <?= lang('WorkEntries.overtimeBreakdownNote') ?>
                     </small>
                 </div>
             </div>

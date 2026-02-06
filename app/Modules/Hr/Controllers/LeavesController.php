@@ -16,7 +16,7 @@ use CodeIgniter\HTTP\RequestInterface;
 use CodeIgniter\HTTP\ResponseInterface;
 use App\Modules\Branches\Models\BranchesModel;
 use App\Modules\Departments\Models\DepartmentsModel;
-use App\Modules\Hr\Models\DocumentsModel;
+use App\Modules\Documents\Models\DocumentsModel;
 use App\Modules\Hr\Models\DocumentTypeModel;
 use App\Modules\Hr\Models\LeavePlanModel;
 use App\Modules\Hr\Models\LeavePlanDateModel;
@@ -400,6 +400,13 @@ private function checkRenewalEligibility($employeeId, $leaveBalance, $annualLeav
         // Check if the leave type is annual leave
         $leaveType = $leaveTypeModel->find($leaveTypeId);
         
+        $employeeUser = $userModel->where('id', $employee->user_id)->first();
+        $employeeName = $employeeUser
+            ? trim(($employeeUser->first_name ?? '') . ' ' . ($employeeUser->last_name ?? ''))
+            : 'N/A';
+
+        $leaveTypeDisplayName = $leaveType->name ?? 'Leave';
+        
         // Prepare leave data
         $leaveData = [
             'hash_id' => $this->generateUniqueHashId(),
@@ -494,16 +501,20 @@ private function checkRenewalEligibility($employeeId, $leaveBalance, $annualLeav
                         return redirect()->to($this->adminLink)->with('error', 'Failed to upload document.');
                     }
 
-                    $filePath = "public\\uploads\\documents\\" . $documentType . "\\" . $newName;
+                
+                    $filePath = 'uploads/documents/' . $documentType . '/' . $newName;
 
                     $documentData = [
-                        'hash_id' => $this->generateUniqueHashId(),
-                        'document_type' => $documentType,
+                        'hash_id'         => $this->generateUniqueHashId(),
+                        'title'           => $employeeName . ' - ' . $leaveTypeDisplayName,
+                        'description'     => $employeeName . ' - ' . $leaveTypeDisplayName,
+                        'document_type'   => $documentType,      
                         'document_number' => $documentNumber,
-                        'type_id' => '2',
-                        'path' => $filePath,
-                        'document_id' => $leaveId,
-                        'uploaded_at' => date('Y-m-d H:i:s'),
+                        'document_types'  => 'leaves',           
+                        'type_id'         => $leaveId,          
+                        'path'           => $filePath,
+                        'document_id'    => $leaveId,
+                        'uploaded_at'    => date('Y-m-d H:i:s'),
                     ];
 
                     if (!$documentsModel->insert($documentData)) {
@@ -609,9 +620,11 @@ public function createPlan() {
         $leaveType = $leaveTypeModel->where('leave_types.id', $leave->leave_type_id)->first();
         $employee = $employeeModel->where('employees.id', $leave->employee_id)->first();
         $user = $userModel->where('id', $employee->user_id)->first();
-        $documents = $documentsModel->where('document_id', $leave->id)
-                                    ->where('type_id', '2')
-                                    ->findAll();
+        $documents = $documentsModel
+            ->where('document_types', 'leaves')
+            ->where('type_id', $leave->id)
+            ->where('deleted_at', null)
+            ->findAll();
 
 
         if (! $leave) {
@@ -853,8 +866,11 @@ public function createPlan() {
     // Fetch all leave types
     $leaveTypes = $leaveTypeModel->findAll();
 
-    // Fetch documents associated with the leave
-    $documents = $documentsModel->where('document_id', $leave->id)->findAll(); // Adjust 'type_id' based on your schema
+    $documents = $documentsModel
+        ->where('document_types', 'leaves')
+        ->where('type_id', $leave->id)
+        ->where('deleted_at', null)
+        ->findAll();
 
     // Load form helper
     helper('form');
@@ -883,7 +899,7 @@ public function createPlan() {
 
         // Soft delete: set a 'deleted_at' timestamp
         $updated = $documentsModel->update($document->id, [
-            'deleted_at' => date('Y-m-d H:i:s')
+            'deleted_at' => date('Y-m-d H:i:s'),
         ]);
 
         if (!$updated) {
@@ -893,7 +909,8 @@ public function createPlan() {
         return $this->response->setJSON(['success' => true]);
     }
 
-   public function editRequest($hash_id){
+   public function editRequest($hash_id)
+    {
 
     $employeeModel = new EmployeesModel();
     $leaveTypeModel = new LeaveTypeModel();
@@ -908,7 +925,7 @@ public function createPlan() {
         return redirect()->to($this->adminLink)->with('error', lang('Hr.leaveNotFound'));
     }
 
-    $employee = $employeeModel->where('employees.id',$leave->employee_id)->first();
+        $employee = $employeeModel->where('employees.id', $leave->employee_id)->first();
     
     if (!$employee) {
         return redirect()->to($this->adminLink)->with('error', lang('Hr.employeeNotFound'));
@@ -918,12 +935,16 @@ public function createPlan() {
                                     ->orderBy('created_at', 'desc')
                                     ->first();
     
-    $user = $userModel->where('id', $userId)->first();
+        $employeeUser = $userModel->where('id', $employee->user_id)->first();
+        $employeeName = $employeeUser
+            ? trim(($employeeUser->first_name ?? '') . ' ' . ($employeeUser->last_name ?? ''))
+            : 'N/A';
+
     $leaveTypeId = $this->request->getPost('leave_type');
     $askedDays = $this->request->getPost('days_needed');
 
-    // Check if the leave type is annual leave
     $leaveType = $leaveTypeModel->find($leaveTypeId);
+        $leaveTypeDisplayName = $leaveType->name ?? 'Leave';
     
     // Prepare leave data
     $leaveData = [
@@ -1021,13 +1042,16 @@ public function createPlan() {
                 $filePath = "public\\uploads\\documents\\" . $documentType . "\\" . $newName;
 
                 $documentData = [
-                    'hash_id' => $this->generateUniqueHashId(),
-                    'document_type' => $documentType,
+                        'hash_id'         => $this->generateUniqueHashId(),
+                        'title'           => $employeeName . ' - ' . $leaveTypeDisplayName,
+                        'description'     => $employeeName . ' - ' . $leaveTypeDisplayName,
+                        'document_type'   => $documentType,
                     'document_number' => $documentNumber,
-                    'type_id' => '2',
-                    'path' => $filePath,
-                    'document_id' => $leaveId,
-                    'uploaded_at' => date('Y-m-d H:i:s'),
+                    'document_types'  => 'leaves',
+                    'type_id'         => $leaveId,
+                    'path'            => $filePath,
+                    'document_id'     => $leaveId,
+                    'uploaded_at'     => date('Y-m-d H:i:s'),
                 ];
 
                 if (!$documentsModel->insert($documentData)) {
@@ -1534,8 +1558,8 @@ public function createPlan() {
                 'leave_type_id' => $leaveTypeId,
                 'current_balance' => $currentBalance,
                 'status' => 'approved',
-                'data' => date('Y-m-d H:i:s'),  // Current timestamp as renewal date
-                'note' => 'Bulk Renewal',  // Or leave empty
+                'data' => date('Y-m-d H:i:s'),  
+                'note' => 'Bulk Renewal',  
                 'created_at' => date('Y-m-d H:i:s'),
                 'updated_at' => date('Y-m-d H:i:s')
             ];
@@ -1770,6 +1794,7 @@ public function savePlan()
         $leavesModel = model($this->modelPrefix . 'LeavesModel');
         $leaveBalanceModel = new LeaveBalanceModel();
         $leaveTypeModel = new LeaveTypeModel();
+        $documentsModel = new DocumentsModel();
         
         $leave = $leavesModel->where('hash_id', $hashId)->first();
 
@@ -1785,6 +1810,13 @@ public function savePlan()
         
         // Attempt to save the leave
         if ($leavesModel->save($leave)) {
+            $documentsModel
+                ->where('document_types', 'leaves')
+                ->where('type_id', $leave->id)
+                ->where('deleted_at', null)
+                ->set(['status' => 'approved'])
+                ->update();
+
             // Get the leave type to check if it's annual leave
             $leaveType = $leaveTypeModel->where('id', $leave->leave_type_id)->first();
             

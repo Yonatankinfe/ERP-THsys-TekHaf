@@ -64,7 +64,7 @@ class Module extends BaseModule
         
         $payrollCollection->addItem(new MenuItem([
             'title'      => 'Loans',
-            'url'        => ADMIN_AREA . '/payroll/loans',
+            'url'        => ADMIN_AREA . '/loans',
             'permission' => 'payroll.view',
         ]));
         

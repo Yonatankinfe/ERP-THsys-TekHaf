@@ -19,13 +19,38 @@
                 <?php endif; ?>
                 <form action="<?= $adminLink . 'medicalAttachment/' . esc($employee->hash_id) ?>" method="post" enctype="multipart/form-data" autocomplete="off">
                     <?= csrf_field() ?>
+                    <?php
+                        $employeeFullName = trim(($employee->first_name ?? '') . ' ' . ($employee->father_name ?? '') . ' ' . ($employee->last_name ?? ''));
+                        $defaultTitle     = trim($employeeFullName . ' - ' . lang('Hr.medicalCertificate'));
+                    ?>
+                    <div class="row mb-3">
+                        <div class="col-md-8">
+                            <label class="form-label"><?= lang('Hr.title') ?></label>
+                            <input type="text" name="title" class="form-control" value="<?= esc($defaultTitle) ?>">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label"><?= lang('Hr.documentType') ?></label>
+                            <select name="document_type_id" class="form-select" required>
+                                <option value=""><?= lang('Hr.selectType') ?></option>
+                                <?php if (! empty($documentTypes)) : ?>
+                                    <?php foreach ($documentTypes as $type) : ?>
+                                        <option value="<?= esc($type->id) ?>"><?= esc($type->name) ?></option>
+                                    <?php endforeach ?>
+                                <?php endif ?>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label"><?= lang('Hr.description') ?></label>
+                        <textarea name="description" rows="2" class="form-control"></textarea>
+                    </div>
                     <div class="row">
                         <div class="col">
                             <div class="card h-100 text-center p-3">
                                 <div class="card-body">
                                     <i class="bi bi-heart-pulse fs-1 text-primary"></i>
-                                    <h6 class="card-title mt-3"><?= lang('Employees.medicalCertificate') ?></h6>
-                                    <p class="card-text small"><?= lang('Employees.healthClearanceDocument') ?>.</p>
+                                    <h6 class="card-title mt-3"><?= lang('Hr.medicalCertificate') ?></h6>
+                                    <p class="card-text small"><?= lang('Hr.healthClearanceDocument') ?>.</p>
                                     <div class="mb-3">
                                         <input type="file" id="medical_certificate" name="medical_certificate" accept=".pdf" class="form-control" required>
                                         <small id="medical_certificate_name" class="text-muted"></small>
@@ -35,7 +60,7 @@
                         </div>
                     </div>
                     <div class="modal-footer">
-                        <button type="submit" class="btn btn-primary rounded-pill"><?= lang('Jobs.save') ?></button>
+                        <button type="submit" class="btn btn-primary rounded-pill"><?= lang('Hr.save') ?></button>
                         <button type="button" class="btn btn-light rounded-pill" data-bs-dismiss="modal" onclick="closeModal()"><?= lang('Branches.cancel') ?></button>
                     </div>
                 </form>

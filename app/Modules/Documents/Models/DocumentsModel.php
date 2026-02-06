@@ -22,8 +22,13 @@ class DocumentsModel extends Model
         'document_type',      
         'document_types',     
         'document_type_id',   
-        'employee_id',
+        'uploaded_by',
+        'updated_by',
         'path',
+        'file_extension',
+        'mime_type',
+        'file_size',
+        'status',
         'document_id',
         'type_id',            
         'uploaded_at', 
@@ -41,13 +46,6 @@ class DocumentsModel extends Model
     protected $createdField   = 'created_at';
     protected $updatedField   = 'updated_at';
     protected $deleted_at     = 'deleted_at';
-
-    public function getByEmployeeID($employeeId)
-    {
-        return $this->where('employee_id', $employeeId)
-                    ->where('deleted_at', null)
-                    ->findAll();
-    }
 
     public function __construct()
     {
@@ -68,6 +66,7 @@ class DocumentsModel extends Model
         ];
     }
 
+
     /**
      * Get a specific document for an employee by document type
      *
@@ -75,11 +74,13 @@ class DocumentsModel extends Model
      * @param string $documentType
      * @return object|null
      */
-  public function getDocument(int $emplyeeID, string $documentType): ?object 
+ 
+    public function getDocument(int $emplyeeID, string $documentType): ?object
+
     {
-        return $this->where('employee_id', $emplyeeID)
-                    ->where('document_type', $documentType)
-                    ->where('deleted_at', null)
+        return $this->where('document_type', $documentType)
+                    ->where('documents.deleted_at', null)
+                    ->orderBy('id', 'DESC')
                     ->first();
     }
 
@@ -110,19 +111,62 @@ class DocumentsModel extends Model
     }
 
     /**
-     * Get the most recent document of a specific type
+     * Get the most recent document whose document_number starts with the given prefix.
      *
-     * @param string $documentType
+     * sequential prefixes like PC/AI/, MC/AI/, PG/AI/, EL/AI/.
+     *
+     * @param string $prefix
      * @return object|array|null
      */
-    public function getLatestDocumentByType(string $documentType)
+    public function getLatestDocumentByType(string $prefix)
     {
-        return $this->where('document_type', $documentType)
+        return $this->like('document_number', $prefix, 'after')
                     ->orderBy('id', 'DESC')
                     ->limit(1)
-                    ->first(); 
+                    ->first();
     }
     
+
+    /**
+     * Find a non-deleted document by its primary ID.
+     */
+    public function findActiveById(int $id): ?object
+    {
+        return $this->where('documents.id', $id)
+                    ->where('documents.deleted_at', null)
+                    ->first();
+    }
+
+    /**
+     * Find a non-deleted document by its hash ID.
+     */
+    public function findActiveByHash(string $hashId): ?object
+    {
+        return $this->where('documents.hash_id', $hashId)
+                    ->where('documents.deleted_at', null)
+                    ->first();
+    }
+
+    /**
+     * Limit query to documents uploaded by users in the given auth groups.
+     *
+     * @param array $groups Array of group names.
+     * @return $this
+     */
+    public function filterByUploaderGroups(array $groups)
+    {
+        if (empty($groups)) {
+            return $this->where('1 = 0');
+        }
+
+        return $this
+            ->select('documents.*')
+            ->join('users u', 'u.id = documents.uploaded_by', 'left')
+            ->join('auth_groups_users agu', 'agu.user_id = u.id', 'left')
+            ->whereIn('agu.group', $groups)
+            ->where('documents.deleted_at', null)
+            ->groupBy('documents.id');
+    }
 
     /**
      * Event-triggered method to delete employee meta info if the employee is being purged

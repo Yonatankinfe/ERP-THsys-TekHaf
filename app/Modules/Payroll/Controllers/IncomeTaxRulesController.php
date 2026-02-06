@@ -35,11 +35,14 @@ class IncomeTaxRulesController extends AdminController
         }
 
         $incomeTaxRules = $this->incomeTaxRulesModel->orderBy('min_amount', 'ASC')->findAll();
-
-        return $this->render($this->viewPrefix . 'index', [
+        
+        $view = $this->viewPrefix . 'index';
+        $data = [
             'incomeTaxRules' => $incomeTaxRules,
             'adminLink'      => $this->adminLink,
-        ]);
+        ];
+
+        return $this->render($view, $data);
     }
 
     /**
@@ -54,10 +57,13 @@ class IncomeTaxRulesController extends AdminController
         $incomeTaxRule = new IncomeTaxRule();
         helper('form');
 
-        return $this->render($this->viewPrefix . 'form', [
+        $view = $this->viewPrefix . '_form_modal';
+        $data = [
             'incomeTaxRule' => $incomeTaxRule,
             'adminLink'     => $this->adminLink,
-        ]);
+        ];
+
+        return $this->render($view, $data);
     }
 
     /**
@@ -77,10 +83,13 @@ class IncomeTaxRulesController extends AdminController
 
         helper('form');
 
-        return $this->render($this->viewPrefix . 'form', [
+        $view = $this->viewPrefix . '_form_modal';
+        $data = [
             'incomeTaxRule' => $incomeTaxRule,
             'adminLink'     => $this->adminLink,
-        ]);
+        ];
+
+        return $this->render($view, $data);
     }
 
     /**
@@ -160,14 +169,37 @@ class IncomeTaxRulesController extends AdminController
 
         $incomeTaxRule = $this->incomeTaxRulesModel->where('hash_id', $hashId)->first();
 
-        if (!$incomeTaxRule) {
+        if (! $incomeTaxRule) {
             return redirect()->to($this->adminLink)->with('error', lang('IncomeTaxRules.incomeTaxRuleNotFound'));
         }
 
-        return $this->render($this->viewPrefix . 'show', [
+        $view = $this->viewPrefix . '_show_modal';
+        $data = [
             'incomeTaxRule' => $incomeTaxRule,
             'adminLink'     => $this->adminLink,
-        ]);
+        ];
+
+        return $this->render($view, $data);
+    }
+ public function deleteModal($hashId)
+    {
+        if (! auth()->user()->can('payroll.delete')) {
+            return redirect()->back()->with('error', lang('Bonfire.notAuthorized'));
+        }
+
+        $incomeTaxRule = $this->incomeTaxRulesModel->where('hash_id', $hashId)->first();
+
+        if (! $incomeTaxRule) {
+            return redirect()->back()->with('error', 'Tax rule not found.');
+        }
+
+        $view = $this->viewPrefix . '_delete_modal';
+        $data = [
+            'incomeTaxRule' => $incomeTaxRule,
+            'adminLink'     => $this->adminLink,
+        ];
+
+        return $this->render($view, $data);
     }
 
     /**

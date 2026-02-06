@@ -281,6 +281,13 @@ class AuthGroups extends BonfireAuthGroups
         'leave.delete'        => 'Can delete existing Leave',
         'leave.settings'      => 'Can manage Leave settings in admin area',
 
+        'loans.list'          => 'Can view list of loans',
+        'loans.view'          => 'Can view loans details',
+        'loans.create'        => 'Can create new loans',
+        'loans.edit'          => 'Can edit existing loans',
+        'loans.delete'        => 'Can delete existing loans',
+        'loans.settings'      => 'Can manage loans settings in admin area',
+
         'transfers.list'          => 'Can view list of transfer request',
         'transfers.view'          => 'Can view transfer request details',
         'transfers.create'        => 'Can create new transfer',
@@ -698,6 +705,13 @@ class AuthGroups extends BonfireAuthGroups
         'stocktransfer.reject' => 'Can reject a stock transfer voucher',
         'stocktransfer.settings' => 'Can manage stock transfer voucher settings in admin area',                
 
+        'documents.list' => 'Can view list of documents',
+        'documents.view' => 'Can view document details',
+        'documents.create' => 'Can upload new documents',
+        'documents.edit' => 'Can edit existing documents',
+        'documents.delete' => 'Can delete existing documents',
+        'documents.settings' => 'Can manage documents settings in admin area',
+
 
     ];
 
@@ -766,7 +780,8 @@ class AuthGroups extends BonfireAuthGroups
             'performances.*',
             'payroll.*',
             'trainings.*',
-            'transfers.*'
+            'transfers.*',
+            'documents.*'
 
         ],
         'admin' => [

@@ -175,4 +175,15 @@ class BenefitTypesModel extends Model
             'formula' => $this->where('calculation_method', 'Formula')->countAllResults(false),
         ];
     }
+
+    /**
+     * Find a benefit type by its hash_id.
+     *
+     * @param string $hashId
+     * @return BenefitType|null
+     */
+    public function findByHashId(string $hashId): ?BenefitType
+    {
+        return $this->where('hash_id', $hashId)->first();
+    }
 }

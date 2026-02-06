@@ -128,6 +128,16 @@ class DepartmentsModel extends Model
     }
 
     /**
+     * Get all active departments (convenience wrapper).
+     *
+     * @return array|Department[]
+     */
+    public function getActiveDepartments()
+    {
+        return $this->getDepartmentsWihStatus('active');
+    }
+
+    /**
      * get department heads with their department names
      * and only active not soft deleted
      * @return array

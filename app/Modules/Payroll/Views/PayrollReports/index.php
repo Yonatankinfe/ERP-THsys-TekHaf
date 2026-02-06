@@ -1,12 +1,5 @@
 <?php 
-/**
- * DEPRECATED: This view is no longer used for payroll period reports.
- * All payroll reporting functionality has been migrated to PayrollPeriods/payroll_sheets.php
- * 
- * This page is now available for repurposing for other reporting features.
- * 
- * Migration Date: November 7, 2025
- */
+
 $this->extend('master') 
 ?>
 
@@ -50,13 +43,13 @@ $this->extend('master')
 .chart-container {
     position: relative;
     height: 100%;
-    min-height: 320px;
+    min-height: 260px;
 }
 
 .large-chart-container {
     position: relative;
     height: 100%;
-    min-height: 400px;
+    min-height: 320px;
 }
 
 .metric-value {
@@ -124,8 +117,8 @@ $this->extend('master')
                     <i data-lucide="bar-chart-3" class="text-primary" style="width: 24px; height: 24px;"></i>
                 </div>
                 <div>
-                    <h1 class="h3 mb-1">Payroll Analytics Dashboard</h1>
-                    <p class="text-muted mb-0">Comprehensive payroll insights and trends</p>
+                    <h1 class="h3 mb-1"><?= lang('PayrollReports.dashboardTitle') ?></h1>
+                    <p class="text-muted mb-0"><?= lang('PayrollReports.dashboardSubtitle') ?></p>
                 </div>
             </div>
         </div>
@@ -138,44 +131,44 @@ $this->extend('master')
             <div class="col-md-8">
                 <div class="d-flex align-items-center mb-3">
                     <i data-lucide="calendar-range" class="text-primary me-2" style="width: 20px; height: 20px;"></i>
-                    <h6 class="mb-0 fw-semibold">Select Time Period</h6>
+                    <h6 class="mb-0 fw-semibold"><?= lang('PayrollReports.selectTimePeriod') ?></h6>
                 </div>
                 <div class="d-flex flex-wrap gap-2">
                     <button type="button" class="btn btn-outline-primary period-btn active" data-months="3">
                         <i data-lucide="calendar" class="me-2" style="width: 16px; height: 16px;"></i>
-                        3 Months
+                        <?= lang('PayrollReports.threeMonths') ?>
                     </button>
                     <button type="button" class="btn btn-outline-primary period-btn" data-months="6">
                         <i data-lucide="calendar" class="me-2" style="width: 16px; height: 16px;"></i>
-                        6 Months
+                        <?= lang('PayrollReports.sixMonths') ?>
                     </button>
                     <button type="button" class="btn btn-outline-primary period-btn" data-months="12">
                         <i data-lucide="calendar" class="me-2" style="width: 16px; height: 16px;"></i>
-                        1 Year
+                        <?= lang('PayrollReports.oneYear') ?>
                     </button>
                     <button type="button" class="btn btn-outline-primary period-btn" data-months="24">
                         <i data-lucide="calendar" class="me-2" style="width: 16px; height: 16px;"></i>
-                        2 Years
+                        <?= lang('PayrollReports.twoYears') ?>
                     </button>
                     <button type="button" class="btn btn-outline-secondary period-btn" id="customPeriodBtn">
                         <i data-lucide="settings" class="me-2" style="width: 16px; height: 16px;"></i>
-                        Custom
+                        <?= lang('PayrollReports.custom') ?>
                     </button>
                 </div>
                 
                 <!-- Custom Date Range -->
                 <div id="customDateRange" class="row g-3 mt-3 p-3 bg-light rounded" style="display: none;">
                     <div class="col-md-5">
-                        <label for="startDate" class="form-label small fw-semibold">From Date</label>
+                        <label for="startDate" class="form-label small fw-semibold"><?= lang('PayrollReports.fromDate') ?></label>
                         <input type="date" class="form-control form-control-sm" id="startDate" name="start_date">
                     </div>
                     <div class="col-md-5">
-                        <label for="endDate" class="form-label small fw-semibold">To Date</label>
+                        <label for="endDate" class="form-label small fw-semibold"><?= lang('PayrollReports.toDate') ?></label>
                         <input type="date" class="form-control form-control-sm" id="endDate" name="end_date" value="<?= date('Y-m-d') ?>">
                     </div>
                     <div class="col-md-2 d-flex align-items-end">
                         <button type="button" class="btn btn-primary btn-sm w-100" id="applyCustomRange">
-                            Apply
+                            <?= lang('PayrollReports.apply') ?>
                         </button>
                     </div>
                 </div>
@@ -183,7 +176,7 @@ $this->extend('master')
             
             <div class="col-md-4">
                 <div class=" rounded p-3 text-center">
-                    <small class="opacity-90 d-block">Currently Viewing</small>
+                    <small class="opacity-90 d-block"><?= lang('PayrollReports.currentlyViewing') ?></small>
                     <span class="fw-semibold" id="currentRangeDisplay"><?= date('M j, Y', strtotime('-3 months')) ?> - <?= date('M j, Y') ?></span>
                 </div>
             </div>
@@ -201,8 +194,8 @@ $this->extend('master')
                             <i data-lucide="dollar-sign" class="text-white" style="width: 24px; height: 24px;"></i>
                         </div>
                         <div>
-                            <p class="metric-label mb-1">Total Gross Pay</p>
-                            <h4 class="metric-value mb-0" id="totalGrossPay">Loading...</h4>
+                            <p class="metric-label mb-1"><?= lang('PayrollReports.totalGrossPay') ?></p>
+                            <h4 class="metric-value mb-0" id="totalGrossPay"><?= lang('PayrollReports.loading') ?></h4>
                         </div>
                     </div>
                 </div>
@@ -216,8 +209,8 @@ $this->extend('master')
                             <i data-lucide="users" class="text-white" style="width: 24px; height: 24px;"></i>
                         </div>
                         <div>
-                            <p class="metric-label mb-1">Employees Paid</p>
-                            <h4 class="metric-value mb-0" id="totalEmployees">Loading...</h4>
+                            <p class="metric-label mb-1"><?= lang('PayrollReports.employeesPaid') ?></p>
+                            <h4 class="metric-value mb-0" id="totalEmployees"><?= lang('PayrollReports.loading') ?></h4>
                         </div>
                     </div>
                 </div>
@@ -231,8 +224,8 @@ $this->extend('master')
                             <i data-lucide="trending-up" class="text-white" style="width: 24px; height: 24px;"></i>
                         </div>
                         <div>
-                            <p class="metric-label mb-1">Avg. Net Pay</p>
-                            <h4 class="metric-value mb-0" id="avgNetPay">Loading...</h4>
+                            <p class="metric-label mb-1"><?= lang('PayrollReports.averageNetPay') ?></p>
+                            <h4 class="metric-value mb-0" id="avgNetPay"><?= lang('PayrollReports.loading') ?></h4>
                         </div>
                     </div>
                 </div>
@@ -246,8 +239,8 @@ $this->extend('master')
                             <i data-lucide="alert-circle" class="text-white" style="width: 24px; height: 24px;"></i>
                         </div>
                         <div>
-                            <p class="metric-label mb-1">Total Deductions</p>
-                            <h4 class="metric-value mb-0" id="totalDeductions">Loading...</h4>
+                            <p class="metric-label mb-1"><?= lang('PayrollReports.totalDeductions') ?></p>
+                            <h4 class="metric-value mb-0" id="totalDeductions"><?= lang('PayrollReports.loading') ?></h4>
                         </div>
                     </div>
                 </div>
@@ -263,7 +256,7 @@ $this->extend('master')
                 <div class="card-header chart-header py-3 px-4">
                     <div class="d-flex align-items-center">
                         <i data-lucide="trending-up" class="text-primary me-2" style="width: 20px; height: 20px;"></i>
-                        <h5 class="mb-0 fw-semibold">Gross Pay Trend Over Time</h5>
+                        <h5 class="mb-0 fw-semibold"><?= lang('PayrollReports.grossPayTrendTitle') ?></h5>
                     </div>
                 </div>
                 <div class="card-body p-4">
@@ -280,7 +273,7 @@ $this->extend('master')
                 <div class="card-header chart-header py-3 px-4">
                     <div class="d-flex align-items-center">
                         <i data-lucide="git-branch" class="text-success me-2" style="width: 20px; height: 20px;"></i>
-                        <h5 class="mb-0 fw-semibold">Payroll by Branch</h5>
+                        <h5 class="mb-0 fw-semibold"><?= lang('PayrollReports.payrollByBranchTitle') ?></h5>
                     </div>
                 </div>
                 <div class="card-body p-4">
@@ -297,7 +290,7 @@ $this->extend('master')
                 <div class="card-header chart-header py-3 px-4">
                     <div class="d-flex align-items-center">
                         <i data-lucide="briefcase" class="text-info me-2" style="width: 20px; height: 20px;"></i>
-                        <h5 class="mb-0 fw-semibold">Payroll by Department</h5>
+                        <h5 class="mb-0 fw-semibold"><?= lang('PayrollReports.payrollByDeptTitle') ?></h5>
                     </div>
                 </div>
                 <div class="card-body p-4">
@@ -314,7 +307,7 @@ $this->extend('master')
                 <div class="card-header chart-header py-3 px-4">
                     <div class="d-flex align-items-center">
                         <i data-lucide="gift" class="text-warning me-2" style="width: 20px; height: 20px;"></i>
-                        <h5 class="mb-0 fw-semibold">Benefits Distribution</h5>
+                        <h5 class="mb-0 fw-semibold"><?= lang('PayrollReports.benefitsDistribution') ?></h5>
                     </div>
                 </div>
                 <div class="card-body p-4">
@@ -331,7 +324,7 @@ $this->extend('master')
                 <div class="card-header chart-header py-3 px-4">
                     <div class="d-flex align-items-center">
                         <i data-lucide="percent" class="text-danger me-2" style="width: 20px; height: 20px;"></i>
-                        <h5 class="mb-0 fw-semibold">Tax & Pension Deductions</h5>
+                        <h5 class="mb-0 fw-semibold"><?= lang('PayrollReports.taxPensionDeductions') ?></h5>
                     </div>
                 </div>
                 <div class="card-body p-4">
@@ -348,7 +341,7 @@ $this->extend('master')
                 <div class="card-header chart-header py-3 px-4">
                     <div class="d-flex align-items-center">
                         <i data-lucide="user-x" class="text-secondary me-2" style="width: 20px; height: 20px;"></i>
-                        <h5 class="mb-0 fw-semibold">Absenteeism by Branch</h5>
+                        <h5 class="mb-0 fw-semibold"><?= lang('PayrollReports.absenteeismByBranch') ?></h5>
                     </div>
                 </div>
                 <div class="card-body p-4">
@@ -365,7 +358,7 @@ $this->extend('master')
                 <div class="card-header chart-header py-3 px-4">
                     <div class="d-flex align-items-center">
                         <i data-lucide="clock" class="text-purple me-2" style="width: 20px; height: 20px;"></i>
-                        <h5 class="mb-0 fw-semibold">Overtime Trends</h5>
+                        <h5 class="mb-0 fw-semibold"><?= lang('PayrollReports.overtimeTrends') ?></h5>
                     </div>
                 </div>
                 <div class="card-body p-4">
@@ -375,6 +368,8 @@ $this->extend('master')
                 </div>
             </div>
         </div>
+
+ 
     </div>
 
     <!-- Salary Range Distribution Table -->
@@ -385,9 +380,9 @@ $this->extend('master')
                     <div class="d-flex align-items-center justify-content-between">
                         <div class="d-flex align-items-center">
                             <i data-lucide="bar-chart-2" class="text-success me-2" style="width: 20px; height: 20px;"></i>
-                            <h5 class="mb-0 fw-semibold">Salary Range Distribution</h5>
+                            <h5 class="mb-0 fw-semibold"><?= lang('PayrollReports.salaryRangeDistribution') ?></h5>
                         </div>
-                        <span class="badge bg-success" id="totalEmployeesCount">Loading...</span>
+                        <span class="badge bg-success" id="totalEmployeesCount"><?= lang('PayrollReports.loading') ?></span>
                     </div>
                 </div>
                 <div class="card-body p-0">
@@ -395,20 +390,20 @@ $this->extend('master')
                         <table class="table table-hover mb-0" id="salaryDistributionTable">
                             <thead class="table-light">
                                 <tr>
-                                    <th class="px-4 py-3" style="width: 25%;">Salary Range (ETB)</th>
-                                    <th class="px-4 py-3 text-center" style="width: 15%;">Employees</th>
-                                    <th class="px-4 py-3 text-center" style="width: 15%;">Percentage</th>
-                                    <th class="px-4 py-3 text-end" style="width: 20%;">Avg. Salary</th>
-                                    <th class="px-4 py-3" style="width: 25%;">Distribution</th>
+                                    <th class="px-4 py-3" style="width: 25%;"><?= lang('PayrollReports.salaryRangeHeader') ?></th>
+                                    <th class="px-4 py-3 text-center" style="width: 15%;"><?= lang('PayrollReports.employeesHeader') ?></th>
+                                    <th class="px-4 py-3 text-center" style="width: 15%;"><?= lang('PayrollReports.percentageHeader') ?></th>
+                                    <th class="px-4 py-3 text-end" style="width: 20%;"><?= lang('PayrollReports.averageSalaryHeader') ?></th>
+                                    <th class="px-4 py-3" style="width: 25%;"><?= lang('PayrollReports.distributionHeader') ?></th>
                                 </tr>
                             </thead>
                             <tbody id="salaryDistributionBody">
                                 <tr>
                                     <td colspan="5" class="text-center py-5">
                                         <div class="spinner-border text-primary" role="status">
-                                            <span class="visually-hidden">Loading...</span>
+                                            <span class="visually-hidden"><?= lang('PayrollReports.loading') ?></span>
                                         </div>
-                                        <p class="mt-2 text-muted">Loading salary distribution...</p>
+                                        <p class="mt-2 text-muted"><?= lang('PayrollReports.loadingSalaryDistribution') ?></p>
                                     </td>
                                 </tr>
                             </tbody>
@@ -429,43 +424,46 @@ const analyticsData = {
     endDate: '<?= date('Y-m-d') ?>'
 };
 
-// Enhanced color palettes
+// Unified color palettes inspired by Google Charts defaults
 const colorPalettes = {
+    // Strong colors for primary series
     vibrant: [
-        'rgba(255, 99, 132, 0.8)',    // Pink
-        'rgba(54, 162, 235, 0.8)',    // Blue
-        'rgba(255, 206, 86, 0.8)',    // Yellow
-        'rgba(75, 192, 192, 0.8)',    // Teal
-        'rgba(153, 102, 255, 0.8)',   // Purple
-        'rgba(255, 159, 64, 0.8)',    // Orange
-        'rgba(199, 199, 199, 0.8)',   // Gray
-        'rgba(83, 102, 255, 0.8)',    // Indigo
-        'rgba(40, 159, 64, 0.8)',     // Green
-        'rgba(210, 105, 30, 0.8)'     // Chocolate
+        'rgba(51, 102, 204, 0.9)',   
+        'rgba(220, 57, 18, 0.9)',    
+        'rgba(255, 153, 0, 0.9)',    
+        'rgba(16, 150, 24, 0.9)',    
+        'rgba(153, 0, 153, 0.9)',    
+        'rgba(0, 153, 198, 0.9)',    
+        'rgba(221, 68, 119, 0.9)',   
+        'rgba(102, 170, 0, 0.9)',    
+        'rgba(184, 46, 46, 0.9)',    
+        'rgba(49, 99, 149, 0.9)'     
     ],
+    // Softer versions for secondary charts
     pastel: [
-        'rgba(255, 182, 193, 0.8)',   // Light Pink
-        'rgba(173, 216, 230, 0.8)',   // Light Blue
-        'rgba(255, 255, 153, 0.8)',   // Light Yellow
-        'rgba(144, 238, 144, 0.8)',   // Light Green
-        'rgba(221, 160, 221, 0.8)',   // Plum
-        'rgba(255, 218, 185, 0.8)',   // Peach
-        'rgba(176, 224, 230, 0.8)',   // Powder Blue
-        'rgba(245, 222, 179, 0.8)',   // Wheat
-        'rgba(152, 251, 152, 0.8)',   // Pale Green
-        'rgba(255, 228, 225, 0.8)'    // Misty Rose
+        'rgba(51, 102, 204, 0.3)',   
+        'rgba(220, 57, 18, 0.3)',    
+        'rgba(255, 153, 0, 0.3)',    
+        'rgba(16, 150, 24, 0.3)',    
+        'rgba(153, 0, 153, 0.3)',    
+        'rgba(0, 153, 198, 0.3)',    
+        'rgba(221, 68, 119, 0.3)',   
+        'rgba(102, 170, 0, 0.3)',    
+        'rgba(184, 46, 46, 0.3)',    
+        'rgba(49, 99, 149, 0.3)'     
     ],
+    // Professional flat colors for bar charts
     professional: [
-        'rgba(74, 144, 226, 0.8)',    // Corporate Blue
-        'rgba(59, 179, 118, 0.8)',    // Corporate Green
-        'rgba(237, 125, 49, 0.8)',    // Corporate Orange
-        'rgba(165, 103, 205, 0.8)',   // Corporate Purple
-        'rgba(217, 80, 138, 0.8)',    // Corporate Pink
-        'rgba(123, 192, 67, 0.8)',    // Corporate Lime
-        'rgba(86, 170, 251, 0.8)',    // Corporate Sky Blue
-        'rgba(255, 140, 66, 0.8)',    // Corporate Coral
-        'rgba(57, 204, 204, 0.8)',    // Corporate Turquoise
-        'rgba(157, 114, 171, 0.8)'    // Corporate Lavender
+        'rgba(51, 102, 204, 0.9)',
+        'rgba(220, 57, 18, 0.9)', 
+        'rgba(255, 153, 0, 0.9)', 
+        'rgba(16, 150, 24, 0.9)', 
+        'rgba(153, 0, 153, 0.9)', 
+        'rgba(0, 153, 198, 0.9)', 
+        'rgba(221, 68, 119, 0.9)',
+        'rgba(102, 170, 0, 0.9)', 
+        'rgba(184, 46, 46, 0.9)', 
+        'rgba(49, 99, 149, 0.9)'  
     ]
 };
 
@@ -477,42 +475,32 @@ document.addEventListener('DOMContentLoaded', function() {
         lucide.createIcons();
     }
     
-    // Initialize with default 3 months
     loadAllCharts();
 
-    // Period button click handlers
     document.querySelectorAll('.period-btn').forEach(btn => {
         btn.addEventListener('click', function() {
-            // Remove active class from all buttons
             document.querySelectorAll('.period-btn').forEach(b => b.classList.remove('active'));
             
-            // Add active class to clicked button
             this.classList.add('active');
             
             const months = this.getAttribute('data-months');
             
             if (months) {
-                // Hide custom date range for preset periods
                 document.getElementById('customDateRange').style.display = 'none';
                 
-                // Calculate dates based on months
                 analyticsData.currentMonths = parseInt(months);
                 analyticsData.endDate = new Date().toISOString().split('T')[0];
                 analyticsData.startDate = calculateStartDate(months);
                 
-                // Update display
                 updateDateRangeDisplay();
                 
-                // Reload charts
                 loadAllCharts();
             } else if (this.id === 'customPeriodBtn') {
-                // Show custom date range
                 document.getElementById('customDateRange').style.display = 'flex';
             }
         });
     });
 
-    // Custom range apply handler
     document.getElementById('applyCustomRange').addEventListener('click', function() {
         const startDate = document.getElementById('startDate').value;
         const endDate = document.getElementById('endDate').value;
@@ -529,16 +517,14 @@ document.addEventListener('DOMContentLoaded', function() {
         
         analyticsData.startDate = startDate;
         analyticsData.endDate = endDate;
-        analyticsData.currentMonths = null; // Custom range
+        analyticsData.currentMonths = null; 
         
         updateDateRangeDisplay();
         loadAllCharts();
         
-        // Hide custom date range after applying
         document.getElementById('customDateRange').style.display = 'none';
     });
 
-    // Set default end date to today
     document.getElementById('endDate').value = new Date().toISOString().split('T')[0];
 });
 
@@ -602,12 +588,12 @@ function loadGrossPayTrend() {
                     datasets: [{
                         label: 'Gross Pay',
                         data: data.grossPay,
-                        borderColor: '#28a745',
-                        backgroundColor: 'rgba(40, 167, 69, 0.15)',
+                        borderColor: '#3366CC',
+                        backgroundColor: 'rgba(51, 102, 204, 0.15)',
                         borderWidth: 3,
                         tension: 0.4,
                         fill: true,
-                        pointBackgroundColor: '#28a745',
+                        pointBackgroundColor: '#3366CC',
                         pointBorderColor: '#ffffff',
                         pointBorderWidth: 2,
                         pointRadius: 4,
@@ -615,12 +601,12 @@ function loadGrossPayTrend() {
                     }, {
                         label: 'Net Pay',
                         data: data.netPay,
-                        borderColor: '#17a2b8',
-                        backgroundColor: 'rgba(23, 162, 184, 0.15)',
+                        borderColor: '#DC3912',
+                        backgroundColor: 'rgba(220, 57, 18, 0.15)',
                         borderWidth: 3,
                         tension: 0.4,
                         fill: true,
-                        pointBackgroundColor: '#17a2b8',
+                        pointBackgroundColor: '#DC3912',
                         pointBorderColor: '#ffffff',
                         pointBorderWidth: 2,
                         pointRadius: 4,

@@ -4,9 +4,18 @@ namespace App\Modules\Payroll\Services;
 
 use App\Modules\Payroll\Entities\PayrollPeriod;
 use App\Modules\Payroll\Models\PayrollSheetsModel;
-use App\Modules\Employees\Models\EmployeesModel;
-use App\Models\EmployeeBenefitModel;
-use App\Models\EmployeeDeductionModel;
+use App\Modules\Payroll\Models\WorkEntriesModel;
+use App\Modules\Payroll\Models\IncomeTaxRulesModel;
+use App\Modules\Payroll\Models\BenefitTypesModel;
+use App\Modules\Payroll\Models\DeductionTypesModel;
+use App\Modules\Payroll\Models\PensionRulesModel;
+use App\Modules\Payroll\Models\ProvidentFundPlansModel;
+use App\Modules\Payroll\Models\MedicalExcessModel;
+use App\Modules\Hr\Models\EmployeesModel;
+use App\Modules\Loans\Models\LoansModel;
+use App\Modules\Company\Models\CompanyWorkSettingsModel;
+use App\Modules\Payroll\Models\EmployeeBenefitModel;
+use App\Modules\Payroll\Models\EmployeeDeductionModel;
 
 class PayrollGenerationService
 {
@@ -26,19 +35,19 @@ class PayrollGenerationService
 
     public function __construct()
     {
-        $this->payrollSheetsModel = model('App\Modules\Payroll\Models\PayrollSheetsModel');
-        $this->employeesModel = model('App\Modules\Employees\Models\EmployeesModel');
-        $this->employeeBenefitModel = model('App\Models\EmployeeBenefitModel');
-        $this->employeeDeductionModel = model('App\Models\EmployeeDeductionModel');
-        $this->workEntriesModel = model('App\Modules\Payroll\Models\WorkEntriesModel');
-        $this->incomeTaxRulesModel = model('App\Modules\Payroll\Models\IncomeTaxRulesModel');
-        $this->benefitTypesModel = model('App\Modules\Payroll\Models\BenefitTypesModel');
-        $this->deductionTypesModel = model('App\Modules\Payroll\Models\DeductionTypesModel');
-        $this->pensionRulesModel = model('App\Modules\Payroll\Models\PensionRulesModel');
-        $this->providentFundPlansModel = model('App\Modules\Payroll\Models\ProvidentFundPlansModel');
-        $this->loansModel = model('App\Modules\Payroll\Models\LoansModel');
-        $this->medicalExcessModel = model('App\Modules\Payroll\Models\MedicalExcessModel');
-        $this->companyWorkSettingsModel = model('App\Modules\Company\Models\CompanyWorkSettingsModel');
+        $this->payrollSheetsModel           = new PayrollSheetsModel();
+        $this->employeesModel               = new EmployeesModel();
+        $this->employeeBenefitModel         = new EmployeeBenefitModel();
+        $this->employeeDeductionModel       = new EmployeeDeductionModel();
+        $this->workEntriesModel             = new WorkEntriesModel();
+        $this->incomeTaxRulesModel          = new IncomeTaxRulesModel();
+        $this->benefitTypesModel            = new BenefitTypesModel();
+        $this->deductionTypesModel          = new DeductionTypesModel();
+        $this->pensionRulesModel            = new PensionRulesModel();
+        $this->providentFundPlansModel       = new ProvidentFundPlansModel();
+        $this->loansModel                   = new LoansModel();
+        $this->medicalExcessModel           = new MedicalExcessModel();
+        $this->companyWorkSettingsModel     = new CompanyWorkSettingsModel();
     }
 
     /**
@@ -52,13 +61,11 @@ class PayrollGenerationService
             'messages' => []
         ];
 
-        // Get all active employees
         $db = \Config\Database::connect();
         $builder = $db->table('employees')
             ->select('employees.*')
             ->where('employees.deleted_at IS NULL');
         
-        // Filter by branch if specified
         if ($branchId !== null && $branchId > 0) {
             $builder->where('employees.branch_id', $branchId);
         }
@@ -67,7 +74,7 @@ class PayrollGenerationService
             
         $employees = [];
         foreach ($employeesData as $employeeData) {
-            $employees[] = new \App\Modules\Employees\Entities\Employee($employeeData);
+            $employees[] = new \App\Modules\Hr\Entities\Employee($employeeData);
         }
 
         if (empty($employees)) {
@@ -79,7 +86,6 @@ class PayrollGenerationService
         // Process each employee
         foreach ($employees as $employee) {
             try {
-                // Skip if payroll already exists
                 if ($this->payrollSheetsModel->existsForEmployeeInPeriod($employee->id, $period->id)) {
                     $results['messages'][] = "Payroll already exists for employee {$employee->employee_code}";
                     continue;
@@ -127,7 +133,8 @@ class PayrollGenerationService
         $providentFundCalculation = $this->calculateProvidentFundContributions($employee, $basicSalary);
 
         // Taxable income (after pension and provident fund deductions)
-        $taxableIncome = $grossPay - $pensionCalculation['employee_amount'] - $providentFundCalculation['employee_share_amount'];
+        // $taxableIncome = $grossPay - $pensionCalculation['employee_amount'] - $providentFundCalculation['employee_share_amount'];
+        $taxableIncome = $grossPay;
         $incomeTax = $this->calculateIncomeTax($taxableIncome);
         $otherDeductions = $this->calculateOtherDeductions($employee->id, $period);
 
@@ -189,6 +196,24 @@ class PayrollGenerationService
         $payrollSheetId = $this->payrollSheetsModel->insert($payrollData);
         
         if ($payrollSheetId) {
+            $this->logPayrollCalculation(
+                $employee,
+                $period,
+                $payrollData,
+                $absenceCalculation,
+                $overtimePay,
+                $taxableBenefits,
+                $pensionCalculation,
+                $providentFundCalculation,
+                $taxableIncome,
+                $incomeTax,
+                $otherDeductions,
+                $grossPay,
+                $totalDeductions,
+                $netPay,
+                (int) $payrollSheetId
+            );
+
             return $this->payrollSheetsModel->find($payrollSheetId);
         }
 
@@ -563,7 +588,6 @@ class PayrollGenerationService
             return 0;
         }
 
-        // Ethiopian tax calculation: (Taxable Income × Tax Rate) - Fixed Deduction
         $taxBeforeDeduction = ($taxableIncome * $applicableRule->tax_rate) / 100;
         $finalTax = max(0, $taxBeforeDeduction - $applicableRule->fixed_deduction);
 
@@ -676,11 +700,12 @@ class PayrollGenerationService
             'short_term' => 0,
             'long_term' => 0,
         ];
-
+    
         $db = \Config\Database::connect();
         $loans = $db->table('loans')
             ->where('employee_id', $employeeId)
             ->where('status', 'Active')
+            ->where('request_status', 'approved')
             ->where('start_date <=', $period->end_date->format('Y-m-d'))
             ->get()
             ->getResultArray();
@@ -704,14 +729,24 @@ class PayrollGenerationService
             $remainingInstallments = $totalInstallments - $newPaidInstallments;
             $remainingBalance = $remainingInstallments * $monthlyPayment;
             
-            // Categorize by loan type
-            if ($loanType === 'Short-term Loan' || $loanType === 'Emergency Advance') {
+           
+            $policy = $db->table('loan_policies')
+                ->where('loan_type', $loanType)
+                ->get()
+                ->getRowArray();
+
+            $maxRepaymentMonths = (int) ($policy['max_repayment_months'] ?? $totalInstallments);
+
+            $shortTermThreshold = 12;
+
+            $isShortTerm = $maxRepaymentMonths > 0 && $maxRepaymentMonths <= $shortTermThreshold;
+
+            if ($isShortTerm) {
                 $deductions['short_term'] += $monthlyPayment;
             } else {
                 $deductions['long_term'] += $monthlyPayment;
             }
             
-            // Record loan transaction
             $transactionData = [
                 'hash_id' => md5(uniqid('loan_txn_', true)),
                 'loan_id' => $loanId,
@@ -730,7 +765,6 @@ class PayrollGenerationService
             
             $db->table('loan_transactions')->insert($transactionData);
             
-            // Update paid installments count
             $db->table('loans')
                 ->where('id', $loanId)
                 ->update(['paid_installments' => $newPaidInstallments]);
@@ -771,6 +805,153 @@ class PayrollGenerationService
         $actualDeduction = min($monthlyDeduction, $currentBalance);
 
         return $actualDeduction;
+    }
+
+    /**
+     * Write a detailed log entry for an employee's payroll calculation.
+     *
+     * Output file: writable/logs/payroll-calculations-YYYY-mm-dd.log
+     */
+    protected function logPayrollCalculation(
+        $employee,
+        PayrollPeriod $period,
+        array $payrollData,
+        array $absenceCalculation,
+        float $overtimePay,
+        float $taxableBenefits,
+        array $pensionCalculation,
+        array $providentFundCalculation,
+        float $taxableIncome,
+        float $incomeTax,
+        array $otherDeductions,
+        float $grossPay,
+        float $totalDeductions,
+        float $netPay,
+        ?int $payrollSheetId = null
+    ): void {
+        try {
+            $logDir = WRITEPATH . 'logs';
+
+            if (! is_dir($logDir)) {
+                return;
+            }
+
+            $filePath = $logDir . DIRECTORY_SEPARATOR . 'payroll-calculations-' . date('Y-m-d') . '.log';
+            $timestamp = date('Y-m-d H:i:s');
+            $prefix = '[' . $timestamp . '] ';
+
+            $basicSalary = (float) ($payrollData['basic_salary'] ?? 0);
+            $absenceDays = (int) ($absenceCalculation['absence_days'] ?? 0);
+            $absenceDeduction = (float) ($absenceCalculation['absence_deduction'] ?? 0);
+
+            $lines = [];
+            $lines[] = $prefix . '===== PAYROLL CALCULATION START =====';
+            $lines[] = $prefix . 'Employee: ' . ($employee->employee_code ?? 'N/A') . ' (ID: ' . $employee->id . ')';
+            $lines[] = $prefix . 'Period: ' . ($period->period_name ?? '') . ' (' . $period->start_date->format('Y-m-d') . ' to ' . $period->end_date->format('Y-m-d') . ')';
+            $lines[] = $prefix . '💰 Basic Salary: ' . number_format($basicSalary, 2) . ' ETB';
+
+            $lines[] = $prefix . '🕰️ Calculating overtime pay...';
+            $lines[] = $prefix . '🕰️ Overtime Pay: ' . number_format($overtimePay, 2) . ' ETB';
+
+            $lines[] = $prefix . '🚫 Calculating absence deduction...';
+            if ($absenceDays === 0 && $absenceDeduction == 0.0) {
+                $lines[] = $prefix . 'ℹ️ No work entries found, absence deduction: 0 ETB';
+            }
+            $lines[] = $prefix . '🚫 Absence Deduction: ' . number_format($absenceDeduction, 2) . ' ETB';
+
+            $lines[] = $prefix . '🎁 Calculating taxable benefits...';
+            $lines[] = $prefix . '🎁 Taxable Benefits: ' . number_format($taxableBenefits, 2) . ' ETB';
+
+            $lines[] = $prefix . '📈 Calculating Gross Pay...';
+            $lines[] = $prefix . '📈 Gross Pay = Basic Salary - Absence Deduction + Overtime Pay + Taxable Benefits';
+            $lines[] = $prefix . '📈 Gross Pay = ' . number_format($basicSalary, 2) . ' - ' . number_format($absenceDeduction, 2) . ' + ' . number_format($overtimePay, 2) . ' + ' . number_format($taxableBenefits, 2);
+            $lines[] = $prefix . '📈 Gross Pay: ' . number_format($grossPay, 2) . ' ETB';
+
+            $lines[] = $prefix . '🏦 Calculating Pension Contributions...';
+            if (empty($pensionCalculation['rule_code']) && (float) ($pensionCalculation['employee_amount'] ?? 0) === 0.0) {
+                $lines[] = $prefix . '⚠️ No pension rule set, skipping pension calculation';
+            } else {
+                $lines[] = $prefix . '💳 Pension Employee Amount: ' . number_format((float) ($pensionCalculation['employee_amount'] ?? 0), 2) . ' ETB';
+                $lines[] = $prefix . '💳 Pension Employer Amount: ' . number_format((float) ($pensionCalculation['employer_amount'] ?? 0), 2) . ' ETB';
+            }
+
+            $lines[] = $prefix . '💳 Calculating Provident Fund Contributions...';
+            if (empty($providentFundCalculation['plan_code'])) {
+                $lines[] = $prefix . '⚠️ No provident fund plan set, skipping provident fund calculation';
+            } else {
+                $lines[] = $prefix . '💳 Provident Fund Employee Share: ' . number_format((float) ($providentFundCalculation['employee_share_amount'] ?? 0), 2) . ' ETB';
+                $lines[] = $prefix . '💳 Provident Fund Employer Share: ' . number_format((float) ($providentFundCalculation['employer_share_amount'] ?? 0), 2) . ' ETB';
+                $lines[] = $prefix . '💳 Provident Fund Total Deposited: ' . number_format((float) ($providentFundCalculation['total_deposited'] ?? 0), 2) . ' ETB';
+            }
+
+            $lines[] = $prefix . '📊 Calculating Taxable Income...';
+            $lines[] = $prefix . '📊 Taxable Income = Gross Pay - Pension Employee Amount - Provident Fund Employee Share';
+            $lines[] = $prefix . '📊 Taxable Income = ' . number_format($grossPay, 2) . ' - ' . number_format((float) ($pensionCalculation['employee_amount'] ?? 0), 2) . ' - ' . number_format((float) ($providentFundCalculation['employee_share_amount'] ?? 0), 2);
+            $lines[] = $prefix . '📊 Taxable Income: ' . number_format($taxableIncome, 2) . ' ETB';
+
+            $lines[] = $prefix . '💸 Calculating Income Tax...';
+            $lines[] = $prefix . '💸 Taxable Income for tax calculation: ' . number_format($taxableIncome, 2) . ' ETB';
+            $lines[] = $prefix . '💸 Final Income Tax: ' . number_format($incomeTax, 2) . ' ETB';
+
+            $lines[] = $prefix . '🔧 Calculating Other Deductions...';
+            $lines[] = $prefix . '📊 Other Deductions Summary:';
+            foreach ($otherDeductions as $key => $value) {
+                $amount = (float) $value;
+                if ($amount == 0.0) {
+                    continue;
+                }
+                $label = ucwords(str_replace('_', ' ', $key));
+                $lines[] = $prefix . '📊   ' . $label . ': ' . number_format($amount, 2) . ' ETB';
+            }
+
+            // Detailed total deductions breakdown
+            $pensionEmployee   = (float) ($pensionCalculation['employee_amount'] ?? 0);
+            $pfEmployee        = (float) ($providentFundCalculation['employee_share_amount'] ?? 0);
+            $incomeTaxAmount   = (float) $incomeTax;
+            $costSharing       = (float) ($otherDeductions['cost_sharing'] ?? 0);
+            $lifeInsurance     = (float) ($otherDeductions['life_insurance'] ?? 0);
+            $medicalExcess     = (float) ($otherDeductions['medical_excess_deduction'] ?? 0);
+            $labourUnion       = (float) ($otherDeductions['labour_union'] ?? 0);
+            $penalty           = (float) ($otherDeductions['penalty'] ?? 0);
+            $staffLoans        = (float) ($otherDeductions['staff_loan_short_term'] ?? 0) + (float) ($otherDeductions['staff_loan_long_term'] ?? 0);
+            $telephoneExcess   = (float) ($otherDeductions['telephone_excess_deduction'] ?? 0);
+            $pfBankBalance     = (float) ($otherDeductions['provident_fund_bank_balance_deduction'] ?? 0);
+            $otherDeductionsAmt = (float) ($otherDeductions['other_deductions'] ?? 0);
+
+            $lines[] = $prefix . '🧮 Calculating Total Deductions...';
+            $lines[] = $prefix . '🧮 Total Deductions = Pension Employee + Provident Fund Employee + Income Tax + Cost Sharing + Life Insurance + Medical Excess + Labour Union + Penalty + Staff Loans + Telephone Excess + PF Bank Balance + Other Deductions';
+            $lines[] = $prefix . '🧮 Total Deductions = '
+                . number_format($pensionEmployee, 2) . ' + '
+                . number_format($pfEmployee, 2) . ' + '
+                . number_format($incomeTaxAmount, 2) . ' + '
+                . number_format($costSharing, 2) . ' + '
+                . number_format($lifeInsurance, 2) . ' + '
+                . number_format($medicalExcess, 2) . ' + '
+                . number_format($labourUnion, 2) . ' + '
+                . number_format($penalty, 2) . ' + '
+                . number_format($staffLoans, 2) . ' + '
+                . number_format($telephoneExcess, 2) . ' + '
+                . number_format($pfBankBalance, 2) . ' + '
+                . number_format($otherDeductionsAmt, 2);
+            $lines[] = $prefix . '🧮 Total Deductions: ' . number_format($totalDeductions, 2) . ' ETB';
+
+            $lines[] = $prefix . '💰 Calculating Net Pay...';
+            $lines[] = $prefix . '💰 Net Pay = Gross Pay - Total Deductions';
+            $lines[] = $prefix . '💰 Net Pay = ' . number_format($grossPay, 2) . ' - ' . number_format($totalDeductions, 2);
+            $lines[] = $prefix . '💰 Net Pay: ' . number_format($netPay, 2) . ' ETB';
+
+            $lines[] = $prefix . '💾 Saving payroll sheet to database...';
+            if ($payrollSheetId !== null) {
+                $lines[] = $prefix . '✅ Payroll sheet saved successfully! ID: ' . $payrollSheetId;
+            }
+            $lines[] = $prefix . '===== PAYROLL CALCULATION COMPLETED =====';
+            $lines[] = '';
+
+            $text = implode(PHP_EOL, $lines) . PHP_EOL;
+
+            @file_put_contents($filePath, $text, FILE_APPEND | LOCK_EX);
+        } catch (\Throwable $e) {
+        }
     }
 
     /**

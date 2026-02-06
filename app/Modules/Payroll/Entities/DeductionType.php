@@ -6,7 +6,8 @@ use CodeIgniter\Entity\Entity;
 
 class DeductionType extends Entity
 {
-    public function __construct(array $data = null)
+        public function __construct(?array $data = null)
+
     {
         parent::__construct($data);
         if (empty($this->created_at)) {

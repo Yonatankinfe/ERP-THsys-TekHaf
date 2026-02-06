@@ -35,11 +35,14 @@ class BenefitTypesController extends AdminController
         }
 
         $benefitTypes = $this->benefitTypesModel->findAll();
-
-        return $this->render($this->viewPrefix . 'index', [
+        
+        $view = $this->viewPrefix . 'index';
+        $data = [
             'benefitTypes' => $benefitTypes,
             'adminLink'    => $this->adminLink,
-        ]);
+        ];
+
+        return $this->render($view, $data);
     }
 
     /**
@@ -54,10 +57,16 @@ class BenefitTypesController extends AdminController
         $benefitType = new BenefitType();
         helper('form');
 
-        return $this->render($this->viewPrefix . 'form', [
+        $view = $this->request->hasHeader('HX-Request')
+            ? $this->viewPrefix . '_form_modal'
+            : $this->viewPrefix . 'form';
+        
+        $data = [
             'benefitType' => $benefitType,
             'adminLink'   => $this->adminLink,
-        ]);
+        ];
+
+        return $this->render($view, $data);
     }
 
     /**
@@ -69,18 +78,21 @@ class BenefitTypesController extends AdminController
             return redirect()->back()->with('error', lang('Bonfire.notAuthorized'));
         }
 
-        $benefitType = $this->benefitTypesModel->where('hash_id', $hashId)->first();
+        $benefitType = $this->benefitTypesModel->findByHashId($hashId);
 
         if ($benefitType === null) {
             return redirect()->back()->with('error', lang('Bonfire.resourceNotFound', ['Benefit Type']));
         }
 
         helper('form');
-
-        return $this->render($this->viewPrefix . 'form', [
+        
+        $view = $this->viewPrefix . '_form_modal';
+        $data = [
             'benefitType' => $benefitType,
             'adminLink'   => $this->adminLink,
-        ]);
+        ];
+
+        return $this->render($view, $data);
     }
 
     /**
@@ -131,14 +143,44 @@ class BenefitTypesController extends AdminController
         
         $benefitType = $this->benefitTypesModel->where('hash_id', $hashId)->first();
 
-        if (!$benefitType) {
+        if (! $benefitType) {
             return redirect()->to($this->adminLink)->with('error', 'Benefit Type not found.');
         }
 
-        return $this->render($this->viewPrefix . 'show', [
+        $view = $this->request->hasHeader('HX-Request')
+            ? $this->viewPrefix . '_show_modal'
+            : $this->viewPrefix . 'show';
+        
+        $data = [
             'benefitType' => $benefitType,
             'adminLink'   => $this->adminLink,
-        ]);
+        ];
+
+        return $this->render($view, $data);
+    }
+
+    /**
+     * Load delete confirmation modal for a benefit type (HTMX).
+     */
+    public function deleteModal($hashId)
+    {
+        if (! auth()->user()->can('payroll.delete')) {
+            return redirect()->back()->with('error', lang('Bonfire.notAuthorized'));
+        }
+
+        $benefitType = $this->benefitTypesModel->where('hash_id', $hashId)->first();
+
+        if (! $benefitType) {
+            return redirect()->back()->with('error', 'Benefit Type not found.');
+        }
+
+        $view = $this->viewPrefix . '_delete_modal';
+        $data = [
+            'benefitType' => $benefitType,
+            'adminLink'   => $this->adminLink,
+        ];
+
+        return $this->render($view, $data);
     }
 
     /**
@@ -160,7 +202,7 @@ class BenefitTypesController extends AdminController
             return redirect()->back()->with('error', lang('Bonfire.unknownError'));
         }
 
-        return redirect()->back()->with('message', lang('Bonfire.resourceDeleted', ['Benefit Type']));
+        return redirect()->to($this->adminLink)->with('message', lang('Bonfire.resourceDeleted', ['Benefit Type']));
     }
 
     /**

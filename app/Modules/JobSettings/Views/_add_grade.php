@@ -1,0 +1,50 @@
+<?php $errors = session('errors') ?? []; ?>
+
+<div class="modal fade show" id="modal" tabindex="-1" aria-modal="true" role="dialog" style="display:block;">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header border-0">
+                <h5 class="modal-title"><?= lang('JobSettings.addGrade') ?></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"
+                    onclick="document.getElementById('modal').remove(); document.getElementById('modal-backdrop').remove();"></button>
+            </div>
+            <form action="<?= $gradesLink . 'store' ?>" method="post">
+                <?= csrf_field() ?>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label"><?= lang('JobSettings.code') ?> <span class="text-danger">*</span></label>
+                        <input type="text" name="code" class="form-control <?= isset($errors['code']) ? 'is-invalid' : '' ?>"
+                            value="<?= old('code') ?>" maxlength="10" placeholder="e.g. I, II, III">
+                        <?php if (isset($errors['code'])): ?>
+                            <div class="invalid-feedback"><?= esc($errors['code']) ?></div>
+                        <?php endif; ?>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label"><?= lang('JobSettings.name') ?> <span class="text-danger">*</span></label>
+                        <input type="text" name="name" class="form-control <?= isset($errors['name']) ? 'is-invalid' : '' ?>"
+                            value="<?= old('name') ?>" placeholder="Grade title">
+                        <?php if (isset($errors['name'])): ?>
+                            <div class="invalid-feedback"><?= esc($errors['name']) ?></div>
+                        <?php endif; ?>
+                    </div>
+                    <div>
+                        <label class="form-label"><?= lang('JobSettings.description') ?></label>
+                        <textarea name="description" rows="3" class="form-control <?= isset($errors['description']) ? 'is-invalid' : '' ?>"><?= old('description') ?></textarea>
+                        <?php if (isset($errors['description'])): ?>
+                            <div class="invalid-feedback"><?= esc($errors['description']) ?></div>
+                        <?php endif; ?>
+                    </div>
+                </div>
+                <div class="modal-footer border-0">
+                    <button type="button" class="btn btn-light rounded-pill" data-bs-dismiss="modal"
+                        onclick="document.getElementById('modal').remove(); document.getElementById('modal-backdrop').remove();">
+                        Cancel
+                    </button>
+                    <button type="submit" class="btn btn-primary rounded-pill"><?= lang('JobSettings.addGrade') ?></button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+<div class="modal-backdrop fade show" id="modal-backdrop"></div>
+

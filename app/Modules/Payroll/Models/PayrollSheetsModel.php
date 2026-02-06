@@ -210,7 +210,8 @@ class PayrollSheetsModel extends Model
     public function getWithDetails(int $periodId): array
     {
         return $this->select('payroll_sheets.*, 
-                              employees.employee_code, employees.father_name, employees.grand_father_name, 
+                              employees.hash_id as employee_hash_id,
+                              employees.employee_code, employees.grand_father_name, 
                               users.first_name, users.last_name,
                               branches.branch_name,
                               departments.title as department_name')
@@ -288,12 +289,188 @@ class PayrollSheetsModel extends Model
     }
 
     /**
+     * Get detailed payroll sheets for export/print with employee, branch, department and signature info.
+     */
+    public function getSheetsForExport(int $periodId, array $branchIds = []): array
+    {
+        $builder = $this->db->table('payroll_sheets ps');
+
+        $builder->select('ps.*, 
+            u.first_name, u.last_name as father_name, "" as grand_father_name,
+            e.tin_number, e.hire_date as employment_date, e.branch_id,
+            br.branch_name,
+            d.title as department_name,
+            prepared.first_name as prepared_by_name, prepared.last_name as prepared_by_lastname,
+            verified.first_name as verified_by_name, verified.last_name as verified_by_lastname,
+            approved.first_name as approved_by_name, approved.last_name as approved_by_lastname')
+            ->join('employees e', 'e.id = ps.employee_id', 'left')
+            ->join('users u', 'u.id = e.user_id', 'left')
+            ->join('branches br', 'br.id = e.branch_id', 'left')
+            ->join('departments d', 'd.id = e.department_id', 'left')
+            ->join('users prepared', 'prepared.id = ps.prepared_by', 'left')
+            ->join('users verified', 'verified.id = ps.verified_by', 'left')
+            ->join('users approved', 'approved.id = ps.approved_by', 'left')
+            ->where('ps.payroll_period_id', $periodId);
+
+        if (! empty($branchIds) && ! in_array('all', $branchIds, true)) {
+            $builder->whereIn('e.branch_id', $branchIds);
+        }
+
+        return $builder->orderBy('br.branch_name, d.title, u.first_name')->get()->getResult();
+    }
+
+    /**
+     * Get active bank accounts for a set of employees.
+     */
+    public function getEmployeeBanksForEmployees(array $employeeIds): array
+    {
+        if (empty($employeeIds)) {
+            return [];
+        }
+
+        return $this->db->table('employee_bank eb')
+            ->select('eb.employee_id, eb.account_number, b.bank_name, b.id as bank_id')
+            ->join('banks b', 'b.id = eb.bank_id')
+            ->whereIn('eb.employee_id', $employeeIds)
+            ->where('eb.deleted_at IS NULL')
+            ->where('eb.status', 'Active')
+            ->get()
+            ->getResult();
+    }
+
+    /**
+     * Get the company payment bank configuration.
+     */
+    public function getCompanyPaymentBank()
+    {
+        return $this->db->table('company c')
+            ->select('c.payment_bank_id, b.bank_name as payment_bank_name')
+            ->join('banks b', 'b.id = c.payment_bank_id', 'left')
+            ->get()
+            ->getRow();
+    }
+
+    /**
+     * Get active benefits for employees within a period range.
+     */
+    public function getBenefitsForEmployeesInPeriod(array $employeeIds, string $startDate, string $endDate): array
+    {
+        if (empty($employeeIds)) {
+            return [];
+        }
+
+        return $this->db->table('employee_benefits eb')
+            ->select('eb.employee_id, bt.name as benefit_name, eb.amount, bt.is_taxable')
+            ->join('benefit_types bt', 'bt.id = eb.benefit_type_id')
+            ->whereIn('eb.employee_id', $employeeIds)
+            ->where('eb.status', 'Active')
+            ->where('eb.effective_date <=', $endDate)
+            ->groupStart()
+                ->where('eb.end_date >=', $startDate)
+                ->orWhere('eb.end_date IS NULL')
+            ->groupEnd()
+            ->get()
+            ->getResult();
+    }
+
+    /**
+     * Get active deductions for employees within a period range.
+     */
+    public function getDeductionsForEmployeesInPeriod(array $employeeIds, string $startDate, string $endDate): array
+    {
+        if (empty($employeeIds)) {
+            return [];
+        }
+
+        return $this->db->table('employee_deductions ed')
+            ->select('ed.employee_id, dt.name as deduction_name, dt.calculation_method, dt.rate, dt.fixed_amount')
+            ->join('deduction_types dt', 'dt.id = ed.deduction_type_id')
+            ->whereIn('ed.employee_id', $employeeIds)
+            ->where('ed.status', 'Active')
+            ->where('ed.deleted_at IS NULL')
+            ->where('ed.effective_date <=', $endDate)
+            ->groupStart()
+                ->where('ed.end_date >=', $startDate)
+                ->orWhere('ed.end_date IS NULL')
+            ->groupEnd()
+            ->get()
+            ->getResult();
+    }
+
+    public function getBenefitDefaultsForEmployeesInPeriod(array $employeeIds, string $startDate, string $endDate): array
+    {
+        if (empty($employeeIds)) {
+            return [];
+        }
+
+        return $this->db->table('employee_benefits eb')
+            ->select('eb.employee_id, bt.name as benefit_name, bt.default_amount, bt.is_taxable')
+            ->join('benefit_types bt', 'bt.id = eb.benefit_type_id')
+            ->whereIn('eb.employee_id', $employeeIds)
+            ->where('eb.status', 'Active')
+            ->where('eb.effective_date <=', $endDate)
+            ->groupStart()
+                ->where('eb.end_date >=', $startDate)
+                ->orWhere('eb.end_date IS NULL')
+            ->groupEnd()
+            ->get()
+            ->getResult();
+    }
+
+    public function getBenefitTypesForEmployeesInPeriod(array $employeeIds, string $startDate, string $endDate): array
+    {
+        if (empty($employeeIds)) {
+            return [];
+        }
+
+        $rows = $this->db->table('employee_benefits eb')
+            ->select('bt.name as benefit_name')
+            ->join('benefit_types bt', 'bt.id = eb.benefit_type_id')
+            ->whereIn('eb.employee_id', $employeeIds)
+            ->where('eb.status', 'Active')
+            ->where('eb.effective_date <=', $endDate)
+            ->groupStart()
+                ->where('eb.end_date >=', $startDate)
+                ->orWhere('eb.end_date IS NULL')
+            ->groupEnd()
+            ->groupBy('bt.name')
+            ->get()
+            ->getResultArray();
+
+        return array_column($rows, 'benefit_name');
+    }
+
+    public function getDeductionTypesForEmployeesInPeriod(array $employeeIds, string $startDate, string $endDate): array
+    {
+        if (empty($employeeIds)) {
+            return [];
+        }
+
+        $rows = $this->db->table('employee_deductions ed')
+            ->select('dt.name as deduction_name')
+            ->join('deduction_types dt', 'dt.id = ed.deduction_type_id')
+            ->whereIn('ed.employee_id', $employeeIds)
+            ->where('ed.status', 'Active')
+            ->where('ed.deleted_at IS NULL')
+            ->where('ed.effective_date <=', $endDate)
+            ->groupStart()
+                ->where('ed.end_date >=', $startDate)
+                ->orWhere('ed.end_date IS NULL')
+            ->groupEnd()
+            ->groupBy('dt.name')
+            ->get()
+            ->getResultArray();
+
+        return array_column($rows, 'deduction_name');
+    }
+
+    /**
      * Get filtered payroll sheets with pagination
      */
     public function getFilteredSheets(array $filters = [], int $perPage = 20): array
     {
         $builder = $this->builder()
-                       ->select('payroll_sheets.*, employees.employee_code, employees.father_name, employees.grand_father_name, users.first_name, users.last_name, payroll_periods.period_name')
+                       ->select('payroll_sheets.*, employees.employee_code, employees.grand_father_name, users.first_name, users.last_name, payroll_periods.period_name')
                        ->join('employees', 'employees.id = payroll_sheets.employee_id')
                        ->join('users', 'users.id = employees.user_id', 'left')
                        ->join('payroll_periods', 'payroll_periods.id = payroll_sheets.payroll_period_id');
@@ -309,7 +486,6 @@ class PayrollSheetsModel extends Model
         if (!empty($filters['employee_search'])) {
             $builder->groupStart()
                    ->like('employees.employee_code', $filters['employee_search'])
-                   ->orLike('employees.father_name', $filters['employee_search'])
                    ->orLike('employees.grand_father_name', $filters['employee_search'])
                    ->orLike('users.first_name', $filters['employee_search'])
                    ->orLike('users.last_name', $filters['employee_search'])

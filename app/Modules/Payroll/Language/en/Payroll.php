@@ -30,6 +30,7 @@ return [
     'payrollReport' => 'Payroll report',
     'payrollReports' => 'Payroll reports',
     'backToReports' => 'Back to reports',
+    'payrollReportsAndSheets' => 'Payroll reports & sheets',
     
     // Tab Names
     'payrollSheet' => 'Payroll sheet',
@@ -81,16 +82,29 @@ return [
     'exportToExcel' => 'Export to Excel',
     'export' => 'Export',
     'cancel' => 'Cancel',
+    'actions' => 'Actions',
+    'selectAll' => 'Select all',
+    'bulkActions' => 'Bulk actions',
+    'markAsVerified' => 'Mark as verified',
+    'markAsApproved' => 'Mark as approved',
+    'markAsPaid' => 'Mark as paid',
+    'viewDetails' => 'View details',
+    'regenerate' => 'Regenerate',
+    'generateForBranch' => 'Generate for branch',
     
     // Messages
     'noDataAvailable' => 'No data available',
     'noPayrollDataAvailable' => 'No payroll data available',
+    'noPayrollSheetsFound' => 'No payroll sheets found',
+    'noPayrollSheetsGenerated' => 'No payroll sheets have been generated for this period yet.',
+    'loading' => 'Loading...',
     'noEmployeesFound' => 'No employees found with bank accounts matching the company payment bank.',
     'noPaymentBankConfigured' => 'No payment bank configured in company settings',
     
     // Summary Labels
     'companyPaymentBank' => 'Company payment bank',
     'totalEmployees' => 'Total employees',
+    'totalGrossPay' => 'Total gross pay',
     'totalNetPay' => 'Total net pay',
     'employees' => 'Employees',
     

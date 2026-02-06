@@ -73,7 +73,7 @@ class EmployeeBankModel extends Model
      */
     public function getEmployeeBanksWithDetails($employeeId)
     {
-        return $this->select('employee_bank.*, banks.bank_name')
+        return $this->select('employee_bank.*, banks.name')
                    ->join('banks', 'banks.id = employee_bank.bank_id')
                    ->where('employee_id', $employeeId)
                    ->where('employee_bank.status', 'Active')
@@ -88,7 +88,7 @@ class EmployeeBankModel extends Model
      */
     public function getPrimaryBankAccount($employeeId)
     {
-        return $this->select('employee_bank.*, banks.bank_name')
+        return $this->select('employee_bank.*, banks.name')
                    ->join('banks', 'banks.id = employee_bank.bank_id')
                    ->where('employee_id', $employeeId)
                    ->where('is_primary', 1)

@@ -5,6 +5,12 @@ namespace App\Modules\Payroll\Controllers;
 use Config\Services;
 use CodeIgniter\HTTP\RedirectResponse;
 use App\Modules\Payroll\Entities\PayrollPeriod;
+use App\Modules\Payroll\Models\PayrollPeriodsModel;
+use App\Modules\Payroll\Models\PayrollSheetsModel;
+use App\Modules\Hr\Models\EmployeesModel;
+use App\Modules\Branches\Models\BranchesModel;
+use Bonfire\Users\Models\UserModel;
+use App\Modules\Payroll\Services\PayrollGenerationService;
 use Bonfire\Core\AdminController;
 use CodeIgniter\HTTP\RequestInterface;
 use CodeIgniter\HTTP\ResponseInterface;
@@ -12,7 +18,11 @@ use Psr\Log\LoggerInterface;
 
 class PayrollPeriodsController extends AdminController
 {
-    protected $payrollPeriodsModel;
+    protected PayrollPeriodsModel $payrollPeriodsModel;
+    protected PayrollSheetsModel $payrollSheetsModel;
+    protected EmployeesModel $employeesModel;
+    protected BranchesModel $branchesModel;
+    protected UserModel $usersModel;
     protected $adminLink;
     protected $theme       = 'Admin';
     protected $viewPrefix  = 'App\Modules\Payroll\Views\PayrollPeriods\\';
@@ -24,7 +34,12 @@ class PayrollPeriodsController extends AdminController
         LoggerInterface $logger,
     ) {
         parent::initController($request, $response, $logger);
-        $this->payrollPeriodsModel = model($this->modelPrefix . 'PayrollPeriodsModel');
+        $this->payrollPeriodsModel = model(PayrollPeriodsModel::class);
+        $this->payrollSheetsModel  = model(PayrollSheetsModel::class);
+        $this->employeesModel      = model(EmployeesModel::class);
+        $this->branchesModel       = model(BranchesModel::class);
+        $this->usersModel          = model(UserModel::class);
+
         $this->adminLink = site_url(ADMIN_AREA . '/payroll/periods/');
     }
 
@@ -55,22 +70,19 @@ class PayrollPeriodsController extends AdminController
         }
 
         // Get all branches for the modal
-        $db = \Config\Database::connect();
-        $branches = $db->table('branches')
-            ->select('id, branch_name')
-            ->where('deleted_at IS NULL')
-            ->orderBy('branch_name', 'ASC')
-            ->get()
-            ->getResult();
+        $branches = $this->branchesModel->getBranchesForDropdown();
 
-        return $this->render($this->viewPrefix . 'index', [
-            'periods' => $periods,
-            'stats' => $stats,
-            'filters' => $filters,
-            'years' => $years,
+        $view = $this->viewPrefix . 'index';
+        $data = [
+            'periods'  => $periods,
+            'stats'    => $stats,
+            'filters'  => $filters,
+            'years'    => $years,
             'branches' => $branches,
-            'adminLink' => $this->adminLink,
-        ]);
+            'adminLink'=> $this->adminLink,
+        ];
+
+        return $this->render($view, $data);
     }
 
     /**
@@ -82,20 +94,16 @@ class PayrollPeriodsController extends AdminController
             return redirect()->to(ADMIN_AREA)->with('error', lang('Bonfire.notAuthorized'));
         }
 
-        // Get all branches for the dropdown
-        $db = \Config\Database::connect();
-        $branches = $db->table('branches')
-            ->select('id, branch_name')
-            ->where('deleted_at IS NULL')
-            ->orderBy('branch_name', 'ASC')
-            ->get()
-            ->getResult();
+        $branches = $this->branchesModel->getBranchesForDropdown();
 
-        return $this->render($this->viewPrefix . 'form', [
-            'period' => new PayrollPeriod(),
+        $view = $this->viewPrefix . 'form';
+        $data = [
+            'period'   => new PayrollPeriod(),
             'branches' => $branches,
-            'adminLink' => $this->adminLink,
-        ]);
+            'adminLink'=> $this->adminLink,
+        ];
+
+        return $this->render($view, $data);
     }
 
     /**
@@ -107,59 +115,114 @@ class PayrollPeriodsController extends AdminController
             return redirect()->to(ADMIN_AREA)->with('error', lang('Bonfire.notAuthorized'));
         }
 
-        $rules = [
-            'period_name' => 'required|max_length[255]',
-            'period_year' => 'required|integer|greater_than[2020]|less_than_equal_to[2050]',
-            'period_month' => 'required|integer|greater_than[0]|less_than[13]',
-            'start_date' => 'required|valid_date',
-            'end_date' => 'required|valid_date',
-            'status' => 'required|in_list[Draft,Processing,Completed,Locked]'
-        ];
-
-        if (! $this->validate($rules)) {
-            return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
-        }
-
         $data = $this->request->getPost();
-        
-        if ($this->payrollPeriodsModel->periodExists($data['period_year'], $data['period_month'])) {
-            return redirect()->back()->withInput()->with('error', 'A payroll period already exists for this year and month.');
+
+        if (isset($data['period_year'], $data['period_month'])
+            && $this->payrollPeriodsModel->periodExists((int) $data['period_year'], (int) $data['period_month'])) {
+            return redirect()->to($this->adminLink)
+                ->with('error', 'A payroll period already exists for this year and month.');
         }
 
         try {
             $id = $this->payrollPeriodsModel->insert($data);
-            
-            if ($id) {
-                $period = $this->payrollPeriodsModel->find($id);
-                
-                try {
-                    // Get branch_id from POST data (optional)
-                    $branchId = $this->request->getPost('branch_id');
-                    $branchId = $branchId ? (int)$branchId : null;
-                    
-                    $payrollService = new \App\Modules\Payroll\Services\PayrollGenerationService();
-                    $results = $payrollService->generatePayrollForPeriod($period, auth()->id(), $branchId);
-                    
-                    $this->payrollPeriodsModel->update($period->id, ['status' => 'Processing'], false);
-                    
-                    $branchMsg = $branchId ? " for selected branch" : "";
-                    $message = "Payroll period created and payroll generated successfully{$branchMsg}. Success: {$results['success']}";
-                    
-                    if (!empty($results['messages'])) {
-                        session()->setFlashdata('generation_details', $results['messages']);
-                    }
-                    
-                    return redirect()->to($this->adminLink . 'payroll-sheets/' . $period->hash_id)->with('message', $message);
-                } catch (\Exception $e) {
-                    return redirect()->to($this->adminLink . 'payroll-sheets/' . $period->hash_id)
-                        ->with('warning', 'Payroll period created but generation failed: ' . $e->getMessage());
+
+            if (! $id) {
+                $errors = $this->payrollPeriodsModel->errors();
+
+                $redirect = redirect()->to($this->adminLink);
+
+                if (! empty($errors)) {
+                    return $redirect->withInput()->with('errors', $errors);
                 }
-            } else {
-                return redirect()->back()->withInput()->with('error', 'Failed to create payroll period.');
+
+                return $redirect->withInput()->with('error', 'Failed to create payroll period.');
             }
-        } catch (\Exception $e) {
-            return redirect()->back()->withInput()->with('error', 'Error: ' . $e->getMessage());
+
+            $period = $this->payrollPeriodsModel->find($id);
+
+            if (! $period) {
+                return redirect()->to($this->adminLink)
+                    ->with('error', 'Payroll period was created but could not be loaded.');
+            }
+
+            try {
+                $branchId = $this->request->getPost('branch_id');
+                $branchId = $branchId ? (int) $branchId : null;
+
+                $payrollService = new PayrollGenerationService();
+                $results        = $payrollService->generatePayrollForPeriod($period, auth()->id(), $branchId);
+
+                $this->payrollPeriodsModel->update($period->id, ['status' => 'Processing'], false);
+
+                $branchMsg    = $branchId ? ' for selected branch' : '';
+                $successCount = $results['success'] ?? 0;
+                $errorCount   = $results['errors'] ?? 0;
+
+                if ($successCount === 0 && $errorCount === 0) {
+                    $flashKey = 'warning';
+                    $message  = "Payroll period was created, but no active employees were found{$branchMsg} for payroll generation.";
+                } else {
+                    $flashKey = 'message';
+                    $message  = "Payroll period created and payroll generated successfully{$branchMsg}. Success: {$successCount}";
+
+                    if ($errorCount > 0) {
+                        $flashKey = 'warning';
+                        $message .= " | Errors: {$errorCount}";
+                    }
+                }
+
+                if (! empty($results['messages'])) {
+                    session()->setFlashdata('generation_details', $results['messages']);
+                }
+
+                return redirect()
+                    ->to($this->adminLink . 'payroll-sheets/' . $period->hash_id)
+                    ->with($flashKey, $message);
+            } catch (\Throwable $e) {
+                log_message('error', 'Payroll generation failed for period ID {id}: {error}', [
+                    'id'    => $period->id ?? null,
+                    'error' => $e->getMessage(),
+                ]);
+
+                return redirect()
+                    ->to($this->adminLink . 'payroll-sheets/' . $period->hash_id)
+                    ->with('warning', 'Payroll period was created but payroll generation failed. Please review the period and try again.');
+            }
+        } catch (\Throwable $e) {
+            log_message('error', 'Error creating payroll period: {error}', ['error' => $e->getMessage()]);
+
+            return redirect()
+                ->to($this->adminLink)
+                ->with('error', 'An unexpected error occurred while creating the payroll period.');
         }
+    }
+
+    /**
+     * Load confirmation modal for changing period status (HTMX)
+     */
+    public function changeStatusModal(string $hashId)
+    {
+        if (! auth()->user()->can('payroll.edit')) {
+            return redirect()->to(ADMIN_AREA)->with('error', lang('Bonfire.notAuthorized'));
+        }
+
+        $period = $this->payrollPeriodsModel->findByHashId($hashId);
+
+        if (! $period) {
+            throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
+        }
+
+        $newStatus = $this->request->getGet('status');
+
+        if (! $newStatus || ! in_array($newStatus, $period->getNextAllowedStatuses())) {
+            return redirect()->back()->with('error', 'Invalid status transition.');
+        }
+
+        return view($this->viewPrefix . '_change_status_modal', [
+            'period'    => $period,
+            'newStatus' => $newStatus,
+            'adminLink' => $this->adminLink,
+        ]);
     }
 
     /**
@@ -177,14 +240,18 @@ class PayrollPeriodsController extends AdminController
             throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
         }
 
-        $payrollSheetsModel = model('App\Modules\Payroll\Models\PayrollSheetsModel');
-        $payrollSheetsCount = $payrollSheetsModel->where('payroll_period_id', $period->id)->countAllResults();
-        
-        return $this->render($this->viewPrefix . 'show', [
-            'period' => $period,
-            'payrollSheetsCount' => $payrollSheetsCount,
-            'adminLink' => $this->adminLink,
-        ]);
+        $payrollSheetsCount = $this->payrollSheetsModel
+            ->where('payroll_period_id', $period->id)
+            ->countAllResults();
+
+        $view = $this->viewPrefix . 'show';
+        $data = [
+            'period'             => $period,
+            'payrollSheetsCount'=> $payrollSheetsCount,
+            'adminLink'         => $this->adminLink,
+        ];
+
+        return $this->render($view, $data);
     }
 
     /**
@@ -206,10 +273,13 @@ class PayrollPeriodsController extends AdminController
             return redirect()->to($this->adminLink)->with('error', 'This payroll period cannot be edited in its current status.');
         }
 
-        return $this->render($this->viewPrefix . 'form', [
-            'period' => $period,
+        $view = $this->viewPrefix . 'form';
+        $data = [
+            'period'    => $period,
             'adminLink' => $this->adminLink,
-        ]);
+        ];
+
+        return $this->render($view, $data);
     }
 
     /**
@@ -221,71 +291,78 @@ class PayrollPeriodsController extends AdminController
             if ($this->request->isAJAX()) {
                 return $this->response->setJSON(['success' => false, 'message' => lang('Bonfire.notAuthorized')]);
             }
+
             return redirect()->to(ADMIN_AREA)->with('error', lang('Bonfire.notAuthorized'));
         }
 
         $period = $this->payrollPeriodsModel->findByHashId($hashId);
-        
+
         if (! $period) {
             if ($this->request->isAJAX()) {
                 return $this->response->setJSON(['success' => false, 'message' => 'Period not found']);
             }
+
             throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
         }
 
-       
-        $rules = [
-            'period_name' => 'required|max_length[255]',
-            'period_year' => 'required|integer|greater_than[2020]|less_than_equal_to[2050]',
-            'period_month' => 'required|integer|greater_than[0]|less_than[13]',
-            'start_date' => 'required|valid_date',
-            'end_date' => 'required|valid_date',
-            'status' => 'required|in_list[Draft,Processing,Completed,Locked]'
-        ];
-
-        if (! $this->validate($rules)) {
-            if ($this->request->isAJAX()) {
-                return $this->response->setJSON([
-                    'success' => false,
-                    'message' => 'Validation failed',
-                    'errors' => $this->validator->getErrors()
-                ]);
-            }
-            return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
-        }
-
         $data = $this->request->getPost();
-        
-        if ($this->payrollPeriodsModel->periodExists($data['period_year'], $data['period_month'], $period->id)) {
+
+        if (isset($data['period_year'], $data['period_month'])
+            && $this->payrollPeriodsModel->periodExists((int) $data['period_year'], (int) $data['period_month'], $period->id)) {
             $errorMsg = 'A payroll period already exists for this year and month.';
             if ($this->request->isAJAX()) {
                 return $this->response->setJSON(['success' => false, 'message' => $errorMsg]);
             }
+
             return redirect()->to($this->adminLink . 'show/' . $hashId)->with('error', $errorMsg);
         }
 
         try {
             $success = $this->payrollPeriodsModel->update($period->id, $data);
-            
+
             if ($success) {
                 if ($this->request->isAJAX()) {
                     return $this->response->setJSON([
                         'success' => true,
                         'message' => 'Payroll period updated successfully.',
-                        'redirect' => $this->adminLink . 'show/' . $hashId
+                        'redirect' => $this->adminLink . 'show/' . $hashId,
                     ]);
                 }
-                return redirect()->to($this->adminLink . 'show/' . $hashId)->with('message', 'Payroll period updated successfully.');
-            } else {
-                if ($this->request->isAJAX()) {
-                    return $this->response->setJSON(['success' => false, 'message' => 'Failed to update payroll period.']);
-                }
-                return redirect()->to($this->adminLink . 'show/' . $hashId)->with('error', 'Failed to update payroll period.');
+
+                return redirect()->to($this->adminLink . 'show/' . $hashId)
+                    ->with('message', 'Payroll period updated successfully.');
             }
+
+            $errors = $this->payrollPeriodsModel->errors();
+            if (! empty($errors)) {
+                if ($this->request->isAJAX()) {
+                    return $this->response->setJSON([
+                        'success' => false,
+                        'message' => 'Validation failed',
+                        'errors'  => $errors,
+                    ]);
+                }
+
+                return redirect()->back()->withInput()->with('errors', $errors);
+            }
+
+            if ($this->request->isAJAX()) {
+                return $this->response->setJSON([
+                    'success' => false,
+                    'message' => 'Failed to update payroll period.',
+                ]);
+            }
+
+            return redirect()->to($this->adminLink . 'show/' . $hashId)
+                ->with('error', 'Failed to update payroll period.');
         } catch (\Exception $e) {
             if ($this->request->isAJAX()) {
-                return $this->response->setJSON(['success' => false, 'message' => 'Error: ' . $e->getMessage()]);
+                return $this->response->setJSON([
+                    'success' => false,
+                    'message' => 'Error: ' . $e->getMessage(),
+                ]);
             }
+
             return redirect()->back()->withInput()->with('error', 'Error: ' . $e->getMessage());
         }
     }
@@ -332,7 +409,7 @@ class PayrollPeriodsController extends AdminController
         error_log('=== PAYROLL GENERATION STARTED === HashId: ' . $hashId . ' Time: ' . $timestamp);
         
         $logFile = WRITEPATH . 'logs/log-' . date('Y-m-d') . '.log';
-        file_put_contents($logFile, '[' . $timestamp . '] 🚀 PAYROLL GENERATION STARTED - HashId: ' . $hashId . PHP_EOL, FILE_APPEND | LOCK_EX);
+        file_put_contents($logFile, '[' . $timestamp . ']  PAYROLL GENERATION STARTED - HashId: ' . $hashId . PHP_EOL, FILE_APPEND | LOCK_EX);
         
         if (! auth()->user()->can('payroll.create')) {
             return redirect()->to(ADMIN_AREA)->with('error', lang('Bonfire.notAuthorized'));
@@ -344,23 +421,20 @@ class PayrollPeriodsController extends AdminController
             throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
         }
 
-        // Allow generation for additional branches even if period is already Processing/Completed
-        // Only block if period is Locked
+        
         if ($period->status === 'Locked') {
             return redirect()->to($this->adminLink . 'payroll-sheets/' . $hashId)
                           ->with('error', 'Payroll cannot be generated for a locked period.');
         }
 
         try {
-            // Get branch_id from GET/POST parameters (optional)
             $branchId = $this->request->getGet('branch_id') ?? $this->request->getPost('branch_id');
             $branchId = $branchId ? (int)$branchId : null;
             
-            $payrollService = new \App\Modules\Payroll\Services\PayrollGenerationService();
+            $payrollService = new PayrollGenerationService();
             
             $results = $payrollService->generatePayrollForPeriod($period, auth()->id(), $branchId);
             
-            // Only update status to Processing if it's currently Draft
             if ($period->status === 'Draft') {
                 $updateResult = $this->payrollPeriodsModel->update($period->id, ['status' => 'Processing'], false);
             }
@@ -395,100 +469,38 @@ class PayrollPeriodsController extends AdminController
             throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
         }
 
-        $payrollSheetsModel = model('App\Modules\Payroll\Models\PayrollSheetsModel');
-        $sheets = $payrollSheetsModel->getWithDetails($period->id);
-        
-        $stats = $payrollSheetsModel->getPeriodStatistics($period->id);
-        
+        $sheets = $this->payrollSheetsModel->getWithDetails($period->id);
+        $stats  = $this->payrollSheetsModel->getPeriodStatistics($period->id);
         $employeeIds = array_column($sheets, 'employee_id');
-        
-        $db = \Config\Database::connect();
-        
-        // Get employee bank accounts (primary accounts)
-        $employeeBanks = [];
-        if (!empty($employeeIds)) {
-            $employeeBanks = $db->table('employee_bank eb')
-                ->select('eb.employee_id, eb.account_number, b.bank_name, b.id as bank_id')
-                ->join('banks b', 'b.id = eb.bank_id')
-                ->whereIn('eb.employee_id', $employeeIds)
-                ->where('eb.deleted_at IS NULL')
-                ->where('eb.status', 'Active')
-                ->get()
-                ->getResult();
-        }
-        
-        // Get company payment bank
-        $companyPaymentBank = $db->table('company c')
-            ->select('c.payment_bank_id, b.bank_name as payment_bank_name')
-            ->join('banks b', 'b.id = c.payment_bank_id', 'left')
-            ->get()
-            ->getRow();
-        
-        // Get all branches for export filter dropdown
-        $branches = $db->table('branches')
-            ->select('id, branch_name')
-            ->where('deleted_at IS NULL')
-            ->orderBy('branch_name', 'ASC')
-            ->get()
-            ->getResult();
-        
-        // Get dynamic benefits for employees in this period
-        $benefits = [];
+
+        $employeeBanks      = $this->payrollSheetsModel->getEmployeeBanksForEmployees($employeeIds);
+        $companyPaymentBank = $this->payrollSheetsModel->getCompanyPaymentBank();
+
+        $branches = $this->branchesModel->getBranchesForDropdown();
+
+        $benefits     = [];
         $benefitTypes = [];
-        if (!empty($employeeIds)) {
-            $benefits = $db->table('employee_benefits eb')
-                ->select('eb.employee_id, bt.name as benefit_name, eb.amount, bt.is_taxable')
-                ->join('benefit_types bt', 'bt.id = eb.benefit_type_id')
-                ->whereIn('eb.employee_id', $employeeIds)
-                ->where('eb.status', 'Active')
-                ->where('eb.effective_date <=', $period->end_date)
-                ->groupStart()
-                    ->where('eb.end_date >=', $period->start_date)
-                    ->orWhere('eb.end_date IS NULL')
-                ->groupEnd()
-                ->get()
-                ->getResult();
-            
-            // Get unique benefit types for this period
-            $benefitTypes = $db->table('employee_benefits eb')
-                ->select('bt.name as benefit_name')
-                ->join('benefit_types bt', 'bt.id = eb.benefit_type_id')
-                ->whereIn('eb.employee_id', $employeeIds)
-                ->where('eb.status', 'Active')
-                ->where('eb.effective_date <=', $period->end_date)
-                ->groupStart()
-                    ->where('eb.end_date >=', $period->start_date)
-                    ->orWhere('eb.end_date IS NULL')
-                ->groupEnd()
-                ->groupBy('bt.name')
-                ->get()
-                ->getResultArray();
-            $benefitTypes = array_column($benefitTypes, 'benefit_name');
+        if (! empty($employeeIds)) {
+            $benefitRows = $this->payrollSheetsModel
+                ->getBenefitDefaultsForEmployeesInPeriod($employeeIds, $period->start_date, $period->end_date);
+
+            foreach ($benefitRows as $benefit) {
+                $benefit->amount = (float) ($benefit->default_amount ?? 0);
+                $benefits[]      = $benefit;
+            }
+
+            $benefitTypes = $this->payrollSheetsModel
+                ->getBenefitTypesForEmployeesInPeriod($employeeIds, $period->start_date, $period->end_date);
         }
-        
-        // Get dynamic deductions for employees in this period
-        $deductions = [];
+
+        $deductions     = [];
         $deductionTypes = [];
-        if (!empty($employeeIds)) {
-            // Get deductions with calculation details from deduction_types
-            $deductionData = $db->table('employee_deductions ed')
-                ->select('ed.employee_id, dt.name as deduction_name, dt.calculation_method, dt.rate, dt.fixed_amount')
-                ->join('deduction_types dt', 'dt.id = ed.deduction_type_id')
-                ->whereIn('ed.employee_id', $employeeIds)
-                ->where('ed.status', 'Active')
-                ->where('ed.deleted_at IS NULL')
-                ->where('ed.effective_date <=', $period->end_date)
-                ->groupStart()
-                    ->where('ed.end_date >=', $period->start_date)
-                    ->orWhere('ed.end_date IS NULL')
-                ->groupEnd()
-                ->get()
-                ->getResult();
-            
-            // Calculate amounts based on deduction type
+        if (! empty($employeeIds)) {
+            $deductionData = $this->payrollSheetsModel
+                ->getDeductionsForEmployeesInPeriod($employeeIds, $period->start_date, $period->end_date);
+
             foreach ($deductionData as $deduction) {
                 $amount = 0;
-                // Find employee's basic salary from sheets
                 foreach ($sheets as $sheet) {
                     if ($sheet->employee_id == $deduction->employee_id) {
                         $method = strtolower(trim($deduction->calculation_method));
@@ -501,40 +513,29 @@ class PayrollPeriodsController extends AdminController
                     }
                 }
                 $deduction->amount = $amount;
-                $deductions[] = $deduction;
+                $deductions[]      = $deduction;
             }
-            
-            // Get unique deduction types for this period
-            $deductionTypes = $db->table('employee_deductions ed')
-                ->select('dt.name as deduction_name')
-                ->join('deduction_types dt', 'dt.id = ed.deduction_type_id')
-                ->whereIn('ed.employee_id', $employeeIds)
-                ->where('ed.status', 'Active')
-                ->where('ed.deleted_at IS NULL')
-                ->where('ed.effective_date <=', $period->end_date)
-                ->groupStart()
-                    ->where('ed.end_date >=', $period->start_date)
-                    ->orWhere('ed.end_date IS NULL')
-                ->groupEnd()
-                ->groupBy('dt.name')
-                ->get()
-                ->getResultArray();
-            $deductionTypes = array_column($deductionTypes, 'deduction_name');
+
+            $deductionTypes = $this->payrollSheetsModel
+                ->getDeductionTypesForEmployeesInPeriod($employeeIds, $period->start_date, $period->end_date);
         }
-        
-        return $this->render($this->viewPrefix . 'payroll_sheets', [
-            'period' => $period,
-            'sheets' => $sheets,
-            'stats' => $stats,
-            'employeeBanks' => $employeeBanks,
-            'companyPaymentBank' => $companyPaymentBank,
-            'benefits' => $benefits,
-            'benefitTypes' => $benefitTypes,
-            'deductions' => $deductions,
-            'deductionTypes' => $deductionTypes,
-            'branches' => $branches,
-            'adminLink' => $this->adminLink,
-        ]);
+
+        $view = $this->viewPrefix . 'payroll_sheets';
+        $data = [
+            'period'            => $period,
+            'sheets'            => $sheets,
+            'stats'             => $stats,
+            'employeeBanks'     => $employeeBanks,
+            'companyPaymentBank'=> $companyPaymentBank,
+            'benefits'          => $benefits,
+            'benefitTypes'      => $benefitTypes,
+            'deductions'        => $deductions,
+            'deductionTypes'    => $deductionTypes,
+            'branches'          => $branches,
+            'adminLink'         => $this->adminLink,
+        ];
+
+        return $this->render($view, $data);
     }
 
     /**
@@ -546,48 +547,46 @@ class PayrollPeriodsController extends AdminController
             return redirect()->to(ADMIN_AREA)->with('error', lang('Bonfire.notAuthorized'));
         }
 
-        $payrollSheetsModel = model('App\Modules\Payroll\Models\PayrollSheetsModel');
-        $sheet = $payrollSheetsModel->findByHashId($hashId);
+        $sheet = $this->payrollSheetsModel->findByHashId($hashId);
         
         if (! $sheet) {
             throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
         }
 
-        // Get the period information
         $period = $this->payrollPeriodsModel->find($sheet->payroll_period_id);
         
         if (! $period) {
             throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
         }
 
-        // Get employee details
-        $employeesModel = model('App\Modules\Employees\Models\EmployeesModel');
-        $employee = $employeesModel->find($sheet->employee_id);
+        $employee = $this->employeesModel->find($sheet->employee_id);
         
         if (! $employee) {
             throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
         }
 
         if ($employee->user_id) {
-            $usersModel = model('Bonfire\Users\Models\UserModel');
-            $user = $usersModel->find($employee->user_id);
+            $user = $this->usersModel->find($employee->user_id);
             if ($user) {
                 $employee->first_name = $user->first_name;
                 $employee->last_name = $user->last_name;
                 $employee->email = $user->email;
             }
         }
-        $benefits = [];
+        $benefits   = [];
         $deductions = [];
 
-        return $this->render($this->viewPrefix . 'payroll_sheet_details', [
-            'sheet' => $sheet,
-            'period' => $period,
-            'employee' => $employee,
-            'benefits' => $benefits,
+        $view = $this->viewPrefix . 'payroll_sheet_details';
+        $data = [
+            'sheet'      => $sheet,
+            'period'     => $period,
+            'employee'   => $employee,
+            'benefits'   => $benefits,
             'deductions' => $deductions,
-            'adminLink' => $this->adminLink,
-        ]);
+            'adminLink'  => $this->adminLink,
+        ];
+
+        return $this->render($view, $data);
     }
 
     /**
@@ -599,19 +598,36 @@ class PayrollPeriodsController extends AdminController
             return $this->response->setStatusCode(403)->setBody('Not authorized');
         }
 
-        // Get all branches for the dropdown
-        $db = \Config\Database::connect();
-        $branches = $db->table('branches')
-            ->select('id, branch_name')
-            ->where('deleted_at IS NULL')
-            ->orderBy('branch_name', 'ASC')
-            ->get()
-            ->getResult();
+        $branches = $this->branchesModel->getBranchesForDropdown();
 
-        return view($this->viewPrefix . '_generate_next_modal', [
-            'branches' => $branches,
+        $view = $this->viewPrefix . '_generate_next_modal';
+        $data = [
+            'branches'  => $branches,
             'adminLink' => $this->adminLink,
-        ]);
+        ];
+
+        return view($view, $data);
+    }
+
+    /**
+     * HTMX endpoint to load the create period modal
+     */
+    public function createModal()
+    {
+        if (! auth()->user()->can('payroll.create')) {
+            return $this->response->setStatusCode(403)->setBody('Not authorized');
+        }
+
+        $branches = $this->branchesModel->getBranchesForDropdown();
+
+        $view = $this->viewPrefix . '_form_modal';
+        $data = [
+            'period'   => new PayrollPeriod(),
+            'branches' => $branches,
+            'adminLink'=> $this->adminLink,
+        ];
+
+        return view($view, $data);
     }
 
     /**
@@ -629,20 +645,16 @@ class PayrollPeriodsController extends AdminController
             return $this->response->setStatusCode(404)->setBody('Period not found');
         }
 
-        // Get all branches for the dropdown
-        $db = \Config\Database::connect();
-        $branches = $db->table('branches')
-            ->select('id, branch_name')
-            ->where('deleted_at IS NULL')
-            ->orderBy('branch_name', 'ASC')
-            ->get()
-            ->getResult();
+        $branches = $this->branchesModel->getBranchesForDropdown();
 
-        return view($this->viewPrefix . '_generate_for_branch_modal', [
-            'period' => $period,
+        $view = $this->viewPrefix . '_generate_for_branch_modal';
+        $data = [
+            'period'   => $period,
             'branches' => $branches,
-            'adminLink' => $this->adminLink,
-        ]);
+            'adminLink'=> $this->adminLink,
+        ];
+
+        return view($view, $data);
     }
 
     /**
@@ -659,11 +671,10 @@ class PayrollPeriodsController extends AdminController
             
             if ($period) {
                 try {
-                    // Get branch_id from POST data (optional)
                     $branchId = $this->request->getPost('branch_id');
                     $branchId = $branchId ? (int)$branchId : null;
-                    
-                    $payrollService = new \App\Modules\Payroll\Services\PayrollGenerationService();
+                    $payrollService = new PayrollGenerationService();
+
                     $results = $payrollService->generatePayrollForPeriod($period, auth()->id(), $branchId);
                     
                     $this->payrollPeriodsModel->update($period->id, ['status' => 'Processing'], false);
@@ -695,18 +706,30 @@ class PayrollPeriodsController extends AdminController
     public function changeStatus(string $hashId)
     {
         if (! auth()->user()->can('payroll.edit')) {
+            if ($this->request->isAJAX()) {
+                return $this->response->setJSON(['success' => false, 'message' => lang('Bonfire.notAuthorized')]);
+            }
+
             return redirect()->to(ADMIN_AREA)->with('error', lang('Bonfire.notAuthorized'));
         }
 
         $period = $this->payrollPeriodsModel->findByHashId($hashId);
         
         if (! $period) {
+            if ($this->request->isAJAX()) {
+                return $this->response->setJSON(['success' => false, 'message' => 'Period not found']);
+            }
+
             throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
         }
 
         $newStatus = $this->request->getPost('status');
         
         if (! in_array($newStatus, $period->getNextAllowedStatuses())) {
+            if ($this->request->isAJAX()) {
+                return $this->response->setJSON(['success' => false, 'message' => 'Invalid status transition.']);
+            }
+
             return redirect()->back()->with('error', 'Invalid status transition.');
         }
 
@@ -714,11 +737,32 @@ class PayrollPeriodsController extends AdminController
             $success = $this->payrollPeriodsModel->update($period->id, ['status' => $newStatus]);
             
             if ($success) {
-                return redirect()->back()->with('message', "Period status changed to {$newStatus} successfully.");
+                if ($this->request->isAJAX()) {
+                    return $this->response->setJSON([
+                        'success' => true,
+                        'message' => "Period status changed to {$newStatus} successfully.",
+                    ]);
+                }
+
+                return redirect()->to($this->adminLink)->with('message', "Period status changed to {$newStatus} successfully.");
             } else {
+                if ($this->request->isAJAX()) {
+                    return $this->response->setJSON([
+                        'success' => false,
+                        'message' => 'Failed to change period status.',
+                    ]);
+                }
+
                 return redirect()->back()->with('error', 'Failed to change period status.');
             }
         } catch (\Exception $e) {
+            if ($this->request->isAJAX()) {
+                return $this->response->setJSON([
+                    'success' => false,
+                    'message' => 'Error: ' . $e->getMessage(),
+                ]);
+            }
+
             return redirect()->back()->with('error', 'Error: ' . $e->getMessage());
         }
     }
@@ -800,8 +844,7 @@ class PayrollPeriodsController extends AdminController
         }
 
         try {
-            $payrollSheetsModel = model('App\Modules\Payroll\Models\PayrollSheetsModel');
-            $deleted = $payrollSheetsModel->deleteByPeriod($period->id);
+            $deleted = $this->payrollSheetsModel->deleteByPeriod($period->id);
             
             if ($deleted) {
                 return redirect()->to($this->adminLink . 'show/' . $hashId)
@@ -894,17 +937,19 @@ class PayrollPeriodsController extends AdminController
             return redirect()->back()->with('error', 'Not authorized');
         }
 
-        $payrollSheetsModel = model('App\Modules\Payroll\Models\PayrollSheetsModel');
-        $sheet = $payrollSheetsModel->findByHashId($sheetHashId);
+        $sheet = $this->payrollSheetsModel->findByHashId($sheetHashId);
 
         if (!$sheet) {
             return redirect()->back()->with('error', 'Payroll sheet not found');
         }
 
-        return view('App\Modules\Payroll\Views\PayrollPeriods\_verify_sheet_modal', [
-            'sheet' => $sheet,
+        $view = $this->viewPrefix . '_verify_sheet_modal';
+        $data = [
+            'sheet'     => $sheet,
             'adminLink' => $this->adminLink,
-        ]);
+        ];
+
+        return view($view, $data);
     }
 
     /**
@@ -916,17 +961,19 @@ class PayrollPeriodsController extends AdminController
             return redirect()->back()->with('error', 'Not authorized');
         }
 
-        $payrollSheetsModel = model('App\Modules\Payroll\Models\PayrollSheetsModel');
-        $sheet = $payrollSheetsModel->findByHashId($sheetHashId);
+        $sheet = $this->payrollSheetsModel->findByHashId($sheetHashId);
 
         if (!$sheet) {
             return redirect()->back()->with('error', 'Payroll sheet not found');
         }
 
-        return view('App\Modules\Payroll\Views\PayrollPeriods\_approve_sheet_modal', [
-            'sheet' => $sheet,
+        $view = $this->viewPrefix . '_approve_sheet_modal';
+        $data = [
+            'sheet'     => $sheet,
             'adminLink' => $this->adminLink,
-        ]);
+        ];
+
+        return view($view, $data);
     }
 
     /**
@@ -938,17 +985,19 @@ class PayrollPeriodsController extends AdminController
             return redirect()->back()->with('error', 'Not authorized');
         }
 
-        $payrollSheetsModel = model('App\Modules\Payroll\Models\PayrollSheetsModel');
-        $sheet = $payrollSheetsModel->findByHashId($sheetHashId);
+        $sheet = $this->payrollSheetsModel->findByHashId($sheetHashId);
 
         if (!$sheet) {
             return redirect()->back()->with('error', 'Payroll sheet not found');
         }
 
-        return view('App\Modules\Payroll\Views\PayrollPeriods\_paid_sheet_modal', [
-            'sheet' => $sheet,
+        $view = $this->viewPrefix . '_paid_sheet_modal';
+        $data = [
+            'sheet'     => $sheet,
             'adminLink' => $this->adminLink,
-        ]);
+        ];
+
+        return view($view, $data);
     }
 
     /**
@@ -971,8 +1020,7 @@ class PayrollPeriodsController extends AdminController
         }
 
         try {
-            $payrollSheetsModel = model('App\Modules\Payroll\Models\PayrollSheetsModel');
-            $sheet = $payrollSheetsModel->findByHashId($sheetHashId);
+            $sheet = $this->payrollSheetsModel->findByHashId($sheetHashId);
             
             if (!$sheet) {
                 return $this->response->setJSON(['success' => false, 'message' => 'Payroll sheet not found']);
@@ -998,7 +1046,7 @@ class PayrollPeriodsController extends AdminController
                 ]);
             }
 
-            $success = $payrollSheetsModel->update($sheet->id, ['status' => $newStatus]);
+            $success = $this->payrollSheetsModel->update($sheet->id, ['status' => $newStatus]);
             
             if ($success) {
                 if ($this->request->isAJAX()) {
@@ -1047,21 +1095,70 @@ class PayrollPeriodsController extends AdminController
 
         $sheetIds = $this->request->getPost('sheet_ids');
         $newStatus = $this->request->getPost('status');
-        
+
         if (empty($sheetIds) || empty($newStatus)) {
             return redirect()->back()->with('error', 'Please select sheets and status.');
         }
 
+        if (! in_array($newStatus, ['Verified', 'Approved', 'Paid'], true)) {
+            return redirect()->back()->with('error', 'Invalid status.');
+        }
+
+        $successCount = 0;
+        $errorCount   = 0;
+
         try {
-            $payrollSheetsModel = model('App\Modules\Payroll\Models\PayrollSheetsModel');
-            $success = $payrollSheetsModel->bulkUpdateStatus($sheetIds, $newStatus, auth()->id());
-            
-            if ($success) {
-                $count = count($sheetIds);
-                return redirect()->to($this->adminLink . 'payroll-sheets/' . $hashId)->with('message', "Successfully updated {$count} payroll sheets to {$newStatus}.");
-            } else {
-                return redirect()->to($this->adminLink . 'payroll-sheets/' . $hashId)->with('error', 'Failed to update payroll sheets.');
+            foreach ($sheetIds as $sheetId) {
+                $sheet = $this->payrollSheetsModel->find($sheetId);
+
+                if (! $sheet) {
+                    $errorCount++;
+                    continue;
+                }
+
+                $canUpdate = false;
+
+                switch ($newStatus) {
+                    case 'Verified':
+                        $canUpdate = $sheet->canVerify();
+                        break;
+                    case 'Approved':
+                        $canUpdate = $sheet->canApprove();
+                        break;
+                    case 'Paid':
+                        $canUpdate = $sheet->canMarkPaid();
+                        break;
+                }
+
+                if (! $canUpdate) {
+                    $errorCount++;
+                    continue;
+                }
+
+                try {
+                    $updated = $this->payrollSheetsModel->update($sheet->id, ['status' => $newStatus]);
+                } catch (\Throwable $e) {
+                    $updated = false;
+                }
+
+                if ($updated) {
+                    $successCount++;
+                } else {
+                    $errorCount++;
+                }
             }
+
+            if ($successCount > 0) {
+                $message = "Successfully updated {$successCount} payroll sheet(s) to {$newStatus}.";
+
+                if ($errorCount > 0) {
+                    $message .= " {$errorCount} sheet(s) could not be updated due to invalid status or an error.";
+                }
+
+                return redirect()->to($this->adminLink . 'payroll-sheets/' . $hashId)->with('message', $message);
+            }
+
+            return redirect()->to($this->adminLink . 'payroll-sheets/' . $hashId)->with('error', 'Failed to update payroll sheets.');
         } catch (\Exception $e) {
             return redirect()->to($this->adminLink . 'payroll-sheets/' . $hashId)->with('error', 'Error updating payroll sheets: ' . $e->getMessage());
         }
@@ -1094,12 +1191,15 @@ class PayrollPeriodsController extends AdminController
             return $this->response->setStatusCode(400)->setBody('No sheets selected');
         }
 
-        return view('App\Modules\Payroll\Views\PayrollPeriods\_bulk_verify_modal', [
-            'period' => $period,
+        $view = $this->viewPrefix . '_bulk_verify_modal';
+        $data = [
+            'period'   => $period,
             'sheetIds' => $sheetIds,
-            'count' => count($sheetIds),
-            'adminLink' => $this->adminLink,
-        ]);
+            'count'    => count($sheetIds),
+            'adminLink'=> $this->adminLink,
+        ];
+
+        return view($view, $data);
     }
 
     /**
@@ -1129,12 +1229,15 @@ class PayrollPeriodsController extends AdminController
             return $this->response->setStatusCode(400)->setBody('No sheets selected');
         }
 
-        return view('App\Modules\Payroll\Views\PayrollPeriods\_bulk_approve_modal', [
-            'period' => $period,
+        $view = $this->viewPrefix . '_bulk_approve_modal';
+        $data = [
+            'period'   => $period,
             'sheetIds' => $sheetIds,
-            'count' => count($sheetIds),
-            'adminLink' => $this->adminLink,
-        ]);
+            'count'    => count($sheetIds),
+            'adminLink'=> $this->adminLink,
+        ];
+
+        return view($view, $data);
     }
 
     /**
@@ -1164,12 +1267,15 @@ class PayrollPeriodsController extends AdminController
             return $this->response->setStatusCode(400)->setBody('No sheets selected');
         }
 
-        return view('App\Modules\Payroll\Views\PayrollPeriods\_bulk_paid_modal', [
-            'period' => $period,
+        $view = $this->viewPrefix . '_bulk_paid_modal';
+        $data = [
+            'period'   => $period,
             'sheetIds' => $sheetIds,
-            'count' => count($sheetIds),
-            'adminLink' => $this->adminLink,
-        ]);
+            'count'    => count($sheetIds),
+            'adminLink'=> $this->adminLink,
+        ];
+
+        return view($view, $data);
     }
 
     /**
@@ -1190,8 +1296,7 @@ class PayrollPeriodsController extends AdminController
         $format = $this->request->getGet('format') ?? 'excel';
         
         try {
-            $payrollSheetsModel = model('App\Modules\Payroll\Models\PayrollSheetsModel');
-            $sheets = $payrollSheetsModel->getWithDetails($period->id);
+            $sheets = $this->payrollSheetsModel->getWithDetails($period->id);
             
             if (empty($sheets)) {
                 return redirect()->to($this->adminLink . 'show/' . $hashId)
@@ -1262,37 +1367,30 @@ class PayrollPeriodsController extends AdminController
             return redirect()->to(ADMIN_AREA)->with('error', lang('Bonfire.notAuthorized'));
         }
 
-        $payrollSheetsModel = model('App\Modules\Payroll\Models\PayrollSheetsModel');
-        $sheet = $payrollSheetsModel->findByHashId($hashId);
+        $sheet = $this->payrollSheetsModel->findByHashId($hashId);
         
         if (! $sheet) {
             return redirect()->back()->with('error', 'Payroll sheet not found');
         }
 
-        // Get the period information
         $period = $this->payrollPeriodsModel->find($sheet->payroll_period_id);
         
         if (! $period) {
             return redirect()->back()->with('error', 'Payroll period not found');
         }
 
-        // Check if period is in Draft or Processing status
         if (!in_array($period->status, ['Draft', 'Processing'])) {
             return redirect()->back()->with('error', 'Payroll sheet can only be regenerated when the period is in Draft or Processing status');
         }
 
-        // Get employee details
-        $employeesModel = model('App\Modules\Employees\Models\EmployeesModel');
-        $employee = $employeesModel->find($sheet->employee_id);
+        $employee = $this->employeesModel->find($sheet->employee_id);
         
         if (! $employee) {
             return redirect()->back()->with('error', 'Employee not found');
         }
 
-        // Get user details if available
         if ($employee->user_id) {
-            $usersModel = model('Bonfire\Users\Models\UserModel');
-            $user = $usersModel->find($employee->user_id);
+            $user = $this->usersModel->find($employee->user_id);
             if ($user) {
                 $employee->first_name = $user->first_name;
                 $employee->last_name = $user->last_name;
@@ -1300,7 +1398,6 @@ class PayrollPeriodsController extends AdminController
             }
         }
 
-        // Get custom deductions
         $db = \Config\Database::connect();
         $deductions = $db->table('employee_deductions ed')
             ->select('ed.*, dt.name as deduction_name')
@@ -1310,13 +1407,16 @@ class PayrollPeriodsController extends AdminController
             ->get()
             ->getResult();
 
-        return view($this->viewPrefix . '_regenerate_sheet_modal', [
-            'sheet' => $sheet,
-            'period' => $period,
-            'employee' => $employee,
+        $view = $this->viewPrefix . '_regenerate_sheet_modal';
+        $data = [
+            'sheet'      => $sheet,
+            'period'     => $period,
+            'employee'   => $employee,
             'deductions' => $deductions,
-            'adminLink' => $this->adminLink,
-        ]);
+            'adminLink'  => $this->adminLink,
+        ];
+
+        return view($view, $data);
     }
 
     /**
@@ -1329,41 +1429,32 @@ class PayrollPeriodsController extends AdminController
         }
 
         try {
-            $payrollSheetsModel = model('App\Modules\Payroll\Models\PayrollSheetsModel');
-            $sheet = $payrollSheetsModel->findByHashId($hashId);
+            $sheet = $this->payrollSheetsModel->findByHashId($hashId);
             
             if (! $sheet) {
                 return redirect()->back()->with('error', 'Payroll sheet not found');
             }
 
-            // Get the period
             $period = $this->payrollPeriodsModel->find($sheet->payroll_period_id);
             
             if (! $period) {
                 return redirect()->back()->with('error', 'Payroll period not found');
             }
 
-            // Check if period is in Draft or Processing status
             if (!in_array($period->status, ['Draft', 'Processing'])) {
                 return redirect()->back()->with('error', 'Payroll sheet can only be regenerated when the period is in Draft or Processing status');
             }
 
-            // Get employee
-            $employeesModel = model('App\Modules\Employees\Models\EmployeesModel');
-            $employee = $employeesModel->find($sheet->employee_id);
+            $employee = $this->employeesModel->find($sheet->employee_id);
             
             if (! $employee) {
                 return redirect()->back()->with('error', 'Employee not found');
             }
 
-            // Store employee code for success message
             $employeeCode = $employee->employee_code;
 
-            // Delete the existing payroll sheet
-            $payrollSheetsModel->delete($sheet->id);
-
-            // Regenerate the payroll sheet using the PayrollGenerationService
-            $payrollService = new \App\Modules\Payroll\Services\PayrollGenerationService();
+            $this->payrollSheetsModel->delete($sheet->id);
+            $payrollService = new PayrollGenerationService();
             $newSheet = $payrollService->generatePayrollForEmployee($employee, $period, auth()->id());
 
             if ($newSheet) {

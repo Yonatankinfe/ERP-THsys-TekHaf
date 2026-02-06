@@ -8,7 +8,17 @@
         </div>
         <?php if (auth()->user()->can('payroll.create')): ?>
             <div class="col-auto">
-                <a href="<?= $adminLink . 'create' ?>" class="d-inline-flex align-items-center btn btn-primary px-4 py-2 rounded-pill"><?= lang('DeductionTypes.newDeductionType') ?></a>
+                <button
+                    type="button"
+                    class="d-inline-flex align-items-center btn btn-primary px-4 py-2 rounded-pill"
+                    hx-get="<?= $adminLink . 'create' ?>"
+                    hx-target="#modals-container"
+                    hx-trigger="click"
+                    hx-swap="innerHTML"
+                    _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop"
+                >
+                    <?= lang('DeductionTypes.newDeductionType') ?>
+                </button>
             </div>
         <?php endif ?>
     </div>    
@@ -123,15 +133,49 @@ $hasData = !empty($deductionTypes);
                                         <i class="fas fa-ellipsis-h"></i>
                                     </button>
                                     <ul class="dropdown-menu dropdown-menu-end">
-                                        <li><a class="dropdown-item" href="<?= $adminLink . 'show/' . $deductionType->hash_id ?>"><?= lang('DeductionTypes.view') ?></a></li>
+                                        <li>
+                                            <a
+                                                class="dropdown-item"
+                                                href="#"
+                                                hx-get="<?= $adminLink . 'show/' . $deductionType->hash_id ?>"
+                                                hx-target="#modals-container"
+                                                hx-trigger="click"
+                                                hx-swap="innerHTML"
+                                                _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop"
+                                            >
+                                                <?= lang('DeductionTypes.view') ?>
+                                            </a>
+                                        </li>
                                         <?php if (auth()->user()->can('payroll.edit')): ?>
-                                            <li><a class="dropdown-item" href="<?= $adminLink . 'edit/' . $deductionType->hash_id ?>"><?= lang('DeductionTypes.edit') ?></a></li>
+                                            <li><hr class="dropdown-divider"></li>
+                                            <li>
+                                                <a
+                                                    class="dropdown-item"
+                                                    href="#"
+                                                    hx-get="<?= $adminLink . 'edit/' . $deductionType->hash_id ?>"
+                                                    hx-target="#modals-container"
+                                                    hx-trigger="click"
+                                                    hx-swap="innerHTML"
+                                                    _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop"
+                                                >
+                                                    <?= lang('DeductionTypes.edit') ?>
+                                                </a>
+                                            </li>
                                         <?php endif ?>
                                         <?php if (auth()->user()->can('payroll.delete')): ?>
                                             <li><hr class="dropdown-divider"></li>
                                             <li>
-                                                <a class="dropdown-item text-danger" href="<?= $adminLink . 'delete/' . $deductionType->hash_id ?>" 
-                                                   onclick="return confirm('<?= lang('DeductionTypes.confirmDelete') ?>')"><?= lang('DeductionTypes.delete') ?></a>
+                                                <a
+                                                    class="dropdown-item text-danger"
+                                                    href="#"
+                                                    hx-get="<?= $adminLink . 'delete-modal/' . $deductionType->hash_id ?>"
+                                                    hx-target="#modals-container"
+                                                    hx-trigger="click"
+                                                    hx-swap="innerHTML"
+                                                    _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop"
+                                                >
+                                                    <?= lang('DeductionTypes.delete') ?>
+                                                </a>
                                             </li>
                                         <?php endif ?>
                                     </ul>

@@ -16,6 +16,8 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Hr\Controllers'], static
         $routes->get('show/(:any)', 'EmployeesController::show/$1', ['as' => 'employee-show']);
         $routes->get('edit/(:any)', 'EmployeesController::edit/$1', ['as' => 'employee-edit']);
         $routes->post('save', 'EmployeesController::save');
+            $routes->get('work-experience-letter-modal/(:any)', 'EmployeesController::workExperienceLetterModal/$1', ['as' => 'employee-work-experience-letter-modal']);
+
         $routes->get('hr/employees/(:num)/delete', 'EmployeesController::delete/$1', ['as' => 'employee-delete']);
         $routes->post('attachment/(:any)', 'EmployeesController::Attachment/$1');
         $routes->post('delete-batch', 'EmployeesController::deleteBatch');
@@ -74,6 +76,14 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Hr\Controllers'], static
         $routes->post('removeDeduction/(:segment)', 'EmployeesController::removeDeduction/$1');
         $routes->post('import', 'EmployeesController::import');
         $routes->get('import-employee-show', 'EmployeesController::importEmployeeShow', ['as' => 'employee-importEmployeeShow']);
+        $routes->get('payslip-modal/(:any)', 'EmployeesController::payslipModal/$1');
+        $routes->post('generatePayslip/(:any)', 'EmployeesController::generatePayslip/$1');
+
+        // Employee position assignments (position history)
+        $routes->get('editPositionAssignment/(:num)', 'EmployeesController::editPositionAssignment/$1');
+        $routes->post('updatePositionAssignment/(:num)', 'EmployeesController::updatePositionAssignment/$1');
+        $routes->get('loadRemovePositionAssignmentModal/(:num)', 'EmployeesController::loadRemovePositionAssignmentModal/$1');
+        $routes->post('removePositionAssignment/(:num)', 'EmployeesController::removePositionAssignment/$1');
 
     });
 
@@ -294,8 +304,16 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Hr\Controllers'], static
         $routes->post('saveAttendeeEvaluation/', 'TrainingsController::saveAttendeeEvaluation');
         $routes->post('delete-batch', 'TrainingsController::deleteBatch');
         $routes->post('validateField/(:any)', 'TrainingsController::validateField/$1');
-    });
+     });
+        // Promotions
+    $routes->group('hr/promotions', static function ($routes) {
 
+        $routes->get('/', 'PromotionsController::index', ['as' => 'promotions-index']);
+        $routes->get('show/(:any)', 'PromotionsController::show/$1', ['as' => 'promotions-show']);
+        $routes->post('apply/(:any)', 'PromotionsController::apply/$1', ['as' => 'promotions-apply']);
+        $routes->get('apply-modal/(:any)', 'PromotionsController::applyModal/$1', ['as' => 'promotions-apply-modal']);
+
+    });
 
     // Jobs
     $routes->group('hr/jobs', static function ($routes) {
