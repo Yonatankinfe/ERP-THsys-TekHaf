@@ -128,6 +128,30 @@ class PersonnelsModel extends Model
     }
 
     /**
+     * get personnel by request number
+     * 
+     * @param $requestNumber|int
+     * @return int
+     * 
+     */
+    public function getPersonnelsByRequestNumber($requestNumber)
+    {
+        return $this->where('request_number', $requestNumber)->first();
+    }
+
+    /**
+     * get personnal by $hash_id
+     * 
+     * @param $hash_id | string
+     * 
+     */
+    public function getPersonnalByhashId($hash_id)
+    {
+        return $this->where('hash_id',$hash_id)->first();
+    }
+
+
+    /**
      * get personnel request by request number
      * @param string $requestNumber The request number
      * @return Personnel|null The personnel request entity or null if not found

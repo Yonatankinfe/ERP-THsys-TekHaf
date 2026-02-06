@@ -59,7 +59,19 @@ class EducationModel extends Model
         return $this->where('hash_id', $hashId)->first();
     }
 
-    
+    /**
+     * update education history
+     * 
+     * @param $education id and $data
+     * 
+     */
+    public function updateEducationHistory($educationHistoryId,$now)
+    {
+        return $this->where('id', $educationHistoryId)
+                    ->set(['deleted_at' => $now])
+                    ->update();
+    }
+
     /**
      * Get applicant education by applicant id
      * @param int $applicantId

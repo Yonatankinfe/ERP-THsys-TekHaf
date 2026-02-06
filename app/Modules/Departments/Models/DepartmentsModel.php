@@ -106,6 +106,18 @@ class DepartmentsModel extends Model
     }
 
     /**
+     * get all department by id
+     * 
+     * @return Array
+     * @param int
+     */
+    public function getDepartmentByIdFindAll($departmentIds)
+    {
+        return $this->whereIn('id', $departmentIds)->findAll();
+    }
+    
+
+    /**
      * get departments with given status
      * @return array
      */

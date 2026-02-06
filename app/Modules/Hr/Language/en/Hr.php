@@ -2,7 +2,14 @@
 
 return [
     //Employee
-
+    'importEmployees' => 'Import employees',
+    'download' => 'Download',
+    'dropFileHere'=> 'Drop file here',
+    'browseFiles'=> 'Browse files',
+    'import'=> 'Import',
+    'cancel'=> 'Cancel',
+    'selectedFile'=> 'Selected file',
+    'dragAndDrop'=> 'Drag and drop',
     'disabled' => 'Disabled',
     'fit' => 'Fit',
     'widowed' => 'Widowed',
@@ -27,7 +34,6 @@ return [
     'addDocument' => 'Add Document',
     'addPersonalGuarantorDocument' => 'Add personal guarantor document',
     'attachments' => 'Attachments',
-    'probation'=> 'Probation',
     'hire_date_tenure'=> 'Hire date / Tenure',
     'pensionStatus'=> 'Pension status',
     'isSupervisor'   => 'Is supervisor',
@@ -222,6 +228,8 @@ return [
     'spouseLastName' => 'Spouse last name',
     'spouseCity' => 'Spouse city',
     'city' => 'City',
+    'import' => 'Import',
+    'download' => 'Download',
     'woredaKebele' => 'Woreda/Kebele',
     'homeNo' => 'Home number',
     'spouseWoredaKebele' => 'Spouse woreda/kebele',
@@ -1762,7 +1770,7 @@ return [
 
 
     //Personnels
-
+    'requestApproval'  => 'Request approval',
     'branchTitle'       => 'Personnel requests',
     'branch'            => 'branch',
     'position_title' => 'Position title',
