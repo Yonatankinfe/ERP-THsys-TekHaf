@@ -168,7 +168,6 @@ class PersonnelController extends AdminController
 
         $view = $this->viewPrefix . 'personnels/form';
         $data = [
-            'personnel' => $personnel,
             'adminLink'        => $this->adminLink,
             'departmentName'   => $departmentName,
             'requesterName'    => $requesterName,

@@ -306,7 +306,7 @@ class EmployeesController extends AdminController
 
         $policeDocument = $this->documentsModel->getDocument(
             $emplyeeID,
-            "police_certificate",
+            "police_certificate");
         $employeeDocumentsByOwner = $this->documentsService->getDocumentsFor(
             'employees',
             $emplyeeID
