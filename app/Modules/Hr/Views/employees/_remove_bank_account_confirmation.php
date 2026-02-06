@@ -7,7 +7,7 @@
                 <div class="modal-header">
                     <h5 class="modal-title">
                         <i class="bi bi-exclamation-triangle text-warning me-2"></i>
-                        <?= lang('Employees.confirmRemoval') ?>
+                        <?= lang('Hr.confirmRemoval') ?>
                     </h5>
                     <button type="button" class="btn-close" aria-label="Close" onclick="closeModal()"></button>
                 </div>
@@ -17,8 +17,8 @@
                             <i class="bi bi-bank text-danger fs-1 me-3"></i>
                         </div>
                         <div class="flex-grow-1">
-                            <p class="mb-2 fw-semibold"><?= lang('Employees.confirmRemoveBankAccount') ?></p>
-                            <p class="mb-0 text-muted small"><?= lang('Employees.actionCannotBeUndone') ?></p>
+                            <p class="mb-2 fw-semibold"><?= lang('Hr.confirmRemoveBankAccount') ?></p>
+                            <p class="mb-0 text-muted small"><?= lang('Hr.actionCannotBeUndone') ?></p>
                         </div>
                     </div>
                 </div>

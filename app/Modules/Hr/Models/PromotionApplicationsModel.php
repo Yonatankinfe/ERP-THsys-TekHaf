@@ -1,0 +1,39 @@
+<?php
+
+namespace App\Modules\Hr\Models;
+
+use CodeIgniter\Model;
+
+class PromotionApplicationsModel extends Model
+{
+    protected $table = 'promotion_applications';
+    protected $primaryKey = 'id';
+    protected $allowedFields = [
+        'job_id',
+        'employee_id',
+        'applied_at',
+        'performance',
+        'performance_notes',
+        'years_in_position',
+        'cover_letter',
+        'status',
+    ];
+
+    protected $returnType    = \App\Modules\Hr\Entities\PromotionApplication::class;
+    protected $useTimestamps = false;
+    protected $dateFormat    = 'datetime';
+    protected $createdField  = 'applied_at';
+    protected $updatedField  = ''; 
+    protected $deletedField  = ''; 
+
+    // Callbacks
+    protected $allowCallbacks = true;
+    protected $beforeInsert   = [];
+    protected $afterInsert    = [];
+    protected $beforeUpdate   = [];
+    protected $afterUpdate    = [];
+    protected $beforeFind     = [];
+    protected $afterFind      = [];
+    protected $beforeDelete   = [];
+    protected $afterDelete    = [];
+}

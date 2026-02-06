@@ -245,7 +245,10 @@
                                                         </div>
                                                         <div>
                                                             <div class="fw-medium">
-                                                                <?= esc(trim(($sheet->first_name ?? '') . ' ' . ($sheet->father_name ?? '') . ' ' . ($sheet->grand_father_name ?? ''))) ?>
+                                                                <?php $employeeName = trim(($sheet->first_name ?? '') . ' ' . ($sheet->father_name ?? '') . ' ' . ($sheet->grand_father_name ?? '')); ?>
+                                                                <a href="<?= $adminLink . 'payroll-sheet-details/' . $sheet->hash_id ?>" class="text-decoration-none">
+                                                                    <?= esc($employeeName) ?>
+                                                                </a>
                                                             </div>
                                                             <div class="text-muted small">
                                                                 <?= esc($sheet->employee_code) ?>

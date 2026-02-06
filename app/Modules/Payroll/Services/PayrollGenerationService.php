@@ -12,7 +12,7 @@ use App\Modules\Payroll\Models\PensionRulesModel;
 use App\Modules\Payroll\Models\ProvidentFundPlansModel;
 use App\Modules\Payroll\Models\MedicalExcessModel;
 use App\Modules\Hr\Models\EmployeesModel;
-use App\Models\LoansModel;
+use App\Modules\Loans\Models\LoansModel;
 use App\Modules\Company\Models\CompanyWorkSettingsModel;
 use App\Modules\Payroll\Models\EmployeeBenefitModel;
 use App\Modules\Payroll\Models\EmployeeDeductionModel;
@@ -133,7 +133,8 @@ class PayrollGenerationService
         $providentFundCalculation = $this->calculateProvidentFundContributions($employee, $basicSalary);
 
         // Taxable income (after pension and provident fund deductions)
-        $taxableIncome = $grossPay - $pensionCalculation['employee_amount'] - $providentFundCalculation['employee_share_amount'];
+        // $taxableIncome = $grossPay - $pensionCalculation['employee_amount'] - $providentFundCalculation['employee_share_amount'];
+        $taxableIncome = $grossPay;
         $incomeTax = $this->calculateIncomeTax($taxableIncome);
         $otherDeductions = $this->calculateOtherDeductions($employee->id, $period);
 

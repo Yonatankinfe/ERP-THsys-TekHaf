@@ -119,45 +119,81 @@ class PayrollPeriodsController extends AdminController
 
         if (isset($data['period_year'], $data['period_month'])
             && $this->payrollPeriodsModel->periodExists((int) $data['period_year'], (int) $data['period_month'])) {
-            return redirect()->back()->withInput()->with('error', 'A payroll period already exists for this year and month.');
+            return redirect()->to($this->adminLink)
+                ->with('error', 'A payroll period already exists for this year and month.');
         }
 
         try {
             $id = $this->payrollPeriodsModel->insert($data);
 
             if (! $id) {
-                return redirect()->back()->withInput()->with('errors', $this->payrollPeriodsModel->errors());
+                $errors = $this->payrollPeriodsModel->errors();
+
+                $redirect = redirect()->to($this->adminLink);
+
+                if (! empty($errors)) {
+                    return $redirect->withInput()->with('errors', $errors);
+                }
+
+                return $redirect->withInput()->with('error', 'Failed to create payroll period.');
             }
 
-            if ($id) {
-                $period = $this->payrollPeriodsModel->find($id);
-                
-                try {
-                    $branchId = $this->request->getPost('branch_id');
-                    $branchId = $branchId ? (int)$branchId : null;
-                    
-                    $payrollService = new PayrollGenerationService();
-                    $results = $payrollService->generatePayrollForPeriod($period, auth()->id(), $branchId);
-                    
-                    $this->payrollPeriodsModel->update($period->id, ['status' => 'Processing'], false);
-                    
-                    $branchMsg = $branchId ? " for selected branch" : "";
-                    $message = "Payroll period created and payroll generated successfully{$branchMsg}. Success: {$results['success']}";
-                    
-                    if (!empty($results['messages'])) {
-                        session()->setFlashdata('generation_details', $results['messages']);
-                    }
-                    
-                    return redirect()->to($this->adminLink . 'payroll-sheets/' . $period->hash_id)->with('message', $message);
-                } catch (\Exception $e) {
-                    return redirect()->to($this->adminLink . 'payroll-sheets/' . $period->hash_id)
-                        ->with('warning', 'Payroll period created but generation failed: ' . $e->getMessage());
-                }
-            } else {
-                return redirect()->back()->withInput()->with('error', 'Failed to create payroll period.');
+            $period = $this->payrollPeriodsModel->find($id);
+
+            if (! $period) {
+                return redirect()->to($this->adminLink)
+                    ->with('error', 'Payroll period was created but could not be loaded.');
             }
-        } catch (\Exception $e) {
-            return redirect()->back()->withInput()->with('error', 'Error: ' . $e->getMessage());
+
+            try {
+                $branchId = $this->request->getPost('branch_id');
+                $branchId = $branchId ? (int) $branchId : null;
+
+                $payrollService = new PayrollGenerationService();
+                $results        = $payrollService->generatePayrollForPeriod($period, auth()->id(), $branchId);
+
+                $this->payrollPeriodsModel->update($period->id, ['status' => 'Processing'], false);
+
+                $branchMsg    = $branchId ? ' for selected branch' : '';
+                $successCount = $results['success'] ?? 0;
+                $errorCount   = $results['errors'] ?? 0;
+
+                if ($successCount === 0 && $errorCount === 0) {
+                    $flashKey = 'warning';
+                    $message  = "Payroll period was created, but no active employees were found{$branchMsg} for payroll generation.";
+                } else {
+                    $flashKey = 'message';
+                    $message  = "Payroll period created and payroll generated successfully{$branchMsg}. Success: {$successCount}";
+
+                    if ($errorCount > 0) {
+                        $flashKey = 'warning';
+                        $message .= " | Errors: {$errorCount}";
+                    }
+                }
+
+                if (! empty($results['messages'])) {
+                    session()->setFlashdata('generation_details', $results['messages']);
+                }
+
+                return redirect()
+                    ->to($this->adminLink . 'payroll-sheets/' . $period->hash_id)
+                    ->with($flashKey, $message);
+            } catch (\Throwable $e) {
+                log_message('error', 'Payroll generation failed for period ID {id}: {error}', [
+                    'id'    => $period->id ?? null,
+                    'error' => $e->getMessage(),
+                ]);
+
+                return redirect()
+                    ->to($this->adminLink . 'payroll-sheets/' . $period->hash_id)
+                    ->with('warning', 'Payroll period was created but payroll generation failed. Please review the period and try again.');
+            }
+        } catch (\Throwable $e) {
+            log_message('error', 'Error creating payroll period: {error}', ['error' => $e->getMessage()]);
+
+            return redirect()
+                ->to($this->adminLink)
+                ->with('error', 'An unexpected error occurred while creating the payroll period.');
         }
     }
 
@@ -568,6 +604,27 @@ class PayrollPeriodsController extends AdminController
         $data = [
             'branches'  => $branches,
             'adminLink' => $this->adminLink,
+        ];
+
+        return view($view, $data);
+    }
+
+    /**
+     * HTMX endpoint to load the create period modal
+     */
+    public function createModal()
+    {
+        if (! auth()->user()->can('payroll.create')) {
+            return $this->response->setStatusCode(403)->setBody('Not authorized');
+        }
+
+        $branches = $this->branchesModel->getBranchesForDropdown();
+
+        $view = $this->viewPrefix . '_form_modal';
+        $data = [
+            'period'   => new PayrollPeriod(),
+            'branches' => $branches,
+            'adminLink'=> $this->adminLink,
         ];
 
         return view($view, $data);

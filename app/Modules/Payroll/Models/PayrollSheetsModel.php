@@ -210,6 +210,7 @@ class PayrollSheetsModel extends Model
     public function getWithDetails(int $periodId): array
     {
         return $this->select('payroll_sheets.*, 
+                              employees.hash_id as employee_hash_id,
                               employees.employee_code, employees.grand_father_name, 
                               users.first_name, users.last_name,
                               branches.branch_name,

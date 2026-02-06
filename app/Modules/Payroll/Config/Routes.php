@@ -138,6 +138,7 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Payroll\Controllers'], s
             $routes->post('change-status/(:segment)', 'PayrollPeriodsController::changeStatus/$1');
             $routes->post('bulk-change-status', 'PayrollPeriodsController::bulkChangeStatus');
             $routes->get('generate-next-modal', 'PayrollPeriodsController::generateNextModal');
+            $routes->get('create-period-modal', 'PayrollPeriodsController::createModal');
             $routes->get('generate-for-branch-modal/(:segment)', 'PayrollPeriodsController::generateForBranchModal/$1');
             $routes->post('generate-next', 'PayrollPeriodsController::generateNext');
             $routes->post('ajax-action', 'PayrollPeriodsController::ajaxAction');

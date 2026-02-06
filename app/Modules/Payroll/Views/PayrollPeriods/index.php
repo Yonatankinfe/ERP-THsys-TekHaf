@@ -17,9 +17,14 @@
                     hx-swap="innerHTML">
                 <i data-lucide="plus-circle" class="me-2"></i><?= lang('PayrollPeriods.generateNext') ?>
             </button>
-            <a href="<?= $adminLink ?>create" class="btn btn-primary rounded-pill">
-                <?= lang('PayrollPeriods.createPeriod') ?>
-            </a>
+            <button type="button" 
+                    class="btn btn-outline-primary rounded-pill" 
+                    hx-get="<?= $adminLink ?>create-period-modal" 
+                    hx-target="#modalContainer" 
+                    hx-swap="innerHTML">
+                <i data-lucide="plus-circle" class="me-2"></i><?= lang('PayrollPeriods.createPeriod') ?>
+            </button>
+     
         </div>
     </div>
 

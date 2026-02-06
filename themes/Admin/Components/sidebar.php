@@ -17,6 +17,7 @@ $hr_links = [
     lang('Hr.personnelsTitle') => 'hr/personnels',
     lang('Hr.grievancessTitle') => 'hr/grievances',
     lang('Hr.disciplinesTitle') => 'hr/disciplines',
+    lang('Hr.promotionsTitle') => 'hr/promotions',
 
 ];
 
@@ -110,6 +111,7 @@ $settings_links = [
     'Payroll Deduction Types' => 'payroll/deduction-types',
     'Payroll Provident Fund Plans' => 'payroll/provident-fund-plans',
     'Payroll Pension Rules' => 'payroll/pension-rules',
+    'Salary settings'=> 'settings/job-settings',
   
 ];
 
