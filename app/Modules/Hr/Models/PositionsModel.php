@@ -44,6 +44,18 @@ class PositionsModel extends Model
         return $this->withGradeLevel()->where('positions.is_active', 1)->findAll();
     }
 
+    /**
+     * Get position details by title
+     * @return object|null
+     */
+    public function getPositionDetailsByTitle(string $title)
+    {
+        return $this->where('positions.title', $title)
+                            ->orderBy('positions.is_active', 'DESC')
+                            ->orderBy('positions.id', 'ASC')
+                            ->first();
+    }
+
     public function findByHash(string $hashId): ?object
     {
         return $this->withGradeLevel()->where('positions.hash_id', $hashId)->first();

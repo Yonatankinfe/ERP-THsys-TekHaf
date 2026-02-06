@@ -42,4 +42,18 @@ class LeaveTypeModel extends Model
     protected $createdField   = 'created_at';
     protected $updatedField   = 'updated_at';
     protected $deletedField   = 'deleted_at';
+
+
+    /**
+    * Get a specific leave type by its hash ID
+    *
+    * @param string $hashId
+    * @return object|null
+    */
+    public function getLeaveTypeByHashId(string $hashId): ?object
+    {
+        return $this->where('hash_id', $hashId)
+                    ->where('deleted_at', null)
+                    ->first();
+    }
 }

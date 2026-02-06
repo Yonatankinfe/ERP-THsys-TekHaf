@@ -346,13 +346,16 @@
                                 </button>
                                 <ul class="dropdown-menu">
                                     <li>
-                                        <a href="<?= url_to('performance-showDepartmentCEO',$assignment->department_hash_id,$performance->hash_id) ?>"
-                                           class="dropdown-item">
-                                          <i class="fas fa-eye me-2"></i>
-                                            <?= lang('Hr.view') ?>
-                                        </a>
+                                        <?php if(!empty($assignment->department_hash_id)): ?>
+                                            <?php if(!empty($performance->hash_id)): ?>
+                                                <a href="<?= url_to('performance-showDepartmentCEO',$assignment->department_hash_id,$performance->hash_id) ?>"
+                                                    class="dropdown-item">
+                                                    <i class="fas fa-eye me-2"></i>
+                                                    <?= lang('Hr.view') ?>
+                                                </a>
+                                            <?php endif; ?>
+                                        <?php endif; ?>
                                     </li>
-                                   
                                 </ul>
                             </div>
                         </td>

@@ -132,7 +132,7 @@ class StoreRequisitionModel extends Model
                 'superadmin',
                 'general_manager',
                 'procurement_manager',
-                'procurement_officer',
+                //'procurement_officer',
             )
         ) {
             // Scenarios 3 & 4: Admin sees all non-drafts

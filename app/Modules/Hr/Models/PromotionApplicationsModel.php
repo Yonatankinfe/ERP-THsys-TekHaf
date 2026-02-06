@@ -26,6 +26,35 @@ class PromotionApplicationsModel extends Model
     protected $updatedField  = ''; 
     protected $deletedField  = ''; 
 
+    /**
+     * get promotion by job Id
+     * @return object
+     */
+    public function getPromotionApplicationsByJobId($jobId)
+    {
+        return $this->where('job_id', $jobId);
+    }
+
+    /**
+     * get promotion by job and employee Id
+     * @return object
+     */
+    public function getPromotionApplicationByJobAndEmployee($jobId, $employeeId)
+    {
+        return $this->where('job_id', $jobId)
+                    ->where('employee_id', $employeeId);
+    }
+
+    /**
+     * get 
+     * 
+     */
+    public function getPromotionByJobDate($postedDate){
+                    return $this->where('applied_at >=', $postedDate);
+                }
+
+
+
     // Callbacks
     protected $allowCallbacks = true;
     protected $beforeInsert   = [];

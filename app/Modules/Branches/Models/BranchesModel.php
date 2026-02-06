@@ -100,36 +100,139 @@ class BranchesModel extends Model
     }
 
     /**
-     * Get branches for dropdown/selects (approved branches ordered by name).
+     * Get all branches
+     * @return array|Branch[]
+     * 
+     */
+    public function getApprovedBranches()
+    {
+        return $this->where('approval_status', 'approved')
+                    ->orderBy('branch_name', 'ASC')
+                    ->findAll();
+    }
+    
+    /**
+     * Get branches for dropdowns (id and branch_name, not deleted, ordered by name).
      *
      * @return array|Branch[]
      */
     public function getBranchesForDropdown()
     {
-        return $this->getApprovedBranchs();
+        return $this->select('id, branch_name')
+                    ->orderBy('branch_name', 'ASC')
+                    ->findAll();
+    }
+
+    /**
+     * Get the name (branch_name) of a branch by its ID
+     *
+     * @param int $id
+     * @return string|null
+     */
+    public function getBranchsNames($id)
+    {
+        $branch = $this->find($id);
+
+        if($branch === null) {
+            return null;
+        }
+
+        return is_array($branch) ? ($branch['branch_name'] ?? null) : ($branch->branch_name ?? null);
+    }
+
+    /**
+     * Get branch by hash ID
+     *
+     * @param string $hashId Branch hash ID
+     * @return object|null Branch object or null if not found
+     */
+    public function getBranchByHashId($hashId)
+    {
+        return $this->where('hash_id', $hashId)->first();
     }
 
 
-/**
- * Get the name (branch_name) of a branch by its ID
- *
- * @param int $id
- * @return string|null
- */
-public function getBranchsNames($id)
-{
-    $branch = $this->find($id);
-
-    if($branch === null) {
-        return null;
+    /**
+     * Approve a branch
+     *
+     * @param object $branch Branch object
+     * @param string $comment Approval comment
+     * @param int $userId User ID who approved
+     * @param string $now Current date
+     * @return bool Save result
+     */
+    public function approveBranch($branch, $comment, $userId, $now)
+    {
+        $branch->approval_status = 'approved';
+        $branch->approval_comment = $comment;
+        $branch->approved_by = $userId;
+        $branch->approved_at = $now;
+        
+        return $this->save($branch);
     }
 
-    return is_array($branch) ? ($branch['branch_name'] ?? null) : ($branch->branch_name ?? null);
-}
+    /**
+     * Reject a branch
+     *
+     * @param object $branch Branch object
+     * @param string $comment Rejection comment
+     * @param int $userId User ID who rejected
+     * @param string $now Current date
+     * @return bool Save result
+     */
+    public function rejectBranch($branch, $comment, $userId, $now)
+    {
+        $branch->approval_status = 'rejected';
+        $branch->rejected_comment = $comment;
+        $branch->rejected_by = $userId;
+        $branch->rejected_at = $now;
+        
+        return $this->save($branch);
+    }
 
+    /**
+     * Get employee's current branch
+     *
+     * @param int $branchId Branch ID
+     * @return object|null Branch object or null if not found
+     */
+    public function getEmployeeBranch($branchId)
+    {
+        return $this->where('branches.id', $branchId)
+                    ->where('approval_status', 'approved')
+                    ->first();
+    }
 
+    /**
+     * Revert a branch to draft status
+     *
+     * @param object $branch Branch object
+     * @param string $comment Revert comment
+     * @param int $userId User ID who reverted
+     * @param string $now Current date
+     * @return bool Save result
+     */
+    public function revertToDraft($branch, $comment, $userId, $now)
+    {
+        $branch->approval_status = 'draft';
+        $branch->revert_comment = $comment;
+        $branch->revert_by = $userId;
+        $branch->revert_at = $now;
+        
+        return $this->save($branch);
+    }
 
-
+    /**
+     * Request approval for a branch
+     *
+     * @param object $branch Branch object
+     * @return bool Save result
+     */
+    public function requestApproval($branch)
+    {
+        $branch->approval_status = 'pending';
+        return $this->save($branch);
+    }
 
     /**
      * Event-triggered method to delete branch meta info if the branch is being purged

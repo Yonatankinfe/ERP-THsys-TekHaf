@@ -119,11 +119,11 @@ class GrievancesController extends AdminController
             'appealedCases' => $appealedCases,
             'employee' => $employee, // For display in table if needed
             'headers' => [
-                'id'         => lang('Grievances.id'),
-                'title'      => lang('Grievances.title'),
-                'excerpt'    => lang('Grievances.excerpt'),
-                'category'   => lang('Grievances.category'),
-                'updated_at' => lang('Grievances.updated'),
+                'id'         => lang('Hr.id'),
+                'title'      => lang('Hr.title'),
+                'excerpt'    => lang('Hr.excerpt'),
+                'category'   => lang('Hr.category'),
+                'updated_at' => lang('Hr.updated'),
             ],
             'showSelectAll' => true,
             'adminLink'      => $this->adminLink,
@@ -184,7 +184,7 @@ class GrievancesController extends AdminController
         $grievance = $this->grievancesModel->getGrievanceDetailsByHashId($hash_id);
 
         if (! $grievance) {
-            return redirect()->to($this->adminLink)->with('error', lang('Grievances.grievanceNotFound'));
+            return redirect()->to($this->adminLink)->with('error', lang('Hr.grievanceNotFound'));
         }
 
         helper('form');
@@ -212,7 +212,7 @@ class GrievancesController extends AdminController
          $grievance = $this->grievancesModel->getGrievanceDetailsByHashId($hash_id);
 
         if (! $grievance) {
-            return redirect()->to($this->adminLink)->with('error', lang('Grievances.grievanceNotFound'));
+            return redirect()->to($this->adminLink)->with('error', lang('Hr.grievanceNotFound'));
         }
 
         helper('form');
@@ -241,7 +241,7 @@ class GrievancesController extends AdminController
         $grievance = $this->grievancesModel->getGrievanceDetailsByHashId($hash_id);
 
         if (! $grievance) {
-            return redirect()->to($this->adminLink)->with('error', lang('Grievances.grievanceNotFound'));
+            return redirect()->to($this->adminLink)->with('error', lang('Hr.grievanceNotFound'));
         }
 
         helper('form');
@@ -269,7 +269,7 @@ class GrievancesController extends AdminController
         $grievance = $this->grievancesModel->getGrievanceDetailsByHashId($hash_id);
 
         if (! $grievance) {
-            return redirect()->to($this->adminLink)->with('error', lang('Grievances.grievanceNotFound'));
+            return redirect()->to($this->adminLink)->with('error', lang('Hr.grievanceNotFound'));
         }
 
         helper('form');
@@ -531,7 +531,7 @@ class GrievancesController extends AdminController
         $grievance = $this->grievancesModel->getGrievanceDetailsByHashId($hash_id);
 
         if (! $grievance) {
-            return redirect()->to($this->adminLink)->with('error', lang('Grievances.grievanceNotFound'));
+            return redirect()->to($this->adminLink)->with('error', lang('Hr.grievanceNotFound'));
         }
 
         helper('form');

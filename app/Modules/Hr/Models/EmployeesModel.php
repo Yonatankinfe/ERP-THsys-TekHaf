@@ -351,6 +351,16 @@ class EmployeesModel extends Model
     }
 
     /**
+     * get employee by person hash id
+     * @param string $personHashId
+     * @return object|null
+     */
+    public function getEmployeeByPersonHashID($personHashId)
+    {
+        return $this->where('employees.hash_id', $personHashId)->first();
+    }
+
+    /**
      * get employees by department id
      * @return array|Employee[]
      */

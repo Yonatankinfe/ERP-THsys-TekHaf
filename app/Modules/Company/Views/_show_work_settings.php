@@ -148,7 +148,7 @@
                 </div>
             </div>
             <div class="modal-footer border-0">
-                <button type="button" class="btn btn-secondary" onclick="closeModal()"><?= lang('Company.close') ?></button>
+                <button type="button" class="btn btn-outline-secondary rounded-pill"  onclick="closeModal()"><?= lang('Company.close') ?></button>
             </div>
         </div>
     </div>

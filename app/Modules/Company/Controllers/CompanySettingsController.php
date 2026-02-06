@@ -18,7 +18,10 @@ use App\Modules\Documents\Services\DocumentsService;
 use App\Modules\Company\Models\CompanyModel;
 use App\Modules\Company\Models\LeaveTypeModel;
 use App\Modules\Company\Models\CompanyWorkSettingsModel;
+use App\Modules\Company\Models\PositionsModel;
+use App\Modules\Company\Models\SuccessionRulesModel;
 use App\Modules\Payroll\Models\BanksModel;
+use App\Modules\Company\Models\JobSettingsModel;
 
 
 class CompanySettingsController extends AdminController
@@ -26,7 +29,6 @@ class CompanySettingsController extends AdminController
     protected $theme      = 'Admin';
     protected $adminLink;
     protected $viewPrefix = 'App\Modules\Company\Views\\';
-
     protected $companyModel;
     protected $leaveModel;
     protected $workSettingsModel;
@@ -34,6 +36,13 @@ class CompanySettingsController extends AdminController
     protected $documentTypeModel;
     protected $documentsService;
     protected $documentsModel;
+    protected $JobSettingsModel;
+    protected $SuccessionRulesModel;
+    protected $WorkSettingsModel;
+    protected $workSettingsLink;
+    protected $jobSettingsModel;
+    protected $jobSettingsLink;
+    protected $PositionsModel;
 
     public function initController(
         RequestInterface $request,
@@ -43,6 +52,9 @@ class CompanySettingsController extends AdminController
         parent::initController($request, $response, $logger);
 
         $this->adminLink         = site_url(ADMIN_AREA . '/settings/company/');
+        $this->workSettingsLink = site_url(ADMIN_AREA . '/settings/company/work-settings/');
+        $this->jobSettingsLink     = site_url(ADMIN_AREA . '/settings/company/job-settings/');
+        $this->successionRulesLink = site_url(ADMIN_AREA . '/settings/company/');
         $this->companyModel      = new CompanyModel();
         $this->leaveModel        = new LeaveTypeModel();
         $this->workSettingsModel = new CompanyWorkSettingsModel();
@@ -50,49 +62,69 @@ class CompanySettingsController extends AdminController
         $this->documentTypeModel = new DocumentTypeModel();
         $this->documentsService  = new DocumentsService();
         $this->documentsModel    = new DocumentsModel();
+        $this->JobSettingsModel = new JobSettingsModel();
+        $this->SuccessionRulesModel = new SuccessionRulesModel();
+        $this->WorkSettingsModel = new CompanyWorkSettingsModel();
+        $this->jobSettingsModel = new JobSettingsModel();
+        $this->PositionsModel = new PositionsModel();
+
     }
 
     /**
      * Display the Company settings page.
+     * 
+     * @return string
      */
     public function index()
     {
+        
         $adminLink        = $this->adminLink;
-        $workSettingsLink = site_url(ADMIN_AREA . '/settings/company/work-settings/');
 
         // Try to load the first (and only) row from `company`
         $company      = $this->companyModel->first();
         $leave        = $this->leaveModel->findall();
         $workSettings = $this->workSettingsModel->findall();
         $banks        = $this->banksModel->findAll();
-
-        $documenTypes = $this->documentTypeModel->findall();
+        //$documenTypes = $this->documentTypeModel->findall();
+        $workSettings = $this->WorkSettingsModel->findall();
+        $successionRulesLink = site_url(ADMIN_AREA . '/settings/company/succession-rules/');
+        $successionRules = $this->SuccessionRulesModel->getActiveRulesWithPositions();
+        $jobSettings     = $this->JobSettingsModel->getSettings();
 
         $companyDocuments = [];
         if ($company) {
-            $companyDocuments = $this->documentsModel
-                ->where('document_types', 'company_informations')
-                ->where('type_id', $company->id)
-                ->orderBy('uploaded_at', 'DESC')
-                ->findAll();
+
+            $companyDocuments = $this->documentsModel->getCompanyDocuments($company->id);
         }
 
-        return $this->render($this->viewPrefix . 'company_settings', [
-            'config'    => config('Company'),
-            'activeTab' => setting('Company.protocol') ?? 'smtp',
-            'leave' => $leave,
+        $data = [
+            'config'            => config('Company'),
+            'activeTab'         => setting('Company.protocol') ?? 'smtp',
+            'leave'             => $leave,
             'workSettings'      => $workSettings,
+            'successionRules'   => $successionRules,
+            'jobSettings'        => $jobSettings,
             'banks'             => $banks,
-            'documenTypes'      => $documenTypes,
+            //'documenTypes'      => $documenTypes,
             'companyDocuments'  => $companyDocuments,
             'adminLink'         => $this->adminLink,
-            'workSettingsLink'  => $workSettingsLink,
+            'successionRulesLink' =>$successionRulesLink,
+            'workSettingsLink'  => $this->workSettingsLink,
             'company'           => $company, 
-        ]);
+            'jobSettingsLink'   => $this->jobSettingsLink,
+
+        ];
+
+        $view = $this->viewPrefix . 'company_settings';
+
+        return $this->render($view,$data);
     }
 
     /**
      * HTMX endpoint: show modal to add a new company document.
+     * 
+     * @return string
+     * 
      */
     public function addCompanyDocumentModal()
     {
@@ -106,14 +138,20 @@ class CompanySettingsController extends AdminController
 
         helper('form');
 
-        return $this->render($this->viewPrefix . '_add_company_document', [
+        $data = [
             'documenTypes' => $documenTypes,
             'adminLink'    => $this->adminLink,
-        ]);
+        ];
+
+        $view = $this->viewPrefix . '_add_company_document';
+        return $this->render($view,$data);
     }
 
     /**
      * Handle upload of a company-related document via the shared Documents module.
+     * 
+     * @return RedirectResponse
+     * 
      */
     public function addCompanyDocument()
     {
@@ -153,10 +191,13 @@ class CompanySettingsController extends AdminController
 
     /**
      * HTMX endpoint: show modal to edit an existing company document.
+     * 
+     * @param string $hashId
+     * @return string
      */
     public function editCompanyDocumentModal(string $hashId)
     {
-        $document = $this->documentsModel->where('hash_id', $hashId)->where('deleted_at', null)->first();
+        $document = $this->documentsModel->getDocumentByHashId($hashId);
 
         if (! $document) {
             return redirect()->to($this->adminLink)->with('error', 'Company document not found.');
@@ -166,19 +207,26 @@ class CompanySettingsController extends AdminController
 
         helper('form');
 
-        return $this->render($this->viewPrefix . '_edit_company_document', [
+        $view = $this->viewPrefix . '_edit_company_document';
+
+        $data = [
             'document'     => $document,
             'documenTypes' => $documenTypes,
             'adminLink'    => $this->adminLink,
-        ]);
+        ];
+
+        return $this->render($view,$data);
     }
 
     /**
-     * Handle update of an existing company document (metadata and optional file).
+     * Handle update of an existing company document (metadata and optional file)
+     * 
+     * @param string $hashId
+     * @return RedirectResponse
      */
     public function editCompanyDocument(string $hashId)
     {
-        $document = $this->documentsModel->where('hash_id', $hashId)->where('deleted_at', null)->first();
+        $document = $this->documentsModel->getDocumentByHashId($hashId);
 
         if (! $document) {
             return redirect()->to($this->adminLink)->with('error', 'Company document not found.');
@@ -225,11 +273,14 @@ class CompanySettingsController extends AdminController
     }
 
     /**
-     * HTMX endpoint: confirmation modal for deleting a company document.
+     * HTMX endpoint: confirmation modal for deleting a company document
+     * 
+     * @param string $hashId
+     * @return string
      */
     public function deleteCompanyDocument(string $hashId)
     {
-        $document = $this->documentsModel->where('hash_id', $hashId)->where('deleted_at', null)->first();
+        $document = $this->documentsModel->getDocumentByHashId($hashId);
 
         if (! $document) {
             return redirect()->to($this->adminLink)->with('error', 'Company document not found.');
@@ -237,18 +288,25 @@ class CompanySettingsController extends AdminController
 
         helper('form');
 
-        return $this->render($this->viewPrefix . '_remove_company_document', [
+        $veiw = $this->viewPrefix . '_remove_company_document';
+
+        $data = [
             'document'  => $document,
             'adminLink' => $this->adminLink,
-        ]);
+        ];
+
+        return $this->render($veiw,$data);
     }
 
     /**
-     * Actually remove the company document (soft delete).
+     * Actually remove the company document (soft delete)
+     * 
+     * @param string $hashId
+     * @return RedirectResponse
      */
     public function removeCompanyDocument(string $hashId)
     {
-        $document = $this->documentsModel->where('hash_id', $hashId)->where('deleted_at', null)->first();
+        $document = $this->documentsModel->getDocumentByHashId($hashId);
 
         if (! $document) {
             return redirect()->to($this->adminLink)->with('error', 'Company document not found.');
@@ -263,6 +321,10 @@ class CompanySettingsController extends AdminController
 
     /**
      * Saves the company settings into the `company` table.
+     * 
+     * @return RedirectResponse|string
+     * @throws \ReflectionException
+     * 
      */
     public function save()
     {
@@ -389,23 +451,37 @@ class CompanySettingsController extends AdminController
         return redirect()->to($this->adminLink)->with('success', 'The Company have been saved.');
     }
 
+    /**
+     * HTMX - Leave Types
+     * 
+     * @return string
+     */
     public function addLeaveType()
     {
         // Try to load the first (and only) row from `company`
         $leave = $this->leaveModel->findall();
 
         helper('form');
-        return $this->render($this->viewPrefix . '_add_leave_type', [
+
+        $data = [
             'leave' => $leave,
             'adminLink' => $this->adminLink,
-        ]);
+        ];
+
+        $view = $this->viewPrefix . '_add_leave_type';
+
+        return $this->render($view,$data);
     }
 
+    /**
+     * Handle adding a new leave type
+     * @return RedirectResponse
+     * @throws \ReflectionException
+     */
     public function addNewLeaveType()
     {
         $adminLink = $this->adminLink;
 
-    
             $data = [
                 'hash_id' => $this->generateUniqueHashId(),
                 'name' => $this->request->getPost('name'),
@@ -467,60 +543,90 @@ class CompanySettingsController extends AdminController
         // Try to insert
         if ($this->leaveModel->insert($data)) {
             // Success: Redirect to the leave types page with success message
-            return redirect()->to($adminLink)->with('message', lang('Bonfire.resourceSaved', [lang('LeaveTypes.leaveType')]));
+            return redirect()->to($adminLink)->with('message', lang('Bonfire.resourceSaved'));
         } else {
             // Failure: Redirect back with error message
-            return redirect()->back()->withInput()->with('errors', [lang('Bonfire.resourceNotSaved', [lang('LeaveTypes.leaveType')])]);
+            return redirect()->back()->withInput()->with('errors', [lang('Bonfire.resourceNotSaved')]);
         }
 
 
         // If not a POST request, load the leave types view
         $leave = $this->leaveModel->findAll();
-        return $this->render($this->viewPrefix . 'company_settings', [
+
+        $data =  [
             'config' => config('Company'),
             'activeTab' => setting('Company.protocol') ?? 'smtp',
             'leave' => $leave,
-        ]);
+        ];
+
+        $view = $this->viewPrefix . 'company_settings';
+
+        return $this->render($view,$data);
     }
 
+    /**
+     * HTMX - Show Leave Type Details Modal
+     * @param string $hashId
+     * @return string
+     */
     public function show($hashId)
     {
-        $leave = $this->leaveModel->where('hash_id', $hashId)->first();
+        $leave = $this->leaveModel->getLeaveTypeByHashId($hashId);
         if (!$leave) {
             return redirect()->back()->with('error', lang('Bonfire.resourceNotFound', [lang('Leave.leaveType')]));
         }
 
         helper('form');
-        return $this->render($this->viewPrefix . '_show_leave_type', [
+
+        $data =[
             'leave' => $leave,
-        ]);
+        ];
+
+        $view = $this->viewPrefix . '_show_leave_type';
+
+        return $this->render($view,$data);
     }
    
-   public function edit($hashId){
-        $leave = $this->leaveModel->where('hash_id', $hashId)->first();
+    /**
+     * HTMX - Edit Leave Type Modal
+     * 
+     * @param string $hashId
+     * @return string
+     */
+    public function edit($hashId){
+        $leave = $this->leaveModel->getLeaveTypeByHashId($hashId);
         if (!$leave) {
             return redirect()->to($this->adminLink)->with('error', lang('Bonfire.resourceNotFound', [lang('Leave.leaveType')]));
         }
 
         helper('form');
-        return $this->render($this->viewPrefix . '_edit_leave_type', [
+        $data = [
             'leave' => $leave,
             'adminLink' => $this->adminLink
-        ]);
+        ];
 
+        $view = $this->viewPrefix . '_edit_leave_type';
+        return $this->render($view ,$data);
    }
+
+   /**
+    * Handle editing an existing leave type
+    *
+    * @param string $hashId
+    * @return RedirectResponse|string
+    */
    public function editLeaveType($hashId)
     {
         $adminLink = $this->adminLink;
 
         // Find the leave type by hash_id
-        $leave = $this->leaveModel->where('hash_id', $hashId)->first();
+        $leave = $this->leaveModel->getLeaveTypeByHashId($hashId);
         if (!$leave) {
             return redirect()->to($adminLink)->with('error', lang('Bonfire.resourceNotFound', [lang('LeaveTypes.leaveType')]));
         }
 
         // Check if the request is a POST
-    $data = [
+        $data = [
                 'name' => $this->request->getPost('name'),
                 'leave_code' => $this->request->getPost('leave_code'),
                 'description' => $this->request->getPost('description'),
@@ -564,31 +670,54 @@ class CompanySettingsController extends AdminController
 
         // If not a POST request, load the edit form with existing data
         $leave = $this->leaveModel->findAll();
-        return $this->render($this->viewPrefix . 'company_settings', [
+
+        $data = [
             'config' => config('Company'),
             'activeTab' => setting('Company.protocol') ?? 'smtp',
             'leave' => $leave,
             'leaveType' => $leave, // Pass the specific leave type to the view
-        ]);
+        ];
+
+        $view = $this->viewPrefix . 'company_settings';
+
+        return $this->render($view,$data);
     }
+
+    /**
+     * HTMX - Delete Leave Type Modal
+     * 
+     * @param string $hashId
+     * @return string
+     */
     public function delete($hashId)
     {
 
-        $leave = $this->leaveModel->where('hash_id', $hashId)->first();
+        $leave = $this->leaveModel->getLeaveTypeByHashId($hashId);
         if (!$leave) {
             return redirect()->back()->with('error', lang('Bonfire.resourceNotFound', [lang('Leave.leaveType')]));
         }
 
         helper('form');
-        return $this->render($this->viewPrefix . '_remove_leave_type', [
+
+        $data = [
             'leave' => $leave,
             'adminLink' => $this->adminLink
-        ]);
+        ];
+
+        $view = $this->viewPrefix . '_remove_leave_type';
+
+        return $this->render($view,$data);
     }
 
+    /**
+     * Handle removing an existing leave type
+     *
+     * @param string $hashId
+     * @return RedirectResponse|string
+     */
     public function removeLeaveType($hashId){
         $adminLink = $this->adminLink;
-        $leave = $this->leaveModel->where('hash_id', $hashId)->first();
+        $leave = $this->leaveModel->getLeaveTypeByHashId($hashId);
         if (!$leave) {
             return redirect()->back()->with('error', lang('Bonfire.resourceNotFound', [lang('Leave.leaveType')]));
         }
@@ -606,34 +735,48 @@ class CompanySettingsController extends AdminController
             return redirect()->back()->withInput()->with('error', 'leave type removed unsuccessfully');;
         }
 
-
         // If not a POST request, load the edit form with existing data
         $leave = $this->leaveModel->findAll();
-        return $this->render($this->viewPrefix . 'company_settings', [
+
+        $data = [
             'config' => config('Company'),
             'activeTab' => setting('Company.protocol') ?? 'smtp',
             'leave' => $leave,
             'leaveType' => $leave, // Pass the specific leave type to the view
-        ]);
+        ];
+
+        $view = $this->viewPrefix . 'company_settings';
+
+        return $this->render($view,$data);
     }
 
-    // Work Settings Methods
+    /**
+     * HTMX - Add Work Settings Modal
+     * 
+     * @return string
+     */
     public function addWorkSettings()
     {
-        $workSettingsLink = site_url(ADMIN_AREA . '/settings/company/work-settings/');
         $workSettings = $this->workSettingsModel->findall();
 
         helper('form');
-        return $this->render($this->viewPrefix . '_add_work_settings', [
+
+        $data =  [
             'workSettings' => $workSettings,
-            'workSettingsLink' => $workSettingsLink,
-        ]);
+            'workSettingsLink' => $this->workSettingsLink,
+        ];
+
+        $view = $this->viewPrefix . '_add_work_settings';
+
+        return $this->render($view,$data);
     }
 
+    /**
+     * Handle adding new work settings
+     * @return RedirectResponse
+     */
     public function AddNewWorkSettings()
     {
-        $workSettingsLink = site_url(ADMIN_AREA . '/settings/company/');
-
         // Get form data
         $workingDays = $this->request->getPost('working_days');
         if (is_array($workingDays)) {
@@ -681,12 +824,18 @@ class CompanySettingsController extends AdminController
 
         // Try to insert
         if ($this->workSettingsModel->insert($data)) {
-            return redirect()->to($workSettingsLink)->with('message', 'Work settings saved successfully');
+            return redirect()->to($this->adminLink)->with('message', 'Work settings saved successfully');
         } else {
             return redirect()->back()->withInput()->with('errors', ['Work settings could not be saved']);
         }
     }
 
+    /**
+     * Display work settings for a specific ID
+     * 
+     * @param int $id Work settings ID
+     * @return \CodeIgniter\HTTP\RedirectResponse|string Redirect if not found, or rendered view
+     */
     public function showWorkSettings($id)
     {
         $workSettings = $this->workSettingsModel->find($id);
@@ -695,34 +844,52 @@ class CompanySettingsController extends AdminController
         }
 
         helper('form');
-        return $this->render($this->viewPrefix . '_show_work_settings', [
+
+        $data = [
             'workSettings' => $workSettings,
-        ]);
+        ];
+
+        $view = $this->viewPrefix . '_show_work_settings';
+
+        return $this->render($view,$data);
     }
 
+    /**
+     * Display form to edit work settings
+     * 
+     * @param int $id Work settings ID
+     * @return \CodeIgniter\HTTP\RedirectResponse|string Redirect if not found, or rendered edit form
+     */
     public function editWorkSettings($id)
     {
-        $workSettingsLink = site_url(ADMIN_AREA . '/settings/company/');
-        $WorkSettingsModel = new CompanyWorkSettingsModel();
-        $workSettings = $WorkSettingsModel->find($id);
+        $workSettings = $this->WorkSettingsModel->find($id);
         if (!$workSettings) {
             return redirect()->back()->with('error', 'Work settings not found');
         }
 
         helper('form');
-        return $this->render($this->viewPrefix . '_edit_work_settings', [
+
+        $data = [
             'workSettings' => $workSettings,
-            'workSettingsLink' => $workSettingsLink
-        ]);
+            'workSettingsLink' => $this->workSettingsLink
+        ];
+
+        $view = $this->viewPrefix . '_edit_work_settings';
+
+        return $this->render($view,$data);
     }
 
+    /**
+     * Update work settings
+     * 
+     * @param int $id Work settings ID
+     * @return \CodeIgniter\HTTP\RedirectResponse Redirect with success or error message
+     */
     public function EditWorkSetting($id)
     {
-        $workSettingsLink = site_url(ADMIN_AREA . '/settings/company/');
-
         $workSettings = $this->workSettingsModel->find($id);
         if (!$workSettings) {
-            return redirect()->to($workSettingsLink)->with('error', 'Work settings not found');
+            return redirect()->to($this->workSettingsLink)->with('error', 'Work settings not found');
         }
 
         // Get form data
@@ -770,58 +937,379 @@ class CompanySettingsController extends AdminController
         }
 
         if ($this->workSettingsModel->update($workSettings->id, $data)) {
-            return redirect()->to($workSettingsLink)->with('success', 'Work settings updated successfully');
+            return redirect()->to($this->workSettingsLink)->with('success', 'Work settings updated successfully');
         } else {
             return redirect()->back()->withInput()->with('error', 'Work settings could not be updated');
         }
     }
 
+    /**
+     * Display confirmation form for deleting work settings
+     * 
+     * @param int $id Work settings ID
+     * @return \CodeIgniter\HTTP\RedirectResponse|string Redirect if not found, or rendered confirmation view
+     */
     public function deleteWorkSettings($id)
     {
-        $workSettingsLink = site_url(ADMIN_AREA . '/settings/company/');
         $workSettings = $this->workSettingsModel->find($id);
         if (!$workSettings) {
             return redirect()->back()->with('error', 'Work settings not found');
         }
 
         helper('form');
-        return $this->render($this->viewPrefix . '_remove_work_settings', [
+
+        $data = [
             'workSettings' => $workSettings,
-            'workSettingsLink' => $workSettingsLink
-        ]);
+            'workSettingsLink' => $this->workSettingsLink
+        ];
+
+        $view = $this->viewPrefix . '_remove_work_settings';
+
+        return $this->render($view,$data);
     }
 
+    /**
+     * Delete work settings
+     * 
+     * @param int $id Work settings ID
+     * @return \CodeIgniter\HTTP\RedirectResponse Redirect with success or error message
+     */
     public function RemoveWorkSettings($id)
     {
-        $workSettingsLink = site_url(ADMIN_AREA . '/settings/company/');
         $workSettings = $this->workSettingsModel->find($id);
         if (!$workSettings) {
             return redirect()->back()->with('error', 'Work settings not found');
         }
 
         if ($this->workSettingsModel->delete($workSettings->id)) {
-            return redirect()->to($workSettingsLink)->with('success', 'Work settings removed successfully');
+            return redirect()->to($this->workSettingsLink)->with('success', 'Work settings removed successfully');
         } else {
             return redirect()->back()->withInput()->with('error', 'Work settings could not be removed');
         }
     }
 
+    /**
+     * Display form to add job settings
+     * 
+     * @return string Rendered add job settings form
+     */
+    public function jobSettingsAdd()
+    {
+        $jobSettings      = $this->jobSettingsModel->getSettings();
+
+        helper('form');
+
+        return $this->render($this->viewPrefix . '_add_job_setting', [
+            'jobSettings'     => $jobSettings,
+            'jobSettingsLink' => $this->jobSettingsLink,
+        ]);
+    }
+
+    /**
+     * Store new job settings
+     * 
+     * Validates and saves job evaluation weight settings for internal and external candidates.
+     * Ensures total weights sum to 100% for each evaluation type.
+     * 
+     * @return \CodeIgniter\HTTP\RedirectResponse Redirect with success or error messages
+     */
+    public function jobSettingsStore()
+    {
+        $rules = [
+            'external_interview_weight'       => 'permit_empty|numeric|greater_than_equal_to[0]|less_than_equal_to[100]',
+            'external_written_exam_weight'    => 'permit_empty|numeric|greater_than_equal_to[0]|less_than_equal_to[100]',
+            'external_technical_exam_weight'  => 'permit_empty|numeric|greater_than_equal_to[0]|less_than_equal_to[100]',
+            'internal_exam_weight'            => 'permit_empty|numeric|greater_than_equal_to[0]|less_than_equal_to[100]', // written exam
+            'internal_technical_exam_weight'  => 'permit_empty|numeric|greater_than_equal_to[0]|less_than_equal_to[100]',
+            'internal_interview_weight'       => 'permit_empty|numeric|greater_than_equal_to[0]|less_than_equal_to[100]',
+            'internal_performance_weight'     => 'permit_empty|numeric|greater_than_equal_to[0]|less_than_equal_to[100]',
+            'internal_personnel_file_weight'  => 'permit_empty|numeric|greater_than_equal_to[0]|less_than_equal_to[100]',
+            'internal_tenure_weight'          => 'permit_empty|numeric|greater_than_equal_to[0]|less_than_equal_to[100]',
+        ];
+
+        if (! $this->validate($rules)) {
+            return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
+        }
+
+        $externalInterview = (float) ($this->request->getPost('external_interview_weight') ?? 0);
+        $externalWritten   = (float) ($this->request->getPost('external_written_exam_weight') ?? 0);
+        $externalTechnical = (float) ($this->request->getPost('external_technical_exam_weight') ?? 0);
+
+        // Internal: treat internal_exam_weight as written exam weight, and add separate weights
+        $internalWritten     = (float) ($this->request->getPost('internal_exam_weight') ?? 0);
+        $internalTechnical   = (float) ($this->request->getPost('internal_technical_exam_weight') ?? 0);
+        $internalInterview   = (float) ($this->request->getPost('internal_interview_weight') ?? 0);
+        $internalPerformance = (float) ($this->request->getPost('internal_performance_weight') ?? 0);
+        $internalPersonnel   = (float) ($this->request->getPost('internal_personnel_file_weight') ?? 0);
+        $internalTenure      = (float) ($this->request->getPost('internal_tenure_weight') ?? 0);
+
+        $externalTotal = $externalInterview + $externalWritten + $externalTechnical;
+        $internalTotal = $internalWritten
+            + $internalTechnical
+            + $internalInterview
+            + $internalPerformance
+            + $internalTenure
+            + $internalPersonnel;
+
+        $errors = [];
+
+        if ($externalTotal > 0 && abs($externalTotal - 100) > 0.01) {
+            $errors['external_total'] = 'External job evaluation weights must add up to 100%.';
+        }
+
+        if ($internalTotal > 0 && abs($internalTotal - 100) > 0.01) {
+            $errors['internal_total'] = 'Internal job evaluation weights must add up to 100%.';
+        }
+
+        if (! empty($errors)) {
+            return redirect()->to($this->adminLink)->with('errors', $errors);
+        }
+
+        $data = [
+            'external_interview_weight'       => $externalInterview,
+            'external_written_exam_weight'    => $externalWritten,
+            'external_technical_exam_weight'  => $externalTechnical,
+            'internal_exam_weight'            => $internalWritten,
+            'internal_technical_exam_weight'  => $internalTechnical,
+            'internal_interview_weight'       => $internalInterview,
+            'internal_performance_weight'     => $internalPerformance,
+            'internal_tenure_weight'          => $internalTenure,
+            'internal_personnel_file_weight'  => $internalPersonnel,
+        ];
+
+        $this->jobSettingsModel->saveSettings($data);
+
+        return redirect()->to($this->adminLink)->with('success', 'Job settings have been saved.');
+    }
+
+    /**
+     * Display form to add succession rule
+     * 
+     * @return string Rendered add succession rule form with positions list
+     */
+    public function addSuccessionRule()
+    {        
+        $positions = $this->PositionsModel->getActivePositions();
+        
+        helper('form');
+
+        $data = [
+            'positions' => $positions,
+            'successionRulesLink' => $this->successionRulesLink,
+        ];
+
+        $view = $this->viewPrefix . '_add_succession_rule';
+
+        return $this->render($view,$data);
+    }
+
+    /**
+     * Store new succession rule
+     * 
+     * Validates and saves a new succession rule between positions.
+     * Checks for duplicate rules before saving.
+     * 
+     * @return \CodeIgniter\HTTP\RedirectResponse Redirect with success or error messages
+     */
+    public function storeSuccessionRule()
+    {
+
+        // Validation rules
+        $rules = [
+            'from_position_id' => 'required|integer',
+            'to_position_id' => 'required|integer',
+            'rule_name' => 'required|string|min_length[2]|max_length[255]',
+            'minimum_years_in_position' => 'permit_empty|integer|greater_than_equal_to[0]',
+            'minimum_performance_rating' => 'permit_empty|decimal|greater_than_equal_to[0]|less_than_equal_to[5]'
+        ];
+
+        if (!$this->validate($rules)) {
+            return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
+        }
+
+        // Check if rule already exists between these positions
+        $fromPositionId = $this->request->getPost('from_position_id');
+        $toPositionId = $this->request->getPost('to_position_id');
+        
+        if ($this->SuccessionRulesModel->ruleExists($fromPositionId, $toPositionId)) {
+            return redirect()->back()->withInput()->with('error', 'A succession rule already exists between these positions');
+        }
+
+        $data = [
+            'from_position_id' => $fromPositionId,
+            'to_position_id' => $toPositionId,
+            'rule_name' => $this->request->getPost('rule_name'),
+            'minimum_years_in_position' => $this->request->getPost('minimum_years_in_position') ?: null,
+            'minimum_performance_rating' => $this->request->getPost('minimum_performance_rating') ?: null,
+            'description' => $this->request->getPost('description'),
+            'is_active' => 1,
+            'created_by' => auth()->id()
+        ];
+
+        if ($this->SuccessionRulesModel->insert($data)) {
+            return redirect()->to($this->successionRulesLink)->with('success', 'Succession rule added successfully');
+        } else {
+            return redirect()->back()->withInput()->with('error', 'Succession rule could not be added');
+        }
+    }
+
+    /**
+     * Display succession rule details
+     * 
+     * @param string $hashId Hashed succession rule ID
+     * @return \CodeIgniter\HTTP\RedirectResponse|string Redirect if not found, or rendered view
+     */
+    public function showSuccessionRule($hashId)
+    {        
+        $successionRule = $this->SuccessionRulesModel->getByHashIdWithPositions($hashId);
+        if (!$successionRule) {
+            return redirect()->back()->with('error', 'Succession rule not found');
+        }
+
+        helper('form');
+
+        $data = [
+            'successionRule' => $successionRule,
+        ];
+
+        $view = $this->viewPrefix . '_show_succession_rule';
+
+        return $this->render($view,$data);
+    }
+
+    /**
+     * Display form to edit succession rule
+     * 
+     * @param string $hashId Hashed succession rule ID
+     * @return \CodeIgniter\HTTP\RedirectResponse|string Redirect if not found, or rendered edit form
+     */
+    public function editSuccessionRule($hashId)
+    {
+        
+        
+        $successionRule = $this->SuccessionRulesModel->getByHashId($hashId);
+        if (!$successionRule) {
+            return redirect()->back()->with('error', 'Succession rule not found');
+        }
+        
+        $positions = $this->PositionsModel->getActivePositions();
+
+        helper('form');
+
+        $data = [
+            'successionRule' => $successionRule,
+            'positions' => $positions,
+            'successionRulesLink' => $this->successionRulesLink
+        ]; 
+        $view = $this->viewPrefix . '_edit_succession_rule';
+
+        return $this->render($view, $data);
+    }
+
+    /**
+     * Update succession rule
+     * 
+     * @param string $hashId Hashed succession rule ID
+     * @return \CodeIgniter\HTTP\RedirectResponse Redirect with success or error messages
+     */
+    public function updateSuccessionRule($hashId)
+    {
+        $successionRule = $this->SuccessionRulesModel->getByHashId($hashId);
+        if (!$successionRule) {
+            return redirect()->to($this->successionRulesLink)->with('error', 'Succession rule not found');
+        }
+
+        // Validation rules
+        $rules = [
+            'from_position_id' => 'required|integer',
+            'to_position_id' => 'required|integer',
+            'rule_name' => 'required|string|min_length[2]|max_length[255]',
+            'minimum_years_in_position' => 'permit_empty|integer|greater_than_equal_to[0]',
+            'minimum_performance_rating' => 'permit_empty|decimal|greater_than_equal_to[0]|less_than_equal_to[5]'
+        ];
+
+        if (!$this->validate($rules)) {
+            return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
+        }
+
+        // Check if rule already exists between these positions (excluding current rule)
+        $fromPositionId = $this->request->getPost('from_position_id');
+        $toPositionId = $this->request->getPost('to_position_id');
+        
+        if ($this->SuccessionRulesModel->ruleExists($fromPositionId, $toPositionId, $successionRule->id)) {
+            return redirect()->back()->withInput()->with('error', 'A succession rule already exists between these positions');
+        }
+
+        $data = [
+            'from_position_id' => $fromPositionId,
+            'to_position_id' => $toPositionId,
+            'rule_name' => $this->request->getPost('rule_name'),
+            'minimum_years_in_position' => $this->request->getPost('minimum_years_in_position') ?: null,
+            'minimum_performance_rating' => $this->request->getPost('minimum_performance_rating') ?: null,
+            'description' => $this->request->getPost('description')
+        ];
+
+        if ($this->SuccessionRulesModel->update($successionRule->id, $data)) {
+            return redirect()->to($this->successionRulesLink)->with('success', 'Succession rule updated successfully');
+        } else {
+            return redirect()->back()->withInput()->with('error', 'Succession rule could not be updated');
+        }
+    }
+
+    /**
+     * Display confirmation form for deleting succession rule
+     * 
+     * @param string $hashId Hashed succession rule ID
+     * @return \CodeIgniter\HTTP\RedirectResponse|string Redirect if not found, or rendered confirmation view
+     */
+    public function deleteSuccessionRule($hashId)
+    {        
+        $successionRule = $this->SuccessionRulesModel->getByHashIdWithPositions($hashId);
+        if (!$successionRule) {
+            return redirect()->back()->with('error', 'Succession rule not found');
+        }
+
+        helper('form');
+
+        $data = [
+            'successionRule' => $successionRule,
+            'successionRulesLink' => $this->successionRulesLink
+        ];
+
+        $view = $this->viewPrefix . '_remove_succession_rule';
+
+        return $this->render($view,$data);
+    }
+
+    /**
+     * Handle removing a succession rule
+     * 
+     * @param string $hashId
+     * @return RedirectResponse
+     */
+    public function removeSuccessionRule($hashId)
+    {
+        
+        $successionRule = $this->SuccessionRulesModel->getByHashId($hashId);
+        if (!$successionRule) {
+            return redirect()->back()->with('error', 'Succession rule not found');
+        }
+
+        if ($this->SuccessionRulesModel->delete($successionRule->id)) {
+            return redirect()->to($this->successionRulesLink)->with('success', 'Succession rule removed successfully');
+        } else {
+            return redirect()->back()->with('error', 'Succession rule could not be removed');
+        }
+    }
+
+    /**
+     * Generate a unique hash ID.
+     * @return string
+     */
     private function generateUniqueHashId(): string
     {
-        // Generate 9 random bytes (results in 18 hex characters)
-        // You can adjust the number of bytes (e.g., 16 for 32 hex chars) if needed
         $randomBytes = random_bytes(9);
-
-        // Convert the binary data to a hexadecimal string
         $hashId = bin2hex($randomBytes);
-
-        // Optional: Check for collisions (very unlikely with 9 bytes, but good practice for critical systems)
-        // $branchModel = new BranchModel();
-        // while ($branchModel->where('hash_id', $hashId)->first()) {
-        //     $randomBytes = random_bytes(9);
-        //     $hashId = bin2hex($randomBytes);
-        // }
-
         return $hashId;
     }
 }

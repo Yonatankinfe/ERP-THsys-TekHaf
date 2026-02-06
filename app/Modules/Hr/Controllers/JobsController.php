@@ -1173,6 +1173,7 @@ class JobsController extends AdminController
             /* public function rejectedby($hashId)
             {
                 $jobsModel = model($this->modelPrefix . 'JobsModel');
+                $job = $jobsModel->where('hash_id', $hashId)->first();
 
                 if (! $job) {
                     return redirect()->to($this->adminLink)->with('error', 'Personnel request not found.');

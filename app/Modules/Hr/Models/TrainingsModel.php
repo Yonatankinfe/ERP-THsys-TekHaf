@@ -239,6 +239,16 @@ class TrainingsModel extends Model
     }
 
     /**
+     * get transfer by employee id
+     * @param int $employeeId
+     * @return array|Training[]
+     */
+    public function getTransferByEmployeeId($employeeId){
+        return $this->where('employee_id', $employeeId)
+            ->findAll();
+    }
+
+    /**
      * get selected departments for trainings
      * @param string $startDate
      * @param string $endDate
