@@ -87,7 +87,7 @@ class EmployeesController extends AdminController
     protected $employeeBankModel;
     protected $pensionRulesModel;
     protected $benefitTypeModel;
-
+    protected $date;
     /**
      * @var string The theme used for rendering views.
      */
@@ -1159,7 +1159,7 @@ class EmployeesController extends AdminController
         $view = $this->viewPrefix . "employees/_import";
         return $this->render($view, $data);
     }
-    
+
     /**
      * creat employee and user using CSV or XLSX file
      * 
@@ -1237,7 +1237,7 @@ class EmployeesController extends AdminController
                 }
                 $stringArr = [];
                 foreach ($strings->si as $si) {
-                    $stringArr[] = (string)$si->t;
+                    $stringArr[] = (string) $si->t;
                 }
 
                 // Extract worksheet data (assuming sheet1.xml, first sheet only)
@@ -1256,7 +1256,7 @@ class EmployeesController extends AdminController
                     $rowData = [];
                     foreach ($xmlRow->c as $c) {
                         $attr = $c->attributes();
-                        $ref = (string)$attr['r']; // e.g., "C3"
+                        $ref = (string) $attr['r']; // e.g., "C3"
                         preg_match('/([A-Z]+)(\d+)/', $ref, $matches);
                         $colLetter = $matches[1];
                         $colIndex = 0;
@@ -1265,10 +1265,10 @@ class EmployeesController extends AdminController
                         }
                         $colIndex--; // 0-based index
                         if (isset($attr['t']) && $attr['t'] == 's') {
-                            $index = (int)$c->v;
+                            $index = (int) $c->v;
                             $value = isset($stringArr[$index]) ? $stringArr[$index] : '';
                         } else {
-                            $value = (string)$c->v;
+                            $value = (string) $c->v;
                         }
                         $rowData[$colIndex] = $value;
                     }
@@ -1324,11 +1324,8 @@ class EmployeesController extends AdminController
                 $postData['last_name'] = trim($data['Last Name'] ?? '');
                 $postData['grand_father_name'] = trim($data['Grand Father Name'] ?? '');
                 $postData['primary_email'] = trim($data['Email'] ?? '');
-                $postData['physical_status'] = trim($data['physical_status'] ?? '');
-                $postData['postal_address'] = trim($data['postal_address'] ?? '');
-                $postData['telephone_number'] = trim($data['telephone_number'] ?? '');
-
-
+                $postData['telephone_number'] = trim($data['Telephone Number'] ?? '');
+                $postData['telephone_number'] = trim($data[' Gender '] ?? '');
 
                 // Proceed with user and employee creation (mimicking save() logic for new entries)
                 $employeeId = null;
@@ -1431,11 +1428,11 @@ class EmployeesController extends AdminController
                 $employee->physical_status = 'fit';
 
                 if (empty($employee->date_of_birth) || $employee->date_of_birth === "0000-00-00") {
-                    $employee->date_of_birth = 
+                    $employee->date_of_birth = $this->date;
                 }
 
-                if (empty($employee->hired) || $employee->date_of_birth === "0000-00-00") {
-                    $employee->date_of_birth = 
+                if (empty($employee->hire_date) || $employee->hire_date === "0000-00-00") {
+                    $employee->hire_date = $this->date;
                 }
 
                 // Generate employee number
@@ -2499,12 +2496,12 @@ class EmployeesController extends AdminController
             "cgpa" => $this->request->getPost("cgpa"),
             "end_date" => $this->request->getPost("end_date"),
         ];
-        if ($educationHistoryModel->save($data)) {
+        if ($this->educationHistoryModel->save($data)) {
             return redirect()
                 ->to($this->adminLink . "edit/" . $employee->hash_id)
                 ->with("success", "Education history updated successfully");
         } else {
-            $errors = $educationHistoryModel->errors();
+            $errors = $this->educationHistoryModel->errors();
             return redirect()
                 ->to($this->adminLink . "edit/" . $employee->hash_id)
                 ->with("error", "Education history updated unsuccessfully");
@@ -2595,7 +2592,7 @@ class EmployeesController extends AdminController
         }
 
         // Update the deleted_at column instead of deleting
-        $updated = $workExperienceModel
+        $updated = $this->workExperiencesEmployeeModel
             ->where("id", $workExperience->id)
             ->set(["deleted_at" => $this->now])
             ->update();

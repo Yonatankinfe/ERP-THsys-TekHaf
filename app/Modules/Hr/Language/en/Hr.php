@@ -2,7 +2,14 @@
 
 return [
     //Employee
-
+    'importEmployees' => 'Import employees',
+    'download' => 'Download',
+    'dropFileHere'=> 'Drop file here',
+    'browseFiles'=> 'Browse files',
+    'import'=> 'Import',
+    'cancel'=> 'Cancel',
+    'selectedFile'=> 'Selected file',
+    'dragAndDrop'=> 'Drag and drop',
     'disabled' => 'Disabled',
     'fit' => 'Fit',
     'widowed' => 'Widowed',
@@ -26,7 +33,6 @@ return [
     'jobTitleAndDepartment'       => 'Job title & Department',
     'addDocument' => 'Add Document',
     'attachments' => 'Attachments',
-    'probation'=> 'Probation',
     'hire_date_tenure'=> 'Hire date / Tenure',
     'pensionStatus'=> 'Pension status',
     'isSupervisor'   => 'Is supervisor',

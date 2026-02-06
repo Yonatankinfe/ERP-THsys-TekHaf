@@ -4,7 +4,7 @@
         <div class="modal-content shadow-lg border-0">
             <form action="<?= $adminLink . 'import' ?>" method="post" enctype="multipart/form-data">
                 <div class="modal-header border-0 pb-0">
-                    <h4 class="modal-title" id="rejectModalLabel">Import employees</h4>
+                    <h4 class="modal-title" id="rejectModalLabel"><?= lang('Hr.importEmployees') ?></h4>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"
                         onclick="closeModal()"></button>
                 </div>
@@ -15,7 +15,7 @@
                             ensure your
                             data matches our format.
                             <a href="<?= base_url('uploads/documents/other/Employee_Import_Format.xlsx') ?>" class="">
-                                Download
+                                <?= lang('Hr.download') ?>
                             </a>
                         </p>
                     </div>
@@ -29,9 +29,10 @@
                                     d="M8 2a5.53 5.53 0 0 0-3.594 1.342c-.766.66-1.321 1.52-1.464 2.383C1.266 6.095 0 7.555 0 9.318 0 11.366 1.708 13 3.781 13h8.906C14.502 13 16 11.57 16 9.773c0-1.636-1.242-2.969-2.834-3.194C12.923 3.999 10.69 2 8 2zm2.354 5.146a.5.5 0 0 1-.708.708L8.5 6.707V10.5a.5.5 0 0 1-1 0V6.707L6.354 7.854a.5.5 0 1 1-.708-.708l1.5-1.5a.5.5 0 0 1 .708 0l1.5 1.5z" />
                             </svg>
                         </div>
-                        <h6 class="fw-semibold">Drop file here</h6>
+                        <h6 class="fw-semibold"><?= lang('Hr.dropFileHere') ?></h6>
                         <span class="text-muted small">or <label for="file-upload" class="text-primary cursor-pointer"
-                                style="cursor: pointer; text-decoration: underline;">browse files</label></span>
+                                style="cursor: pointer; text-decoration: underline;">
+                                <?= lang('Hr.browseFiles') ?></label></span>
                         <input type="file" id="file-upload" name="upload_file" class="d-none"
                             accept=".xlsx, .xls, .csv">
                         <div id="file-name" class="mt-3 text-muted small"></div>
@@ -39,9 +40,10 @@
                 </div>
 
                 <div class="modal-footer border-0">
-                    <button type="submit" class="btn btn-primary rounded-pill px-4">Import</button>
-                    <button type="button" class="btn btn-light rounded-pill px-4 me-2"
-                        onclick="closeModal()">Cancel</button>
+                    <button type="submit" id="importBtn" class="btn btn-primary rounded-pill disabled px-4"><?= lang('Hr.import') ?></button>
+                    <button type="button" class="btn btn-light rounded-pill px-4 me-2" onclick="closeModal()">
+                        <?= lang('Hr.cancel') ?>
+                    </button>
                 </div>
             </form>
 
@@ -78,6 +80,11 @@
     const dropZone = document.getElementById('drop-zone');
     const fileInput = document.getElementById('file-upload');
     const fileNameDisplay = document.getElementById('file-name');
+    const importBtn = document.getElementById('importBtn');
+
+    if(fileInput.files.length > 0){
+        importBtn.classList.remove('disabled');
+    }
 
     dropZone.addEventListener('click', () => {
         fileInput.click();
