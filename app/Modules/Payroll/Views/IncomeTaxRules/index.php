@@ -8,7 +8,17 @@
         </div>
         <?php if (auth()->user()->can('payroll.create')): ?>
             <div class="col-auto">
-                <a href="<?= $adminLink . 'create' ?>" class="d-inline-flex align-items-center btn btn-primary px-4 py-2 rounded-pill"><?= lang('IncomeTaxRules.newIncomeTaxRule') ?></a>
+                <button
+                    type="button"
+                    class="d-inline-flex align-items-center btn btn-primary px-4 py-2 rounded-pill"
+                    hx-get="<?= $adminLink . 'create' ?>"
+                    hx-target="#modals-container"
+                    hx-trigger="click"
+                    hx-swap="innerHTML"
+                    _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop"
+                >
+                    <?= lang('IncomeTaxRules.newIncomeTaxRule') ?>
+                </button>
             </div>
         <?php endif ?>
     </div>    
@@ -115,15 +125,49 @@ $hasData = !empty($incomeTaxRules);
                                         <i class="fas fa-ellipsis-h"></i>
                                     </button>
                                     <ul class="dropdown-menu dropdown-menu-end">
-                                        <li><a class="dropdown-item" href="<?= $adminLink . 'show/' . $rule->hash_id ?>"><?= lang('IncomeTaxRules.view') ?></a></li>
+                                        <li>
+                                            <a
+                                                class="dropdown-item"
+                                                href="#"
+                                                hx-get="<?= $adminLink . 'show/' . $rule->hash_id ?>"
+                                                hx-target="#modals-container"
+                                                hx-trigger="click"
+                                                hx-swap="innerHTML"
+                                                _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop"
+                                            >
+                                                <?= lang('IncomeTaxRules.view') ?>
+                                            </a>
+                                        </li>
                                         <?php if (auth()->user()->can('payroll.edit')): ?>
-                                            <li><a class="dropdown-item" href="<?= $adminLink . 'edit/' . $rule->hash_id ?>"><?= lang('IncomeTaxRules.edit') ?></a></li>
+                                            <li><hr class="dropdown-divider"></li>
+                                            <li>
+                                                <a
+                                                    class="dropdown-item"
+                                                    href="#"
+                                                    hx-get="<?= $adminLink . 'edit/' . $rule->hash_id ?>"
+                                                    hx-target="#modals-container"
+                                                    hx-trigger="click"
+                                                    hx-swap="innerHTML"
+                                                    _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop"
+                                                >
+                                                    <?= lang('IncomeTaxRules.edit') ?>
+                                                </a>
+                                            </li>
                                         <?php endif ?>
                                         <?php if (auth()->user()->can('payroll.delete')): ?>
                                             <li><hr class="dropdown-divider"></li>
                                             <li>
-                                                <a class="dropdown-item text-danger" href="<?= $adminLink . 'delete/' . $rule->hash_id ?>" 
-                                                   onclick="return confirm('<?= lang('IncomeTaxRules.confirmDelete') ?>')"><?= lang('IncomeTaxRules.delete') ?></a>
+                                                <a
+                                                    class="dropdown-item text-danger"
+                                                    href="#"
+                                                    hx-get="<?= $adminLink . 'delete-modal/' . $rule->hash_id ?>"
+                                                    hx-target="#modals-container"
+                                                    hx-trigger="click"
+                                                    hx-swap="innerHTML"
+                                                    _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop"
+                                                >
+                                                    <?= lang('IncomeTaxRules.delete') ?>
+                                                </a>
                                             </li>
                                         <?php endif ?>
                                     </ul>

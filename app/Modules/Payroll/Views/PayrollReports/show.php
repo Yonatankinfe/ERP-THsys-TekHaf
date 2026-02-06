@@ -1,11 +1,5 @@
 <?php 
-/**
- * DEPRECATED: This view is no longer used.
- * All functionality has been migrated to PayrollPeriods/payroll_sheets.php
- * This file can be safely deleted.
- * 
- * Migration Date: November 7, 2025
- */
+
 $this->extend('master') ?>
 
 <?php $this->section('main') ?>

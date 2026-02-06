@@ -19,6 +19,7 @@ class EmployeesEducationHistoryModel extends Model
     public $categoriesKeys   = [];
     protected $allowedFields = [
         'hash_id',
+        'document_hash',
         'employee_id',
         'degree_name',
         'field_of_study', 
@@ -26,6 +27,7 @@ class EmployeesEducationHistoryModel extends Model
         'start_date',
         'end_date',
         'cgpa',
+        'status',
         'deleted_at',
         'created_at',
         'updated_at'

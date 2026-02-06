@@ -25,6 +25,7 @@ return [
     'jobTitle'       => 'Job title',
     'jobTitleAndDepartment'       => 'Job title & Department',
     'addDocument' => 'Add Document',
+    'addPersonalGuarantorDocument' => 'Add personal guarantor document',
     'attachments' => 'Attachments',
     'probation'=> 'Probation',
     'hire_date_tenure'=> 'Hire date / Tenure',
@@ -88,11 +89,27 @@ return [
     'anyStatus' => 'Any status',
     'allTitles' => 'All titles',
     'Supervisor' => 'Supervisor',
+    'positionHistory'=> 'Position history',
+    'position'=> 'Position ',
+    'period'=> 'Period ',
+    'loans'=> 'Loans ',
+    'payslipGenerateTitle'=> 'Generate payslip',
+      // Stats / Headers
     'totalEmployees'     => 'Total employees',
     'underPension'       => 'Under pension',
     'employees'          => 'Employees',
     'employee'           => 'Employee',
     'probation'          => 'Probation',
+
+        // payslip modal
+    'payslipGenerateTitle'        => 'Generate payslip',
+    'payslipGenerateDescription'  => 'Select the period you want to generate the payslip for. The system will use payroll data for this employee within the selected date range.',
+    'payslipFromDate'             => 'From date',
+    'payslipToDate'               => 'To date',
+    'payslipInfoPrint'            => 'The generated payslip will open in a print-friendly layout. Use your browser\'s print option to print or save as PDF.',
+    'payslipButtonGenerate'       => 'Generate payslip',
+    'close'                       => 'Close',
+    // Filters & Search
     'filterOptions'      => 'Filter options',
     'jobTitle'           => 'Job title',
     'allTitles'          => 'All titles',
@@ -119,6 +136,7 @@ return [
     'divorced'                  => 'Divorced',
     'widowed'                   => 'Widowed',
     'selectLanguage' => 'Select language',
+    'languages' => 'Languages',
     'english'        => 'English',
     'amharic'        => 'Amharic',
     'spanish'        => 'Spanish',
@@ -141,6 +159,7 @@ return [
     'supervisorId' => 'Supervisor name',
     'addExperienceLetter' => 'Add Experience Letter',
     'policeCertificate'       => 'Police Certificate',
+    'addPoliceCertificate'       => 'Add Police Certificate',
     'criminalRecordCheck'     => 'Criminal record check',
     'documentType'     => 'Document type',
     'selectType'     => 'Select type',
@@ -168,7 +187,7 @@ return [
     'noDocumentNumber' => 'No document number',
     'noPersonalGuarantorDocument' => 'No personal guarantor document available',
     'noExperienceLetters' => 'No experience letters available',
-    'addExperienceLetter' => 'Add Experience Letter',
+    'addExperienceLetter' => 'Add document',
     'lessThanMonth'      => 'Less than a month',
     'yes'                => 'Yes',
     'no'                 => 'No',
@@ -225,11 +244,15 @@ return [
     'workExperienceDocuments' => 'Work experience documents',
     'policeClearanceDocuments' => 'Police clearance documents',
     'workExperience' => 'Work experience',
+    'addWorkExperience' => 'Add work experience',
+    'addEducation' => 'Add education',
+    'workExperienceLetter' => 'Work experience letter',
     'internalNotes' => 'Internal notes',
     'jobTitle' => 'Job title',
     'terminated'    => 'Terminated',
     'allowedPension' => 'Is under pension',
     'action' => 'Action',
+    'actions' => 'Actions',
     'noEmployeesFound' => 'No employees found',
     'employeeCode' => 'Employee code',
     'firstName' => 'First name',
@@ -239,6 +262,9 @@ return [
     'employmentDetails' => 'Employment details',
     'salary' => 'Salary',
     'jobCodeGrade' => 'Job code / Grade',
+    'grade' => 'Grade',
+    'level' => 'Level',
+
     'yes' => 'Yes',
     'no' => 'No',
     'workingDays' => 'Working days',
@@ -316,7 +342,9 @@ return [
     'selectBank' => 'Select Bank',
     'accountNumber' => 'Account Number',
     'primaryAccount' => 'Primary Account (for salary payments)',
-
+ 'confirmRemoveBankAccount' => 'Confirm remove bank account',
+ 'actionCannotBeUndone' =>'Action can not be undone!',
+ 'confirmRemoval' => 'Confirm removal',
     'addBenefit' => 'Add Employee Benefit',
     'benefitType' => 'Benefit Type',
     'selectBenefitType' => 'Select Benefit Type',
@@ -758,7 +786,7 @@ return [
     'priority' => 'Priority',
     'assignedTo' => 'Assigned To',
     'notes' => 'Notes',
-    
+    'generatePayslip'=> 'Generate payslip',
     'save' => 'Save',
     'update' => 'Update',
     'delete' => 'Delete',
@@ -2206,6 +2234,7 @@ return [
     'eLearning' => 'E-Learning',
     'readingSelfStudy' => 'Reading / Self study',
     'furtherEducation' => 'Further education',
+    'education' => 'Education',
     'tutorLed' => 'Tutor-Led',
     'trainingCourseWorkshop' => 'Training course / Workshop',
     'seminarConference' => 'Seminar / conference',
@@ -2230,6 +2259,70 @@ return [
     'costPlaceholder' => 'Enter estimated cost',
     'submit' => 'Submit',
 
+    //Promotions
+    'promotionsTitle' => 'Promotions',
+    // General
+    'internalVacancies'          => 'Internal Vacancies',
+    'all'                        => 'All',
+    'find'                       => 'Find',
+    'category'                   => 'Category',
+    'department'                 => 'Department',
+    'searchPlaceholder'          => 'Search internal vacancies',
+    'searchLabel'                => 'Search',
+    'loading'                    => 'Loading...',
+
+    // Apply modal
+    'applyModalTitle'            => 'Apply for Promotion',
+    'applicationLetter'          => 'Application Letter',
+    'coverLetterPlaceholder'     => 'Highlight your fit for the role, recent accomplishments, and readiness to take on the new responsibilities.',
+    'coverLetterHelp'            => 'Minimum 50 characters; maximum 4000 characters.',
+    'submitApplication'          => 'Submit Application',
+    'cancel'                     => 'Cancel',
+
+    // Show page - header and badges
+    'backToInternalVacancies'    => 'Back to Internal Vacancies',
+    'internalVacancyFallback'    => 'Internal Vacancy',
+    'notSpecified'               => 'Not specified',
+    'nA'                         => 'N/A',
+    'closesLabel'                => 'Closes',
+    'positions'                  => 'Positions',
+    'experienceLevel'            => 'Experience Level',
+    'categoryLabel'              => 'Category',
+    'promotion'                  => 'Promotion',
+
+    // Show page - about/responsibilities
+    'about'                      => 'About',
+    'responsibilities'           => 'Responsibilities',
+    'overviewThisPosition'       => 'Overview of this position',
+    'summaryNotProvided'         => 'Summary not provided.',
+    'keyDutiesTasks'             => 'Key duties and tasks',
+
+    // Show page - qualifications
+    'qualificationsRequirements' => 'Qualifications & Requirements',
+    'minimumQualifications'      => 'Minimum Qualifications',
+    'preferredQualifications'    => 'Preferred Qualifications',
+
+    // Show page - eligibility
+    'eligibilityStatus'          => 'Eligibility Status',
+    'performanceRequirement'     => 'Performance Requirement',
+    'yearsInPosition'            => 'Years in Position',
+    'notSet'                     => 'Not set',
+    'yearsSuffix'                => 'year(s)',
+    'yourCurrentStatus'          => 'Your Current Status',
+    'tenureLabel'                => 'Tenure:',
+    'eligible'                   => 'Eligible',
+    'reviewNeeded'               => 'Review Needed',
+
+    // Show page - quick apply
+    'readyToAdvance'             => 'Ready to Advance?',
+    'careerJourneyCta'           => 'Take the next step in your career journey',
+    'applyForPromotion'          => 'Apply for Promotion',
+    'applicationConfidential'    => 'Your application is confidential',
+
+    // Show page - additional details
+    'additionalDetails'          => 'Additional Details',
+    'jobType'                    => 'Job Type',
+    'location'                   => 'Location',
     //Jobs
 
     'selectPosition' => 'Select position',

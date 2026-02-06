@@ -35,11 +35,13 @@ class VehiclesController extends AdminController
         }
 
         $vehicles = $this->vehiclesModel->findAll();
-
-        return $this->render($this->viewPrefix . 'index', [
+        $view = $this->viewPrefix . 'index';
+        $data = [
             'vehicles'  => $vehicles,
             'adminLink' => $this->adminLink,
-        ]);
+        ];
+
+        return $this->render($view, $data);
     }
 
     /**
@@ -53,11 +55,13 @@ class VehiclesController extends AdminController
 
         $vehicle = new Vehicle();
         helper('form');
-
-        return $this->render($this->viewPrefix . 'form', [
+        $view = $this->viewPrefix . 'form';
+        $data = [
             'vehicle'   => $vehicle,
             'adminLink' => $this->adminLink,
-        ]);
+        ];
+
+        return $this->render($view, $data);
     }
 
     /**
@@ -76,11 +80,13 @@ class VehiclesController extends AdminController
         }
 
         helper('form');
-
-        return $this->render($this->viewPrefix . 'form', [
+        $view = $this->viewPrefix . 'form';
+        $data = [
             'vehicle'   => $vehicle,
             'adminLink' => $this->adminLink,
-        ]);
+        ];
+
+        return $this->render($view, $data);
     }
 
     /**
@@ -135,10 +141,13 @@ class VehiclesController extends AdminController
             return redirect()->to($this->adminLink)->with('error', 'Vehicle not found.');
         }
 
-        return $this->render($this->viewPrefix . 'show', [
+        $view = $this->viewPrefix . 'show';
+        $data = [
             'vehicle'   => $vehicle,
             'adminLink' => $this->adminLink,
-        ]);
+        ];
+
+        return $this->render($view, $data);
     }
 
     /**

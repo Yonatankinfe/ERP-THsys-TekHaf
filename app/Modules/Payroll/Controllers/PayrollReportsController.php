@@ -7,11 +7,15 @@ use CodeIgniter\HTTP\RedirectResponse;
 use Bonfire\Core\AdminController;
 use CodeIgniter\HTTP\RequestInterface;
 use CodeIgniter\HTTP\ResponseInterface;
+use App\Modules\Company\Models\CompanyModel;
+use App\Modules\Payroll\Models\PayrollSheetsModel;
 use Psr\Log\LoggerInterface;
 
 class PayrollReportsController extends AdminController
 {
     protected $payrollPeriodsModel;
+    protected $payrollSheetsModel;
+
     protected $adminLink;
     protected $theme       = 'Admin';
     protected $viewPrefix  = 'App\Modules\Payroll\Views\PayrollReports\\';
@@ -24,6 +28,7 @@ class PayrollReportsController extends AdminController
     ) {
         parent::initController($request, $response, $logger);
         $this->payrollPeriodsModel = model($this->modelPrefix . 'PayrollPeriodsModel');
+        $this->payrollSheetsModel  = model(PayrollSheetsModel::class);
         $this->adminLink  = site_url(ADMIN_AREA . '/payroll/reports/');
     }
 
@@ -36,14 +41,13 @@ class PayrollReportsController extends AdminController
             return redirect()->to(ADMIN_AREA)->with('error', lang('Bonfire.notAuthorized'));
         }
 
-        // Default date range: last 6 months
-        $defaultEndDate = date('Y-m-d');
+        $defaultEndDate   = date('Y-m-d');
         $defaultStartDate = date('Y-m-d', strtotime('-6 months'));
 
         return $this->render($this->viewPrefix . 'index', [
-            'adminLink' => $this->adminLink,
+            'adminLink'        => $this->adminLink,
             'defaultStartDate' => $defaultStartDate,
-            'defaultEndDate' => $defaultEndDate,
+            'defaultEndDate'   => $defaultEndDate,
         ]);
     }
 
@@ -57,9 +61,9 @@ class PayrollReportsController extends AdminController
         }
 
         $startDate = $this->request->getGet('start_date');
-        $endDate = $this->request->getGet('end_date');
+        $endDate   = $this->request->getGet('end_date');
 
-        $db = \Config\Database::connect();
+        $db      = \Config\Database::connect();
         $builder = $db->table('payroll_sheets ps')
             ->select('COUNT(DISTINCT ps.employee_id) as totalEmployees,
                       SUM(ps.gross_pay) as totalGrossPay,
@@ -72,10 +76,10 @@ class PayrollReportsController extends AdminController
         $result = $builder->get()->getRow();
 
         return $this->response->setJSON([
-            'totalEmployees' => (int)($result->totalEmployees ?? 0),
-            'totalGrossPay' => (float)($result->totalGrossPay ?? 0),
-            'avgNetPay' => (float)($result->avgNetPay ?? 0),
-            'totalDeductions' => (float)($result->totalDeductions ?? 0),
+            'totalEmployees'   => (int) ($result->totalEmployees ?? 0),
+            'totalGrossPay'    => (float) ($result->totalGrossPay ?? 0),
+            'avgNetPay'        => (float) ($result->avgNetPay ?? 0),
+            'totalDeductions'  => (float) ($result->totalDeductions ?? 0),
         ]);
     }
 
@@ -89,9 +93,9 @@ class PayrollReportsController extends AdminController
         }
 
         $startDate = $this->request->getGet('start_date');
-        $endDate = $this->request->getGet('end_date');
+        $endDate   = $this->request->getGet('end_date');
 
-        $db = \Config\Database::connect();
+        $db      = \Config\Database::connect();
         $builder = $db->table('payroll_periods pp')
             ->select('pp.period_name as label,
                       SUM(ps.gross_pay) as grossPay,
@@ -105,9 +109,9 @@ class PayrollReportsController extends AdminController
         $results = $builder->get()->getResult();
 
         return $this->response->setJSON([
-            'labels' => array_column($results, 'label'),
+            'labels'   => array_column($results, 'label'),
             'grossPay' => array_map('floatval', array_column($results, 'grossPay')),
-            'netPay' => array_map('floatval', array_column($results, 'netPay')),
+            'netPay'   => array_map('floatval', array_column($results, 'netPay')),
         ]);
     }
 
@@ -121,9 +125,9 @@ class PayrollReportsController extends AdminController
         }
 
         $startDate = $this->request->getGet('start_date');
-        $endDate = $this->request->getGet('end_date');
+        $endDate   = $this->request->getGet('end_date');
 
-        $db = \Config\Database::connect();
+        $db      = \Config\Database::connect();
         $builder = $db->table('payroll_sheets ps')
             ->select('b.branch_name as label,
                       SUM(ps.gross_pay) as totalPay,
@@ -139,8 +143,8 @@ class PayrollReportsController extends AdminController
         $results = $builder->get()->getResult();
 
         return $this->response->setJSON([
-            'labels' => array_column($results, 'label'),
-            'data' => array_map('floatval', array_column($results, 'totalPay')),
+            'labels'        => array_column($results, 'label'),
+            'data'          => array_map('floatval', array_column($results, 'totalPay')),
             'employeeCount' => array_map('intval', array_column($results, 'employeeCount')),
         ]);
     }
@@ -155,9 +159,9 @@ class PayrollReportsController extends AdminController
         }
 
         $startDate = $this->request->getGet('start_date');
-        $endDate = $this->request->getGet('end_date');
+        $endDate   = $this->request->getGet('end_date');
 
-        $db = \Config\Database::connect();
+        $db      = \Config\Database::connect();
         $builder = $db->table('payroll_sheets ps')
             ->select('d.title as label,
                       SUM(ps.gross_pay) as totalPay,
@@ -173,8 +177,8 @@ class PayrollReportsController extends AdminController
         $results = $builder->get()->getResult();
 
         return $this->response->setJSON([
-            'labels' => array_column($results, 'label'),
-            'data' => array_map('floatval', array_column($results, 'totalPay')),
+            'labels'        => array_column($results, 'label'),
+            'data'          => array_map('floatval', array_column($results, 'totalPay')),
             'employeeCount' => array_map('intval', array_column($results, 'employeeCount')),
         ]);
     }
@@ -189,13 +193,13 @@ class PayrollReportsController extends AdminController
         }
 
         $startDate = $this->request->getGet('start_date');
-        $endDate = $this->request->getGet('end_date');
+        $endDate   = $this->request->getGet('end_date');
 
         $db = \Config\Database::connect();
-        
+
         // Get all active employee benefits with their types
         $benefits = $db->table('employee_benefits eb')
-            ->select('eb.employee_id, eb.benefit_type_id, bt.name as benefit_name, 
+            ->select('eb.employee_id, eb.benefit_type_id, bt.name as benefit_name,
                       bt.calculation_method, bt.percentage_rate, bt.percentage_base, bt.default_amount,
                       e.basic_salary')
             ->join('benefit_types bt', 'bt.id = eb.benefit_type_id')
@@ -208,46 +212,45 @@ class PayrollReportsController extends AdminController
             ->getResult();
 
         // Calculate actual benefit amounts
-        $benefitTotals = [];
+        $benefitTotals  = [];
         $employeeCounts = [];
-        
+
         foreach ($benefits as $benefit) {
             $benefitAmount = 0;
-            
+
             if ($benefit->calculation_method === 'Percentage') {
                 $percentageRate = $benefit->percentage_rate ?? 0;
-                $baseAmount = $benefit->basic_salary ?? 0;
-                $benefitAmount = ($baseAmount * $percentageRate) / 100;
+                $baseAmount     = $benefit->basic_salary ?? 0;
+                $benefitAmount  = ($baseAmount * $percentageRate) / 100;
             } else {
                 // Fixed amount
                 $benefitAmount = $benefit->default_amount ?? 0;
             }
-            
-            // Aggregate by benefit name
-            if (!isset($benefitTotals[$benefit->benefit_name])) {
-                $benefitTotals[$benefit->benefit_name] = 0;
+
+            if (! isset($benefitTotals[$benefit->benefit_name])) {
+                $benefitTotals[$benefit->benefit_name]  = 0;
                 $employeeCounts[$benefit->benefit_name] = [];
             }
-            
+
             $benefitTotals[$benefit->benefit_name] += $benefitAmount;
             $employeeCounts[$benefit->benefit_name][$benefit->employee_id] = true;
         }
-        
+
         arsort($benefitTotals);
-        
+
         $labels = [];
-        $data = [];
+        $data   = [];
         $counts = [];
-        
+
         foreach ($benefitTotals as $name => $total) {
             $labels[] = $name;
-            $data[] = (float)$total;
+            $data[]   = (float) $total;
             $counts[] = count($employeeCounts[$name]);
         }
 
         return $this->response->setJSON([
-            'labels' => $labels,
-            'data' => $data,
+            'labels'        => $labels,
+            'data'          => $data,
             'employeeCount' => $counts,
         ]);
     }
@@ -262,9 +265,9 @@ class PayrollReportsController extends AdminController
         }
 
         $startDate = $this->request->getGet('start_date');
-        $endDate = $this->request->getGet('end_date');
+        $endDate   = $this->request->getGet('end_date');
 
-        $db = \Config\Database::connect();
+        $db      = \Config\Database::connect();
         $builder = $db->table('payroll_periods pp')
             ->select('pp.period_name as label,
                       SUM(ps.income_tax) as incomeTax,
@@ -278,9 +281,9 @@ class PayrollReportsController extends AdminController
         $results = $builder->get()->getResult();
 
         return $this->response->setJSON([
-            'labels' => array_column($results, 'label'),
-            'incomeTax' => array_map('floatval', array_column($results, 'incomeTax')),
-            'pension' => array_map('floatval', array_column($results, 'pension')),
+            'labels'   => array_column($results, 'label'),
+            'incomeTax'=> array_map('floatval', array_column($results, 'incomeTax')),
+            'pension'  => array_map('floatval', array_column($results, 'pension')),
         ]);
     }
 
@@ -294,9 +297,9 @@ class PayrollReportsController extends AdminController
         }
 
         $startDate = $this->request->getGet('start_date');
-        $endDate = $this->request->getGet('end_date');
+        $endDate   = $this->request->getGet('end_date');
 
-        $db = \Config\Database::connect();
+        $db      = \Config\Database::connect();
         $builder = $db->table('work_entries we')
             ->select('b.branch_name as label,
                       SUM(we.absent) as totalAbsentDays,
@@ -311,102 +314,102 @@ class PayrollReportsController extends AdminController
         $results = $builder->get()->getResult();
 
         return $this->response->setJSON([
-            'labels' => array_column($results, 'label'),
-            'data' => array_map('floatval', array_column($results, 'totalAbsentDays')),
+            'labels'        => array_column($results, 'label'),
+            'data'          => array_map('floatval', array_column($results, 'totalAbsentDays')),
             'employeeCount' => array_map('intval', array_column($results, 'employeeCount')),
         ]);
     }
 
-  /**
- * Get overtime analysis data
- */
-public function analyticsOvertimeAnalysis()
-{
-    if (! auth()->user()->can('payroll.view')) {
-        return $this->response->setJSON(['error' => 'Unauthorized'])->setStatusCode(403);
-    }
-
-    $startDate = $this->request->getGet('start_date');
-    $endDate = $this->request->getGet('end_date');
-
-    log_message('info', "Overtime Analysis - Start Date: {$startDate}, End Date: {$endDate}");
-
-    $db = \Config\Database::connect();
-    
-    // Get all payroll periods in the date range
-    $periodsQuery = $db->table('payroll_periods pp')
-        ->select('pp.id, pp.period_name,
-                  DATE_FORMAT(pp.start_date, "%Y-%m") as period,
-                  DATE_FORMAT(pp.start_date, "%M %Y") as label,
-                  pp.start_date,
-                  pp.end_date')
-        ->where('pp.start_date >=', $startDate)
-        ->where('pp.end_date <=', $endDate)
-        ->orderBy('pp.start_date', 'ASC')
-        ->get()
-        ->getResult();
-    
-    log_message('info', "Overtime Analysis - Found " . count($periodsQuery) . " periods");
-    
-    $labels = [];
-    $hours = [];
-    $pay = [];
-    $employeeCount = [];
-    
-    foreach ($periodsQuery as $period) {
-        log_message('info', "Processing Period ID: {$period->id}, Name: {$period->period_name}");
-        
-        // Get overtime pay for this period from payroll_sheets
-        $payQuery = $db->table('payroll_sheets ps')
-            ->select('SUM(ps.overtime_pay) as totalPay,
-                      COUNT(DISTINCT CASE WHEN ps.overtime_pay > 0 THEN ps.employee_id END) as employeeCount')
-            ->where('ps.payroll_period_id', $period->id)
-            ->get()
-            ->getRow();
-        
-        log_message('info', "Period {$period->id} - Overtime Pay: " . ($payQuery->totalPay ?? 0) . ", Employee Count: " . ($payQuery->employeeCount ?? 0));
-        
-        // Get overtime hours for this period from work_entries
-        $hoursQuery = $db->table('work_entries we')
-            ->select('SUM(COALESCE(we.normal_days_overtime, 0) + 
-                      COALESCE(we.night_overtime, 0) + 
-                      COALESCE(we.weekend_overtime, 0) + 
-                      COALESCE(we.holiday_overtime, 0)) as totalHours')
-            ->where('we.date >=', $period->start_date)
-            ->where('we.date <=', $period->end_date)
-            ->where('we.status', 'Approved')
-            ->get()
-            ->getRow();
-        
-        log_message('info', "Period {$period->id} - Overtime Hours: " . ($hoursQuery->totalHours ?? 0));
-        
-        $totalPay = floatval($payQuery->totalPay ?? 0);
-        $totalHours = floatval($hoursQuery->totalHours ?? 0);
-        
-        // Only include periods with overtime data
-        if ($totalPay > 0 || $totalHours > 0) {
-            $labels[] = $period->label;
-            $hours[] = $totalHours;
-            $pay[] = $totalPay;
-            $employeeCount[] = intval($payQuery->employeeCount ?? 0);
-            
-            log_message('info', "Period {$period->id} INCLUDED - Hours: {$totalHours}, Pay: {$totalPay}");
-        } else {
-            log_message('info', "Period {$period->id} SKIPPED - No overtime data");
+    /**
+     * Get overtime analysis data
+     */
+    public function analyticsOvertimeAnalysis()
+    {
+        if (! auth()->user()->can('payroll.view')) {
+            return $this->response->setJSON(['error' => 'Unauthorized'])->setStatusCode(403);
         }
+
+        $startDate = $this->request->getGet('start_date');
+        $endDate   = $this->request->getGet('end_date');
+
+        log_message('info', "Overtime Analysis - Start Date: {$startDate}, End Date: {$endDate}");
+
+        $db = \Config\Database::connect();
+
+        // Get all payroll periods in the date range
+        $periodsQuery = $db->table('payroll_periods pp')
+            ->select('pp.id, pp.period_name,
+                      DATE_FORMAT(pp.start_date, "%Y-%m") as period,
+                      DATE_FORMAT(pp.start_date, "%M %Y") as label,
+                      pp.start_date,
+                      pp.end_date')
+            ->where('pp.start_date >=', $startDate)
+            ->where('pp.end_date <=', $endDate)
+            ->orderBy('pp.start_date', 'ASC')
+            ->get()
+            ->getResult();
+
+        log_message('info', "Overtime Analysis - Found " . count($periodsQuery) . " periods");
+
+        $labels        = [];
+        $hours         = [];
+        $pay           = [];
+        $employeeCount = [];
+
+        foreach ($periodsQuery as $period) {
+            log_message('info', "Processing Period ID: {$period->id}, Name: {$period->period_name}");
+
+            // Get overtime pay for this period from payroll_sheets
+            $payQuery = $db->table('payroll_sheets ps')
+                ->select('SUM(ps.overtime_pay) as totalPay,
+                          COUNT(DISTINCT CASE WHEN ps.overtime_pay > 0 THEN ps.employee_id END) as employeeCount')
+                ->where('ps.payroll_period_id', $period->id)
+                ->get()
+                ->getRow();
+
+            log_message('info', "Period {$period->id} - Overtime Pay: " . ($payQuery->totalPay ?? 0) . ", Employee Count: " . ($payQuery->employeeCount ?? 0));
+
+            // Get overtime hours for this period from work_entries
+            $hoursQuery = $db->table('work_entries we')
+                ->select('SUM(COALESCE(we.normal_days_overtime, 0) +
+                          COALESCE(we.night_overtime, 0) +
+                          COALESCE(we.weekend_overtime, 0) +
+                          COALESCE(we.holiday_overtime, 0)) as totalHours')
+                ->where('we.date >=', $period->start_date)
+                ->where('we.date <=', $period->end_date)
+                ->where('we.status', 'Approved')
+                ->get()
+                ->getRow();
+
+            log_message('info', "Period {$period->id} - Overtime Hours: " . ($hoursQuery->totalHours ?? 0));
+
+            $totalPay   = floatval($payQuery->totalPay ?? 0);
+            $totalHours = floatval($hoursQuery->totalHours ?? 0);
+
+            // Only include periods with overtime data
+            if ($totalPay > 0 || $totalHours > 0) {
+                $labels[]        = $period->label;
+                $hours[]         = $totalHours;
+                $pay[]           = $totalPay;
+                $employeeCount[] = intval($payQuery->employeeCount ?? 0);
+
+                log_message('info', "Period {$period->id} INCLUDED - Hours: {$totalHours}, Pay: {$totalPay}");
+            } else {
+                log_message('info', "Period {$period->id} SKIPPED - No overtime data");
+            }
+        }
+
+        $response = [
+            'labels'        => $labels,
+            'hours'         => $hours,
+            'pay'           => $pay,
+            'employeeCount' => $employeeCount,
+        ];
+
+        log_message('info', "Overtime Analysis - Final Response: " . json_encode($response));
+
+        return $this->response->setJSON($response);
     }
-
-    $response = [
-        'labels' => $labels,
-        'hours' => $hours,
-        'pay' => $pay,
-        'employeeCount' => $employeeCount,
-    ];
-    
-    log_message('info', "Overtime Analysis - Final Response: " . json_encode($response));
-
-    return $this->response->setJSON($response);
-}
 
     /**
      * Get salary distribution by ranges (privacy-friendly)
@@ -418,10 +421,9 @@ public function analyticsOvertimeAnalysis()
         }
 
         $startDate = $this->request->getGet('start_date');
-        $endDate = $this->request->getGet('end_date');
+        $endDate   = $this->request->getGet('end_date');
 
-        $db = \Config\Database::connect();
-        
+        $db      = \Config\Database::connect();
         $builder = $db->table('payroll_sheets ps')
             ->select('ps.employee_id,
                       AVG(ps.gross_pay) as avgSalary')
@@ -433,35 +435,35 @@ public function analyticsOvertimeAnalysis()
         $results = $builder->get()->getResult();
 
         $ranges = [
-            ['min' => 0, 'max' => 5000, 'label' => '0 - 5,000'],
-            ['min' => 5000, 'max' => 10000, 'label' => '5,000 - 10,000'],
-            ['min' => 10000, 'max' => 15000, 'label' => '10,000 - 15,000'],
-            ['min' => 15000, 'max' => 20000, 'label' => '15,000 - 20,000'],
-            ['min' => 20000, 'max' => 30000, 'label' => '20,000 - 30,000'],
-            ['min' => 30000, 'max' => 40000, 'label' => '30,000 - 40,000'],
-            ['min' => 40000, 'max' => 50000, 'label' => '40,000 - 50,000'],
-            ['min' => 50000, 'max' => 75000, 'label' => '50,000 - 75,000'],
-            ['min' => 75000, 'max' => 100000, 'label' => '75,000 - 100,000'],
-            ['min' => 100000, 'max' => PHP_INT_MAX, 'label' => '100,000+']
+            ['min' => 0,      'max' => 5000,      'label' => '0 - 5,000'],
+            ['min' => 5000,   'max' => 10000,     'label' => '5,000 - 10,000'],
+            ['min' => 10000,  'max' => 15000,     'label' => '10,000 - 15,000'],
+            ['min' => 15000,  'max' => 20000,     'label' => '15,000 - 20,000'],
+            ['min' => 20000,  'max' => 30000,     'label' => '20,000 - 30,000'],
+            ['min' => 30000,  'max' => 40000,     'label' => '30,000 - 40,000'],
+            ['min' => 40000,  'max' => 50000,     'label' => '40,000 - 50,000'],
+            ['min' => 50000,  'max' => 75000,     'label' => '50,000 - 75,000'],
+            ['min' => 75000,  'max' => 100000,    'label' => '75,000 - 100,000'],
+            ['min' => 100000, 'max' => PHP_INT_MAX, 'label' => '100,000+'],
         ];
 
         $distribution = [];
         foreach ($ranges as $range) {
             $distribution[] = [
-                'range' => $range['label'],
-                'minValue' => $range['min'],
-                'maxValue' => $range['max'] === PHP_INT_MAX ? null : $range['max'],
-                'count' => 0,
-                'percentage' => 0,
+                'range'       => $range['label'],
+                'minValue'    => $range['min'],
+                'maxValue'    => $range['max'] === PHP_INT_MAX ? null : $range['max'],
+                'count'       => 0,
+                'percentage'  => 0,
                 'totalSalary' => 0,
-                'avgSalary' => 0
+                'avgSalary'   => 0,
             ];
         }
 
         $totalEmployees = count($results);
         foreach ($results as $employee) {
-            $salary = (float)$employee->avgSalary;
-            
+            $salary = (float) $employee->avgSalary;
+
             foreach ($ranges as $index => $range) {
                 if ($salary >= $range['min'] && $salary < $range['max']) {
                     $distribution[$index]['count']++;
@@ -480,104 +482,222 @@ public function analyticsOvertimeAnalysis()
             }
         }
 
-      
-
         return $this->response->setJSON([
-            'distribution' => $distribution,
-            'totalEmployees' => $totalEmployees
+            'distribution'    => $distribution,
+            'totalEmployees'  => $totalEmployees,
         ]);
     }
 
- /**
- * Export payroll report to Excel with branch filtering
- */
-public function export(string $hashId)
-{
-    ini_set('display_errors', 1);
-    ini_set('display_startup_errors', 1);
-    error_reporting(E_ALL);
-    if (! auth()->user()->can('payroll.view')) {
-        return redirect()->to(ADMIN_AREA)->with('error', lang('Bonfire.notAuthorized'));
-    }
-
-    $period = $this->payrollPeriodsModel->findByHashId($hashId);
-    
-    if (! $period) {
-        throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
-    }
-
-    $reportType = $this->request->getGet('type') ?? 'payroll-sheet';
-    $branchIds = $this->request->getGet('branches') ?? [];
-    
-    $db = \Config\Database::connect();
-    $builder = $db->table('payroll_sheets ps');
-    
-    $builder->select('ps.*, 
-        u.first_name, u.last_name as father_name, "" as grand_father_name,
-        e.tin_number, e.hire_date as employment_date, e.branch_id,
-        br.branch_name,
-        d.title as department_name,
-        prepared.first_name as prepared_by_name, prepared.last_name as prepared_by_lastname,
-        verified.first_name as verified_by_name, verified.last_name as verified_by_lastname,
-        approved.first_name as approved_by_name, approved.last_name as approved_by_lastname')
-        ->join('employees e', 'e.id = ps.employee_id', 'left')
-        ->join('users u', 'u.id = e.user_id', 'left')
-        ->join('branches br', 'br.id = e.branch_id', 'left')
-        ->join('departments d', 'd.id = e.department_id', 'left')
-        ->join('users prepared', 'prepared.id = ps.prepared_by', 'left')
-        ->join('users verified', 'verified.id = ps.verified_by', 'left')
-        ->join('users approved', 'approved.id = ps.approved_by', 'left')
-        ->where('ps.payroll_period_id', $period->id);
-    
-    if (!empty($branchIds) && !in_array('all', $branchIds)) {
-        $builder->whereIn('e.branch_id', $branchIds);
-    }
-    
-    $sheets = $builder->orderBy('br.branch_name, d.title, u.first_name')->get()->getResult();
-
-    $employeeBanks = [];
-    if ($reportType === 'bank-summary') {
-        $employeeIds = array_column($sheets, 'employee_id');
-        if (!empty($employeeIds)) {
-            $employeeBanks = $db->table('employee_bank eb')
-                ->select('eb.employee_id, eb.account_number, b.bank_name, b.id as bank_id')
-                ->join('banks b', 'b.id = eb.bank_id')
-                ->whereIn('eb.employee_id', $employeeIds)
-                ->where('eb.deleted_at IS NULL')
-                ->where('eb.status', 'Active')
-                ->get()
-                ->getResult();
+    /**
+     * Print payroll report as a dedicated, print-friendly page (no admin sidebar/header).
+     */
+    public function print(string $hashId, string $type)
+    {
+        if (! auth()->user()->can('payroll.view')) {
+            return redirect()->to(ADMIN_AREA)->with('error', lang('Bonfire.notAuthorized'));
         }
+
+        $period = $this->payrollPeriodsModel->findByHashId($hashId);
+        if (! $period) {
+            throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
+        }
+
+        $type = strtolower(trim($type));
+        $allowed = [
+            'payroll-sheet',
+            'bank-summary',
+            'branch-summary',
+            'income-tax',
+            'pension',
+            'provident-fund',
+            'reconciliation',
+        ];
+
+        $isDynamic = str_starts_with($type, 'benefit-') || str_starts_with($type, 'deduction-');
+        if (! in_array($type, $allowed, true) && ! $isDynamic) {
+            throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
+        }
+
+        $sheets = $this->payrollSheetsModel->getWithDetails($period->id);
+
+        $employeeIds = array_column($sheets, 'employee_id');
+
+        $employeeBanks = [];
+        if ($type === 'bank-summary' && ! empty($employeeIds)) {
+            $employeeBanks = $this->payrollSheetsModel->getEmployeeBanksForEmployees($employeeIds);
+        }
+
+        $companyPaymentBank = $this->payrollSheetsModel->getCompanyPaymentBank();
+
+        $benefits = [];
+        $deductions = [];
+
+        if ($isDynamic && ! empty($employeeIds)) {
+            if (str_starts_with($type, 'benefit-')) {
+                $benefits = $this->payrollSheetsModel->getBenefitsForEmployeesInPeriod(
+                    $employeeIds,
+                    $period->start_date,
+                    $period->end_date
+                );
+            }
+
+            if (str_starts_with($type, 'deduction-')) {
+                $deductionData = $this->payrollSheetsModel->getDeductionsForEmployeesInPeriod(
+                    $employeeIds,
+                    $period->start_date,
+                    $period->end_date
+                );
+
+                foreach ($deductionData as $deduction) {
+                    $amount = 0;
+                    foreach ($sheets as $sheet) {
+                        if ($sheet->employee_id == $deduction->employee_id) {
+                            $method = strtolower(trim($deduction->calculation_method));
+                            if ($method === 'percentage') {
+                                $amount = ($sheet->basic_salary * $deduction->rate) / 100;
+                            } elseif ($method === 'fixed') {
+                                $amount = $deduction->fixed_amount ?? 0;
+                            }
+                            break;
+                        }
+                    }
+                    $deduction->amount = $amount;
+                    $deductions[] = $deduction;
+                }
+            }
+        }
+
+        $title = match (true) {
+            $type === 'payroll-sheet' => 'Payroll Sheet',
+            $type === 'bank-summary' => 'Bank Summary',
+            $type === 'branch-summary' => 'Branch Summary',
+            $type === 'income-tax' => 'Income Tax',
+            $type === 'pension' => 'Pension',
+            $type === 'provident-fund' => 'Provident Fund',
+            $type === 'reconciliation' => 'Reconciliation',
+            str_starts_with($type, 'benefit-') => 'Benefit Summary',
+            str_starts_with($type, 'deduction-') => 'Deduction Summary',
+            default => 'Payroll Report',
+        };
+
+        $content = '';
+
+        if ($type === 'bank-summary') {
+            $content = view($this->viewPrefix . 'Tabs\\_bank_summary', [
+                'sheets' => $sheets,
+                'employeeBanks' => $employeeBanks,
+                'companyPaymentBank' => $companyPaymentBank,
+                'printUrl' => '',
+                'isPrint' => true,
+            ]);
+        } elseif ($type === 'branch-summary') {
+            $content = view($this->viewPrefix . 'Tabs\\_branch_summary', ['sheets' => $sheets, 'printUrl' => '', 'isPrint' => true]);
+        } elseif ($type === 'income-tax') {
+            $content = view($this->viewPrefix . 'Tabs\\_income_tax', ['sheets' => $sheets, 'printUrl' => '', 'isPrint' => true]);
+        } elseif ($type === 'pension') {
+            $content = view($this->viewPrefix . 'Tabs\\_pension', ['sheets' => $sheets, 'printUrl' => '', 'isPrint' => true]);
+        } elseif ($type === 'provident-fund') {
+            $content = view($this->viewPrefix . 'Tabs\\_provident_fund', ['sheets' => $sheets, 'printUrl' => '', 'isPrint' => true]);
+        } elseif ($type === 'reconciliation') {
+            $content = view($this->viewPrefix . 'Tabs\\_reconciliation', ['sheets' => $sheets, 'printUrl' => '', 'isPrint' => true]);
+        } elseif (str_starts_with($type, 'benefit-')) {
+            $benefitSlug = substr($type, strlen('benefit-'));
+            $toSlug = static fn(string $name): string => preg_replace('/[^a-z0-9]+/', '-', strtolower(trim($name)));
+            $filteredBenefits = array_filter($benefits ?? [], fn($b) => $toSlug($b->benefit_name ?? '') === $benefitSlug);
+            $benefitName = ucwords(str_replace('-', ' ', $benefitSlug));
+            $content = view($this->viewPrefix . 'Tabs\\_dynamic_benefit', [
+                'benefitName' => $benefitName,
+                'benefits' => $filteredBenefits,
+                'sheets' => $sheets,
+                'printUrl' => '',
+                'isPrint' => true,
+            ]);
+            $title = $benefitName . ' Summary';
+        } elseif (str_starts_with($type, 'deduction-')) {
+            $deductionSlug = substr($type, strlen('deduction-'));
+            $toSlug = static fn(string $name): string => preg_replace('/[^a-z0-9]+/', '-', strtolower(trim($name)));
+            $filteredDeductions = array_filter($deductions ?? [], fn($d) => $toSlug($d->deduction_name ?? '') === $deductionSlug);
+            $deductionName = ucwords(str_replace('-', ' ', $deductionSlug));
+            $content = view($this->viewPrefix . 'Tabs\\_dynamic_deduction', [
+                'deductionName' => $deductionName,
+                'deductions' => $filteredDeductions,
+                'sheets' => $sheets,
+                'printUrl' => '',
+                'isPrint' => true,
+            ]);
+            $title = $deductionName . ' Summary';
+        } else {
+            $content = view($this->viewPrefix . 'Tabs\\_payroll_sheet', ['sheets' => $sheets, 'printUrl' => '', 'isPrint' => true]);
+        }
+
+        return view($this->viewPrefix . 'print', [
+            'title' => $title,
+            'company' => (new CompanyModel())->first(),
+            'period' => $period,
+            'content' => $content,
+            'isPrint' => true,
+            'autoPrint' => true,
+        ]);
     }
 
-    $spreadsheet = new \PhpOffice\PhpSpreadsheet\Spreadsheet();
-    $sheet = $spreadsheet->getActiveSheet();
+    /**
+     * Export payroll report to Excel with branch filtering
+     */
+    public function export(string $hashId)
+    {
+        ini_set('display_errors', 1);
+        ini_set('display_startup_errors', 1);
+        error_reporting(E_ALL);
 
-    $signatureInfo = !empty($sheets) ? $sheets[0] : null;
+        if (! auth()->user()->can('payroll.view')) {
+            return redirect()->to(ADMIN_AREA)->with('error', lang('Bonfire.notAuthorized'));
+        }
 
-    switch ($reportType) {
-        case 'bank-summary':
-            $this->exportBankSummary($sheet, $sheets, $period, $employeeBanks);
-            break;
-        case 'branch-summary':
-            $this->exportBranchSummary($sheet, $sheets, $period);
-            break;
-        case 'income-tax':
-            $this->exportIncomeTax($sheet, $sheets, $period);
-            break;
-        case 'pension':
-            $this->exportPension($sheet, $sheets, $period);
-            break;
-        case 'provident-fund':
-            $this->exportProvidentFund($sheet, $sheets, $period);
-            break;
-        default:
-            $this->exportPayrollSheet($sheet, $sheets, $period);
-            break;
-    }
+        $period = $this->payrollPeriodsModel->findByHashId($hashId);
+        if (! $period) {
+            throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
+        }
 
-    if ($signatureInfo) {
-        $this->addSignatureSection($sheet, $signatureInfo);
+        $reportType = $this->request->getGet('type') ?? 'payroll-sheet';
+        $branchIds  = $this->request->getGet('branches') ?? [];
+
+        $sheets = $this->payrollSheetsModel->getSheetsForExport($period->id, (array) $branchIds);
+
+        $employeeBanks = [];
+        if ($reportType === 'bank-summary') {
+            $employeeIds = array_column($sheets, 'employee_id');
+            if (! empty($employeeIds)) {
+                $employeeBanks = $this->payrollSheetsModel->getEmployeeBanksForEmployees($employeeIds);
+            }
+        }
+
+        $spreadsheet   = new \PhpOffice\PhpSpreadsheet\Spreadsheet();
+        $sheet         = $spreadsheet->getActiveSheet();
+        $signatureInfo = ! empty($sheets) ? $sheets[0] : null;
+
+        switch ($reportType) {
+            case 'bank-summary':
+                $this->exportBankSummary($sheet, $sheets, $period, $employeeBanks);
+                break;
+            case 'branch-summary':
+                $this->exportBranchSummary($sheet, $sheets, $period);
+                break;
+            case 'income-tax':
+                $this->exportIncomeTax($sheet, $sheets, $period);
+                break;
+            case 'pension':
+                $this->exportPension($sheet, $sheets, $period);
+                break;
+            case 'provident-fund':
+                $this->exportProvidentFund($sheet, $sheets, $period);
+                break;
+            default:
+                $this->exportPayrollSheet($sheet, $sheets, $period);
+                break;
+        }
+
+        if ($signatureInfo) {
+            $this->addSignatureSection($sheet, $signatureInfo);
     }
 
     $filename = $reportType . '_' . $period->period_name . '_' . date('Y-m-d') . '.xlsx';

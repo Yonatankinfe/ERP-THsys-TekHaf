@@ -1,5 +1,39 @@
 <?php $this->extend('master') ?>
 
+<?php $this->section('styles') ?>
+
+<style>
+    /* Base tab styling: small but readable */
+    .payroll-tabs .tab-xs {
+        font-size: 0.3rem;
+    
+    }
+
+    .payroll-tabs .tab-xs i {
+        width: 14px;
+        height: 14px;
+    }
+
+    /* Dynamic benefit/deduction tabs: slightly smaller and handle long labels nicely */
+    .payroll-tabs .tab-xs.tab-dynamic {
+        font-size: 1.2rem;
+        max-width: 170px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .tab-content h5 {
+        font-size: 0.95rem;
+    }
+
+    .tab-content table thead th {
+        font-size: 0.9rem;
+    }
+</style>
+
+<?php $this->endSection() ?>
+
 <?php $this->section('main') ?>
 <div class="container-fluid px-4">
     <!-- Page Header -->
@@ -7,35 +41,35 @@
         <div class="flex-grow-1">
             <nav aria-label="breadcrumb" class="mb-3">
                 <ol class="breadcrumb">
-                    <li class="breadcrumb-item"><a href="<?= $adminLink ?>" class="text-decoration-none">Payroll Periods</a></li>
+                    <li class="breadcrumb-item"><a href="<?= $adminLink ?>" class="text-decoration-none"><?= lang('PayrollPeriods.payrollPeriodsTitle') ?></a></li>
                     <li class="breadcrumb-item active text-muted"><?= $period->getFormattedPeriodName() ?></li>
                 </ol>
             </nav>
             
             <div class="d-flex align-items-center">
-                <div class="bg-success bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 60px; height: 60px;">
-                    <i data-lucide="file-bar-chart" class="text-success" style="width: 28px; height: 28px;"></i>
+                <div class="bg-light rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 60px; height: 60px;">
+                    <i data-lucide="file-bar-chart" class="text-primary" style="width: 24px; height: 24px;"></i>
                 </div>
                 <div>
-                    <h1 class="h3 mb-1">Payroll Reports & Sheets</h1>
-                    <p class="text-muted mb-0"><?= $period->getFormattedPeriodName() ?> - <?= $period->getDateRange() ?></p>
+                    <h1 class="h5 mb-1"><?= lang('Payroll.payrollReportsAndSheets') ?></h1>
+                    <p class="text-muted mb-0 small"><?= $period->getFormattedPeriodName() ?> - <?= $period->getDateRange() ?></p>
                 </div>
             </div>
         </div>
         
         <div class="d-flex gap-2">
             <button type="button" 
-                    class="btn btn-primary" 
+                    class="btn btn-outline-primary rounded-pill" 
                     hx-get="<?= $adminLink ?>generate-for-branch-modal/<?= $period->hash_id ?>" 
                     hx-target="#generateBranchModalContainer" 
                     hx-swap="innerHTML">
-                <i data-lucide="plus-circle" class="me-1" style="width: 16px; height: 16px;"></i>Generate for Branch
+                <i data-lucide="plus-circle" class="me-1" style="width: 16px; height: 16px;"></i><?= lang('Payroll.generateForBranch') ?>
             </button>
-            <button type="button" class="btn btn-success" data-bs-toggle="modal" data-bs-target="#exportModal">
+            <button type="button" class="btn btn-primary rounded-pill" data-bs-toggle="modal" data-bs-target="#exportModal">
                 <i data-lucide="download" class="me-1" style="width: 16px; height: 16px;"></i><?= lang('Payroll.exportToExcel') ?>
             </button>
-            <a href="<?= $adminLink ?>" class="btn btn-outline-secondary">
-                <i data-lucide="arrow-left" class="me-1" style="width: 16px; height: 16px;"></i>Back to Periods
+            <a href="<?= $adminLink ?>" class="btn btn-outline-secondary rounded-pill">
+                <i data-lucide="arrow-left" class="me-1" style="width: 16px; height: 16px;"></i><?= lang('PayrollPeriods.back') ?>
             </a>
         </div>
     </div>
@@ -45,36 +79,44 @@
         <div class="col-md-3">
             <div class="card border-0 shadow-sm">
                 <div class="card-body text-center">
-                    <i data-lucide="users" class="text-primary mb-2" style="width: 32px; height: 32px;"></i>
-                    <div class="fw-bold fs-4 text-primary"><?= number_format($stats['total_employees']) ?></div>
-                    <div class="text-muted small">Total Employees</div>
+                    <div class="d-inline-flex align-items-center justify-content-center rounded-circle bg-light mb-2" style="width: 44px; height: 44px;">
+                        <i data-lucide="users" class="text-primary" style="width: 20px; height: 20px;"></i>
+                    </div>
+                    <div class="fw-semibold fs-5"><?= number_format($stats['total_employees']) ?></div>
+                    <div class="text-muted small"><?= lang('Payroll.totalEmployees') ?></div>
                 </div>
             </div>
         </div>
         <div class="col-md-3">
             <div class="card border-0 shadow-sm">
                 <div class="card-body text-center">
-                    <i data-lucide="dollar-sign" class="text-success mb-2" style="width: 32px; height: 32px;"></i>
-                    <div class="fw-bold fs-4 text-success"><?= number_format($stats['total_gross_pay'], 2) ?></div>
-                    <div class="text-muted small">Total Gross Pay</div>
+                    <div class="d-inline-flex align-items-center justify-content-center rounded-circle bg-light mb-2" style="width: 44px; height: 44px;">
+                        <i data-lucide="dollar-sign" class="text-primary" style="width: 20px; height: 20px;"></i>
+                    </div>
+                    <div class="fw-semibold fs-5"><?= number_format($stats['total_gross_pay'], 2) ?></div>
+                    <div class="text-muted small"><?= lang('Payroll.totalGrossPay') ?></div>
                 </div>
             </div>
         </div>
         <div class="col-md-3">
             <div class="card border-0 shadow-sm">
                 <div class="card-body text-center">
-                    <i data-lucide="minus-circle" class="text-warning mb-2" style="width: 32px; height: 32px;"></i>
-                    <div class="fw-bold fs-4 text-warning"><?= number_format($stats['total_deductions'], 2) ?></div>
-                    <div class="text-muted small">Total Deductions</div>
+                    <div class="d-inline-flex align-items-center justify-content-center rounded-circle bg-light mb-2" style="width: 44px; height: 44px;">
+                        <i data-lucide="minus-circle" class="text-primary" style="width: 20px; height: 20px;"></i>
+                    </div>
+                    <div class="fw-semibold fs-5"><?= number_format($stats['total_deductions'], 2) ?></div>
+                    <div class="text-muted small"><?= lang('Payroll.totalDeductions') ?></div>
                 </div>
             </div>
         </div>
         <div class="col-md-3">
             <div class="card border-0 shadow-sm">
                 <div class="card-body text-center">
-                    <i data-lucide="check-circle" class="text-info mb-2" style="width: 32px; height: 32px;"></i>
-                    <div class="fw-bold fs-4 text-info"><?= number_format($stats['total_net_pay'], 2) ?></div>
-                    <div class="text-muted small">Total Net Pay</div>
+                    <div class="d-inline-flex align-items-center justify-content-center rounded-circle bg-light mb-2" style="width: 44px; height: 44px;">
+                        <i data-lucide="check-circle" class="text-primary" style="width: 20px; height: 20px;"></i>
+                    </div>
+                    <div class="fw-semibold fs-5"><?= number_format($stats['total_net_pay'], 2) ?></div>
+                    <div class="text-muted small"><?= lang('Payroll.totalNetPay') ?></div>
                 </div>
             </div>
         </div>
@@ -83,54 +125,54 @@
     <!-- Tabbed Reports -->
     <div class="card border-0 shadow-sm">
         <div class="card-header bg-white border-bottom">
-            <ul class="nav nav-tabs card-header-tabs" role="tablist">
+            <ul class="nav nav-tabs card-header-tabs payroll-tabs" role="tablist">
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#payroll-sheet" type="button">
-                        <i data-lucide="file-text" class="me-1" style="width: 16px; height: 16px;"></i>Payroll Sheet
+                    <button class="nav-link small active tab-xs" data-bs-toggle="tab" data-bs-target="#payroll-sheet" type="button">
+                        <i data-lucide="file-text" class="me-1" style="width: 14px; height: 14px;"></i><?= lang('Payroll.payrollSheet') ?>
                     </button>
                 </li>
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link" data-bs-toggle="tab" data-bs-target="#bank-summary" type="button">
-                        <i data-lucide="building-2" class="me-1" style="width: 16px; height: 16px;"></i>Bank Summary
+                    <button class="nav-link small tab-xs" data-bs-toggle="tab" data-bs-target="#bank-summary" type="button">
+                        <i data-lucide="building-2" class="me-1" style="width: 14px; height: 14px;"></i><?= lang('Payroll.bankSummary') ?>
                     </button>
                 </li>
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link" data-bs-toggle="tab" data-bs-target="#branch-summary" type="button">
-                        <i data-lucide="git-branch" class="me-1" style="width: 16px; height: 16px;"></i>Branch Summary
+                    <button class="nav-link small tab-xs" data-bs-toggle="tab" data-bs-target="#branch-summary" type="button">
+                        <i data-lucide="git-branch" class="me-1" style="width: 14px; height: 14px;"></i><?= lang('Payroll.branchSummary') ?>
                     </button>
                 </li>
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link" data-bs-toggle="tab" data-bs-target="#income-tax" type="button">
-                        <i data-lucide="receipt" class="me-1" style="width: 16px; height: 16px;"></i>Income Tax
+                    <button class="nav-link small tab-xs" data-bs-toggle="tab" data-bs-target="#income-tax" type="button">
+                        <i data-lucide="receipt" class="me-1" style="width: 14px; height: 14px;"></i><?= lang('Payroll.incomeTax') ?>
                     </button>
                 </li>
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link" data-bs-toggle="tab" data-bs-target="#pension" type="button">
-                        <i data-lucide="piggy-bank" class="me-1" style="width: 16px; height: 16px;"></i>Pension
+                    <button class="nav-link small tab-xs" data-bs-toggle="tab" data-bs-target="#pension" type="button">
+                        <i data-lucide="piggy-bank" class="me-1" style="width: 14px; height: 14px;"></i><?= lang('Payroll.pension') ?>
                     </button>
                 </li>
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link" data-bs-toggle="tab" data-bs-target="#provident-fund" type="button">
-                        <i data-lucide="wallet" class="me-1" style="width: 16px; height: 16px;"></i>Provident Fund
+                    <button class="nav-link small tab-xs" data-bs-toggle="tab" data-bs-target="#provident-fund" type="button">
+                        <i data-lucide="wallet" class="me-1" style="width: 14px; height: 14px;"></i><?= lang('Payroll.providentFund') ?>
                     </button>
                 </li>
                 <?php foreach ($benefitTypes ?? [] as $benefitType): ?>
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link" data-bs-toggle="tab" data-bs-target="#benefit-<?= preg_replace('/[^a-z0-9]+/', '-', strtolower($benefitType)) ?>" type="button">
-                        <i data-lucide="plus-circle" class="me-1" style="width: 16px; height: 16px;"></i><?= esc($benefitType) ?>
+                    <button class="nav-link small tab-xs tab-dynamic" data-bs-toggle="tab" data-bs-target="#benefit-<?= preg_replace('/[^a-z0-9]+/', '-', strtolower($benefitType)) ?>" type="button">
+                        <i data-lucide="plus-circle" class="me-1" style="width: 14px; height: 14px;"></i><?= esc($benefitType) ?>
                     </button>
                 </li>
                 <?php endforeach; ?>
                 <?php foreach ($deductionTypes ?? [] as $deductionType): ?>
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link" data-bs-toggle="tab" data-bs-target="#deduction-<?= preg_replace('/[^a-z0-9]+/', '-', strtolower($deductionType)) ?>" type="button">
-                        <i data-lucide="minus-circle" class="me-1" style="width: 16px; height: 16px;"></i><?= esc($deductionType) ?>
+                    <button class="nav-link small tab-xs tab-dynamic" data-bs-toggle="tab" data-bs-target="#deduction-<?= preg_replace('/[^a-z0-9]+/', '-', strtolower($deductionType)) ?>" type="button">
+                        <i data-lucide="minus-circle" class="me-1" style="width: 14px; height: 14px;"></i><?= esc($deductionType) ?>
                     </button>
                 </li>
                 <?php endforeach; ?>
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link" data-bs-toggle="tab" data-bs-target="#reconciliation" type="button">
-                        <i data-lucide="check-square" class="me-1" style="width: 16px; height: 16px;"></i>Reconciliation
+                    <button class="nav-link small tab-xs" data-bs-toggle="tab" data-bs-target="#reconciliation" type="button">
+                        <i data-lucide="check-square" class="me-1" style="width: 14px; height: 14px;"></i><?= lang('Payroll.reconciliation') ?>
                     </button>
                 </li>
             </ul>
@@ -141,26 +183,26 @@
                 <div class="tab-pane fade show active" id="payroll-sheet" role="tabpanel">
                     <div class="p-4">
                         <div class="d-flex justify-content-between align-items-center mb-3">
-                            <h5 class="mb-0">Payroll Sheets (<?= count($sheets) ?>)</h5>
+                            <h5 class="mb-0"><?= lang('Payroll.payrollSheetTitle') ?> (<?= count($sheets) ?>)</h5>
                             <?php if ($period->status === 'Draft' || $period->status === 'Processing'): ?>
                                 <div class="btn-group" role="group">
                                     <button class="btn btn-outline-primary btn-sm" onclick="selectAll()">
                                         <i data-lucide="check-square" class="me-1" style="width: 14px; height: 14px;"></i>
-                                        Select All
+                                        <?= lang('Payroll.selectAll') ?>
                                     </button>
                                     <div class="dropdown">
                                         <button class="btn btn-outline-secondary btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown">
-                                            Bulk Actions
+                                            <?= lang('Payroll.bulkActions') ?>
                                         </button>
                                         <ul class="dropdown-menu">
                                             <li><a class="dropdown-item" href="#" onclick="openBulkModal('Verified')">
-                                                <i data-lucide="check" class="me-2" style="width: 16px; height: 16px;"></i>Mark as Verified
+                                                <i data-lucide="check" class="me-2" style="width: 16px; height: 16px;"></i><?= lang('Payroll.markAsVerified') ?>
                                             </a></li>
                                             <li><a class="dropdown-item" href="#" onclick="openBulkModal('Approved')">
-                                                <i data-lucide="check-circle" class="me-2" style="width: 16px; height: 16px;"></i>Mark as Approved
+                                                <i data-lucide="check-circle" class="me-2" style="width: 16px; height: 16px;"></i><?= lang('Payroll.markAsApproved') ?>
                                             </a></li>
                                             <li><a class="dropdown-item" href="#" onclick="openBulkModal('Paid')">
-                                                <i data-lucide="dollar-sign" class="me-2" style="width: 16px; height: 16px;"></i>Mark as Paid
+                                                <i data-lucide="dollar-sign" class="me-2" style="width: 16px; height: 16px;"></i><?= lang('Payroll.markAsPaid') ?>
                                             </a></li>
                                         </ul>
                                     </div>
@@ -178,14 +220,14 @@
                                                     <input type="checkbox" id="selectAllCheckbox" onchange="toggleSelectAll()">
                                                 </th>
                                             <?php endif; ?>
-                                            <th>Employee</th>
-                                            <th class="text-end">Basic Salary</th>
-                                            <th class="text-end">Overtime</th>
-                                            <th class="text-end">Gross Pay</th>
-                                            <th class="text-end">Deductions</th>
-                                            <th class="text-end">Net Pay</th>
-                                            <th class="text-center">Status</th>
-                                            <th class="text-center">Actions</th>
+                                            <th><?= lang('Payroll.employeeName') ?></th>
+                                            <th class="text-end"><?= lang('Payroll.basicSalary') ?></th>
+                                            <th class="text-end"><?= lang('Payroll.overtime') ?></th>
+                                            <th class="text-end"><?= lang('Payroll.grossPay') ?></th>
+                                            <th class="text-end"><?= lang('Payroll.totalDeductions') ?></th>
+                                            <th class="text-end"><?= lang('Payroll.netPay') ?></th>
+                                            <th class="text-center"><?= lang('Payroll.status') ?></th>
+                                            <th class="text-center"><?= lang('Payroll.actions') ?></th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -193,7 +235,7 @@
                                             <tr>
                                                 <?php if ($period->status === 'Draft' || $period->status === 'Processing'): ?>
                                                     <td>
-                                                        <input type="checkbox" class="sheet-checkbox" value="<?= $sheet->id ?>">
+                                                        <input type="checkbox" class="sheet-checkbox" value="<?= $sheet->id ?>" data-status="<?= esc($sheet->status) ?>">
                                                     </td>
                                                 <?php endif; ?>
                                                 <td>
@@ -202,9 +244,14 @@
                                                             <i data-lucide="user" class="text-primary" style="width: 20px; height: 20px;"></i>
                                                         </div>
                                                         <div>
-                                                            <div class="fw-medium"><?= esc($sheet->employee_code) ?></div>
+                                                            <div class="fw-medium">
+                                                                <?php $employeeName = trim(($sheet->first_name ?? '') . ' ' . ($sheet->father_name ?? '') . ' ' . ($sheet->grand_father_name ?? '')); ?>
+                                                                <a href="<?= $adminLink . 'payroll-sheet-details/' . $sheet->hash_id ?>" class="text-decoration-none">
+                                                                    <?= esc($employeeName) ?>
+                                                                </a>
+                                                            </div>
                                                             <div class="text-muted small">
-                                                                <?= esc(trim(($sheet->first_name ?? '') . ' ' . ($sheet->father_name ?? '') . ' ' . ($sheet->grand_father_name ?? ''))) ?>
+                                                                <?= esc($sheet->employee_code) ?>
                                                             </div>
                                                         </div>
                                                     </div>
@@ -226,26 +273,26 @@
                                                         </button>
                                                         <ul class="dropdown-menu">
                                                             <li><a class="dropdown-item" href="#" onclick="viewPayrollSheet('<?= $sheet->hash_id ?>')">
-                                                                <i data-lucide="eye" class="me-2" style="width: 16px; height: 16px;"></i>View Details
+                                                                <i data-lucide="eye" class="me-2" style="width: 16px; height: 16px;"></i><?= lang('Payroll.viewDetails') ?>
                                                             </a></li>
                                                             <?php if ($period->status === 'Draft' || $period->status === 'Processing'): ?>
                                                                 <li><a class="dropdown-item" href="#" onclick="openRegenerateModal('<?= $sheet->hash_id ?>'); return false;">
-                                                                    <i data-lucide="refresh-cw" class="me-2" style="width: 16px; height: 16px;"></i>Regenerate
+                                                                    <i data-lucide="refresh-cw" class="me-2" style="width: 16px; height: 16px;"></i><?= lang('Payroll.regenerate') ?>
                                                                 </a></li>
                                                             <?php endif; ?>
                                                             <?php if ($sheet->canVerify()): ?>
                                                                 <li><a class="dropdown-item" href="#" onclick="openSingleSheetModal('<?= $sheet->hash_id ?>', 'Verified'); return false;">
-                                                                    <i data-lucide="check" class="me-2" style="width: 16px; height: 16px;"></i>Mark as Verified
+                                                                    <i data-lucide="check" class="me-2" style="width: 16px; height: 16px;"></i><?= lang('Payroll.markAsVerified') ?>
                                                                 </a></li>
                                                             <?php endif; ?>
                                                             <?php if ($sheet->canApprove()): ?>
                                                                 <li><a class="dropdown-item" href="#" onclick="openSingleSheetModal('<?= $sheet->hash_id ?>', 'Approved'); return false;">
-                                                                    <i data-lucide="check-circle" class="me-2" style="width: 16px; height: 16px;"></i>Mark as Approved
+                                                                    <i data-lucide="check-circle" class="me-2" style="width: 16px; height: 16px;"></i><?= lang('Payroll.markAsApproved') ?>
                                                                 </a></li>
                                                             <?php endif; ?>
                                                             <?php if ($sheet->canMarkPaid()): ?>
                                                                 <li><a class="dropdown-item" href="#" onclick="openSingleSheetModal('<?= $sheet->hash_id ?>', 'Paid'); return false;">
-                                                                    <i data-lucide="dollar-sign" class="me-2" style="width: 16px; height: 16px;"></i>Mark as Paid
+                                                                    <i data-lucide="dollar-sign" class="me-2" style="width: 16px; height: 16px;"></i><?= lang('Payroll.markAsPaid') ?>
                                                                 </a></li>
                                                             <?php endif; ?>
                                                         </ul>
@@ -259,8 +306,8 @@
                         <?php else: ?>
                             <div class="text-center py-5">
                                 <i data-lucide="file-x" class="mb-3 text-muted" style="width: 64px; height: 64px;"></i>
-                                <h5 class="text-muted">No Payroll Sheets Found</h5>
-                                <p class="text-muted">No payroll sheets have been generated for this period yet.</p>
+                                <h5 class="text-muted"><?= lang('Payroll.noPayrollSheetsFound') ?></h5>
+                                <p class="text-muted"><?= lang('Payroll.noPayrollSheetsGenerated') ?></p>
                             </div>
                         <?php endif; ?>
                     </div>
@@ -270,24 +317,37 @@
                     <?= view('App\Modules\Payroll\Views\PayrollReports\Tabs\_bank_summary', [
                         'sheets' => $sheets,
                         'employeeBanks' => $employeeBanks ?? [],
-                        'companyPaymentBank' => $companyPaymentBank ?? null
+                        'companyPaymentBank' => $companyPaymentBank ?? null,
+                        'printUrl' => site_url(ADMIN_AREA . '/payroll/reports/print/' . $period->hash_id . '/bank-summary'),
                     ]) ?>
                 </div>
                 <!-- Branch Summary Tab -->
                 <div class="tab-pane fade" id="branch-summary" role="tabpanel">
-                    <?= view('App\Modules\Payroll\Views\PayrollReports\Tabs\_branch_summary', ['sheets' => $sheets]) ?>
+                    <?= view('App\Modules\Payroll\Views\PayrollReports\Tabs\_branch_summary', [
+                        'sheets' => $sheets,
+                        'printUrl' => site_url(ADMIN_AREA . '/payroll/reports/print/' . $period->hash_id . '/branch-summary'),
+                    ]) ?>
                 </div>
                 <!-- Income Tax Tab -->
                 <div class="tab-pane fade" id="income-tax" role="tabpanel">
-                    <?= view('App\Modules\Payroll\Views\PayrollReports\Tabs\_income_tax', ['sheets' => $sheets]) ?>
+                    <?= view('App\Modules\Payroll\Views\PayrollReports\Tabs\_income_tax', [
+                        'sheets' => $sheets,
+                        'printUrl' => site_url(ADMIN_AREA . '/payroll/reports/print/' . $period->hash_id . '/income-tax'),
+                    ]) ?>
                 </div>
                 <!-- Pension Tab -->
                 <div class="tab-pane fade" id="pension" role="tabpanel">
-                    <?= view('App\Modules\Payroll\Views\PayrollReports\Tabs\_pension', ['sheets' => $sheets]) ?>
+                    <?= view('App\Modules\Payroll\Views\PayrollReports\Tabs\_pension', [
+                        'sheets' => $sheets,
+                        'printUrl' => site_url(ADMIN_AREA . '/payroll/reports/print/' . $period->hash_id . '/pension'),
+                    ]) ?>
                 </div>
                 <!-- Provident Fund Tab -->
                 <div class="tab-pane fade" id="provident-fund" role="tabpanel">
-                    <?= view('App\Modules\Payroll\Views\PayrollReports\Tabs\_provident_fund', ['sheets' => $sheets]) ?>
+                    <?= view('App\Modules\Payroll\Views\PayrollReports\Tabs\_provident_fund', [
+                        'sheets' => $sheets,
+                        'printUrl' => site_url(ADMIN_AREA . '/payroll/reports/print/' . $period->hash_id . '/provident-fund'),
+                    ]) ?>
                 </div>
                 <?php foreach ($benefitTypes ?? [] as $benefitType): 
                     $benefitSlug = preg_replace('/[^a-z0-9]+/', '-', strtolower($benefitType));
@@ -298,7 +358,8 @@
                     <?= view('App\Modules\Payroll\Views\PayrollReports\Tabs\_dynamic_benefit', [
                         'benefitName' => $benefitType,
                         'benefits' => $filteredBenefits,
-                        'sheets' => $sheets
+                        'sheets' => $sheets,
+                        'printUrl' => site_url(ADMIN_AREA . '/payroll/reports/print/' . $period->hash_id . '/benefit-' . $benefitSlug),
                     ]) ?>
                 </div>
                 <?php endforeach; ?>
@@ -311,13 +372,17 @@
                     <?= view('App\Modules\Payroll\Views\PayrollReports\Tabs\_dynamic_deduction', [
                         'deductionName' => $deductionType,
                         'deductions' => $filteredDeductions,
-                        'sheets' => $sheets
+                        'sheets' => $sheets,
+                        'printUrl' => site_url(ADMIN_AREA . '/payroll/reports/print/' . $period->hash_id . '/deduction-' . $deductionSlug),
                     ]) ?>
                 </div>
                 <?php endforeach; ?>
                 <!-- Reconciliation Tab -->
                 <div class="tab-pane fade" id="reconciliation" role="tabpanel">
-                    <?= view('App\Modules\Payroll\Views\PayrollReports\Tabs\_reconciliation', ['sheets' => $sheets]) ?>
+                    <?= view('App\Modules\Payroll\Views\PayrollReports\Tabs\_reconciliation', [
+                        'sheets' => $sheets,
+                        'printUrl' => site_url(ADMIN_AREA . '/payroll/reports/print/' . $period->hash_id . '/reconciliation'),
+                    ]) ?>
                 </div>
             </div>
         </div>
@@ -391,6 +456,8 @@
     <div id="generateBranchModalContainer"></div>
 </div>
 
+<?= view('App\\Modules\\Payroll\\Views\\PayrollPeriods\\_payroll_generation_loader') ?>
+
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     if (typeof lucide !== 'undefined') {
@@ -434,111 +501,26 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 });
 
-// HTMX event listener for generate branch modal
-document.body.addEventListener('htmx:afterSwap', function(event) {
-    if (event.detail.target.id === 'generateBranchModalContainer') {
-        // Reinitialize lucide icons in the modal
-        if (typeof lucide !== 'undefined') {
-            lucide.createIcons();
+// After HTMX finishes the generate-payroll request, reload the page so new sheets appear
+if (window.htmx) {
+    document.body.addEventListener('htmx:afterRequest', function(event) {
+        var info = event.detail && event.detail.pathInfo;
+        if (info && info.path && info.path.indexOf('generate-payroll') !== -1) {
+            location.reload();
         }
-        
-        // Show the modal
-        const modal = new bootstrap.Modal(document.getElementById('generateBranchModal'));
-        modal.show();
-    }
-});
-
-// Function to show loading overlay when generating for branch
-function showGenerateBranchLoader() {
-    // Hide the modal first
-    const modalElement = document.getElementById('generateBranchModal');
-    const modal = bootstrap.Modal.getInstance(modalElement);
-    if (modal) {
-        modal.hide();
-    }
-    
-    // Show loading overlay
-    showPayrollGenerationLoader();
-    
-    // Return true to allow form submission to continue
-    return true;
+    });
 }
 
-function showPayrollGenerationLoader() {
-    // Create loading overlay
-    const overlay = document.createElement('div');
-    overlay.id = 'payrollGenerationLoader';
-    overlay.style.cssText = `
-        position: fixed;
-        top: 0;
-        left: 0;
-        width: 100%;
-        height: 100%;
-        background: rgba(0, 0, 0, 0.8);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        z-index: 9999;
-        backdrop-filter: blur(5px);
-    `;
-    
-    overlay.innerHTML = `
-        <div style="
-            background: white;
-            border-radius: 16px;
-            padding: 40px 60px;
-            text-align: center;
-            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
-            max-width: 500px;
-            animation: fadeInScale 0.3s ease-out;
-        ">
-            <div style="margin-bottom: 24px;">
-                <div class="spinner-border text-success" role="status" style="width: 4rem; height: 4rem; border-width: 0.3rem;">
-                    <span class="visually-hidden">Loading...</span>
-                </div>
-            </div>
-            <h4 style="color: #2c3e50; margin-bottom: 12px; font-weight: 600;">Generating Payroll</h4>
-            <p style="color: #6c757d; margin-bottom: 20px; font-size: 15px;">Please wait while we generate payroll sheets for the selected branch...</p>
-            <div style="
-                background: #f8f9fa;
-                border-radius: 8px;
-                padding: 16px;
-                margin-top: 20px;
-            ">
-                <div style="display: flex; align-items: center; justify-content: center; gap: 8px; color: #495057; font-size: 14px;">
-                    <div class="spinner-grow spinner-grow-sm text-success" role="status"></div>
-                    <span>Processing employee data...</span>
-                </div>
-            </div>
-            <p style="color: #95a5a6; margin-top: 20px; margin-bottom: 0; font-size: 13px;">
-                <i data-lucide="info" style="width: 14px; height: 14px; margin-right: 4px;"></i>
-                This may take a few moments depending on the number of employees
-            </p>
-        </div>
-    `;
-    
-    // Add animation keyframes
-    const style = document.createElement('style');
-    style.textContent = `
-        @keyframes fadeInScale {
-            from {
-                opacity: 0;
-                transform: scale(0.9);
-            }
-            to {
-                opacity: 1;
-                transform: scale(1);
-            }
+function showGenerateBranchLoader() {
+    const modalElement = document.getElementById('generateBranchModal');
+    if (modalElement) {
+        const modal = bootstrap.Modal.getInstance(modalElement);
+        if (modal) {
+            modal.hide();
         }
-    `;
-    document.head.appendChild(style);
-    
-    document.body.appendChild(overlay);
-    
-    // Initialize lucide icons in the overlay
-    if (typeof lucide !== 'undefined') {
-        lucide.createIcons();
     }
+
+    return true;
 }
 
 function selectAll() {
@@ -563,15 +545,31 @@ function getSelectedSheetIds() {
 }
 
 function openBulkModal(status) {
-    const selectedIds = getSelectedSheetIds();
+    const selectedCheckboxes = document.querySelectorAll('.sheet-checkbox:checked');
     
-    if (selectedIds.length === 0) {
+    if (selectedCheckboxes.length === 0) {
         alert('Please select at least one payroll sheet.');
         return;
     }
+
+    // Enforce status precedence for bulk actions
+    const allowedCurrentStatuses = {
+        'Verified': ['Draft'],
+        'Approved': ['Verified'],
+        'Paid': ['Approved'],
+    };
+
+    const allowed = allowedCurrentStatuses[status] || [];
+    const invalid = Array.from(selectedCheckboxes).filter(cb => !allowed.includes(cb.dataset.status));
+
+    if (invalid.length > 0) {
+        alert(`Some selected payroll sheets cannot be marked as ${status} because their current status does not allow this transition.`);
+        return;
+    }
+
+    const selectedIds = Array.from(selectedCheckboxes).map(cb => cb.value);
     
-    // Create URL-encoded form data for better CodeIgniter compatibility
-    const formData = new URLSearchParams();
+     const formData = new URLSearchParams();
     formData.append('<?= csrf_token() ?>', '<?= csrf_hash() ?>');
     selectedIds.forEach(id => {
         formData.append('sheet_ids[]', id);
@@ -607,14 +605,12 @@ function openBulkModal(status) {
     })
     .then(html => {
         document.getElementById('modals-container').innerHTML = html;
-        // Show modal
         setTimeout(() => {
             const modal = document.getElementById('modal');
             const backdrop = document.getElementById('modal-backdrop');
             if (modal) modal.classList.add('show');
             if (backdrop) backdrop.classList.add('show');
             
-            // Attach form submit handler
             const form = document.querySelector('#modals-container form');
             if (form) {
                 form.addEventListener('submit', handleBulkFormSubmit);
@@ -668,7 +664,6 @@ function handleBulkFormSubmit(e) {
     })
     .catch(error => {
         console.error('Error:', error);
-        // If there's an error, just reload the page to see the result
         location.reload();
     });
 }
@@ -703,12 +698,10 @@ function updateSheetStatus(sheetHashId, newStatus) {
 }
 
 function viewPayrollSheet(sheetHashId) {
-    // Navigate to the payroll sheet details page
     window.location.href = '<?= $adminLink ?>payroll-sheet-details/' + sheetHashId;
 }
 
 function openRegenerateModal(sheetHashId) {
-    // Fetch and load the modal
     fetch('<?= $adminLink ?>regenerate-sheet-modal/' + sheetHashId, {
         method: 'GET',
         headers: {
@@ -718,7 +711,6 @@ function openRegenerateModal(sheetHashId) {
     .then(response => response.text())
     .then(html => {
         document.getElementById('modals-container').innerHTML = html;
-        // Show modal
         setTimeout(() => {
             const modal = document.getElementById('modal');
             const backdrop = document.getElementById('modal-backdrop');
@@ -764,7 +756,6 @@ function handleRegenerateFormSubmit(e) {
     })
     .catch(error => {
         console.error('Error:', error);
-        // If there's an error, just reload the page to see the result
         location.reload();
     });
 }

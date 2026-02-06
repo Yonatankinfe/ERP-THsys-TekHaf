@@ -1,9 +1,17 @@
 <div class="p-4">
     <div class="d-flex justify-content-between align-items-center mb-3">
         <h5 class="mb-0">Provident Fund Summary</h5>
-        <button class="btn btn-sm btn-outline-primary" onclick="window.print()">
-            <i data-lucide="printer" class="me-1" style="width: 14px; height: 14px;"></i>Print
-        </button>
+        <?php if (empty($isPrint ?? false)): ?>
+            <?php if (!empty($printUrl ?? '')): ?>
+                <a class="btn btn-sm btn-outline-primary" href="<?= esc($printUrl) ?>" target="_blank" rel="noopener noreferrer">
+                    <i data-lucide="printer" class="me-1" style="width: 14px; height: 14px;"></i>Print
+                </a>
+            <?php else: ?>
+                <button class="btn btn-sm btn-outline-primary" onclick="window.print()">
+                    <i data-lucide="printer" class="me-1" style="width: 14px; height: 14px;"></i>Print
+                </button>
+            <?php endif; ?>
+        <?php endif; ?>
     </div>
     
     <div class="table-responsive">

@@ -144,4 +144,15 @@ class DeductionTypesModel extends Model
             'formula' => $this->where('calculation_method', 'Formula')->countAllResults(false),
         ];
     }
+
+    /**
+     * Find a deduction type by its hash_id.
+     *
+     * @param string $hashId
+     * @return DeductionType|null
+     */
+    public function findByHashId(string $hashId): ?DeductionType
+    {
+        return $this->where('hash_id', $hashId)->first();
+    }
 }

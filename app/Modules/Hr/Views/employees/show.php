@@ -128,6 +128,11 @@
         </div>
     </div>
 </div>
+<?php
+    /** @var array $positionHistory */
+    $positionHistory = $positionHistory ?? [];
+    $currentAssignment = ! empty($positionHistory) ? end($positionHistory) : null;
+?>
 
 <x-admin-box>
     <div class="row g-4">
@@ -304,13 +309,31 @@
                                                 <?php if (!empty($employee->job_code)): ?> / <?php endif; ?>
                                                 <?= esc($employee->grade) ?>
                                             <?php endif; ?>
+                                        </dd>
+                                    <?php endif; ?>
 
-                                            <?php if (!empty($employee->supervisor)): ?>
-                                                <dt class="col-sm-5"><?= lang('Hr.supervisor') ?></dt>
-                                                 <dd class="col-sm-7">
-                                                    <?= esc($employee->supervisor) ?>
-                                                </dd>
-                                            <?php endif; ?>
+                                    <?php if (! empty($currentAssignment)): ?>
+                                        <?php
+                                            $gradeCode = $currentAssignment->grade_code ?? '';
+                                            $gradeName = $currentAssignment->grade_name ?? '';
+                                            $gradeText = trim($gradeCode . ' ' . $gradeName);
+                                        ?>
+
+                                        <?php if ($gradeText !== ''): ?>
+                                            <dt class="col-sm-5"><?= lang('Hr.Grade') ?></dt>
+                                            <dd class="col-sm-7"><?= esc($gradeText) ?></dd>
+                                        <?php endif; ?>
+
+                                        <?php if (! empty($currentAssignment->level_number)): ?>
+                                            <dt class="col-sm-5"><?= lang('Hr.Level') ?></dt>
+                                            <dd class="col-sm-7"><?= esc('Level ' . $currentAssignment->level_number) ?></dd>
+                                        <?php endif; ?>
+                                    <?php endif; ?>
+
+                                    <?php if (!empty($employee->supervisor)): ?>
+                                        <dt class="col-sm-5"><?= lang('Hr.supervisor') ?></dt>
+                                        <dd class="col-sm-7">
+                                            <?= esc($employee->supervisor) ?>
                                         </dd>
                                     <?php endif; ?>
 
@@ -337,13 +360,25 @@
                                         </dd>
                                     <?php endif; ?>
                                 </dl>
+
                             </div>
                             <div class="col-md-6">
                                 <h4 class="fs-6 fw-bold d-flex align-items-center mb-3 text-dark">
                                     <i data-lucide="banknote" class="me-2 text-success" style="width:18px;"></i>
                                     <?= lang('Hr.salary') ?>
+                                    <button
+                                        type="button"
+                                        class="btn btn-sm btn-outline-primary rounded-pill d-flex align-items-center gap-1 ms-auto"
+                                        hx-get="<?= $adminLink . 'payslip-modal/' . esc($employee->hash_id) ?>"
+                                        hx-target="#modals-container"
+                                        hx-trigger="click"
+                                        hx-swap="innerHTML"
+                                        _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
+                                        <i data-lucide="file-text" style="width:14px;"></i>
+                                        <span><?= lang('Hr.generatePayslip') ?></span>
+                                    </button>
                                 </h4>
-                            <dl class="row">
+                                <dl class="row">
                                     <?php if (!empty($employee->basic_salary)): ?>
                                         <dt class="col-sm-5"><?= lang('Hr.basicSalary') ?></dt>
                                         <dd class="col-sm-7"><?= number_format($employee->basic_salary, 2) ?> ETB</dd>
@@ -473,7 +508,7 @@
 <x-admin-box>
   <div class="col-12">
     <div class="col d-flex justify-content-between align-items-center pb-3">
-        <h3 class="fs-5 fw-semibold text-dark mt-4 mb-3 border-bottom pb-2"><?= lang('Jobs.workExperience') ?></h3>        
+        <h3 class="fs-5 fw-semibold text-dark mt-4 mb-3 border-bottom pb-2"><?= lang('Hr.workExperience') ?></h3>        
         
     </div>
     <?php if (!empty($workExperiencesEmployee)): ?>
@@ -503,7 +538,7 @@
 </div>
 
 <div class="col-12">
-    <h3 class="fs-5 fw-semibold text-dark mt-4 mb-3 border-bottom pb-2"><?= lang('Jobs.education') ?></h3>
+    <h3 class="fs-5 fw-semibold text-dark mt-4 mb-3 border-bottom pb-2"><?= lang('Hr.education') ?></h3>
     <?php if (!empty($educationHistory)): ?>
         <?php foreach ($educationHistory as $education): ?>
             <div class="row align-items-start g-3 py-3 rounded hover-bg-light">
@@ -532,6 +567,67 @@
 </div>                                                   
 </x-admin-box>
 
+<div class="row">
+    <div class="col-12 pb-4">
+        <div class="card h-100">
+            <div class="card-body">
+                <h4 class="fs-6 fw-bold d-flex align-items-center mb-3 text-dark">
+                    <i data-lucide="history" class="me-2 text-info" style="width:18px;"></i>
+                    <span><?= lang('Hr.positionHistory')?></span>
+                </h4>
+
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th class="px-3 py-2"><?= lang('Hr.position')?></th>
+                                <th class="px-3 py-2"><?= lang('Hr.grade')?></th>
+                                <th class="px-3 py-2"><?= lang('Hr.level')?></th>
+                                <th class="px-3 py-2"><?= lang('Hr.salary')?></th>
+                                <th cla]ss="px-3 py-2"><?= lang('Hr.period')?></th>
+                                <th class="px-3 py-2"><?= lang('Hr.reason')?></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach ($positionHistory as $assignment): ?>
+                                <tr>
+                                    <td class="px-3 py-2">
+                                        <?= esc($assignment->position_title ?? 'N/A') ?>
+                                    </td>
+                                    <td class="px-3 py-2">
+                                        <?php
+                                            $gradeCode = $assignment->grade_code ?? '';
+                                            $gradeName = $assignment->grade_name ?? '';
+                                            $gradeText = trim($gradeCode . ' ' . $gradeName);
+                                        ?>
+                                        <?= esc($gradeText ?: 'N/A') ?>
+                                    </td>
+                                    <td class="px-3 py-2">
+                                        <?= esc(isset($assignment->level_number) ? 'Level ' . $assignment->level_number : 'N/A') ?>
+                                    </td>
+                                    <td class="px-3 py-2">
+                                        <?= esc(number_format((float) ($assignment->salary ?? 0), 2)) ?>
+                                    </td>
+                                    <td class="px-3 py-2">
+                                        <?php
+                                            $start = $assignment->start_date ?? '';
+                                            $end   = $assignment->end_date ?? 'Current';
+                                        ?>
+                                        <?= esc(trim($start . ' - ' . $end)) ?>
+                                    </td>
+                                    <td class="px-3 py-2">
+                                        <?= esc($assignment->reason ?? '-') ?>
+                                    </td>
+                                </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</div>
 
 
 <x-admin-box>
@@ -547,12 +643,28 @@
                 <div class="col-auto text-primary">
                     <i data-lucide="paperclip"></i>
                 </div>
-                <div class="col">
-                    <h4 class="fs-6 fw-bold mb-1"><?= esc(ucfirst(str_replace('_', ' ', $policeDocument->document_type))) ?></h4>
-                    <p class="text-muted mb-1"><?= esc($policeDocument->document_number) ?: 'No document number' ?></p>
-                    <small class="text-muted">
-                        <?= lang('Hr.uploadedAt') ?>: <?= $policeDocument->uploaded_at ? date('M d, Y', strtotime($policeDocument->uploaded_at)) : 'Unknown' ?>
-                    </small>
+                <div class="col d-flex justify-content-between align-items-start">
+                    <div>
+                        <h4 class="fs-6 fw-bold mb-1"><?= esc(ucfirst(str_replace('_', ' ', $policeDocument->document_type))) ?></h4>
+                        <p class="text-muted mb-1"><?= esc($policeDocument->document_number) ?: 'No document number' ?></p>
+                        <small class="text-muted">
+                            <?= lang('Hr.uploadedAt') ?>: <?= $policeDocument->uploaded_at ? date('M d, Y', strtotime($policeDocument->uploaded_at)) : 'Unknown' ?>
+                        </small>
+                    </div>
+                    <?php if (!empty($policeDocument->path)): ?>
+                        <?php
+                            $policePath = str_replace('\\', '/', (string) $policeDocument->path);
+                            if (strpos($policePath, 'public/') === 0) {
+                                $policePath = substr($policePath, strlen('public/'));
+                            }
+                        ?>
+                        <div class="ms-3 mt-1">
+                            <a href="<?= base_url(ltrim($policePath, '/')) ?>" target="_blank" class="btn btn-sm btn-outline-primary rounded-pill d-inline-flex align-items-center gap-1">
+                                <i data-lucide="eye" style="width:14px;"></i>
+                                <span><?= lang('Hr.view') ?></span>
+                            </a>
+                        </div>
+                    <?php endif; ?>
                 </div>
             </div>
         <?php else: ?>
@@ -572,12 +684,28 @@
                 <div class="col-auto text-primary">
                     <i data-lucide="paperclip"></i>
                 </div>
-                <div class="col">
-                    <h4 class="fs-6 fw-bold mb-1"><?= esc(ucfirst(str_replace('_', ' ', $medicalDocument->document_type))) ?></h4>
-                    <p class="text-muted mb-1"><?= esc($medicalDocument->document_number) ?: 'No document number' ?></p>
-                    <small class="text-muted">
-                        <?= lang('Hr.uploadedAt') ?>: <?= $medicalDocument->uploaded_at ? date('M d, Y', strtotime($medicalDocument->uploaded_at)) : 'Unknown' ?>
-                    </small>
+                <div class="col d-flex justify-content-between align-items-start">
+                    <div>
+                        <h4 class="fs-6 fw-bold mb-1"><?= esc(ucfirst(str_replace('_', ' ', $medicalDocument->document_type))) ?></h4>
+                        <p class="text-muted mb-1"><?= esc($medicalDocument->document_number) ?: 'No document number' ?></p>
+                        <small class="text-muted">
+                            <?= lang('Hr.uploadedAt') ?>: <?= $medicalDocument->uploaded_at ? date('M d, Y', strtotime($medicalDocument->uploaded_at)) : 'Unknown' ?>
+                        </small>
+                    </div>
+                    <?php if (!empty($medicalDocument->path)): ?>
+                        <?php
+                            $medicalPath = str_replace('\\', '/', (string) $medicalDocument->path);
+                            if (strpos($medicalPath, 'public/') === 0) {
+                                $medicalPath = substr($medicalPath, strlen('public/'));
+                            }
+                        ?>
+                        <div class="ms-3 mt-1">
+                            <a href="<?= base_url(ltrim($medicalPath, '/')) ?>" target="_blank" class="btn btn-sm btn-outline-primary rounded-pill d-inline-flex align-items-center gap-1">
+                                <i data-lucide="eye" style="width:14px;"></i>
+                                <span><?= lang('Hr.view') ?></span>
+                            </a>
+                        </div>
+                    <?php endif; ?>
                 </div>
             </div>
         <?php else: ?>
@@ -597,12 +725,28 @@
                 <div class="col-auto text-primary">
                     <i data-lucide="paperclip"></i>
                 </div>
-                <div class="col">
-                    <h4 class="fs-6 fw-bold mb-1"><?= esc(ucfirst(str_replace('_', ' ', $personalGuarantorDocument->document_type))) ?></h4>
-                    <p class="text-muted mb-1"><?= esc($personalGuarantorDocument->document_number) ?: 'No document number' ?></p>
-                    <small class="text-muted">
-                        <?= lang('Hr.uploadedAt') ?>: <?= $personalGuarantorDocument->uploaded_at ? date('M d, Y', strtotime($personalGuarantorDocument->uploaded_at)) : 'Unknown' ?>
-                    </small>
+                <div class="col d-flex justify-content-between align-items-start">
+                    <div>
+                        <h4 class="fs-6 fw-bold mb-1"><?= esc(ucfirst(str_replace('_', ' ', $personalGuarantorDocument->document_type))) ?></h4>
+                        <p class="text-muted mb-1"><?= esc($personalGuarantorDocument->document_number) ?: 'No document number' ?></p>
+                        <small class="text-muted">
+                            <?= lang('Hr.uploadedAt') ?>: <?= $personalGuarantorDocument->uploaded_at ? date('M d, Y', strtotime($personalGuarantorDocument->uploaded_at)) : 'Unknown' ?>
+                        </small>
+                    </div>
+                    <?php if (!empty($personalGuarantorDocument->path)): ?>
+                        <?php
+                            $guarantorPath = str_replace('\\', '/', (string) $personalGuarantorDocument->path);
+                            if (strpos($guarantorPath, 'public/') === 0) {
+                                $guarantorPath = substr($guarantorPath, strlen('public/'));
+                            }
+                        ?>
+                        <div class="ms-3 mt-1">
+                            <a href="<?= base_url(ltrim($guarantorPath, '/')) ?>" target="_blank" class="btn btn-sm btn-outline-primary rounded-pill d-inline-flex align-items-center gap-1">
+                                <i data-lucide="eye" style="width:14px;"></i>
+                                <span><?= lang('Hr.view') ?></span>
+                            </a>
+                        </div>
+                    <?php endif; ?>
                 </div>
             </div>
         <?php else: ?>
@@ -623,12 +767,28 @@
                     <div class="col-auto text-primary">
                         <i data-lucide="paperclip"></i>
                     </div>
-                    <div class="col">
-                        <h4 class="fs-6 fw-bold mb-1"><?= esc(ucfirst(str_replace('_', ' ', $experienceDocument->document_type))) ?></h4>
-                        <p class="text-muted mb-1"><?= esc($experienceDocument->document_number) ?: 'No document number' ?></p>
-                        <small class="text-muted">
-                            <?= lang('Hr.uploadedAt') ?>: <?= $experienceDocument->uploaded_at ? date('M d, Y', strtotime($experienceDocument->uploaded_at)) : 'Unknown' ?>
-                        </small>
+                    <div class="col d-flex justify-content-between align-items-start">
+                        <div>
+                            <h4 class="fs-6 fw-bold mb-1"><?= esc(ucfirst(str_replace('_', ' ', $experienceDocument->document_type))) ?></h4>
+                            <p class="text-muted mb-1"><?= esc($experienceDocument->document_number) ?: 'No document number' ?></p>
+                            <small class="text-muted">
+                                <?= lang('Hr.uploadedAt') ?>: <?= $experienceDocument->uploaded_at ? date('M d, Y', strtotime($experienceDocument->uploaded_at)) : 'Unknown' ?>
+                            </small>
+                        </div>
+                        <?php if (!empty($experienceDocument->path)): ?>
+                            <?php
+                                $experiencePath = str_replace('\\', '/', (string) $experienceDocument->path);
+                                if (strpos($experiencePath, 'public/') === 0) {
+                                    $experiencePath = substr($experiencePath, strlen('public/'));
+                                }
+                            ?>
+                            <div class="ms-3 mt-1">
+                                <a href="<?= base_url(ltrim($experiencePath, '/')) ?>" target="_blank" class="btn btn-sm btn-outline-primary rounded-pill d-inline-flex align-items-center gap-1">
+                                    <i data-lucide="eye" style="width:14px;"></i>
+                                    <span><?= lang('Hr.view') ?></span>
+                                </a>
+                            </div>
+                        <?php endif; ?>
                     </div>
                 </div>
             <?php endforeach; ?>
@@ -649,7 +809,7 @@
 <x-admin-box>
     <!-- Tab Navigation -->
     <ul class="nav nav-underline mb-4 p-2" id="employeeDetailsTab" role="tablist">
-        <li class="nav-item" role="presentation">
+     <li class="nav-item" role="presentation">
             <button class="nav-link active text-dark fw-semibold" id="about-tab" data-bs-toggle="tab" 
                 data-bs-target="#about-tab-pane" type="button" role="tab" aria-controls="about-tab-pane" aria-selected="true">
                 <i data-lucide="user" class="me-1 text-secondary" style="width:16px;"></i>  <?= lang('Hr.aboutEmployee') ?>
@@ -664,7 +824,7 @@
         <li class="nav-item" role="presentation">
             <button class="nav-link text-secondary fw-medium" id="languages-tab" data-bs-toggle="tab" 
                 data-bs-target="#languages-tab-pane" type="button" role="tab" aria-controls="languages-tab-pane" aria-selected="false">
-                <i data-lucide="globe" class="me-1 text-muted" style="width:16px;"></i> <?= lang('Jobs.languages') ?>
+                <i data-lucide="globe" class="me-1 text-muted" style="width:16px;"></i> <?= lang('Hr.languages') ?>
             </button>
         </li>
         
@@ -683,6 +843,19 @@
                 role="tab">
                 <i data-lucide="graduation-cap" class="me-1 text-secondary" style="width:16px;"></i> 
                 <?= lang('Hr.training') ?>
+            </button>
+        </li>
+        
+        <li class="nav-item" role="presentation">
+            <button class="nav-link text-secondary fw-medium" id="workexp-tab" data-bs-toggle="tab" 
+                data-bs-target="#workexp-tab-pane" type="button" role="tab" aria-controls="workexp-tab-pane" aria-selected="false">
+                <i data-lucide="briefcase" class="me-1 text-muted" style="width:16px;"></i> <?= lang('Hr.workExperience') ?>
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link text-secondary fw-medium" id="loans-tab" data-bs-toggle="tab" 
+                data-bs-target="#loans-tab-pane" type="button" role="tab" aria-controls="loans-tab-pane" aria-selected="false">
+                <i data-lucide="banknote" class="me-1 text-muted" style="width:16px;"></i> <?= lang('Hr.loans')?>
             </button>
         </li>
         
@@ -722,7 +895,7 @@
         <!-- Languages Tab -->
         <div class="tab-pane fade" id="languages-tab-pane" role="tabpanel" aria-labelledby="languages-tab" tabindex="0">
             <div class="p-3">
-                <h6 class="fw-semibold text-dark"><?= lang('Jobs.languages') ?></h6>
+                <h6 class="fw-semibold text-dark"><?= lang('Hr.languages') ?></h6>
                 <div class="d-flex flex-column gap-2">
                     <?php
 
@@ -1033,6 +1206,146 @@
         </div>
 
 
+        <!-- Loans Tab -->
+        <div class="tab-pane fade" id="loans-tab-pane" role="tabpanel" aria-labelledby="loans-tab" tabindex="0">
+            <div class="p-3">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h6 class="fw-semibold text-dark mb-0 d-flex align-items-center">
+                        <i data-lucide="banknote" class="me-2 text-success" style="width:16px;"></i>
+                        <?= lang('Hr.loans')?>
+                    </h6>
+                    <?php if (! empty($employeeLoans)): ?>
+                        <div class="text-muted small">
+                            <span class="me-3"><?= lang('Hr.total')?>: <strong><?= (int) ($employeeLoanStats['total'] ?? 0) ?></strong></span>
+                            <span class="me-3"><?= lang('Hr.active')?>: <strong><?= (int) ($employeeLoanStats['active'] ?? 0) ?></strong></span>
+                            <span class="me-3"><?= lang('Hr.paid')?>: <strong><?= (int) ($employeeLoanStats['paid'] ?? 0) ?></strong></span>
+                            <span class="me-3"><?= lang('Hr.defaulted')?>: <strong><?= (int) ($employeeLoanStats['defaulted'] ?? 0) ?></strong></span>
+                            <span><?= lang('Hr.totalPrincipal')?>: <strong><?= number_format((float) ($employeeLoanStats['principal'] ?? 0), 2) ?></strong></span>
+                        </div>
+                    <?php endif; ?>
+                </div>
+
+                <?php if (empty($employeeLoans)): ?>
+                    <div class="alert alert-light border d-flex align-items-center" role="alert">
+                        <i data-lucide="info" class="me-2 text-muted" style="width:16px;"></i>
+                        <div class="text-muted small mb-0">No loans have been recorded for this employee.</div>
+                    </div>
+                <?php else: ?>
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th class="px-3 py-2"><?= lang('Hr.type')?></th>
+                                    <th class="px-3 py-2 text-end"><?= lang('Hr.principal')?></th>
+                                    <th class="px-3 py-2 text-end"><?= lang('Hr.monthlyPayment')?></th>
+                                    <th class="px-3 py-2 text-center"><?= lang('Hr.installments')?></th>
+                                    <th class="px-3 py-2 text-center"><?= lang('Hr.status')?></th>
+                                    <th class="px-3 py-2 text-center"><?= lang('Hr.request')?></th>
+                                    <th class="px-3 py-2"><?= lang('Hr.startDate')?></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <?php foreach ($employeeLoans as $loan): ?>
+                                    <tr>
+                                        <td class="px-3 py-2">
+                                            <span class="badge bg-secondary bg-opacity-10 text-secondary border border-secondary rounded-pill">
+                                                <?= esc($loan['loan_type'] ?? '-') ?>
+                                            </span>
+                                        </td>
+                                        <td class="px-3 py-2 text-end">
+                                            <strong><?= number_format((float) ($loan['principal_amount'] ?? 0), 2) ?></strong>
+                                        </td>
+                                        <td class="px-3 py-2 text-end">
+                                            <?= number_format((float) ($loan['monthly_payment'] ?? 0), 2) ?>
+                                        </td>
+                                        <td class="px-3 py-2 text-center">
+                                            <?php
+                                            $totalInst = (int) ($loan['total_installments'] ?? 0);
+                                            $paidInst  = (int) ($loan['paid_installments'] ?? 0);
+                                            ?>
+                                            <span class="small">
+                                                <?= $paidInst ?>/<?= $totalInst ?>
+                                            </span>
+                                        </td>
+                                        <td class="px-3 py-2 text-center">
+                                            <?php
+                                            $status = $loan['status'] ?? 'Active';
+                                            $statusClass = match ($status) {
+                                                'Active'    => 'bg-success-subtle text-success-emphasis',
+                                                'Paid'      => 'bg-info-subtle text-info-emphasis',
+                                                'Defaulted' => 'bg-danger-subtle text-danger-emphasis',
+                                                default     => 'bg-secondary-subtle text-secondary-emphasis',
+                                            };
+                                            ?>
+                                            <span class="badge rounded-pill <?= $statusClass ?> small">
+                                                <?= esc($status) ?>
+                                            </span>
+                                        </td>
+                                        <td class="px-3 py-2 text-center">
+                                            <?php
+                                            $requestStatus = $loan['request_status'] ?? 'draft';
+                                            $requestClass = match ($requestStatus) {
+                                                'draft'    => 'bg-secondary-subtle text-secondary-emphasis',
+                                                'pending'  => 'bg-warning-subtle text-warning-emphasis',
+                                                'approved' => 'bg-success-subtle text-success-emphasis',
+                                                'rejected' => 'bg-danger-subtle text-danger-emphasis',
+                                                default    => 'bg-secondary-subtle text-secondary-emphasis',
+                                            };
+                                            ?>
+                                            <span class="badge rounded-pill <?= $requestClass ?> small">
+                                                <?= ucfirst($requestStatus) ?>
+                                            </span>
+                                        </td>
+                                        <td class="px-3 py-2">
+                                            <?= ! empty($loan['start_date']) ? date('M d, Y', strtotime($loan['start_date'])) : '-' ?>
+                                        </td>
+                                    </tr>
+                                <?php endforeach; ?>
+                            </tbody>
+                        </table>
+                    </div>
+                <?php endif; ?>
+            </div>
+        </div>
+
+        <!-- Work Experience Tab (internal positions for letter) -->
+        <div class="tab-pane fade" id="workexp-tab-pane" role="tabpanel" aria-labelledby="workexp-tab" tabindex="0">
+            <div class="p-3">
+                <h6 class="fw-semibold text-dark mb-2"><?= lang('Hr.workExperience') ?></h6>
+
+                <?php if (!empty($positionHistory)): ?>
+                    <p class="text-muted small mb-2">
+                        The following internal positions at the company will be included in the work experience letter:
+                    </p>
+                    <ul class="small text-muted mb-3">
+                        <?php foreach ($positionHistory as $assignment): ?>
+                            <li>
+                                <strong><?= esc($assignment->position_title ?? 'N/A') ?></strong>
+                                <?php if (!empty($assignment->start_date) || !empty($assignment->end_date)): ?>
+                                    (<?= !empty($assignment->start_date) ? date('M Y', strtotime($assignment->start_date)) : 'Unknown' ?>
+                                    &ndash;
+                                    <?= !empty($assignment->end_date) ? date('M Y', strtotime($assignment->end_date)) : 'Present' ?>)
+                                <?php endif; ?>
+                            </li>
+                        <?php endforeach; ?>
+                    </ul>
+
+                    <button
+                        type="button"
+                        class="btn btn-outline-primary rounded-pill"
+                        hx-get="<?= $adminLink . 'work-experience-letter-modal/' . esc($employee->hash_id) ?>"
+                        hx-target="#modals-container"
+                        hx-trigger="click"
+                        hx-swap="innerHTML"
+                        _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
+                        <i data-lucide="file-text" class="me-2" style="width:16px;"></i>
+                        <?= lang('Hr.view') ?> <?= lang('Hr.workExperienceLetter')?>
+                    </button>
+                <?php else: ?>
+                    <p class="text-muted mb-2">No internal position history available for this employee.</p>
+                <?php endif; ?>
+            </div>
+        </div>
         <!-- Termination Tab -->
         <?php if (!empty($employee->terminated_date)): ?>
             <div class="tab-pane fade" id="terminated-tab-pane" role="tabpanel" aria-labelledby="terminated-tab" tabindex="0">

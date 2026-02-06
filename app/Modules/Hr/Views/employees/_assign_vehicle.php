@@ -7,7 +7,7 @@
         <div class="modal-content">
             <div class="modal-header">
                 <h5 class="modal-title" id="approvalModalLabel">
-                    <i class="bi bi-car-front me-2"></i> <?= lang('Employees.assignVehicle') ?>
+                    <i class="bi bi-car-front me-2"></i> <?= lang('Hr.assignVehicle') ?>
                 </h5>
                 <button type="button" class="btn-close" aria-label="Close" onclick="closeModal()"></button>
             </div>
@@ -19,9 +19,9 @@
                     <?= csrf_field() ?>
                     
                     <div class="mb-3">
-                        <label for="vehicle_id" class="form-label"><?= lang('Employees.vehicle') ?></label>
+                        <label for="vehicle_id" class="form-label"><?= lang('Hr.vehicle') ?></label>
                         <select class="form-select" id="vehicle_id" name="vehicle_id" required>
-                            <option value=""><?= lang('Employees.selectVehicle') ?></option>
+                            <option value=""><?= lang('Hr.selectVehicle') ?></option>
                             <?php if (isset($availableVehicles)): ?>
                                 <?php foreach ($availableVehicles as $vehicle): ?>
                                     <option value="<?= $vehicle->id ?>"><?= esc($vehicle->vehicle_type) ?> - <?= esc($vehicle->plate_number) ?></option>
@@ -31,22 +31,22 @@
                     </div>
                     
                     <div class="mb-3">
-                        <label for="assigned_date" class="form-label"><?= lang('Employees.assignmentDate') ?></label>
+                        <label for="assigned_date" class="form-label"><?= lang('Hr.assignmentDate') ?></label>
                         <input type="date" class="form-control" id="assigned_date" name="assigned_date" required>
                     </div>
                     
                     <!-- Commented out fields - kept in case you want to uncomment later -->
                     <!--
                     <div class="mb-3">
-                        <label for="purpose" class="form-label"><?= lang('Employees.purpose') ?></label>
-                        <input type="text" class="form-control" id="purpose" name="purpose" placeholder="<?= lang('Employees.purposePlaceholder') ?>">
+                        <label for="purpose" class="form-label"><?= lang('Hr.purpose') ?></label>
+                        <input type="text" class="form-control" id="purpose" name="purpose" placeholder="<?= lang('Hr.purposePlaceholder') ?>">
                     </div>
                     <div class="mb-3">
-                        <label for="maintenance_responsibility" class="form-label"><?= lang('Employees.maintenanceResponsibility') ?></label>
+                        <label for="maintenance_responsibility" class="form-label"><?= lang('Hr.maintenanceResponsibility') ?></label>
                         <select class="form-select" id="maintenance_responsibility" name="maintenance_responsibility">
-                            <option value="Company"><?= lang('Employees.company') ?></option>
-                            <option value="Employee"><?= lang('Employees.employee') ?></option>
-                            <option value="Shared"><?= lang('Employees.shared') ?></option>
+                            <option value="Company"><?= lang('Hr.company') ?></option>
+                            <option value="Employee"><?= lang('Hr.employee') ?></option>
+                            <option value="Shared"><?= lang('Hr.shared') ?></option>
                         </select>
                     </div>
                     -->

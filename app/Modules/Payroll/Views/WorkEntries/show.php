@@ -27,23 +27,23 @@
                 <div class="d-flex flex-column gap-2 text-end">
                     <div class="d-flex gap-2 justify-content-end">
                         <?php if ($workEntry->status === 'Logged'): ?>
-                            <form action="<?= site_url(ADMIN_AREA . '/payroll/work-entries/approve/' . $workEntry->hash_id) ?>" method="post" class="d-inline">
+                            <form action="<?= url_to('payroll-work-entries-approve', $workEntry->hash_id) ?>" method="post" class="d-inline">
                                 <?= csrf_field() ?>
                                 <button type="submit" class="btn btn-success btn-sm">
                                     <i data-lucide="check-circle" class="me-1" style="width: 16px; height: 16px;"></i><?= lang('WorkEntries.approve') ?>
                                 </button>
                             </form>
-                            <form action="<?= site_url(ADMIN_AREA . '/payroll/work-entries/reject/' . $workEntry->hash_id) ?>" method="post" class="d-inline">
+                            <form action="<?= url_to('payroll-work-entries-reject', $workEntry->hash_id) ?>" method="post" class="d-inline">
                                 <?= csrf_field() ?>
                                 <button type="submit" class="btn btn-outline-danger btn-sm">
                                     <i data-lucide="x-circle" class="me-1" style="width: 16px; height: 16px;"></i><?= lang('WorkEntries.reject') ?>
                                 </button>
                             </form>
                         <?php endif; ?>
-                        <a href="<?= site_url(ADMIN_AREA . '/payroll/work-entries/edit/' . $workEntry->hash_id) ?>" class="btn btn-primary btn-sm">
+                        <a href="<?= url_to('payroll-work-entries-edit', $workEntry->hash_id) ?>" class="btn btn-primary btn-sm">
                             <i data-lucide="edit-2" class="me-1" style="width: 16px; height: 16px;"></i><?= lang('WorkEntries.edit') ?>
                         </a>
-                        <a href="<?= $adminLink ?>" class="btn btn-outline-secondary btn-sm">
+                        <a href="<?= url_to('payroll-work-entries-list') ?>" class="btn btn-outline-secondary btn-sm">
                             <i data-lucide="arrow-left" class="me-1" style="width: 16px; height: 16px;"></i><?= lang('WorkEntries.back') ?>
                         </a>
                     </div>

@@ -1,6 +1,6 @@
 <div class="modal-dialog modal-dialog-centered">
-    <div class="modal-content">
-        <div class="modal-header bg-success bg-opacity-10 border-0">
+    <div class="modal-content border-0 shadow-sm">
+        <div class="modal-header border-0 pb-0">
             <h5 class="modal-title" id="generateNextPeriodModalLabel">
                 <i data-lucide="plus-circle" class="me-2" style="width: 20px; height: 20px;"></i>
                 <?= lang('PayrollPeriods.generateNext') ?>
@@ -13,12 +13,9 @@
               onsubmit="showLoadingOverlay()">
             <?= csrf_field() ?>
             <div class="modal-body">
-                <div class="alert alert-info border-0 d-flex align-items-start mb-4">
-                    <i data-lucide="info" class="me-2 mt-1" style="width: 20px; height: 20px; flex-shrink: 0;"></i>
-                    <div>
-                        <strong>Generate Next Period</strong><br>
-                        <small>This will automatically create the next payroll period and generate payroll sheets for employees.</small>
-                    </div>
+                <div class="mb-4 text-center">
+                   
+                    <p class="mb-0 small text-muted">This will automatically create the next payroll period and generate payroll sheets for employees.</p>
                 </div>
                 
                 <div class="mb-3">
@@ -34,14 +31,14 @@
                     <div class="form-text"><?= lang('PayrollPeriods.branchSelectionHelp') ?></div>
                 </div>
                 
-                <div class="alert alert-warning border-0 d-flex align-items-start mb-0">
-                    <i data-lucide="alert-triangle" class="me-2 mt-1" style="width: 20px; height: 20px; flex-shrink: 0;"></i>
+                <div class="border rounded-3 p-3 d-flex align-items-start mb-0 bg-light">
+                    <i data-lucide="alert-triangle" class="me-2 mt-1 text-warning" style="width: 20px; height: 20px; flex-shrink: 0;"></i>
                     <div>
-                        <small>This action will create a new payroll period. Please confirm to proceed.</small>
+                        <p class="mb-0 small text-muted">This action will create a new payroll period. Please confirm to proceed.</p>
                     </div>
                 </div>
             </div>
-            <div class="modal-footer border-0 bg-light">
+            <div class="modal-footer border-0 d-flex justify-content-center gap-2">
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
                     <i data-lucide="x" class="me-1" style="width: 16px; height: 16px;"></i>
                     <?= lang('PayrollPeriods.cancel') ?>

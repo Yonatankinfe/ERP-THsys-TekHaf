@@ -210,6 +210,13 @@
                 <i class="bi bi-cash-coin me-3 fs-4"></i>Payroll
                 </button>
             </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link text-dark fw-semibold" id="position-history-tab"
+                    data-bs-toggle="tab" data-bs-target="#position-history" type="button"
+                    role="tab" aria-controls="position-history" aria-selected="false">
+                    <i class="bi bi-clock-history me-3 fs-4"></i>Position History
+                </button>
+            </li>
         </ul>
 
     <div class="tab-content" id="infoTabsContent">
@@ -243,27 +250,27 @@
                         </select>
                     </div>
                 </div>
-                <div class="col-md-6">
+                <!-- <div class="col-md-6">
                     <label for="JobTitle" class=""><?= lang('Hr.jobTitle') ?></label>
                     <div class="line-input-group d-flex align-items-center border-bottom">
                         <i class="bi bi-award fs-5 text-secondary me-3"></i>
                         <input type="text" class="form-control border-0 shadow-none px-0" id="JobTitle" name="job_title" value="<?= old('job_title', $employee->job_title ?? '') ?>">
                     </div>
-                </div>
-                <div class="col-md-6">
+                </div> -->
+                <!-- <div class="col-md-6">
                     <label for="job_code" class=""><?= lang('Hr.jobCode') ?></label>
                     <div class="line-input-group d-flex align-items-center border-bottom">
                         <i class="bi bi-hash fs-5 text-secondary me-3"></i>
                         <input type="text" class="form-control border-0 shadow-none px-0" id="job_code" name="job_code" value="<?= old('job_code', $employee->job_code ?? '') ?>">
                     </div>
-                </div>
-                <div class="col-md-6">
+                </div> -->
+                <!-- <div class="col-md-6">
                     <label for="Jobgrade" class=""><?= lang('Hr.jobGrade') ?></label>
                     <div class="line-input-group d-flex align-items-center border-bottom">
                         <i class="bi bi-bar-chart-steps fs-5 text-secondary me-3"></i>
                         <input type="text" class="form-control border-0 shadow-none px-0" id="Jobgrade" name="grade" value="<?= old('grade', $employee->grade ?? '') ?>">
                     </div>
-                </div>
+                </div> -->
                 <div class="col-md-6">
                     <label for="supervisor" class=""><?= lang('Hr.supervisorStatus') ?></label>
                     <div class="line-input-group d-flex align-items-center border-bottom">
@@ -417,7 +424,7 @@
                 </div>                
                 
                 
-                <div class="row pt-3">
+           
                     <!-- Orientation -->
                     <div class="col-md-6">
                         <label for="orientation" class=""><?= lang('Hr.orientation') ?></label>
@@ -432,7 +439,7 @@
                     </div>
 
                     <!-- Induction -->
-                    <div class="col-md-6 px-4">
+                    <div class="col-md-6 ">
                         <label for="induction" class=""><?= lang('Hr.induction') ?></label>
                         <div class="line-input-group d-flex align-items-center border-bottom">
                             <i class="bi bi-person-check fs-5 text-secondary me-3"></i>
@@ -443,16 +450,16 @@
                             </select>
                         </div>
                     </div>
-                </div>
+        
 
-                <div class="col-md-6">
+                <!-- <div class="col-md-6">
                     <label for="basic_salary" class=""><?= lang('Hr.basicSalary') ?></label>
                     <div class="line-input-group d-flex align-items-center border-bottom">
                         <i class="bi bi-cash-coin fs-5 text-secondary me-3"></i>
                         <input type="number" step="0.01" class="form-control border-0 shadow-none px-0" id="basic_salary" name="basic_salary" value="<?= old('basic_salary', $employee->basic_salary ?? '') ?>">
                     </div>
-                </div>
-                <div class="col-md-6">
+                </div> -->
+                <!-- <div class="col-md-6">
                     <label for="allowedPension" class=""><?= lang('Hr.allowedPension') ?></label>
                     <div class="line-input-group d-flex align-items-center border-bottom">
                         <i class="bi bi-piggy-bank fs-5 text-secondary me-3"></i>
@@ -463,21 +470,21 @@
                             <option value="No" <?= $currentPensionStatus == 'No' ? 'selected' : '' ?>><?= lang('Hr.no') ?></option>
                         </select>
                     </div>
-                </div>
-                <div class="col-md-6">
+                </div> -->
+                <!-- <div class="col-md-6">
                     <label for="other_taxable_benefits" class=""><?= lang('Hr.otherTaxableBenefits') ?></label>
                     <div class="line-input-group d-flex align-items-center border-bottom">
                         <i class="bi bi-plus-slash-minus fs-5 text-secondary me-3"></i>
                         <input type="number" step="0.01" class="form-control border-0 shadow-none px-0" id="other_taxable_benefits" name="other_taxable_benefits" value="<?= old('other_taxable_benefits', $employee->other_taxable_benefits ?? '') ?>">
                     </div>
-                </div>
-                <div class="col-md-6">
+                </div> -->
+                <!-- <div class="col-md-6">
                     <label for="non_taxable_allowance" class=""><?= lang('Hr.nonTaxableAllowance') ?></label>
                     <div class="line-input-group d-flex align-items-center border-bottom">
                         <i class="bi bi-graph-down fs-5 text-secondary me-3"></i>
                         <input type="number" step="0.01" class="form-control border-0 shadow-none px-0" id="non_taxable_allowance" name="non_taxable_allowance" value="<?= old('non_taxable_allowance', $employee->non_taxable_allowance ?? '') ?>">
                     </div>
-                </div>
+                </div> -->
             </div>
         </div>
 
@@ -784,6 +791,99 @@
                 </div>
             </div>
         </div>
+        <div class="tab-pane fade" id="position-history" role="tabpanel" aria-labelledby="position-history-tab">
+            <h4 class="fs-6 fw-bold d-flex align-items-center pt-3 pb-3 mb-3 text-dark">
+                <i class="bi bi-clock-history me-2 text-info fs-5"></i>
+                <span>Position History</span>
+            </h4>
+
+            <div class="card mb-4">
+                <div class="card-body">
+                    <?php
+                        /** @var array $positionHistory */
+                        $positionHistory = $positionHistory ?? [];
+                    ?>
+
+                    <?php if (empty($employee->id ?? null)): ?>
+                        <p class="text-muted mb-0">Save the employee first to start tracking position history.</p>
+                    <?php elseif (empty($positionHistory)): ?>
+                        <p class="text-muted mb-0">No position changes recorded yet.</p>
+                    <?php else: ?>
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle">
+                                <thead>
+                                    <tr>
+                                        <th class="px-3 py-2"> <?= lang('Hr.positon') ?></th>
+                                        <th class="px-3 py-2"> <?= lang('Hr.grade') ?></th>
+                                        <th class="px-3 py-2"> <?= lang('Hr.level') ?></th>
+                                        <th class="px-3 py-2"> <?= lang('Hr.salary') ?></th>
+                                        <th class="px-3 py-2"> <?= lang('Hr.startDate') ?></th>
+                                        <th class="px-3 py-2"> <?= lang('Hr.endDate') ?></th>
+                                        <th class="px-3 py-2"> <?= lang('Hr.reason') ?></th>
+                                        <th class="px-3 py-2 text-end"> <?= lang('Hr.actions') ?></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <?php foreach ($positionHistory as $assignment): ?>
+                                        <tr>
+                                            <td class="px-3 py-2">
+                                                <?= esc($assignment->position_title ?? 'N/A') ?>
+                                            </td>
+                                            <td class="px-3 py-2">
+                                                <?php
+                                                    $gradeCode = $assignment->grade_code ?? '';
+                                                    $gradeName = $assignment->grade_name ?? '';
+                                                    $gradeText = trim($gradeCode . ' ' . $gradeName);
+                                                ?>
+                                                <?= esc($gradeText ?: 'N/A') ?>
+                                            </td>
+                                            <td class="px-3 py-2">
+                                                <?= esc(isset($assignment->level_number) ? 'Level ' . $assignment->level_number : 'N/A') ?>
+                                            </td>
+                                            <td class="px-3 py-2">
+                                                <?= esc(number_format((float) ($assignment->salary ?? 0), 2)) ?>
+                                            </td>
+                                            <td class="px-3 py-2">
+                                                <?= esc($assignment->start_date ?? 'N/A') ?>
+                                            </td>
+                                            <td class="px-3 py-2">
+                                                <?= esc($assignment->end_date ?? 'Current') ?>
+                                            </td>
+                                            <td class="px-3 py-2">
+                                                <?= esc($assignment->reason ?? '-') ?>
+                                            </td>
+                                            <td class="px-3 py-2 text-end">
+                                                <div class="btn-group btn-group-sm" role="group">
+                                                    <button type="button"
+                                                            class="btn btn-outline-primary"
+                                                            hx-get="<?= $adminLink . 'editPositionAssignment/' . (int) $assignment->id ?>"
+                                                            hx-target="#modals-container"
+                                                            hx-trigger="click"
+                                                            hx-swap="innerHTML"
+                                                            _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
+                                                        <i class="bi bi-pencil-square"></i>
+                                                    </button>
+
+                                                    <button type="button"
+                                                            class="btn btn-outline-danger"
+                                                            hx-get="<?= $adminLink . 'loadRemovePositionAssignmentModal/' . (int) $assignment->id ?>"
+                                                            hx-target="#modals-container"
+                                                            hx-trigger="click"
+                                                            hx-swap="innerHTML"
+                                                            _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
+                                                        <i class="bi bi-trash"></i>
+                                                    </button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    <?php endforeach; ?>
+                                </tbody>
+                            </table>
+                        </div>
+                    <?php endif; ?>
+                </div>
+            </div>
+        </div>
         <div class="tab-pane fade" id="payroll" role="tabpanel" aria-labelledby="payroll-tab">
     
                 <!-- Payroll Settings Section -->
@@ -793,80 +893,180 @@
                 </h4>
 
             <div class="row g-4 mb-5 px-2">
-                    <div class="col-md-6">
-                        <label for="basic_salary_payroll" class="">Basic Salary (ETB)</label>
-                        <div class="line-input-group d-flex align-items-center border-bottom">
-                            <i class="bi bi-currency-dollar fs-5 text-secondary me-3"></i>
-                            <input type="number" step="0.01" class="form-control border-0 shadow-none px-0" id="basic_salary_payroll" name="basic_salary" value="<?= old('basic_salary', $employee->basic_salary ?? '') ?>">
-                        </div>
-                    </div>
-    
-                    <div class="col-md-6">
-                        <label for="labour_union_member" class="">Labour Union Member</label>
-                        <div class="line-input-group d-flex align-items-center border-bottom">
-                            <i class="bi bi-people fs-5 text-secondary me-3"></i>
-                            <select class="form-select border-0 shadow-none px-0" id="labour_union_member" name="labour_union_member">
-                                <?php $unionStatus = old('labour_union_member', $employee->labour_union_member ?? 0); ?>
-                                <option value="0" <?= $unionStatus == 0 ? 'selected' : '' ?>>No</option>
-                                <option value="1" <?= $unionStatus == 1 ? 'selected' : '' ?>>Yes</option>
-                            </select>
-                        </div>
-                    </div>
-                        
-                    <div class="col-md-6">
-    <label for="provident_fund_plan_code" class="">Provident Fund Plan</label>
-    <div class="line-input-group d-flex align-items-center border-bottom">
-        <i class="bi bi-piggy-bank fs-5 text-secondary me-3"></i>
-        <select class="form-select border-0 shadow-none px-0" id="provident_fund_plan_code" name="provident_fund_plan_code">
-            <option value="">Select Provident Fund Plan</option>
-            <?php if (isset($providentFundPlans) && !empty($providentFundPlans)): ?>
-                <?php foreach ($providentFundPlans as $plan): ?>
-                    <?php $selected = old('provident_fund_plan_code', $employee->provident_fund_plan_code ?? '') == $plan->plan_code ? 'selected' : ''; ?>
-                    <option value="<?= esc($plan->plan_code) ?>" <?= $selected ?>>
-                        <?= esc($plan->plan_code) ?> - <?= esc($plan->plan_name) ?> 
-                        (Employee: <?= esc($plan->employee_share_percent) ?>%, Employer: <?= esc($plan->employer_share_percent) ?>%)
-                    </option>
-                <?php endforeach; ?>
-            <?php else: ?>
-                <!-- Fallback options if no plans are loaded -->
-                <option value="PF7" <?= old('provident_fund_plan_code', $employee->provident_fund_plan_code ?? '') == 'PF7' ? 'selected' : '' ?>>PF7 - 7% Total Plan</option>
-                <option value="PF25" <?= old('provident_fund_plan_code', $employee->provident_fund_plan_code ?? '') == 'PF25' ? 'selected' : '' ?>>PF25 - 25% Total Plan</option>
-            <?php endif; ?>
-        </select>
-    </div>
-</div>
+                <?php
+                    $positionAssignment = $positionAssignment ?? null;
+                    $positionsOptions   = $positionsOptions ?? [];
+                    $gradesOptions      = $gradesOptions ?? [];
+                    $levelsGrouped      = $levelsGrouped ?? [];
+                    $positionsMetaMap   = $positionsMetaMap ?? [];
+                    $gradeMetaMap       = $gradeMetaMap ?? [];
 
-<div class="col-md-6">
-    <label for="pension_rule_code" class="">Pension Rule</label>
-    <div class="line-input-group d-flex align-items-center border-bottom">
-        <i class="bi bi-shield-check fs-5 text-secondary me-3"></i>
-        <select class="form-select border-0 shadow-none px-0" id="pension_rule_code" name="pension_rule_code">
-            <option value="">Select Pension Rule</option>
-            <?php if (isset($pensionRules) && !empty($pensionRules)): ?>
-                <?php foreach ($pensionRules as $rule): ?>
-                    <?php $selected = old('pension_rule_code', $employee->pension_rule_code ?? '') == $rule->rule_code ? 'selected' : ''; ?>
-                    <option value="<?= esc($rule->rule_code) ?>" <?= $selected ?>>
-                        <?= esc($rule->rule_code) ?> - <?= esc($rule->rule_name) ?>
-                        (Employee: <?= esc($rule->employee_contribution_rate) ?>%, Employer: <?= esc($rule->employer_contribution_rate) ?>%)
-                    </option>
-                <?php endforeach; ?>
-            <?php else: ?>
-                <!-- Fallback option if no rules are loaded -->
-                <option value="STANDARD" <?= old('pension_rule_code', $employee->pension_rule_code ?? '') == 'STANDARD' ? 'selected' : '' ?>>STANDARD - 11% Pension Plan</option>
-            <?php endif; ?>
-        </select>
-    </div>
-</div>
+                    $selectedPositionId  = old('position_id', $positionAssignment->position_id ?? '');
+                    $selectedGradeId     = old('position_grade_id', $positionAssignment->grade_id ?? '');
+                    $selectedLevelId     = old('position_level_id', $positionAssignment->level_id ?? '');
+                    $positionStartDate   = old('position_start_date', $positionAssignment->start_date ?? ($employee->hire_date ?? date('Y-m-d')));
+                    $positionReason      = old('position_reason', $positionAssignment->reason ?? '');
+                    $positionSalaryValue = old('position_salary', $positionAssignment->salary ?? $employee->basic_salary ?? '');
+                    $levelsForGrade      = $selectedGradeId && isset($levelsGrouped[(string) $selectedGradeId])
+                        ? $levelsGrouped[(string) $selectedGradeId]
+                        : [];
 
-                    <div class="col-md-12">
-                        <label for="provident_fund_bank_account" class="">Provident Fund Bank Account</label>
-                        <div class="line-input-group d-flex align-items-center border-bottom">
-                            <i class="bi bi-bank fs-5 text-secondary me-3"></i>
-                            <input type="text" class="form-control border-0 shadow-none px-0" id="provident_fund_bank_account" name="provident_fund_bank_account" value="<?= old('provident_fund_bank_account', $employee->provident_fund_bank_account ?? '') ?>">
-                        </div>
+                    $selectPositionLabel = lang('Jobs.selectPosition');
+                    $selectGradeLabel    = lang('Jobs.selectGrade');
+                    $selectLevelLabel    = lang('Jobs.selectLevel');
+                    if ($selectPositionLabel === 'Jobs.selectPosition') {
+                        $selectPositionLabel = 'Select position';
+                    }
+                    if ($selectGradeLabel === 'Jobs.selectGrade') {
+                        $selectGradeLabel = 'Select grade';
+                    }
+                    if ($selectLevelLabel === 'Jobs.selectLevel') {
+                        $selectLevelLabel = 'Select level';
+                    }
+                ?>
+
+                <input type="hidden" name="employee_position_id" value="<?= old('employee_position_id', $positionAssignment->id ?? '') ?>">
+
+                <div class="col-md-6">
+                    <label for="position_id" class="">Position</label>
+                    <div class="line-input-group d-flex align-items-center border-bottom">
+                        <i class="bi bi-briefcase fs-5 text-secondary me-3"></i>
+                        <select class="form-select border-0 shadow-none px-0" id="position_id" name="position_id">
+                            <option value=""><?= esc($selectPositionLabel) ?></option>
+                            <?php foreach ($positionsOptions as $positionOption): ?>
+                                <option value="<?= esc($positionOption->id) ?>" <?= (string) $selectedPositionId === (string) $positionOption->id ? 'selected' : '' ?>>
+                                    <?= esc($positionOption->title) ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
                     </div>
+                </div>
+
+                <div class="col-md-6">
+                    <label for="position_grade_id" class="">Grade</label>
+                    <div class="line-input-group d-flex align-items-center border-bottom">
+                        <i class="bi bi-bar-chart fs-5 text-secondary me-3"></i>
+                        <select class="form-select border-0 shadow-none px-0" id="position_grade_id" name="position_grade_id">
+                            <option value=""><?= esc($selectGradeLabel) ?></option>
+                            <?php foreach ($gradesOptions as $gradeOption): ?>
+                                <option value="<?= esc($gradeOption->id) ?>" <?= (string) $selectedGradeId === (string) $gradeOption->id ? 'selected' : '' ?>>
+                                    <?= esc(trim($gradeOption->code . ' - ' . $gradeOption->name)) ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="col-md-6">
+                    <label for="position_level_id" class="">Level</label>
+                    <div class="line-input-group d-flex align-items-center border-bottom">
+                        <i class="bi bi-layers fs-5 text-secondary me-3"></i>
+                        <select class="form-select border-0 shadow-none px-0" id="position_level_id" name="position_level_id" data-selected="<?= esc($selectedLevelId) ?>">
+                            <option value=""><?= esc($selectLevelLabel) ?></option>
+                            <?php foreach ($levelsForGrade as $level): ?>
+                                <option value="<?= esc($level['id']) ?>" data-salary="<?= esc($level['salary']) ?>" <?= (string) $selectedLevelId === (string) $level['id'] ? 'selected' : '' ?>>
+                                    <?= esc($level['label']) ?> (<?= esc(number_format($level['salary'], 2)) ?>)
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="col-md-6">
+                    <label for="position_salary" class="">Base Salary (ETB)</label>
+                    <div class="line-input-group d-flex align-items-center border-bottom">
+                        <i class="bi bi-currency-dollar fs-5 text-secondary me-3"></i>
+                        <input type="number" step="0.01" class="form-control border-0 shadow-none px-0" id="position_salary" name="position_salary" value="<?= esc($positionSalaryValue) ?>" readonly>
+                    </div>
+                </div>
+
+                <div class="col-md-6">
+                    <label for="position_start_date" class="">Effective Date</label>
+                    <div class="line-input-group d-flex align-items-center border-bottom">
+                        <i class="bi bi-calendar-event fs-5 text-secondary me-3"></i>
+                        <input type="date" class="form-control border-0 shadow-none px-0" id="position_start_date" name="position_start_date" value="<?= esc($positionStartDate) ?>">
+                    </div>
+                </div>
+
+                <div class="col-md-6">
+                    <label for="position_reason" class="">Change Reason</label>
+                    <div class="line-input-group d-flex align-items-start border-bottom">
+                        <i class="bi bi-chat-text fs-5 text-secondary me-3 mt-1"></i>
+                        <textarea class="form-control border-0 shadow-none px-0" id="position_reason" name="position_reason" rows="2" placeholder="Optional"><?= esc($positionReason) ?></textarea>
+                    </div>
+                </div>
+
+                <div class="col-md-6">
+                    <label for="labour_union_member" class="">Labour Union Member</label>
+                    <div class="line-input-group d-flex align-items-center border-bottom">
+                        <i class="bi bi-people fs-5 text-secondary me-3"></i>
+                        <select class="form-select border-0 shadow-none px-0" id="labour_union_member" name="labour_union_member">
+                            <?php $unionStatus = old('labour_union_member', $employee->labour_union_member ?? 0); ?>
+                            <option value="0" <?= $unionStatus == 0 ? 'selected' : '' ?>>No</option>
+                            <option value="1" <?= $unionStatus == 1 ? 'selected' : '' ?>>Yes</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="col-md-6">
+                    <label for="provident_fund_plan_code" class="">Provident Fund Plan</label>
+                    <div class="line-input-group d-flex align-items-center border-bottom">
+                        <i class="bi bi-piggy-bank fs-5 text-secondary me-3"></i>
+                        <select class="form-select border-0 shadow-none px-0" id="provident_fund_plan_code" name="provident_fund_plan_code">
+                            <option value="">Select Provident Fund Plan</option>
+                            <?php if (isset($providentFundPlans) && !empty($providentFundPlans)): ?>
+                                <?php foreach ($providentFundPlans as $plan): ?>
+                                    <?php $selected = old('provident_fund_plan_code', $employee->provident_fund_plan_code ?? '') == $plan->plan_code ? 'selected' : ''; ?>
+                                    <option value="<?= esc($plan->plan_code) ?>" <?= $selected ?>>
+                                        <?= esc($plan->plan_code) ?> - <?= esc($plan->plan_name) ?>
+                                        (Employee: <?= esc($plan->employee_share_percent) ?>%, Employer: <?= esc($plan->employer_share_percent) ?>%)
+                                    </option>
+                                <?php endforeach; ?>
+                            <?php else: ?>
+                                <option value="PF7" <?= old('provident_fund_plan_code', $employee->provident_fund_plan_code ?? '') == 'PF7' ? 'selected' : '' ?>>PF7 - 7% Total Plan</option>
+                                <option value="PF25" <?= old('provident_fund_plan_code', $employee->provident_fund_plan_code ?? '') == 'PF25' ? 'selected' : '' ?>>PF25 - 25% Total Plan</option>
+                            <?php endif; ?>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="col-md-6">
+                    <label for="pension_rule_code" class="">Pension Rule</label>
+                    <div class="line-input-group d-flex align-items-center border-bottom">
+                        <i class="bi bi-shield-check fs-5 text-secondary me-3"></i>
+                        <select class="form-select border-0 shadow-none px-0" id="pension_rule_code" name="pension_rule_code">
+                            <option value="">Select Pension Rule</option>
+                            <?php if (isset($pensionRules) && !empty($pensionRules)): ?>
+                                <?php foreach ($pensionRules as $rule): ?>
+                                    <?php $selected = old('pension_rule_code', $employee->pension_rule_code ?? '') == $rule->rule_code ? 'selected' : ''; ?>
+                                    <option value="<?= esc($rule->rule_code) ?>" <?= $selected ?>>
+                                        <?= esc($rule->rule_code) ?> - <?= esc($rule->rule_name) ?>
+                                        (Employee: <?= esc($rule->employee_contribution_rate) ?>%, Employer: <?= esc($rule->employer_contribution_rate) ?>%)
+                                    </option>
+                                <?php endforeach; ?>
+                            <?php else: ?>
+                                <option value="STANDARD" <?= old('pension_rule_code', $employee->pension_rule_code ?? '') == 'STANDARD' ? 'selected' : '' ?>>STANDARD - 11% Pension Plan</option>
+                            <?php endif; ?>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="col-md-12">
+                    <label for="provident_fund_bank_account" class="">Provident Fund Bank Account</label>
+                    <div class="line-input-group d-flex align-items-center border-bottom">
+                        <i class="bi bi-bank fs-5 text-secondary me-3"></i>
+                        <input type="text" class="form-control border-0 shadow-none px-0" id="provident_fund_bank_account" name="provident_fund_bank_account" value="<?= old('provident_fund_bank_account', $employee->provident_fund_bank_account ?? '') ?>">
+                    </div>
+                </div>
     </div>
     
+    <!-- Inline status message for payroll save -->
+    <div class="row px-2 mb-2">
+        <div class="col-12">
+            <div id="payroll-settings-message" class="alert d-none mb-0" role="alert"></div>
+        </div>
+    </div>
+
     <!-- Save Button for Payroll Settings -->
     <div class="row px-2 mb-4">
         <div class="col-12">
@@ -1048,8 +1248,137 @@
 
 
 <script>
+        (function () {
+            const positionsMeta = <?= json_encode($positionsMetaMap ?? [], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) ?>;
+            const levelsByGrade = <?= json_encode($levelsGrouped ?? [], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) ?>;
+            const gradeMeta     = <?= json_encode($gradeMetaMap ?? [], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) ?>;
+            const defaultLevelText = <?= json_encode($selectLevelLabel ?? 'Select level') ?>;
+
+            const positionSelect   = document.getElementById('position_id');
+            const gradeSelect      = document.getElementById('position_grade_id');
+            const levelSelect      = document.getElementById('position_level_id');
+            const salaryInput      = document.getElementById('position_salary');
+            const basicSalaryInput = document.getElementById('basic_salary');
+            const jobTitleInput    = document.getElementById('JobTitle');
+            const gradeTextInput   = document.getElementById('Jobgrade');
+            const selectedLevelId  = levelSelect ? levelSelect.getAttribute('data-selected') : null;
+
+            const formatSalaryDisplay = (value) => {
+                if (value === null || value === undefined || value === '') {
+                    return '';
+                }
+                return Number(value).toLocaleString(undefined, {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2,
+                });
+            };
+
+            const updateSalary = (value) => {
+                if (salaryInput) {
+                    salaryInput.value = value || '';
+                }
+                if (basicSalaryInput) {
+                    basicSalaryInput.value = value || '';
+                }
+            };
+
+            const syncGradeText = (gradeId) => {
+                if (!gradeTextInput) {
+                    return;
+                }
+                if (!gradeId || !gradeMeta[gradeId]) {
+                    gradeTextInput.value = '';
+                    return;
+                }
+                const meta  = gradeMeta[gradeId];
+                const parts = [];
+                if (meta.code) {
+                    parts.push(meta.code);
+                }
+                if (meta.name) {
+                    parts.push(meta.name);
+                }
+                gradeTextInput.value = parts.join(' - ');
+            };
+
+            const populateLevels = (gradeId, presetLevelId) => {
+                if (!levelSelect) {
+                    return;
+                }
+                levelSelect.innerHTML = `<option value="">${defaultLevelText}</option>`;
+                if (!gradeId || !levelsByGrade[gradeId]) {
+                    levelSelect.dataset.selected = '';
+                    return;
+                }
+
+                levelsByGrade[gradeId].forEach((level) => {
+                    const option      = document.createElement('option');
+                    option.value      = level.id;
+                    option.dataset.salary = level.salary;
+                    option.textContent    = `${level.label} (${formatSalaryDisplay(level.salary)})`;
+                    if (presetLevelId && String(presetLevelId) === String(level.id)) {
+                        option.selected = true;
+                    }
+                    levelSelect.appendChild(option);
+                });
+
+                levelSelect.dataset.selected = presetLevelId || '';
+            };
+
+            const updateSalaryFromLevel = () => {
+                if (!levelSelect) {
+                    return;
+                }
+                const selectedOption = levelSelect.options[levelSelect.selectedIndex];
+                const salary         = selectedOption && selectedOption.dataset.salary ? selectedOption.dataset.salary : '';
+                if (salary) {
+                    updateSalary(salary);
+                }
+            };
+
+            if (gradeSelect) {
+                gradeSelect.addEventListener('change', () => {
+                    const gradeId = gradeSelect.value || null;
+                    populateLevels(gradeId, null);
+                    syncGradeText(gradeId);
+                });
+            }
+
+            if (levelSelect) {
+                levelSelect.addEventListener('change', updateSalaryFromLevel);
+            }
+
+            if (positionSelect) {
+                positionSelect.addEventListener('change', () => {
+                    const meta = positionsMeta[positionSelect.value] || null;
+                    if (meta && gradeSelect) {
+                        const gradeId = meta.grade_id ? String(meta.grade_id) : '';
+                        gradeSelect.value = gradeId;
+                        syncGradeText(gradeId || null);
+                        populateLevels(gradeId || null, meta.level_id || null);
+                        updateSalaryFromLevel();
+                    }
+                    if (meta && jobTitleInput) {
+                        jobTitleInput.value = meta.title || '';
+                    }
+                });
+            }
+
+            document.addEventListener('DOMContentLoaded', () => {
+                if (gradeSelect && gradeSelect.value) {
+                    populateLevels(gradeSelect.value, selectedLevelId);
+                    syncGradeText(gradeSelect.value);
+                }
+                if (!salaryInput || !salaryInput.value) {
+                    updateSalaryFromLevel();
+                } else {
+                    updateSalary(salaryInput.value);
+                }
+            });
+        })();
+
         let currentEmployeeId = <?= isset($employee) && $employee ? $employee->id : 'null' ?>;
-        let currentEmployeeHashId = '<?= isset($hash_id) && !empty($hash_id) ? $hash_id : '' ?>';
+        let currentEmployeeHashId = '<?= !empty($hash_id ?? '') ? $hash_id : ($employee->hash_id ?? '') ?>';
         
         document.addEventListener('DOMContentLoaded', function() {
             if (currentEmployeeHashId) {
@@ -1074,26 +1403,132 @@
             }
         });
 
+        function setPayrollMessage(type, message) {
+            const el = document.getElementById('payroll-settings-message');
+            if (!el) {
+                return;
+            }
+
+            let typeClass = 'alert-info';
+            if (type === 'success') {
+                typeClass = 'alert-success';
+            } else if (type === 'error') {
+                typeClass = 'alert-danger';
+            } else if (type === 'warning') {
+                typeClass = 'alert-warning';
+            }
+
+            el.className = 'alert mb-0 ' + typeClass;
+            el.textContent = message;
+            el.classList.remove('d-none');
+        }
+
+        function clearPayrollMessage() {
+            const el = document.getElementById('payroll-settings-message');
+            if (!el) {
+                return;
+            }
+            el.classList.add('d-none');
+            el.textContent = '';
+        }
+
         function savePayrollSettings() {
-            const basicSalaryEl = document.getElementById('basic_salary_payroll');
-            const labourUnionEl = document.getElementById('labour_union_member');
-            const pfPlanEl = document.getElementById('provident_fund_plan_code');
-            const pensionRuleEl = document.getElementById('pension_rule_code');
-            const pfBankEl = document.getElementById('provident_fund_bank_account');
+            const basicSalaryEl        = document.getElementById('position_salary');
+            const labourUnionEl        = document.getElementById('labour_union_member');
+            const pfPlanEl             = document.getElementById('provident_fund_plan_code');
+            const pensionRuleEl        = document.getElementById('pension_rule_code');
+            const pfBankEl             = document.getElementById('provident_fund_bank_account');
+
+            // Position assignment fields (for employee_positions table)
+            const positionIdEl         = document.getElementById('position_id');
+            const positionGradeIdEl    = document.getElementById('position_grade_id');
+            const positionLevelIdEl    = document.getElementById('position_level_id');
+            const positionStartDateEl  = document.getElementById('position_start_date');
+            const positionReasonEl     = document.getElementById('position_reason');
+            const assignmentIdEl       = document.querySelector('input[name="employee_position_id"]');
             
+            if (!currentEmployeeId) {
+                console.warn('[PAYROLL][SAVE] currentEmployeeId is not set; user must save the employee first.');
+                setPayrollMessage('warning', 'Please save the employee first before saving payroll settings.');
+                return;
+            }
+
             if (!basicSalaryEl || !labourUnionEl || !pfPlanEl || !pensionRuleEl || !pfBankEl) {
-                alert('Error: Form elements not found. Please refresh the page and try again.');
+                console.error('[PAYROLL][SAVE] One or more required form elements are missing.', {
+                    hasBasicSalaryEl: !!basicSalaryEl,
+                    hasLabourUnionEl: !!labourUnionEl,
+                    hasPfPlanEl: !!pfPlanEl,
+                    hasPensionRuleEl: !!pensionRuleEl,
+                    hasPfBankEl: !!pfBankEl,
+                });
+                setPayrollMessage('error', 'Form elements not found. Please refresh the page and try again.');
                 return;
             }
             
             const formData = new FormData();
+            // Send both numeric employee_id and hash-based identifier; backend now
+            // prefers employee_hash_id for consistency with getPayrollSettings.
             formData.append('employee_id', currentEmployeeId);
-            formData.append('basic_salary', basicSalaryEl.value);
+            if (currentEmployeeHashId) {
+                formData.append('employee_hash_id', currentEmployeeHashId);
+            }
+
+            // Update employee's basic salary
+            formData.append('basic_salary', basicSalaryEl ? basicSalaryEl.value : '');
+
+            // Also provide the position salary field expected by persistEmployeePosition
+            formData.append('position_salary', basicSalaryEl ? basicSalaryEl.value : '');
+
+            // Payroll-related fields
             formData.append('labour_union_member', labourUnionEl.value);
             formData.append('provident_fund_plan_code', pfPlanEl.value);
             formData.append('pension_rule_code', pensionRuleEl.value);
             formData.append('provident_fund_bank_account', pfBankEl.value);
-            
+
+            // Position assignment fields used to populate employee_positions
+            if (positionIdEl) {
+                formData.append('position_id', positionIdEl.value);
+            }
+            if (positionGradeIdEl) {
+                formData.append('position_grade_id', positionGradeIdEl.value);
+            }
+            if (positionLevelIdEl) {
+                formData.append('position_level_id', positionLevelIdEl.value);
+            }
+            if (positionStartDateEl) {
+                formData.append('position_start_date', positionStartDateEl.value);
+            }
+            if (positionReasonEl) {
+                formData.append('position_reason', positionReasonEl.value);
+            }
+            if (assignmentIdEl) {
+                formData.append('employee_position_id', assignmentIdEl.value);
+            }
+
+            // Log outgoing payroll payload for debugging
+            const payrollDebugPayload = {
+                employee_id: currentEmployeeId,
+                employee_hash_id: currentEmployeeHashId || null,
+
+                basic_salary: basicSalaryEl ? basicSalaryEl.value : '',
+                position_salary: basicSalaryEl ? basicSalaryEl.value : '',
+                labour_union_member: labourUnionEl ? labourUnionEl.value : null,
+                provident_fund_plan_code: pfPlanEl ? pfPlanEl.value : null,
+                pension_rule_code: pensionRuleEl ? pensionRuleEl.value : null,
+                provident_fund_bank_account: pfBankEl ? pfBankEl.value : null,
+                position_id: positionIdEl ? positionIdEl.value : null,
+                position_grade_id: positionGradeIdEl ? positionGradeIdEl.value : null,
+                position_level_id: positionLevelIdEl ? positionLevelIdEl.value : null,
+                position_start_date: positionStartDateEl ? positionStartDateEl.value : null,
+                position_reason: positionReasonEl ? positionReasonEl.value : null,
+                employee_position_id: assignmentIdEl ? assignmentIdEl.value : null,
+            };
+            console.log('[PAYROLL][SAVE] About to send payroll settings payload to backend:', payrollDebugPayload);
+            console.log('[PAYROLL][SAVE] FormData keys being sent:', Array.from(formData.keys()));
+
+            // Clear previous inline status before sending a new request
+            clearPayrollMessage();
+
             fetch('<?= site_url(ADMIN_AREA . '/hr/employees/savePayrollSettings') ?>', {
                 method: 'POST',
                 headers: {
@@ -1101,16 +1536,26 @@
                 },
                 body: formData
             })
-            .then(response => response.json())
+            .then(response => {
+                console.log('[PAYROLL][SAVE] Raw Response from savePayrollSettings:', response);
+                return response.json().catch(err => {
+                    console.error('[PAYROLL][SAVE] Failed to parse JSON response from savePayrollSettings.', err);
+                    throw err;
+                });
+            })
             .then(data => {
+                console.log('[PAYROLL][SAVE] Parsed JSON response from savePayrollSettings:', data);
                 if (data.success) {
-                    alert('Payroll settings saved successfully');
+                    setPayrollMessage('success', 'Payroll settings saved successfully.');
+                    loadPayrollSettings();
                 } else {
-                    alert('Error: ' + (data.message || 'Unknown error'));
+                    console.warn('[PAYROLL][SAVE] Backend reported failure:', data);
+                    setPayrollMessage('error', data.message || 'Unknown error while saving payroll settings.');
                 }
             })
             .catch(error => {
-                alert('An error occurred while saving payroll settings: ' + error.message);
+                console.error('[PAYROLL][SAVE] Fetch/processing error while saving payroll settings:', error);
+                setPayrollMessage('error', 'An error occurred while saving payroll settings: ' + error.message);
             });
         }
 
@@ -1119,7 +1564,9 @@
                 return;
             }
 
-            const url = `<?= site_url(ADMIN_AREA . '/employees/getPayrollSettings') ?>/${currentEmployeeHashId}`;
+            console.log('[PAYROLL][LOAD] Requesting payroll settings for hash ID:', currentEmployeeHashId);
+
+            const url = `<?= site_url(ADMIN_AREA . '/hr/employees/getPayrollSettings') ?>/${currentEmployeeHashId}`;
             
             fetch(url, {
                 method: 'GET',
@@ -1128,19 +1575,27 @@
                 }
             })
             .then(response => {
+                console.log('[PAYROLL][LOAD] Raw Response from getPayrollSettings:', response);
                 if (!response.ok) {
                     throw new Error(`HTTP ${response.status}: ${response.statusText}`);
                 }
                 return response.json();
             })
             .then(data => {
+                console.log('[PAYROLL][LOAD] Parsed JSON payload from getPayrollSettings:', data);
                 if (data.success) {
                     const employee = data.employee;
                     
-                    // Update Basic Salary
-                    const basicSalaryEl = document.getElementById('basic_salary_payroll');
-                    if (basicSalaryEl && employee.basic_salary) {
-                        basicSalaryEl.value = employee.basic_salary;
+                    // Update Basic Salary (position & main field)
+                    const positionSalaryEl = document.getElementById('position_salary');
+                    const mainBasicSalaryEl = document.getElementById('basic_salary');
+                    if (employee.basic_salary) {
+                        if (positionSalaryEl) {
+                            positionSalaryEl.value = employee.basic_salary;
+                        }
+                        if (mainBasicSalaryEl) {
+                            mainBasicSalaryEl.value = employee.basic_salary;
+                        }
                     }
                     
                     // Update Labour Union Member
@@ -1166,10 +1621,55 @@
                     if (pfBankEl && employee.provident_fund_bank_account) {
                         pfBankEl.value = employee.provident_fund_bank_account;
                     }
+
+                    // --- Restore position / grade / level selection ---
+                    const positionSelect   = document.getElementById('position_id');
+                    const gradeSelect      = document.getElementById('position_grade_id');
+                    const levelSelect      = document.getElementById('position_level_id');
+                    const startDateEl      = document.getElementById('position_start_date');
+                    const reasonEl         = document.getElementById('position_reason');
+                    const assignmentIdEl   = document.querySelector('input[name="employee_position_id"]');
+
+                    // Set the saved position, grade, and level. We rely on the
+                    // existing change handlers wired up earlier in this script
+                    // to rebuild levels and update salary when grade/level
+                    // changes.
+                    if (positionSelect && employee.position_id) {
+                        positionSelect.value = String(employee.position_id);
+                    }
+
+                    if (gradeSelect && employee.position_grade_id) {
+                        gradeSelect.value = String(employee.position_grade_id);
+                        // Trigger the grade change handler so it repopulates
+                        // the level options and updates the read-only grade
+                        // text.
+                        gradeSelect.dispatchEvent(new Event('change'));
+                    }
+
+                    if (levelSelect && employee.position_level_id) {
+                        levelSelect.value = String(employee.position_level_id);
+                        // Trigger the level change handler so salary is synced
+                        // from the selected level.
+                        levelSelect.dispatchEvent(new Event('change'));
+                    }
+
+                    if (startDateEl && employee.position_start_date) {
+                        startDateEl.value = employee.position_start_date;
+                    }
+
+                    if (reasonEl && typeof employee.position_reason !== 'undefined') {
+                        reasonEl.value = employee.position_reason || '';
+                    }
+
+                    if (assignmentIdEl && employee.employee_position_id) {
+                        assignmentIdEl.value = employee.employee_position_id;
+                    }
+                } else {
+                    console.warn('[PAYROLL][LOAD] Backend getPayrollSettings returned success = false:', data);
                 }
             })
             .catch(error => {
-                console.error('Error loading payroll settings:', error);
+                console.error('[PAYROLL][LOAD] Error loading payroll settings:', error);
             });
         }
 
@@ -1178,7 +1678,7 @@
         return;
     }
     
-    const url = `<?= site_url(ADMIN_AREA . '/employees/getBankAccounts') ?>/${currentEmployeeHashId}`;
+    const url = `<?= site_url(ADMIN_AREA . '/hr/employees/getBankAccounts') ?>/${currentEmployeeHashId}`;
     
     fetch(url)
     .then(response => response.text()) 
@@ -1203,7 +1703,7 @@
                 accounts.forEach(account => {
                     tbody.innerHTML += `
                         <tr>
-                            <td class="px-4 py-2">${account.bank_name || 'N/A'}</td>
+                            <td class="px-4 py-2">${account.name || 'N/A'}</td>
                             <td class="px-4 py-2">${account.account_number}</td>
                             <td class="px-4 py-2">
                                 <span class="badge ${account.is_primary ? 'bg-success-subtle text-success-emphasis' : 'bg-secondary-subtle text-secondary-emphasis'} rounded-pill">
@@ -1235,7 +1735,7 @@
         function loadBenefits() {
             if (!currentEmployeeHashId) return;
             
-            fetch(`<?= site_url(ADMIN_AREA . '/employees/getBenefits') ?>/${currentEmployeeHashId}`)
+            fetch(`<?= site_url(ADMIN_AREA . '/hr/employees/getBenefits') ?>/${currentEmployeeHashId}`)
             .then(response => response.json())
             .then(data => {
                 const tbody = document.querySelector('#benefits-table tbody');
@@ -1279,7 +1779,7 @@
     console.log('Loading deductions for employee hash_id:', currentEmployeeHashId);
     if (!currentEmployeeHashId) return;
     
-    fetch(`<?= site_url(ADMIN_AREA . '/employees/getDeductions') ?>/${currentEmployeeHashId}`)
+    fetch(`<?= site_url(ADMIN_AREA . '/hr/employees/getDeductions') ?>/${currentEmployeeHashId}`)
     .then(response => response.json())
     .then(data => {
         const tbody = document.querySelector('#deductions-table tbody');
@@ -1322,7 +1822,7 @@
 }
 
 function removeDeduction(deductionHashId) {
-    const url = `<?= base_url(ADMIN_AREA . '/employees/loadRemoveDeductionModal') ?>/${deductionHashId}`;
+    const url = `<?= base_url(ADMIN_AREA . '/hr/employees/loadRemoveDeductionModal') ?>/${deductionHashId}`;
     
     fetch(url)
     .then(response => {
@@ -1360,7 +1860,7 @@ function openDeductionModal() {
     btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Loading...';
     btn.disabled = true;
 
-    fetch(`<?= site_url(ADMIN_AREA . '/employees/addDeduction') ?>/${employeeHashId}`)
+    fetch(`<?= site_url(ADMIN_AREA . '/hr/employees/addDeduction') ?>/${employeeHashId}`)
         .then(response => {
             if (!response.ok) throw new Error('Server returned ' + response.status);
             return response.text();
@@ -1383,7 +1883,7 @@ function openDeductionModal() {
 function loadVehicleAssignments() {
             if (!currentEmployeeHashId) return;
             
-            fetch(`<?= site_url(ADMIN_AREA . '/employees/getVehicleAssignments') ?>/${currentEmployeeHashId}`)
+            fetch(`<?= site_url(ADMIN_AREA . '/hr/employees/getVehicleAssignments') ?>/${currentEmployeeHashId}`)
             .then(response => response.json())
             .then(data => {
                 const tbody = document.querySelector('#vehicles-assignment-table tbody');
@@ -1425,7 +1925,7 @@ function loadVehicleAssignments() {
 
 
 function removeBankAccount(accountId) {
-    const url = `<?= base_url(ADMIN_AREA . '/employees/loadRemoveBankAccountModal') ?>/${accountId}`;
+    const url = `<?= base_url(ADMIN_AREA . '/hr/employees/loadRemoveBankAccountModal') ?>/${accountId}`;
     
     fetch(url)
     .then(response => {
@@ -1447,7 +1947,7 @@ function removeBankAccount(accountId) {
 
 
 function removeBenefit(benefitHashId) {
-    const url = `<?= base_url(ADMIN_AREA . '/employees/loadRemoveBenefitModal') ?>/${benefitHashId}`;
+    const url = `<?= base_url(ADMIN_AREA . '/hr/employees/loadRemoveBenefitModal') ?>/${benefitHashId}`;
     
     fetch(url)
     .then(response => {
@@ -1532,7 +2032,7 @@ function confirmReturnVehicle() {
     submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status"></span>Returning...';
     submitBtn.disabled = true;
     
-    const url = `<?= site_url(ADMIN_AREA . '/employees/returnVehicle') ?>/${assignmentHashId}`;
+    const url = `<?= site_url(ADMIN_AREA . '/hr/employees/returnVehicle') ?>/${assignmentHashId}`;
     
     fetch(url, {
         method: 'POST',
@@ -1614,36 +2114,93 @@ document.addEventListener('DOMContentLoaded', function() {
             <h3 class="fs-5 fw-semibold text-dark mt-4 mb-3 border-bottom pb-2"><?= lang('Hr.attachments') ?></h3>
         </div>
 
-        <!-- Document Display -->
+        <?php
+            $currentUser = auth()->user();
+            $currentUserId = (int) ($currentUser->id ?? 0);
+            $employeeSupervisorId = isset($employee->supervisor_id) ? (int) $employee->supervisor_id : 0;
+            $canApproveEmployeeDocuments = $currentUser && (
+                $currentUser->inGroup('superadmin') ||
+                ($employeeSupervisorId > 0 && $employeeSupervisorId === $currentUserId)
+            );
+        ?>
+        <!-- Police Certificate Display -->
         <?php if (!empty($policeDocument)): ?>
             <div class="row align-items-start g-3 py-3 rounded hover-bg-light">
                 <div class="col-auto text-primary">
                     <i data-lucide="paperclip"></i>
                 </div>
-                <div class="col">
-                    <h4 class="fs-6 fw-bold mb-1"><?= esc(ucfirst(str_replace('_', ' ', $policeDocument->document_type))) ?></h4>
-                    <p class="text-muted mb-1"><?= esc($policeDocument->document_number) ?></p>
-                    <small class="text-muted">
-                        <?= lang('Hr.uploaded') ?>: <?= $policeDocument->uploaded_at ? date('M d, Y', strtotime($policeDocument->uploaded_at)) : 'Unknown' ?>
-                    </small>
-                     <?php if (auth()->user()->inGroup('superadmin', 'admin', 'ceo', 'hr_manager')): ?>
-                        <br/>
+                <div class="col d-flex align-items-start gap-2">
+                    <div>
+                        <h4 class="fs-6 fw-bold mb-1"><?= esc(ucfirst(str_replace('_', ' ', $policeDocument->document_type))) ?></h4>
+                        <p class="text-muted mb-1"><?= esc($policeDocument->document_number) ?></p>
+                        <small class="text-muted d-block">
+                            <?= lang('Hr.uploaded') ?>: <?= $policeDocument->uploaded_at ? date('M d, Y', strtotime($policeDocument->uploaded_at)) : 'Unknown' ?>
+                            <?php if (isset($policeDocument->status) && $policeDocument->status): ?>
+                                <span class="badge bg-<?= $policeDocument->status === 'approved' ? 'success' : 'warning' ?>">
+                                    <?= esc(ucfirst($policeDocument->status)) ?>
+                                </span>
+                            <?php endif; ?>
+                        </small>
+                    </div>
+                    <?php if (auth()->user()->inGroup('superadmin', 'admin', 'ceo', 'hr_manager')): ?>
+                        <div class="ms-2">
+                            <div class="dropdown">
+                                <button
+                                    class="btn btn-sm btn-outline-secondary border-0"
+                                    type="button"
+                                    id="policeDocumentActions"
+                                    data-bs-toggle="dropdown"
+                                    aria-expanded="false"
+                                >
+                                    <i class="bi bi-three-dots-vertical"></i>
+                                </button>
+                                <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="policeDocumentActions">
+                                    <li>
+                                        <a
+                                            class="dropdown-item"
+                                            href="<?= site_url($policeDocument->path) ?>"
+                                            target="_blank"
+                                        >
+                                            <?= lang('DocumentType.view') ?>
+                                        </a>
+                                    </li>
 
-                         <button class="btn btn-sm mt-2 btn-outline-danger rounded-pill"
-                                hx-get="<?= $adminLink . 'police_document_remove/' . esc($policeDocument->hash_id) ?>"
-                                hx-target="#modals-container"
-                                hx-trigger="click"
-                                hx-swap="innerHTML"
-                                _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                <i class="fa fa-trash"></i> <?= lang('Jobs.delete') ?>
-                            </button>
+                                    <?php if (isset($policeDocument->status) && $policeDocument->status === 'pending' && auth()->user()->can('documents.edit') && $canApproveEmployeeDocuments): ?>
+                                        <li><hr class="dropdown-divider"></li>
+                                        <li>
+                                            <a
+                                                class="dropdown-item text-success"
+                                                href="#"
+                                                hx-get="<?= url_to('documents-approve-modal', esc($policeDocument->hash_id)) ?>"
+                                                hx-target="#modals-container"
+                                                hx-trigger="click"
+                                                hx-swap="innerHTML"
+                                                _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop"
+                                            >
+                                                <?= lang('DocumentType.approve') ?>
+                                            </a>
+                                        </li>
+                                    <?php endif; ?>
 
+                                    <li><hr class="dropdown-divider"></li>
+                                    <li>
+                                        <a
+                                            class="dropdown-item text-danger"
+                                            href="#"
+                                            hx-get="<?= $adminLink . 'police_document_remove/' . esc($policeDocument->hash_id) ?>"
+                                            hx-target="#modals-container"
+                                            hx-trigger="click"
+                                            hx-swap="innerHTML"
+                                            _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop"
+                                        >
+                                            <?= lang('DocumentType.delete') ?>
+                                        </a>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
                     <?php endif; ?>
                 </div>
-                <?php if (auth()->user()->inGroup('superadmin', 'admin', 'ceo', 'hr_manager')): ?>
-                    <div class="col-auto p-2">
-                    </div>
-                <?php endif; ?>
             </div>
         <?php else: ?>
             <div class="row align-items-start g-3 py-3 rounded hover-bg-light">
@@ -1654,8 +2211,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     <div class="text-muted">No police document available</div>
                 </div>
             </div>
-            <!-- Add Button (only for authorized users and when no police document exists) -->
-            <?php if (!empty($hash_id) && auth()->user()->inGroup('superadmin', 'admin', 'ceo', 'hr_manager')): ?>
+            <?php if (! empty($hash_id) && auth()->user()->inGroup('superadmin', 'admin', 'ceo', 'hr_manager')): ?>
                 <button 
                     class="btn btn-outline-primary d-flex align-items-center mt-4 rounded-pill"
                     hx-get="<?= $adminLink . 'addDocument/' . esc($hash_id) ?>"
@@ -1664,36 +2220,90 @@ document.addEventListener('DOMContentLoaded', function() {
                     hx-swap="innerHTML"
                     _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
                     <i data-lucide="plus" class="me-2" style="width:16px;"></i>
-                    <?= lang('Hr.addDocument') ?>
+                    <?= lang('Hr.addPoliceCertificate') ?>
                 </button>
             <?php endif; ?>
         <?php endif; ?>
 
 
         <!-- Medical Certificate Display -->
-       <?php if (!empty($medicalDocument)): ?>
+        <?php if (!empty($medicalDocument)): ?>
             <div class="row align-items-start g-3 py-3 rounded hover-bg-light">
                 <div class="col-auto text-primary">
                     <i data-lucide="paperclip"></i>
                 </div>
-                <div class="col">
-                    <h4 class="fs-6 fw-bold mb-1"><?= esc(ucfirst(str_replace('_', ' ', $medicalDocument->document_type))) ?></h4>
-                    <p class="text-muted mb-1"><?= esc($medicalDocument->document_number) ?: 'No document number' ?></p>
-                    <small class="text-muted">
-                        <?= lang('Hr.uploaded') ?>: <?= $medicalDocument->uploaded_at ? date('M d, Y', strtotime($medicalDocument->uploaded_at)) : 'Unknown' ?>
-                    </small>
+                <div class="col d-flex align-items-start gap-2">
+                    <div>
+                        <h4 class="fs-6 fw-bold mb-1"><?= esc(ucfirst(str_replace('_', ' ', $medicalDocument->document_type))) ?></h4>
+                        <p class="text-muted mb-1"><?= esc($medicalDocument->document_number) ?: 'No document number' ?></p>
+                        <small class="text-muted d-block">
+                            <?= lang('Hr.uploaded') ?>: <?= $medicalDocument->uploaded_at ? date('M d, Y', strtotime($medicalDocument->uploaded_at)) : 'Unknown' ?>
+                            <?php if (isset($medicalDocument->status) && $medicalDocument->status): ?>
+                                <span class="badge bg-<?= $medicalDocument->status === 'approved' ? 'success' : 'warning' ?>">
+                                    <?= esc(ucfirst($medicalDocument->status)) ?>
+                                </span>
+                            <?php endif; ?>
+                        </small>
+                    </div>
                     <?php if (auth()->user()->inGroup('superadmin', 'admin', 'ceo', 'hr_manager')): ?>
-                        <br/>
-                        <button class="btn btn-sm mt-2 btn-outline-danger rounded-pill"
-                            hx-get="<?= $adminLink . 'medical_document_remove/' . esc($medicalDocument->hash_id) ?>"                        hx-target="#modals-container"
-                            hx-trigger="click"
-                            hx-swap="innerHTML"
-                            _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                            <i class="fa fa-trash"></i> <?= lang('Jobs.delete') ?>
-                        </button>
+                        <div class="ms-2">
+                            <div class="dropdown">
+                                <button
+                                    class="btn btn-sm btn-outline-secondary border-0"
+                                    type="button"
+                                    id="medicalDocumentActions"
+                                    data-bs-toggle="dropdown"
+                                    aria-expanded="false"
+                                >
+                                    <i class="bi bi-three-dots-vertical"></i>
+                                </button>
+                                <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="medicalDocumentActions">
+                                    <li>
+                                        <a
+                                            class="dropdown-item"
+                                            href="<?= site_url($medicalDocument->path) ?>"
+                                            target="_blank"
+                                        >
+                                            <?= lang('DocumentType.view') ?>
+                                        </a>
+                                    </li>
+
+                                    <?php if (isset($medicalDocument->status) && $medicalDocument->status === 'pending' && auth()->user()->can('documents.edit') && $canApproveEmployeeDocuments): ?>
+                                        <li><hr class="dropdown-divider"></li>
+                                        <li>
+                                            <a
+                                                class="dropdown-item text-success"
+                                                href="#"
+                                                hx-get="<?= url_to('documents-approve-modal', esc($medicalDocument->hash_id)) ?>"
+                                                hx-target="#modals-container"
+                                                hx-trigger="click"
+                                                hx-swap="innerHTML"
+                                                _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop"
+                                            >
+                                                <?= lang('DocumentType.approve') ?>
+                                            </a>
+                                        </li>
+                                    <?php endif; ?>
+
+                                    <li><hr class="dropdown-divider"></li>
+                                    <li>
+                                        <a
+                                            class="dropdown-item text-danger"
+                                            href="#"
+                                            hx-get="<?= $adminLink . 'medical_document_remove/' . esc($medicalDocument->hash_id) ?>"
+                                            hx-target="#modals-container"
+                                            hx-trigger="click"
+                                            hx-swap="innerHTML"
+                                            _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop"
+                                        >
+                                            <?= lang('DocumentType.delete') ?>
+                                        </a>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
                     <?php endif; ?>
                 </div>
-
             </div>
         <?php else: ?>
             <div class="row align-items-start g-3 py-3 rounded hover-bg-light">
@@ -1704,9 +2314,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     <div class="text-muted">No medical certificate available</div>
                 </div>
             </div>
-        <?php endif; ?>
-        <?php if (!empty($hash_id) && auth()->user()->inGroup('superadmin', 'admin', 'ceo', 'hr_manager')): ?>
-            <?php if (empty($medicalDocument)): ?>
+            <?php if (! empty($hash_id) && auth()->user()->inGroup('superadmin', 'admin', 'ceo', 'hr_manager')): ?>
                 <button 
                     class="btn btn-outline-primary d-flex align-items-center mt-4 rounded-pill"
                     hx-get="<?= $adminLink . 'addMedicalDocument/' . esc($hash_id) ?>"
@@ -1715,11 +2323,11 @@ document.addEventListener('DOMContentLoaded', function() {
                     hx-swap="innerHTML"
                     _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
                     <i data-lucide="plus" class="me-2" style="width:16px;"></i>
-                    <?= lang('Hr.addDocument') ?>
+                    <?= lang('Hr.addMedicalCertificate') ?>
                 </button>
             <?php endif; ?>
         <?php endif; ?>
- 
+
 
         <!-- Personal Guarantor Display -->
         <?php if (!empty($personalGuarantorDocument)): ?>
@@ -1727,25 +2335,78 @@ document.addEventListener('DOMContentLoaded', function() {
                 <div class="col-auto text-primary">
                     <i data-lucide="paperclip"></i>
                 </div>
-                <div class="col">
-                    <h4 class="fs-6 fw-bold mb-1"><?= esc(ucfirst(str_replace('_', ' ', $personalGuarantorDocument->document_type))) ?></h4>
-                    <p class="text-muted mb-1"><?= esc($personalGuarantorDocument->document_number) ?: 'No document number' ?></p>
-                    <small class="text-muted">
-                        <?= lang('Hr.uploaded') ?>: <?= $personalGuarantorDocument->uploaded_at ? date('M d, Y', strtotime($personalGuarantorDocument->uploaded_at)) : 'Unknown' ?>
-                    </small>
-                <?php if (auth()->user()->inGroup('superadmin', 'admin', 'ceo', 'hr_manager')): ?>
-                    <br/>
-                    <button class="btn btn-sm mt-2 btn-outline-danger rounded-pill"
-                        hx-get="<?= $adminLink . 'personal_guarantor_document_remove/' . esc($personalGuarantorDocument->hash_id) ?>"
-                        hx-target="#modals-container"
-                        hx-trigger="click"
-                        hx-swap="innerHTML"
-                        _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                        <i class="fa fa-trash"></i> <?= lang('Jobs.delete') ?>
-                    </button>
-                <?php endif; ?>
+                <div class="col d-flex align-items-start gap-2">
+                    <div>
+                        <h4 class="fs-6 fw-bold mb-1"><?= esc(ucfirst(str_replace('_', ' ', $personalGuarantorDocument->document_type))) ?></h4>
+                        <p class="text-muted mb-1"><?= esc($personalGuarantorDocument->document_number) ?: 'No document number' ?></p>
+                        <small class="text-muted d-block">
+                            <?= lang('Hr.uploaded') ?>: <?= $personalGuarantorDocument->uploaded_at ? date('M d, Y', strtotime($personalGuarantorDocument->uploaded_at)) : 'Unknown' ?>
+                            <?php if (isset($personalGuarantorDocument->status) && $personalGuarantorDocument->status): ?>
+                                <span class="badge bg-<?= $personalGuarantorDocument->status === 'approved' ? 'success' : 'warning' ?>">
+                                    <?= esc(ucfirst($personalGuarantorDocument->status)) ?>
+                                </span>
+                            <?php endif; ?>
+                        </small>
+                    </div>
+                    <?php if (auth()->user()->inGroup('superadmin', 'admin', 'ceo', 'hr_manager')): ?>
+                        <div class="ms-2">
+                            <div class="dropdown">
+                                <button
+                                    class="btn btn-sm btn-outline-secondary border-0"
+                                    type="button"
+                                    id="personalGuarantorDocumentActions"
+                                    data-bs-toggle="dropdown"
+                                    aria-expanded="false"
+                                >
+                                    <i class="bi bi-three-dots-vertical"></i>
+                                </button>
+                                <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="personalGuarantorDocumentActions">
+                                    <li>
+                                        <a
+                                            class="dropdown-item"
+                                            href="<?= site_url($personalGuarantorDocument->path) ?>"
+                                            target="_blank"
+                                        >
+                                            <?= lang('DocumentType.view') ?>
+                                        </a>
+                                    </li>
+
+                                    <?php if (isset($personalGuarantorDocument->status) && $personalGuarantorDocument->status === 'pending' && auth()->user()->can('documents.edit') && $canApproveEmployeeDocuments): ?>
+                                        <li><hr class="dropdown-divider"></li>
+                                        <li>
+                                            <a
+                                                class="dropdown-item text-success"
+                                                href="#"
+                                                hx-get="<?= url_to('documents-approve-modal', esc($personalGuarantorDocument->hash_id)) ?>"
+                                                hx-target="#modals-container"
+                                                hx-trigger="click"
+                                                hx-swap="innerHTML"
+                                                _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop"
+                                            >
+                                                <?= lang('DocumentType.approve') ?>
+                                            </a>
+                                        </li>
+                                    <?php endif; ?>
+
+                                    <li><hr class="dropdown-divider"></li>
+                                    <li>
+                                        <a
+                                            class="dropdown-item text-danger"
+                                            href="#"
+                                            hx-get="<?= $adminLink . 'personal_guarantor_document_remove/' . esc($personalGuarantorDocument->hash_id) ?>"
+                                            hx-target="#modals-container"
+                                            hx-trigger="click"
+                                            hx-swap="innerHTML"
+                                            _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop"
+                                        >
+                                            <?= lang('DocumentType.delete') ?>
+                                        </a>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+                    <?php endif; ?>
                 </div>
-                
             </div>
         <?php else: ?>
             <div class="row align-items-start g-3 py-3 rounded hover-bg-light">
@@ -1756,23 +2417,17 @@ document.addEventListener('DOMContentLoaded', function() {
                     <div class="text-muted">No personal guarantor document available</div>
                 </div>
             </div>
-        <?php endif; ?>
-
-        <!-- Add Button (only for authorized users and when any document is missing) -->
-        <?php if (!empty($hash_id) && auth()->user()->inGroup('superadmin', 'admin', 'ceo', 'hr_manager') && (empty($policeDocument) || empty($medicalDocument) || empty($personalGuarantorDocument))): ?>
-             <?php if (empty($personalGuarantorDocument)): ?>
+            <?php if (! empty($hash_id) && auth()->user()->inGroup('superadmin', 'admin', 'ceo', 'hr_manager')): ?>
                 <button 
                     class="btn btn-outline-primary d-flex align-items-center mt-4 rounded-pill"
-                    hx-get="<?= $adminLink . 'addPersonalGuarantorDocument/' . esc($hash_id)  ?>"
+                    hx-get="<?= $adminLink . 'addPersonalGuarantorDocument/' . esc($hash_id) ?>"
                     hx-target="#modals-container"
                     hx-trigger="click"
                     hx-swap="innerHTML"
                     _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
                     <i data-lucide="plus" class="me-2" style="width:16px;"></i>
-                    <?= lang('Hr.addDocument') ?>
+                    <?= lang('Hr.addPersonalGuarantorDocument') ?>
                 </button>
-
-                
             <?php endif; ?>
         <?php endif; ?>
 
@@ -1784,26 +2439,78 @@ document.addEventListener('DOMContentLoaded', function() {
                     <div class="col-auto text-primary">
                         <i data-lucide="paperclip"></i>
                     </div>
-                    <div class="col">
-                        <h4 class="fs-6 fw-bold mb-1"><?= esc(ucfirst(str_replace('_', ' ', $experienceDocument->document_type))) ?></h4>
-                        <p class="text-muted mb-1"><?= esc($experienceDocument->document_number) ?: 'No document number' ?></p>
-                        <small class="text-muted">
-                            <?= lang('Hr.uploaded') ?>: <?= $experienceDocument->uploaded_at ? date('M d, Y', strtotime($experienceDocument->uploaded_at)) : 'Unknown' ?>
-                        </small>
-                        <br/>
+                    <div class="col d-flex align-items-start gap-2">
+                        <div>
+                            <h4 class="fs-6 fw-bold mb-1"><?= esc(ucfirst(str_replace('_', ' ', $experienceDocument->document_type))) ?></h4>
+                            <p class="text-muted mb-1"><?= esc($experienceDocument->document_number) ?: 'No document number' ?></p>
+                            <small class="text-muted d-block">
+                                <?= lang('Hr.uploaded') ?>: <?= $experienceDocument->uploaded_at ? date('M d, Y', strtotime($experienceDocument->uploaded_at)) : 'Unknown' ?>
+                                <?php if (isset($experienceDocument->status) && $experienceDocument->status): ?>
+                                    <span class="badge bg-<?= $experienceDocument->status === 'approved' ? 'success' : 'warning' ?>">
+                                        <?= esc(ucfirst($experienceDocument->status)) ?>
+                                    </span>
+                                <?php endif; ?>
+                            </small>
+                        </div>
                         <?php if (auth()->user()->inGroup('superadmin', 'admin', 'ceo', 'hr_manager')): ?>
-                            <button class="btn btn-sm mt-2 btn-outline-danger rounded-pill"
-                                hx-get="<?= $adminLink . 'experience_document_remove/' . esc($experienceDocument->hash_id) ?>"
-                                hx-target="#modals-container"
-                                hx-trigger="click"
-                                hx-swap="innerHTML"
-                                _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                <i class="fa fa-trash"></i> <?= lang('Jobs.delete') ?>
-                            </button>
-                           
-                    <?php endif; ?>
+                            <div class="ms-2">
+                                <div class="dropdown">
+                                    <button
+                                        class="btn btn-sm btn-outline-secondary border-0"
+                                        type="button"
+                                        id="experienceDocumentActions-<?= esc($experienceDocument->hash_id) ?>"
+                                        data-bs-toggle="dropdown"
+                                        aria-expanded="false"
+                                    >
+                                        <i class="bi bi-three-dots-vertical"></i>
+                                    </button>
+                                    <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="experienceDocumentActions-<?= esc($experienceDocument->hash_id) ?>">
+                                        <li>
+                                            <a
+                                                class="dropdown-item"
+                                                href="<?= site_url($experienceDocument->path) ?>"
+                                                target="_blank"
+                                            >
+                                                <?= lang('DocumentType.view') ?>
+                                            </a>
+                                        </li>
+
+                                        <?php if (isset($experienceDocument->status) && $experienceDocument->status === 'pending' && auth()->user()->can('documents.edit') && $canApproveEmployeeDocuments): ?>
+                                            <li><hr class="dropdown-divider"></li>
+                                            <li>
+                                                <a
+                                                    class="dropdown-item text-success"
+                                                    href="#"
+                                                    hx-get="<?= url_to('documents-approve-modal', esc($experienceDocument->hash_id)) ?>"
+                                                    hx-target="#modals-container"
+                                                    hx-trigger="click"
+                                                    hx-swap="innerHTML"
+                                                    _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop"
+                                                >
+                                                    <?= lang('DocumentType.approve') ?>
+                                                </a>
+                                            </li>
+                                        <?php endif; ?>
+
+                                        <li><hr class="dropdown-divider"></li>
+                                        <li>
+                                            <a
+                                                class="dropdown-item text-danger"
+                                                href="#"
+                                                hx-get="<?= $adminLink . 'experience_document_remove/' . esc($experienceDocument->hash_id) ?>"
+                                                hx-target="#modals-container"
+                                                hx-trigger="click"
+                                                hx-swap="innerHTML"
+                                                _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop"
+                                            >
+                                                <?= lang('DocumentType.delete') ?>
+                                            </a>
+                                        </li>
+                                    </ul>
+                                </div>
+                            </div>
+                        <?php endif; ?>
                     </div>
-                
                 </div>
             <?php endforeach; ?>
         <?php else: ?>
@@ -1828,13 +2535,11 @@ document.addEventListener('DOMContentLoaded', function() {
         </button>
     </div>
 </x-admin-box>
-
 <x-admin-box>
-  <div class="col-12">
     <div class="col d-flex justify-content-between align-items-center pb-3">
-        <h3 class="fs-5 fw-semibold text-dark mt-4 mb-3 border-bottom pb-2"><?= lang('Jobs.workExperience') ?></h3>        
+        <h3 class="fs-5 fw-semibold text-dark mt-4 mb-3 border-bottom pb-2"><?= lang('Hr.workExperience') ?></h3>        
         
-    </div>
+
     <?php if (!empty($workExperiences)): ?>
         <?php foreach ($workExperiences as $experience): ?>
             <div class="row align-items-start g-3 py-3 rounded hover-bg-light">
@@ -1880,19 +2585,21 @@ document.addEventListener('DOMContentLoaded', function() {
     <?php endif; ?>
      <button 
         class="btn btn-outline-primary d-flex align-items-center mt-4 rounded-pill"
-        hx-get="<?= site_url(ADMIN_AREA . '/employees/addWorkExperienceEmployee/' . esc($hash_id)) ?>"
+        hx-get="<?= site_url(ADMIN_AREA . '/hr/employees/addWorkExperienceEmployee/' . esc($hash_id)) ?>"
         hx-target="#modals-container"
         hx-trigger="click"
         hx-swap="innerHTML"
         _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop"
     >
         <i data-lucide="plus" class="me-2" style="width:16px;"></i>
-        <?= lang('Jobs.addWorkExperience') ?>
+        <?= lang('Hr.addWorkExperience') ?>
     </button>
 </div>
+</x-admin-box>
 
-<div class="col-12">
-    <h3 class="fs-5 fw-semibold text-dark mt-4 mb-3 border-bottom pb-2"><?= lang('Jobs.education') ?></h3>
+<x-admin-box>
+    <div class="col d-flex justify-content-between align-items-center pb-3">
+    <h3 class="fs-5 fw-semibold text-dark mt-4 mb-3 border-bottom pb-2"><?= lang('Hr.education') ?></h3>
     <?php if (!empty($educationHistory)): ?>
         <?php foreach ($educationHistory as $education): ?>
             <div class="row align-items-start g-3 py-3 rounded hover-bg-light">
@@ -1922,7 +2629,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     hx-trigger="click"
                     hx-swap="innerHTML"
                     _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                    <i class="fa fa-edit"></i> <?= lang('Jobs.edit') ?>
+                    <i class="fa fa-edit"></i> <?= lang('Hr.edit') ?>
                 </button>
 
                 <button class="btn btn-sm btn-outline-danger rounded-pill"
@@ -1931,7 +2638,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     hx-trigger="click"
                     hx-swap="innerHTML"
                     _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                    <i class="fa fa-trash"></i> <?= lang('Jobs.delete') ?>
+                    <i class="fa fa-trash"></i> <?= lang('Hr.delete') ?>
                 </button>
             </div>
         <?php endif; ?>
@@ -1941,14 +2648,14 @@ document.addEventListener('DOMContentLoaded', function() {
     <?php endif; ?>
     <button 
         class="btn btn-outline-primary d-flex align-items-center mt-4 rounded-pill"
-        hx-get="<?= site_url(ADMIN_AREA . '/employees/addEducationEmployee/' . esc($hash_id)) ?>"
+        hx-get="<?= site_url(ADMIN_AREA . '/hr/employees/addEducationEmployee/' . esc($hash_id)) ?>"
         hx-target="#modals-container"
         hx-trigger="click"
         hx-swap="innerHTML"
         _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop"
     >
         <i data-lucide="plus" class="me-2" style="width:16px;"></i>
-         <?= lang('Jobs.addEducation') ?>
+         <?= lang('Hr.addEducation') ?>
     </button>
 </div>                                                   
 </x-admin-box>
@@ -1961,21 +2668,21 @@ document.addEventListener('DOMContentLoaded', function() {
     <li class="nav-item" role="presentation">
         <button class="nav-link active text-dark fw-semibold" id="about-tab" data-bs-toggle="tab" 
             data-bs-target="#about-tab-pane" type="button" role="tab" aria-controls="about-tab-pane" aria-selected="true">
-            <i data-lucide="user" class="me-1 text-secondary" style="width:16px;"></i> <?= lang('Jobs.about') ?>
+            <i data-lucide="user" class="me-1 text-secondary" style="width:16px;"></i> <?= lang('Hr.about') ?>
         </button>
     </li>
 
     <li class="nav-item" role="presentation">
         <button class="nav-link text-secondary fw-medium" id="notes-tab" data-bs-toggle="tab" 
             data-bs-target="#notes-tab-pane" type="button" role="tab" aria-controls="notes-tab-pane" aria-selected="false">
-            <i data-lucide="notebook" class="me-1 text-muted" style="width:16px;"></i> <?= lang('Jobs.notes') ?>
+            <i data-lucide="notebook" class="me-1 text-muted" style="width:16px;"></i> <?= lang('Hr.notes') ?>
         </button>
     </li>
 
          <li class="nav-item" role="presentation">
             <button class="nav-link text-secondary fw-medium" id="languages-tab" data-bs-toggle="tab" 
                 data-bs-target="#languages-tab-pane" type="button" role="tab" aria-controls="languages-tab-pane" aria-selected="false">
-                <i data-lucide="globe" class="me-1 text-muted" style="width:16px;"></i> <?= lang('Jobs.languages') ?>
+                <i data-lucide="globe" class="me-1 text-muted" style="width:16px;"></i> <?= lang('Hr.languages') ?>
             </button>
         </li>
     
@@ -1984,7 +2691,7 @@ document.addEventListener('DOMContentLoaded', function() {
         <li class="nav-item" role="presentation">
             <button class="nav-link text-danger fw-medium" id="terminated-tab" data-bs-toggle="tab" 
                 data-bs-target="#terminated-tab-pane" type="button" role="tab" aria-controls="terminated-tab-pane" aria-selected="false">
-                <i data-lucide="user-x" class="me-1 text-danger" style="width:16px;"></i> <?= lang('Jobs.terminated') ?>
+                <i data-lucide="user-x" class="me-1 text-danger" style="width:16px;"></i> <?= lang('Hr.terminated') ?>
             </button>
         </li>
   
@@ -2279,7 +2986,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     <i class="bi bi-arrow-return-left me-2"></i>Return Vehicle
                 </button>
             </div>
-        </div>
+        </div> 
     </div>
 </div>
 

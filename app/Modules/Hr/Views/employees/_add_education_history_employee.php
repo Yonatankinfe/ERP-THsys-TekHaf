@@ -64,18 +64,18 @@
                             <label for="degree_name" class="form-label"><?= lang('Jobs.degree') ?></label>
                             <select class="form-select" name="degree_name[]" id="degree_name" required>
                                 <option value=""></option>
-                                <option value="certificate"><?= lang('Employees.certificate') ?></option>
-                                <option value="diploma"><?= lang('Employees.diploma') ?></option>
-                                <option value="advanced_diploma"><?= lang('Employees.advancedDiploma') ?></option>
-                                <option value="bachelor's_degree"><?= lang('Employees.bachelorsDegree') ?></option>
-                                <option value="master's_Degree"><?= lang('Employees.mastersDegree') ?></option>
-                                <option value="doctorate/phD"><?= lang('Employees.doctoratePhD') ?></option>
-                                <option value="professional_certification"><?= lang('Employees.professionalCertification') ?></option>
-                                <option value="TVET_level_I"><?= lang('Employees.TVETLevelI') ?></option>
-                                <option value="TVET_level_II"><?= lang('Employees.TVETLevelII') ?></option>
-                                <option value="TVET_level_III"><?= lang('Employees.TVETLevelIII') ?></option>
-                                <option value="TVET_level_IV"><?= lang('Employees.TVETLevelIV') ?></option>
-                                <option value="TVET_level_V"><?= lang('Employees.TVETLevelV') ?></option>
+                                <option value="certificate"><?= lang('Hr.certificate') ?></option>
+                                <option value="diploma"><?= lang('Hr.diploma') ?></option>
+                                <option value="advanced_diploma"><?= lang('Hr.advancedDiploma') ?></option>
+                                <option value="bachelor's_degree"><?= lang('Hr.bachelorsDegree') ?></option>
+                                <option value="master's_Degree"><?= lang('Hr.mastersDegree') ?></option>
+                                <option value="doctorate/phD"><?= lang('Hr.doctoratePhD') ?></option>
+                                <option value="professional_certification"><?= lang('Hr.professionalCertification') ?></option>
+                                <option value="TVET_level_I"><?= lang('Hr.TVETLevelI') ?></option>
+                                <option value="TVET_level_II"><?= lang('Hr.TVETLevelII') ?></option>
+                                <option value="TVET_level_III"><?= lang('Hr.TVETLevelIII') ?></option>
+                                <option value="TVET_level_IV"><?= lang('Hr.TVETLevelIV') ?></option>
+                                <option value="TVET_level_V"><?= lang('Hr.TVETLevelV') ?></option>
                             </select>
                         </div>
 

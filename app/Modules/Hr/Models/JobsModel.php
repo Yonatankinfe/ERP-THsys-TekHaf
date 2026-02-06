@@ -2,14 +2,13 @@
 
 namespace App\Modules\Hr\Models;
 
-use App\Modules\Hr\Entities\Job;
 use CodeIgniter\Model;
 
 class JobsModel extends Model
 {
     protected $table          = 'jobs';
     protected $primaryKey     = 'id';
-    protected $returnType     = Job::class; // default array
+    protected $returnType     = 'object'; // default array
     protected $useSoftDeletes = true;
 
     // should match the categories rule in_list

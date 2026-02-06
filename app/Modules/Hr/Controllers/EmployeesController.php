@@ -24,16 +24,21 @@ use App\Modules\Hr\Models\EmployeeDeductionModel;
 use App\Modules\Hr\Models\VehicleAssignmentModel;
 use App\Modules\Hr\Models\EmployeeBenefitModel;
 use App\Modules\Hr\Models\EmployeeBankModel;
+use App\Modules\Hr\Models\GradeModel;
+use App\Modules\Hr\Models\LevelModel;
+use App\Modules\Hr\Models\PositionsModel;
+use App\Modules\Hr\Models\EmployeePositionsModel;
 
 use Bonfire\Users\Models\UserModel;
 use App\Modules\Branches\Models\BranchesModel;
 use App\Modules\Departments\Models\DepartmentsModel;
 use App\Modules\Payroll\Models\ProvidentFundPlansModel;
 use App\Modules\Payroll\Models\PensionRulesModel;
-use App\Modules\Payroll\Models\BanksModel;
+
 use App\Modules\Payroll\Models\DeductionTypesModel;
 use App\Modules\Payroll\Models\BenefitTypesModel;
 use App\Modules\Documents\Models\DocumentTypeModel;
+use App\Modules\Banks\Models\BanksModel;
 
 use App\Modules\Hr\Entities\Employee;
 
@@ -165,21 +170,17 @@ class EmployeesController extends AdminController
         //$this->employeesFilter->filter($this->request->getGet('filters'));
         $employees = $this->employeesModel->findAll();
 
-        // Fetch users for all employees
 
         $userIds = array_filter(array_column($employees, "user_id"));
         $users = $this->usersModel->whereIn("id", $userIds)->findAll();
 
-        // Index users by id for easy lookup
         $usersById = [];
         if (!empty($employees)) {
-            // Extract user_ids safely (filter out nulls)
             $userIds = array_filter(array_column($employees, "user_id"));
 
             if (!empty($userIds)) {
                 $users = $this->usersModel->whereIn("id", $userIds)->findAll();
 
-                // Index users by id for easy lookup
                 foreach ($users as $user) {
                     $usersById[$user->id ?? $user["id"]] = $user;
                 }
@@ -250,9 +251,11 @@ class EmployeesController extends AdminController
             "backLink" => $this->backLink,
         ];
 
+        $jobStructure = $this->getJobStructureFormData(null);
+
         return $this->render(
             $this->viewPrefix . "employees/form",
-            $data + $this->loadPayrollData(),
+            $data + $this->loadPayrollData() + $jobStructure,
         );
     }
 
@@ -386,7 +389,9 @@ class EmployeesController extends AdminController
         ];
         $view = $this->viewPrefix . "employees/form";
 
-        return $this->render($view, $data);
+        $jobStructure = $this->getJobStructureFormData((int) $employee->id);
+
+        return $this->render($view, $data + $jobStructure);
     }
 
     //Adding employee work expernace
@@ -410,7 +415,7 @@ class EmployeesController extends AdminController
         // Load the add work experience view
         helper("form");
         return $this->render(
-            $this->viewPrefix . "_add_work_experience_employee",
+            $this->viewPrefix . "/employees/_add_work_experience_employee",
             [
                 "employee" => $employee,
                 "adminLink" => $this->adminLink,
@@ -592,7 +597,7 @@ class EmployeesController extends AdminController
         for ($i = 0; $i < count($degrees); $i++) {
             $data = [
                 "hash_id" => $this->generateUniqueHashId(),
-                "employee_id" => $employeeID, // Corrected from applicant_id
+                "employee_id" => $employeeID,
                 "degree_name" => $degrees[$i],
                 "field_of_study" => $fieldsOfStudy[$i],
                 "institution" => $institutions[$i],
@@ -798,7 +803,6 @@ class EmployeesController extends AdminController
         }
         $postData["language"] = implode(",", $languages);
 
-        // Handle supervisor_id to prevent resetting to 0
         if (
             isset($postData["supervisor_id"]) &&
             (!is_numeric($postData["supervisor_id"]) ||
@@ -913,13 +917,21 @@ class EmployeesController extends AdminController
             $employee->hasChanged("other_taxable_benefits") ||
             $employee->hasChanged("non_taxable_allowance") ||
             $employee->hasChanged("place_of_assignment") ||
-            $employee->hasChanged("national_id_number")
+            $employee->hasChanged("national_id_number") ||
+            $employee->hasChanged("labour_union_member") ||
+            $employee->hasChanged("provident_fund_plan_code") ||
+            $employee->hasChanged("pension_rule_code") ||
+            $employee->hasChanged("provident_fund_bank_account")
         ) {
             $this->employeesModel->save($employee);
         }
 
         if (!isset($employee->id) || !is_numeric($employee->id)) {
             $employee->id = $this->employeesModel->getInsertID();
+        }
+
+        if ($employee->id) {
+            $this->persistEmployeePosition((int) $employee->id, $postData);
         }
 
         return redirect()
@@ -965,6 +977,9 @@ class EmployeesController extends AdminController
         $educationHistory = $this->educationHistoryModel->getByEmployeeID(
             $employee->id,
         );
+         $employeePositionsModel = new EmployeePositionsModel();
+        $positionHistory = $employeePositionsModel->getHistory((int) $employee->id);
+
 
         $status = $employee->employment_status ?? "-";
         $badgeClass = "bg-success text-dark";
@@ -1087,7 +1102,37 @@ class EmployeesController extends AdminController
         $completedTrainings = $this->trainingAttendeeModel->getCompletedTrainingsByUserId(
             $userId,
         );
+$employeeLoans = [];
+        $employeeLoanStats = [
+            'total'      => 0,
+            'active'     => 0,
+            'paid'       => 0,
+            'defaulted'  => 0,
+            'principal'  => 0.0,
+        ];
 
+        try {
+            $loansModel = $this->loansModel;
+            $employeeLoans = $loansModel->getLoansWithEmployeeDetails((int) $employee->id);
+
+            if (! empty($employeeLoans)) {
+                $employeeLoanStats['total'] = count($employeeLoans);
+
+                foreach ($employeeLoans as $loan) {
+                    $status = $loan['status'] ?? null;
+                    if ($status === 'Active') {
+                        $employeeLoanStats['active']++;
+                    } elseif ($status === 'Paid') {
+                        $employeeLoanStats['paid']++;
+                    } elseif ($status === 'Defaulted') {
+                        $employeeLoanStats['defaulted']++;
+                    }
+
+                    $employeeLoanStats['principal'] += (float) ($loan['principal_amount'] ?? 0);
+                }
+            }
+        } catch (\Throwable $e) {
+        }
         if ($supervisorNumber !== null && $supervisorNumber != 0) {
             $supervisorID = $this->users
                 ->where("users.id", $supervisorNumber)
@@ -1116,11 +1161,106 @@ class EmployeesController extends AdminController
             "badgeClass" => $badgeClass,
             "probationMessage" => $probationMessage,
             "completedTrainings" => $completedTrainings ?? [],
+             'positionHistory' => $positionHistory,
+
+            'employeeLoans' => $employeeLoans,
+            'employeeLoanStats' => $employeeLoanStats,
         ];
 
         return $this->render($view, $data);
     }
+ public function payslipModal(string $hashId)
+    {
+        $employeesModel = model($this->modelPrefix . 'EmployeesModel');
+        $employee       = $employeesModel->where('employees.hash_id', $hashId)->first();
 
+        if (! $employee) {
+            return $this->response->setStatusCode(404)->setBody('Employee not found');
+        }
+
+        helper('form');
+
+        $defaultEndDate   = date('Y-m-d');
+        $defaultStartDate = date('Y-m-d', strtotime('-1 month', strtotime($defaultEndDate)));
+
+        return $this->render($this->viewPrefix . 'employees/_payslip_modal', [
+            'employee'         => $employee,
+            'adminLink'        => $this->adminLink,
+            'defaultStartDate' => $defaultStartDate,
+            'defaultEndDate'   => $defaultEndDate,
+        ]);
+    }
+   public function generatePayslip(string $hashId)
+    {
+        $employeesModel = model($this->modelPrefix . 'EmployeesModel');
+        $employee       = $employeesModel->where('employees.hash_id', $hashId)->first();
+
+        if (! $employee) {
+            return $this->response->setStatusCode(404)->setBody('Employee not found');
+        }
+
+        $startDate = $this->request->getPost('start_date');
+        $endDate   = $this->request->getPost('end_date');
+
+        $errors = [];
+
+        if (empty($startDate)) {
+            $errors['start_date'] = 'Start date is required.';
+        }
+
+        if (empty($endDate)) {
+            $errors['end_date'] = 'End date is required.';
+        }
+
+        if (empty($errors)) {
+            try {
+                $start = new \DateTime($startDate);
+                $end   = new \DateTime($endDate);
+
+                if ($end < $start) {
+                    $errors['end_date'] = 'End date must be on or after start date.';
+                }
+            } catch (\Exception $e) {
+                $errors['start_date'] = 'Invalid date format.';
+            }
+        }
+
+        if (! empty($errors)) {
+            helper('form');
+
+            return $this->render($this->viewPrefix . '_payslip_modal', [
+                'employee'         => $employee,
+                'adminLink'        => $this->adminLink,
+                'defaultStartDate' => $startDate ?: date('Y-m-d'),
+                'defaultEndDate'   => $endDate ?: date('Y-m-d'),
+                'errors'           => $errors,
+            ]);
+        }
+
+        $db = \Config\Database::connect();
+
+        $builder = $db->table('payroll_sheets ps')
+            ->select('ps.*, pp.period_name, pp.start_date, pp.end_date')
+            ->join('payroll_periods pp', 'pp.id = ps.payroll_period_id')
+            ->where('ps.employee_id', $employee->id)
+            ->where('pp.start_date >=', $startDate)
+            ->where('pp.end_date <=', $endDate)
+            ->orderBy('pp.start_date', 'ASC');
+
+        $sheets = $builder->get()->getResult();
+
+        $companyModel = new CompanyModel();
+        $company      = $companyModel->first();
+
+        return $this->render($this->viewPrefix . 'employees/_payslip_preview', [
+            'employee'  => $employee,
+            'company'   => $company,
+            'sheets'    => $sheets,
+            'startDate' => $startDate,
+            'endDate'   => $endDate,
+            'adminLink' => $this->adminLink,
+        ]);
+    }
     //process employee leave amount and status
     private function processEmployeeStatusAndLeave(
         $employee,
@@ -1336,7 +1476,95 @@ class EmployeesController extends AdminController
         );
     }
 
-  
+    public function workExperienceLetterModal(string $hashId)
+    {
+        if ($hashId === '') {
+            return redirect()->to($this->adminLink)->with('error', 'Missing employee identifier.');
+        }
+
+        $employeesModel = model($this->modelPrefix . 'EmployeesModel');
+        $employee       = $employeesModel->where('employees.hash_id', $hashId)->first();
+
+        if (! $employee) {
+            return redirect()->to($this->adminLink)->with('error', lang('Bonfire.resourceNotFound', [lang('Employees.employee')]));
+        }
+
+        $users   = new UserModel();
+        $user    = $users->find($employee->user_id ?? null);
+        $company = (new CompanyModel())->first();
+
+        $employeePositionsModel = new EmployeePositionsModel();
+        $positionHistory        = $employeePositionsModel->getHistory((int) $employee->id);
+
+        if (empty($positionHistory)) {
+            return redirect()->to($this->adminLink . 'show/' . $hashId)
+                ->with('error', 'No internal position history available for this employee.');
+        }
+
+        $employeeName      = trim(($employee->first_name ?? '') . ' ' . ($employee->father_name ?? '') . ' ' . ($employee->last_name ?? ''));
+        $employeeFirstName = $employee->first_name ?? $employeeName;
+
+        $employeeAddressParts = array_filter([
+            $employee->residual_city ?? null,
+            $employee->residual_region ?? null,
+            $employee->residual_woreda_kebele ?? null,
+        ]);
+        $employeeAddress = implode(', ', $employeeAddressParts);
+
+        $employeePhone = '';
+        if (! empty($employee->cell_phone)) {
+            $employeePhone = '+251 ' . $employee->cell_phone;
+        } elseif (! empty($employee->telephone_number)) {
+            $employeePhone = '+251 ' . $employee->telephone_number;
+        }
+
+        $employeeEmail = $user->email ?? ($employee->secondary_email ?? '');
+
+        $overallStart = null;
+        $overallEnd   = null;
+
+        foreach ($positionHistory as $assignment) {
+            if (! empty($assignment->start_date) && ($overallStart === null || strtotime($assignment->start_date) < strtotime($overallStart))) {
+                $overallStart = $assignment->start_date;
+            }
+
+            if (! empty($assignment->end_date) && ($overallEnd === null || strtotime($assignment->end_date) > strtotime($overallEnd))) {
+                $overallEnd = $assignment->end_date;
+            }
+        }
+
+        $overallStartText = $overallStart ? date('M Y', strtotime($overallStart)) : '';
+        $overallEndText   = $overallEnd ? date('M Y', strtotime($overallEnd)) : 'Present';
+
+        $letterDate = date('M d, Y');
+
+        $employeePronounSubject    = 'they';
+        $employeePronounPossessive = 'their';
+
+        $companyName    = $company->company_name ?? 'Company Name';
+        $signatoryName  = $company->general_manager_name ?? 'HR Manager';
+        $signatoryTitle = 'General Manager';
+
+        return $this->render($this->viewPrefix . '/employees/_work_experience_letter_modal', [
+            'adminLink'                => $this->adminLink,
+            'employee'                 => $employee,
+            'employeeName'             => $employeeName,
+            'employeeFirstName'        => $employeeFirstName,
+            'employeeAddress'          => $employeeAddress,
+            'employeePhone'            => $employeePhone,
+            'employeeEmail'            => $employeeEmail,
+            'positionHistory'          => $positionHistory,
+            'overallStartText'         => $overallStartText,
+            'overallEndText'           => $overallEndText,
+            'letterDate'               => $letterDate,
+            'companyName'              => $companyName,
+            'employeePronounSubject'   => $employeePronounSubject,
+            'employeePronounPossessive'=> $employeePronounPossessive,
+            'signatoryName'            => $signatoryName,
+            'signatoryTitle'           => $signatoryTitle,
+        ]);
+
+    }
     // medical attachment form employee
     public function medicalAttachment($hash_id)
     {
@@ -1421,6 +1649,7 @@ class EmployeesController extends AdminController
                 "uploaded_by" => $uploadedBy,
                 "updated_by" => $uploadedBy,
                 "uploaded_at" => date("Y-m-d H:i:s"),
+                "status" => "pending",
                 "path" => $filePath,
                 "file_size" => $fileSize,
 
@@ -1566,6 +1795,7 @@ class EmployeesController extends AdminController
                 "uploaded_by" => $uploadedBy,
                 "updated_by" => $uploadedBy,
                 "uploaded_at" => date("Y-m-d H:i:s"),
+                "status" => "pending",
                 "path" => $filePath,
                 "file_size" => $fileSize,
                 // 'generated_date' => date('Y-m-d H:i:s'),
@@ -1705,6 +1935,7 @@ class EmployeesController extends AdminController
                 "uploaded_by" => $uploadedBy,
                 "updated_by" => $uploadedBy,
                 "uploaded_at" => date("Y-m-d H:i:s"),
+                "status" => "pending",
                 "path" => $filePath,
                 "file_size" => $fileSize,
                 // 'generated_date' => date('Y-m-d H:i:s'),
@@ -1835,6 +2066,7 @@ class EmployeesController extends AdminController
                     "uploaded_by" => $uploadedBy,
                     "updated_by" => $uploadedBy,
                     "uploaded_at" => date("Y-m-d H:i:s"),
+                    "status" => "pending",
                     "path" => $filePath,
                     "file_size" => $fileSize,
                     //'generated_date' => date('Y-m-d H:i:s'),
@@ -1958,7 +2190,7 @@ class EmployeesController extends AdminController
 
         helper("form");
         return $this->render(
-            $this->viewPrefix . "_remove_experience_attachment",
+            $this->viewPrefix . "/employees/_remove_experience_attachment",
             [
                 "document" => $document,
                 "adminLink" => $this->adminLink,
@@ -2563,6 +2795,75 @@ class EmployeesController extends AdminController
     }
 
     /**
+     * Load job structure meta (positions, grades, levels) for forms.
+     */
+    private function getJobStructureFormData(?int $employeeId = null): array
+    {
+        $positionsModel          = new PositionsModel();
+        $gradeModel              = new GradeModel();
+        $levelModel              = new LevelModel();
+        $employeePositionsModel  = new EmployeePositionsModel();
+
+        $positions = $positionsModel->getActivePositions();
+        $grades    = $gradeModel
+            ->where('deleted_at', null)
+            ->orderBy('code', 'ASC')
+            ->findAll();
+        $levels    = $levelModel
+            ->where('deleted_at', null)
+            ->orderBy('level_number', 'ASC')
+            ->findAll();
+
+        $levelsGrouped = [];
+        foreach ($levels as $level) {
+            $gradeKey                    = (string) $level->grade_id;
+            $levelsGrouped[$gradeKey][] = [
+                'id'           => (int) $level->id,
+                'grade_id'     => (int) $level->grade_id,
+                'level_number' => (int) $level->level_number,
+                'salary'       => (float) $level->salary,
+                'label'        => sprintf('Level %s', $level->level_number),
+            ];
+        }
+
+        $positionsMeta = [];
+        foreach ($positions as $position) {
+            $positionsMeta[(string) $position->id] = [
+                'grade_id' => $position->grade_id,
+                'level_id' => $position->level_id,
+                'title'    => $position->title,
+            ];
+        }
+
+        $gradeMeta = [];
+        foreach ($grades as $grade) {
+            $gradeMeta[(string) $grade->id] = [
+                'code' => $grade->code,
+                'name' => $grade->name,
+            ];
+        }
+
+        $assignment = null;
+        $history    = [];
+
+        if ($employeeId) {
+            $assignment = $employeePositionsModel->getCurrentAssignment($employeeId);
+            $history    = $employeePositionsModel->getHistory($employeeId);
+        }
+
+        return [
+            'positionsOptions'   => $positions,
+            'gradesOptions'      => $grades,
+            'levelsOptions'      => $levels,
+            'levelsGrouped'      => $levelsGrouped,
+            'positionsMetaMap'   => $positionsMeta,
+            'gradeMetaMap'       => $gradeMeta,
+            'positionAssignment' => $assignment,
+            'positionHistory'    => $history,
+        ];
+    }
+
+    /**
      * Load employee payroll assignments
      */
     private function loadEmployeePayrollData($employeeId)
@@ -2576,7 +2877,9 @@ class EmployeesController extends AdminController
 
     private function getBanks()
     {
-        return $this->bankModel->getActiveBanks();
+        $bankModel = $this->bankModel;
+
+        return $bankModel->getBanks();
     }
 
     private function getBenefitTypes()
@@ -2620,6 +2923,277 @@ class EmployeesController extends AdminController
         );
     }
 
+    /**
+     * Load modal for editing a specific employee position assignment.
+     */
+    public function editPositionAssignment(int $assignmentId)
+    {
+        $employeePositionsModel = new EmployeePositionsModel();
+        $assignment             = $employeePositionsModel->find($assignmentId);
+
+        if (! $assignment) {
+            return redirect()
+                ->to($this->backLink)
+                ->with('error', 'Position assignment not found.');
+        }
+
+        $employee = $this->employeesModel->find($assignment->employee_id ?? 0);
+        if (! $employee) {
+            return redirect()
+                ->to($this->backLink)
+                ->with('error', 'Employee not found for this position assignment.');
+        }
+
+        // Load job structure options for dropdowns
+        $positionsModel = new PositionsModel();
+        $gradeModel     = new GradeModel();
+        $levelModel     = new LevelModel();
+
+        $positionsOptions = $positionsModel->getActivePositions();
+        $gradesOptions    = $gradeModel
+            ->where('deleted_at', null)
+            ->orderBy('code', 'ASC')
+            ->findAll();
+        $levelsOptions    = $levelModel
+            ->where('deleted_at', null)
+            ->orderBy('level_number', 'ASC')
+            ->findAll();
+
+        helper('form');
+
+        return $this->render($this->viewPrefix . 'employees/_edit_position_assignment', [
+            'assignment'       => $assignment,
+            'employee'         => $employee,
+            'positionsOptions' => $positionsOptions,
+            'gradesOptions'    => $gradesOptions,
+            'levelsOptions'    => $levelsOptions,
+            'adminLink'        => $this->adminLink,
+        ]);
+    }
+
+    /**
+     * Handle update of an employee position assignment.
+     */
+    public function updatePositionAssignment(int $assignmentId)
+    {
+        $employeePositionsModel = new EmployeePositionsModel();
+        $assignment             = $employeePositionsModel->find($assignmentId);
+
+        if (! $assignment) {
+            return redirect()
+                ->to($this->backLink)
+                ->with('error', 'Position assignment not found.');
+        }
+
+        $employee = $this->employeesModel->find($assignment->employee_id ?? 0);
+        if (! $employee) {
+            return redirect()
+                ->to($this->backLink)
+                ->with('error', 'Employee not found for this position assignment.');
+        }
+
+        $data = [
+            'id'          => $assignmentId,
+            'position_id' => $this->request->getPost('position_id'),
+            'grade_id'    => $this->request->getPost('grade_id') ?: $this->request->getPost('position_grade_id'),
+            'level_id'    => $this->request->getPost('level_id') ?: $this->request->getPost('position_level_id'),
+            'salary'      => $this->request->getPost('salary') ?: $this->request->getPost('position_salary'),
+            'start_date'  => $this->request->getPost('start_date') ?: $this->request->getPost('position_start_date'),
+            'end_date'    => $this->request->getPost('end_date') ?: $this->request->getPost('position_end_date') ?: null,
+            'reason'      => $this->request->getPost('reason') ?: $this->request->getPost('position_reason'),
+        ];
+
+        if (! $employeePositionsModel->save($data)) {
+            $errors = $employeePositionsModel->errors();
+
+            return redirect()
+                ->to($this->adminLink . 'edit/' . $employee->hash_id)
+                ->with('error', implode(', ', (array) $errors));
+        }
+
+        return redirect()
+            ->to($this->adminLink . 'edit/' . $employee->hash_id)
+            ->with('message', 'Position assignment updated successfully');
+    }
+
+    /**
+     * Load confirmation modal for removing a position assignment.
+     */
+    public function loadRemovePositionAssignmentModal(int $assignmentId)
+    {
+        $employeePositionsModel = new EmployeePositionsModel();
+        $assignment             = $employeePositionsModel->find($assignmentId);
+
+        if (! $assignment) {
+            return redirect()
+                ->to($this->backLink)
+                ->with('error', 'Position assignment not found.');
+        }
+
+        $employee = $this->employeesModel->find($assignment->employee_id ?? 0);
+        if (! $employee) {
+            return redirect()
+                ->to($this->backLink)
+                ->with('error', 'Employee not found for this position assignment.');
+        }
+
+        helper('form');
+
+        return $this->render($this->viewPrefix . 'employees/_remove_position_assignment', [
+            'assignment' => $assignment,
+            'employee'   => $employee,
+            'adminLink'  => $this->adminLink,
+        ]);
+    }
+
+    /**
+     * Remove a specific position assignment record.
+     */
+    public function removePositionAssignment(int $assignmentId)
+    {
+        $employeePositionsModel = new EmployeePositionsModel();
+        $assignment             = $employeePositionsModel->find($assignmentId);
+
+        if (! $assignment) {
+            return redirect()
+                ->to($this->backLink)
+                ->with('error', 'Position assignment not found.');
+        }
+
+        $employee = $this->employeesModel->find($assignment->employee_id ?? 0);
+        if (! $employee) {
+            return redirect()
+                ->to($this->backLink)
+                ->with('error', 'Employee not found for this position assignment.');
+        }
+
+        if (! $employeePositionsModel->delete($assignmentId)) {
+            return redirect()
+                ->to($this->adminLink . 'edit/' . $employee->hash_id)
+                ->with('error', 'Failed to remove position assignment.');
+        }
+
+        return redirect()
+            ->to($this->adminLink . 'edit/' . $employee->hash_id)
+            ->with('message', 'Position assignment removed successfully');
+    }
+
+    /**
+     * Persist the employee's current position assignment.
+     */
+    private function persistEmployeePosition(int $employeeId, array $postData): void
+    {
+        log_message(
+            'info',
+            '[PAYROLL][POSITION] Incoming position payload for employee ID '
+            . $employeeId
+            . ': '
+            . json_encode([
+                'position_id' => $postData['position_id'] ?? null,
+                'position_grade_id' => $postData['position_grade_id'] ?? null,
+                'position_level_id' => $postData['position_level_id'] ?? null,
+                'position_salary' => $postData['position_salary'] ?? null,
+                'position_start_date' => $postData['position_start_date'] ?? null,
+                'position_end_date' => $postData['position_end_date'] ?? null,
+                'position_reason' => $postData['position_reason'] ?? null,
+                'employee_position_id' => $postData['employee_position_id'] ?? null,
+            ])
+        );
+
+        $positionId   = $postData['position_id'] ?? null;
+        $gradeId      = $postData['position_grade_id'] ?? null;
+        $levelId      = $postData['position_level_id'] ?? null;
+        $salary       = $postData['position_salary'] ?? null;
+        $startDate    = $postData['position_start_date'] ?? ($postData['hire_date'] ?? date('Y-m-d'));
+        $endDate      = $postData['position_end_date'] ?? null;
+        $reason       = $postData['position_reason'] ?? null;
+        $assignmentId = $postData['employee_position_id'] ?? null;
+
+        if (empty($positionId) || empty($gradeId) || empty($levelId)) {
+            log_message(
+                'info',
+                '[PAYROLL][POSITION] Skipping persistEmployeePosition for employee ID '
+                . $employeeId
+                . ' because one of position_id/grade_id/level_id is empty.'
+            );
+            return;
+        }
+
+        if ($salary === null || $salary === '') {
+            $levelModel = new LevelModel();
+            $level      = $levelModel->find($levelId);
+            if ($level) {
+                $salary = $level->salary;
+            }
+        }
+
+        $assignmentData = [
+            'employee_id' => $employeeId,
+            'position_id' => $positionId,
+            'grade_id'    => $gradeId,
+            'level_id'    => $levelId,
+            'salary'      => $salary ?? 0,
+            'start_date'  => $startDate,
+            'end_date'    => $endDate ?: null,
+            'reason'      => $reason ?: null,
+        ];
+
+        $employeePositionsModel = new EmployeePositionsModel();
+
+        if ($assignmentId) {
+            $currentAssignment = $employeePositionsModel->find($assignmentId);
+
+            if ($currentAssignment) {
+                $coreChanged =
+                    ((int) $currentAssignment->position_id !== (int) $positionId) ||
+                    ((int) $currentAssignment->grade_id !== (int) $gradeId) ||
+                    ((int) $currentAssignment->level_id !== (int) $levelId);
+
+                if ($coreChanged) {
+                    log_message(
+                        'info',
+                        '[PAYROLL][POSITION] Core position fields changed, inserting new assignment for employee ID '
+                        . $employeeId
+                        . ' with data: '
+                        . json_encode($assignmentData)
+                    );
+                    $employeePositionsModel->insert($assignmentData);
+                } else {
+                    log_message(
+                        'info',
+                        '[PAYROLL][POSITION] Core position unchanged, updating existing assignment ID '
+                        . $assignmentId
+                        . ' for employee ID '
+                        . $employeeId
+                        . ' with data: '
+                        . json_encode($assignmentData)
+                    );
+                    $employeePositionsModel->update($assignmentId, $assignmentData);
+                }
+            } else {
+                log_message(
+                    'warning',
+                    '[PAYROLL][POSITION] Provided employee_position_id '
+                    . $assignmentId
+                    . ' not found, inserting new assignment for employee ID '
+                    . $employeeId
+                    . ' with data: '
+                    . json_encode($assignmentData)
+                );
+                $employeePositionsModel->insert($assignmentData);
+            }
+        } else {
+            log_message(
+                'info',
+                '[PAYROLL][POSITION] No employee_position_id provided, inserting new assignment for employee ID '
+                . $employeeId
+                . ' with data: '
+                . json_encode($assignmentData)
+            );
+            $employeePositionsModel->insert($assignmentData);
+        }
+    }
+
     public function addBankAccount($hash_id)
     {
         $employee = $this->employeesModel
@@ -2635,7 +3209,7 @@ class EmployeesController extends AdminController
         $banks = $this->getBanks();
 
         helper("form");
-        return $this->render($this->viewPrefix . "_add_bank_account", [
+        return $this->render($this->viewPrefix . "/employees/_add_bank_account", [
             "employee" => $employee,
             "adminLink" => $this->adminLink,
             "banks" => $banks,
@@ -2746,7 +3320,7 @@ class EmployeesController extends AdminController
         $benefitTypes = $this->getBenefitTypes();
 
         helper("form");
-        $view = $this->viewPrefix . "_add_benefit";
+        $view = $this->viewPrefix . "/employees/_add_benefit";
         $data = [
             "employee" => $employee,
             "adminLink" => $this->adminLink,
@@ -2820,7 +3394,7 @@ class EmployeesController extends AdminController
         $availableVehicles = $this->getAvailableVehicles();
 
         helper("form");
-        return $this->render($this->viewPrefix . "_assign_vehicle", [
+        return $this->render($this->viewPrefix . "/employees/_assign_vehicle", [
             "employee" => $employee,
             "adminLink" => $this->adminLink,
             "availableVehicles" => $availableVehicles,
@@ -3059,62 +3633,74 @@ class EmployeesController extends AdminController
             return array_values($filtered);
         }
 
-    public function savePayrollSettings()
-    {
-        if (!$this->request->isAJAX()) {
-            return $this->response->setJSON([
-                "success" => false,
-                "message" => "Invalid request",
-            ]);
-        }
-
-        $employeeId = $this->request->getPost("employee_id");
-
-        if (!$employeeId) {
-            return $this->response->setJSON([
-                "success" => false,
-                "message" => "Employee ID is required",
-            ]);
-        }
-
-        $employee = $this->employeesModel
-            ->where("user_id", $employeeId)
-            ->first();
-        if (!$employee) {
-            return $this->response->setJSON([
-                "success" => false,
-                "message" => "Employee not found",
-            ]);
-        }
-
-        $data = [
-            "basic_salary" => $this->request->getPost("basic_salary"),
-            "labour_union_member" => $this->request->getPost(
-                "labour_union_member",
-            ),
-            "provident_fund_plan_code" => $this->request->getPost(
-                "provident_fund_plan_code",
-            ),
-            "pension_rule_code" => $this->request->getPost("pension_rule_code"),
-            "provident_fund_bank_account" => $this->request->getPost(
-                "provident_fund_bank_account",
-            ),
-        ];
-
-        if ($this->employeesModel->update($employee->id, $data)) {
-            return $this->response->setJSON([
-                "success" => true,
-                "message" => "Payroll settings saved successfully",
-            ]);
-        }
-
+  public function savePayrollSettings()
+{
+    if (! $this->request->isAJAX()) {
         return $this->response->setJSON([
             "success" => false,
-            "message" => "Failed to save payroll settings",
-            "errors" => $this->employeesModel->errors(),
+            "message" => "Invalid request",
         ]);
     }
 
+    $employeeId     = $this->request->getPost("employee_id");
+    $employeeHashId = $this->request->getPost("employee_hash_id");
+
+    if (! $employeeHashId && ! $employeeId) {
+        return $this->response->setJSON([
+            "success" => false,
+            "message" => "Employee identifier is required",
+        ]);
+    }
+
+    $employee = null;
+
+    if ($employeeHashId) {
+        $employee = $this->employeesModel
+            ->where("employees.hash_id", $employeeHashId)
+            ->first();
+    }
+
+    if (! $employee && $employeeId) {
+        $employee = $this->employeesModel
+            ->where("user_id", $employeeId)
+            ->first();
+    }
+
+    if (! $employee) {
+        return $this->response->setJSON([
+            "success" => false,
+            "message" => "Employee not found",
+        ]);
+    }
+
+    $data = [
+        "basic_salary" => $this->request->getPost("basic_salary"),
+        "labour_union_member" => $this->request->getPost("labour_union_member"),
+        "provident_fund_plan_code" => $this->request->getPost("provident_fund_plan_code"),
+        "pension_rule_code" => $this->request->getPost("pension_rule_code"),
+        "provident_fund_bank_account" => $this->request->getPost("provident_fund_bank_account"),
+    ];
+
+    $postData = $this->request->getPost();
+    $this->persistEmployeePosition((int) $employee->id, $postData);
+
+    $updated = $this->employeesModel->update($employee->id, $data);
+
+    if ($updated) {
+        return $this->response->setJSON([
+            "success" => true,
+            "message" => "Payroll settings saved successfully",
+        ]);
+    }
+
+    $errors = $this->employeesModel->errors();
+
+    return $this->response->setJSON([
+        "success" => false,
+        "message" => "Failed to save payroll settings",
+        "errors" => $errors,
+    ]);
+}
     public function removeBankAccount($accountId)
     {
         $account = $this->employeeBankModel->find($accountId);
@@ -3317,9 +3903,9 @@ class EmployeesController extends AdminController
         $deductionTypes = $this->getDeductionTypes();
 
         helper("form");
-        $view = $this->viewPrefix;
+        $view = $this->viewPrefix . "/employees/_add_deduction";
         $data = [
-            "employee" => $employee . "_add_deduction",
+            "employee" => $employee,
             "adminLink" => $this->adminLink,
             "deductionTypes" => $deductionTypes,
         ];
@@ -3445,7 +4031,7 @@ class EmployeesController extends AdminController
     {
         log_message("debug", "Deduction found: " . ($accountId ? "yes" : "no"));
 
-        $view = $this->viewPrefix . "_remove_bank_account_confirmation";
+        $view = $this->viewPrefix . "employees/_remove_bank_account_confirmation";
         $data = [
             "accountId" => $accountId,
             "adminLink" => $this->adminLink,
@@ -3456,77 +4042,62 @@ class EmployeesController extends AdminController
     /**
      * Get payroll settings for an employee
      */
-    public function getPayrollSettings($hashId)
-    {
-        // Prevent caching
-        $this->response->setHeader(
-            "Cache-Control",
-            "no-store, no-cache, must-revalidate, max-age=0",
-        );
-        $this->response->setHeader("Pragma", "no-cache");
+ public function getPayrollSettings($hashId)
+{
+    // Prevent caching
+    $this->response->setHeader(
+        "Cache-Control",
+        "no-store, no-cache, must-revalidate, max-age=0",
+    );
+    $this->response->setHeader("Pragma", "no-cache");
 
-        // Log the received hash ID
-        log_message(
-            "info",
-            "[PAYROLL_SETTINGS] Received request for hash ID: " . $hashId,
-        );
+    try {
+        $employee = $this->employeesModel
+            ->where("employees.hash_id", $hashId)
+            ->first();
 
-        try {
-            // Use where() to find by hash_id instead of find() which expects numeric ID
-            $employee = $this->employeesModel
-                ->where("employees.hash_id", $hashId)
-                ->first();
-
-            if (!$employee) {
-                log_message(
-                    "error",
-                    "[PAYROLL_SETTINGS] Employee not found for hash ID: " .
-                        $hashId,
-                );
-                return $this->response->setJSON([
-                    "success" => false,
-                    "message" => "Employee not found",
-                ]);
-            }
-
-            log_message(
-                "info",
-                "[PAYROLL_SETTINGS] Found employee - ID: " .
-                    $employee->id .
-                    ", Hash: " .
-                    $employee->hash_id,
-            );
-
-            // Get employee payroll settings
-            $payrollSettings = [
-                "basic_salary" => $employee->basic_salary,
-                "labour_union_member" => $employee->labour_union_member,
-                "provident_fund_plan_code" =>
-                    $employee->provident_fund_plan_code,
-                "pension_rule_code" => $employee->pension_rule_code,
-                "provident_fund_bank_account" =>
-                    $employee->provident_fund_bank_account,
-            ];
-
+        if (! $employee) {
             return $this->response->setJSON([
-                "success" => true,
-                "employee" => $payrollSettings,
-            ]);
-        } catch (\Exception $e) {
-            log_message(
-                "error",
-                "[PAYROLL_SETTINGS] Error loading payroll settings: " .
-                    $e->getMessage(),
-            );
-            $data = [
                 "success" => false,
-                "message" =>
-                    "Error loading payroll settings: " . $e->getMessage(),
-            ];
-            return $this->response->setJSON($data);
+                "message" => "Employee not found",
+            ]);
         }
-    }
 
+        // Get employee payroll settings
+        $payrollSettings = [
+            "basic_salary" => $employee->basic_salary,
+            "labour_union_member" => $employee->labour_union_member,
+            "provident_fund_plan_code" => $employee->provident_fund_plan_code,
+            "pension_rule_code" => $employee->pension_rule_code,
+            "provident_fund_bank_account" => $employee->provident_fund_bank_account,
+        ];
+
+       
+        $employeePositionsModel = new EmployeePositionsModel();
+        $currentAssignment      = $employeePositionsModel->getCurrentAssignment((int) $employee->id);
+
+        if ($currentAssignment) {
+            $payrollSettings["position_id"]          = $currentAssignment->position_id ?? null;
+            $payrollSettings["position_grade_id"]    = $currentAssignment->grade_id ?? null;
+            $payrollSettings["position_level_id"]    = $currentAssignment->level_id ?? null;
+            $payrollSettings["position_salary"]      = $currentAssignment->salary ?? null;
+            $payrollSettings["position_start_date"]  = $currentAssignment->start_date ?? null;
+            $payrollSettings["position_end_date"]    = $currentAssignment->end_date ?? null;
+            $payrollSettings["position_reason"]      = $currentAssignment->reason ?? null;
+            $payrollSettings["employee_position_id"] = $currentAssignment->id ?? null;
+        }
+
+        return $this->response->setJSON([
+            "success"  => true,
+            "employee" => $payrollSettings,
+        ]);
+    } catch (\Exception $e) {
+        return $this->response->setJSON([
+            "success" => false,
+            "message" => "Error loading payroll settings.",
+        ]);
+    }
+}
     /**
      * Get employee data by hash ID for AJAX requests
      */

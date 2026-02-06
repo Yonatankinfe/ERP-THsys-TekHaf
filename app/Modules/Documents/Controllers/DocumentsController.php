@@ -712,10 +712,16 @@ class DocumentsController extends AdminController
 
         helper('form');
 
+        $isHx = $this->request->getHeaderLine('HX-Request') === 'true';
+        $returnUrl = $isHx
+            ? ($this->request->getHeaderLine('HX-Current-URL') ?: $this->adminLink)
+            : $this->adminLink;
+
         $view = $this->viewPrefix . '_approve_document_modal';
         $data = [
             'document'  => $document,
             'adminLink' => $this->adminLink,
+            'returnUrl' => $returnUrl,
         ];
 
         return $this->render($view, $data);
@@ -727,14 +733,16 @@ class DocumentsController extends AdminController
             return redirect()->to(ADMIN_AREA)->with('error', lang('Bonfire.notAuthorized'));
         }
 
+        $returnUrl = (string) $this->request->getPost('return_url') ?: $this->adminLink;
+
         $document = $this->documentsModel->findActiveByHash($hashId);
 
         if (! $document) {
-            return redirect()->to($this->adminLink)->with('error', 'Document not found.');
+            return redirect()->to($returnUrl)->with('error', 'Document not found.');
         }
 
         if (isset($document->status) && $document->status !== 'pending') {
-            return redirect()->to($this->adminLink)->with('error', 'Only pending documents can be approved.');
+            return redirect()->to($returnUrl)->with('error', 'Only pending documents can be approved.');
         }
 
         $data = [
@@ -743,10 +751,10 @@ class DocumentsController extends AdminController
         ];
 
         if (! $this->documentsModel->update($document->id, $data)) {
-            return redirect()->back()->with('error', 'Document could not be approved.');
+            return redirect()->to($returnUrl)->with('error', 'Document could not be approved.');
         }
 
-        return redirect()->to($this->adminLink)->with('success', 'Document approved successfully.');
+        return redirect()->to($returnUrl)->with('success', 'Document approved successfully.');
     }
 
     public function togglePin(string $hashId)

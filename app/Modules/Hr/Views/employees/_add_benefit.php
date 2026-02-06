@@ -7,7 +7,7 @@
         <div class="modal-content">
             <div class="modal-header">
                 <h5 class="modal-title" id="approvalModalLabel">
-                    <i class="bi bi-gift me-2"></i> <?= lang('Employees.addBenefit') ?>
+                    <i class="bi bi-gift me-2"></i> <?= lang('Hr.addBenefit') ?>
                 </h5>
                 <button type="button" class="btn-close" aria-label="Close" onclick="closeModal()"></button>
             </div>
@@ -19,9 +19,9 @@
                     <?= csrf_field() ?>
                     
                     <div class="mb-3">
-                        <label for="benefit_type_id" class="form-label"><?= lang('Employees.benefitType') ?></label>
+                        <label for="benefit_type_id" class="form-label"><?= lang('Hr.benefitType') ?></label>
                         <select class="form-select" id="benefit_type_id" name="benefit_type_id" required>
-                            <option value=""><?= lang('Employees.selectBenefitType') ?></option>
+                            <option value=""><?= lang('Hr.selectBenefitType') ?></option>
                             <?php if (isset($benefitTypes)): ?>
                                 <?php foreach ($benefitTypes as $benefitType): ?>
                                     <option value="<?= $benefitType->id ?>"><?= esc($benefitType->name) ?></option>
@@ -31,12 +31,12 @@
                     </div>
                   
                     <div class="mb-3">
-                        <label for="benefit_effective_date" class="form-label"><?= lang('Employees.effectiveDate') ?></label>
+                        <label for="benefit_effective_date" class="form-label"><?= lang('Hr.effectiveDate') ?></label>
                         <input type="date" class="form-control" id="benefit_effective_date" name="effective_date" required>
                     </div>
                     
                     <div class="mb-3">
-                        <label for="benefit_end_date" class="form-label"><?= lang('Employees.endDate') ?></label>
+                        <label for="benefit_end_date" class="form-label"><?= lang('Hr.endDate') ?></label>
                         <input type="date" class="form-control" id="benefit_end_date" name="end_date">
                     </div>
                     

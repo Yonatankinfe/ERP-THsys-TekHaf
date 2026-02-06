@@ -1,0 +1,66 @@
+<?php $errors = session('errors') ?? []; ?>
+
+<div class="modal fade show" id="modal" tabindex="-1" aria-modal="true" role="dialog" style="display:block;">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header border-0">
+                <h5 class="modal-title"><?= lang('JobSettings.addLevel') ?></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"
+                    onclick="document.getElementById('modal').remove(); document.getElementById('modal-backdrop').remove();"></button>
+            </div>
+            <form action="<?= $levelsLink . 'store' ?>" method="post">
+                <?= csrf_field() ?>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label"><?= lang('JobSettings.grade') ?> <span class="text-danger">*</span></label>
+                        <select name="grade_id" class="form-select <?= isset($errors['grade_id']) ? 'is-invalid' : '' ?>">
+                            <option value="">Select grade</option>
+                            <?php foreach ($gradeOptions as $gradeOption): ?>
+                                <option value="<?= esc($gradeOption->id) ?>" <?= set_select('grade_id', $gradeOption->id) ?>>
+                                    <?= esc($gradeOption->code) ?> - <?= esc($gradeOption->name) ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                        <?php if (isset($errors['grade_id'])): ?>
+                            <div class="invalid-feedback"><?= esc($errors['grade_id']) ?></div>
+                        <?php endif; ?>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label"><?= lang('JobSettings.level') ?> <span class="text-danger">*</span></label>
+                        <input type="number" min="1" max="50" name="level_number"
+                            class="form-control <?= isset($errors['level_number']) ? 'is-invalid' : '' ?>"
+                            value="<?= old('level_number') ?>" placeholder="1">
+                        <?php if (isset($errors['level_number'])): ?>
+                            <div class="invalid-feedback"><?= esc($errors['level_number']) ?></div>
+                        <?php endif; ?>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label"><?= lang('JobSettings.salary') ?> <span class="text-danger">*</span></label>
+                        <input type="number" step="0.01" name="salary"
+                            class="form-control <?= isset($errors['salary']) ? 'is-invalid' : '' ?>"
+                            value="<?= old('salary') ?>" placeholder="0.00">
+                        <?php if (isset($errors['salary'])): ?>
+                            <div class="invalid-feedback"><?= esc($errors['salary']) ?></div>
+                        <?php endif; ?>
+                    </div>
+                    <div>
+                        <label class="form-label"><?= lang('JobSettings.description') ?></label>
+                        <textarea name="description" rows="3" class="form-control <?= isset($errors['description']) ? 'is-invalid' : '' ?>"><?= old('description') ?></textarea>
+                        <?php if (isset($errors['description'])): ?>
+                            <div class="invalid-feedback"><?= esc($errors['description']) ?></div>
+                        <?php endif; ?>
+                    </div>
+                </div>
+                <div class="modal-footer border-0">
+                    <button type="button" class="btn btn-light rounded-pill" data-bs-dismiss="modal"
+                        onclick="document.getElementById('modal').remove(); document.getElementById('modal-backdrop').remove();">
+                        Cancel
+                    </button>
+                    <button type="submit" class="btn btn-primary rounded-pill"><?= lang('JobSettings.addLevel') ?></button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+<div class="modal-backdrop fade show" id="modal-backdrop"></div>
+
