@@ -71,7 +71,7 @@ class GoodsReceivingController extends AdminController
 
         /** user code below */
         $this->adminLink = site_url(ADMIN_AREA . '/purchasing/goods-receiving/');
-        $this->backLink = site_url(ADMIN_AREA . '/purchasing/goods-receiving');        
+        $this->backLink = site_url(ADMIN_AREA . '/purchasing/goods-receiving');
     }
 
 
@@ -293,17 +293,22 @@ class GoodsReceivingController extends AdminController
 
         // Get the latest order reference number (for the current year)
         $lastReferenceNumber = $this->grvModel->getLatestReferenceNumber();
+        
         // Extract the number part from the reference number
-        $referenceNumber = $this->grvModel->generateNextReferenceNumber($lastReferenceNumber);
+        $referenceNumber = $this->grvModel->generateNextReferenceNumber($lastReferenceNumber);        
+        // Get current user
+        $currentUser = $this->userModel->find(auth()->id());        
         
         $view = $this->viewPrefix . 'goods_receiving/' . 'form';
         $data = [
             'grv' => $grv,
+            'purchaseOrder' => null,
             'grandTotal' => $grandTotal,
             'approvedPOs' => $approvedPOs,
             'locations' => $locations,
             'pendingPOs' => $pendingPOs,
             'referenceNumber' => $referenceNumber,
+            'currentUser' => $currentUser,
             'now' => $this->now,
             'today' => $this->today,
             'adminLink' => $this->adminLink,
@@ -332,24 +337,20 @@ class GoodsReceivingController extends AdminController
                 );
 
         $grvId = $grv->id;
-
-        // Calculate the grand total using the new method
-        $grandTotal = $this->grvModel->getGrandTotalAmount($grvId);
-
-
-         $approvedPOs = $this->poModel
-            ->select('id, reference_number')
-            ->where('approval_status', 'approved')
-            ->orderBy('reference_number', 'DESC')
-            ->findAll();
         
-        $locations = $this->wlModel->getLocations();            
-
-        //$requestor = $this->userModel->find($userId);
-
         if ($grv === null) {
             return redirect()->back()->with('error', lang('Bonfire.resourceNotFound', [lang('Purchasing.purchaseOrder')]));
         }
+
+        // Calculate the grand total using the new method
+        $grandTotal = $this->grvModel->getGrandTotalAmount($grvId);
+        $approvedPOs = $this->poModel->getApprovedPOs();
+        $locations = $this->wlModel->getLocations();     
+        $supplier = $this->supplierModel->find($grv->supplier_id);
+        $purchaseOrder = $this->poModel->where('id', $grv->purchase_order_id)->first();
+
+        // Get current user
+        $currentUser = $this->userModel->find(auth()->id());
 
         $user = $this->userModel->find($userId);
         $groups = setting('AuthGroups.groups');
@@ -360,57 +361,44 @@ class GoodsReceivingController extends AdminController
             intval($grv->user_id) === $userId &&
             $grv->status === 'received';
 
-        // Check if the status is on draft status and group level
-       
-
-       /* if (!$user->inGroup('superadmin') && !$itsMe) {
-            return redirect()
-                ->to(ADMIN_AREA)
-                ->with('error', lang('Bonfire.notAuthorized'));
-        }
-        */
-
-
         $items = $this->grvItemModel->getItemsForGRV(
             $grv->id,
         );
-
 
          // Assigned HashId
         if (!empty($grv->reference_number)) {
             $referenceNumber = $grv->reference_number;
         } else {
             // Generate a new reference_number
-            $lastReferenceNumber = $this->grvModel
-                ->select('reference_number')
-                ->orderBy('id', 'DESC') // Sort by id to get the latest
-                ->first();
-
-            // Extract the number part from the reference number
-            $referenceNumber = $this->generateNextReferenceNumber(
-                $lastReferenceNumber,
-            );
+            $lastReferenceNumber = $this->grvModel->getLatestReferenceNumber();
+            $referenceNumber = $this->grvModel->generateNextReferenceNumber($lastReferenceNumber);            
         }
 
-        $supplier = $this->supplierModel->find($grv->supplier_id);
+        // Get existing GRVs for this PO (for reference)
+        $existingGRVs = $this->grvModel
+            ->where('purchase_order_id', $purchaseOrder->id)
+            ->orderBy('created_at', 'DESC')
+            ->findAll();
 
-        
-        return $this->render(
-            $this->viewPrefix . 'goods_receiving/' . 'form',
-            [
+
+        $view   = $this->viewPrefix . 'goods_receiving/' . 'form';
+        $data =    [
                 'grv' => $grv,
+                'purchaseOrder' => $purchaseOrder,
                 'grandTotal' => $grandTotal,
                 'items' => $items,
                 'approvedPOs' => $approvedPOs,
                 'locations' => $locations,
                 'referenceNumber' => $referenceNumber,
                 'supplier' => $supplier,
+                'currentUser' => $currentUser,
+                'existingGRVs' => $existingGRVs,
                 'now' => $this->now,
                 'today' => $this->today,
                 'adminLink' => $this->adminLink,
                 'backLink' => $this->backLink,
-            ],
-        );
+        ];
+        return $this->render($view, $data);        
     }
 
 
@@ -436,26 +424,17 @@ class GoodsReceivingController extends AdminController
         // Calculate the grand total using the new method
         $grandTotal = $this->grvModel->getGrandTotalAmount($grvId);
 
-
-         $approvedPOs = $this->poModel
-            ->select('id, reference_number')
-            ->where('approval_status', 'approved')
-            ->orderBy('reference_number', 'DESC')
-            ->findAll();
-
-        //$requestor = $this->userModel->find($userId);
+        $approvedPOs = $this->poModel->getApprovedPOs();
 
         if ($grv === null) {
             return redirect()->back()->with('error', lang('Bonfire.resourceNotFound', [lang('Purchasing.purchaseOrder')]));
         }
 
-
         // Creator
         $createdBy = $grv->created_by;
         $creator = $this->userModel->find($createdBy);
 
-
-         //  Get user details
+        //  Get user details
         $user = $this->userModel->find($userId);
         $groups = setting('AuthGroups.groups');
         asort($groups);
@@ -465,22 +444,16 @@ class GoodsReceivingController extends AdminController
             intval($grv->user_id) === $userId &&
             $grv->status === 'received';
 
-
         $items = $this->grvItemModel->getItemsForGRV(
             $grv->id,
         );
-
 
          // Assigned HashId
         if (!empty($grv->reference_number)) {
             $referenceNumber = $grv->reference_number;
         } else {
             // Generate a new reference_number
-            $lastReferenceNumber = $this->grvModel
-                ->select('reference_number')
-                ->orderBy('id', 'DESC') // Sort by id to get the latest
-                ->first();
-
+            $lastReferenceNumber = $this->grvModel->getLatestReferenceNumber();
             // Extract the number part from the reference number
             $referenceNumber = $this->generateNextReferenceNumber(
                 $lastReferenceNumber,
@@ -490,27 +463,24 @@ class GoodsReceivingController extends AdminController
         $supplier = $this->supplierModel->find($grv->supplier_id);
         $order = $this->poModel->find($grv->purchase_order_id);
         $company = $this->companyModel->first();
-
-        
-        return $this->render(
-            $this->viewPrefix . 'goods_receiving/' . 'show',
-            [
-                'grv' => $grv,
-                'grandTotal' => $grandTotal,
-                'items' => $items,
-                'approvedPOs' => $approvedPOs,
-                'referenceNumber' => $referenceNumber,
-                'supplier' => $supplier,
-                'order' => $order,
-                'creator' => $creator,
-                'user' => $user,
-                'company' => $company,
-                'now' => $this->now,
-                'today' => $this->today,
-                'adminLink' => $this->adminLink,
-                'backLink' => $this->backLink,
-            ],
-        );
+        $view = $this->viewPrefix . 'goods_receiving/' . 'show';
+        $data = [
+            'grv' => $grv,
+            'grandTotal' => $grandTotal,
+            'items' => $items,
+            'approvedPOs' => $approvedPOs,
+            'referenceNumber' => $referenceNumber,
+            'supplier' => $supplier,
+            'order' => $order,
+            'creator' => $creator,
+            'user' => $user,
+            'company' => $company,
+            'now' => $this->now,
+            'today' => $this->today,
+            'adminLink' => $this->adminLink,
+            'backLink' => $this->backLink,
+        ];
+        return $this->render($view, $data);
     }
 
 
@@ -535,25 +505,15 @@ class GoodsReceivingController extends AdminController
 
         // Calculate the grand total using the new method
         $grandTotal = $this->grvModel->getGrandTotalAmount($grvId);
-
-
-         $approvedPOs = $this->poModel
-            ->select('id, reference_number')
-            ->where('approval_status', 'approved')
-            ->orderBy('reference_number', 'DESC')
-            ->findAll();
-
-        //$requestor = $this->userModel->find($userId);
-
+        $approvedPOs = $this->poModel->getApprovedPOs();
+        
         if ($grv === null) {
             return redirect()->back()->with('error', lang('Bonfire.resourceNotFound', [lang('Purchasing.purchaseOrder')]));
         }
 
-
         // Creator
         $createdBy = $grv->created_by;
         $creator = $this->userModel->find($createdBy);
-
 
          //  Get user details
         $user = $this->userModel->find($userId);
@@ -565,60 +525,38 @@ class GoodsReceivingController extends AdminController
             intval($grv->user_id) === $userId &&
             $grv->status === 'received';
 
-        // Check if the status is on draft status and group level
-        
-
-        /*if (!$user->inGroup('superadmin') && !$itsMe) {
-            return redirect()
-                ->to(ADMIN_AREA)
-                ->with('error', lang('Bonfire.notAuthorized'));
-        }
-
-        */
-
-
         $items = $this->grvItemModel->getItemsForGRV(
             $grv->id,
         );
-
 
          // Assigned HashId
         if (!empty($grv->reference_number)) {
             $referenceNumber = $grv->reference_number;
         } else {
-            // Generate a new reference_number
-            $lastReferenceNumber = $this->grvModel
-                ->select('reference_number')
-                ->orderBy('id', 'DESC') // Sort by id to get the latest
-                ->first();
-
-            // Extract the number part from the reference number
-            $referenceNumber = $this->generateNextReferenceNumber(
-                $lastReferenceNumber,
-            );
+            $lastReferenceNumber = $this->grvModel->getLatestReferenceNumber();
+            $referenceNumber = $this->grvModel->generateNextReferenceNumber($lastReferenceNumber);
         }
 
         $supplier = $this->supplierModel->find($grv->supplier_id);
         $order = $this->poModel->find($grv->purchase_order_id);
-
-        
-        return $this->render(
-            $this->viewPrefix . 'goods_receiving/' . 'print',
-            [
-                'grv' => $grv,
-                'grandTotal' => $grandTotal,
-                'items' => $items,
-                'approvedPOs' => $approvedPOs,
-                'referenceNumber' => $referenceNumber,
-                'supplier' => $supplier,
-                'order' => $order,
-                'creator' => $creator,
-                'user' => $user,
-                'now' => $this->now,
-                'today' => $this->today,
-                'adminLink' => $this->adminLink,
-            ],
-        );
+        $company = $this->companyModel->first();
+        $view   = $this->viewPrefix . 'goods_receiving/' . 'print';
+        $data = [
+            'grv' => $grv,
+            'grandTotal' => $grandTotal,
+            'items' => $items,
+            'approvedPOs' => $approvedPOs,
+            'referenceNumber' => $referenceNumber,
+            'supplier' => $supplier,
+            'order' => $order,
+            'creator' => $creator,
+            'user' => $user,
+            'now' => $this->now,
+            'today' => $this->today,
+            'adminLink' => $this->adminLink,
+            'company' => $company,
+        ];
+        return $this->render($view, $data);
     }    
 
     /**
@@ -667,7 +605,6 @@ class GoodsReceivingController extends AdminController
      *
      * @throws ReflectionException
      */
-
     public function save()
     {
         $grvId = $this->request->getPost('id');
@@ -689,18 +626,7 @@ class GoodsReceivingController extends AdminController
                 ? $this->grvModel->find($grvId)
                 : new GoodsReceiving();
 
-        // Load request data
 
-        $requestData = $this->request->getPost();
-        $supplierId = $this->request->getPost('supplier_id');
-        $orderId = $this->request->getPost('purchase_order_id');
-        $receiptDate = $this->request->getPost('receipt_date') ?: $this->today;
-        $referenceNumber = $this->request->getPost('reference_number');
-        $terms = $this->request->getPost('terms');
-        $memos = $this->request->getPost('memos');
-        $itemType = 'raw_material';
-        $status = 'received';
-        $itemIdArray = $this->request->getPost('itemid');
         $type = 'goods_receiving';
 
         $validation = \Config\Services::validation();
@@ -720,7 +646,7 @@ class GoodsReceivingController extends AdminController
 
             'receipt_date' => [
                 'label' => 'Order date',
-                'rules' => 'required',
+                'rules' => 'required|valid_date',
             ],
 
             'reference_number' => [
@@ -750,7 +676,7 @@ class GoodsReceivingController extends AdminController
 
             'receivedquantity.*' => [
                 'label' => 'Received quantity',
-                'rules' => 'required|decimal|greater_than[0]',
+                'rules' => 'required|decimal|greater_than_equal_to[0]',
             ],
 
             'itemunitprice.*' => [
@@ -787,14 +713,29 @@ class GoodsReceivingController extends AdminController
             // Existing code remains the same until the database operations start
             // Handle create and update
 
-            if (!empty($requestData['id'])) {
-                // Update existing invoice
+            // Load request data
+            $requestData = $this->request->getPost();
+            $supplierId = $this->request->getPost('supplier_id');
+            $orderId = $this->request->getPost('purchase_order_id');
+            $receiptDate = $this->request->getPost('receipt_date') ?: $this->today;
+            $referenceNumber = $this->request->getPost('reference_number');
+            $terms = $this->request->getPost('terms');
+            $memos = $this->request->getPost('memos');
+            $itemType = 'raw_material';
+            $status = 'draft';
+            $itemIdArray = $this->request->getPost('itemid');
+                                    
+            $deliveryNoteNumber = $this->request->getPost('delivery_note_number');
+            $carrierName = $this->request->getPost('carrier_name');
+            $vehicleNumber = $this->request->getPost('vehicle_number');
+            $receivedBy = $this->request->getPost('received_by');
 
+            if (!empty($requestData['id'])) {
+                // Update existing GRV
                 $grvId = $requestData['id'];
                 $hashId = $requestData['hash_id'];
                 $goodsReceivingVoucher->fill($this->request->getPost());
-                //$grv->grand_total_amount = $subTotal + $taxAmount;
-
+                
                 if (
                     $goodsReceivingVoucher->hasChanged('reference_number') ||
                     $goodsReceivingVoucher->hasChanged('supplier_id') ||
@@ -826,6 +767,11 @@ class GoodsReceivingController extends AdminController
                     ]));
             }
 
+            // Only allow editing draft GRVs
+            if ($grv->status !== 'draft') {
+                throw new \RuntimeException(lang('Purchasing.canOnlyEditDraftGRV'));
+            }            
+
                 // Prepare main GRV data
                 $grvData = [
                     'hash_id' => $hashId,
@@ -853,7 +799,6 @@ class GoodsReceivingController extends AdminController
             // **THE CRITICAL CHANGE:** Manually delete the batches first
             // This is the most reliable way to prevent orphaned batches.
             if ($grvId) {
-                $this->rawMaterialBatchModel->deleteBatchesByGrvId($grvId);
                 // Now delete the GRV items, which no longer need to trigger a batch delete callback
                 $this->grvItemModel->deleteItemsByGRVId($grvId);
             }
@@ -870,8 +815,24 @@ class GoodsReceivingController extends AdminController
                     $requestData['itemdescription']
                     as $index => $description
                 ) {
-                    $lineAmount = $requestData['itemunitprice'][$index] * $requestData['receivedquantity'][$index];
-                        $itemType = 'raw_material';
+                    $lineAmount = $requestData['itemunitprice'][$index] * $requestData['receivedquantity'][$index];                    
+                    $itemType = 'equipment';
+                    $receivedQty = floatval($requestData['receivedquantity'][$index] ?? 0);
+                    
+                    // Skip items with zero quantity
+                    if ($receivedQty <= 0) {
+                        continue;
+                    }
+
+                    $orderedQty = floatval($requestData['itemquantity'][$index]);
+                    $unitPrice = floatval($requestData['itemunitprice'][$index]);
+
+                    // For now, accepted_quantity = received_quantity (quality inspection comes later)
+                    $acceptedQty = $receivedQty;
+                    $rejectedQty = 0;
+                    $qualityStatus = 'pending'; // Will be updated during inspection
+                    $taxRate = $requestData['itemtaxrate'][$index];
+                    $lineTaxAmount = $lineAmount * $taxRate;
 
                     $itemData = [
                         'grv_id' => $grvId,
@@ -883,9 +844,10 @@ class GoodsReceivingController extends AdminController
                         'quantity_received' => $requestData['receivedquantity'][$index],
                         'unit_price' => $requestData['itemunitprice'][$index],
                         'unit_of_measure' => $requestData['itemunitofmeasure'][$index],
-                        'line_total' => $lineAmount,                        
-                        'warehouse_location_id' => $requestData['warehouselocation'][$index],
-                                               
+                        'line_total' => $lineAmount,
+                        'tax_rate' => $requestData['itemtaxrate'][$index],
+                        'line_tax_amount' => $lineTaxAmount,
+                        'warehouse_location_id' => $requestData['warehouselocation'][$index],                                               
                     ];
 
                     $this->grvItemModel->insert($itemData);
@@ -961,6 +923,7 @@ class GoodsReceivingController extends AdminController
             'items'    => $items,
             'supplier' => $supplier,
             'referenceNumber'   => $referenceNumber, // Auto-generate a temp number
+            'today'       => $this->today,
         ];
 
         return $this->render($view, $data);
@@ -1136,6 +1099,12 @@ class GoodsReceivingController extends AdminController
      */
     public function createFromPO()
     {
+
+        if (!auth()->user()->can('goodsreceiving.create')) {
+            return redirect()->back()->with('error', lang('Bonfire.notAuthorized'));
+        }
+
+
         $db = \Config\Database::connect();
         try {
             $poId = $this->request->getPost('purchase_order_id');
@@ -1143,7 +1112,8 @@ class GoodsReceivingController extends AdminController
             $authId = auth()->id();
             
             // Call Model
-            $result = $this->grvModel->createGRVFromPO($poId, $data, $authId);
+            $result = $this->grvModel->createGRVFromPO($poId, $data, $authId);           
+
             
             session()->setFlashdata(
                 'primary',
@@ -1377,7 +1347,7 @@ class GoodsReceivingController extends AdminController
             $searchTerm = $this->request->getGet('searchTerm');
 
             // Search suppliers matching the term
-            $items = $this->itemModel->getItemByCode($searchTerm);     
+            $items = $this->itemModel->getItemByCode($searchTerm);
 
             // Prepare response data
             $data = [];

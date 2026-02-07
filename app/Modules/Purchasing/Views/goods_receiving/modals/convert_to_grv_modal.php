@@ -21,8 +21,8 @@
       <div class="modal-body">
         <!-- PR Summary -->
         <div class="alert alert-info">
-          <strong>GRV number:</strong> <?= $referenceNumber ?><br>
-          <strong>PO number:</strong> <?= $po->reference_number ?><br>
+          <strong><?= lang('Purchasing.labelGRVNumber') ?>:</strong> <?= $referenceNumber ?><br>
+          <strong><?= lang('Purchasing.labelOrderNumber') ?>:</strong> <?= $po->reference_number ?><br>
           <strong>Items:</strong> <?= count($items) ?><br>
           
         </div>
@@ -35,7 +35,7 @@
           <div class="col-md-7">
                                   
               <div class="mb-2 row">
-                  <label for="supplier_name" class="col-md-4 form-label">Supplier name</label>
+                  <label for="supplier_name" class="col-md-4 form-label"><?= lang('Purchasing.labelSupplierName') ?></label>
                   <div class="col-md-8">
                  
                   <input type="text" class="form-control ui-autocomplete-input" id="supplier_name" name="supplier_name" value="<?= $supplier->name ?>" readonly>     
@@ -44,14 +44,14 @@
               </div>
 
               <div class="mb-2 row">
-                  <label for="supplier_tin" class="col-md-4 form-label">TIN</label>
+                  <label for="supplier_tin" class="col-md-4 form-label"><?= lang('Purchasing.labelTin') ?></label>
                   <div class="col-md-8">
                   <input type="text" class="form-control" id="supplier_tin" name="supplier_tin" value="<?= $supplier->tin ?>" readonly>
                   </div>
               </div>
               
               <div class="mb-3 row">
-                  <label for="supplier_phone" class="col-md-4 form-label">Mobile phone</label>
+                  <label for="supplier_phone" class="col-md-4 form-label"><?= lang('Purchasing.labelMobilePhone') ?></label>
                   <div class="col-md-8">
                   <input type="text" class="form-control" id="supplier_phone" name="supplier_phone" value="<?= $supplier->phone ?>" readonly>
                   </div>
@@ -60,7 +60,7 @@
 
           <div class="col-md-5">
           <div class="form-floating mb-3">
-          <input type="text" class="form-control flatpickr-input" id="receipt_date" name="receipt_date" placeholder="Date" value="" readonly="readonly">
+          <input type="text" class="form-control flatpickr-input" id="receipt_date" name="receipt_date" placeholder="Date" value="<?= $today ?>" readonly="readonly">
           <label for="receipt_date"><?= lang('Purchasing.labelDate') ?></label>
           </div>
 
@@ -73,7 +73,7 @@
 
           <!-- Items Preview -->
           <div class="mb-3">
-            <label class="form-label">Items to be received:</label>
+            <label class="form-label"><?= lang('Purchasing.itemsToBeReceived') ?></label>
 
             <table class="table table-bordered table-hover table-sm">
               <thead>

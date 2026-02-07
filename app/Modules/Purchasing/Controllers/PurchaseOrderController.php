@@ -38,6 +38,7 @@ class PurchaseOrderController extends AdminController
     public $now;
     public $today;    
     protected $adminLink;
+    protected $backLink;
     protected $theme      = 'Admin';
     protected $viewPrefix = 'App\Modules\Purchasing\Views\\';
     protected $modelPrefix = 'App\Modules\Purchasing\Models\\';
@@ -65,6 +66,7 @@ class PurchaseOrderController extends AdminController
 
         /** user code below */
         $this->adminLink = site_url(ADMIN_AREA . '/purchasing/purchase-orders/');
+        $this->backLink = site_url(ADMIN_AREA . '/purchasing/purchase-orders');
     }
      /**
      * Displays the main page for all purchase orders.
@@ -360,6 +362,7 @@ class PurchaseOrderController extends AdminController
             'user' => $user,
             'company' => $company,
             'adminLink' => $this->adminLink,
+            'backLink' => $this->backLink,
         ];
 
         return $this->render($view, $data);
@@ -395,6 +398,7 @@ class PurchaseOrderController extends AdminController
                 'now' => $this->now,
                 'today' => $this->today,
                 'adminLink' => $this->adminLink,
+                'backLink' => $this->backLink,
             ];
 
         return $this->render($view, $data);
@@ -475,6 +479,7 @@ class PurchaseOrderController extends AdminController
                 'now' => $this->now,
                 'today' => $this->today,
                 'adminLink' => $this->adminLink,
+                'backLink' => $this->backLink,
             ];
 
         return $this->render($view, $data);        
@@ -1782,4 +1787,27 @@ public function print($hashId)
 
         return $validation->getError($fieldName);
     }
+
+    public function sendToVendor(string $hashId)
+    {
+        // ... code ...
+
+        // Update order status
+        $this->poModel->update($order->id, [
+            'approval_status' => 'sent_to_vendor',
+            'sent_to_vendor_at' => date('Y-m-d H:i:s'),
+            'sent_by' => auth()->id(),
+            'updated_at' => date('Y-m-d H:i:s'),
+        ]);
+
+        // Initialize receiving status
+        $receivingStatusModel = new POReceivingStatusModel();
+        $receivingStatusModel->initializeForPurchaseOrder($order->id);
+
+        return redirect()
+            ->to($this->adminLink . 'show/' . $hashId)
+            ->with('success', lang('Purchasing.orderSentToVendor'));
+    }
+
+
 }
