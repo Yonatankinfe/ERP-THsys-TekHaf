@@ -676,7 +676,6 @@ class ClientController extends AdminController
             'hash_id' => $hash_id,
             'items' => $items,
             'interestLevels' => $interestLevels,
-
             'adminLink' => $this->adminLink,
         ]);
     }

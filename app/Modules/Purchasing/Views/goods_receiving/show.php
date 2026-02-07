@@ -76,22 +76,16 @@ class="back">&larr;
       </div>
     </div>
 
-
     <?= view('App\Modules\Purchasing\Views\goods_receiving\_header_info', ['grv' => $grv, 'supplier' => $supplier, 'order' => $order, 'creator' => $creator, 'adminLink' => $adminLink]) ?>
 
 </x-admin-box>    
 
 <x-admin-box>
-<h5 class="mb-3"><?= lang('Purchasing.items') ?></h5>    
-
-    <!-- Invoice Table -->
-    <div class="table-responsive">
-        <?= view('App\Modules\Purchasing\Views\goods_receiving\_items_list', ['items' => $items, 'grandTotal' => $grandTotal]) ?>
-    </div>
-
-    <?= view('App\Modules\Purchasing\Views\goods_receiving\_footer_info', ['grv' => $grv]) ?>
-
-
+<h5 class="mb-3"><?= lang('Purchasing.items') ?></h5>
+<div class="table-responsive">
+    <?= view('App\Modules\Purchasing\Views\goods_receiving\_items_list', ['items' => $items, 'grandTotal' => $grandTotal]) ?>
+</div>
+<?= view('App\Modules\Purchasing\Views\goods_receiving\_footer_info', ['grv' => $grv]) ?>
 </x-admin-box>
 
 <?php $this->endSection() ?>
