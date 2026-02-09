@@ -341,9 +341,3 @@ public function getDepartmentsName($id)
     
 }
 
-
-
-
-
-
-

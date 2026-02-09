@@ -100,6 +100,8 @@ class DocumentsModel extends Model
                     ->first();
     }
 
+   
+
     /**
      * get documents by their IDs
      * @param array $attachmentIds

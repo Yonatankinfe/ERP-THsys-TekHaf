@@ -87,7 +87,21 @@ public function getLeavesName($id)
         // Handle both entity and array cases
         return is_array($leave) ? ($leave['title'] ?? null) : ($leave->title ?? null);
     }
+
+    /**
+     * get all plan by plan id 
+     * 
+     * @return Array
+     */
+    public function getAllPlanById($planId)
+    {
+        return $this->where('plan_id', $plan->id)->findAll();
+    }
     
+    /**
+     * 
+     * 
+     */
     public function deleteMeta(array $data): array
     {
         // if it is a soft delete, return at once

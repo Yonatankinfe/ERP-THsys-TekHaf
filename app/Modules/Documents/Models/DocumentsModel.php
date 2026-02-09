@@ -66,7 +66,64 @@ class DocumentsModel extends Model
         ];
     }
 
+     /**
+     * Get documents for a specific leave
+     *
+     * @param int $leaveId Leave ID
+     * @return array Array of documents
+     */
+    public function getDocumentsForLeave(int $leaveId): array
+    {
+        return $this->where('document_types', 'leaves')
+                    ->where('type_id', $leaveId)
+                    ->where('deleted_at', null)
+                    ->findAll();
+    }
 
+    /**
+     * Soft delete a document
+     *
+     * @param int $documentId Document ID
+     * @return bool Update result
+     */
+    public function softDeleteDocument(int $documentId): bool
+    {
+        return $this->update($documentId, [
+            'deleted_at' => date('Y-m-d H:i:s'),
+        ]);
+    }
+
+    /**
+     * Upload a document file
+     *
+     * @param object $file Uploaded file object
+     * @param string $documentType Document type folder
+     * @return array Result with success status, path, and error message
+     */
+    public function uploadDocument($file, $documentType): array
+    {
+        $newName = $file->getRandomName();
+        $uploadPath = ROOTPATH . 'public/uploads/documents/' . $documentType;
+
+        if (!is_dir($uploadPath)) {
+            mkdir($uploadPath, 0777, true);
+        }
+
+        if (!$file->move($uploadPath, $newName)) {
+            return [
+                'success' => false,
+                'error' => $file->getErrorString(),
+                'path' => null
+            ];
+        }
+
+        return [
+            'success' => true,
+            'path' => 'uploads/documents/' . $documentType . '/' . $newName,
+            'error' => null
+        ];
+    }
+    
     /**
      * Get a specific document for an employee by document type
      *

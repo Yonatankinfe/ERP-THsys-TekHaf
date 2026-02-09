@@ -376,6 +376,36 @@ class EmployeesModel extends Model
     }
 
     /**
+     * Get employee with user details
+     *
+     * @param int $userId User ID
+     * @return object|null Employee object with user details or null
+     */
+    public function getEmployeeWithUserDetails(int $userId): ?object
+    {
+        $builder = $this->builder();
+        $builder->select('employees.*, u.first_name as user_first_name, u.last_name as user_last_name');
+        $builder->join('users as u', 'u.id = employees.user_id');
+        $builder->where('employees.user_id', $userId);
+        return $builder->get()->getRow();
+    }
+
+    /**
+     * Get employees under a supervisor
+     *
+     * @param int $supervisorId Supervisor user ID
+     * @return array Array of employees
+     */
+    public function getEmployeesUnderSupervision(int $supervisorId): array
+    {
+        $builder = $this->builder();
+        $builder->select('employees.*, u.first_name as user_first_name, u.last_name as user_last_name');
+        $builder->join('users as u', 'u.id = employees.user_id');
+        $builder->where('employees.supervisor_id', $supervisorId);
+        return $builder->get()->getResult();
+    }
+
+    /**
      * get employee id by user id
      * @return string|null
      */

@@ -623,7 +623,7 @@ class EmployeesController extends AdminController
             ];
 
             // Try to insert
-            if (!$educationHistory->insert($data)) {
+            if (!$this->educationHistory->insert($data)) {
                 $success = false;
                 $errors[] =
                     lang("Bonfire.resourceNotSaved", [
@@ -3005,7 +3005,7 @@ $employeeLoans = [];
         }
 
         // Update the deleted_at column instead of deleting
-        $updated = $educationHistoryModel
+        $updated = $this->educationHistoryModel
             ->where("id", $educationHistory->id)
             ->set(["deleted_at" => $this->now])
             ->update();

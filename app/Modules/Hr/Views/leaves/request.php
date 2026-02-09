@@ -1,7 +1,8 @@
 <?php $this->extend('master') ?>
 <?php $this->section('main') ?>
 <x-page-head>
-    <a href=" <?= $adminLink ?>" class="back">&larr; <?= lang('Hr.leaveTitle') ?></a>
+    <?php $adminLink = site_url(ADMIN_AREA . '/hr/leaves/'); ?>
+    <a href=" <?= site_url('leaves-list') ?>" class="back">&larr; <?= lang('Hr.leaveTitle') ?></a>
     <h2><?= lang('Hr.leaveBalanceOverview') ?></h2> 
 </x-page-head>
 
