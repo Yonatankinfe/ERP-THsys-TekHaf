@@ -1,11 +1,11 @@
-<div id="modal-backdrop" class="modal-backdrop fade show" style="display:block;"></div>
-<div class="modal fade show" id="modal" style="display:block;" tabindex="-1" aria-labelledby="leavePlanModalLabel" aria-modal="true" role="dialog">
+<div id="modal-backdrop" class="modal-backdrop fade" style="display:block;"></div>
+<div class="modal fade" id="modal" style="display:block;" tabindex="-1" aria-labelledby="leavePlanModalLabel" aria-modal="true" role="dialog">
     <div class="modal-dialog modal-lg modal-dialog-centered">
         <div class="modal-content border-0 shadow rounded-4">
             
             <div class="modal-header border-bottom p-4">
                 <h5 class="modal-title" id="leavePlanModalLabel"><?= lang('Hr.planDetails') ?></h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" onclick="closeModal()"></button>
+                <button type="button" class="position-absolute top-0 end-0 p-3 m-3 btn-close bg-secondary bg-opacity-10 rounded-pill" data-bs-dismiss="modal" aria-label="Close" onclick="closeModal()"></button>
             </div>
 
             <div class="modal-body bg-light p-4">
