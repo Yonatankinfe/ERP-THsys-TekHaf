@@ -1,10 +1,10 @@
-<div id="modal-backdrop" class="modal-backdrop fade show" style="display:block;"></div>
-<div class="modal fade show" id="modal" style="display:block;" tabindex="-1" aria-labelledby="leaveDetailsModalLabel" aria-modal="true" role="dialog">
-    <div class="modal-dialog modal-lg">
+<div id="modal-backdrop" class="modal-backdrop fade" style="display:block;"></div>
+<div class="modal fade" id="modal" style="display:block;" tabindex="-1" aria-labelledby="leaveDetailsModalLabel" aria-modal="true" role="dialog">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
         <div class="modal-content">
-            <div class="modal-header">
+            <div class="modal-header border-0">
                 <h5 class="modal-title" id="leaveDetailsModalLabel"><?= lang('Hr.requestDetails') ?></h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" onclick="closeModal()"></button>
+                <button type="button" class="position-absolute top-0 end-0 p-3 m-3 btn-close bg-secondary bg-opacity-10 rounded-pill"  data-bs-dismiss="modal" aria-label="Close" onclick="closeModal()"></button>
             </div>
             <div class="modal-body">
                 
@@ -73,7 +73,7 @@
                 <?php endif; ?>
 
             </div>
-            <div class="modal-footer">
+            <div class="modal-footer border-top-0">
                 <button type="button" class="btn btn-light rounded-pill" data-bs-dismiss="modal" onclick="closeModal()">Close</button>
             </div>
         </div>
