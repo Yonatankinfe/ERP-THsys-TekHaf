@@ -40,7 +40,7 @@
                 </div>
 
                 <div class="modal-footer border-0">
-                    <button type="submit" id="importBtn" class="btn btn-primary rounded-pill disabled px-4"><?= lang('Hr.import') ?></button>
+                    <button type="submit" id="importBtn" class="btn btn-primary rounded-pill  px-4"><?= lang('Hr.import') ?></button>
                     <button type="button" class="btn btn-light rounded-pill px-4 me-2" onclick="closeModal()">
                         <?= lang('Hr.cancel') ?>
                     </button>

@@ -979,6 +979,10 @@ $userModel = new UserModel();
         };
 
         var chart = new google.visualization.PieChart(document.getElementById('piechart'));
+        options.pieHole = 0.4;
+
+
+    
 
         chart.draw(data, options);
       }

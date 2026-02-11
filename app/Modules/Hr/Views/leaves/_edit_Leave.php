@@ -1,12 +1,12 @@
 <div id="modal-backdrop" class="modal-backdrop fade" style="display:block;"></div>
 
 <div class="modal fade" id="modal" style="display:block;">
-    <div class="modal-dialog modal-lg modal-dialog-centered"> 
+    <div class="modal-dialog modal-lg modal-dialog-scrollable modal-dialog-centered"> 
         <form id="rejectForm" method="post" action="<?= $adminLink . 'edit-request/' . esc($leave->hash_id) ?>" enctype="multipart/form-data">
             <div class="modal-content">
-                <div class="modal-header">
+                <div class="modal-header border-0">
                     <h5 class="modal-title" id="approvalModalLabel"><?= lang('Hr.leaveApplicationForm') ?></h5>
-                    <button type="button" class="position-absolute top-0 end-0 p-3 m-3 btn-close bg-secondary bg-opacity-10 rounded-pill" data-bs-dismiss="modal" aria-label="Close" onclick="closeModal()"></button>
+                    <button type="button" class="position-absolute top-0 end-0 p-3 m-3 btn-close bg-secondary bg-opacity-10 rounded-pill" data-bs-dismiss="modal" aria-label="<?= lang('Branches.close') ?>" onclick="closeModal()"></button>
                 </div>
 
                 <div class="modal-body">
@@ -44,11 +44,11 @@
                             <input type="number" class="form-control" id="days_needed" name="days_needed" min="1" value="<?= old('days_needed', $leave->days_needed ?? '') ?>" required>
                         </div>
                         <div class="col-md-4">
-                            <label for="start_date"><?= lang('Jobs.startDate') ?> <span class="text-danger">*</span></label>
+                            <label for="start_date"><?= lang('Hr.startDate') ?> <span class="text-danger">*</span></label>
                             <input type="date" class="form-control" id="start_date" name="start_date" value="<?= old('start_date', $leave->start_date ?? '') ?>" required>
                         </div>
                         <div class="col-md-4">
-                            <label for="end_date"><?= lang('Jobs.endDate') ?> <span class="text-danger">*</span></label>
+                            <label for="end_date"><?= lang('Hr.endDate') ?> <span class="text-danger">*</span></label>
                             <input type="date" class="form-control" id="end_date" name="end_date" value="<?= old('end_date', $leave->end_date ?? '') ?>" required>
                         </div>
                         <div class="col-md-4">
@@ -73,7 +73,7 @@
                     <div class="tab-content" id="myTabContent">
                         <div class="tab-pane fade show active" id="address-tab-pane" role="tabpanel" aria-labelledby="address-tab" tabindex="0">
                             <div class="col-md-4">
-                                <label for="phone_number"><?= lang('Hr.phoneNumber') ?> <span class="text-danger">*</span></label>
+                                <label for="phone_number"><?= lang('Hr.phoneNumber') ?> </label>
                                 <div class="input-group">
                                     <span class="input-group-text">+251</span>
                                     <input type="tel" class="form-control" id="phone_number" name="phone_number" value="<?= old('phone_number', $leave->phone_number ?? '') ?>">
@@ -149,8 +149,7 @@
                     </div>
                 </div>
 
-                <div class="modal-footer">
-                    <div class="modal-footer">
+                <div class="modal-footer border-0">
                         <?php if ('N/B' == $supervisorFullname): ?>
                          <div class="alert alert-warning d-flex align-items-center w-100" role="alert">
                             <i data-lucide="alert-triangle" class="me-2"></i>
@@ -163,7 +162,6 @@
                                 <?= lang('Hr.requestButton') ?>
                             </button>
                         <?php endif; ?>
-                    </div>
 
                     <button type="button" class="btn btn-light rounded-pill" data-bs-dismiss="modal" onclick="closeModal()">
                         <?= lang('Hr.cancelButton') ?>

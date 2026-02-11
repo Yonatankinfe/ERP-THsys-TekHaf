@@ -333,7 +333,7 @@
                         </div>
                     </div>
                 </div>
-                <div class="d-flex align-items-center gap-3">
+                <div class="d-flex align-items-center gap-3 px-3">
                     <button class="btn btn mt-2 btn-outline-primary rounded-pill d-flex align-items-center px-2 gap-2"
                         hx-get="<?= $adminLink . 'add/' ?>"
                         hx-target="#modals-container"
@@ -346,7 +346,7 @@
             </div>
 
             <div class="table-responsive">
-                <table class="table table-borderless table-hover align-middle" id="leave-types-table">
+                <table class="table table-border-1 table-hover align-middle" id="leave-types-table">
                     <thead>
                         <tr>
                             <th class="px-4 py-3"><?= lang('Company.thType') ?></th>
@@ -422,7 +422,6 @@
                                                 hx-trigger="click"
                                                 hx-swap="innerHTML"
                                                 _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                                <i class="fas fa-eye"></i>
                                                 <?= lang('Company.show') ?>
                                             </a>
                                         </li>
@@ -434,7 +433,6 @@
                                                 hx-trigger="click"
                                                 hx-swap="innerHTML"
                                                 _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                                <i class="fas fa-pencil-alt"></i>
                                                 <?= lang('Company.edit') ?>
                                             </a>
                                         </li>

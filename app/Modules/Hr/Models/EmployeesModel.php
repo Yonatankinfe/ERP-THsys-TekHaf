@@ -103,9 +103,9 @@ class EmployeesModel extends Model
         parent::__construct();
 
         $this->employeeCategories = [
-            'News' => lang('Employees.labelNewsSingle'),
-            'Article' => lang('Employees.labelArticle'),
-            'Employee' => lang('Employees.labelEmployee'),
+            'News' => lang('Hr.labelNewsSingle'),
+            'Article' => lang('Hr.labelArticle'),
+            'Employee' => lang('Hr.labelEmployee'),
         ];
 
         $this->categoriesKeys = implode(
@@ -119,42 +119,42 @@ class EmployeesModel extends Model
             ],
 
             'employee_code ' => [
-                'label' => lang('Employees.employeeCode'),
+                'label' => lang('Hr.employeeCode'),
                 'rules' =>
                     'required|is_unique[employees.employee_code,id,{id}]',
             ],
 
             'national_id_number' => [
-                'label' => lang('Employees.nationalIdNumber'),
+                'label' => lang('Hr.nationalIdNumber'),
                 'rules' =>
-                    'permit_empty|is_unique[employees.national_id_number,id,{id}]|min_length[10]|max_length[12]',
+                    'permit_empty|is_unique[employees.national_id_number,id,{id}]',
             ],
             'nationality' => [
-                'label' => lang('Employees.nationality'),
+                'label' =>lang('Hr.nationality'),
                 'rules' => 'permit_empty|max_length[50]',
             ],
             'physical_status' => [
-                'label' => lang('Employees.physicalStatus'),
+                'label' => lang('Hr.physicalStatus'),
                 'rules' => 'permit_empty|max_length[15]',
             ],
             'postal_address' => [
-                'label' => lang('Employees.postalAddress'),
+                'label' => lang('Hr.postalAddress'),
                 'rules' => 'permit_empty|max_length[255]',
             ],
             'telephone_number' => [
-                'label' => lang('Employees.telephoneNumber'),
+                'label' => lang('Hr.telephoneNumber'),
                 'rules' => 'permit_empty|min_length[9]',
             ],
             'company_id_number' => [
-                'label' => lang('Employees.companyIdNumber'),
+                'label' => lang('Hr.companyIdNumber'),
                 'rules' => 'permit_empty|max_length[20]',
             ],
             'file_number' => [
-                'label' => lang('Employees.fileNumber'),
+                'label' => lang('Hr.fileNumber'),
                 'rules' => 'permit_empty|max_length[20]',
             ],
             'tin_number' => [
-                'label' => lang('Employees.tinNumber'),
+                'label' => lang('Hr.tinNumber'),
                 'rules' => 'permit_empty|max_length[10]',
             ],
         ];
@@ -185,6 +185,16 @@ class EmployeesModel extends Model
                 'probation',
             )->countAllResults(true),
         ];
+    }
+
+    /**
+     * leave active count 
+     * 
+     * @return Int
+     */
+    public function countActiveEmployee()
+    {
+         return $this->whereIn('employment_status', ['active','probation'])->countAllResults();
     }
 
     /**
@@ -461,6 +471,37 @@ public function findByNameSimple(string $name): ?object
                     ->whereIn('employees.employment_status', ['active', 'probation'])
                     ->get()
                     ->getResult();
+    }
+
+    /**
+     * Get employee with user details
+     *
+     * @param int $userId User ID
+     * @return object|null Employee object with user details or null
+     */
+    public function getEmployeeWithUserDetails(int $userId): ?object
+    {
+        $builder = $this->builder();
+        $builder->select('employees.*, u.first_name as user_first_name, u.last_name as user_last_name');
+        $builder->join('users as u', 'u.id = employees.user_id');
+        $builder->where('employees.user_id', $userId);
+        return $builder->get()->getRow();
+    }
+
+    /**
+     * Get employees under a supervisor
+     *
+     * @param int $supervisorId Supervisor user ID
+     * @return array Array of employees
+     */
+    public function getEmployeesUnderSupervision(int $supervisorId): array
+    {
+        $builder = $this->builder();
+        $builder->select('employees.*, u.first_name as user_first_name, u.last_name as user_last_name');
+        $builder->join('users as u', 'u.id = employees.user_id');
+        $builder->where('employees.supervisor_id', $supervisorId);
+        $builder->whereIN('employees.employment_status', ['active','probation']);
+        return $builder->get()->getResult();
     }
 
     /**
