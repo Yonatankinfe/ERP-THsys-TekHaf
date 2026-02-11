@@ -35,26 +35,12 @@
 <?php $this->endSection() ?>
 
 <?php $this->section('main') ?>
-
+<x-page-head>
     <!-- Page Header -->
     <div class="d-flex justify-content-between align-items-center mb-4">
-        <div class="flex-grow-1">
-            <nav aria-label="breadcrumb" class="mb-3">
-                <ol class="breadcrumb">
-                    <li class="breadcrumb-item"><a href="<?= $adminLink ?>" class="text-decoration-none"><?= lang('PayrollPeriods.payrollPeriodsTitle') ?></a></li>
-                    <li class="breadcrumb-item active text-muted"><?= $period->getFormattedPeriodName() ?></li>
-                </ol>
-            </nav>
-            
-            <div class="d-flex align-items-center">
-                <div class="bg-light rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 60px; height: 60px;">
-                    <i data-lucide="file-bar-chart" class="text-primary" style="width: 24px; height: 24px;"></i>
-                </div>
-                <div>
-                    <h1 class="h5 mb-1"><?= lang('Payroll.payrollReportsAndSheets') ?></h1>
+       <div>
+            <h1 class="h3 mb-1"><?= lang('Payroll.payrollReportsAndSheets') ?></h1>
                     <p class="text-muted mb-0 small"><?= $period->getFormattedPeriodName() ?> - <?= $period->getDateRange() ?></p>
-                </div>
-            </div>
         </div>
         
         <div class="d-flex gap-2">
@@ -65,7 +51,11 @@
                     hx-swap="innerHTML">
                 <i data-lucide="plus-circle" class="me-1" style="width: 16px; height: 16px;"></i><?= lang('Payroll.generateForBranch') ?>
             </button>
-            <button type="button" class="btn btn-primary rounded-pill" data-bs-toggle="modal" data-bs-target="#exportModal">
+            <button type="button"
+                    class="btn btn-primary rounded-pill"
+                    hx-get="<?= $adminLink ?>export-modal/<?= $period->hash_id ?>"
+                    hx-target="#modals-container"
+                    hx-swap="innerHTML">
                 <i data-lucide="download" class="me-1" style="width: 16px; height: 16px;"></i><?= lang('Payroll.exportToExcel') ?>
             </button>
             <a href="<?= $adminLink ?>" class="btn btn-outline-secondary rounded-pill">
@@ -73,7 +63,7 @@
             </a>
         </div>
     </div>
-
+</x-page-head>
     <!-- Statistics Cards --> 
     <div class="row mb-4">
         <div class="col-md-3">
@@ -245,7 +235,13 @@
                                                         </div>
                                                         <div>
                                                             <div class="fw-medium">
-                                                                <?php $employeeName = trim(($sheet->first_name ?? '') . ' ' . ($sheet->father_name ?? '') . ' ' . ($sheet->grand_father_name ?? '')); ?>
+                                                                <?php
+                                                                    $fatherPart = trim((string) ($sheet->last_name ?? ''));
+                                                                    if ($fatherPart === '') {
+                                                                        $fatherPart = trim((string) ($sheet->grand_father_name ?? ''));
+                                                                    }
+                                                                    $employeeName = trim(($sheet->first_name ?? '') . ' ' . $fatherPart);
+                                                                ?>
                                                                 <a href="<?= $adminLink . 'payroll-sheet-details/' . $sheet->hash_id ?>" class="text-decoration-none">
                                                                     <?= esc($employeeName) ?>
                                                                 </a>
@@ -393,86 +389,31 @@
         </div>
     </div>
 
-
-<!-- Export Modal -->
-<div class="modal fade" id="exportModal" tabindex="-1" aria-labelledby="exportModalLabel" aria-hidden="true">
-    <div class="modal-dialog">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title" id="exportModalLabel"><?= lang('Payroll.exportModalTitle') ?></h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-            <form id="exportForm" method="GET" action="<?= site_url(ADMIN_AREA . '/payroll/reports/export/' . $period->hash_id) ?>">
-                <div class="modal-body">
-                    <div class="mb-3">
-                        <label for="reportType" class="form-label"><?= lang('Payroll.reportType') ?></label>
-                        <select class="form-select" id="reportType" name="type" required>
-                            <option value="payroll-sheet"><?= lang('Payroll.payrollSheet') ?></option>
-                            <option value="bank-summary"><?= lang('Payroll.bankSummary') ?></option>
-                            <option value="branch-summary"><?= lang('Payroll.branchSummary') ?></option>
-                            <option value="income-tax"><?= lang('Payroll.incomeTax') ?></option>
-                            <option value="pension"><?= lang('Payroll.pension') ?></option>
-                            <option value="provident-fund"><?= lang('Payroll.providentFund') ?></option>
-                            <?php foreach ($benefitTypes ?? [] as $benefitType): ?>
-                                <option value="benefit-<?= preg_replace('/[^a-z0-9]+/', '-', strtolower($benefitType)) ?>"><?= esc($benefitType) ?></option>
-                            <?php endforeach; ?>
-                            <?php foreach ($deductionTypes ?? [] as $deductionType): ?>
-                                <option value="deduction-<?= preg_replace('/[^a-z0-9]+/', '-', strtolower($deductionType)) ?>"><?= esc($deductionType) ?></option>
-                            <?php endforeach; ?>
-                        </select>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label"><?= lang('Payroll.selectBranches') ?></label>
-                        <div class="form-check">
-                            <input class="form-check-input" type="checkbox" id="selectAllBranches" checked>
-                            <label class="form-check-label fw-bold" for="selectAllBranches">
-                                <?= lang('Payroll.allBranches') ?>
-                            </label>
-                        </div>
-                        <hr class="my-2">
-                        <div id="branchCheckboxes" class="" style="max-height: 200px; overflow-y: auto;">
-                            <?php foreach ($branches ?? [] as $branch): ?>
-                                <div class="form-check">
-                                    <input class="form-check-input branch-checkbox" type="checkbox" name="branches[]" value="<?= $branch->id ?>" id="branch-<?= $branch->id ?>">
-                                    <label class="form-check-label" for="branch-<?= $branch->id ?>">
-                                        <?= esc($branch->branch_name) ?>
-                                    </label>
-                                </div>
-                            <?php endforeach; ?>
-                        </div>
-                    </div>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal"><?= lang('Payroll.cancel') ?></button>
-                    <button type="submit" class="btn btn-success">
-                        <i data-lucide="download" class="me-1" style="width: 16px; height: 16px;"></i><?= lang('Payroll.export') ?>
-                    </button>
-                </div>
-            </form>
-        </div>
-    </div>
-</div>
-
 <!-- Container for dynamically loaded modals -->
 <div id="modals-container"></div>
 
 <!-- Generate for Branch Modal Container -->
-<div class="modal fade" id="generateBranchModal" tabindex="-1" aria-labelledby="generateBranchModalLabel" aria-hidden="true">
-    <div id="generateBranchModalContainer"></div>
+<div class="modal fade"  id="generateBranchModal" tabindex="-1" aria-labelledby="generateBranchModalLabel" aria-hidden="true">
+    <div id="generateBranchModalContainer" class="h-100 d-flex align-items-center justify-content-center">></div>
 </div>
 
 <?= view('App\\Modules\\Payroll\\Views\\PayrollPeriods\\_payroll_generation_loader') ?>
 
 <script>
-document.addEventListener('DOMContentLoaded', function() {
-    if (typeof lucide !== 'undefined') {
-        lucide.createIcons();
+function initExportModalHandlers() {
+    const exportForm = document.getElementById('exportForm');
+    if (!exportForm) {
+        return;
     }
-    
-    // Handle "All Branches" checkbox in export modal
+
+    if (exportForm.dataset.handlersBound === '1') {
+        return;
+    }
+    exportForm.dataset.handlersBound = '1';
+
     const selectAllBranches = document.getElementById('selectAllBranches');
     const branchCheckboxes = document.querySelectorAll('.branch-checkbox');
-    
+
     if (selectAllBranches) {
         selectAllBranches.addEventListener('change', function() {
             branchCheckboxes.forEach(checkbox => {
@@ -481,8 +422,7 @@ document.addEventListener('DOMContentLoaded', function() {
             });
         });
     }
-    
-    // Uncheck "All Branches" when individual branch is selected
+
     branchCheckboxes.forEach(checkbox => {
         checkbox.addEventListener('change', function() {
             if (this.checked && selectAllBranches) {
@@ -490,20 +430,70 @@ document.addEventListener('DOMContentLoaded', function() {
             }
         });
     });
-    
-    // Handle export form submission
-    const exportForm = document.getElementById('exportForm');
-    if (exportForm) {
-        exportForm.addEventListener('submit', function(e) {
-            if (selectAllBranches && selectAllBranches.checked) {
-                const input = document.createElement('input');
-                input.type = 'hidden';
-                input.name = 'branches[]';
-                input.value = 'all';
-                this.appendChild(input);
+
+    exportForm.addEventListener('submit', function() {
+        let iframe = document.getElementById('exportDownloadFrame');
+        if (!iframe) {
+            iframe = document.createElement('iframe');
+            iframe.id = 'exportDownloadFrame';
+            iframe.name = 'exportDownloadFrame';
+            iframe.style.display = 'none';
+            document.body.appendChild(iframe);
+        }
+
+        const exportModalEl = document.getElementById('exportModal');
+        const hideAndCleanup = function() {
+            if (!exportModalEl) {
+                return;
             }
+
+            exportModalEl.addEventListener('hidden.bs.modal', function() {
+                const container = document.getElementById('modals-container');
+                if (container && container.contains(exportModalEl)) {
+                    container.innerHTML = '';
+                }
+            }, { once: true });
+
+            if (window.bootstrap && bootstrap.Modal) {
+                const exportModal = bootstrap.Modal.getOrCreateInstance(exportModalEl);
+                exportModal.hide();
+            }
+        };
+
+        if (iframe.dataset.exportLoadBound !== '1') {
+            iframe.addEventListener('load', function() {
+                hideAndCleanup();
+            });
+            iframe.dataset.exportLoadBound = '1';
+        }
+
+        exportForm.setAttribute('target', 'exportDownloadFrame');
+
+        const elements = exportForm.querySelectorAll('input, select, textarea, button');
+        elements.forEach(el => {
+            el.disabled = true;
         });
+
+        if (selectAllBranches && selectAllBranches.checked) {
+            const input = document.createElement('input');
+            input.type = 'hidden';
+            input.name = 'branches[]';
+            input.value = 'all';
+            this.appendChild(input);
+        }
+
+        setTimeout(() => {
+            hideAndCleanup();
+        }, 800);
+    });
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    if (typeof lucide !== 'undefined') {
+        lucide.createIcons();
     }
+
+    initExportModalHandlers();
 });
 
 // After HTMX finishes the generate-payroll request, reload the page so new sheets appear
@@ -536,6 +526,17 @@ if (window.htmx) {
                     form.addEventListener('submit', handleRegenerateFormSubmit);
                 }
             }, 5);
+
+            const exportModalEl = document.getElementById('exportModal');
+            if (exportModalEl && window.bootstrap && bootstrap.Modal) {
+                const exportModal = bootstrap.Modal.getOrCreateInstance(exportModalEl);
+                exportModal.show();
+                initExportModalHandlers();
+            }
+
+            if (typeof lucide !== 'undefined') {
+                lucide.createIcons();
+            }
         }
     });
 }

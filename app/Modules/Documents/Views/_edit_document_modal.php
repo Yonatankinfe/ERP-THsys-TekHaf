@@ -1,7 +1,7 @@
 <div id="modal-backdrop" class="modal-backdrop fade" style="display:block;"></div>
 <div class="modal fade" id="modal" style="display:block;">
     <div class="modal-dialog modal-lg modal-dialog-centered">
-        <form action="<?= url_to('documents-update', esc($document->hash_id)) ?>" method="post">
+        <form id="documents-edit-form" action="<?= url_to('documents-update', esc($document->hash_id)) ?>" method="post">
             <?= csrf_field() ?>
             <div class="modal-content">
                 <div class="modal-header border-0">
@@ -115,4 +115,28 @@
     if (window.lucide && typeof lucide.createIcons === 'function') {
         lucide.createIcons();
     }
+</script>
+
+<script>
+    (function () {
+        var form = document.getElementById('documents-edit-form');
+        if (!form) {
+            return;
+        }
+
+        form.addEventListener('submit', function () {
+            try {
+                var submitBtn = form.querySelector('button[type="submit"]');
+                if (submitBtn) {
+                    submitBtn.disabled = true;
+                }
+
+                form.querySelectorAll('button').forEach(function (btn) {
+                    btn.disabled = true;
+                });
+            } catch (e) {
+                // ignore
+            }
+        });
+    })();
 </script>

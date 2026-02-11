@@ -108,14 +108,13 @@ $this->extend('master')
 }
 </style>
 
-<div class="container-fluid px-4">
+
+    <x-page-head>
     <!-- Page Header -->
     <div class="d-flex justify-content-between align-items-center mb-4">
         <div class="flex-grow-1">
             <div class="d-flex align-items-center">
-                <div class="bg-primary bg-opacity-10 rounded p-3 me-3">
-                    <i data-lucide="bar-chart-3" class="text-primary" style="width: 24px; height: 24px;"></i>
-                </div>
+            
                 <div>
                     <h1 class="h3 mb-1"><?= lang('PayrollReports.dashboardTitle') ?></h1>
                     <p class="text-muted mb-0"><?= lang('PayrollReports.dashboardSubtitle') ?></p>
@@ -123,10 +122,10 @@ $this->extend('master')
             </div>
         </div>
     </div>
-
+</x-page-head>
  <!-- Modern Date Range Filter -->
-<div class="card border-0 shadow-sm mb-4">
-    <div class="card-body p-4">
+<div class="card border-0 shadow-sm ">
+    <div class="card-body ">
         <div class="row g-4 align-items-center">
             <div class="col-md-8">
                 <div class="d-flex align-items-center mb-3">
@@ -413,7 +412,7 @@ $this->extend('master')
             </div>
         </div>
     </div>
-</div>
+
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 <script>

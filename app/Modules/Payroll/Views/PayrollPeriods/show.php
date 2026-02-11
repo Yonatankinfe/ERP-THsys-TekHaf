@@ -1,7 +1,7 @@
 <?php $this->extend('master') ?>
 
 <?php $this->section('main') ?>
-
+<x-page-head>
     <!-- Page Header -->
     <div class="d-flex justify-content-between align-items-center mb-4">
         <div class="flex-grow-1">
@@ -22,7 +22,7 @@
                 </div>
             </div>
         </div>
-        
+        </x-page-head>
         <div class="d-flex gap-2">
             <!-- Status Change Actions -->
             <?php if (!empty($period->getNextAllowedStatuses())): ?>
@@ -45,7 +45,13 @@
             <?php endif; ?>
             
             <?php if ($period->canEdit()): ?>
-                <a href="<?= $adminLink ?>edit/<?= $period->hash_id ?>" class="btn btn-primary">
+                <a
+                    href="#"
+                    class="btn btn-primary"
+                    hx-get="<?= $adminLink ?>edit-period-modal/<?= $period->hash_id ?>"
+                    hx-target="#modalContainer"
+                    hx-swap="innerHTML"
+                >
                     <i data-lucide="edit-2" class="me-1" style="width: 16px; height: 16px;"></i><?= lang('PayrollPeriods.edit') ?>
                 </a>
             <?php endif; ?>
@@ -136,7 +142,7 @@
                         <?php if ($period->canProcess() && $payrollSheetsCount == 0): ?>
                             <button class="btn btn-success btn-sm" onclick="generatePayrollSheets()">
                                 <i data-lucide="plus" class="me-1" style="width: 14px; height: 14px;"></i>
-                                Generate Payroll
+                                <?= lang('PayrollPeriods.generatePayroll') ?>
                             </button>
                         <?php elseif ($payrollSheetsCount > 0): ?>
                             <div class="btn-group" role="group">
@@ -148,15 +154,15 @@
                                 </button>
                                 <ul class="dropdown-menu">
                                     <li><a class="dropdown-item" href="<?= $adminLink ?>export-payroll/<?= $period->hash_id ?>?format=excel">
-                                        <i data-lucide="download" class="me-2" style="width: 16px; height: 16px;"></i>Export to Excel
+                                        <i data-lucide="download" class="me-2" style="width: 16px; height: 16px;"></i><?= lang('PayrollPeriods.exportToExcel') ?>
                                     </a></li>
                                     <li><a class="dropdown-item" href="<?= $adminLink ?>export-payroll/<?= $period->hash_id ?>?format=pdf">
-                                        <i data-lucide="file-text" class="me-2" style="width: 16px; height: 16px;"></i>Export to PDF
+                                        <i data-lucide="file-text" class="me-2" style="width: 16px; height: 16px;"></i><?= lang('PayrollPeriods.exportToPdf') ?>
                                     </a></li>
                                     <?php if ($period->status === 'Draft' || $period->status === 'Processing'): ?>
                                         <li><hr class="dropdown-divider"></li>
                                         <li><a class="dropdown-item text-danger" href="#" onclick="deletePayrollSheets()">
-                                            <i data-lucide="trash-2" class="me-2" style="width: 16px; height: 16px;"></i>Delete All Sheets
+                                            <i data-lucide="trash-2" class="me-2" style="width: 16px; height: 16px;"></i><?= lang('PayrollPeriods.deleteAllSheets') ?>
                                         </a></li>
                                     <?php endif; ?>
                                 </ul>
@@ -208,7 +214,13 @@
                 <div class="card-body px-4 py-3">
                     <div class="d-grid gap-2">
                         <?php if ($period->canEdit()): ?>
-                            <a href="<?= $adminLink ?>edit/<?= $period->hash_id ?>" class="btn btn-outline-primary btn-sm">
+                            <a
+                                href="#"
+                                class="btn btn-outline-primary btn-sm"
+                                hx-get="<?= $adminLink ?>edit-period-modal/<?= $period->hash_id ?>"
+                                hx-target="#modalContainer"
+                                hx-swap="innerHTML"
+                            >
                                 <i data-lucide="edit-2" class="me-2" style="width: 16px; height: 16px;"></i>
                                 <?= lang('PayrollPeriods.editPeriod') ?>
                             </a>
@@ -284,59 +296,67 @@
         </div>
     </div>
 
+    <!-- Payroll Period Modal Container -->
+    <div class="modal fade" id="payrollPeriodModal" tabindex="-1" aria-hidden="true">
+        <div id="modalContainer" class="h-100 d-flex align-items-center justify-content-center"></div>
+    </div>
 
-<script>
-document.addEventListener('DOMContentLoaded', function() {
-    if (typeof lucide !== 'undefined') {
-        lucide.createIcons();
-    }
-});
+    <script>
+    document.addEventListener('DOMContentLoaded', function() {
+        if (typeof lucide !== 'undefined') {
+            lucide.createIcons();
+        }
+    });
 
-function changeStatus(newStatus) {
-    if (confirm(`<?= lang('PayrollPeriods.confirmStatusChange') ?>`.replace(':status', newStatus))) {
-        fetch('<?= $adminLink ?>change-status/<?= $period->hash_id ?>', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/x-www-form-urlencoded',
-                'X-Requested-With': 'XMLHttpRequest'
-            },
-            body: 'status=' + encodeURIComponent(newStatus) + '&<?= csrf_token() ?>=' + encodeURIComponent('<?= csrf_hash() ?>')
-        })
-        .then(response => response.json())
-        .then(data => {
-            if (data.success) {
-                location.reload();
-            } else {
-                alert(data.message || '<?= lang('PayrollPeriods.errorChangingStatus') ?>');
+    document.body.addEventListener('htmx:afterSwap', function(event) {
+        if (event.detail.target && event.detail.target.id === 'modalContainer') {
+            if (typeof lucide !== 'undefined') {
+                lucide.createIcons();
             }
-        });
-    }
-}
 
-function deletePeriod() {
-    if (confirm('<?= lang('PayrollPeriods.confirmDelete') ?>')) {
-        window.location.href = '<?= $adminLink ?>delete/<?= $period->hash_id ?>';
-    }
-}
+            const modal = new bootstrap.Modal(document.getElementById('payrollPeriodModal'));
+            modal.show();
+        }
+    });
 
-function generatePayrollSheets() {
-    if (confirm('Are you sure you want to generate payroll for all active employees in this period? This action will create payroll sheets for all employees.')) {
-        // Show loading state
-        const button = event.target;
-        const originalText = button.innerHTML;
-        button.innerHTML = '<i data-lucide="loader" class="me-1 animate-spin" style="width: 14px; height: 14px;"></i>Generating...';
-        button.disabled = true;
-        
-        // Make the request
-        window.location.href = '<?= $adminLink ?>generate-payroll/<?= $period->hash_id ?>';
+    function changeStatus(newStatus) {
+        if (confirm('<?= lang('PayrollPeriods.confirmStatusChange') ?>'.replace(':status', newStatus))) {
+            fetch('<?= $adminLink ?>change-status/<?= $period->hash_id ?>', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                body: 'status=' + encodeURIComponent(newStatus) + '&<?= csrf_token() ?>=' + encodeURIComponent('<?= csrf_hash() ?>')
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    location.reload();
+                } else {
+                    alert(data.message || '<?= lang('PayrollPeriods.errorChangingStatus') ?>');
+                }
+            });
+        }
     }
-}
 
-function deletePayrollSheets() {
-    if (confirm('Are you sure you want to delete all payroll sheets for this period? This action cannot be undone.')) {
-        window.location.href = '<?= $adminLink ?>delete-payroll-sheets/<?= $period->hash_id ?>';
+    function deletePeriod() {
+        if (confirm('<?= lang('PayrollPeriods.confirmDelete') ?>')) {
+            window.location.href = '<?= $adminLink ?>delete/<?= $period->hash_id ?>';
+        }
     }
-}
-</script>
+
+    function generatePayrollSheets() {
+        if (confirm('<?= lang('PayrollPeriods.confirmGeneratePayrollSheets') ?>')) {
+            window.location.href = '<?= $adminLink ?>generate-payroll/<?= $period->hash_id ?>';
+        }
+    }
+
+    function deletePayrollSheets() {
+        if (confirm('<?= lang('PayrollPeriods.confirmDeletePayrollSheets') ?>')) {
+            window.location.href = '<?= $adminLink ?>delete-payroll-sheets/<?= $period->hash_id ?>';
+        }
+    }
+    </script>
 
 <?= $this->endSection() ?>

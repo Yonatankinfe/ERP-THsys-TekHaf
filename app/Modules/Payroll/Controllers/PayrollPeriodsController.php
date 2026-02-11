@@ -162,12 +162,11 @@ class PayrollPeriodsController extends AdminController
                     $flashKey = 'warning';
                     $message  = "Payroll period was created, but no active employees were found{$branchMsg} for payroll generation.";
                 } else {
-                    $flashKey = 'message';
-                    $message  = "Payroll period created and payroll generated successfully{$branchMsg}. Success: {$successCount}";
+                    $flashKey = 'primary';
+                    $message  = "Payroll period created and payroll generated successfully{$branchMsg}";
 
                     if ($errorCount > 0) {
-                        $flashKey = 'warning';
-                        $message .= " | Errors: {$errorCount}";
+                        $flashKey = 'primary';
                     }
                 }
 
@@ -306,6 +305,11 @@ class PayrollPeriodsController extends AdminController
         }
 
         $data = $this->request->getPost();
+        $returnUrl = trim((string) ($data['return_url'] ?? ''));
+
+        if ($returnUrl !== '' && (strpos($returnUrl, 'edit-period-modal') !== false || strpos($returnUrl, 'create-period-modal') !== false)) {
+            $returnUrl = '';
+        }
 
         if (isset($data['period_year'], $data['period_month'])
             && $this->payrollPeriodsModel->periodExists((int) $data['period_year'], (int) $data['period_month'], $period->id)) {
@@ -314,7 +318,8 @@ class PayrollPeriodsController extends AdminController
                 return $this->response->setJSON(['success' => false, 'message' => $errorMsg]);
             }
 
-            return redirect()->to($this->adminLink . 'show/' . $hashId)->with('error', $errorMsg);
+            $redirectUrl = $returnUrl !== '' ? $returnUrl : ($this->adminLink . 'show/' . $hashId);
+            return redirect()->to($redirectUrl)->with('error', $errorMsg);
         }
 
         try {
@@ -322,15 +327,16 @@ class PayrollPeriodsController extends AdminController
 
             if ($success) {
                 if ($this->request->isAJAX()) {
+                    $redirectUrl = $returnUrl !== '' ? $returnUrl : ($this->adminLink . 'show/' . $hashId);
                     return $this->response->setJSON([
                         'success' => true,
                         'message' => 'Payroll period updated successfully.',
-                        'redirect' => $this->adminLink . 'show/' . $hashId,
+                        'redirect' => $redirectUrl,
                     ]);
                 }
 
-                return redirect()->to($this->adminLink . 'show/' . $hashId)
-                    ->with('message', 'Payroll period updated successfully.');
+                $redirectUrl = $returnUrl !== '' ? $returnUrl : ($this->adminLink . 'show/' . $hashId);
+                return redirect()->to($redirectUrl)->with('message', 'Payroll period updated successfully.');
             }
 
             $errors = $this->payrollPeriodsModel->errors();
@@ -343,7 +349,8 @@ class PayrollPeriodsController extends AdminController
                     ]);
                 }
 
-                return redirect()->back()->withInput()->with('errors', $errors);
+                $redirectUrl = $returnUrl !== '' ? $returnUrl : ($this->adminLink . 'show/' . $hashId);
+                return redirect()->to($redirectUrl)->withInput()->with('errors', $errors);
             }
 
             if ($this->request->isAJAX()) {
@@ -353,8 +360,8 @@ class PayrollPeriodsController extends AdminController
                 ]);
             }
 
-            return redirect()->to($this->adminLink . 'show/' . $hashId)
-                ->with('error', 'Failed to update payroll period.');
+            $redirectUrl = $returnUrl !== '' ? $returnUrl : ($this->adminLink . 'show/' . $hashId);
+            return redirect()->to($redirectUrl)->with('error', 'Failed to update payroll period.');
         } catch (\Exception $e) {
             if ($this->request->isAJAX()) {
                 return $this->response->setJSON([
@@ -363,7 +370,8 @@ class PayrollPeriodsController extends AdminController
                 ]);
             }
 
-            return redirect()->back()->withInput()->with('error', 'Error: ' . $e->getMessage());
+            $redirectUrl = $returnUrl !== '' ? $returnUrl : ($this->adminLink . 'show/' . $hashId);
+            return redirect()->to($redirectUrl)->withInput()->with('error', 'Error: ' . $e->getMessage());
         }
     }
 
@@ -538,6 +546,47 @@ class PayrollPeriodsController extends AdminController
         return $this->render($view, $data);
     }
 
+    public function exportModal(string $hashId)
+    {
+        if (! auth()->user()->can('payroll.view')) {
+            return $this->response->setStatusCode(403)->setBody(lang('Bonfire.notAuthorized'));
+        }
+
+        $period = $this->payrollPeriodsModel->findByHashId($hashId);
+
+        if (! $period) {
+            return $this->response->setStatusCode(404)->setBody('Period not found');
+        }
+
+        $sheets      = $this->payrollSheetsModel->getWithDetails($period->id);
+        $employeeIds = array_column($sheets, 'employee_id');
+
+        $branches = $this->branchesModel->getBranchesForDropdown();
+
+        $benefitTypes = [];
+        if (! empty($employeeIds)) {
+            $benefitTypes = $this->payrollSheetsModel
+                ->getBenefitTypesForEmployeesInPeriod($employeeIds, $period->start_date, $period->end_date);
+        }
+
+        $deductionTypes = [];
+        if (! empty($employeeIds)) {
+            $deductionTypes = $this->payrollSheetsModel
+                ->getDeductionTypesForEmployeesInPeriod($employeeIds, $period->start_date, $period->end_date);
+        }
+
+        $view = $this->viewPrefix . '_export_modal';
+        $data = [
+            'period'         => $period,
+            'branches'       => $branches,
+            'benefitTypes'   => $benefitTypes,
+            'deductionTypes' => $deductionTypes,
+            'adminLink'      => $this->adminLink,
+        ];
+
+        return view($view, $data);
+    }
+
     /**
      * View individual payroll sheet details
      */
@@ -619,12 +668,71 @@ class PayrollPeriodsController extends AdminController
         }
 
         $branches = $this->branchesModel->getBranchesForDropdown();
+        $returnUrl = $this->request->getHeaderLine('HX-Current-URL');
+
+        if ($returnUrl === '') {
+            $returnUrl = $this->request->getHeaderLine('Referer');
+        }
+
+        if ($returnUrl === '') {
+            $returnUrl = previous_url();
+        }
+
+        if ($returnUrl !== '' && (strpos($returnUrl, 'edit-period-modal') !== false || strpos($returnUrl, 'create-period-modal') !== false)) {
+            $returnUrl = '';
+        }
 
         $view = $this->viewPrefix . '_form_modal';
         $data = [
             'period'   => new PayrollPeriod(),
             'branches' => $branches,
             'adminLink'=> $this->adminLink,
+            'returnUrl'=> $returnUrl,
+        ];
+
+        return view($view, $data);
+    }
+
+    /**
+     * HTMX endpoint to load the edit period modal
+     */
+    public function editModal(string $hashId)
+    {
+        if (! auth()->user()->can('payroll.edit')) {
+            return $this->response->setStatusCode(403)->setBody('Not authorized');
+        }
+
+        $period = $this->payrollPeriodsModel->findByHashId($hashId);
+
+        if (! $period) {
+            return $this->response->setStatusCode(404)->setBody('Period not found');
+        }
+
+        if (! $period->canEdit()) {
+            return $this->response->setStatusCode(400)->setBody('This payroll period cannot be edited in its current status.');
+        }
+
+        $branches = $this->branchesModel->getBranchesForDropdown();
+        $returnUrl = $this->request->getHeaderLine('HX-Current-URL');
+
+        if ($returnUrl === '') {
+            $returnUrl = $this->request->getHeaderLine('Referer');
+        }
+
+        if ($returnUrl === '') {
+            $returnUrl = previous_url();
+        }
+
+        if ($returnUrl !== '' && (strpos($returnUrl, 'edit-period-modal') !== false || strpos($returnUrl, 'create-period-modal') !== false)) {
+            $returnUrl = '';
+        }
+
+        $view = $this->viewPrefix . '_form_modal';
+        $data = [
+            'period'    => $period,
+            'branches'  => $branches,
+            'adminLink' => $this->adminLink,
+            'returnUrl' => $returnUrl,
         ];
 
         return view($view, $data);
@@ -1428,26 +1536,40 @@ class PayrollPeriodsController extends AdminController
             return redirect()->to(ADMIN_AREA)->with('error', lang('Bonfire.notAuthorized'));
         }
 
+        $isAjax = $this->request->isAJAX() || $this->request->getHeaderLine('HX-Request') === 'true';
+
         try {
             $sheet = $this->payrollSheetsModel->findByHashId($hashId);
             
             if (! $sheet) {
+                if ($isAjax) {
+                    return $this->response->setJSON(['success' => false, 'message' => 'Payroll sheet not found']);
+                }
                 return redirect()->back()->with('error', 'Payroll sheet not found');
             }
 
             $period = $this->payrollPeriodsModel->find($sheet->payroll_period_id);
             
             if (! $period) {
+                if ($isAjax) {
+                    return $this->response->setJSON(['success' => false, 'message' => 'Payroll period not found']);
+                }
                 return redirect()->back()->with('error', 'Payroll period not found');
             }
 
             if (!in_array($period->status, ['Draft', 'Processing'])) {
+                if ($isAjax) {
+                    return $this->response->setJSON(['success' => false, 'message' => 'Payroll sheet can only be regenerated when the period is in Draft or Processing status']);
+                }
                 return redirect()->back()->with('error', 'Payroll sheet can only be regenerated when the period is in Draft or Processing status');
             }
 
             $employee = $this->employeesModel->find($sheet->employee_id);
             
             if (! $employee) {
+                if ($isAjax) {
+                    return $this->response->setJSON(['success' => false, 'message' => 'Employee not found']);
+                }
                 return redirect()->back()->with('error', 'Employee not found');
             }
 
@@ -1458,13 +1580,34 @@ class PayrollPeriodsController extends AdminController
             $newSheet = $payrollService->generatePayrollForEmployee($employee, $period, auth()->id());
 
             if ($newSheet) {
-                return redirect()->to($this->adminLink . 'payroll-sheets/' . $period->hash_id)
-                    ->with('message', "Payroll sheet for employee {$employeeCode} regenerated successfully");
+                $message = "Payroll sheet for employee {$employeeCode} regenerated successfully";
+                $redirectUrl = $this->adminLink . 'payroll-sheets/' . $period->hash_id;
+
+                if ($isAjax) {
+                    return $this->response->setJSON([
+                        'success'  => true,
+                        'message'  => $message,
+                        'redirect' => $redirectUrl,
+                    ]);
+                }
+
+                return redirect()->to($redirectUrl)->with('message', $message);
             } else {
+                if ($isAjax) {
+                    return $this->response->setJSON(['success' => false, 'message' => 'Failed to regenerate payroll sheet']);
+                }
                 return redirect()->back()->with('error', 'Failed to regenerate payroll sheet');
             }
         } catch (\Exception $e) {
             log_message('error', 'Error regenerating payroll sheet: ' . $e->getMessage());
+
+            if ($isAjax) {
+                return $this->response->setJSON([
+                    'success' => false,
+                    'message' => 'An error occurred while regenerating payroll sheet: ' . $e->getMessage(),
+                ]);
+            }
+
             return redirect()->back()->with('error', 'An error occurred while regenerating payroll sheet: ' . $e->getMessage());
         }
     }

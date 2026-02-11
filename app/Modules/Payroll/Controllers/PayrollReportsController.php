@@ -641,7 +641,7 @@ class PayrollReportsController extends AdminController
     }
 
     /**
-     * Export payroll report to Excel with branch filtering
+     * Export payroll report (XLSX if PhpSpreadsheet is installed, otherwise CSV)
      */
     public function export(string $hashId)
     {
@@ -668,6 +668,137 @@ class PayrollReportsController extends AdminController
             $employeeIds = array_column($sheets, 'employee_id');
             if (! empty($employeeIds)) {
                 $employeeBanks = $this->payrollSheetsModel->getEmployeeBanksForEmployees($employeeIds);
+            }
+        }
+
+        if (! class_exists('PhpOffice\\PhpSpreadsheet\\Spreadsheet')) {
+            $safePeriodName = preg_replace('/[^a-zA-Z0-9_-]+/', '_', (string) $period->period_name);
+            $filename = $reportType . '_' . $safePeriodName . '_' . date('Y-m-d') . '.csv';
+
+            if (str_starts_with((string) $reportType, 'benefit-') || str_starts_with((string) $reportType, 'deduction-')) {
+                $reportType = 'payroll-sheet';
+            }
+
+            switch ($reportType) {
+                case 'bank-summary':
+                    $bankMap = [];
+                    foreach ($employeeBanks as $empBank) {
+                        $bankMap[$empBank->employee_id] = $empBank;
+                    }
+
+                    $headers = ['#', 'Employee Name', 'Bank Name', 'Account Number', 'Net Pay'];
+                    $rows = [];
+                    $total = 0;
+                    foreach ($sheets as $index => $s) {
+                        if (! isset($bankMap[$s->employee_id])) {
+                            continue;
+                        }
+                        $empBank = $bankMap[$s->employee_id];
+                        $rows[] = [
+                            $index + 1,
+                            trim($s->first_name . ' ' . $s->father_name),
+                            $empBank->bank_name ?? '',
+                            $empBank->account_number ?? '',
+                            $s->net_pay,
+                        ];
+                        $total += (float) ($s->net_pay ?? 0);
+                    }
+                    $rows[] = ['', '', '', 'Total:', $total];
+
+                    $this->outputCsv($filename, $headers, $rows);
+                    return;
+
+                case 'branch-summary':
+                    $branchGroups = [];
+                    foreach ($sheets as $s) {
+                        $branch = $s->branch_name ?? 'Unknown';
+                        if (! isset($branchGroups[$branch])) {
+                            $branchGroups[$branch] = ['count' => 0, 'total' => 0];
+                        }
+                        $branchGroups[$branch]['count']++;
+                        $branchGroups[$branch]['total'] += (float) ($s->net_pay ?? 0);
+                    }
+                    $headers = ['Branch Name', 'Employee Count', 'Total Net Pay'];
+                    $rows = [];
+                    foreach ($branchGroups as $branch => $data) {
+                        $rows[] = [$branch, $data['count'], $data['total']];
+                    }
+                    $this->outputCsv($filename, $headers, $rows);
+                    return;
+
+                case 'income-tax':
+                    $headers = ['#', 'Employee Name', 'TIN', 'Branch', 'Taxable Income', 'Income Tax'];
+                    $rows = [];
+                    foreach ($sheets as $index => $s) {
+                        $rows[] = [
+                            $index + 1,
+                            trim($s->first_name . ' ' . $s->father_name),
+                            $s->tin_number ?? '',
+                            $s->branch_name ?? '',
+                            $s->taxable_income,
+                            $s->income_tax,
+                        ];
+                    }
+                    $this->outputCsv($filename, $headers, $rows);
+                    return;
+
+                case 'pension':
+                    $headers = ['#', 'Employee Name', 'Branch', 'Basic Salary', 'Pension Employee', 'Pension Employer'];
+                    $rows = [];
+                    foreach ($sheets as $index => $s) {
+                        $rows[] = [
+                            $index + 1,
+                            trim($s->first_name . ' ' . $s->father_name),
+                            $s->branch_name ?? '',
+                            $s->basic_salary,
+                            $s->pension_employee_amount,
+                            $s->pension_employer_amount,
+                        ];
+                    }
+                    $this->outputCsv($filename, $headers, $rows);
+                    return;
+
+                case 'provident-fund':
+                    $headers = ['#', 'Employee Name', 'Branch', 'Basic Salary', 'Provident Fund Employee', 'Provident Fund Employer'];
+                    $rows = [];
+                    foreach ($sheets as $index => $s) {
+                        $rows[] = [
+                            $index + 1,
+                            trim($s->first_name . ' ' . $s->father_name),
+                            $s->branch_name ?? '',
+                            $s->basic_salary,
+                            $s->provident_fund_employee_amount ?? '',
+                            $s->provident_fund_employer_amount ?? '',
+                        ];
+                    }
+                    $this->outputCsv($filename, $headers, $rows);
+                    return;
+
+                default:
+                    $headers = ['#', 'Employee Name', 'TIN', 'Branch', 'Department', 'Basic Salary',
+                                'Overtime Pay', 'Gross Pay', 'Pension Employee', 'Pension Employer',
+                                'Taxable Income', 'Income Tax', 'Total Deductions', 'Net Pay'];
+                    $rows = [];
+                    foreach ($sheets as $index => $s) {
+                        $rows[] = [
+                            $index + 1,
+                            trim($s->first_name . ' ' . $s->father_name),
+                            $s->tin_number ?? '',
+                            $s->branch_name ?? '',
+                            $s->department_name ?? '',
+                            $s->basic_salary,
+                            $s->overtime_pay,
+                            $s->gross_pay,
+                            $s->pension_employee_amount,
+                            $s->pension_employer_amount,
+                            $s->taxable_income,
+                            $s->income_tax,
+                            $s->total_deductions,
+                            $s->net_pay,
+                        ];
+                    }
+                    $this->outputCsv($filename, $headers, $rows);
+                    return;
             }
         }
 
@@ -698,102 +829,117 @@ class PayrollReportsController extends AdminController
 
         if ($signatureInfo) {
             $this->addSignatureSection($sheet, $signatureInfo);
+        }
+
+        $filename = $reportType . '_' . $period->period_name . '_' . date('Y-m-d') . '.xlsx';
+
+        header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        header('Content-Disposition: attachment;filename="' . $filename . '"');
+        header('Cache-Control: max-age=0');
+
+        $writer = new \PhpOffice\PhpSpreadsheet\Writer\Xlsx($spreadsheet);
+        $writer->save('php://output');
+        exit;
     }
 
-    $filename = $reportType . '_' . $period->period_name . '_' . date('Y-m-d') . '.xlsx';
-    
-    header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-    header('Content-Disposition: attachment;filename="' . $filename . '"');
-    header('Cache-Control: max-age=0');
-    
-    $writer = new \PhpOffice\PhpSpreadsheet\Writer\Xlsx($spreadsheet);
-    $writer->save('php://output');
-    exit;
-}
+    private function outputCsv(string $filename, array $headers, array $rows): void
+    {
+        header('Content-Type: text/csv');
+        header('Content-Disposition: attachment;filename="' . $filename . '"');
+        header('Cache-Control: max-age=0');
 
-private function exportPayrollSheet($sheet, $sheets, $period)
-{
-    $sheet->setTitle('Payroll Sheet');
-    
-    $headers = ['#', 'Employee Name', 'TIN', 'Branch', 'Department', 'Basic Salary', 
-                'Overtime Pay', 'Gross Pay', 'Pension Employee', 'Pension Employer',
-                'Taxable Income', 'Income Tax', 'Total Deductions', 'Net Pay'];
-    $sheet->fromArray($headers, null, 'A1');
-    
-    $sheet->getStyle('A1:N1')->getFont()->setBold(true);
-    $sheet->getStyle('A1:N1')->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)
-          ->getStartColor()->setARGB('FFE0E0E0');
-    
-    $row = 2;
-    foreach ($sheets as $index => $s) {
-        $sheet->fromArray([
-            $index + 1,
-            trim($s->first_name . ' ' . $s->father_name),
-            $s->tin_number ?? '',
-            $s->branch_name ?? '',
-            $s->department_name ?? '',
-            $s->basic_salary,
-            $s->overtime_pay,
-            $s->gross_pay,
-            $s->pension_employee_amount,
-            $s->pension_employer_amount,
-            $s->taxable_income,
-            $s->income_tax,
-            $s->total_deductions,
-            $s->net_pay
-        ], null, 'A' . $row);
-        $row++;
+        $output = fopen('php://output', 'w');
+        fputcsv($output, $headers);
+        foreach ($rows as $row) {
+            fputcsv($output, $row);
+        }
+        fclose($output);
+        exit;
     }
-    
-    foreach (range('A', 'N') as $col) {
-        $sheet->getColumnDimension($col)->setAutoSize(true);
-    }
-}
 
-private function exportBankSummary($sheet, $sheets, $period, $employeeBanks)
-{
-    $sheet->setTitle('Bank Summary');
-    
-    $bankMap = [];
-    foreach ($employeeBanks as $empBank) {
-        $bankMap[$empBank->employee_id] = $empBank;
-    }
-    
-    $headers = ['#', 'Employee Name', 'Bank Name', 'Account Number', 'Net Pay'];
-    $sheet->fromArray($headers, null, 'A1');
-    
-    $sheet->getStyle('A1:E1')->getFont()->setBold(true);
-    $sheet->getStyle('A1:E1')->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)
-          ->getStartColor()->setARGB('FFE0E0E0');
-    
-    $row = 2;
-    $total = 0;
-    foreach ($sheets as $index => $s) {
-        if (isset($bankMap[$s->employee_id])) {
-            $empBank = $bankMap[$s->employee_id];
+    private function exportPayrollSheet($sheet, $sheets, $period)
+    {
+        $sheet->setTitle('Payroll Sheet');
+
+        $headers = ['#', 'Employee Name', 'TIN', 'Branch', 'Department', 'Basic Salary',
+                    'Overtime Pay', 'Gross Pay', 'Pension Employee', 'Pension Employer',
+                    'Taxable Income', 'Income Tax', 'Total Deductions', 'Net Pay'];
+        $sheet->fromArray($headers, null, 'A1');
+
+        $sheet->getStyle('A1:N1')->getFont()->setBold(true);
+        $sheet->getStyle('A1:N1')->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)
+              ->getStartColor()->setARGB('FFE0E0E0');
+
+        $row = 2;
+        foreach ($sheets as $index => $s) {
             $sheet->fromArray([
                 $index + 1,
                 trim($s->first_name . ' ' . $s->father_name),
-                $empBank->bank_name,
-                $empBank->account_number,
-                $s->net_pay
+                $s->tin_number ?? '',
+                $s->branch_name ?? '',
+                $s->department_name ?? '',
+                $s->basic_salary,
+                $s->overtime_pay,
+                $s->gross_pay,
+                $s->pension_employee_amount,
+                $s->pension_employer_amount,
+                $s->taxable_income,
+                $s->income_tax,
+                $s->total_deductions,
+                $s->net_pay,
             ], null, 'A' . $row);
-            $total += $s->net_pay;
             $row++;
         }
-    }
-    
-    $sheet->fromArray(['', '', '', 'Total:', $total], null, 'A' . $row);
-    $sheet->getStyle('A' . $row . ':E' . $row)->getFont()->setBold(true);
-    
-    foreach (range('A', 'E') as $col) {
-        $sheet->getColumnDimension($col)->setAutoSize(true);
-    }
-}
 
-private function exportBranchSummary($sheet, $sheets, $period)
-{
-    $sheet->setTitle('Branch Summary');
+        foreach (range('A', 'N') as $col) {
+            $sheet->getColumnDimension($col)->setAutoSize(true);
+        }
+    }
+
+    private function exportBankSummary($sheet, $sheets, $period, $employeeBanks)
+    {
+        $sheet->setTitle('Bank Summary');
+
+        $bankMap = [];
+        foreach ($employeeBanks as $empBank) {
+            $bankMap[$empBank->employee_id] = $empBank;
+        }
+
+        $headers = ['#', 'Employee Name', 'Bank Name', 'Account Number', 'Net Pay'];
+        $sheet->fromArray($headers, null, 'A1');
+
+        $sheet->getStyle('A1:E1')->getFont()->setBold(true);
+        $sheet->getStyle('A1:E1')->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)
+              ->getStartColor()->setARGB('FFE0E0E0');
+
+        $row = 2;
+        $total = 0;
+        foreach ($sheets as $index => $s) {
+            if (isset($bankMap[$s->employee_id])) {
+                $empBank = $bankMap[$s->employee_id];
+                $sheet->fromArray([
+                    $index + 1,
+                    trim($s->first_name . ' ' . $s->father_name),
+                    $empBank->bank_name,
+                    $empBank->account_number,
+                    $s->net_pay,
+                ], null, 'A' . $row);
+                $total += $s->net_pay;
+                $row++;
+            }
+        }
+
+        $sheet->fromArray(['', '', '', 'Total:', $total], null, 'A' . $row);
+        $sheet->getStyle('A' . $row . ':E' . $row)->getFont()->setBold(true);
+
+        foreach (range('A', 'E') as $col) {
+            $sheet->getColumnDimension($col)->setAutoSize(true);
+        }
+    }
+
+    private function exportBranchSummary($sheet, $sheets, $period)
+    {
+        $sheet->setTitle('Branch Summary');
     
     $branchGroups = [];
     foreach ($sheets as $s) {
