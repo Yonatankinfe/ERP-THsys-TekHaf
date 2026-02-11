@@ -723,8 +723,15 @@ class AuthGroups extends BonfireAuthGroups
         'stocktransfer.delete' => 'Can delete a stock transfer voucher',
         'stocktransfer.approve' => 'Can approve a stock transfer voucher',
         'stocktransfer.reject' => 'Can reject a stock transfer voucher',
-        'stocktransfer.settings' => 'Can manage stock transfer voucher settings in admin area',                
+        'stocktransfer.settings' => 'Can manage stock transfer voucher settings in admin area',
 
+        /*
+        |--------------------------------------------------------------------------
+        | Documents Permissions
+        |--------------------------------------------------------------------------
+        | These are permissions for managing the documents, including creation,
+        | editing, and the deleting.
+        */
         'documents.list' => 'Can view list of documents',
         'documents.view' => 'Can view document details',
         'documents.create' => 'Can upload new documents',
@@ -732,6 +739,19 @@ class AuthGroups extends BonfireAuthGroups
         'documents.delete' => 'Can delete existing documents',
         'documents.settings' => 'Can manage documents settings in admin area',
 
+        /*
+        |--------------------------------------------------------------------------
+        | Loans Permissions
+        |--------------------------------------------------------------------------
+        | These are permissions for managing the loans, including creation,
+        | editing, and the deleting.
+        */
+        'loans.list' => 'Can view list of loans',
+        'loans.view' => 'Can view loan details',
+        'loans.create' => 'Can create new loans',
+        'loans.edit' => 'Can edit existing loans',
+        'loans.delete' => 'Can delete existing loans',
+        'loans.settings' => 'Can manage loans settings in admin area',        
 
     ];
 
@@ -801,7 +821,8 @@ class AuthGroups extends BonfireAuthGroups
             'payroll.*',
             'trainings.*',
             'transfers.*',
-            'documents.*'
+            'documents.*',
+            'loans.*'
 
         ],
         'admin' => [
