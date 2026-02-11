@@ -86,6 +86,10 @@ phpunit
 #-------------------------
 vendor/
 mysql/
+public/uploads/*
+public/assets/*
+public/files/*
+public/images/*
 
 #-------------------------
 # IDE / Development Files
