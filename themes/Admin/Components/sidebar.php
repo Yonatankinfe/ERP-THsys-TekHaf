@@ -327,11 +327,11 @@ $documents_links = [
         </li>
 
         <!-- Documents Group -->
-        <li class="nav-item">
-        <a class="nav-link <?= is_active_url(['documents']) ?>" href="<?= site_url(ADMIN_AREA . '/documents') ?>">
-        <i class="fas fa-file"></i> <span>Documents</span>
-        </a>
-        </li>
+    <li class="nav-item">
+    <a class="nav-link <?= is_active_url(['documents']) ?>" href="<?= site_url(ADMIN_AREA . '/documents') ?>">
+        <i class="fas fa-folder-open"></i><span>Documents</span>
+    </a>
+</li>
 
         <!-- Qpmmetrics Group -->
         <li class="nav-item d-none">
