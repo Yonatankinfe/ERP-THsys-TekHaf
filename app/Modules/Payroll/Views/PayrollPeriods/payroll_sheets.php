@@ -35,7 +35,7 @@
 <?php $this->endSection() ?>
 
 <?php $this->section('main') ?>
-<div class="container-fluid px-4">
+
     <!-- Page Header -->
     <div class="d-flex justify-content-between align-items-center mb-4">
         <div class="flex-grow-1">
@@ -276,7 +276,12 @@
                                                                 <i data-lucide="eye" class="me-2" style="width: 16px; height: 16px;"></i><?= lang('Payroll.viewDetails') ?>
                                                             </a></li>
                                                             <?php if ($period->status === 'Draft' || $period->status === 'Processing'): ?>
-                                                                <li><a class="dropdown-item" href="#" onclick="openRegenerateModal('<?= $sheet->hash_id ?>'); return false;">
+                                                                <li><a class="dropdown-item" href="#"
+                                                                    hx-get="<?= $adminLink ?>regenerate-sheet-modal/<?= $sheet->hash_id ?>"
+                                                                    hx-target="#modals-container"
+                                                                    hx-trigger="click"
+                                                                    hx-swap="innerHTML"
+                                                                    _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
                                                                     <i data-lucide="refresh-cw" class="me-2" style="width: 16px; height: 16px;"></i><?= lang('Payroll.regenerate') ?>
                                                                 </a></li>
                                                             <?php endif; ?>
@@ -387,7 +392,7 @@
             </div>
         </div>
     </div>
-</div>
+
 
 <!-- Export Modal -->
 <div class="modal fade" id="exportModal" tabindex="-1" aria-labelledby="exportModalLabel" aria-hidden="true">
@@ -507,6 +512,30 @@ if (window.htmx) {
         var info = event.detail && event.detail.pathInfo;
         if (info && info.path && info.path.indexOf('generate-payroll') !== -1) {
             location.reload();
+        }
+    });
+
+    document.body.addEventListener('htmx:afterSwap', function(event) {
+        if (event.target && event.target.id === 'generateBranchModalContainer') {
+            const modalElement = document.getElementById('generateBranchModal');
+            if (modalElement && window.bootstrap && bootstrap.Modal) {
+                const modal = bootstrap.Modal.getOrCreateInstance(modalElement);
+                modal.show();
+            }
+        }
+
+        if (event.target && event.target.id === 'modals-container') {
+            setTimeout(() => {
+                const modal = document.getElementById('modal');
+                const backdrop = document.getElementById('modal-backdrop');
+                if (modal) modal.classList.add('show');
+                if (backdrop) backdrop.classList.add('show');
+
+                const form = document.querySelector('#modals-container form');
+                if (form && form.id === 'regenerateForm') {
+                    form.addEventListener('submit', handleRegenerateFormSubmit);
+                }
+            }, 5);
         }
     });
 }
@@ -699,35 +728,6 @@ function updateSheetStatus(sheetHashId, newStatus) {
 
 function viewPayrollSheet(sheetHashId) {
     window.location.href = '<?= $adminLink ?>payroll-sheet-details/' + sheetHashId;
-}
-
-function openRegenerateModal(sheetHashId) {
-    fetch('<?= $adminLink ?>regenerate-sheet-modal/' + sheetHashId, {
-        method: 'GET',
-        headers: {
-            'X-Requested-With': 'XMLHttpRequest'
-        }
-    })
-    .then(response => response.text())
-    .then(html => {
-        document.getElementById('modals-container').innerHTML = html;
-        setTimeout(() => {
-            const modal = document.getElementById('modal');
-            const backdrop = document.getElementById('modal-backdrop');
-            if (modal) modal.classList.add('show');
-            if (backdrop) backdrop.classList.add('show');
-            
-            // Attach form submit handler
-            const form = document.querySelector('#modals-container form');
-            if (form) {
-                form.addEventListener('submit', handleRegenerateFormSubmit);
-            }
-        }, 5);
-    })
-    .catch(error => {
-        console.error('Error:', error);
-        alert('An error occurred while loading the modal');
-    });
 }
 
 function handleRegenerateFormSubmit(e) {

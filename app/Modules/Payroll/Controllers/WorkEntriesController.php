@@ -36,13 +36,11 @@ class WorkEntriesController extends AdminController
             return redirect()->to(ADMIN_AREA)->with('error', lang('Bonfire.notAuthorized'));
         }
 
-                $year = (int)($this->request->getGet('year') ?? date('Y'));
-                $month = (int)($this->request->getGet('month') ?? date('n'));
+        $year = (int)($this->request->getGet('year') ?? date('Y'));
+        $month = (int)($this->request->getGet('month') ?? date('n'));
         
         $workEntries = $this->workEntriesModel->getCalendarEntriesByMonth($year, $month);
-
         $stats = $this->workEntriesModel->getWorkEntriesStats();
-        
         $calendarData = $this->organizeEntriesForCalendar($workEntries, $year, $month);
         $departmentsModel = model(DepartmentsModel::class);
         $departments = $departmentsModel->getActiveDepartments();
@@ -60,8 +58,6 @@ class WorkEntriesController extends AdminController
 
         return $this->render($view, $data);
     }
-
-  
 
     /**
      * Generate work entries for date range
@@ -328,7 +324,7 @@ class WorkEntriesController extends AdminController
             return redirect()->back()->with('error', lang('Bonfire.notAuthorized'));
         }
 
-        $workEntry = $this->workEntriesModel->where('hash_id', $hashId)->first();
+        $workEntry = $this->workEntriesModel->findByHashId($hashId);
 
         if ($workEntry === null) {
             return redirect()->back()->with('error', 'Work entry not found.');
@@ -355,7 +351,7 @@ class WorkEntriesController extends AdminController
             if (!isset($employees[$employeeKey])) {
                 $employees[$employeeKey] = [
                     'id'              => $entry->employee_id,
-                     'name'            => trim(($entry->first_name ?? '') . ' ' . ($entry->father_name ?? '')),
+                    'name'            => trim(($entry->first_name ?? '') . ' ' . ($entry->father_name ?? '')),
                     'father_name'     => $entry->father_name ?? '',
                     'employee_code'   => $entry->employee_code ?? '',
                     'employee_number' => $entry->employee_number ?? '',
@@ -384,26 +380,25 @@ class WorkEntriesController extends AdminController
         ];
     }
 
+    /**
+     * AJAX endpoint for calendar data
+     */
+    public function ajaxCalendar()
+    {
+        $year  = (int)($this->request->getGet('year') ?? date('Y'));
+        $month = (int)($this->request->getGet('month') ?? date('n'));
 
-/**
- * AJAX endpoint for calendar data
- */
-public function ajaxCalendar()
-{
-    $year  = (int)($this->request->getGet('year') ?? date('Y'));
-    $month = (int)($this->request->getGet('month') ?? date('n'));
+        $workEntries  = $this->workEntriesModel->getCalendarEntriesByMonth($year, $month);
+        $calendarData = $this->organizeEntriesForCalendar($workEntries, $year, $month);
 
-    $workEntries  = $this->workEntriesModel->getCalendarEntriesByMonth($year, $month);
-    $calendarData = $this->organizeEntriesForCalendar($workEntries, $year, $month);
+        $view = $this->viewPrefix . '_calendar_table';
+        $data = [
+            'calendarData' => $calendarData,
+            'adminLink'    => $this->adminLink,
+        ];
 
-    $view = $this->viewPrefix . '_calendar_table';
-    $data = [
-        'calendarData' => $calendarData,
-        'adminLink'    => $this->adminLink,
-    ];
-
-    return $this->render($view, $data);
-}
+        return $this->render($view, $data);
+    }
 
     /**
      * Display the generate work entries modal
@@ -437,125 +432,118 @@ public function ajaxCalendar()
     }
 
     /**
- * Display the import attendance modal
- */
-public function loadImportModal()
-{
-    if (! auth()->user()->can('payroll.create')) {
-        return $this->response->setJSON(['error' => lang('Bonfire.notAuthorized')]);
-    }
-
-    $view = $this->viewPrefix . '_import_modal';
-    $data = [];
-
-    return $this->render($view, $data);
-}
-/**
- * Download Excel template for attendance import
- */
-public function downloadTemplate()
-{
-    if (! auth()->user()->can('payroll.create')) {
-        return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized'));
-    }
-
-    try {
-        $spreadsheet = new \PhpOffice\PhpSpreadsheet\Spreadsheet();
-        $sheet = $spreadsheet->getActiveSheet();
-        
-        // Define column headers with their Excel column letters
-        $headers = [
-            'A' => lang('WorkEntries.columnEmpNo'),
-            'B' => lang('WorkEntries.columnAcNo'),
-            'C' => '',
-            'D' => lang('WorkEntries.columnName'),
-            'E' => '',
-            'F' => lang('WorkEntries.columnDate'),
-            'G' => lang('WorkEntries.columnTimetable'),
-            'H' => lang('WorkEntries.columnOnDuty'),
-            'I' => lang('WorkEntries.columnOffDuty'),
-            'J' => lang('WorkEntries.columnClockIn'),
-            'K' => lang('WorkEntries.columnClockOut'),
-            'L' => lang('WorkEntries.columnNormalHours'),
-            'M' => lang('WorkEntries.columnRealTime'),
-            'N' => lang('WorkEntries.columnLateMinutes'),
-            'O' => lang('WorkEntries.columnEarlyMinutes'),
-            'P' => lang('WorkEntries.columnAbsent'),
-            'Q' => lang('WorkEntries.columnOtTime'),
-            'R' => lang('WorkEntries.columnWorkTime'),
-            'S' => lang('WorkEntries.columnException'),
-            'T' => '',
-            'U' => '',
-            'V' => '',
-            'W' => '',
-            'X' => '',
-            'Y' => lang('WorkEntries.columnHoliday'),
-            'Z' => lang('WorkEntries.columnAttTime'),
-            'AA' => lang('WorkEntries.columnNdaysOt'),
-            'AB' => lang('WorkEntries.columnWeekendOt'),
-            'AC' => lang('WorkEntries.columnHolidayOt'),
-        ];
-        
-        foreach ($headers as $column => $header) {
-            $sheet->setCellValue($column . '1', $header);
+     * Display the import attendance modal
+     */
+    public function loadImportModal()
+    {
+        if (! auth()->user()->can('payroll.create')) {
+            return $this->response->setJSON(['error' => lang('Bonfire.notAuthorized')]);
         }
-        
-        $headerStyle = [
-            'font' => ['bold' => true, 'color' => ['rgb' => 'FFFFFF'], 'size' => 11],
-            'fill' => ['fillType' => \PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID, 'startColor' => ['rgb' => '4472C4']],
-            'alignment' => ['horizontal' => \PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER, 'vertical' => \PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_CENTER],
-        ];
-        
-        $sheet->getStyle('A1:AC1')->applyFromArray($headerStyle);
-        
-        foreach (range('A', 'Z') as $col) {
-            $sheet->getColumnDimension($col)->setAutoSize(true);
-        }
-        $sheet->getColumnDimension('AA')->setAutoSize(true);
-        $sheet->getColumnDimension('AB')->setAutoSize(true);
-        $sheet->getColumnDimension('AC')->setAutoSize(true);
-        $sheet->getRowDimension(1)->setRowHeight(25);
-        
-        $sheet->setCellValue('A2', '001');
-        $sheet->setCellValue('B2', 'AC001');
-        $sheet->setCellValue('D2', 'John Doe');
-        $sheet->setCellValue('F2', date('Y-m-d'));
-        $sheet->setCellValue('G2', 'General');
-        $sheet->setCellValue('H2', '08:30');
-        $sheet->setCellValue('I2', '17:30');
-        $sheet->setCellValue('J2', '08:25');
-        $sheet->setCellValue('K2', '17:35');
-        $sheet->setCellValue('L2', '8.00');
-        $sheet->setCellValue('M2', '8.17');
-        $sheet->setCellValue('N2', '0');
-        $sheet->setCellValue('O2', '0');
-        $sheet->setCellValue('P2', '0');
-        $sheet->setCellValue('Q2', '0.17');
-        $sheet->setCellValue('R2', '8.17');
-        $sheet->setCellValue('S2', '');
-        $sheet->setCellValue('Y2', '0');
-        $sheet->setCellValue('Z2', '8.17');
-        $sheet->setCellValue('AA2', '0.17');
-        $sheet->setCellValue('AB2', '0');
-        $sheet->setCellValue('AC2', '0');
-        
-        $writer = new \PhpOffice\PhpSpreadsheet\Writer\Xlsx($spreadsheet);
-        $filename = 'attendance_import_template_' . date('Y-m-d') . '.xlsx';
-        
-        header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-        header('Content-Disposition: attachment;filename="' . $filename . '"');
-        header('Cache-Control: max-age=0');
-        
-        $writer->save('php://output');
-        exit;
-        
-    } catch (\Exception $e) {
-        log_message('error', 'Template download error: ' . $e->getMessage());
-        return redirect()->to($this->adminLink)->with('error', 'Failed to generate template: ' . $e->getMessage());
+
+        $view = $this->viewPrefix . '_import_modal';
+        $data = [];
+
+        return $this->render($view, $data);
     }
-}
-/**
- * Import attendance data from Excel file
+
+    /**
+     * Download Excel template for attendance import (CSV version - no PHP Spreadsheet needed)
+     */
+    public function downloadTemplate()
+    {
+        if (! auth()->user()->can('payroll.create')) {
+            return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized'));
+        }
+
+        try {
+            $headers = [
+                lang('WorkEntries.columnEmpNo'),
+                lang('WorkEntries.columnAcNo'),
+                '',
+                lang('WorkEntries.columnName'),
+                '',
+                lang('WorkEntries.columnDate'),
+                lang('WorkEntries.columnTimetable'),
+                lang('WorkEntries.columnOnDuty'),
+                lang('WorkEntries.columnOffDuty'),
+                lang('WorkEntries.columnClockIn'),
+                lang('WorkEntries.columnClockOut'),
+                lang('WorkEntries.columnNormalHours'),
+                lang('WorkEntries.columnRealTime'),
+                lang('WorkEntries.columnLateMinutes'),
+                lang('WorkEntries.columnEarlyMinutes'),
+                lang('WorkEntries.columnAbsent'),
+                lang('WorkEntries.columnOtTime'),
+                lang('WorkEntries.columnWorkTime'),
+                lang('WorkEntries.columnException'),
+                '',
+                '',
+                '',
+                '',
+                '',
+                lang('WorkEntries.columnHoliday'),
+                lang('WorkEntries.columnAttTime'),
+                lang('WorkEntries.columnNdaysOt'),
+                lang('WorkEntries.columnWeekendOt'),
+                lang('WorkEntries.columnHolidayOt'),
+            ];
+            
+            // Example row
+            $exampleRow = [
+                '001',
+                'AC001',
+                '',
+                'John Doe',
+                '',
+                date('Y-m-d'),
+                'General',
+                '08:30',
+                '17:30',
+                '08:25',
+                '17:35',
+                '8.00',
+                '8.17',
+                '0',
+                '0',
+                '0',
+                '0.17',
+                '8.17',
+                '',
+                '',
+                '',
+                '',
+                '',
+                '',
+                '0',
+                '8.17',
+                '0.17',
+                '0',
+                '0'
+            ];
+            
+            $filename = 'attendance_import_template_' . date('Y-m-d') . '.csv';
+            
+            header('Content-Type: text/csv');
+            header('Content-Disposition: attachment;filename="' . $filename . '"');
+            header('Cache-Control: max-age=0');
+            
+            $output = fopen('php://output', 'w');
+            fputcsv($output, $headers);
+            fputcsv($output, $exampleRow);
+            fclose($output);
+            exit;
+            
+        } catch (\Exception $e) {
+            log_message('error', 'Template download error: ' . $e->getMessage());
+            return redirect()->to($this->adminLink)->with('error', 'Failed to generate template: ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * Import attendance data from Excel/CSV file using native PHP (no PHP Spreadsheet)
+     */
+  /**
+ * Import attendance data from Excel/CSV file using native PHP (no PHP Spreadsheet)
  */
 public function importAttendance()
 {
@@ -566,99 +554,197 @@ public function importAttendance()
     $file = $this->request->getFile('attendance_file');
     
     if (!$file || !$file->isValid()) {
-        return redirect()->to($this->adminLink)->with('error', 'Please select a valid Excel file.');
+        return redirect()->to($this->adminLink)->with('error', 'Please select a valid Excel/CSV file.');
     }
 
-    $allowedExtensions = ['xlsx', 'xls', 'csv'];
+    $allowedExtensions = ['xlsx', 'csv'];
     $fileExtension = $file->getClientExtension();
     
     if (!in_array(strtolower($fileExtension), $allowedExtensions)) {
-        return redirect()->to($this->adminLink)->with('error', 'Invalid file type. Please upload .xlsx, .xls, or .csv files only.');
+        return redirect()->to($this->adminLink)->with('error', 'Invalid file type. Please upload .xlsx or .csv files only.');
     }
 
     try {
-        $extensionMap = [
-            'xlsx' => 'Xlsx',
-            'xls' => 'Xls', 
-            'csv' => 'Csv'
-        ];
-        
-        $readerType = $extensionMap[strtolower($fileExtension)] ?? null;
-        
-        if (!$readerType) {
-            return redirect()->to($this->adminLink)->with('error', 'Unsupported file format.');
+        $filePath = $file->getTempName();
+        $rows = [];
+
+        if ($fileExtension === 'csv') {
+            
+            $handle = fopen($filePath, 'r');
+            if ($handle === false) {
+                throw new \Exception("Failed to open CSV file.");
+            }
+            
+            $tempRows = [];
+            while (($row = fgetcsv($handle)) !== false) {
+                $tempRows[] = $row;
+            }
+            fclose($handle);
+
+            $header = array_shift($tempRows);
+            foreach ($header as &$h) {
+                $h = strtolower(preg_replace('/\s+/', '_', trim($h)));
+            }
+            unset($h);
+
+            foreach ($tempRows as $row) {
+                $row = array_pad($row, count($header), '');
+                $rows[] = array_combine($header, $row);
+            }
+
+        } elseif ($fileExtension === 'xlsx') {
+            if (!class_exists('ZipArchive')) {
+                throw new \Exception('ZipArchive extension is not enabled on this server. Please contact your hosting provider.');
+            }
+
+            $zip = new \ZipArchive();
+            if ($zip->open($filePath) !== true) {
+                throw new \Exception("Failed to open XLSX file. File may be corrupted.");
+            }
+
+            $sharedStringsXml = $zip->getFromName('xl/sharedStrings.xml');
+            if ($sharedStringsXml === false) {
+                throw new \Exception("Invalid XLSX file: missing sharedStrings.xml.");
+            }
+            
+            libxml_use_internal_errors(true);
+            $strings = simplexml_load_string($sharedStringsXml);
+            if ($strings === false) {
+                throw new \Exception("Failed to parse sharedStrings.xml.");
+            }
+            
+            $stringArr = [];
+            foreach ($strings->si as $si) {
+                $stringArr[] = (string) $si->t;
+            }
+
+            $sheetXml = $zip->getFromName('xl/worksheets/sheet1.xml');
+            if ($sheetXml === false) {
+                throw new \Exception("Invalid XLSX file: missing sheet1.xml.");
+            }
+            
+            $sheet = simplexml_load_string($sheetXml);
+            if ($sheet === false) {
+                throw new \Exception("Failed to parse sheet1.xml.");
+            }
+
+            $tempRows = [];
+            foreach ($sheet->sheetData->row as $xmlRow) {
+                $rowData = [];
+                foreach ($xmlRow->c as $c) {
+                    $attr = $c->attributes();
+                    $ref = (string) $attr['r'];
+                    preg_match('/([A-Z]+)(\d+)/', $ref, $matches);
+                    $colLetter = $matches[1];
+                    $colIndex = 0;
+                    
+                    for ($i = 0; $i < strlen($colLetter); $i++) {
+                        $colIndex = $colIndex * 26 + (ord(strtoupper($colLetter[$i])) - ord('A') + 1);
+                    }
+                    $colIndex--; 
+                    
+                    if (isset($attr['t']) && $attr['t'] == 's') {
+                        $index = (int) $c->v;
+                        $value = isset($stringArr[$index]) ? $stringArr[$index] : '';
+                    } else {
+                        $value = (string) $c->v;
+                    }
+                    $rowData[$colIndex] = $value;
+                }
+                $tempRows[] = $rowData;
+            }
+            $zip->close();
+
+            $maxCols = 0;
+            foreach ($tempRows as $r) {
+                if (!empty($r)) {
+                    $maxCols = max($maxCols, max(array_keys($r)) + 1);
+                }
+            }
+
+            for ($i = 0; $i < count($tempRows); $i++) {
+                $full = array_fill(0, $maxCols, '');
+                foreach ($tempRows[$i] as $k => $v) {
+                    $full[$k] = $v;
+                }
+                $tempRows[$i] = $full;
+            }
+
+            $header = array_shift($tempRows);
+            foreach ($header as &$h) {
+                $h = strtolower(preg_replace('/\s+/', '_', trim($h)));
+            }
+            unset($h);
+
+            foreach ($tempRows as $row) {
+                $rows[] = array_combine($header, $row);
+            }
         }
 
-        $reader = \PhpOffice\PhpSpreadsheet\IOFactory::createReader($readerType);
-        $reader->setReadDataOnly(true);
-        
-        if ($readerType === 'Csv') {
-            $reader->setDelimiter(',');
-            $reader->setEnclosure('"');
-            $reader->setSheetIndex(0);
-        }
-        
-        $spreadsheet = $reader->load($file->getTempName());
-        $worksheet = $spreadsheet->getActiveSheet();
-        
         $employeesModel = model(EmployeesModel::class);
         $imported = 0;
         $updated = 0;
         $errors = [];
-
-        $highestRow = $worksheet->getHighestRow();
-        for ($row = 2; $row <= $highestRow; $row++) {
+        
+        $rowIndex = 2; 
+        foreach ($rows as $data) {
             try {
-                $acNo = $worksheet->getCell('B' . $row)->getValue();
-                $name = $worksheet->getCell('D' . $row)->getValue(); 
-                $date = $worksheet->getCell('F' . $row)->getFormattedValue(); 
-                $timetable = $worksheet->getCell('G' . $row)->getValue(); 
-                $onDuty = $worksheet->getCell('H' . $row)->getValue(); 
-                $offDuty = $worksheet->getCell('I' . $row)->getValue(); 
-                $clockIn = $worksheet->getCell('J' . $row)->getValue(); 
-                $clockOut = $worksheet->getCell('K' . $row)->getValue();
-                $normal = $worksheet->getCell('L' . $row)->getValue(); 
-                $realTime = $worksheet->getCell('M' . $row)->getValue(); 
-                $lateMinutes = $worksheet->getCell('N' . $row)->getValue(); 
-                $early = $worksheet->getCell('O' . $row)->getValue(); 
-                $absent = $worksheet->getCell('P' . $row)->getValue();
-                $otTime = $worksheet->getCell('Q' . $row)->getValue(); 
-                $workTime = $worksheet->getCell('R' . $row)->getValue();
-                $exception = $worksheet->getCell('S' . $row)->getValue(); 
-                $mustCIn = $worksheet->getCell('T' . $row)->getValue(); 
-                $mustCOut = $worksheet->getCell('U' . $row)->getValue(); 
-                $department = $worksheet->getCell('V' . $row)->getValue(); 
-                $normalDays = $worksheet->getCell('W' . $row)->getValue(); 
-                $weekend = $worksheet->getCell('X' . $row)->getValue(); 
-                $holiday = $worksheet->getCell('Y' . $row)->getValue(); 
-                $attTime = $worksheet->getCell('Z' . $row)->getValue(); 
-                $normalDays2 = $worksheet->getCell('AA' . $row)->getValue(); 
-                $weekend2 = $worksheet->getCell('AB' . $row)->getValue();
-                $holiday2 = $worksheet->getCell('AC' . $row)->getValue(); 
+                if (empty(trim(implode('', array_values($data))))) {
+                    $rowIndex++;
+                    continue;
+                }
 
-                if (empty($acNo) && empty($name)) continue;
+                $acNo = $data['acno'] ?? $data['emp_no'] ?? $data['employee_number'] ?? '';
+                $name = $data['name'] ?? $data['employee_name'] ?? '';
+                $date = $data['date'] ?? $data['work_date'] ?? '';
+                $timetable = $data['timetable'] ?? $data['schedule'] ?? 'General';
+                $onDuty = $data['on_duty'] ?? $data['start_time'] ?? '';
+                $offDuty = $data['off_duty'] ?? $data['end_time'] ?? '';
+                $clockIn = $data['clock_in'] ?? $data['punch_in'] ?? '';
+                $clockOut = $data['clock_out'] ?? $data['punch_out'] ?? '';
+                $normal = $data['normal_hours'] ?? $data['normal'] ?? '';
+                $realTime = $data['real_time'] ?? $data['actual_hours'] ?? '';
+                $lateMinutes = $data['late_minutes'] ?? $data['late'] ?? '';
+                $early = $data['early_minutes'] ?? $data['early'] ?? '';
+                $absent = $data['absent'] ?? $data['absence'] ?? '';
+                $otTime = $data['ot_time'] ?? $data['overtime'] ?? '';
+                $workTime = $data['work_time'] ?? $data['total_hours'] ?? '';
+                $exception = $data['exception'] ?? $data['remark'] ?? '';
+                $holiday = $data['holiday'] ?? $data['is_holiday'] ?? '';
+                $attTime = $data['att_time'] ?? $data['attendance_hours'] ?? '';
+                $normalDays2 = $data['ndays_ot'] ?? $data['normal_ot'] ?? '';
+                $weekend2 = $data['weekend_ot'] ?? $data['weekend_overtime'] ?? '';
+                $holiday2 = $data['holiday_ot'] ?? $data['holiday_overtime'] ?? '';
+
+                if (empty($acNo) && empty($name)) {
+                    $rowIndex++;
+                    continue;
+                }
 
                 $employee = null;
+
                 if (!empty($acNo)) {
-                    $employee = $employeesModel->where('employee_number', $acNo)
-                                            ->orWhere('employee_code', $acNo)
-                                            ->first();
+                    $employee = $employeesModel->findByAcNoSimple($acNo);
                 }
+
                 if (!$employee && !empty($name)) {
-                    $employee = $employeesModel->like('CONCAT(first_name, " ", IFNULL(middle_name, ""), " ", last_name)', $name)->first();
+                    $employee = $employeesModel->findByNameSimple($name);
                 }
 
                 if (!$employee) {
-                    $errors[] = "Row $row: Employee not found (AC: $acNo, Name: $name)";
+                    $errors[] = "Row {$rowIndex}: Employee not found (AC: $acNo, Name: $name)";
+                    $rowIndex++;
                     continue;
                 }
 
                 $workDate = date('Y-m-d', strtotime($date));
+                if ($workDate == '1970-01-01') {
+                    $errors[] = "Row {$rowIndex}: Invalid date format for '$date'";
+                    $rowIndex++;
+                    continue;
+                }
 
-                $existingEntry = $this->workEntriesModel->where([
-                    'employee_id' => $employee->id,
-                    'date' => $workDate
-                ])->first();
+                $existingEntry = $this->workEntriesModel->findByEmployeeIdAndDate($employee->id, $workDate);
 
                 $workEntryData = [
                     'employee_id' => $employee->id,
@@ -676,12 +762,12 @@ public function importAttendance()
                     'work_time' => $this->parseDecimal($workTime),
                     'exception' => $exception,
                     'overtime_time' => $this->parseDecimal($otTime),
-                    'normal_days_overtime' => $this->parseDecimal($normalDays),
-                    'weekend_overtime' => $this->parseDecimal($weekend2), 
-                    'holiday_overtime' => $this->parseDecimal($holiday2), 
-                    'is_weekend' => $this->parseBoolean($weekend),
+                    'normal_days_overtime' => $this->parseDecimal($normalDays2),
+                    'weekend_overtime' => $this->parseDecimal($weekend2),
+                    'holiday_overtime' => $this->parseDecimal($holiday2),
+                    'is_weekend' => $this->isWeekend($workDate) ? 1 : 0,
                     'is_holiday' => $this->parseBoolean($holiday),
-                    'normal_days' => $this->parseDecimal($normalDays2), 
+                    'normal_days' => $this->parseDecimal($normalDays2),
                     'calculated_hours' => $this->parseDecimal($workTime),
                     'calculated_overtime_hours' => $this->parseDecimal($otTime),
                     'status' => 'Logged'
@@ -697,75 +783,86 @@ public function importAttendance()
                     $imported++;
                 }
 
+                $rowIndex++;
+
             } catch (\Exception $e) {
-                $errors[] = "Row $row: " . $e->getMessage();
+                $errors[] = "Row {$rowIndex}: " . $e->getMessage();
+                $rowIndex++;
             }
         }
 
         $message = "Import completed! Imported: $imported, Updated: $updated";
         if (!empty($errors)) {
-            log_message('error', 'Attendance import errors: ' . implode(', ', $errors));
+            $errorCount = count($errors);
+            $message .= ". Errors: " . implode(', ', array_slice($errors, 0, 5));
+            if ($errorCount > 5) {
+                $message .= " and " . ($errorCount - 5) . " more";
+            }
+            log_message('error', 'Attendance import errors: ' . implode('; ', $errors));
         }
 
         return redirect()->to($this->adminLink)->with('message', $message);
 
-    } catch (\PhpOffice\PhpSpreadsheet\Reader\Exception $e) {
-        return redirect()->to($this->adminLink)->with('error', 'Excel file error: ' . $e->getMessage() . '. Please ensure you uploaded a valid Excel file.');
     } catch (\Exception $e) {
         return redirect()->to($this->adminLink)->with('error', 'Import failed: ' . $e->getMessage());
     }
 }
-private function parseDecimal($value)
-{
-    if (empty($value) || !is_numeric($value)) return 0.00;
-    return floatval($value);
-}
-private function parseBoolean($value)
-{
-    if (empty($value)) return 0;
-    
-    $value = strtolower(trim($value));
-    $trueValues = ['true', 'yes', '1', 't', 'y'];
-    $falseValues = ['false', 'no', '0', 'f', 'n'];
-    
-    if (in_array($value, $trueValues)) return 1;
-    if (in_array($value, $falseValues)) return 0;
-    
-    return $value ? 1 : 0;
-}
-
-private function parseTime($timeValue)
-{
-    if (empty($timeValue)) return null;
-    
-    if (is_numeric($timeValue)) {
-        // Excel decimal time format
-        $hours = floor($timeValue * 24);
-        $minutes = floor(($timeValue * 24 * 60) % 60);
-        return sprintf('%02d:%02d:00', $hours, $minutes);
+    private function parseDecimal($value)
+    {
+        if (empty($value) || !is_numeric($value)) return 0.00;
+        return floatval($value);
     }
-    
-    if (preg_match('/(\d{1,2}):(\d{2})/', $timeValue, $matches)) {
-        return sprintf('%02d:%02d:00', $matches[1], $matches[2]);
+
+    private function parseBoolean($value)
+    {
+        if (empty($value)) return 0;
+        
+        $value = strtolower(trim($value));
+        $trueValues = ['true', 'yes', '1', 't', 'y'];
+        $falseValues = ['false', 'no', '0', 'f', 'n'];
+        
+        if (in_array($value, $trueValues)) return 1;
+        if (in_array($value, $falseValues)) return 0;
+        
+        return $value ? 1 : 0;
     }
-    
-    return null;
-}
 
-private function parseHours($hoursValue)
-{
-    if (empty($hoursValue) || !is_numeric($hoursValue)) return 0;
-    return $hoursValue < 1 ? $hoursValue * 24 : $hoursValue;
-}
+    private function parseTime($timeValue)
+    {
+        if (empty($timeValue)) return null;
+        
+        if (is_numeric($timeValue)) {
+            // Excel decimal time format
+            $hours = floor($timeValue * 24);
+            $minutes = floor(($timeValue * 24 * 60) % 60);
+            return sprintf('%02d:%02d:00', $hours, $minutes);
+        }
+        
+        if (preg_match('/(\d{1,2}):(\d{2})/', $timeValue, $matches)) {
+            return sprintf('%02d:%02d:00', $matches[1], $matches[2]);
+        }
+        
+        return null;
+    }
 
-private function generateUniqueHashId(): string
-{
-    do {
-        $hashId = bin2hex(random_bytes(9));
-    } while ($this->workEntriesModel->where('hash_id', $hashId)->first());
-    
-    return $hashId;
-}
+    private function parseHours($hoursValue)
+    {
+        if (empty($hoursValue) || !is_numeric($hoursValue)) return 0;
+        return $hoursValue < 1 ? $hoursValue * 24 : $hoursValue;
+    }
 
+    private function isWeekend($date)
+    {
+        $dayOfWeek = date('N', strtotime($date));
+        return ($dayOfWeek >= 6); // 6 = Saturday, 7 = Sunday
+    }
+
+    private function generateUniqueHashId(): string
+    {
+        do {
+            $hashId = bin2hex(random_bytes(9));
+        } while ($this->workEntriesModel->where('hash_id', $hashId)->first());
+        
+        return $hashId;
+    }
 }
-    

@@ -1,7 +1,7 @@
 <div id="modal-backdrop" class="modal-backdrop fade" style="display:block;"></div>
 <div class="modal fade" id="modal" style="display:block;">
     <div class="modal-dialog modal-md modal-dialog-centered">
-        <form action="<?= url_to('documents-add') ?>" method="post" enctype="multipart/form-data">
+        <form id="documents-add-form" action="<?= url_to('documents-add') ?>" method="post" enctype="multipart/form-data">
             <?= csrf_field() ?>
             <div class="modal-content">
                 <div class="modal-header border-0">
@@ -45,6 +45,29 @@
                     <button type="button" class="btn btn-light rounded-pill" data-bs-dismiss="modal" onclick="closeModal()"><?= lang('Branches.cancel') ?></button>
                 </div>
             </div>
+            <style>
+                #documents-add-form.documents-add-form--submitting .modal-body {
+                    pointer-events: none;
+                    opacity: 0.65;
+                }
+            </style>
+            <script>
+                (function () {
+                    var form = document.getElementById('documents-add-form');
+                    if (!form) {
+                        return;
+                    }
+
+                    form.addEventListener('submit', function () {
+                        form.classList.add('documents-add-form--submitting');
+
+                        var buttons = form.querySelectorAll('button');
+                        buttons.forEach(function (button) {
+                            button.disabled = true;
+                        });
+                    });
+                })();
+            </script>
         </form>
     </div>
 </div>

@@ -280,7 +280,7 @@ class EmployeesController extends AdminController
                 ->to($this->backLink)
                 ->with("error", lang("Bonfire.notAuthorized"));
         }
-
+        
         $employee = $this->employeesModel
             ->where("employees.hash_id", $hashId)
             ->first();
@@ -298,7 +298,6 @@ class EmployeesController extends AdminController
 
         $this->getHugeRTE();
         helper("form");
-
         $userId = $employee->user_id ?? null;
         $user = $this->users->find($userId);
         $emplyeeID = $employee->id;
@@ -306,7 +305,7 @@ class EmployeesController extends AdminController
 
         $policeDocument = $this->documentsModel->getDocument(
             $emplyeeID,
-            "police_certificate",
+            "police_certificate");
         $employeeDocumentsByOwner = $this->documentsService->getDocumentsFor(
             'employees',
             $emplyeeID
@@ -379,13 +378,14 @@ class EmployeesController extends AdminController
         );
         $providentFundPlans = $this->providentFundModel->getActivePlans();
         $pensionRules = $this->pensionRulesModel->getActivePensionRules();
-
+        $placeOfAssignment = $employee->place_of_assignment;
         $data = [
             "employees" => $employees,
             "employee" => $employee,
             "user" => $user,
             "hash_id" => $hash_id,
             "supervisor" => $supervisor,
+            "placeOfAssignment" => $placeOfAssignment,
             "workExperiences" => $workExperiences,
             "policeDocument" => $policeDocument,
             "personalGuarantorDocument" => $personalGuarantorDocument,
@@ -623,7 +623,7 @@ class EmployeesController extends AdminController
             ];
 
             // Try to insert
-            if (!$educationHistory->insert($data)) {
+            if (!$this->educationHistory->insert($data)) {
                 $success = false;
                 $errors[] =
                     lang("Bonfire.resourceNotSaved", [
@@ -3005,7 +3005,7 @@ $employeeLoans = [];
         }
 
         // Update the deleted_at column instead of deleting
-        $updated = $educationHistoryModel
+        $updated = $this->educationHistoryModel
             ->where("id", $educationHistory->id)
             ->set(["deleted_at" => $this->now])
             ->update();
