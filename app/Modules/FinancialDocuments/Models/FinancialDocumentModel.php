@@ -249,7 +249,10 @@ public function getQuotesByUser2($userId)
                 return '2-4 months';   
 
             case 'from_stock':
-                return 'From stock';
+                return 'From Stock, but on First Comes First Served basis.';
+            case 'stock':
+                return 'Stock';
+
             default:
                 return 'Undefined';
         }

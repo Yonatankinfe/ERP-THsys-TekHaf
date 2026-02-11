@@ -180,19 +180,12 @@ $titleLink = $title;
 $titleLink =
     "<a href='" . url_to('customer-show', $hashId) . "'>" . $title . '</a>';
 
-
 $createdAt = $statusTrackerModel->getLatestCreatedAt('client', $id);
-
 $nextFollowUpDate = $statusTrackerModel->getLatestNextFollowUpDate('client', $id, $createdAt);
-
-
 $status = getFollowUpStatus($nextFollowUpDate);
-
 ?>
 
 <?php
-
-
 echo 
 ' 
 [ 

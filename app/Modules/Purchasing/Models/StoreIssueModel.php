@@ -9,7 +9,7 @@ use App\Modules\Purchasing\Models\StockLedgerModel;
 
 class StoreIssueModel extends Model
 {
-    protected $table = 'store_issue_vouchers';
+    protected $table = 'store_issues';
     protected $primaryKey = 'id';
     protected $useAutoIncrement = true;
     protected $returnType = \App\Modules\Purchasing\Entities\StoreIssue::class;
@@ -95,7 +95,7 @@ class StoreIssueModel extends Model
     public function getSIVsByFilters(array $filters = [])
     {
         $builder = $this->db
-            ->table('store_issue_vouchers as siv')
+            ->table('store_issues as siv')
             ->select(
                 '
                     siv.*,
@@ -107,7 +107,7 @@ class StoreIssueModel extends Model
                 ',
             )
             ->join(
-                'store_issue_voucher_items as sivi',
+                'store_issue_items as sivi',
                 'sivi.siv_id = siv.id',
                 'left',
             )
@@ -233,7 +233,7 @@ class StoreIssueModel extends Model
                             'batch_id'                    => $batch->id,
                             'transaction_type'            => 'issue',
                             'transaction_reference_id'    => $sivId,
-                            'transaction_reference_table' => 'store_issue_vouchers',
+                            'transaction_reference_table' => 'store_issues',
                             'quantity'                    => -$deductQuantity, // Use negative for issues
                             'balance'                     => $this->rawMaterialModel->find($itemId)->current_stock,
                         ]);
@@ -286,11 +286,11 @@ class StoreIssueModel extends Model
      * The generated reference number follows the format: PREFIX-YYYY-XXXX
      * - Uses a database transaction to ensure atomicity and consistency.
      *
-     * @param string $type The document type: 'store_issue_vouchers', 'purchase_requisition', or 'purchase_orders'.
+     * @param string $type The document type: 'store_issues', 'purchase_requisition', or 'purchase_orders'.
      * @return string The generated reference number, e.g., "SIV-2025-0003".
      * @throws \RuntimeException If the database transaction fails.
      */
-    public function generateReferenceNumber(string $type = 'store_issue_vouchers'): string
+    public function generateReferenceNumber(string $type = 'store_issues'): string
     {
         $db = \Config\Database::connect();
         $currentYear = date('Y');

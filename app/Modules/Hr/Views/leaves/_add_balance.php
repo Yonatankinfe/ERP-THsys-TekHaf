@@ -1,13 +1,13 @@
-<div id="modal-backdrop" class="modal-backdrop fade show"></div>
+<div id="modal-backdrop" class="modal-backdrop fade" style="display:block;"></div>
 
-<div class="modal fade show" id="modal" style="display:block;">
+<div class="modal fade" id="modal" style="display:block;">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content shadow-lg border-0">
             <form id="addBalanceForm" method="post" action="<?= $adminLink . 'addNewBalance/' . esc($employee->hash_id) ?>">
                 
                 <div class="modal-header border-bottom-0">
                     <h5 class="modal-title" id="modalLabel">Add</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="<?= lang('Departments.close') ?>" onclick="closeModal()"></button>
+                    <button type="button" class="position-absolute top-0 end-0 p-3 m-3 btn-close bg-secondary bg-opacity-10 rounded-pill" data-bs-dismiss="modal" aria-label="<?= lang('Departments.close') ?>" onclick="closeModal()"></button>
                 </div>
 
                 <div class="modal-body px-4 pb-4">

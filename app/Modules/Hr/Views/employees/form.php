@@ -606,10 +606,19 @@ if (!is_null($employee->id ?? null)) {
                     </div>
                 </div>
 
-                
+                <div class="col-md-6">
+                    <label for="employee_cell_phone_number" class=""><?= lang('Hr.cellNumber') ?></label>
+                    <div class="line-input-group d-flex align-items-center border-bottom">
+                        <i class="bi bi-phone fs-5 text-secondary me-3"></i>
+                        <span class="text-muted pe-2">+251</span>
+                        <input type="text" class="form-control border-0 shadow-none px-0" 
+                            id="employee_cell_phone_number" name="cell_phone_number" 
+                            value="<?= old('cell_phone_number', $employee->cell_phone_number ?? '') ?>">
+                    </div>
+                </div>
 
                 <div class="col-md-6">
-                    <label for="employee_phone_number" class=""><?= lang('Hr.secondePhoneNumber') ?></label>
+                    <label for="employee_phone_number" class=""><?= lang('Hr.phoneNumber') ?></label>
                     <div class="line-input-group d-flex align-items-center border-bottom">
                         <i class="bi bi-telephone fs-5 text-secondary me-3"></i>
                         <span class="text-muted pe-2">+251</span>
@@ -2777,7 +2786,7 @@ document.addEventListener('DOMContentLoaded', function() {
                         <option value="Fluent">Fluent</option>
                         <option value="Native">Native</option>
                     </select>
-                    <button type="button" class="btn btn-outline-danger btn-sm rounded-pill remove-language-btn"><?= lang('Hr.remove') ?></button>
+                    <button type="button" class="btn btn-outline-danger btn-sm rounded-pill remove-language-btn"><?= lang('Jobs.remove') ?></button>
                 `;
                 container.appendChild(newLanguageGroup);
             });
