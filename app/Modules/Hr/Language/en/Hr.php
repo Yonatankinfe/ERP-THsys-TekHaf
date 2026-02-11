@@ -2041,6 +2041,9 @@ return [
     'cost' => 'Cost',
     'jobTitle' => 'Job title',
     'jobGrade' => 'Job grade',
+    'Grade' => 'Grade',
+    'Level' => 'Level',
+
     'days' => 'days',
     'backToDraft' => 'Back to draft',
     'reject' => 'Reject',
@@ -2268,7 +2271,7 @@ return [
     'submit' => 'Submit',
 
     //Promotions
-    'promotionsTitle' => 'Promotions',
+    'promotionsTitle' => 'Vacancies',
     // General
     'internalVacancies'          => 'Internal Vacancies',
     'all'                        => 'All',

@@ -30,7 +30,7 @@
             
             <div class="modal-footer">
                 <button type="submit" class="btn btn-primary rounded-pill">Submit</button>
-                <button type="button" class="btn btn-light rounded-pill" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-light rounded-pill" data-bs-dismiss="modal" onclick="closeModal()">Cancel</button>
             </div>
     </form>
 </div>
@@ -46,3 +46,10 @@ flatpickr("#exam_date", {
   });
 
 </script>
+    <script>
+    function closeModal() {
+        $('#modal').removeClass('show');
+        $('#modal-backdrop').removeClass('show');
+        $('#modals-container').html('');
+    }
+    </script>

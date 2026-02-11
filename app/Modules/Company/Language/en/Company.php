@@ -346,7 +346,7 @@ return [
     
     // Documents Tab
     'searchDocuments' => 'Search documents...',
-    'addDocument' => 'Add Document',
+    'addDocument' => 'Upload Document',
     'document' => 'Document',
     'type' => 'Type',
     'uploadedAt' => 'Uploaded at',

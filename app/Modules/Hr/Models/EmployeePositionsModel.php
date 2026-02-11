@@ -18,6 +18,7 @@ class EmployeePositionsModel extends Model
         'salary',
         'start_date',
         'end_date',
+        'is_current',
         'reason',
     ];
     protected $useTimestamps    = true;
@@ -59,6 +60,13 @@ class EmployeePositionsModel extends Model
         ->orderBy('employee_positions.id', 'ASC')
         ->findAll();
 }
+
+    public function getLatestByEmployeeId(int $employeeId): ?object
+    {
+        return $this->where('employee_id', $employeeId)
+            ->orderBy('start_date', 'DESC')
+            ->first();
+    }
 }
 
 
