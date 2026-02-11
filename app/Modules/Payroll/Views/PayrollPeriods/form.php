@@ -142,7 +142,7 @@
                
                     </div>
 
-                    <div class="card-footer bg-light border-0 px-4 py-3">
+                    <div class="card-footer">
                         <div class="d-flex justify-content-between">
                             <a href="<?= $adminLink ?>" class="btn btn-secondary">
                                 <i data-lucide="x" class="me-1" style="width: 16px; height: 16px;"></i><?= lang('PayrollPeriods.cancel') ?>

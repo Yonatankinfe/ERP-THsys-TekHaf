@@ -530,6 +530,13 @@ class DocumentsController extends AdminController
             'adminLink'        => $this->adminLink,
         ];
 
+        if ($this->request->getHeaderLine('HX-Request') === 'true') {
+            return view($this->viewPrefix . '_list_results', [
+                'documents' => $documents,
+                'pager' => $pager,
+            ]);
+        }
+
         return $this->render($view, $data);
     }
 

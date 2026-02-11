@@ -139,6 +139,7 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Payroll\Controllers'], s
             $routes->post('bulk-change-status', 'PayrollPeriodsController::bulkChangeStatus');
             $routes->get('generate-next-modal', 'PayrollPeriodsController::generateNextModal');
             $routes->get('create-period-modal', 'PayrollPeriodsController::createModal');
+            $routes->get('edit-period-modal/(:segment)', 'PayrollPeriodsController::editModal/$1');
             $routes->get('generate-for-branch-modal/(:segment)', 'PayrollPeriodsController::generateForBranchModal/$1');
             $routes->post('generate-next', 'PayrollPeriodsController::generateNext');
             $routes->post('ajax-action', 'PayrollPeriodsController::ajaxAction');
@@ -151,6 +152,7 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Payroll\Controllers'], s
             $routes->match(['GET', 'POST'], 'bulk-verify-modal/(:segment)', 'PayrollPeriodsController::bulkVerifyModal/$1');
             $routes->match(['GET', 'POST'], 'bulk-approve-modal/(:segment)', 'PayrollPeriodsController::bulkApproveModal/$1');
             $routes->match(['GET', 'POST'], 'bulk-paid-modal/(:segment)', 'PayrollPeriodsController::bulkPaidModal/$1');
+            $routes->get('export-modal/(:segment)', 'PayrollPeriodsController::exportModal/$1');
             $routes->post('update-sheet-status/(:segment)', 'PayrollPeriodsController::updateSheetStatus/$1');
             $routes->post('bulk-update-status/(:segment)', 'PayrollPeriodsController::bulkUpdateStatus/$1');
             $routes->get('export-payroll/(:segment)', 'PayrollPeriodsController::exportPayroll/$1');

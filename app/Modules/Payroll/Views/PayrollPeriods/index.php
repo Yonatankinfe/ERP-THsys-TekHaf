@@ -1,7 +1,7 @@
 <?php $this->extend('master') ?>
 
 <?php $this->section('main') ?>
-    
+    <x-page-head>
     <!-- Page Header -->
     <div class="d-flex justify-content-between align-items-center mb-4">
         <div>
@@ -26,8 +26,7 @@
      
         </div>
     </div>
-
-    <!-- Statistics Cards -->
+</x-page-head>    <!-- Statistics Cards -->
     <div class="row mb-4">
         <div class="col-xl-3 col-md-6 mb-3">
             <div class="card border-0 shadow-sm h-100">
@@ -248,7 +247,12 @@
                                                 </li>
                                                 <?php if ($period->canEdit()): ?>
                                                     <li>
-                                                        <a class="dropdown-item" href="<?= $adminLink ?>edit/<?= $period->hash_id ?>">
+                                                        <a class="dropdown-item"
+                                                           href="#"
+                                                           hx-get="<?= $adminLink ?>edit-period-modal/<?= $period->hash_id ?>"
+                                                           hx-target="#modalContainer"
+                                                           hx-swap="innerHTML"
+                                                        >
                                                             <i data-lucide="edit-2" class="me-2" style="width: 16px; height: 16px;"></i>
                                                             <?= lang('PayrollPeriods.edit') ?>
                                                         </a>
@@ -306,7 +310,7 @@
 
 <!-- Generate Next Period Modal Container -->
 <div class="modal fade" id="generateNextPeriodModal" tabindex="-1" aria-labelledby="generateNextPeriodModalLabel" aria-hidden="true">
-    <div id="modalContainer"></div>
+    <div id="modalContainer" class="h-100 d-flex align-items-center justify-content-center"></div>
 </div>
 
 <?= view('App\\Modules\\Payroll\\Views\\PayrollPeriods\\_payroll_generation_loader') ?>

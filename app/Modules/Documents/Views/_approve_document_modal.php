@@ -1,7 +1,7 @@
 <div id="modal-backdrop" class="modal-backdrop fade" style="display:block;"></div>
 <div class="modal fade" id="modal" style="display:block;">
     <div class="modal-dialog ">
-        <form action="<?= url_to('documents-approve', esc($document->hash_id)) ?>" method="post">
+        <form id="documents-approve-form" action="<?= url_to('documents-approve', esc($document->hash_id)) ?>" method="post">
             <?= csrf_field() ?>
             <input type="hidden" name="return_url" value="<?= esc($returnUrl ?? current_url()) ?>">
             <div class="modal-content">
@@ -26,3 +26,27 @@
         </form>
     </div>
 </div>
+
+<script>
+    (function () {
+        var form = document.getElementById('documents-approve-form');
+        if (!form) {
+            return;
+        }
+
+        form.addEventListener('submit', function () {
+            try {
+                var submitBtn = form.querySelector('button[type="submit"]');
+                if (submitBtn) {
+                    submitBtn.disabled = true;
+                }
+
+                form.querySelectorAll('button').forEach(function (btn) {
+                    btn.disabled = true;
+                });
+            } catch (e) {
+                // ignore
+            }
+        });
+    })();
+</script>

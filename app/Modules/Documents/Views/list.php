@@ -335,6 +335,11 @@
         action="<?= url_to('documents-list') ?>"
         method="get"
         class="mb-3"
+        hx-get="<?= url_to('documents-list') ?>"
+        hx-target="#documents-results"
+        hx-swap="outerHTML"
+        hx-push-url="true"
+        hx-trigger="change from:select, change from:input[name=from], change from:input[name=to], change from:input[type=checkbox], submit"
     >
         <input type="hidden" name="sort" value="<?= esc($sort ?? 'newest') ?>">
         <div class="row justify-content-center mb-2 g-0">
@@ -433,7 +438,7 @@
                     id="documents-filter-from"
                     value="<?= esc($fromDate ?? '') ?>"
                     class="form-control documents-filter-pill"
-                    placeholder="From mm/dd/yyyy"
+                    placeholder="From yyyy-mm-dd"
                 >
             </div>
 
@@ -444,7 +449,7 @@
                     id="documents-filter-to"
                     value="<?= esc($toDate ?? '') ?>"
                     class="form-control documents-filter-pill"
-                    placeholder="To mm/dd/yyyy"
+                    placeholder="To yyyy-mm-dd"
                 >
             </div>
 
@@ -461,368 +466,19 @@
         </div>
     </form>
 
-    <?php if (! empty($documents)) : ?>
-        <div
-            id="documents-cards-view"
-            class="row g-3 documents-grid documents-view"
-            _="on htmx:afterSwap from .document-card-actions if event.target.querySelector('i.fas.fa-star') then put event.target.closest('.col-12') at the start of me end"
-        >
-            <?php foreach ($documents as $document) : ?>
-                <div class="col-12 col-sm-6 col-md-4 col-lg-3">
-                    <div
-                        class="card h-100 shadow-sm document-card"
-                        data-document-url="<?= ! empty($document->url) ? esc($document->url) : '' ?>"
-                    >
-                        <div class="card-body d-flex flex-column text-center">
-                            <div class="mb-2">
-                                <?php
-                                    $cardIconClass = 'fa-file-alt';
-                                    $cardIconColor = 'text-secondary';
-                                    $cardExt = strtolower((string) ($document->file_extension ?? ''));
-                                    
-                                    // Document types
-                                    if ($cardExt === 'pdf') {
-                                        $cardIconClass = 'fa-file-pdf';
-                                        $cardIconColor = 'text-danger'; 
-                                    } 
-                                    // Word documents
-                                    elseif (in_array($cardExt, ['doc', 'docx', 'docm', 'dot', 'dotx', 'dotm'], true)) {
-                                        $cardIconClass = 'fa-file-word';
-                                        $cardIconColor = 'text-primary'; 
-                                    } 
-                                    // Excel/Spreadsheets
-                                    elseif (in_array($cardExt, ['xls', 'xlsx', 'xlsm', 'xlsb', 'xlt', 'xltx', 'xltm'], true)) {
-                                        $cardIconClass = 'fa-file-excel';
-                                        $cardIconColor = 'text-success'; 
-                                    }
-                                    // CSV files
-                                    elseif ($cardExt === 'csv') {
-                                        $cardIconClass = 'fa-file-csv';
-                                        $cardIconColor = 'text-success'; 
-                                    }
-                                    // PowerPoint
-                                    elseif (in_array($cardExt, ['ppt', 'pptx', 'pptm', 'pot', 'potx', 'potm', 'pps', 'ppsx', 'ppsm'], true)) {
-                                        $cardIconClass = 'fa-file-powerpoint';
-                                        $cardIconColor = 'text-warning'; 
-                                    }
-                                    // Images
-                                    elseif (in_array($cardExt, ['jpg', 'jpeg', 'png', 'gif', 'bmp', 'svg', 'webp', 'tiff', 'tif'], true)) {
-                                        $cardIconClass = 'fa-file-image';
-                                        $cardIconColor = 'text-info'; 
-                                    }
-                                    // Archives
-                                    elseif (in_array($cardExt, ['zip', 'rar', '7z', 'tar', 'gz', 'bz2', 'xz'], true)) {
-                                        $cardIconClass = 'fa-file-archive';
-                                        $cardIconColor = 'text-dark'; 
-                                    }
-                                    // Text files
-                                    elseif (in_array($cardExt, ['txt', 'rtf', 'md', 'log', 'ini', 'conf', 'yml', 'yaml', 'json', 'xml', 'html', 'htm'], true)) {
-                                        $cardIconClass = 'fa-file-alt';
-                                        $cardIconColor = 'text-muted'; 
-                                    }
-                                    // Audio files
-                                    elseif (in_array($cardExt, ['mp3', 'wav', 'ogg', 'flac', 'aac', 'wma', 'm4a'], true)) {
-                                        $cardIconClass = 'fa-file-audio';
-                                        $cardIconColor = 'text-purple'; 
-                                    }
-                                    // Video files
-                                    elseif (in_array($cardExt, ['mp4', 'avi', 'mov', 'wmv', 'flv', 'mkv', 'webm', 'm4v'], true)) {
-                                        $cardIconClass = 'fa-file-video';
-                                        $cardIconColor = 'text-indigo'; 
-                                    }
-                                    // Code files
-                                    elseif (in_array($cardExt, ['php', 'js', 'css', 'py', 'java', 'cpp', 'c', 'h', 'sql', 'sh', 'bat'], true)) {
-                                        $cardIconClass = 'fa-file-code';
-                                        $cardIconColor = 'text-brown'; 
-                                    }
-                                    // Adobe files
-                                    elseif ($cardExt === 'psd') {
-                                        $cardIconClass = 'fa-file-image';
-                                        $cardIconColor = 'text-pink'; 
-                                    } elseif (in_array($cardExt, ['ai', 'eps'], true)) {
-                                        $cardIconClass = 'fa-file-image';
-                                        $cardIconColor = 'text-orange'; 
-                                    } elseif (in_array($cardExt, ['indd', 'idml'], true)) {
-                                        $cardIconClass = 'fa-file-alt';
-                                        $cardIconColor = 'text-deep-purple'; 
-                                    }
-                                    // E-book formats
-                                    elseif (in_array($cardExt, ['epub', 'mobi', 'azw', 'azw3'], true)) {
-                                        $cardIconClass = 'fa-book';
-                                        $cardIconColor = 'text-teal';
-                                    }
-                                ?>
-                                <i class="fas <?= esc($cardIconClass) ?> document-card-icon <?= esc($cardIconColor) ?>"></i>
-                            </div>
-
-                            <h5 class="card-title document-card-title mb-1">
-                                <?= esc($document->title ?? $document->document_type ?? 'Document') ?>
-                            </h5>
-
-                            <?php if (! empty($document->document_number)) : ?>
-                                <div class="document-card-number mb-3">
-                                    <?= esc($document->document_number) ?>
-                                </div>
-                            <?php else : ?>
-                                <div class="mb-2"></div>
-                            <?php endif ?>
-
-                            <div class="document-card-meta mb-3">
-                                <?php if (! empty($document->document_types)) : ?>
-                                    <div>
-                                        <?= esc($document->file_extension) ?>
-                                      
-                                    </div>
-                                <?php endif ?>
-
-                                <?php if (! empty($document->uploaded_at)) : ?>
-                                    <div><?= lang('DocumentType.uploaded') ?>: <?= esc($document->uploaded_at) ?></div>
-                                <?php endif ?>
-
-                                <?php if (! empty($document->document_type)) : ?>
-                                    <div><?= lang('DocumentType.documentType') ?>: <?= esc($document->document_type) ?></div>
-                                <?php endif ?>
-                            </div>
-
-                            <div class="mt-auto document-card-footer d-flex justify-content-between align-items-center">
-                                <div class="text-start">
-                                    <?php
-                                        $badgeText  = $document->document_type ?? '';
-                                        $badgeClass = 'bg-secondary';
-
-                                        $typeLabel = strtolower(trim((string) $badgeText));
-                                        if ($typeLabel === 'quality') {
-                                            $badgeClass = 'bg-primary';
-                                        } elseif ($typeLabel === 'safety') {
-                                            $badgeClass = 'bg-danger';
-                                        } elseif ($typeLabel === 'environment' || $typeLabel === 'environmental') {
-                                            $badgeClass = 'bg-success';
-                                        } elseif ($typeLabel === 'production' || $typeLabel === 'commercial') {
-                                            $badgeClass = 'bg-warning text-dark';
-                                        }
-                                    ?>
-
-                                    <?php if (! empty($badgeText)) : ?>
-                                        <span class="badge <?= esc($badgeClass) ?>">
-                                            <?= esc($badgeText) ?>
-                                        </span>
-                                    <?php endif ?>
-                                </div>
-
-                                <?= view('App\\Modules\\Documents\\Views\\_pin_actions', ['document' => $document, 'context' => 'card']) ?>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            <?php endforeach ?>
-        </div>
-
-        <div id="documents-list-view" class="documents-view d-none">
-            <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0 documents-table">
-                    <thead>
-                        <tr>
-                            <th><?= lang('DocumentType.name') ?></th>
-                            <th><?= lang('DocumentType.number') ?></th>
-                            <!-- <th><?= lang('DocumentType.owner') ?></th> -->
-                            <th><?= lang('DocumentType.documentType') ?></th>
-                            <th><?= lang('DocumentType.uploaded') ?></th>
-                            <th><?= lang('DocumentType.size') ?></th>
-                            <th class="text-end"><?= lang('DocumentType.actions') ?></th>
-                        </tr>
-                    </thead>
-                    <tbody
-                        _="on htmx:afterSwap from .document-card-actions if event.target.querySelector('i.fas.fa-star') then put event.target.closest('tr') at the start of me end"
-                    >
-                        <?php foreach ($documents as $document) : ?>
-                            <?php
-                                $listTypeText  = $document->document_type ?? '';
-                                $listTypeClass = 'bg-secondary';
-                                
-                                // Determine icon class and color for list view too
-                                $fileIconClass = 'fa-file-alt';
-                                $fileIconColor = 'text-secondary'; // Default color
-                                $rowExt = strtolower((string) ($document->file_extension ?? ''));
-                                
-                                // Document types
-                                if ($rowExt === 'pdf') {
-                                    $fileIconClass = 'fa-file-pdf';
-                                    $fileIconColor = 'text-danger'; // Red
-                                }
-                                // Word documents
-                                elseif (in_array($rowExt, ['doc', 'docx', 'docm', 'dot', 'dotx', 'dotm'], true)) {
-                                    $fileIconClass = 'fa-file-word';
-                                    $fileIconColor = 'text-primary'; // Blue
-                                }
-                                // Excel/Spreadsheets
-                                elseif (in_array($rowExt, ['xls', 'xlsx', 'xlsm', 'xlsb', 'xlt', 'xltx', 'xltm'], true)) {
-                                    $fileIconClass = 'fa-file-excel';
-                                    $fileIconColor = 'text-success'; // Green
-                                }
-                                // CSV files
-                                elseif ($rowExt === 'csv') {
-                                    $fileIconClass = 'fa-file-csv';
-                                    $fileIconColor = 'text-success'; // Green like Excel
-                                }
-                                // PowerPoint
-                                elseif (in_array($rowExt, ['ppt', 'pptx', 'pptm', 'pot', 'potx', 'potm', 'pps', 'ppsx', 'ppsm'], true)) {
-                                    $fileIconClass = 'fa-file-powerpoint';
-                                    $fileIconColor = 'text-warning'; // Orange
-                                }
-                                // Images
-                                elseif (in_array($rowExt, ['jpg', 'jpeg', 'png', 'gif', 'bmp', 'svg', 'webp', 'tiff', 'tif'], true)) {
-                                    $fileIconClass = 'fa-file-image';
-                                    $fileIconColor = 'text-info'; // Cyan
-                                }
-                                // Archives
-                                elseif (in_array($rowExt, ['zip', 'rar', '7z', 'tar', 'gz', 'bz2', 'xz'], true)) {
-                                    $fileIconClass = 'fa-file-archive';
-                                    $fileIconColor = 'text-dark'; // Dark
-                                }
-                                // Text files
-                                elseif (in_array($rowExt, ['txt', 'rtf', 'md', 'log', 'ini', 'conf', 'yml', 'yaml', 'json', 'xml', 'html', 'htm'], true)) {
-                                    $fileIconClass = 'fa-file-alt';
-                                    $fileIconColor = 'text-muted'; // Gray
-                                }
-                                // Audio files
-                                elseif (in_array($rowExt, ['mp3', 'wav', 'ogg', 'flac', 'aac', 'wma', 'm4a'], true)) {
-                                    $fileIconClass = 'fa-file-audio';
-                                    $fileIconColor = 'text-purple'; // Purple
-                                }
-                                // Video files
-                                elseif (in_array($rowExt, ['mp4', 'avi', 'mov', 'wmv', 'flv', 'mkv', 'webm', 'm4v'], true)) {
-                                    $fileIconClass = 'fa-file-video';
-                                    $fileIconColor = 'text-indigo'; // Indigo
-                                }
-                                // Code files
-                                elseif (in_array($rowExt, ['php', 'js', 'css', 'py', 'java', 'cpp', 'c', 'h', 'sql', 'sh', 'bat'], true)) {
-                                    $fileIconClass = 'fa-file-code';
-                                    $fileIconColor = 'text-brown'; // Brown
-                                }
-                                // Adobe files
-                                elseif ($rowExt === 'psd') {
-                                    $fileIconClass = 'fa-file-image';
-                                    $fileIconColor = 'text-pink'; // Pink
-                                } elseif (in_array($rowExt, ['ai', 'eps'], true)) {
-                                    $fileIconClass = 'fa-file-image';
-                                    $fileIconColor = 'text-orange'; // Orange
-                                } elseif (in_array($rowExt, ['indd', 'idml'], true)) {
-                                    $fileIconClass = 'fa-file-alt';
-                                    $fileIconColor = 'text-deep-purple'; // Deep purple
-                                }
-                                // E-book formats
-                                elseif (in_array($rowExt, ['epub', 'mobi', 'azw', 'azw3'], true)) {
-                                    $fileIconClass = 'fa-book';
-                                    $fileIconColor = 'text-teal'; // Teal
-                                }
-                                
-                                // Your existing badge class logic
-                                $typeLabel = strtolower(trim((string) $listTypeText));
-                                if ($typeLabel === 'quality') {
-                                    $listTypeClass = 'bg-primary';
-                                } elseif ($typeLabel === 'safety') {
-                                    $listTypeClass = 'bg-danger';
-                                } elseif ($typeLabel === 'environment' || $typeLabel === 'environmental') {
-                                    $listTypeClass = 'bg-success';
-                                } elseif ($typeLabel === 'production' || $typeLabel === 'commercial') {
-                                    $listTypeClass = 'bg-warning text-dark';
-                                }
-                            ?>
-                            <tr
-                                class="documents-table-row"
-                                data-document-url="<?= ! empty($document->url) ? esc($document->url) : '' ?>"
-                            >
-                                <td>
-                                    <div class="d-flex align-items-center">
-                                        <i class="fas <?= esc($fileIconClass) ?> <?= esc($fileIconColor) ?> me-2"></i>
-                                        <span class="documents-table-name">
-                                            <?= esc($document->title ?? $document->document_type ?? 'Document') ?>
-                                        </span>
-                                    </div>
-                                </td>
-                                <td>
-                                    <?= ! empty($document->document_number) ? esc($document->document_number) : '&mdash;' ?>
-                                </td>
-                                <td>
-                                    <?php if (! empty($document->document_types)) : ?>
-                                        <span class="badge documents-table-owner-badge">
-                                            <?= esc($document->document_types) ?>
-                                        </span>
-                                    <?php else : ?>
-                                        &mdash;
-                                    <?php endif ?>
-                                </td>
-                                <td>
-                                    <?php if (! empty($listTypeText)) : ?>
-                                        <span class="badge documents-table-type-badge <?= esc($listTypeClass) ?>">
-                                            <?= esc($listTypeText) ?>
-                                        </span>
-                                    <?php else : ?>
-                                        &mdash;
-                                    <?php endif ?>
-                                </td>
-                                <td>
-                                    <?php if (! empty($document->uploaded_at)) : ?>
-                                        <span class="documents-table-date">
-                                            <?= esc($document->uploaded_at) ?>
-                                        </span>
-                                    <?php else : ?>
-                                        &mdash;
-                                    <?php endif ?>
-                                </td>
-                                <td>
-                                    <?php
-                                        $sizeLabel = null;
-                                        if (isset($document->file_size) && (int) $document->file_size > 0) {
-                                            $bytes = (int) $document->file_size;
-                                            if ($bytes >= 1073741824) {
-                                                $sizeLabel = round($bytes / 1073741824, 2) . ' GB';
-                                            } elseif ($bytes >= 1048576) {
-                                                $sizeLabel = round($bytes / 1048576, 2) . ' MB';
-                                            } elseif ($bytes >= 1024) {
-                                                $sizeLabel = round($bytes / 1024, 2) . ' KB';
-                                            } else {
-                                                $sizeLabel = $bytes . ' B';
-                                            }
-                                        }
-                                    ?>
-                                    <?php if ($sizeLabel !== null) : ?>
-                                        <span class="documents-table-date">
-                                            <?= esc($sizeLabel) ?>
-                                        </span>
-                                    <?php else : ?>
-                                        &mdash;
-                                    <?php endif ?>
-                                </td>
-                                <td class="text-end">
-                                    <?= view('App\\Modules\\Documents\\Views\\_pin_actions', ['document' => $document, 'context' => 'row']) ?>
-                                </td>
-                            </tr>
-                        <?php endforeach ?>
-                    </tbody>
-                </table>
-            </div>
-        </div>
-    <?php else : ?>
-        <div class="row">
-            <div class="col-12">
-                <div class="text-center py-4 text-muted">
-                    <?= lang('DocumentType.noDocumentsFound') ?>
-                </div>
-            </div>
-        </div>
-    <?php endif ?>
-
-    <?php if (isset($pager)) : ?>
-        <div class="mt-3 text-center">
-            <?= $pager->links('default', 'bonfire_full') ?>
-        </div>
-    <?php endif ?>
+    <?= view('App\\Modules\\Documents\\Views\\_list_results', [
+        'documents' => $documents ?? [],
+        'pager' => $pager ?? null,
+    ]) ?>
 </x-admin-box>
 
 <script>
     document.addEventListener('DOMContentLoaded', function () {
-        if (typeof flatpickr !== 'undefined') {
+        function setupFlatpickr() {
+            if (typeof flatpickr === 'undefined') {
+                return;
+            }
+
             flatpickr('#documents-filter-from', {
                 enableTime: false,
                 dateFormat: 'Y-m-d',
@@ -851,53 +507,65 @@
                 target.closest('.dropdown-menu');
         }
 
-        var cards = document.querySelectorAll('.document-card[data-document-url]');
+        function bindDocumentLinks(root) {
+            root = root || document;
 
-        cards.forEach(function (card) {
-            var url = card.getAttribute('data-document-url');
-            if (!url) {
-                return;
-            }
+            root.querySelectorAll('.document-card[data-document-url]').forEach(function (card) {
+                if (card.dataset.boundClick === '1') {
+                    return;
+                }
+                card.dataset.boundClick = '1';
 
-            card.style.cursor = 'pointer';
-
-            card.addEventListener('click', function (event) {
-                var target = event.target;
-
-                if (isInsideControl(target)) {
+                var url = card.getAttribute('data-document-url');
+                if (!url) {
                     return;
                 }
 
-                window.open(url, '_blank');
+                card.style.cursor = 'pointer';
+                card.addEventListener('click', function (event) {
+                    var target = event.target;
+                    if (isInsideControl(target)) {
+                        return;
+                    }
+                    window.open(url, '_blank');
+                });
             });
-        });
 
-        var rows = document.querySelectorAll('.documents-table-row[data-document-url]');
+            root.querySelectorAll('.documents-table-row[data-document-url]').forEach(function (row) {
+                if (row.dataset.boundClick === '1') {
+                    return;
+                }
+                row.dataset.boundClick = '1';
 
-        rows.forEach(function (row) {
-            var url = row.getAttribute('data-document-url');
-            if (!url) {
-                return;
-            }
-
-            row.addEventListener('click', function (event) {
-                var target = event.target;
-
-                if (isInsideControl(target)) {
+                var url = row.getAttribute('data-document-url');
+                if (!url) {
                     return;
                 }
 
-                window.open(url, '_blank');
+                row.addEventListener('click', function (event) {
+                    var target = event.target;
+                    if (isInsideControl(target)) {
+                        return;
+                    }
+                    window.open(url, '_blank');
+                });
             });
-        });
+        }
 
-        var cardsView = document.getElementById('documents-cards-view');
-        var listView = document.getElementById('documents-list-view');
-        var cardBtn = document.getElementById('view-toggle-cards');
-        var listBtn = document.getElementById('view-toggle-list');
+        setupFlatpickr();
+        bindDocumentLinks(document);
 
-        if (cardsView && listView && cardBtn && listBtn) {
-            var STORAGE_KEY = 'documents_view_mode';
+        var STORAGE_KEY = 'documents_view_mode';
+
+        function applySavedViewMode() {
+            var cardsView = document.getElementById('documents-cards-view');
+            var listView = document.getElementById('documents-list-view');
+            var cardBtn = document.getElementById('view-toggle-cards');
+            var listBtn = document.getElementById('view-toggle-list');
+
+            if (!cardsView || !listView || !cardBtn || !listBtn) {
+                return;
+            }
 
             function setView(mode) {
                 if (mode === 'list') {
@@ -920,13 +588,19 @@
                 }
             }
 
-            cardBtn.addEventListener('click', function () {
-                setView('cards');
-            });
+            if (cardBtn.dataset.boundClick !== '1') {
+                cardBtn.dataset.boundClick = '1';
+                cardBtn.addEventListener('click', function () {
+                    setView('cards');
+                });
+            }
 
-            listBtn.addEventListener('click', function () {
-                setView('list');
-            });
+            if (listBtn.dataset.boundClick !== '1') {
+                listBtn.dataset.boundClick = '1';
+                listBtn.addEventListener('click', function () {
+                    setView('list');
+                });
+            }
 
             var savedMode = null;
             try {
@@ -942,6 +616,8 @@
             }
         }
 
+        applySavedViewMode();
+
         var filterForm = document.getElementById('documents-filter-form');
         if (filterForm) {
             var searchInput = filterForm.querySelector('input[name="q"]');
@@ -950,38 +626,26 @@
             var sortInput = filterForm.querySelector('input[name="sort"]');
             var sortLinks = document.querySelectorAll('#documents-sort-dropdown + .dropdown-menu a[data-sort-value]');
 
-            function submitCleanFilters() {
-                var actionUrl = filterForm.getAttribute('action') || window.location.pathname;
-                var formData = new FormData(filterForm);
-                var params = new URLSearchParams();
-
-                formData.forEach(function (value, key) {
-                    if (value === null) {
+            function syncFilterToggleClasses() {
+                filterForm.querySelectorAll('.documents-filter-toggle').forEach(function (label) {
+                    var checkbox = label.querySelector('input[type="checkbox"]');
+                    if (!checkbox) {
                         return;
                     }
 
-                    if (typeof value === 'string') {
-                        value = value.trim();
+                    if (checkbox.checked) {
+                        label.classList.add('documents-filter-toggle--active');
+                    } else {
+                        label.classList.remove('documents-filter-toggle--active');
                     }
-
-                    if (value === '') {
-                        return;
-                    }
-
-                    if (key === 'sort' && value === 'newest') {
-                        return;
-                    }
-
-                    params.append(key, value);
                 });
-
-                var query = params.toString();
-                window.location.href = query ? (actionUrl + '?' + query) : actionUrl;
             }
 
-            filterInputs.forEach(function (input) {
-                input.addEventListener('change', function () {
-                    submitCleanFilters();
+            syncFilterToggleClasses();
+
+            filterForm.querySelectorAll('.documents-filter-toggle input[type="checkbox"]').forEach(function (checkbox) {
+                checkbox.addEventListener('change', function () {
+                    syncFilterToggleClasses();
                 });
             });
 
@@ -989,6 +653,7 @@
                 clearButton.addEventListener('click', function () {
                     if (searchInput) {
                         searchInput.value = '';
+
                     }
 
                     filterInputs.forEach(function (input) {
@@ -1004,6 +669,8 @@
                         }
                     });
 
+                    syncFilterToggleClasses();
+
                     try {
                         filterForm.querySelectorAll('input[type="hidden"]').forEach(function (hidden) {
                             if (hidden.name !== 'csrf_token' && hidden.name !== 'csrf_test_name') {
@@ -1018,7 +685,11 @@
                         sortInput.value = 'newest';
                     }
 
-                    submitCleanFilters();
+                    if (window.htmx) {
+                        htmx.trigger(filterForm, 'submit');
+                    } else {
+                        filterForm.submit();
+                    }
                 });
             }
 
@@ -1030,10 +701,46 @@
                         var value = link.getAttribute('data-sort-value') || '';
                         sortInput.value = value || 'newest';
 
-                        submitCleanFilters();
+                        if (window.htmx) {
+                            htmx.trigger(filterForm, 'submit');
+                        } else {
+                            filterForm.submit();
+                        }
                     });
                 });
             }
+        }
+
+        if (window.htmx) {
+            document.body.addEventListener('htmx:configRequest', function (event) {
+                var elt = event.detail && event.detail.elt;
+                if (!elt || elt.id !== 'documents-filter-form') {
+                    return;
+                }
+
+                var params = event.detail.parameters || {};
+
+                Object.keys(params).forEach(function (key) {
+                    var value = params[key];
+                    if (typeof value === 'string') {
+                        value = value.trim();
+                    }
+                    if (value === '' || value === null) {
+                        delete params[key];
+                    }
+                });
+
+                if (params.sort === 'newest') {
+                    delete params.sort;
+                }
+            });
+
+            document.body.addEventListener('htmx:afterSwap', function (event) {
+                if (event.target && event.target.id === 'documents-results') {
+                    bindDocumentLinks(event.target);
+                    applySavedViewMode();
+                }
+            });
         }
     });
 </script>
