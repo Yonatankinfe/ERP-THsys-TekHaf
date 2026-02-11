@@ -256,6 +256,14 @@ class WorkEntriesModel extends Model
         return $this->where('hash_id', $hashId)->first();
     }
 
+    public function findByEmployeeIdAndDate(int $employeeId, string $date): ?WorkEntry
+    {
+        return $this->where([
+                'employee_id' => $employeeId,
+                'date' => $date,
+            ])->first();
+    }
+
     /**
      * Get work entries by employee and date range
      *

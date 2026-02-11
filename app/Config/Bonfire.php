@@ -73,15 +73,22 @@ class Bonfire extends BonfireBonfire
         'store-issue-vouchers-list' => 8,
         'stocktransfer-list' => 15,
         'leaves-list' => 16,
-        'suppliers-list' => 22,
-
-        'items-list' => 23,
-        'parts-list' => 24,
+        // HR modules
+        'jobs-list' => 17,
+        'recruitments-list' => 18,
+        'performances-list' => 19,
+        'trainings-list' => 20,   
+        'transfers-list' => 21,
+        'personnels-list' => 22,
+        'suppliers-list' => 23,
+        'items-list' => 24,
+        'parts-list' => 25,
         'warehouselocations-list' => 25,
         'vehicles-list' => 26,
         'vehicleidentification-list' => 27,
 
         'disciplines-list' => 29,
+        'grievances-list' => 30,
         'qpmmetrics-list' => 31,     
         'pages-list' => 32,
         'user-list' => 36,
@@ -91,5 +98,6 @@ class Bonfire extends BonfireBonfire
         'salesreports-list' => 46,
         'inventoryreport-list' => 48,
         'maintenancereport-list' => 50,
+        'documents-reports-list' => 51,
     ];
 }

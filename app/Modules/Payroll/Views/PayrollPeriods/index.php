@@ -1,7 +1,6 @@
 <?php $this->extend('master') ?>
 
 <?php $this->section('main') ?>
-<div class="container-fluid px-4">
     
     <!-- Page Header -->
     <div class="d-flex justify-content-between align-items-center mb-4">
@@ -303,7 +302,7 @@
             <?php endif; ?>
         </div>
     </div>
-</div>
+
 
 <!-- Generate Next Period Modal Container -->
 <div class="modal fade" id="generateNextPeriodModal" tabindex="-1" aria-labelledby="generateNextPeriodModalLabel" aria-hidden="true">

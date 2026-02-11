@@ -1,7 +1,6 @@
 <?php $this->extend('master') ?>
 
 <?php $this->section('main') ?>
-<div class="container-fluid px-4">
     <!-- Page Header -->
     <div class="d-flex justify-content-between align-items-center mb-4">
         <div>
@@ -158,7 +157,7 @@
             </div>
         </div>
     </div>
-</div>
+
 
 <script>
 document.addEventListener('DOMContentLoaded', function() {

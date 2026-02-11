@@ -7,7 +7,7 @@
                 <h2 class="text-2xl font-semibold"><?= lang('Purchasing.storeRequisitionsTitle') ?></h2>
             </div>
             <?php if (auth()->user()->can('storerequisitions.create')): ?>
-                <div class="col-auto">          
+                <div class="col-auto">
 
             <a href="<?= url_to('storerequisitions-pending-list') ?>" class="d-inline-flex align-items-center btn btn-outline-warning text-decoration-none px-3 me-1 rounded-pill"><?= lang(
             'Purchasing.pendingApprovals',

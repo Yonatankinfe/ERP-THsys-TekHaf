@@ -45,6 +45,18 @@ class PromotionApplicationsModel extends Model
                     ->where('employee_id', $employeeId);
     }
 
+    public function findExistingApplication($jobId, $employeeId, $postedDate = null)
+    {
+        $query = $this->where('job_id', $jobId)
+                      ->where('employee_id', $employeeId);
+
+        if (! empty($postedDate)) {
+            $query->where('applied_at >=', $postedDate);
+        }
+
+        return $query->first();
+    }
+
     /**
      * get 
      * 
