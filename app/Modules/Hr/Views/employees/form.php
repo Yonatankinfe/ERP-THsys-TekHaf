@@ -21,7 +21,8 @@ if (!is_null($employee->id ?? null)) {
     </div>
 </x-page-head>
 
-<form action="<?= $adminLink . 'save' ?>" method="post" enctype="multipart/form-data" autocomplete="off">    <?= csrf_field() ?>
+<form action="<?= $adminLink . 'save' ?>" method="post" enctype="multipart/form-data" autocomplete="off">   
+    <?= csrf_field() ?>
     <?php if (! is_null($employee->id ?? null)) : ?>
         <input type="hidden" name="id" value="<?= $employee->id ?>">
         <input type="hidden" name="hash_id" value="<?= $employee->hash_id ?>"> <!-- Add hash_id -->
@@ -335,11 +336,11 @@ if (!is_null($employee->id ?? null)) {
                                 <?php if (empty($employees)): ?>
                                     <li class="dropdown-item text-center text-muted py-2">No employees found</li>
                                 <?php else: ?>
-                                    <?php foreach ($employees as $employee): ?>
+                                    <?php foreach ($employees as $employeeRaw): ?>
                                         <li>
-                                            <a class="dropdown-item select-employee" href="#" data-value="<?= esc($employee->id) ?>" data-text="<?= esc(($employee->first_name ?? '') . ' ' . ($employee->last_name ?? '')) ?>">
-                                                <div class="fw-bold"><?= esc(($employee->first_name ?? '') . ' ' . ($employee->last_name ?? '')) ?></div>
-                                                <small class="text-muted d-block"><?= esc($employee->employee_code ?? 'N/A') ?></small>
+                                            <a class="dropdown-item select-employee" href="#" data-value="<?= esc($employeeRaw->id) ?>" data-text="<?= esc(($employeeRaw->first_name ?? '') . ' ' . ($employeeRaw       ->last_name ?? '')) ?>">
+                                                <div class="fw-bold"><?= esc(($employeeRaw->first_name ?? '') . ' ' . ($employeeRaw->last_name ?? '')) ?></div>
+                                                <small class="text-muted d-block"><?= esc($employeeRaw->employee_code ?? 'N/A') ?></small>
                                             </a>
                                         </li>
                                     <?php endforeach; ?>
@@ -413,8 +414,7 @@ if (!is_null($employee->id ?? null)) {
                     <label for="placeOfAssignment" class=""><?= lang('Hr.placeOfAssignment') ?></label>
                     <div class="line-input-group d-flex align-items-center border-bottom">
                         <i class="bi bi-pin-map fs-5 text-secondary me-3"></i>
-                        <input type="text" class="form-control border-0 shadow-none px-0" id="placeOfAssignment" name="place_of_assignment" value="<?= old('place_of_assignment', $employee->place_of_assignment ?? '') ?>">
-                    </div>
+                        <input type="text" class="form-control border-0 shadow-none px-0" id="placeOfAssignment" name="place_of_assignment" value="<?= old('place_of_assignment', $employee->place_of_assignment ?? '') ?>">                    </div>
                 </div>
 
                 <div class="col-md-6">
@@ -606,19 +606,10 @@ if (!is_null($employee->id ?? null)) {
                     </div>
                 </div>
 
-                <div class="col-md-6">
-                    <label for="employee_cell_phone_number" class=""><?= lang('Hr.cellNumber') ?></label>
-                    <div class="line-input-group d-flex align-items-center border-bottom">
-                        <i class="bi bi-phone fs-5 text-secondary me-3"></i>
-                        <span class="text-muted pe-2">+251</span>
-                        <input type="text" class="form-control border-0 shadow-none px-0" 
-                            id="employee_cell_phone_number" name="cell_phone_number" 
-                            value="<?= old('cell_phone_number', $employee->cell_phone_number ?? '') ?>">
-                    </div>
-                </div>
+                
 
                 <div class="col-md-6">
-                    <label for="employee_phone_number" class=""><?= lang('Hr.phoneNumber') ?></label>
+                    <label for="employee_phone_number" class=""><?= lang('Hr.secondePhoneNumber') ?></label>
                     <div class="line-input-group d-flex align-items-center border-bottom">
                         <i class="bi bi-telephone fs-5 text-secondary me-3"></i>
                         <span class="text-muted pe-2">+251</span>
@@ -698,13 +689,13 @@ if (!is_null($employee->id ?? null)) {
                         <i class="bi bi-person fs-5 text-secondary me-3" title="Emergency Contact Name"></i>
                         <div class="row g-2 w-100">
                             <div class="col-md-4">
-                                <input type="text" class="form-control border-0 shadow-none px-0" id="refname" name="incident_ref_first_name"  value="<?= old('incident_ref_first_name', $employee->incident_ref_first_name ?? '') ?>">
+                                <input type="text" class="form-control border-0 shadow-none px-0" id="refname" placeholder="First name" name="incident_ref_first_name"  value="<?= old('incident_ref_first_name', $employee->incident_ref_first_name ?? '') ?>">
                             </div>
                             <div class="col-md-4">
-                                <input type="text" class="form-control border-0 shadow-none px-0" id="refMname" name="incident_ref_middle_name"  value="<?= old('incident_ref_middle_name', $employee->incident_ref_middle_name ?? '') ?>">
+                                <input type="text" class="form-control border-0 shadow-none px-0" id="refMname"  placeholder="Middle name" name="incident_ref_middle_name"  value="<?= old('incident_ref_middle_name', $employee->incident_ref_middle_name ?? '') ?>">
                             </div>
                             <div class="col-md-4">
-                                <input type="text" class="form-control border-0 shadow-none px-0" id="refLname" name="incident_ref_last_name"  value="<?= old('incident_ref_last_name', $employee->incident_ref_last_name ?? '') ?>">
+                                <input type="text" class="form-control border-0 shadow-none px-0" id="refLname"  placeholder="Last name" name="incident_ref_last_name"  value="<?= old('incident_ref_last_name', $employee->incident_ref_last_name ?? '') ?>">
                             </div>
                         </div>
                     </div>
@@ -723,16 +714,16 @@ if (!is_null($employee->id ?? null)) {
                         <i class="bi bi-house-door fs-5 text-secondary me-3" title="Emergency Contact Address"></i>
                         <div class="row g-2 w-100">
                             <div class="col-md-3">
-                                <input type="text" class="form-control border-0 shadow-none px-0" id="incident_ref_city" name="incident_ref_city"  value="<?= old('incident_ref_city', $employee->incident_ref_city ?? '') ?>">
+                                <input type="text" class="form-control border-0 shadow-none px-0" placeholder="City" id="incident_ref_city" name="incident_ref_city"  value="<?= old('incident_ref_city', $employee->incident_ref_city ?? '') ?>">
                             </div>
                             <div class="col-md-3">
-                                <input type="text" class="form-control border-0 shadow-none px-0" id="incident_ref_woreda_kebele" name="incident_ref_woreda_kebele"  value="<?= old('incident_ref_woreda_kebele', $employee->incident_ref_woreda_kebele ?? '') ?>">
+                                <input type="text" class="form-control border-0 shadow-none px-0" placeholder="Woreda/kebele" id="incident_ref_woreda_kebele" name="incident_ref_woreda_kebele"  value="<?= old('incident_ref_woreda_kebele', $employee->incident_ref_woreda_kebele ?? '') ?>">
                             </div>
                             <div class="col-md-3">
-                                <input type="text" class="form-control border-0 shadow-none px-0" id="incident_ref_home_number" name="incident_ref_home_number"  value="<?= old('incident_ref_home_number', $employee->incident_ref_home_number ?? '') ?>">
+                                <input type="text" class="form-control border-0 shadow-none px-0" placeholder="House number" id="incident_ref_home_number" name="incident_ref_home_number"  value="<?= old('incident_ref_home_number', $employee->incident_ref_home_number ?? '') ?>">
                             </div>
                             <div class="col-md-3">
-                                <input type="text" class="form-control border-0 shadow-none px-0" id="incident_ref_pobox" name="incident_ref_pobox"  value="<?= old('incident_ref_pobox', $employee->incident_ref_pobox ?? '') ?>">
+                                <input type="text" class="form-control border-0 shadow-none px-0" placeholder="PO.box" id="incident_ref_pobox" name="incident_ref_pobox"  value="<?= old('incident_ref_pobox', $employee->incident_ref_pobox ?? '') ?>">
                             </div>
                         </div>
                     </div>
@@ -751,13 +742,13 @@ if (!is_null($employee->id ?? null)) {
                             <i class="bi bi-person-heart fs-5 text-secondary me-3" title="Spouse Name"></i>
                             <div class="row g-2 w-100">
                                 <div class="col-md-4">
-                                    <input type="text" class="form-control border-0 shadow-none px-0" id="spousname" name="spouse_first_name"  value="<?= old('spouse_first_name', $employee->spouse_first_name ?? '') ?>">
+                                    <input type="text" class="form-control border-0 shadow-none px-0" id="spousname" placeholder="First name" name="spouse_first_name"  value="<?= old('spouse_first_name', $employee->spouse_first_name ?? '') ?>">
                                 </div>
                                 <div class="col-md-4">
-                                    <input type="text" class="form-control border-0 shadow-none px-0" id="spouseMname" name="spouse_middle_name" value="<?= old('spouse_middle_name', $employee->spouse_middle_name ?? '') ?>">
+                                    <input type="text" class="form-control border-0 shadow-none px-0" id="spouseMname" placeholder="Middle name" name="spouse_middle_name" value="<?= old('spouse_middle_name', $employee->spouse_middle_name ?? '') ?>">
                                 </div>
                                 <div class="col-md-4">
-                                    <input type="text" class="form-control border-0 shadow-none px-0" id="spouseLname" name="spouse_last_name"  value="<?= old('spouse_last_name', $employee->spouse_last_name ?? '') ?>">
+                                    <input type="text" class="form-control border-0 shadow-none px-0" id="spouseLname" placeholder="Last name" name="spouse_last_name"  value="<?= old('spouse_last_name', $employee->spouse_last_name ?? '') ?>">
                                 </div>
                             </div>
                         </div>
@@ -776,16 +767,16 @@ if (!is_null($employee->id ?? null)) {
                             <i class="bi bi-house-heart fs-5 text-secondary me-3" title="Spouse's Address"></i>
                             <div class="row g-2 w-100">
                                 <div class="col-md-3">
-                                    <input type="text" class="form-control border-0 shadow-none px-0" id="spouse_city" name="spouse_city"  value="<?= old('spouse_city', $employee->spouse_city ?? '') ?>">
+                                    <input type="text" class="form-control border-0 shadow-none px-0" placeholder="City" id="spouse_city" name="spouse_city"  value="<?= old('spouse_city', $employee->spouse_city ?? '') ?>">
                                 </div>
                                 <div class="col-md-3">
-                                    <input type="text" class="form-control border-0 shadow-none px-0" id="spouse_woreda_kebele" name="spouse_woreda_kebele"  value="<?= old('spouse_woreda_kebele', $employee->spouse_woreda_kebele ?? '') ?>">
+                                    <input type="text" class="form-control border-0 shadow-none px-0" placeholder="Woreda/kebele" id="spouse_woreda_kebele" name="spouse_woreda_kebele"  value="<?= old('spouse_woreda_kebele', $employee->spouse_woreda_kebele ?? '') ?>">
                                 </div>
                                 <div class="col-md-3">
-                                    <input type="text" class="form-control border-0 shadow-none px-0" id="spouse_home_number" name="spouse_home_number"  value="<?= old('spouse_home_number', $employee->spouse_home_number ?? '') ?>">
+                                    <input type="text" class="form-control border-0 shadow-none px-0" placeholder="House number" id="spouse_home_number" name="spouse_home_number"  value="<?= old('spouse_home_number', $employee->spouse_home_number ?? '') ?>">
                                 </div>
                                 <div class="col-md-3">
-                                    <input type="text" class="form-control border-0 shadow-none px-0" id="spouse_pobox" name="spouse_pobox"  value="<?= old('spouse_pobox', $employee->spouse_pobox ?? '') ?>">
+                                    <input type="text" class="form-control border-0 shadow-none px-0" placeholder="PO.box" id="spouse_pobox" name="spouse_pobox"  value="<?= old('spouse_pobox', $employee->spouse_pobox ?? '') ?>">
                                 </div>
                             </div>
                         </div>
@@ -2570,7 +2561,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     hx-trigger="click"
                     hx-swap="innerHTML"
                     _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                    <i class="fa fa-edit"></i> <?= lang('Jobs.edit') ?>
+                    <i class="fa fa-edit"></i> <?= lang('Hr.edit') ?>
                 </button>
 
                 <button class="btn btn-sm btn-outline-danger rounded-pill"
@@ -2579,7 +2570,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     hx-trigger="click"
                     hx-swap="innerHTML"
                     _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                    <i class="fa fa-trash"></i> <?= lang('Jobs.delete') ?>
+                    <i class="fa fa-trash"></i> <?= lang('Hr.delete') ?>
                 </button>
             </div>
         <?php endif; ?>
@@ -2725,7 +2716,7 @@ document.addEventListener('DOMContentLoaded', function() {
      <!-- Languages Tab -->
         <div class="tab-pane fade" id="languages-tab-pane" role="tabpanel" aria-labelledby="languages-tab" tabindex="0">
             <div class="p-3">
-                <h6 class="fw-semibold text-dark"><?= lang('Jobs.languages') ?></h6>
+                <h6 class="fw-semibold text-dark"><?= lang('Hr.languages') ?></h6>
                         <div id="languagesContainer">
                             <?php
                             // Parse languages from database or old input
@@ -2738,7 +2729,7 @@ document.addEventListener('DOMContentLoaded', function() {
                             ?>
                                 <div class="input-group mb-2">
                                     <select class="form-select" name="languages[name][]">
-                                        <option value="" disabled <?= empty($languageName) ? 'selected' : '' ?>><?= lang('Jobs.selectLanguage') ?></option>
+                                        <option value="" disabled <?= empty($languageName) ? 'selected' : '' ?>><?= lang('Hr.selectLanguage') ?></option>
                                         <option value="English" <?= $languageName === 'English' ? 'selected' : '' ?>><?= lang('Hr.english') ?></option>
                                         <option value="Amharic" <?= $languageName === 'Amharic' ? 'selected' : '' ?>><?= lang('Hr.amharic') ?></option>
                                         <option value="Spanish" <?= $languageName === 'Spanish' ? 'selected' : '' ?>><?= lang('Hr.spanish') ?></option>
@@ -2747,20 +2738,20 @@ document.addEventListener('DOMContentLoaded', function() {
                                         <option value="Chinese" <?= $languageName === 'Chinese' ? 'selected' : '' ?>><?= lang('Hr.chinese') ?></option>
                                     </select>
                                     <select class="form-select" name="languages[level][]">
-                                        <option value="" disabled <?= empty($languageLevel) ? 'selected' : '' ?>><?= lang('Jobs.selectLevel') ?></option>
-                                        <option value="Beginner" <?= $languageLevel === 'Beginner' ? 'selected' : '' ?>><?= lang('Jobs.beginner') ?></option>
-                                        <option value="Intermediate" <?= $languageLevel === 'Intermediate' ? 'selected' : '' ?>><?= lang('Jobs.intermediate') ?></option>
-                                        <option value="Advanced" <?= $languageLevel === 'Advanced' ? 'selected' : '' ?>><?= lang('Jobs.advanced') ?></option>
-                                        <option value="Fluent" <?= $languageLevel === 'Fluent' ? 'selected' : '' ?>><?= lang('Jobs.fluent') ?></option>
-                                        <option value="Native" <?= $languageLevel === 'Native' ? 'selected' : '' ?>><?= lang('Jobs.native') ?></option>
+                                        <option value="" disabled <?= empty($languageLevel) ? 'selected' : '' ?>><?= lang('Hr.selectLevel') ?></option>
+                                        <option value="Beginner" <?= $languageLevel === 'Beginner' ? 'selected' : '' ?>><?= lang('Hr.beginner') ?></option>
+                                        <option value="Intermediate" <?= $languageLevel === 'Intermediate' ? 'selected' : '' ?>><?= lang('Hr.intermediate') ?></option>
+                                        <option value="Advanced" <?= $languageLevel === 'Advanced' ? 'selected' : '' ?>><?= lang('Hr.advanced') ?></option>
+                                        <option value="Fluent" <?= $languageLevel === 'Fluent' ? 'selected' : '' ?>><?= lang('Hr.fluent') ?></option>
+                                        <option value="Native" <?= $languageLevel === 'Native' ? 'selected' : '' ?>><?= lang('Hr.native') ?></option>
                                     </select>
                                     <?php if ($index > 0): ?>
-                                        <button type="button" class="btn btn-outline-danger btn-sm rounded-pill ms-2 remove-language-btn"><?= lang('Jobs.remove') ?></button>
+                                        <button type="button" class="btn btn-outline-danger btn-sm rounded-pill ms-2 remove-language-btn"><?= lang('Hr.remove') ?></button>
                                     <?php endif; ?>
                                 </div>
                             <?php endforeach; ?>
                         </div>
-                        <button type="button" id="addLanguageBtn" class="btn btn-outline-secondary btn-sm rounded-pill mt-2"><?= lang('Jobs.addLanguage') ?></button>
+                        <button type="button" id="addLanguageBtn" class="btn btn-outline-secondary btn-sm rounded-pill mt-2"><?= lang('Hr.addLanguage') ?></button>
             </div>
 
             <script>
@@ -2786,7 +2777,7 @@ document.addEventListener('DOMContentLoaded', function() {
                         <option value="Fluent">Fluent</option>
                         <option value="Native">Native</option>
                     </select>
-                    <button type="button" class="btn btn-outline-danger btn-sm rounded-pill remove-language-btn"><?= lang('Jobs.remove') ?></button>
+                    <button type="button" class="btn btn-outline-danger btn-sm rounded-pill remove-language-btn"><?= lang('Hr.remove') ?></button>
                 `;
                 container.appendChild(newLanguageGroup);
             });
@@ -2803,7 +2794,7 @@ document.addEventListener('DOMContentLoaded', function() {
     
     <div class="tab-pane fade" id="terminated-tab-pane" role="tabpanel" aria-labelledby="terminated-tab" tabindex="0">
         <dl class="row mt-4">
-            <dt class="col-sm-3"><?= lang('Jobs.terminationDate') ?></dt>
+            <dt class="col-sm-3"><?= lang('Hr.terminationDate') ?></dt>
             <dd class="col-sm-9 fw-semibold">
             <div>
                 <div class="line-input-group d-flex align-items-center border-bottom">
@@ -2823,7 +2814,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     <div class="d-flex gap-2 w-100">
                         <!-- Day -->
                         <select id="terminated_day" class="form-select border-0 shadow-none flex-fill">
-                            <option value="" disabled <?= empty($td) ? 'selected' : '' ?>><?= lang('Jobs.day') ?></option>
+                            <option value="" disabled <?= empty($td) ? 'selected' : '' ?>><?= lang('Hr.day') ?></option>
                             <?php for ($i = 1; $i <= 31; $i++): ?>
                                 <option value="<?= $i ?>" <?= (int)$td === $i ? 'selected' : '' ?>><?= $i ?></option>
                             <?php endfor; ?>
@@ -2831,7 +2822,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
                         <!-- Month -->
                         <select id="terminated_month" class="form-select border-0 shadow-none flex-fill">
-                            <option value="" disabled <?= empty($tm) ? 'selected' : '' ?>><?= lang('Jobs.month') ?></option>
+                            <option value="" disabled <?= empty($tm) ? 'selected' : '' ?>><?= lang('Hr.month') ?></option>
                             <?php foreach ($months as $num => $name): ?>
                                 <option value="<?= $num ?>" <?= (int)$tm === $num ? 'selected' : '' ?>><?= $name ?></option>
                             <?php endforeach; ?>
@@ -2839,7 +2830,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
                         <!-- Year -->
                         <select id="terminated_year" class="form-select border-0 shadow-none flex-fill">
-                            <option value="" disabled <?= empty($ty) ? 'selected' : '' ?>><?= lang('Jobs.year') ?></option>
+                            <option value="" disabled <?= empty($ty) ? 'selected' : '' ?>><?= lang('Hr.year') ?></option>
                             <?php for ($yr = $currentYear; $yr >= $currentYear - 100; $yr--): ?>
                                 <option value="<?= $yr ?>" <?= (int)$ty === $yr ? 'selected' : '' ?>><?= $yr ?></option>
                             <?php endfor; ?>
@@ -2878,7 +2869,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 document.addEventListener('DOMContentLoaded', updateTerminatedDate);
         </script>
 
-            <dt class="col-sm-3"><?= lang('Jobs.reasonForTermination') ?></dt>
+            <dt class="col-sm-3"><?= lang('Hr.reasonForTermination') ?></dt>
             <dd class="col-sm-9">                        
                 <textarea class="form-control" name="terminated_reason" rows="4"><?= old('terminated_reason', $employee->terminated_reason ?? '') ?></textarea>
             </dd>

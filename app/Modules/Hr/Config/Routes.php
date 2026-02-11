@@ -78,8 +78,6 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Hr\Controllers'], static
         $routes->get('import-employee-show', 'EmployeesController::importEmployeeShow', ['as' => 'employee-importEmployeeShow']);
         $routes->get('payslip-modal/(:any)', 'EmployeesController::payslipModal/$1');
         $routes->post('generatePayslip/(:any)', 'EmployeesController::generatePayslip/$1');
-
-        // Employee position assignments (position history)
         $routes->get('editPositionAssignment/(:num)', 'EmployeesController::editPositionAssignment/$1');
         $routes->post('updatePositionAssignment/(:num)', 'EmployeesController::updatePositionAssignment/$1');
         $routes->get('loadRemovePositionAssignmentModal/(:num)', 'EmployeesController::loadRemovePositionAssignmentModal/$1');
@@ -166,7 +164,9 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Hr\Controllers'], static
         $routes->get('newTasks/(:any)', 'PerformancesController::newTasks/$1', ['as' => 'performance-newTasks']);
         $routes->post('saveTask/(:any)', 'PerformancesController::saveTask/$1', ['as' => 'performance-saveTask']);
         $routes->get('(:num)/delete', 'PerformancesController::delete/$1', ['as' => 'performance-delete']);
+        $routes->get('edit-form/(:any)', 'PerformancesController::editForm/$1', ['as' => 'performance-editform']);
         $routes->post('delete-batch', 'PerformancesController::deleteBatch');
+        $routes->post('editPerformanceSave/(:any)', 'PerformancesController::editPerformanceSave/$1');
         $routes->post('validateField/(:any)', 'PerformancesController::validateField/$1');
         $routes->post('newPerformanceSave', 'PerformancesController::newPerformanceSave', ['as' => 'performance-newPerformanceSave']);
         $routes->post('saveScore/(:any)', 'PerformancesController::saveScore/$1', ['as' => 'performance-saveScore']);

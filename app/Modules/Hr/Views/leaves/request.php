@@ -2,42 +2,14 @@
 <?php $this->section('main') ?>
 <x-page-head>
     <?php $adminLink = site_url(ADMIN_AREA . '/hr/leaves/'); ?>
-    <a href=" <?= site_url('leaves-list') ?>" class="back">&larr; <?= lang('Hr.leaveTitle') ?></a>
-    <h2><?= lang('Hr.leaveBalanceOverview') ?></h2> 
+    <a href=" <?= $adminLink ?>" class="back">&larr; <?= lang('Hr.leaveTitle') ?></a>
+    <h2><?= lang('Hr.renewal') ?></h2> 
 </x-page-head>
 
 <!-- Stats Cards -->
 <div class="row row-cols-1 row-cols-md-3 g-4 mb-4">
-    <!-- Total Pending Requests -->
-    <div class="col">
-        <div class="card h-100 shadow-sm">
-            <div class="card-body d-flex align-items-center">
-                <div class="p-3 bg-warning-subtle text-warning rounded-circle me-4">
-                    <i data-lucide="clock"></i>
-                </div>
-                <div>
-                    <h5 class="fs-2 text-dark mb-0"><?= $pendingCount ?></h5>
-                    <h5 class="text-muted mb-1"><?= lang('Hr.totalPendingRequests') ?></h5>
-                </div>
-            </div>
-        </div>
-    </div>
-    <!-- Rejected -->
-    <div class="col">
-        <div class="card h-100 shadow-sm">
-            <div class="card-body d-flex align-items-center">
-                <div class="p-3 bg-danger-subtle text-danger rounded-circle me-4">
-                    <i data-lucide="x-circle"></i>
-                </div>
-                <div>
-                    <h5 class="fs-2 text-dark mb-0"><?= $rejectedCount ?></h5>
-                    <h5 class="text-muted mb-1"><?= lang('Hr.rejected') ?></h5>
-                </div>
-            </div>
-        </div>
-    </div>
     <!-- Eligible for Renewal -->
-    <div class="col">
+    <div class="col-md-6">
         <div class="card h-100 shadow-sm">
             <div class="card-body d-flex align-items-center">
                 <div class="p-3 bg-info-subtle text-info rounded-circle me-4">
@@ -50,6 +22,22 @@
             </div>
         </div>
     </div>
+    <!-- Total active Employees  -->
+    <div class="col-md-6">
+        <div class="card h-100 shadow-sm">
+            <div class="card-body d-flex align-items-center">
+                <div class="p-3 bg-success-subtle text-success rounded-circle me-4">
+                    <i data-lucide="users"></i>
+                </div>
+                <div>
+                    <h5 class="fs-2 text-dark mb-0"><?= $countActiveEmployee ?></h5>
+                    <h5 class="text-muted mb-1"><?= lang('Hr.totalActiveEmployees') ?></h5>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    
 </div>
 
 <x-admin-box>
@@ -57,132 +45,9 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
     <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
     
-    <ul class="nav nav-underline mb-4 p-2" id="balanceTabs" role="tablist">
-        <li class="nav-item" role="presentation">
-            <button class="nav-link active text-dark fw-semibold" id="pending-tab" data-bs-toggle="tab" 
-                data-bs-target="#pending-pane" type="button" role="tab" aria-controls="pending-pane" aria-selected="true">
-                <i data-lucide="clock" class="me-1 text-secondary" style="width:16px;"></i> <?= lang('Hr.pendingRequests') ?>
-            </button>
-        </li>
-        <li class="nav-item" role="presentation">
-            <button class="nav-link text-secondary fw-medium" id="eligible-tab" data-bs-toggle="tab" 
-                data-bs-target="#eligible-pane" type="button" role="tab" aria-controls="eligible-pane" aria-selected="false">
-                <i data-lucide="award" class="me-1 text-muted" style="width:16px;"></i> <?= lang('Hr.eligibleForRenewal') ?>
-            </button>
-        </li>
-        <li class="nav-item" role="presentation">
-            <button class="nav-link text-danger fw-medium" id="not-requested-tab" data-bs-toggle="tab" 
-                data-bs-target="#not-requested-pane" type="button" role="tab" aria-controls="not-requested-pane" aria-selected="false">
-                <i data-lucide="alert-triangle" class="me-1 text-danger" style="width:16px;"></i><?= lang('Hr.notRequested') ?>
-            </button>
-        </li>
-    </ul>
-
-    <!-- Tab Content -->
-    <div class="tab-content" id="balanceTabsContent">
-
-        <!-- Pending Requests Tab -->
-        <div class="tab-pane fade show active" id="pending-pane" role="tabpanel" aria-labelledby="pending-tab" tabindex="0">
-            <div class="col-md-16 pt-3 pb-3">
-                <div class="position-relative">
-                    <div class="d-flex justify-content-end">
-                        <div class="position-relative w-100 w-sm-50 w-lg-40">
-                            <div class="input-group">
-                                <span class="input-group-text bg-light border-end-0"><i class="fas fa-search text-muted"></i></span>
-                                <input type="search" id="pending-search-filter" class="form-control border-start-0" placeholder="Search pending requests...">
-                                <button id="pending-filter-toggle-button" class="btn btn-light border" type="button" aria-label="Additional Filters">
-                                    <i class="fas fa-sliders-h"></i>
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div id="pending-filter-panel" class="d-none position-absolute top-100 end-0 w-100 w-md-75 w-lg-50 mt-2" style="z-index: 10;">
-                        <div class="card shadow-lg">
-                            <div class="card-body p-4">
-                                <h5 class="card-title mb-3"><?= lang('Hr.filterOptions') ?></h5>
-                                <div class="row g-3">
-                                    <div class="col-md-6">
-                                        <label for="pending-updated-from-filter" class="form-label"><?= lang('Hr.updatedFrom') ?></label>
-                                        <input type="text" id="pending-updated-from-filter" class="form-control flatpickr" placeholder="Select from date">
-                                    </div>
-                                    <div class="col-md-6">
-                                        <label for="pending-updated-to-filter" class="form-label"><?= lang('Hr.updatedTo') ?></label>
-                                        <input type="text" id="pending-updated-to-filter" class="form-control flatpickr" placeholder="Select to date">
-                                    </div>
-                                </div>
-                                <div class="d-flex justify-content-end gap-2 pt-4">
-                                    <button id="pending-clear-filters-button" class="btn btn-light"><?= lang('Hr.clearFilters') ?></button>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <div class="table-responsive">
-                <table class="table table-border-1 table-hover align-middle" id="pending-table">
-                    <thead>
-                        <tr>
-                            <th class="px-4 py-3"><?= lang('Hr.employee') ?></th>
-                            <th class="px-4 py-3"><?= lang('Hr.updatedDate') ?></th>
-                            <th class="px-4 py-3"><?= lang('Hr.status') ?></th>
-                            <th class="px-4 py-3"><?= lang('Hr.currentAmount') ?></th>
-                            <th class="px-4 py-3"><?= lang('Hr.action') ?></th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <?php foreach ($leaveBalance as $lb) : ?>
-                            <?php $employeeName = $empMap[$lb->employee_id] ?? 'N/A'; ?>
-                            <tr>
-                                <td class="px-4 py-2">
-                                    <div class="fw-medium"><?= esc($employeeName) ?></div>
-                                </td>
-                                <td class="px-4 py-2">
-                                    <div class="fw-medium"><?= date('M j, Y', strtotime($lb->updated_at)) ?></div>
-                                </td>
-                                <td class="px-4 py-2">
-                                    <span class="badge bg-warning-subtle text-warning-emphasis rounded-pill"><?= lang('Hr.pending') ?></span>
-                                </td>
-                                <td class="px-4 py-2">
-                                    <div class="fw-medium"><?= esc($lb->current_balance) ?></div>
-                                </td>
-                                <td class="px-4 py-2 text-center">
-                                    <button type="button" class="btn btn-sm btn-light dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
-                                        <i class="fas fa-ellipsis-h"></i>
-                                    </button>
-                                    <ul class="dropdown-menu dropdown-menu-end cursor-pointer">
-                                        <li>
-                                            <a class="dropdown-item cursor-pointer"
-                                                hx-get="<?= $adminLink . 'approvalRequestForm/' . esc($lb->hash_id) ?>"
-                                                hx-target="#modals-container"
-                                                hx-trigger="click"
-                                                hx-swap="innerHTML"
-                                                _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                                <?= lang('Hr.approve') ?>
-                                            </a>
-                                        </li>
-                                        <li>
-                                            <a class="dropdown-item cursor-pointer" 
-                                                hx-get="<?= $adminLink . 'rejectRequestForm/' . esc($lb->hash_id) ?>"
-                                                hx-target="#modals-container"
-                                                hx-trigger="click"
-                                                hx-swap="innerHTML"
-                                                _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop"
-                                                >
-                                                <?= lang('Hr.reject') ?>
-                                            </a>
-                                        </li>
-                                    </ul>
-                                </td>
-                            </tr>
-                        <?php endforeach; ?>
-                    </tbody>
-                </table>
-            </div>
-        </div>
+   
 
        <!-- Eligible for Renewal Tab -->
-        <div class="tab-pane fade" id="eligible-pane" role="tabpanel" aria-labelledby="eligible-tab" tabindex="0">
             <div class="col-md-16 pt-3 pb-3">
                 <div class="position-relative">
                     <div class="d-flex justify-content-end">
@@ -212,7 +77,7 @@
                                     </div>
                                 </div>
                                 <div class="d-flex justify-content-end gap-2 pt-4">
-                                    <button id="eligible-clear-filters-button" class="btn btn-light"><?= lang('Hr.clearFilters') ?></button>
+                                    <button id="eligible-clear-filters-button" class="btn btn-light rounded-pill"><?= lang('Hr.clearFilters') ?></button>
                                 </div>
                             </div>
                         </div>
@@ -222,7 +87,7 @@
             <form id="bulk-renewal-form">
                 <?= csrf_field() ?>  
                 <div class="table-responsive">
-                    <table class="table table-borderless table-hover align-middle" id="eligible-table">
+                    <table class="table table-border-1 table-hover align-middle" id="eligible-table">
                         <thead>
                             <tr>
                                 <th class="px-4 py-3"><?= lang('Hr.employeeName') ?></th>
@@ -267,18 +132,18 @@
         </div>
 
         <!-- Bulk Confirmation Modal (Add this outside the tab, e.g., at the end of the view) -->
-        <div id="modal-backdrop" class="modal-backdrop fade" style="display: none;"></div>
+        
         <div class="modal fade" id="bulk-confirmation-modal" style="display: none;">
             <div class="modal-dialog">
                 <div class="modal-content">
-                    <div class="modal-header">
+                    <div class="modal-header border-0">
                         <h5 class="modal-title" id="bulkConfirmModalLabel"><?= lang('Hr.confirmBulkRenewal') ?></h5>
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" onclick="closeBulkModal()"></button>
                     </div>
                     <div class="modal-body">
                         <p>Are you sure you want to insert the fields?</p>
                     </div>
-                    <div class="modal-footer">
+                    <div class="modal-footer border-0">
                         <button type="button" id="confirm-yes-btn" class="btn btn-primary rounded-pill"><?= lang('Hr.yes') ?></button>
                         <button type="button" class="btn btn-light rounded-pill" data-bs-dismiss="modal" onclick="closeBulkModal()"><?= lang('Hr.cancel') ?></button>
                     </div>
@@ -302,7 +167,7 @@
                 if (!pendingFormData) return;
                 
                 $.ajax({
-                    url: '<?= site_url('admin/leaves/bulkRenewalSave') ?>',
+                    url: '<?= site_url('admin/hr/leaves/bulkRenewalSave') ?>',
                     type: 'POST',
                     data: pendingFormData,
                     dataType: 'json',
@@ -344,72 +209,6 @@
             pendingFormData = null;  
         }
         </script>
-        <!-- Not Requested Tab -->
-        <div class="tab-pane fade" id="not-requested-pane" role="tabpanel" aria-labelledby="not-requested-tab" tabindex="0">
-            <div class="col-md-16 pt-3 pb-3">
-                <div class="position-relative">
-                    <div class="d-flex justify-content-end">
-                        <div class="position-relative w-100 w-sm-50 w-lg-40">
-                            <div class="input-group">
-                                <span class="input-group-text bg-light border-end-0"><i class="fas fa-search text-muted"></i></span>
-                                <input type="search" id="not-requested-search-filter" class="form-control border-start-0" placeholder="Search not requested...">
-                                <button id="not-requested-filter-toggle-button" class="btn btn-light border" type="button" aria-label="Additional Filters">
-                                    <i class="fas fa-sliders-h"></i>
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div id="not-requested-filter-panel" class="d-none position-absolute top-100 end-0 w-100 w-md-75 w-lg-50 mt-2" style="z-index: 10;">
-                        <div class="card shadow-lg">
-                            <div class="card-body p-4">
-                                <h5 class="card-title mb-3"><?= lang('Hr.filterOptions') ?></h5>
-                                <div class="row g-3">
-                                    <div class="col-md-6">
-                                        <label for="not-requested-hired-from-filter" class="form-label"><?= lang('Hr.hiredFrom') ?></label>
-                                        <input type="text" id="not-requested-hired-from-filter" class="form-control flatpickr" placeholder="Select from date">
-                                    </div>
-                                    <div class="col-md-6">
-                                        <label for="not-requested-hired-to-filter" class="form-label"><?= lang('Hr.hiredTo') ?></label>
-                                        <input type="text" id="not-requested-hired-to-filter" class="form-control flatpickr" placeholder="Select to date">
-                                    </div>
-                                </div>
-                                <div class="d-flex justify-content-end gap-2 pt-4">
-                                    <button id="not-requested-clear-filters-button" class="btn btn-light"><?= lang('Hr.clearFilters') ?></button>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <div class="table-responsive">
-                <table class="table table-borderless table-hover align-middle" id="not-requested-table">
-                    <thead>
-                        <tr>
-                            <th class="px-4 py-3"><?= lang('Hr.employeeName') ?></th>
-                            <th class="px-4 py-3"><?= lang('Hr.hiredDate') ?></th>
-                            <th class="px-4 py-3"><?= lang('Hr.leaveAmount') ?></th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <?php foreach ($notRequested as $item) : ?>
-                            <tr>
-                                <td class="px-4 py-2">
-                                    <div class="fw-medium"><?= esc($item->employee_name) ?></div>
-                                </td>
-                                <td class="px-4 py-2">
-                                    <div class="fw-medium"><?= date('M j, Y', strtotime($item->hired_date)) ?></div>
-                                </td>
-                                <td class="px-4 py-2">
-                                    <div class="fw-medium"><?= number_format($item->leave_amount, 1) ?></div>
-                                </td>
-        
-                            </tr>
-                        <?php endforeach; ?>
-                    </tbody>
-                </table>
-            </div>
-        </div>
     </div>
 
     <script>

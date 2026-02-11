@@ -224,9 +224,8 @@ class LeaveBalanceModel extends Model
         
         foreach ($latest as $lb) {
             $status = $lb->status ?? null;
-            $isEligible = ($status === null && $lb->current_balance == 0) || $status === 'approved';
             
-            if ($isEligible) {
+            
                 $firstEntry = $this->getFirstEntryForEmployee($lb->employee_id);
                 
                 if ($firstEntry) {
@@ -239,8 +238,15 @@ class LeaveBalanceModel extends Model
                         $gap = $lt->incremental_gap;
                         $qty = $lt->quantity;
                         $renewalAmount = $yearsWorked < $gap ? $qty : $qty + floor($yearsWorked / $gap);
-                        $totalRenewalAmount = $renewalAmount + ($status === 'approved' ? (float)$lb->current_balance : 0);
+                        $totalRenewalAmount = $renewalAmount + (float)$lb->current_balance;
                         $emp = $employees[$lb->employee_id] ?? null;
+
+                        if (!$emp || $emp->employment_status === 'terminated') 
+                        {
+                            continue; // Skip terminated employees
+                        }
+
+
                         $hiredDate = $emp->hire_date ?? $firstDate;
                         
                         $eligible[] = (object) [
@@ -252,7 +258,7 @@ class LeaveBalanceModel extends Model
                     }
                 }
             }
-        }
+        
         
         return $eligible;
     }
@@ -419,7 +425,6 @@ class LeaveBalanceModel extends Model
             'current_balance' => $postData['amount'] ?? 0,
             'data' => $dataDate,
             'note' => $postData['reason'] ?? null,
-            'created_by' => $userId,
             'created_at' => date('Y-m-d H:i:s'),
             'updated_at' => date('Y-m-d H:i:s'),
         ];
@@ -516,7 +521,10 @@ class LeaveBalanceModel extends Model
         $pendingCount = count($leaveBalance);
         $notRequestedCount = count($notRequested);
 
+        $countActiveEmployee = $employeesModel->countActiveEmployee();
+
         return [
+            'countActiveEmployee' => $countActiveEmployee, 
             'leaveBalance' => $leaveBalance,
             'eligible' => $eligible,
             'notRequested' => $notRequested,

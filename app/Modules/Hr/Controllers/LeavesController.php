@@ -372,6 +372,16 @@ class LeavesController extends AdminController
      * @param string $hash_id The hash ID of the employee
      * @return \CodeIgniter\HTTP\Response
      */
+    /**
+     * Display the leave request form for an employee
+     * 
+     * This method presents the form for an employee to request leave.
+     * It retrieves and displays employee details, current leave balance,
+     * supervisor information, and available leave types for selection.
+     *
+     * @param string $hash_id The hash ID of the employee
+     * @return \CodeIgniter\HTTP\Response
+     */
     public function requestLeave($hash_id)
     {
         $userId = auth()->user()->id;
@@ -387,7 +397,8 @@ class LeavesController extends AdminController
 
         // Get supervisor information
         $supervisorInfo = $this->getSupervisorInfo($employee);
-
+        $morningLeave   = $this->leaveTypeModel->getAnnualLeaveTypeByCode('ML');
+        $marriageLeave   = $this->leaveTypeModel->getAnnualLeaveTypeByCode('MA');
         $leaveBalance = $this->leaveBalanceModel->getLatestBalanceForEmployee($employee->id);
 
         // Get Annual Leave Type and check renewal eligibility
@@ -401,6 +412,8 @@ class LeavesController extends AdminController
             );
         }
 
+
+
         helper('form');
 
         return $this->render($this->viewPrefix . 'leaves/_request_leave', [
@@ -410,6 +423,8 @@ class LeavesController extends AdminController
             'leaveBalanceStatus' => $leaveBalance,
             'showRenewalButton' => $showRenewalButton,
             'annualLeaveTypeId' => $annualLeaveType ? $annualLeaveType->id : null,
+            'morningLeave' => $morningLeave,
+            'marriageLeave' => $marriageLeave,
             'supervisorFullname' => $supervisorInfo['fullname'] ?? 'N/B',
             'leaveTypes' => $leaveTypes,
             'adminLink' => $this->adminLink,
@@ -457,6 +472,7 @@ class LeavesController extends AdminController
         helper('form');
 
         return $this->render($this->viewPrefix . 'leaves/_request_renewal', [
+            'adminLink' => $this->adminLink,
             'leaveBalance' => $leaveBalance,
             'employee' => $employee,
         ]);
@@ -561,7 +577,7 @@ class LeavesController extends AdminController
         $isSpecial = in_array($leaveTypeName, $specialLeaves);
 
         if ($isSpecial) {
-            $result = $this->handleSpecialLeaveDocuments($leaveId, $leaveTypeName, $employeeName, $leaveTypeDisplayName, $files);
+            $result = $this->handleSpecialLeaveDocuments($leaveId, $leaveTypeName, $employeeName, $leaveTypeDisplayName);
             
             if (!$result['success']) {
                 // Rollback leave insert
@@ -1051,7 +1067,7 @@ class LeavesController extends AdminController
      * @param array $files Uploaded files array
      * @return array Result with success status and message
      */
-    private function handleSpecialLeaveDocuments($leaveId, $leaveTypeName, $employeeName, $leaveTypeDisplayName, $files = null)
+    private function handleSpecialLeaveDocuments($leaveId, $leaveTypeName, $employeeName, $leaveTypeDisplayName,$files = null)
     {
         if ($files === null) {
             $files = $this->request->getFiles()['documents'] ?? [];

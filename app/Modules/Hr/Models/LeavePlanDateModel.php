@@ -95,12 +95,14 @@ public function getLeavesName($id)
      */
     public function getAllPlanById($planId)
     {
-        return $this->where('plan_id', $plan->id)->findAll();
+        return $this->where('plan_id', $planId)->findAll();
     }
     
     /**
-     * 
-     * 
+     * delate metta 
+     *
+     * @param Array
+     * @return $data 
      */
     public function deleteMeta(array $data): array
     {

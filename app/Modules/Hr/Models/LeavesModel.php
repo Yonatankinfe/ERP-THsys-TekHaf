@@ -355,7 +355,7 @@ class LeavesModel extends Model
      */
     public function getPendingRequestsWithDetails($userId): array
     {
-        return $this->select('leaves.*, users.first_name, users.last_name, leave_types.name as leave_type_name')
+        return $this->select('leaves.*, users.first_name, users.last_name, employees.cell_phone, leave_types.name as leave_type_name')
                     ->join('employees', 'employees.id = leaves.employee_id', 'LEFT')
                     ->join('users', 'users.id = employees.user_id', 'LEFT')
                     ->join('leave_types', 'leave_types.id = leaves.leave_type_id', 'LEFT')
@@ -432,36 +432,36 @@ class LeavesModel extends Model
     $carryForwardExpiryMonths = (int)$annualLeaveType->carry_forward_expiry_months;
     
     // Condition 1: Current balance must be a number and not 0
-    if (!is_numeric($leaveBalance->current_balance) || $leaveBalance->current_balance == 0) {
-        return false;
-    }
+    //if (!is_numeric($leaveBalance->current_balance) || $leaveBalance->current_balance == 0) {
+    //  return false;
+    //}
 
     // Condition 2: Check if employee has NOT finished current balance
-    $expiryDate = date('Y-m-d', strtotime("-{$carryForwardExpiryMonths} months"));
+    //$expiryDate = date('Y-m-d', strtotime("-{$carryForwardExpiryMonths} months"));
     
-    $usedDays = $this->getUsedDaysInPeriod($employeeId, $annualLeaveType->id, $expiryDate);
-    $totalUsed = $usedDays ? (float)$usedDays->days_needed : 0;
+    //$usedDays = $this->getUsedDaysInPeriod($employeeId, $annualLeaveType->id, $expiryDate);
+    //$totalUsed = $usedDays ? (float)$usedDays->days_needed : 0;
     
-    if ($totalUsed >= $leaveBalance->current_balance) {
-        return false;
-    }
+    //if ($totalUsed >= $leaveBalance->current_balance) {
+        //return false;
+    //}
 
     // Condition 3: Check if renewed_date month equals current month
-    if (!empty($annualLeaveType->renewed_date)) {
-        $renewedMonth = date('m', strtotime($annualLeaveType->renewed_date));
-        $currentMonth = date('m');
+    // if (!empty($annualLeaveType->renewed_date)) {
+    //     $renewedMonth = date('m', strtotime($annualLeaveType->renewed_date));
+    //     $currentMonth = date('m');
         
-        if ($renewedMonth != $currentMonth) {
-            return false;
-        }
-    }
+    //     if ($renewedMonth != $currentMonth) {
+    //         return false;
+    //     }
+    // }
 
     // Condition 4: Last entry status should not be pending
-    $lastLeaveEntry = $this->getLastLeaveEntry($employeeId, $annualLeaveType->id);
+    //$lastLeaveEntry = $this->getLastLeaveEntry($employeeId, $annualLeaveType->id);
     
-    if ($lastLeaveEntry && $lastLeaveEntry->status === 'pending') {
-        return false;
-    }
+    // if ($lastLeaveEntry && $lastLeaveEntry->status === 'pending') {
+    //  return false;
+    //}
 
     return true;
 }
