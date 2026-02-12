@@ -10,10 +10,10 @@
             <div class="modal-body">
                 <p><?= lang('Hr.rejectLeaveConfirm') ?></p>
             </div>
-                <div class="modal-footer border-0">
-                    <button type="submit" class="btn btn-danger rounded-pill"><?= lang('Hr.reject') ?></button>
-                    <button type="button" class="btn btn-light rounded-pill" data-bs-dismiss="modal" onclick="closeModal()"><?= lang('Hr.cancel') ?></button>
-                </div>
+            <div class="modal-footer border-0">
+                <button type="submit" class="btn btn-danger rounded-pill"><?= lang('Hr.reject') ?></button>
+                <button type="button" class="btn btn-light rounded-pill" data-bs-dismiss="modal" onclick="closeModal()"><?= lang('Hr.cancel') ?></button>
             </div>
+        </div>
     </form>
 </div>

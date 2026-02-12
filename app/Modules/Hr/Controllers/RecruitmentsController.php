@@ -94,18 +94,18 @@ class RecruitmentsController extends AdminController
         $jobs = $this->jobsModel->filterOpenAndClosedJobs();
         // Define degree hierarchy for determining the highest degree
         $degreeHierarchy = [
-            'doctorate/phD' => 6,
-            'master\'s_Degree' => 5,
-            'bachelor\'s_degree' => 4,
+            'doctorate_phd' => 6,
+            'masters_degree' => 5,
+            'bachelors_degree' => 4,
             'advanced_diploma' => 3,
             'diploma' => 2,
             'certificate' => 1,
             'professional_certification' => 1,
-            'TVET_level_V' => 5,
-            'TVET_level_IV' => 4,
-            'TVET_level_III' => 3,
-            'TVET_level_II' => 2,
-            'TVET_level_I' => 1
+            'tvet_level_v' => 5,
+            'tvet_level_iv' => 4,
+            'tvet_level_iii' => 3,
+            'tvet_level_ii' => 2,
+            'tvet_level_i' => 1
         ];
         // Fetch education details for applicants
         foreach ($applicants as &$applicant) {
@@ -221,18 +221,18 @@ class RecruitmentsController extends AdminController
         }
 
         $degreeHierarchy = [
-            'doctorate/phD' => 6,
-            'master\'s_Degree' => 5,
-            'bachelor\'s_degree' => 4,
+            'doctorate_phd' => 6,
+            'masters_degree' => 5,
+            'bachelors_degree' => 4,
             'advanced_diploma' => 3,
             'diploma' => 2,
             'certificate' => 1,
             'professional_certification' => 1,
-            'TVET_level_V' => 5,
-            'TVET_level_IV' => 4,
-            'TVET_level_III' => 3,
-            'TVET_level_II' => 2,
-            'TVET_level_I' => 1
+            'tvet_level_v' => 5,
+            'tvet_level_iv' => 4,
+            'tvet_level_iii' => 3,
+            'tvet_level_ii' => 2,
+            'tvet_level_i' => 1
         ];
 
         // Fetch education details for the applicant

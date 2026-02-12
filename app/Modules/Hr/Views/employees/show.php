@@ -842,7 +842,7 @@
                 type="button" 
                 role="tab">
                 <i data-lucide="graduation-cap" class="me-1 text-secondary" style="width:16px;"></i> 
-                <?= lang('Hr.training') ?>
+                <?= lang('Hr.trainingEmployee') ?>
             </button>
         </li>
         

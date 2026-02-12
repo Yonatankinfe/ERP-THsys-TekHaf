@@ -1,5 +1,5 @@
-<div id="modal-backdrop" class="modal-backdrop fade show" style="display:block;"></div>
-<div class="modal fade show" id="modal" style="display:block;" tabindex="-1" aria-labelledby="leaveDetailsModalLabel" aria-modal="true" role="dialog">
+<div id="modal-backdrop" class="modal-backdrop fade" style="display:block;"></div>
+<div class="modal fade" id="modal" style="display:block;" tabindex="-1" aria-labelledby="leaveDetailsModalLabel" aria-modal="true" role="dialog">
 <div class="modal-dialog modal-lg modal-dialog-scrollable modal-dialog-centered">
             <div class="modal-content">
             <div class="modal-header border-0">
