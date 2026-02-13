@@ -466,11 +466,13 @@
         </div>
     </form>
 
+</x-admin-box>
+
     <?= view('App\\Modules\\Documents\\Views\\_list_results', [
         'documents' => $documents ?? [],
         'pager' => $pager ?? null,
     ]) ?>
-</x-admin-box>
+
 
 <script>
     document.addEventListener('DOMContentLoaded', function () {
