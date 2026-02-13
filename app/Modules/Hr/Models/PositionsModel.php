@@ -45,6 +45,16 @@ class PositionsModel extends Model
     }
 
     /**
+     * Get all the postision that are active
+     * 
+     * @param Array
+     */
+    public function getAllPosition()
+    {
+        return $this->where('is_active','1')->findAll();
+    }
+
+    /**
      * Get position details by title
      * @return object|null
      */

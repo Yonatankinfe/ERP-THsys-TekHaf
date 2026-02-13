@@ -255,7 +255,7 @@ $userModel = new UserModel();
                                     </div>
                                 </div>
                                 <div class="d-flex justify-content-end gap-2 pt-4">
-                                    <button id="general-clear-filters-button" class="btn btn-light"><?= lang('Hr.clearFilters') ?></button>
+                                    <button id="general-clear-filters-button" class="btn btn-light rounded-pill"><?= lang('Hr.clearFilters') ?></button>
                                 </div>
                             </div>
                         </div>
@@ -285,7 +285,11 @@ $userModel = new UserModel();
                                 <tr>
                                     <td class="px-4 py-2">
                                         <div class="fw-medium"><?= esc($employeeName) ?></div>
-                                        <div class="small text-muted"><?= esc($leave->phone_number ?? '') ?></div>
+                                        <div class="small text-muted">
+                                            <?php if(!empty($leave->phone_number)): ?>
+                                                <?= esc('+251 '.$leave->phone_number ?? '') ?>
+                                            <?php endif; ?>
+                                        </div>
                                     </td>
                                     <td class="px-4 py-2">
                                         <div class="fw-medium"><?= esc($leaveTypeName) ?></div>
@@ -348,7 +352,7 @@ $userModel = new UserModel();
                                     </div>
                                 </div>
                                 <div class="d-flex justify-content-end gap-2 pt-4">
-                                    <button id="on-leave-clear-filters-button" class="btn btn-light"><?= lang('Hr.clearFilters') ?></button>
+                                    <button id="on-leave-clear-filters-button" class="btn btn-light rounded-pill"><?= lang('Hr.clearFilters') ?></button>
                                 </div>
                             </div>
                         </div>
@@ -378,7 +382,11 @@ $userModel = new UserModel();
                                 <tr>
                                     <td class="px-4 py-2">
                                         <div class="fw-medium"><?= esc($employeeName) ?></div>
-                                        <div class="small text-muted"><?= esc($leave->phone_number ?? '') ?></div>
+                                        <div class="small text-muted">
+                                            <?php if(!empty($leave->phone_number)): ?>
+                                                <?= esc('+251 '.$leave->phone_number ?? '') ?>
+                                            <?php endif; ?>
+                                        </div>
                                     </td>
                                     <td class="px-4 py-2">
                                         <div class="fw-medium"><?= esc($leaveTypeName) ?></div>
@@ -441,7 +449,7 @@ $userModel = new UserModel();
                                     </div>
                                 </div>
                                 <div class="d-flex justify-content-end gap-2 pt-4">
-                                    <button id="pending-clear-filters-button" class="btn btn-light"><?= lang('Hr.clearFilters') ?></button>
+                                    <button id="pending-clear-filters-button" class="btn btn-light rounded-pill"><?= lang('Hr.clearFilters') ?></button>
                                 </div>
                             </div>
                         </div>
@@ -471,7 +479,11 @@ $userModel = new UserModel();
                                 <tr>
                                     <td class="px-4 py-2">
                                         <div class="fw-medium"><?= esc($employeeName) ?></div>
-                                        <div class="small text-muted"><?= esc($leave->phone_number ?? '') ?></div>
+                                        <div class="small text-muted">
+                                            <?php if(!empty($leave->phone_number)): ?>
+                                                <?= esc('+251 '.$leave->phone_number ?? '') ?>
+                                            <?php endif; ?>
+                                        </div>
                                     </td>
                                     <td class="px-4 py-2">
                                         <div class="fw-medium"><?= esc($leaveTypeName) ?></div>
@@ -523,7 +535,7 @@ $userModel = new UserModel();
                                     </div>
                                 </div>
                                 <div class="d-flex justify-content-end gap-2 pt-4">
-                                    <button id="leave-plan-clear-filters-button" class="btn btn-light"><?= lang('Hr.clearFilters') ?></button>
+                                    <button id="leave-plan-clear-filters-button" class="btn btn-light rounded-pill"><?= lang('Hr.clearFilters') ?></button>
                                 </div>
                             </div>
                         </div>

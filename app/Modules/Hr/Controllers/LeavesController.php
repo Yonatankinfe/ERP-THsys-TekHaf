@@ -17,10 +17,12 @@ use App\Modules\Documents\Models\DocumentsModel;
 use App\Modules\Hr\Models\DocumentTypeModel;
 use App\Modules\Hr\Models\LeavePlanModel;
 use App\Modules\Hr\Models\LeavePlanDateModel;
+use App\Modules\Hr\Models\PositionsModel;
 use Psr\Log\LoggerInterface;
 use App\Modules\Hr\Models\EmployeesModel;
 use CodeIgniter\I18n\Time;
 use Bonfire\Users\Models\UserModel;
+
 
 class LeavesController extends AdminController
 {
@@ -53,6 +55,13 @@ class LeavesController extends AdminController
      */
     protected $leaveTypeModel;
     
+    /**
+     * Positions model instance 
+     * 
+     * @var PositionsModel
+     */
+    protected $positionsModel;
+
     /**
      * Employees model instance
      * 
@@ -148,7 +157,7 @@ class LeavesController extends AdminController
         $this->leavePlanModel = new LeavePlanModel();
         $this->leavePlanDateModel = new LeavePlanDateModel();
         $this->leaveTypeModel = new LeaveTypeModel();
-        
+        $this->positionsModel = new PositionsModel();
         $this->adminLink = site_url(ADMIN_AREA . '/hr/leaves/');
     }
 
@@ -195,7 +204,7 @@ class LeavesController extends AdminController
             ? $this->viewPrefix . 'leaves/_table'
             : $this->viewPrefix . 'leaves/list';
 
-        return $this->render($view, array_merge([
+        $data = [
             'headers' => [
                 'id'         => lang('Hr.id'),
                 'title'      => lang('Hr.title'),
@@ -210,7 +219,9 @@ class LeavesController extends AdminController
             'leaveTypeNames' => $leaveTypeNames,
             'pager' => $this->leavesFilter->pager,
             'adminLink' => $this->adminLink,
-        ], $leaveData, $annualLeaveData, $requestCounts));
+        ];
+
+        return $this->render($view, array_merge($data, $leaveData, $annualLeaveData, $requestCounts));
     }
 
     /**
@@ -330,10 +341,12 @@ class LeavesController extends AdminController
         $this->getHugeRTE();
         helper('form');
 
-        return $this->render($this->viewPrefix . 'leaves/form', [
+        $view = $this->viewPrefix . 'leaves/form';
+        $data = [
             'leave' => $leave,
             'adminLink' => $this->adminLink,
-        ]);
+        ];
+        return $this->render($view,$data);
     }
 
     /**
@@ -356,22 +369,16 @@ class LeavesController extends AdminController
 
         helper('form');
 
-        return $this->render($this->viewPrefix . 'leaves/_request_approval', [
+        $view = $this->viewPrefix . 'leaves/_request_approval';
+
+        $data = [
             'leave' => $leave,
             'adminLink' => $this->adminLink,
-        ]);
+        ];
+        return $this->render($view,$data);
     }
 
-    /**
-     * Display the leave request form for an employee
-     * 
-     * This method presents the form for an employee to request leave.
-     * It retrieves and displays employee details, current leave balance,
-     * supervisor information, and available leave types for selection.
-     *
-     * @param string $hash_id The hash ID of the employee
-     * @return \CodeIgniter\HTTP\Response
-     */
+
     /**
      * Display the leave request form for an employee
      * 
@@ -416,7 +423,7 @@ class LeavesController extends AdminController
 
         helper('form');
 
-        return $this->render($this->viewPrefix . 'leaves/_request_leave', [
+        $data = [
             'employee' => $employee,
             'leaveBalance' => $leaveBalance ? $leaveBalance->current_balance : 0,
             'fullName' => $fullName,
@@ -428,7 +435,11 @@ class LeavesController extends AdminController
             'supervisorFullname' => $supervisorInfo['fullname'] ?? 'N/B',
             'leaveTypes' => $leaveTypes,
             'adminLink' => $this->adminLink,
-        ]);
+        ];
+
+        $view = $this->viewPrefix . 'leaves/_request_leave';
+
+        return $this->render($view,$data);
     }
 
     /**
@@ -471,11 +482,15 @@ class LeavesController extends AdminController
 
         helper('form');
 
-        return $this->render($this->viewPrefix . 'leaves/_request_renewal', [
+        $data = [
             'adminLink' => $this->adminLink,
             'leaveBalance' => $leaveBalance,
             'employee' => $employee,
-        ]);
+        ];
+
+        $view = $this->viewPrefix . 'leaves/_request_renewal';
+
+        return $this->render($view,$data);
     }
 
     /**
@@ -499,7 +514,7 @@ class LeavesController extends AdminController
         // Update the status to "pending"
         $this->leaveBalanceModel->updateBalanceStatus($hash_id, 'pending');
 
-        return redirect()->to($this->adminLink)->with('success', 'Leave balance status updated to pending.');
+        return redirect()->to($this->adminLink)->with('message', 'Leave balance status updated to pending.');
     }
 
     /**
@@ -586,7 +601,7 @@ class LeavesController extends AdminController
             }
         }
 
-        return redirect()->to($this->adminLink)->with('success', lang('Hr.leaveRequestSaveToDraft'));
+        return redirect()->to($this->adminLink)->with('message', lang('Hr.leaveRequestSaveToDraft'));
     }
 
     /**
@@ -644,11 +659,15 @@ class LeavesController extends AdminController
 
         helper('form');
 
-        return $this->render($this->viewPrefix . 'leaves/_create_plan', [
+        $data = [
             'employeesToPlan' => $employeesToPlan,
             'balances' => $allBalances,
             'adminLink' => $this->adminLink,
-        ]);
+        ];
+
+        $view =  $this->viewPrefix . 'leaves/_create_plan';
+
+        return $this->render($view,$data);
     }
 
     /**
@@ -676,14 +695,18 @@ class LeavesController extends AdminController
         $employeeName = $user->first_name . ' ' . $user->last_name;
 
         helper('form');
-        return $this->render($this->viewPrefix . 'leaves/_show_leave', [
+
+        $view =  $this->viewPrefix . 'leaves/_show_leave';
+
+        $data = [
             'leave' => $leave,
             'leaveType' => $leaveType,
             'employee' => $employee,
             'employeeName' => $employeeName,
             'documents' => $documents,
             'adminLink' => $this->adminLink,
-        ]);
+        ];
+        return $this->render($view,$data);
     }
 
     /**
@@ -710,10 +733,14 @@ class LeavesController extends AdminController
 
         helper('form');
 
-        return $this->render($this->viewPrefix . 'leaves/_approval', [
+        $data = [
             'leave' => $leave,
             'adminLink' => $this->adminLink,
-        ]);
+        ];
+
+        $view = $this->viewPrefix . 'leaves/_approval';
+
+        return $this->render($view,$data);
     }
 
     /**
@@ -736,10 +763,14 @@ class LeavesController extends AdminController
 
         helper('form');
 
-        return $this->render($this->viewPrefix . 'leaves/_back_to_draft', [
+        $data = [
             'leave' => $leave,
             'adminLink' => $this->adminLink,
-        ]);
+        ];
+
+        $view = $this->viewPrefix . 'leaves/_back_to_draft';
+
+        return $this->render($view,$data);
     }
 
     /**
@@ -764,7 +795,7 @@ class LeavesController extends AdminController
         $updated = $this->leavesModel->updateToPending($hash_id);
 
         if ($updated) {
-            return redirect()->to($this->adminLink)->with('success', lang('Hr.leaveRequestSubmitted'));
+            return redirect()->to($this->adminLink)->with('message', lang('Hr.leaveRequestSubmitted'));
         } else {
             return redirect()->to($this->adminLink)->with('error', lang('Hr.leaveRequestFailed'));
         }
@@ -838,7 +869,10 @@ class LeavesController extends AdminController
         $monthlyCounts = $this->leavesModel->getMonthlyLeaveCounts();
 
         helper('form');
-        return $this->render($this->viewPrefix . 'leaves/show', [
+
+        $view =  $this->viewPrefix . 'leaves/show';
+
+        $data =  [
             'leaves' => $leaves,
             'leaveTypes' => $leaveTypesMap,
             'leavesForChart' => $leavesForChart,
@@ -851,7 +885,9 @@ class LeavesController extends AdminController
             'departmentsMap' => $departmentsMap,
             'monthlyCounts' => $monthlyCounts,
             'adminLink' => $this->adminLink,
-        ]);
+        ];
+
+        return $this->render($view,$data);
     }
 
     /**
@@ -878,10 +914,14 @@ class LeavesController extends AdminController
 
         helper('form');
 
-        return $this->render($this->viewPrefix . 'leaves/_reject', [
+        $view =  $this->viewPrefix . 'leaves/_reject';
+
+        $data = [
             'leave' => $leave,
             'adminLink' => $this->adminLink,
-        ]);
+        ];
+
+        return $this->render($view,$data);
     }
 
     /**
@@ -933,8 +973,9 @@ class LeavesController extends AdminController
         // Load form helper
         helper('form');
 
-        // Render the edit view with necessary data
-        return $this->render($this->viewPrefix . 'leaves/_edit_Leave', [
+        $view =  $this->viewPrefix . 'leaves/_edit_Leave';
+
+        $data = [
             'employee' => $employee,
             'leaveBalance' => $leaveBalance ? $leaveBalance->current_balance : 0,
             'fullName' => $fullName,
@@ -943,7 +984,9 @@ class LeavesController extends AdminController
             'leaveTypes' => $leaveTypes,
             'documents' => $documents,
             'adminLink' => $this->adminLink,
-        ]);
+        ];
+        // Render the edit view with necessary data
+        return $this->render($view,$data);
     }
 
     /**
@@ -1050,7 +1093,7 @@ class LeavesController extends AdminController
             }
         }
 
-        return redirect()->to($this->adminLink)->with('success', lang('Hr.leaveRequestSaveToDraft'));
+        return redirect()->to($this->adminLink)->with('message', lang('Hr.leaveRequestSaveToDraft'));
     }
 
     /**
@@ -1179,10 +1222,14 @@ class LeavesController extends AdminController
 
         helper('form');
 
-        return $this->render($this->viewPrefix . 'leaves/_request_approval', [
+        $view =  $this->viewPrefix . 'leaves/_request_approval';
+
+        $data = [
             'leave' => $leave,
             'adminLink' => $this->adminLink,
-        ]);
+        ];
+
+        return $this->render($view,$data);
     }
 
     /**
@@ -1213,10 +1260,13 @@ class LeavesController extends AdminController
         $this->getHugeRTE();
         helper('form');
 
-        return $this->render($this->viewPrefix . 'leaves/form', [
+        $data = [
             'leave' => $leave,
             'adminLink' => $this->adminLink,
-        ]);
+        ];
+
+        $view = $this->viewPrefix . 'leaves/form';
+        return $this->render($view,$data);
     }
 
     /**
@@ -1274,7 +1324,7 @@ class LeavesController extends AdminController
         );
 
         if ($result['success']) {
-            return redirect()->to($this->adminLink . 'addLeaveBalance')->with('success', $result['message']);
+            return redirect()->to($this->adminLink . 'addLeaveBalance')->with('message', $result['message']);
         }
 
         return redirect()->back()->with('error', $result['message']);
@@ -1305,11 +1355,15 @@ class LeavesController extends AdminController
 
         helper('form');
 
-        return $this->render($this->viewPrefix . 'leaves/_add_balance', [
+        $data = [
             'employee' => $employee,
             'leaveTypes' => $leaveTypes,
             'adminLink' => $this->adminLink,
-        ]);
+        ];
+
+        $view =  $this->viewPrefix . 'leaves/_add_balance';
+
+        return $this->render($view,$data);
     }
 
     /**
@@ -1354,10 +1408,13 @@ class LeavesController extends AdminController
 
         helper('form');
 
-        return $this->render($this->viewPrefix . 'leaves/_approval_request', [
+        $data = [
             'leaveBalance' => $leaveBalance,
             'adminLink' => $this->adminLink,
-        ]);
+        ];
+
+        $view = $this->viewPrefix . 'leaves/_approval_request';
+        return $this->render($view,$data);
     }
 
     /**
@@ -1430,10 +1487,13 @@ class LeavesController extends AdminController
 
         helper('form');
 
-        return $this->render($this->viewPrefix . 'leaves/_reject_request', [
+        $view =  $this->viewPrefix . 'leaves/_reject_request';
+
+        $data = [
             'leaveBalance' => $leaveBalance,
             'adminLink' => $this->adminLink,
-        ]);
+        ];
+        return $this->render($view, $data);
     }
 
     // ==============================================
@@ -1612,7 +1672,7 @@ class LeavesController extends AdminController
         $result = $this->leavePlanModel->saveMultiplePlans($plans, auth()->user()->id);
 
         if ($result['success']) {
-            return redirect()->to($this->adminLink)->with('success', $result['message']);
+            return redirect()->to($this->adminLink)->with('message', $result['message']);
         }
 
         return redirect()->to($this->adminLink)->with('error', $result['message']);
@@ -1627,14 +1687,18 @@ class LeavesController extends AdminController
     {
         // Get employees without leave balance
         $employees = $this->leaveBalanceModel->getEmployeesWithoutBalance();
+
+        $listOfPosition = $this->positionsModel->getAllPosition();
         
         // Get all leave types
         $leaveTypes = $this->leavesModel->findAll();
 
         // Prepare data for view
-        $data = $this->prepareLeaveBalanceViewData($employees, $leaveTypes);
+        $data = $this->prepareLeaveBalanceViewData($employees, $leaveTypes,$listOfPosition);
 
-        return $this->render($this->viewPrefix . 'leaves/leaveBalance', $data);
+        $view = $this->viewPrefix . 'leaves/leaveBalance';
+
+        return $this->render($view, $data);
     }
 
     /**
@@ -1818,11 +1882,12 @@ class LeavesController extends AdminController
      * @param array $leaveTypes Array of leave types
      * @return array Prepared data
      */
-    private function prepareLeaveBalanceViewData(array $employees, array $leaveTypes): array
+    private function prepareLeaveBalanceViewData(array $employees, array $leaveTypes, array $listOfPosition): array
     {
         return [
             'employees' => $employees,
             'leave' => $leaveTypes,
+            'listOfPosition' => $listOfPosition,
             'adminLink' => $this->adminLink,
         ];
     }
@@ -1855,8 +1920,8 @@ class LeavesController extends AdminController
     {
 
         // Check for collisions
-            $randomBytes = random_bytes(9);
-            $hashId = bin2hex($randomBytes);
+        $randomBytes = random_bytes(9);
+        $hashId = bin2hex($randomBytes);
 
         return $hashId;
     }
