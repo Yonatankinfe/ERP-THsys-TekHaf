@@ -18,7 +18,8 @@ return [
     'single' => 'Single',
     'male' => 'Male',
     'female' => 'Female',
-    'grandFatherName' => 'Grandfather\'s name',
+    'grandFatherName' => 'Grand father name',
+    'grandMotherName' => 'Grand mother name',
     'employeeTitles' => 'Employee',
     'accidentalIncidentsReferences' => 'Accidental incidents references',
     'poBox' => 'P.O. Box',
@@ -99,14 +100,15 @@ return [
     'position'=> 'Position ',
     'period'=> 'Period ',
     'loans'=> 'Loans ',
-      // Stats / Headers
+      
+    // Stats / Headers
     'totalEmployees'     => 'Total employees',
     'underPension'       => 'Under pension',
     'employees'          => 'Employees',
     'employee'           => 'Employee',
     'probation'          => 'Probation',
 
-        // payslip modal
+    // Payslip modal
     'payslipGenerateTitle'        => 'Generate payslip',
     'payslipGenerateDescription'  => 'Select the period you want to generate the payslip for. The system will use payroll data for this employee within the selected date range.',
     'payslipFromDate'             => 'From date',
@@ -129,6 +131,7 @@ return [
     'payslipTableTotalDeductions' => 'Total deductions',
     'payslipTableNetPay'          => 'Net pay',
     'close'                       => 'Close',
+
     // Filters & Search
     'filterOptions'      => 'Filter options',
     'jobTitle'           => 'Job title',
@@ -177,20 +180,20 @@ return [
     'TVETLevelI' => 'TVET Level I',
     'pensionForm' => 'Pension Form',
     'supervisorId' => 'Supervisor name',
-    'addExperienceLetter' => 'Add Experience Letter',
-    'policeCertificate'       => 'Police Certificate',
-    'addPoliceCertificate'       => 'Add Police Certificate',
+    'addExperienceLetter' => 'Add Experience letter',
+    'policeCertificate'       => 'Police certificate',
+    'addPoliceCertificate'       => 'Add Police certificate',
     'criminalRecordCheck'     => 'Criminal record check',
     'documentType'     => 'Document type',
     'selectType'     => 'Select type',
-    'experienceLetter' => 'Experience Letter',
+    'experienceLetter' => 'Experience letter',
     'previousEmploymentDocument' => 'Previous employment experience document.',
     'TVETLevelII' => 'TVET Level II',
     'TVETLevelIII' => 'TVET Level III',
     'TVETLevelIV' => 'TVET Level IV',
     'TVETLevelV' => 'TVET Level V',
-        'addMedicalCertificate' => 'Add Medical Certificate',
-    'medicalCertificate' => 'Medical Certificate',
+    'addMedicalCertificate' => 'Add Medical certificate',
+    'medicalCertificate' => 'Medical certificate',
     'healthClearanceDocument' => 'Health clearance document.',
     'identificationAndContactInfo' => 'Identification & Contact Info',
     'emergencyContact'             => 'Emergency Contact',
@@ -287,7 +290,6 @@ return [
     'jobCodeGrade' => 'Job code / Grade',
     'grade' => 'Grade',
     'level' => 'Level',
-
     'yes' => 'Yes',
     'no' => 'No',
     'workingDays' => 'Working days',
@@ -332,6 +334,7 @@ return [
     'excerpt'         => 'Excerpt',
     'updated'         => 'Updated',
     'employeesClassByCat' => 'Employees classified by category',
+    
     // filter
     'headingCategory' => 'Category',
     'headingCreated'  => 'Created',
@@ -358,35 +361,33 @@ return [
             'deleted_at' => 'Deleted at',
         ],
     ],
-    //payroll
 
+    //Payroll
     'addBankAccount' => 'Add Bank Account',
     'bank' => 'Bank',
-    'selectBank' => 'Select Bank',
-    'accountNumber' => 'Account Number',
-    'primaryAccount' => 'Primary Account (for salary payments)',
- 'confirmRemoveBankAccount' => 'Confirm remove bank account',
- 'actionCannotBeUndone' =>'Action can not be undone!',
- 'confirmRemoval' => 'Confirm removal',
-    'addBenefit' => 'Add Employee Benefit',
-    'benefitType' => 'Benefit Type',
-    'selectBenefitType' => 'Select Benefit Type',
-    'effectiveDate' => 'Effective Date',
-    'endDate' => 'End Date (Optional)',
-
-    'addDeduction' => 'Add Employee Deduction',
-    'deductionType' => 'Deduction Type',
-    'selectDeductionType' => 'Select Deduction Type',
+    'selectBank' => 'Select bank',
+    'accountNumber' => 'Account number',
+    'primaryAccount' => 'Primary account (for salary payments)',
+    'confirmRemoveBankAccount' => 'Confirm remove bank account',
+    'actionCannotBeUndone' =>'Action can not be undone!',
+    'confirmRemoval' => 'Confirm removal',
+    'addBenefit' => 'Add employee benefit',
+    'benefitType' => 'Benefit type',
+    'selectBenefitType' => 'Select benefit type',
+    'effectiveDate' => 'Effective date',
+    'endDate' => 'End date (Optional)',
+    'addDeduction' => 'Add employee deduction',
+    'deductionType' => 'Deduction type',
+    'selectDeductionType' => 'Select deduction type',
     'amount' => 'Amount',
-
-    'assignVehicle' => 'Assign Vehicle',
+    'assignVehicle' => 'Assign vehicle',
     'vehicle' => 'Vehicle',
-    'selectVehicle' => 'Select Vehicle',
-    'assignmentDate' => 'Assignment Date',
+    'selectVehicle' => 'Select vehicle',
+    'assignmentDate' => 'Assignment date',
 
     // Meta input groups
     'entry_status' => 'Entry atatus',
-    'author_info'  => 'Author Info',
+    'author_info'  => 'Author info',
     // Employees metadata:
     'author_name'   => 'Author name',
     'fb_employee'       => 'FB profile',
@@ -403,12 +404,8 @@ return [
     'personnelsTitle'       => 'Personnels',
     'grievancessTitle'       => 'Grievancess',
     'disciplinesTitle'       => 'Disciplines',
-    // ''       => '',
-
-
-
+    
     //Leaves
-
     'leaveTitle'       => 'Leaves',
     'leave'            => 'Leave',
     'draft' => 'Draft',
@@ -638,7 +635,6 @@ return [
 
 
     // Department
-
     'departmentTitle'       => 'Departments',
     'department'            => 'department',
     'draft' => 'Draft',
@@ -796,11 +792,9 @@ return [
     'descriptionRequired' => 'Description is required',
     'document' => 'Document',
     'file' => 'File',
-    'view' => 'View',
-    
+    'view' => 'View',    
     'hrComment' => 'HR comment',
-    'cancel' => 'Cancel',
-    
+    'cancel' => 'Cancel',    
     'employee' => 'Employee',
     'status' => 'Status',
     'dateSubmitted' => 'Date Submitted',
@@ -814,33 +808,27 @@ return [
     'update' => 'Update',
     'delete' => 'Delete',
     'submit' => 'Submit',
-    'backToList' => 'Back to List',
-    
+    'backToList' => 'Back to List',    
     'createSuccess' => 'Grievance created successfully.',
     'updateSuccess' => 'Grievance updated successfully.',
     'deleteSuccess' => 'Grievance deleted successfully.',
-    'notFound' => 'Grievance not found.',
-    
+    'notFound' => 'Grievance not found.',    
     'categoryRequired' => 'Category is required.',
     'customCategoryRequired' => 'Custom category is required when selecting "Other".',
     'documentInvalid' => 'Invalid file format. Please upload a valid document.',
-    'documentTooLarge' => 'Document size exceeds maximum allowed limit.',
-    
+    'documentTooLarge' => 'Document size exceeds maximum allowed limit.',    
     'statusPending' => 'Pending',
     'statusInReview' => 'In Review',
     'statusResolved' => 'Resolved',
     'statusEscalated' => 'Escalated',
-    'statusClosed' => 'Closed',
-    
+    'statusClosed' => 'Closed',    
     'priorityLow' => 'Low',
     'priorityMedium' => 'Medium',
     'priorityHigh' => 'High',
-    'priorityCritical' => 'Critical',
-    
+    'priorityCritical' => 'Critical',    
     'subjectPlaceholder' => 'Enter grievance subject',
     'descriptionPlaceholder' => 'Describe your grievance in detail...',
-    'searchPlaceholder' => 'Search grievances...',
-    
+    'searchPlaceholder' => 'Search grievances...',    
     'categoryWorkplaceHarassment' => 'Workplace harassment',
     'categoryDiscrimination' => 'Discrimination',
     'categoryUnfairTreatment' => 'Unfair treatment',
@@ -849,38 +837,30 @@ return [
     'categoryPromotion' => 'Promotion',
     'categoryCareerDevelopment' => 'Career development',
     'categoryLeaveAndAttendance' => 'Leave and Attendance',
-    'categoryOther' => 'Other',
-    
+    'categoryOther' => 'Other',    
     'allowedFileTypes' => 'Allowed file types: PDF, DOC, DOCX, JPG, PNG',
-    'maxFileSize' => 'Maximum file size: 5MB',
-    
+    'maxFileSize' => 'Maximum file size: 5MB',    
     'charactersRemaining' => 'characters remaining',
-    'charactersExceeded' => 'characters exceeded',
-    
+    'charactersExceeded' => 'characters exceeded',    
     'requiredField' => 'Required field',
     'optional' => 'Optional',
     'chooseFile' => 'Choose file',
     'noFileChosen' => 'No file chosen',
     'attachDocument' => 'Attach supporting document',
     'removeDocument' => 'Remove document',
-    'replaceDocument' => 'Replace document',
-    
+    'replaceDocument' => 'Replace document',    
     'deleteConfirm' => 'Are you sure you want to delete this grievance?',
-    'submitConfirm' => 'Are you sure you want to submit this grievance?',
-    
+    'submitConfirm' => 'Are you sure you want to submit this grievance?',    
     'newGrievanceNotification' => 'New Grievance Submitted',
     'statusUpdateNotification' => 'Grievance Status Updated',
-    'assignedNotification' => 'Grievance Assigned to You',
-    
+    'assignedNotification' => 'Grievance Assigned to You',    
     'totalGrievances' => 'Total Grievances',
     'openGrievances' => 'Open Grievances',
     'resolvedThisMonth' => 'Resolved This Month',
     'averageResolutionTime' => 'Average Resolution Time',
-
     'caseInformation' => 'Case information',
     'resolution' => 'Resolution',
     'appeal' => 'Appeal',
-
     'grievanceDetails' => 'Grievance details',
     'subject' => 'Subject',
     'category' => 'Category',
@@ -888,19 +868,16 @@ return [
     'document' => 'Document',
     'file' => 'File',
     'view' => 'View',
-
     'resolutionInformation' => 'Resolution information',
     'hrResponseOutcome' => 'HR response & Outcome',
     'actionTaken' => 'Action taken',
     'hrComment' => 'HR comment',
     'resolutionDate' => 'Resolution date',
-
     'appealDate' => 'Appeal date',
     'appealDetails' => 'Appeal details',
     'appealInformation' => 'Appeal information',
     'appealBy' => 'Appeal by',
     'appealReason' => 'Appeal reason',
-
     'document' => 'Document',
     'grievancesName' => 'Grievances',
     'successfullyResolved' => 'Successfully resolved',
@@ -997,7 +974,7 @@ return [
     'editgrievance'         => 'Edit',
     'grievancesClassByCat' => 'Grievances classified by category',
 
-    //performances
+    //Performances
     'error' => 'Error',
     'successfullyClosed' => 'Successfully closed',
     'saved' => 'Saved',
@@ -1237,10 +1214,10 @@ return [
     'planObjectivesDescription' => 'Plan objectives & description',
     'noDescriptionProvided' => 'No description provided for this plan.',
     'attachedDocuments' => 'Attached documents',
-    'viewDocument' => 'View Document',
+    'viewDocument' => 'View document',
     'noDocumentsAttached' => 'No documents attached to this performance period yet.',
     'evaluation' => 'Evaluation',
-    'totalAssigned' => 'Total Assigned',
+    'totalAssigned' => 'Total assigned',
     'allocated' => 'allocated',
     'weightExceedsLimit' => 'Total weight exceeds allowed limit',
     'pleaseReduceWeights' => 'Please reduce weights.',
@@ -1248,9 +1225,9 @@ return [
     'currentSum' => 'Current sum',
     'weight' => 'Weight (%)',
     'supportingDocument' => 'Supporting document (optional)',
-    'assignDepartments' => 'Assign Departments (optional)',
+    'assignDepartments' => 'Assign departments (optional)',
     'description' => 'Description',
-    'criterionDescription' => 'Criterion Description',
+    'criterionDescription' => 'Criterion description',
     'addSubGoals' => 'Add sub goals',
     'addAnotherEvaluation' => 'Add another evaluation',
     'removeThisCriterion' => 'Remove this criterion',
@@ -1264,9 +1241,9 @@ return [
     'timeline' => 'Timeline',
     'weight' => 'Weight',
     'weightAllocation' => 'Allocation',
-    'createdBy' => 'Created By',
+    'createdBy' => 'Created by',
     'performanceDescription' => 'Performance description',
-    'assignedEmployees' => 'Assigned Employees',
+    'assignedEmployees' => 'Assigned employees',
     'referenceDocuments' => 'Reference documents',
     'noAttachments' => 'No attachments found',
     'head' => 'Head',
@@ -1278,7 +1255,8 @@ return [
     'comments' => 'Comments',
     'evidence' => 'Evidence',
     'noComments' => 'No comments',
-    'viewFile' => 'View File',
+    'viewFile' => 'View file',
+    'averageAchievement' => 'Average achievement',
     'department' => 'Department',
     'actions' => 'Actions',
     'view' => 'View',
@@ -1290,7 +1268,7 @@ return [
     'statusCompleted' => 'Completed',
     'statusAssigned' => 'Assigned',
     'statusDraft' => 'Draft',
-    'statusInReview' => 'In Review',
+    'statusInReview' => 'In review',
     'statusRejected' => 'Rejected',
     'statusPending' => 'Pending',
     'searchPlaceholder' => 'Search by department, head, etc...',
@@ -1317,10 +1295,10 @@ return [
     'notAvailable' => 'N/A',
     'submit' => 'Submit',
     'back' => 'Back',
-    'performanceDescription' => 'Performance Description',
-    'assignedEmployees' => 'Assigned Employees',
-    'performanceRating' => 'Performance Rating',
-    'goalDescription' => 'Goal Description',
+    'performanceDescription' => 'Performance description',
+    'assignedEmployees' => 'Assigned employees',
+    'performanceRating' => 'Performance rating',
+    'goalDescription' => 'Goal description',
     'target' => 'Target',
     'score' => 'Score',
     'comments' => 'Comments',
@@ -1342,11 +1320,12 @@ return [
     'noEmployeesAvailable' => 'No employees available for assignment.',
     'status' => 'Status',
     'timeline' => 'Timeline',
-    'createdBy' => 'Created By',
+    'createdBy' => 'Created by',
+    'updatedBy' => 'Updated by',
     'supervisor' => 'Supervisor',
     'noComments' => 'No comments',
-    'viewFile' => 'View File',
-    'averageAchievement' => 'Average Achievement',
+    'viewFile' => 'View file',
+    'averageAchievement' => 'Average achievement',
     'basedOnXEmployees' => '(based on {0} employees)',
     'submitPerformanceConfirmation' => 'Submit performance evaluation',
     'submitPerformanceText' => 'Are you sure you want to submit to CEO for evaluation',
@@ -1362,6 +1341,7 @@ return [
     'approved' => 'Approved',
     'completed' => 'Completed',
     'draft' => 'Draft',
+    'inReview' => 'In Review',
     'pending' => 'Pending',
     'rejected' => 'Rejected',
     'assigned' => 'Assigned',
@@ -1445,13 +1425,13 @@ return [
     'hrComment' => 'HR comment',
     'cancel' => 'Cancel',
     'performanceTitle' => 'Performances',
-    'editperformance' => 'Edit Performance',
-    'newperformance' => 'New Performance',
+    'editperformance' => 'Edit performance',
+    'newperformance' => 'New performance',
     'performanceCase' => 'Performance case',
     'subject' => 'Subject',
     'subjectRequired' => 'Subject is required',
     'category' => 'Category',
-    'customCategory' => 'Custom Category',
+    'customCategory' => 'Custom category',
     'description' => 'Description',
     'descriptionRequired' => 'Description is required',
     'document' => 'Document',
@@ -1461,17 +1441,17 @@ return [
     'cancel' => 'Cancel',
     'employee' => 'Employee',
     'status' => 'Status',
-    'dateSubmitted' => 'Date Submitted',
-    'dateResolved' => 'Date Resolved',
+    'dateSubmitted' => 'Date submitted',
+    'dateResolved' => 'Date resolved',
     'resolution' => 'Resolution',
     'priority' => 'Priority',
-    'assignedTo' => 'Assigned To',
+    'assignedTo' => 'Assigned to',
     'notes' => 'Notes',
     'save' => 'Save',
     'update' => 'Update',
     'delete' => 'Delete',
     'submit' => 'Submit',
-    'backToList' => 'Back to List',
+    'backToList' => 'Back to list',
     'createSuccess' => 'Performance created successfully.',
     'updateSuccess' => 'Performance updated successfully.',
     'deleteSuccess' => 'Performance deleted successfully.',
@@ -1481,7 +1461,7 @@ return [
     'documentInvalid' => 'Invalid file format. Please upload a valid document.',
     'documentTooLarge' => 'Document size exceeds maximum allowed limit.',
     'statusPending' => 'Pending',
-    'statusInReview' => 'In Review',
+    'statusInReview' => 'In review',
     'statusResolved' => 'Resolved',
     'statusEscalated' => 'Escalated',
     'statusClosed' => 'Closed',
@@ -1514,13 +1494,13 @@ return [
     'replaceDocument' => 'Replace document',
     'deleteConfirm' => 'Are you sure you want to delete this performance?',
     'submitConfirm' => 'Are you sure you want to submit this performance?',
-    'newPerformanceNotification' => 'New Performance Submitted',
-    'statusUpdateNotification' => 'Performance Status Updated',
-    'assignedNotification' => 'Performance Assigned to You',
-    'totalPerformances' => 'Total Performances',
-    'openPerformances' => 'Open Performances',
-    'resolvedThisMonth' => 'Resolved This Month',
-    'averageResolutionTime' => 'Average Resolution Time',
+    'newPerformanceNotification' => 'New performance submitted',
+    'statusUpdateNotification' => 'Performance status updated',
+    'assignedNotification' => 'Performance assigned to you',
+    'totalPerformances' => 'Total performances',
+    'openPerformances' => 'Open performances',
+    'resolvedThisMonth' => 'Resolved this month',
+    'averageResolutionTime' => 'Average resolution time',
     'caseInformation' => 'Case information',
     'resolution' => 'Resolution',
     'appeal' => 'Appeal',
@@ -1606,8 +1586,8 @@ return [
     'approved' => 'Approved',
     'cancel' => 'Cancel',
     'rejected' => 'Rejected',
-    'performances'           => 'performances',
-    'performancesAccusative' => 'performances',
+    'performances'           => 'Performances',
+    'performancesAccusative' => 'Performances',
     'newPerformance'         => 'New performance',
     'new'         => 'New',
     'renewal'    => 'Renewal',
@@ -1638,7 +1618,7 @@ return [
     'editperformance'         => 'Edit',
     'performancesClassByCat' => 'Performances classified by category',
     'allocation' => 'Allocation',
-    'assignedEmployees' => 'Assigned Employees',
+    'assignedEmployees' => 'Assigned employees',
     'supervisor' => 'Supervisor',
     'completed'  => 'Completed',
     'performanceRating' => 'Performance rating',
@@ -1654,9 +1634,8 @@ return [
     'evidence' => 'Evidence',
 
     // Discipline 
-
     'disciplineTitle'       => 'Discipline',
-    'discipline'            => 'discipline',
+    'discipline'            => 'Discipline',
     'draft' => 'Draft',
     'about' => 'About',
     'approvedBy' => 'Approved by',
@@ -1711,8 +1690,6 @@ return [
     'rejected' => 'Rejected',
     'incidentDetails' => 'Incident details',
     'investigation' => 'Investigation',
-    'incidentDetails' => 'Incident details',
-    'investigation' => 'Investigation',
     'employee' => 'Employee',
     'dateOfIncident' => 'Date of incident',
     'dateReported' => 'Date reported',
@@ -1730,7 +1707,6 @@ return [
     'actionDetails' => 'Action Details',
     'previous' => 'Previous',
     'next' => 'Next',
-
     'comment' => 'Comment',
     'view' => 'View',
     'caseDetails' => 'Case details',
@@ -1750,8 +1726,8 @@ return [
     'approved' => 'Approved',
     'cancel' => 'Cancel',
     'rejected' => 'Rejected',
-    'disciplines'           => 'disciplines',
-    'disciplinesAccusative' => 'disciplines',
+    'disciplines'           => 'Disciplines',
+    'disciplinesAccusative' => 'Disciplines',
     'newDiscipline'         => 'New discipline',
     'new'         => 'New',
     'description'         => 'Description',
@@ -1786,7 +1762,6 @@ return [
     'published'     => 'Published',
     'show_contacts' => 'Show contact block',
     'author_email'  => 'Author email',
-
 
     //Personnels
     'requestApproval'  => 'Request approval',
@@ -1928,10 +1903,7 @@ return [
     'updated'         => 'Updated',
     'personnelRequestsClassByCat' => 'Personnel requests classified by category',
 
-
-    //Traning 
-
-
+    //Traning
     'dataPeriod' => 'Data period',
     'filters' => 'Filters',
     'past30Days' => 'Past 30 days',
@@ -2063,7 +2035,6 @@ return [
     'jobGrade' => 'Job grade',
     'Grade' => 'Grade',
     'Level' => 'Level',
-
     'days' => 'days',
     'backToDraft' => 'Back to draft',
     'reject' => 'Reject',
@@ -2291,9 +2262,9 @@ return [
     'submit' => 'Submit',
 
     //Promotions
-    'promotionsTitle' => 'Vacancies',
+    'promotionsTitle' => 'Promotions',
     // General
-    'internalVacancies'          => 'Internal Vacancies',
+    'internalVacancies'          => 'Internal vacancies',
     'all'                        => 'All',
     'find'                       => 'Find',
     'category'                   => 'Category',
@@ -2311,8 +2282,8 @@ return [
     'cancel'                     => 'Cancel',
 
     // Show page - header and badges
-    'backToInternalVacancies'    => 'Back to Internal Vacancies',
-    'internalVacancyFallback'    => 'Internal Vacancy',
+    'backToInternalVacancies'    => 'Back to internal vacancies',
+    'internalVacancyFallback'    => 'Internal vacancy',
     'notSpecified'               => 'Not specified',
     'nA'                         => 'N/A',
     'closesLabel'                => 'Closes',
@@ -2330,32 +2301,32 @@ return [
 
     // Show page - qualifications
     'qualificationsRequirements' => 'Qualifications & Requirements',
-    'minimumQualifications'      => 'Minimum Qualifications',
-    'preferredQualifications'    => 'Preferred Qualifications',
+    'minimumQualifications'      => 'Minimum qualifications',
+    'preferredQualifications'    => 'Preferred qualifications',
 
     // Show page - eligibility
-    'eligibilityStatus'          => 'Eligibility Status',
-    'performanceRequirement'     => 'Performance Requirement',
-    'yearsInPosition'            => 'Years in Position',
+    'eligibilityStatus'          => 'Eligibility status',
+    'performanceRequirement'     => 'Performance requirement',
+    'yearsInPosition'            => 'Years in position',
     'notSet'                     => 'Not set',
     'yearsSuffix'                => 'year(s)',
-    'yourCurrentStatus'          => 'Your Current Status',
+    'yourCurrentStatus'          => 'Your current status',
     'tenureLabel'                => 'Tenure:',
     'eligible'                   => 'Eligible',
-    'reviewNeeded'               => 'Review Needed',
+    'reviewNeeded'               => 'Review needed',
 
     // Show page - quick apply
-    'readyToAdvance'             => 'Ready to Advance?',
+    'readyToAdvance'             => 'Ready to advance?',
     'careerJourneyCta'           => 'Take the next step in your career journey',
-    'applyForPromotion'          => 'Apply for Promotion',
+    'applyForPromotion'          => 'Apply for promotion',
     'applicationConfidential'    => 'Your application is confidential',
 
     // Show page - additional details
-    'additionalDetails'          => 'Additional Details',
-    'jobType'                    => 'Job Type',
+    'additionalDetails'          => 'Additional details',
+    'jobType'                    => 'Job type',
     'location'                   => 'Location',
-    //Jobs
 
+    //Jobs
     'selectPosition' => 'Select position',
     'branchTitle'       => 'Personnel requests',
     'branch'            => 'branch',
@@ -2670,8 +2641,8 @@ return [
         'certificate' => 'Certificate',
         'diploma' => 'Diploma',
         'advanced_diploma' => 'Advanced Diploma',
-        'bachelor' => 'Bachelor\'s Degree',
-        'master' => 'Master\'s Degree',
+        'bachelor' => 'Bachelors Degree',
+        'master' => 'Masters Degree',
         'phd' => 'Doctorate / PhD',
         'professional_certification' => 'Professional Certification',
         'tvet_i' => 'TVET Level I',
@@ -2690,20 +2661,18 @@ return [
     'certificate' => 'Certificate',
     'diploma' => 'Diploma',
     'advancedDiploma' => 'Advanced Diploma',
-    'bachelorsDegree' => 'Bachelor\'s Degree',
-    'mastersDegree' => 'Master\'s Degree',
+    'bachelorsDegree' => 'Bachelors Degree',
+    'mastersDegree' => 'Masters Degree',
     'doctoratePhD' => 'Doctorate / PhD',
     'professionalCertification' => 'Professional Certification',
     'tvetLevelI' => 'TVET Level I',
     'tvetLevelII' => 'TVET Level II',
     'tvetLevelIII' => 'TVET Level III',
     'tvetLevelIV' => 'TVET Level IV',
-    'tvetLevelV' => 'TVET Level V',
-    
+    'tvetLevelV' => 'TVET Level V',    
 
 
-    //Recruitment
-
+    //Recruitments
     'branchTitle'       => 'Personnel requests',
     'branch'            => 'branch',
     'position_title' => 'Position title',
@@ -2961,6 +2930,5 @@ return [
     'excerpt'         => 'Excerpt',
     'updated'         => 'Updated',
     'transfersClassByCat' => 'Transfers classified by category',
-    'reviewComment' => 'Review comment'
-
+    'reviewComment' => 'Review comment',
 ];
