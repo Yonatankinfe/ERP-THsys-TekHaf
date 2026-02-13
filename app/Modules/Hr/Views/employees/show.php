@@ -1377,9 +1377,4 @@
 </style>
 
 
-
-
-
-
-
 <?php $this->endSection() ?>

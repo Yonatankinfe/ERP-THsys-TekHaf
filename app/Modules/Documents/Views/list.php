@@ -466,11 +466,11 @@
         </div>
     </form>
 
+    </x-admin-box>
     <?= view('App\\Modules\\Documents\\Views\\_list_results', [
         'documents' => $documents ?? [],
         'pager' => $pager ?? null,
     ]) ?>
-</x-admin-box>
 
 <script>
     document.addEventListener('DOMContentLoaded', function () {
@@ -558,16 +558,21 @@
         var STORAGE_KEY = 'documents_view_mode';
 
         function applySavedViewMode() {
-            var cardsView = document.getElementById('documents-cards-view');
-            var listView = document.getElementById('documents-list-view');
             var cardBtn = document.getElementById('view-toggle-cards');
             var listBtn = document.getElementById('view-toggle-list');
 
-            if (!cardsView || !listView || !cardBtn || !listBtn) {
+            if (!cardBtn || !listBtn) {
                 return;
             }
 
             function setView(mode) {
+                var cardsView = document.getElementById('documents-cards-view');
+                var listView = document.getElementById('documents-list-view');
+
+                if (!cardsView || !listView) {
+                    return;
+                }
+
                 if (mode === 'list') {
                     listView.classList.remove('d-none');
                     cardsView.classList.add('d-none');
@@ -588,19 +593,13 @@
                 }
             }
 
-            if (cardBtn.dataset.boundClick !== '1') {
-                cardBtn.dataset.boundClick = '1';
-                cardBtn.addEventListener('click', function () {
-                    setView('cards');
-                });
-            }
+            cardBtn.onclick = function () {
+                setView('cards');
+            };
 
-            if (listBtn.dataset.boundClick !== '1') {
-                listBtn.dataset.boundClick = '1';
-                listBtn.addEventListener('click', function () {
-                    setView('list');
-                });
-            }
+            listBtn.onclick = function () {
+                setView('list');
+            };
 
             var savedMode = null;
             try {
@@ -736,8 +735,9 @@
             });
 
             document.body.addEventListener('htmx:afterSwap', function (event) {
-                if (event.target && event.target.id === 'documents-results') {
-                    bindDocumentLinks(event.target);
+                var target = event.detail && event.detail.target;
+                if (target && target.id === 'documents-results') {
+                    bindDocumentLinks(target);
                     applySavedViewMode();
                 }
             });

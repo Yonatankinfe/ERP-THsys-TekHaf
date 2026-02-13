@@ -19,6 +19,8 @@ class PayrollSheetsModel extends Model
         'basic_salary',
         'absence_days',
         'absence_deduction',
+        'expected_working_days',
+        'actual_working_days',
         'overtime_pay',
         'gross_pay',
         'pension_rule_code',

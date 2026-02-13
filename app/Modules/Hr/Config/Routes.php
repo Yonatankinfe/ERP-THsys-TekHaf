@@ -78,6 +78,7 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Hr\Controllers'], static
         $routes->get('import-employee-show', 'EmployeesController::importEmployeeShow', ['as' => 'employee-importEmployeeShow']);
         $routes->get('payslip-modal/(:any)', 'EmployeesController::payslipModal/$1');
         $routes->post('generatePayslip/(:any)', 'EmployeesController::generatePayslip/$1');
+        $routes->get('payslip-print/(:any)', 'EmployeesController::payslipPrint/$1');
 
         // Employee position assignments (position history)
         $routes->get('editPositionAssignment/(:num)', 'EmployeesController::editPositionAssignment/$1');
