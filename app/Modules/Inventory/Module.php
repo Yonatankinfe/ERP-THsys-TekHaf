@@ -33,7 +33,7 @@ class Module extends BaseModule
             'fontAwesomeIcon' => 'fas fa-warehouse',
             'permission'      => 'warehouselocations.list',
         ]);
-        $sidebar->menu('sidebar')->collection('content')->addItem($warehouseLocations);  
+        //$sidebar->menu('sidebar')->collection('content')->addItem($warehouseLocations);
         
         
     }
