@@ -23,24 +23,28 @@
 
                     <div class="row g-3">
                         <div class="col-md-6">
-                            <label class="form-label"><?= lang('Hr.startDate') ?> <span class="text-danger">*</span></label>
+                            <label class="form-label"><?= lang('Hr.payslipFromDate') ?> <span class="text-danger">*</span></label>
                             <input
-                                type="date"
+                                type="text"
                                 name="start_date"
-                                class="form-control <?= isset($errors['start_date']) ? 'is-invalid' : '' ?>"
+                                id="payslip_start_date"
+                                class="form-control flatpickr-input <?= isset($errors['start_date']) ? 'is-invalid' : '' ?>"
                                 value="<?= esc($defaultStartDate ?? date('Y-m-01')) ?>"
+                                readonly="readonly"
                             >
                             <?php if (isset($errors['start_date'])): ?>
                                 <div class="invalid-feedback"><?= esc($errors['start_date']) ?></div>
                             <?php endif; ?>
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label"><?= lang('Hr.endDate') ?> <span class="text-danger">*</span></label>
+                            <label class="form-label"><?= lang('Hr.payslipToDate') ?> <span class="text-danger">*</span></label>
                             <input
-                                type="date"
+                                type="text"
                                 name="end_date"
-                                class="form-control <?= isset($errors['end_date']) ? 'is-invalid' : '' ?>"
+                                id="payslip_end_date"
+                                class="form-control flatpickr-input <?= isset($errors['end_date']) ? 'is-invalid' : '' ?>"
                                 value="<?= esc($defaultEndDate ?? date('Y-m-d')) ?>"
+                                readonly="readonly"
                             >
                             <?php if (isset($errors['end_date'])): ?>
                                 <div class="invalid-feedback"><?= esc($errors['end_date']) ?></div>
@@ -68,3 +72,45 @@
         </div>
     </div>
 </div>
+
+<script>
+    (function () {
+        function initPayslipFlatpickr() {
+            if (typeof flatpickr === 'undefined') {
+                return;
+            }
+
+            var startEl = document.getElementById('payslip_start_date');
+            if (startEl && !startEl._flatpickr) {
+                flatpickr(startEl, {
+                    enableTime: false,
+                    dateFormat: 'Y-m-d',
+                    disableMobile: true,
+                    locale: {
+                        firstDayOfWeek: 1
+                    }
+                });
+            }
+
+            var endEl = document.getElementById('payslip_end_date');
+            if (endEl && !endEl._flatpickr) {
+                flatpickr(endEl, {
+                    enableTime: false,
+                    dateFormat: 'Y-m-d',
+                    disableMobile: true,
+                    locale: {
+                        firstDayOfWeek: 1
+                    }
+                });
+            }
+        }
+
+        initPayslipFlatpickr();
+        window.setTimeout(initPayslipFlatpickr, 0);
+
+        if (window.htmx) {
+            document.body.addEventListener('htmx:afterSwap', initPayslipFlatpickr);
+            document.body.addEventListener('htmx:afterSettle', initPayslipFlatpickr);
+        }
+    })();
+</script>

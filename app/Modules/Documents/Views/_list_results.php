@@ -86,9 +86,24 @@
                             <?php endif ?>
 
                             <div class="document-card-meta mb-3">
-                                <?php if (! empty($document->document_types)) : ?>
+                                <?php
+                                    $sizeLabel = null;
+                                    if (isset($document->file_size) && (int) $document->file_size > 0) {
+                                        $bytes = (int) $document->file_size;
+                                        if ($bytes >= 1073741824) {
+                                            $sizeLabel = round($bytes / 1073741824, 2) . ' GB';
+                                        } elseif ($bytes >= 1048576) {
+                                            $sizeLabel = round($bytes / 1048576, 2) . ' MB';
+                                        } elseif ($bytes >= 1024) {
+                                            $sizeLabel = round($bytes / 1024, 2) . ' KB';
+                                        } else {
+                                            $sizeLabel = $bytes . ' B';
+                                        }
+                                    }
+                                ?>
+                                <?php if ($sizeLabel !== null) : ?>
                                     <div>
-                                        <?= esc($document->file_extension) ?>
+                                        <?= esc($sizeLabel) ?>
                                     </div>
                                 <?php endif ?>
 
@@ -287,13 +302,17 @@
     </div>
 <?php else : ?>
     <div id="documents-results" hx-boost="true" hx-target="#documents-results" hx-swap="outerHTML">
-        <div class="row">
-            <div class="col-12">
-                <div class="text-center py-4 text-muted">
-                    <?= lang('DocumentType.noDocumentsFound') ?>
-                </div>
-            </div>
-        </div>
+       
+
+        <div class="container">
+<div class="row justify-content-center">
+<div class="col-md-9">
+<div class="text-center mt-4 mb-4 text-secondary"><i class="fas fa-search fa-7x text-muted "></i> </div>
+<div class="text-center text-secondary"><h3>No matching records found</h3>
+</div>
+</div>
+</div>
+</div>
 
         <?php if (isset($pager)) : ?>
             <div class="mt-3 text-center">

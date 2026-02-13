@@ -469,10 +469,10 @@ function initExportModalHandlers() {
 
         exportForm.setAttribute('target', 'exportDownloadFrame');
 
-        const elements = exportForm.querySelectorAll('input, select, textarea, button');
-        elements.forEach(el => {
-            el.disabled = true;
-        });
+        const submitBtn = exportForm.querySelector('button[type="submit"], input[type="submit"]');
+        if (submitBtn) {
+            submitBtn.disabled = true;
+        }
 
         if (selectAllBranches && selectAllBranches.checked) {
             const input = document.createElement('input');

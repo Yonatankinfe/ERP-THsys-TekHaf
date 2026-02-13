@@ -162,6 +162,8 @@ class PayrollGenerationService
             'basic_salary' => $basicSalary,
             'absence_days' => $absenceCalculation['absence_days'],
             'absence_deduction' => $absenceCalculation['absence_deduction'],
+            'expected_working_days' => $absenceCalculation['expected_working_days'] ?? 0,
+            'actual_working_days' => $absenceCalculation['actual_working_days'] ?? 0,
             'overtime_pay' => $overtimePay,
             'gross_pay' => $grossPay,
             'pension_rule_code' => $pensionCalculation['rule_code'],
@@ -235,25 +237,23 @@ class PayrollGenerationService
             return [
                 'absence_days' => 0,
                 'absence_deduction' => 0,
-                'expected_working_days' => 0,
-                'actual_working_days' => 0
+                'expected_working_days' => 30,
+                'actual_working_days' => 30
             ];
         }
 
-        $expectedWorkingDays = 0;
+        $expectedWorkingDays = 30;
         $absentDays = 0;
         
         // Count working days and absences
         foreach ($workEntries as $entry) {
-            if (!$entry->is_weekend && !$entry->is_holiday) {
-                $expectedWorkingDays++;
                 if ($entry->absent) {
                     $absentDays++;
                 }
-            }
+            
         }
 
-        $actualWorkingDays = $expectedWorkingDays - $absentDays;
+        $actualWorkingDays = max(0, $expectedWorkingDays - $absentDays);
         $absenceDeduction = 0;
 
         // Calculate deduction based on daily rate
