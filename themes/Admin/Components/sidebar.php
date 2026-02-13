@@ -38,13 +38,10 @@ $purchasing_links = [
     lang('Purchasing.suppliersTitle') => 'purchasing/suppliers',
 ];
 
-
-
 $transactions_links = [
     lang('FinancialDocuments.quoteTitle') => 'proformas',
     lang('FinancialDocuments.newQuote') => 'proformas/new',
 ];
-
 
 $maintenance_links = [
     lang('Maintenance.maintenanceTitle') => 'maintenance/requests',
@@ -62,7 +59,6 @@ $vehicle_links = [
     lang('Vehicles.vehicleTitle') => 'vehicles',
     lang('Vehicles.newVehicle') => 'vehicles/new',
 ];
-
 
 $qpmmetric_links = [
     lang('Qpmmetrics.qpmmetricTitle') => 'qpmmetrics',
