@@ -53,7 +53,7 @@ class RecruitmentsController extends AdminController
     protected $departmentModel;
     protected $recruitment;
     protected $theme       = 'Admin';
-    protected $viewPrefix  = 'App\Modules\Hr\Views\recruitments\\';
+    protected $viewPrefix  = 'App\Modules\Hr\Views\\';
     protected $modelPrefix = 'App\Modules\Hr\Models\\';
 
     public function initController(
@@ -136,8 +136,8 @@ class RecruitmentsController extends AdminController
 
 
         $view = $this->request->hasHeader('HX-Request')
-            ? $this->viewPrefix . '_table'
-            : $this->viewPrefix . 'list';
+            ? $this->viewPrefix . 'recruitments/_table'
+            : $this->viewPrefix . 'recruitments/list';
 
         $data = [
             'headers' => [
@@ -394,7 +394,8 @@ class RecruitmentsController extends AdminController
             'formAction'  => $formAction,
             'adminLink'   => $this->adminLink,
         ];
-        $view = $this->viewPrefix . '_internal_promote';
+                $view = $this->viewPrefix . 'recruitments/_internal_promote';
+
         return $this->render($view,$data);
     }
 
@@ -535,9 +536,10 @@ class RecruitmentsController extends AdminController
             'adminLink'   => $this->adminLink,
         ];
 
-        $view = $this->viewPrefix . '_internal_performance';
+        $view = $this->viewPrefix . 'recruitments/_internal_performance';
         return $this->render($view,$data);
     }
+      
 
     /**
      * Display promotion application details for an internal applicant.
@@ -584,7 +586,7 @@ class RecruitmentsController extends AdminController
             'application' => $application,
             'adminLink'   => $this->adminLink,
         ];
-        $view = $this->viewPrefix . '_internal_promotion_application';
+        $view = $this->viewPrefix . 'recruitments/_internal_promotion_application';
         return $this->render($view,$data);
     }
 
@@ -726,7 +728,7 @@ class RecruitmentsController extends AdminController
             'adminLink' => $this->adminLink,
         ];
 
-        $view = $this->viewPrefix . 'recruitments/_shortlist';
+        $view = $this->viewPrefix . 'recruitments/recruitments/_shortlist';
 
         return $this->render($view ,$data);
     }
@@ -782,7 +784,7 @@ class RecruitmentsController extends AdminController
             'adminLink'   => $this->adminLink,
         ];
 
-        $view = $this->viewPrefix . '_exam';
+        $view = $this->viewPrefix . 'recruitments/_exam';
         return $this->render($view,$data);
     }
 
@@ -839,7 +841,7 @@ class RecruitmentsController extends AdminController
                 'modalTitle'  => 'Technical Exam',
                 'formAction'  => $this->adminLink . 'saveTechnicalExamResult/' . $applicantForView['hash_id'] . '/' . $jobHashId,
             ];
-        $view = $this->viewPrefix . '_exam';
+        $view = $this->viewPrefix . 'recruitments/_exam';
 
 
         return $this->render($view,$data);
@@ -913,7 +915,7 @@ class RecruitmentsController extends AdminController
             'adminLink'    => $this->adminLink,
         ];
 
-        $view = $this->viewPrefix . '_edit_interview_result';
+        $view = $this->viewPrefix . 'recruitments/_edit_interview_result';
 
         return $this->render($view, $data);
     }
@@ -981,7 +983,7 @@ class RecruitmentsController extends AdminController
             'adminLink'    => $this->adminLink,
         ];
 
-        $view = $this->viewPrefix . '_edit_exam_result';
+        $view = $this->viewPrefix . 'recruitments/_edit_exam_result';
 
         return $this->render($view, $data);
     }
@@ -1103,7 +1105,7 @@ class RecruitmentsController extends AdminController
             'formAction'   => $this->adminLink . 'editTechnicalExam/' . $applicantForView['hash_id'] . '/' . $jobHashId,
         ];
 
-        $view = $this->viewPrefix . '_edit_exam_result';
+        $view = $this->viewPrefix . 'recruitments/_edit_exam_result';
         return $this->render($view,$data);
     }
 
@@ -1357,7 +1359,7 @@ class RecruitmentsController extends AdminController
             'educationHistory' => $educationHistory,
             'adminLink' => $this->adminLink,
         ];
-        $view = $this->viewPrefix . '_edit_applicant_education';
+        $view = $this->viewPrefix . 'recruitments/_edit_applicant_education';
 
         return $this->render($view,$data);  
     }
@@ -1380,7 +1382,7 @@ class RecruitmentsController extends AdminController
                     'educationHistory' => $educationHistory,
                     'adminLink' => $this->adminLink,
                 ];
-        $view = $this->viewPrefix . '_remove_applicant_education';
+        $view = $this->viewPrefix . 'recruitments/_remove_applicant_education';
         
         return $this->render($view,$data);
     }
@@ -1431,7 +1433,7 @@ class RecruitmentsController extends AdminController
         if (!$workExperience) {
             return redirect()->to('/dashboard')->with('error', 'Work experience not found');
         }
-        $view = $this->viewPrefix . '_remove_applicant_work_experance';
+        $view = $this->viewPrefix . 'recruitments/_remove_applicant_work_experance';
         $data = [
             'workExperience' => $workExperience,
             'adminLink' => $this->adminLink,
@@ -1517,7 +1519,7 @@ class RecruitmentsController extends AdminController
                 'adminLink' => $this->adminLink,
             ];
 
-            $view = $this->viewPrefix . '_edit_applicant_work_experance';
+            $view = $this->viewPrefix . 'recruitments/_edit_applicant_work_experance';
 
             return $this->render($view,$data);
         }
@@ -1680,7 +1682,7 @@ class RecruitmentsController extends AdminController
             'application' => $application,
             'adminLink'   => $this->adminLink,
         ];
-        $view = $this->viewPrefix . '_interview';
+        $view = $this->viewPrefix . 'recruitments/_interview';
         return $this->render($view,$data);
     }
 
@@ -1767,7 +1769,7 @@ class RecruitmentsController extends AdminController
             'adminLink' => $this->adminLink,
         ];
     
-        $view = $this->viewPrefix . '_applicant_to_employee';
+        $view = $this->viewPrefix . 'recruitments/_applicant_to_employee';
 
         return $this->render($view,$data);
     }

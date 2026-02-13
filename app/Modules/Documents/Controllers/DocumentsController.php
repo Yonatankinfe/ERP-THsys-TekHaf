@@ -616,7 +616,7 @@ class DocumentsController extends AdminController
                 ->with('error', 'Document could not be saved.');
         }
 
-        return redirect()->to($this->adminLink)->with('success', 'Document saved successfully.');
+        return redirect()->to($this->adminLink)->with('message', 'Document saved successfully.');
     }
 
     public function add()
@@ -656,7 +656,7 @@ class DocumentsController extends AdminController
                 ->with('error', 'Document upload failed.');
         }
 
-        return redirect()->to($this->adminLink)->with('success', 'Document uploaded successfully.');
+        return redirect()->to($this->adminLink)->with('message', 'Document uploaded successfully.');
     }
 
     public function deleteModal(string $hashId)
@@ -698,7 +698,7 @@ class DocumentsController extends AdminController
             return redirect()->back()->with('error', 'Document could not be deleted.');
         }
 
-        return redirect()->to($this->adminLink)->with('success', 'Document deleted successfully.');
+        return redirect()->to($this->adminLink)->with('message', 'Document deleted successfully.');
     }
 
     public function approveModal(string $hashId)
@@ -761,7 +761,7 @@ class DocumentsController extends AdminController
             return redirect()->to($returnUrl)->with('error', 'Document could not be approved.');
         }
 
-        return redirect()->to($returnUrl)->with('success', 'Document approved successfully.');
+        return redirect()->to($returnUrl)->with('message', 'Document approved successfully.');
     }
 
     public function togglePin(string $hashId)
@@ -813,6 +813,6 @@ class DocumentsController extends AdminController
             );
         }
 
-        return redirect()->back()->with('success', $message);
+        return redirect()->back()->with('message', $message);
     }
 }

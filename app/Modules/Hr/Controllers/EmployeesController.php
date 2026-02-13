@@ -1327,6 +1327,47 @@ $employeeLoans = [];
             'adminLink' => $this->adminLink,
         ]);
     }
+
+    public function payslipPrint(string $hashId)
+    {
+        $employeesModel = model($this->modelPrefix . 'EmployeesModel');
+        $employee       = $employeesModel->where('employees.hash_id', $hashId)->first();
+
+        if (! $employee) {
+            return $this->response->setStatusCode(404)->setBody('Employee not found');
+        }
+
+        $startDate = $this->request->getGet('start_date');
+        $endDate   = $this->request->getGet('end_date');
+
+        if (empty($startDate) || empty($endDate)) {
+            return redirect()->to($this->adminLink . 'show/' . esc($hashId))->with('error', 'Invalid date range.');
+        }
+
+        $db = \Config\Database::connect();
+
+        $builder = $db->table('payroll_sheets ps')
+            ->select('ps.*, pp.period_name, pp.start_date, pp.end_date')
+            ->join('payroll_periods pp', 'pp.id = ps.payroll_period_id')
+            ->where('ps.employee_id', $employee->id)
+            ->where('pp.start_date >=', $startDate)
+            ->where('pp.end_date <=', $endDate)
+            ->orderBy('pp.start_date', 'ASC');
+
+        $sheets = $builder->get()->getResult();
+
+        $companyModel = new CompanyModel();
+        $company      = $companyModel->first();
+
+        return $this->render($this->viewPrefix . 'employees/_payslip_print', [
+            'employee'  => $employee,
+            'company'   => $company,
+            'sheets'    => $sheets,
+            'startDate' => $startDate,
+            'endDate'   => $endDate,
+            'adminLink' => $this->adminLink,
+        ]);
+    }
           
      /**
      * display import module
