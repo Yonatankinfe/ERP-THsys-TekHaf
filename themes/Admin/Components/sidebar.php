@@ -6,7 +6,6 @@ $crm_links = [
 ];
 
 // HR
-
 $hr_links = [
     lang('Hr.employeeTitle') => 'hr/employees',
     lang('Hr.leavesTitle') => 'hr/leaves',
@@ -80,13 +79,13 @@ $report_links = [
     'Status reports' => 'reports/status',
     'Proformas reports' => 'reports/proformas',
     'Sales reports' => 'reports/sales',
-    'Documents reports' => 'reports/documents',
     lang('InventoryReports.pageTitle') => 'reports/inventory',
     'Low stock items report' => 'reports/inventory/low-stock-items',
     'Slow-moving / idle stock' => 'reports/inventory/slow-moving-items',
     'Transaction history' => 'reports/inventory/transaction-history',
     lang('MaintenanceReports.pageTitle') => 'reports/maintenance',
     'Parts usage by vehicle' => 'reports/maintenance/parts-usage-by-vehicle',
+    'Documents reports' => 'reports/documents',
     'Payroll Reports' => 'payroll/reports',
 ];
 

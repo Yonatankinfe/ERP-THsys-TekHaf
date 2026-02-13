@@ -3,7 +3,7 @@
 <x-page-head>
     <div class="row">
         <div class="col">
-            <a href="<?= site_url(ADMIN_AREA . '/hr/transfers') ?>" class="back">&larr; <?= lang('Hr.requestTitle') ?></a>
+            <a href="<?= url_to('transfers-approvalformceo') ?>" class="back">&larr; <?= lang('Hr.requestTitle') ?></a>
             <h2><?= lang('Hr.request') ?></h2>
         </div>
     </div>    

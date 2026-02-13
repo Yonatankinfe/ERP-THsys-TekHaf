@@ -305,7 +305,7 @@
                                                 <li>
                                                     <a href="<?= url_to('performance-show', $performance->hash_id) ?>"
                                                        class="dropdown-item">
-                                                      <i class="fas fa-eye me-2"></i>
+                                                      
                                                         <?= lang('Hr.view') ?>
                                                     </a>
                                                 </li>
@@ -314,18 +314,32 @@
                                                 <li>
                                                     <a href="<?= url_to('performance-departmentShow', $performance->hash_id) ?>"
                                                        class="dropdown-item">
-                                                      <i class="fas fa-eye me-2"></i>
+                                                      
                                                         <?= lang('Hr.view') ?>
                                                     </a>
                                                 </li>
                                             <?php endif; ?>
  
                                             <?php if ($status !== 'active' && $status !== 'approved' && $status !== 'rejected' && $status !== 'completed'): ?>
-                                                <li class="approve-item" data-hash="<?= esc($performance->hash_id) ?>">
-                                                    <a href="javascript:void(0)" class="dropdown-item text-success">
-                                                        <i class="fas fa-check me-2"></i> <?= lang('Hr.activate') ?>
+                                                <li><hr class="dropdown-divider"></li>
+                                                <li class="edit-item" data-hash="<?= esc($performance->hash_id) ?>">
+                                                    <a class="dropdown-item" style="cursor: pointer;"
+                                                        hx-get="<?= url_to("performance-editform", esc($performance->hash_id)) ?>"
+                                                        hx-target="#modals-container"
+                                                        hx-trigger="click"
+                                                        hx-swap="innerHTML"
+                                                        _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop"
+                                                        >
+                                                        <?= lang('Hr.edit') ?>
                                                     </a>
                                                 </li>
+                                                <li><hr class="dropdown-divider"></li>
+                                                <li class="approve-item" data-hash="<?= esc($performance->hash_id) ?>">
+                                                    <a href="javascript:void(0)" class="dropdown-item text-success">
+                                                        <?= lang('Hr.activate') ?>
+                                                    </a>
+                                                </li>
+                                                
                                             <?php endif; ?>
                                             <?php if ($status == 'active' && (auth()->user()->inGroup('ceo') || auth()->user()->inGroup('superadmin') || auth()->user()->inGroup('admin') )): ?>
                                                 <li><hr class="dropdown-divider"></li>

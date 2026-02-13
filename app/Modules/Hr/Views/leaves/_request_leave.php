@@ -6,7 +6,7 @@
             <div class="modal-content">
                 <div class="modal-header border-0">
                     <h5 class="modal-title" id="approvalModalLabel"><?= lang('Hr.leaveApplicationForm') ?></h5>
-                    <button type="button" class="position-absolute top-0 end-0 p-3 m-3 btn-close bg-secondary bg-opacity-10 rounded-pill" data-bs-dismiss="modal" aria-label="Close" onclick="closeModal()"></button>
+                    <button type="button" class="position-absolute top-0 end-0 p-3 m-3 btn-close bg-secondary bg-opacity-10 rounded-pill" data-bs-dismiss="modal" aria-label="<?= lang('Branches.close') ?>" onclick="closeModal()"></button>
                 </div>
 
                 <div class="modal-body">
@@ -73,7 +73,7 @@
                     <div class="tab-content" id="myTabContent">
                         <div class="tab-pane fade show active" id="address-tab-pane" role="tabpanel" aria-labelledby="address-tab" tabindex="0">
                             <div class="col-md-4">
-                                <label for="phone_number"><?= lang('Hr.phoneNumber') ?> <span class="text-danger">*</span></label>
+                                <label for="phone_number"><?= lang('Hr.phoneNumber') ?></label>
                                 <div class="input-group">
                                     <span class="input-group-text">+251</span>
                                     <input type="tel" class="form-control" id="phone_number" name="phone_number" value="<?= old('phone_number', $leave->phone_number ?? '') ?>">
@@ -176,6 +176,12 @@
     
     // Pass leave types with max_days_per_year to JS
     const leaveTypes = <?= json_encode($leaveTypes) ?>;
+
+    // Pass morning leave to JS
+    const morningLeave = <?= json_encode($morningLeave ?? null) ?>;
+
+    // Pass marriage leave to JS
+    const marriageLeave = <?= json_encode($marriageLeave ?? null) ?>;
     
     // Get form elements
     const confirmBtn = document.getElementById('confirmApprovalBtn');
@@ -241,7 +247,7 @@
                 li.className = 'list-group-item d-flex justify-content-between align-items-center';
                 li.innerHTML = `
                     <span>${file.name}</span>
-                    <button type="button" class="btn btn-sm btn-danger" data-index="${index}">
+                    <button type="button" class="btn btn-sm btn-outline-danger" data-index="${index}">
                         <i data-lucide="trash-2"></i>
                     </button>
                 `;
@@ -334,6 +340,26 @@
         } else if (selectedText === 'annual leave' && daysValue > leaveBalance) {
             confirmBtn.disabled = true;
             return;
+        }
+
+        // Handle morning leave logic
+        if (selectedLeaveType && morningLeave && selectedLeaveType.id === morningLeave.id) {
+            const maxDays = parseInt(selectedLeaveType.max_days_per_year, 10);
+            if (!isNaN(maxDays) && daysValue > maxDays) {
+                confirmBtn.disabled = true;
+                alert(`Morning leave is limited to ${maxDays} days.`);
+                return;
+            }
+        }
+
+        // Handle marriage leave logic
+        if (selectedLeaveType && marriageLeave && selectedLeaveType.id === marriageLeave.id) {
+            const maxDays = parseInt(selectedLeaveType.max_days_per_year, 10);
+            if (!isNaN(maxDays) && daysValue > maxDays) {
+                confirmBtn.disabled = true;
+                alert(`Marriage leave is limited to ${maxDays} days.`);
+                return;
+            }
         }
 
         // Require files for special leave types

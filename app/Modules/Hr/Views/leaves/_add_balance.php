@@ -1,13 +1,13 @@
 <div id="modal-backdrop" class="modal-backdrop fade" style="display:block;"></div>
 
-<div class="modal fade" id="modal" style="display:block;">
-    <div class="modal-dialog modal-dialog-centered">
+<div class="modal fade show" id="modal" style="display:block;">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable modal-dialog-centered">
         <div class="modal-content shadow-lg border-0">
             <form id="addBalanceForm" method="post" action="<?= $adminLink . 'addNewBalance/' . esc($employee->hash_id) ?>">
                 
                 <div class="modal-header border-bottom-0">
-                    <h5 class="modal-title" id="modalLabel">Add</h5>
-                    <button type="button" class="position-absolute top-0 end-0 p-3 m-3 btn-close bg-secondary bg-opacity-10 rounded-pill" data-bs-dismiss="modal" aria-label="<?= lang('Departments.close') ?>" onclick="closeModal()"></button>
+                    <h5 class="modal-title" id="modalLabel"><?= lang('Hr.add') ?></h5>
+                    <button type="button" class="position-absolute top-0 end-0 p-3 m-3 btn-close bg-secondary bg-opacity-10 rounded-pill" data-bs-dismiss="modal" aria-label="<?= lang('Branches.close') ?>" onclick="closeModal()"></button>
                 </div>
 
                 <div class="modal-body px-4 pb-4">
@@ -22,14 +22,14 @@
                         <input type="number" class="form-control" id="amount" name="amount" placeholder="Amount (Days)" min="0" step="0.5" required>
                         <label for="amount"><?= lang('Hr.amountDays') ?></label>
                     </div>
-
+                    
                     <div class="col-md-12 mt-3">
-                        <label for="data_date" class=""><?= lang('Hr.dataDate') ?></label>
+                        <label for="data_date" class=""><?= lang('Hr.hireDate') ?></label>
                         <div class="line-input-group d-flex align-items-center border-bottom">
                             <i class="bi bi-calendar-event fs-5 text-secondary me-3"></i>
                             
                             <?php
-                                $dataDate = old('data_date', $leaveBalance->data ?? '');
+                                $dataDate = old('data_date', $employee->hire_date ?? '');
                                 [$y, $m, $d] = $dataDate ? explode('-', $dataDate) : ['', '', ''];
                                 $currentYear = date('Y');
                                 $months = [
@@ -86,8 +86,8 @@
                     </div>
                 </div>
 
-                <div class="modal-footer">
-                    <button type="submit" class="btn btn-primary rounded-pill"><?= lang('Hr.add') ?></button>
+                <div class="modal-footer border-0">
+                    <button type="submit" class="btn btn-primary rounded-pill border-0"><?= lang('Hr.add') ?></button>
                     <button type="button" class="btn btn-light rounded-pill" data-bs-dismiss="modal" onclick="closeModal()"><?= lang('Departments.cancel') ?></button>
                 </div>
             </form>

@@ -191,17 +191,179 @@ class PerformancesController extends AdminController
         return $this->render($view,$data);
     }
 
-    //creating the first performance from
-    public function startPerformanceForm(){
+    /**
+     * Display the "edit  performance" form.
+     * 
+     * @param $hash_id|string
+     */
+    public function editForm($hash_id)
+    {
+        if (!auth()->user()->can("performances.create")) {
+            return redirect()
+                ->to($this->adminLink)
+                ->with("error", lang("Bonfire.notAuthorized"));
+        }
+        
+        $performance = $this->performancesModel->getPerformancesByHashId($hash_id);
+        if (!$performance) {
+            return redirect()
+                ->back()
+                ->with('error', lang('Hr.notFound'));
+        }
+        
+        $performanceId = $performance->id;
+        // Fetch performance documents
+        $performanceDocument = [];
+        if (!empty($performance->attachment)) {
+            $attachmentIds = json_decode($performance->attachment, true);
+            if (is_array($attachmentIds) && !empty($attachmentIds)) {
+               
+                $performanceDocument = $this->documentsModel->getDocumentsByIds($attachmentIds);
+            }
+        }
+        
+        $this->getHugeRTE();
+
+        $view = $this->viewPrefix . "performances/"."_edit";
+        $data = [
+            "performance" => $performance,
+            'performanceDocument' => $performanceDocument,
+            "userId" => $this->userId,
+            "adminLink" => $this->adminLink,
+            "backLink" => $this->backLink
+        ];
 
         helper("form");
-          $data = [
-            "adminLink" => $this->adminLink,
-        ];
-        $view = $this->viewPrefix . "performances/"."_new_performance";
-        
 
         return $this->render($view,$data);
+    }
+
+    
+    /**
+     * edit performance details
+     * 
+     * @param $hash_id|string
+     */
+    public function editPerformanceSave($hash_id)
+    {
+        $performanceId = $this->request->getPost('id');
+        $performance = $this->performancesModel->find($performanceId);
+
+        if (!$performance) {
+            return redirect()->to($this->adminLink)->with('error', lang('Hr.notFound'));
+        }
+
+        $data = [
+            'title'        => $this->request->getPost('title'),
+            'description'  => $this->request->getPost('description'),
+            'start_date'   => $this->request->getPost('start_date'),
+            'end_date'     => $this->request->getPost('end_date'),
+            'status'       => $this->request->getPost('status'),
+            'total_weight' => $this->request->getPost('total_weight'),
+            'updated_by'   => auth()->id(),
+        ];
+
+        // Current attachments
+        $attachmentIds = json_decode($performance->attachment ?? '[]', true);
+
+        // === 1. Handle Deletions (Using soft delete) ===
+        $deleteAttachments = $this->request->getPost('delete_attachments') ?? [];
+        $deletedCount = 0;
+
+        foreach ($deleteAttachments as $docId) {
+            $doc = $this->documentsModel->find($docId);
+            if ($doc) {
+                // Delete physical file
+                $filePath = ROOTPATH . 'public/' . $doc->path;
+                if (file_exists($filePath)) {
+                    @unlink($filePath);
+                }
+
+                // Soft delete
+                $this->documentsModel->delete($docId);
+                $deletedCount++;
+
+                // Remove from array
+                $attachmentIds = array_diff($attachmentIds, [$docId]);
+            }
+        }
+
+        // === 2. Calculate NEXT document_number safely (including deleted to avoid duplicates) ===
+        $prefix = 'PR-GO-' . date('Y') . '-' . str_pad($performanceId, 4, '0', STR_PAD_LEFT) . '-';
+
+        $existing = $this->documentsModel
+                        ->withDeleted()  // Include soft-deleted to find true max sequence
+                        ->where('document_id', $performanceId)
+                        ->findAll();
+
+        $maxSeq = 0;
+        foreach ($existing as $doc) {
+            if (str_starts_with($doc->document_number, $prefix)) {
+                $seq = (int) substr($doc->document_number, strlen($prefix));
+                if ($seq > $maxSeq) $maxSeq = $seq;
+            }
+        }
+
+        $nextIndex = $maxSeq + 1;
+
+        // === 3. Handle New File Uploads ===
+        $uploadPath = ROOTPATH . 'public/uploads/documents/performance';
+        if (!is_dir($uploadPath)) mkdir($uploadPath, 0755, true);
+
+        $uploadedIds = [];
+        $uploadErrors = [];
+        $files = $this->request->getFiles()['performance_attachments'] ?? [];
+
+        $allowedMimes = ['application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+                        'application/vnd.ms-excel', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                        'image/png', 'image/jpeg'];
+
+        foreach ($files as $file) {
+            if (!$file->isValid() || $file->hasMoved()) continue;
+
+            if (!in_array($file->getMimeType(), $allowedMimes)) {
+                $uploadErrors[] = $file->getClientName() . ' (invalid type)';
+                continue;
+            }
+
+            $newName = $file->getRandomName();
+            $file->move($uploadPath, $newName);
+
+            $docData = [
+                'hash_id'         => $this->generateUniqueHashId(),
+                'document_number' => $prefix . $nextIndex,
+                'document_type'   => '',
+                'type_id'         => 8,
+                'path'            => 'uploads/documents/performance/' . $newName,
+                'document_id'     => $performanceId,
+                'uploaded_by'     => auth()->id(),
+                'uploaded_at'     => date('Y-m-d H:i:s'),
+                'generated_date'  => date('Y-m-d'),
+                'created_at'      => date('Y-m-d H:i:s'),
+                'updated_at'      => date('Y-m-d H:i:s'),
+                'title'           => $file->getClientName()
+            ];
+
+            $docId = $this->documentsModel->insert($docData);
+            if ($docId) {
+                $uploadedIds[] = $docId;
+                $attachmentIds[] = $docId;
+                $nextIndex++;
+            }
+        }
+
+        // Update performance with final attachment list
+        $data['attachment'] = json_encode(array_values($attachmentIds));
+
+        if ($this->performancesModel->update($performanceId, $data)) {
+            $message = lang('Hr.editPerformance', [$data['title']]);
+            if ($uploadedIds)  $message .= " + " . count($uploadedIds) . " new document(s) uploaded.";
+            if ($deletedCount) $message .= " " . $deletedCount . " document(s) removed.";
+
+            return redirect()->to($this->adminLink)->with('message', $message);
+        }
+
+        return redirect()->back()->with('error', lang('Hr.updateFailed'));
     }
 
     /*

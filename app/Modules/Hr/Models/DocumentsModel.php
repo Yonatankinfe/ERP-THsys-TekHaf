@@ -100,6 +100,8 @@ class DocumentsModel extends Model
                     ->first();
     }
 
+   
+
     /**
      * get documents by their IDs
      * @param array $attachmentIds
@@ -134,14 +136,14 @@ class DocumentsModel extends Model
             return $data;
         }
 
-        $employee = $this->withDeleted()->find($data['id'][0]); // Retrieve the entity
+        $document = $this->withDeleted()->find($data['id'][0]); // Retrieve the entity
 
-        if (! $employee) {
+        if (! $document) {
             return $data;
         }
 
-        if (! empty($employee->allMeta())) {
-            $employee->deleteResourceMeta();
+        if (! empty($document->allMeta())) {
+            $document->deleteResourceMeta();
         }
 
         return $data;

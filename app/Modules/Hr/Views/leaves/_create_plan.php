@@ -1,12 +1,12 @@
 <div id="modal-backdrop" class="modal-backdrop fade" style="display:block;"></div>
 <div class="modal fade" id="modal" style="display:block;">
-  <div class="modal-dialog modal-lg modal-dialog-centered">
+  <div class="modal-dialog  modal-dialog-scrollable">
     <form id="approvalForm" method="post" action="<?= $adminLink . 'savePlan' ?>">
       <?= csrf_field() ?> <!-- Move outside the loop to avoid duplicates -->
       <div class="modal-content">
-        <div class="modal-header">
+        <div class="modal-header border-0">
           <h5 class="modal-title" id="approveModalLabel"><?= lang('Departments.approve') ?></h5>
-          <button type="button" class="position-absolute top-0 end-0 p-3 m-3 btn-close bg-secondary bg-opacity-10 rounded-pill" data-bs-dismiss="modal" aria-label="<?= lang('Departments.close') ?>" onclick="closeModal()"></button>
+          <button type="button" class="position-absolute top-0 end-0 p-3 m-3 btn-close bg-secondary bg-opacity-10 rounded-pill" data-bs-dismiss="modal" aria-label="<?= lang('Branches.close') ?>" onclick="closeModal()"></button>
         </div>
         <div class="modal-body">
           <style>
@@ -252,7 +252,7 @@
             }
           </script>
         </div>
-        <div class="modal-footer">
+        <div class="modal-footer border-0">
           <button type="submit" class="btn btn-primary rounded-pill"><?= lang('Hr.save') ?></button>
           <button type="button" class="btn btn-light rounded-pill" data-bs-dismiss="modal" onclick="closeModal()"><?= lang('Departments.cancel') ?></button>
         </div>

@@ -44,7 +44,7 @@ $userModel = new UserModel();
                 class="btn btn-outline-primary d-flex align-items-center gap-2"
                 role="button">
                 <i data-lucide="paper-plane" class="w-4 h-4"></i>
-                <?= lang('Hr.request') ?>
+                <?= lang('Hr.renewal') ?>
             </a>
         <?php endif; ?>
     </div>
@@ -62,100 +62,100 @@ $userModel = new UserModel();
 ?>
 
 <div class="row">
-<?php if ($leaveBalance && !in_array($leaveBalance->status, ['approved', 'pending', 'rejected'])): ?>
-    <?php 
-    $carry_forward_expiry_months = isset($leaveType->carry_forward_expiry_months) ? (int)$leaveType->carry_forward_expiry_months : 0;
+    <!--  if ($leaveBalance && !in_array($leaveBalance->status, ['approved', 'pending', 'rejected'])): ?>
+        
+            $carry_forward_expiry_months = isset($leaveType->carry_forward_expiry_months) ? (int)$leaveType->carry_forward_expiry_months : 0;
 
-    // Only proceed if we have a valid expiry period and renewal date
-    if ($carry_forward_expiry_months > 0 && isset($leaveType->renewed_date)) {
-        
-        $shouldShowWarning = false;
-        
-        // Condition 1: Check if current balance exists and is greater than 0
-        $hasPositiveBalance = isset($currentBalance) && is_numeric($currentBalance) && $currentBalance > 0;
-        
-        // Condition 2: Check if current month equals renewal month
-        $currentMonth = (int)date('n'); // Current month (1-12)
-        $renewalMonth = (int)$leaveType->renewed_date; // Assuming this stores month number
-        $isRenewalMonth = $currentMonth === $renewalMonth;
-        
-        // Condition 3: Check if employee has been employed for at least carry_forward_expiry_months
-        $hasBeenEmployedLongEnough = false;
-        
-        // Condition 4: Check if months employed divided by carry_forward_expiry_months is decimal
-        $isDecimalResult = false;
-        
-        if ($hasPositiveBalance && $isRenewalMonth && isset($Allleavebalance) && is_array($Allleavebalance) && count($Allleavebalance) > 0) {
-            
-            // Find the earliest (oldest) balance entry for this leave type to determine employment start
-            $earliestBalanceDate = null;
-            
-            foreach ($Allleavebalance as $balance) {
-                // Only check balances for the Annual Leave type
-                if (isset($balance->leave_type_id) && $balance->leave_type_id == $leaveType->id) {
-                    if (isset($balance->data)) {
-                        $balanceDate = strtotime($balance->data);
-                        if ($earliestBalanceDate === null || $balanceDate < $earliestBalanceDate) {
-                            $earliestBalanceDate = $balanceDate;
+            // Only proceed if we have a valid expiry period and renewal date
+            if ($carry_forward_expiry_months > 0 && isset($leaveType->renewed_date)) {
+                
+                $shouldShowWarning = false;
+                
+                // Condition 1: Check if current balance exists and is greater than 0
+                $hasPositiveBalance = isset($currentBalance) && is_numeric($currentBalance) && $currentBalance > 0;
+                
+                // Condition 2: Check if current month equals renewal month
+                $currentMonth = (int)date('n'); // Current month (1-12)
+                $renewalMonth = (int)$leaveType->renewed_date; // Assuming this stores month number
+                $isRenewalMonth = $currentMonth === $renewalMonth;
+                
+                // Condition 3: Check if employee has been employed for at least carry_forward_expiry_months
+                $hasBeenEmployedLongEnough = false;
+                
+                // Condition 4: Check if months employed divided by carry_forward_expiry_months is decimal
+                $isDecimalResult = false;
+                
+                if ($hasPositiveBalance && $isRenewalMonth && isset($Allleavebalance) && is_array($Allleavebalance) && count($Allleavebalance) > 0) {
+                    
+                    // Find the earliest (oldest) balance entry for this leave type to determine employment start
+                    $earliestBalanceDate = null;
+                    
+                    foreach ($Allleavebalance as $balance) {
+                        // Only check balances for the Annual Leave type
+                        if (isset($balance->leave_type_id) && $balance->leave_type_id == $leaveType->id) {
+                            if (isset($balance->data)) {
+                                $balanceDate = strtotime($balance->data);
+                                if ($earliestBalanceDate === null || $balanceDate < $earliestBalanceDate) {
+                                    $earliestBalanceDate = $balanceDate;
+                                }
+                            }
                         }
                     }
-                }
-            }
-            
-            // Calculate how many months the employee has been employed
-            if ($earliestBalanceDate !== null) {
-                $currentTime = time();
-                $monthsEmployed = ($currentTime - $earliestBalanceDate) / (30.44 * 24 * 60 * 60); // Average days per month
-                
-                // Check if employee has been employed for at least carry_forward_expiry_months
-                if ($monthsEmployed >= $carry_forward_expiry_months) {
-                    $hasBeenEmployedLongEnough = true;
                     
-                 // New condition: Check if division results in a decimal number
-                    $divisionResult = $monthsEmployed / $carry_forward_expiry_months;
-                    $fractional = $divisionResult - floor($divisionResult);
+                    // Calculate how many months the employee has been employed
+                    if ($earliestBalanceDate !== null) {
+                        $currentTime = time();
+                        $monthsEmployed = ($currentTime - $earliestBalanceDate) / (30.44 * 24 * 60 * 60); // Average days per month
+                        
+                        // Check if employee has been employed for at least carry_forward_expiry_months
+                        if ($monthsEmployed >= $carry_forward_expiry_months) {
+                            $hasBeenEmployedLongEnough = true;
+                            
+                        // New condition: Check if division results in a decimal number
+                            $divisionResult = $monthsEmployed / $carry_forward_expiry_months;
+                            $fractional = $divisionResult - floor($divisionResult);
 
-                    // If fractional part is 0.8 or higher, round upward (treat as whole number, no decimal)
-                    $isDecimalResult = ($fractional > 0 && $fractional < 0.8);
+                            // If fractional part is 0.8 or higher, round upward (treat as whole number, no decimal)
+                            $isDecimalResult = ($fractional > 0 && $fractional < 0.8);
+                        }
+                    }
+                    
+                    // Only show warning if all conditions are met
+                    if ($hasBeenEmployedLongEnough && !$isDecimalResult) {
+                        $shouldShowWarning = true;
+                    }
                 }
-            }
-            
-            // Only show warning if all conditions are met
-            if ($hasBeenEmployedLongEnough && !$isDecimalResult) {
-                $shouldShowWarning = true;
-            }
-        }
-        
-        if ($shouldShowWarning): ?>
-            <div class="alert alert-warning alert-dismissible fade show d-flex align-items-center mb-4" role="alert" id="leave-warning">
-                <div class="d-flex align-items-center">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-triangle-alert me-2">
-                        <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/>
-                        <path d="M12 9v4"/>
-                        <path d="M12 17h.01"/>
-                    </svg>
-                    <div>
-                        It's renewal month! You have <?php echo htmlspecialchars(number_format((float)$currentBalance, 1)); ?> days of unused leave balance. Request to carry forward before it expires.
-                        <div>
-                            <br/>
-                            <button 
-                                class="btn btn-outline-primary btn-sm btn-outline ms-2 rounded-pill"
-                                hx-get="<?= $adminLink . 'requestRenewal/' . $employee->hash_id ?>"
-                                hx-target="#modals-container"
-                                hx-trigger="click"
-                                hx-swap="innerHTML"
-                                _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                <?= lang('Hr.requestCarryForward') ?>
-                            </button>
+                
+                if ($shouldShowWarning): ?>
+                    <div class="alert alert-warning alert-dismissible fade show d-flex align-items-center mb-4" role="alert" id="leave-warning">
+                        <div class="d-flex align-items-center">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-triangle-alert me-2">
+                                <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/>
+                                <path d="M12 9v4"/>
+                                <path d="M12 17h.01"/>
+                            </svg>
+                            <div>
+                                It's renewal month! You have 
+                                 echo htmlspecialchars(number_format((float)$currentBalance, 1)); ?> days of unused leave balance. Request to carry forward before it expires.
+                                <div>
+                                    <br/>
+                                    <button 
+                                        class="btn btn-outline-primary btn-sm btn-outline ms-2 rounded-pill"
+                                        hx-get=" $adminLink . 'requestRenewal/' . $employee->hash_id ?>"
+                                        hx-target="#modals-container"
+                                        hx-trigger="click"
+                                        hx-swap="innerHTML"
+                                        _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
+                                         lang('Hr.requestCarryForward') ?>
+                                    </button>
+                                </div>
+                            </div>
                         </div>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
                     </div>
-                </div>
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-            </div>
-        <?php endif;
-    }
-    ?>
-<?php endif; ?>
+            }
+            ?>
+        -->
 
 
     <!-- Annual Leave Balance Card -->
@@ -213,7 +213,7 @@ $userModel = new UserModel();
                 <!-- Image Container -->
                 <div class="d-flex align-items-center">
                     <div class="bg-success-subtle text-success rounded-circle me-4 p-3" style="min-width: 60px; min-height: 60px;">
-                        <i data-lucide="calendar-days" style="width: 36px; height: 36px;"></i>
+                        <i data-lucide="calendar-range" style="width: 36px; height: 36px;"></i>
                     </div>
                     <!-- Text Container -->
                     <div>
@@ -222,32 +222,33 @@ $userModel = new UserModel();
                     </div>
                 </div>
                    
-                    <?php if($leavePlan && $leaveType->renewed_date != date('m')): ?>
+                <?php if($leavePlan && $leaveType->renewed_date != date('m')): ?>
+                    <button 
+                            class="d-inline-flex align-items-center btn btn-primary   px-4 py-2 rounded-pill"
+                            hx-get="<?= $adminLink . 'showPlan/' . $employee->hash_id ?>"
+                            hx-target="#modals-container"
+                            hx-trigger="click"
+                            hx-swap="innerHTML"
+                            _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
+                            <?= lang('Hr.view') ?>
+                        </button>
+                    </a>
+                <?php else: ?>
+                    <?php if($employee->supervisor == 'Yes' && $leaveType->renewed_date == date('m')): ?>
+                        
                         <button 
-                                class="d-inline-flex align-items-center btn btn-primary   px-4 py-2 rounded-pill"
-                                hx-get="<?= $adminLink . 'showPlan/' . $employee->hash_id ?>"
-                                hx-target="#modals-container"
-                                hx-trigger="click"
-                                hx-swap="innerHTML"
-                                _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                <?= lang('Hr.view') ?>
-                            </button>
-                        </a>
+                            class="d-inline-flex align-items-center btn btn-primary   px-4 py-2 rounded-pill"
+                            hx-get="<?= $adminLink . 'createPlan/' . $employee->hash_id ?>"
+                            hx-target="#modals-container"
+                            hx-trigger="click"
+                            hx-swap="innerHTML"
+                            _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
+                            <?= lang('Hr.createPlan') ?>
+                        </button>
                     <?php else: ?>
-                        <?php if($employee->supervisor == 'yes' && $leaveType->renewed_date == date('m')): ?>
-                            <button 
-                                class="d-inline-flex align-items-center btn btn-primary   px-4 py-2 rounded-pill"
-                                hx-get="<?= $adminLink . 'createPlan/' . $employee->hash_id ?>"
-                                hx-target="#modals-container"
-                                hx-trigger="click"
-                                hx-swap="innerHTML"
-                                _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                <?= lang('Hr.createPlan') ?>
-                            </button>
-                        <?php else: ?>
-                            <span class="text-muted"><?= lang('Hr.noYearlyLeavePlanAvailable') ?></span>
-                    <?php endif; ?>
+                        <span class="text-muted"><?= lang('Hr.noYearlyLeavePlanAvailable') ?></span>
                 <?php endif; ?>
+            <?php endif; ?>
             </div>
         </div>
     </div>
@@ -342,7 +343,7 @@ $userModel = new UserModel();
         <div class="tab-pane fade" id="status-tab-pane" role="tabpanel" aria-labelledby="status-tab" tabindex="0">
             <div class="col-md-12 pt-3 pb-3">
                 <div class="table-responsive">
-                    <table class="table table-borderless table-hover align-middle" id="leave-status-table">
+                    <table class="table table-border-1 table-hover align-middle" id="leave-status-table">
                         <thead>
                             <tr>
                                 <th class="px-4 py-3"><?= lang('Hr.name') ?></th>
@@ -403,7 +404,7 @@ $userModel = new UserModel();
                                                 
                                                 <ul class="dropdown-menu dropdown-menu-end">
                                                     <li>
-                                                        <a class="dropdown-item"
+                                                        <a class="dropdown-item" style="cursor: pointer;"
                                                         hx-get="<?= $adminLink . 'approvalform/' . esc($leaveItem->hash_id) ?>"
                                                         hx-target="#modals-container"
                                                         hx-trigger="click"
@@ -412,8 +413,9 @@ $userModel = new UserModel();
                                                             <?= lang('Hr.approve') ?>
                                                         </a>
                                                     </li>
+                                                    <li><hr class="dropdown-divider"></li>
                                                     <li>
-                                                        <a class="dropdown-item"
+                                                        <a class="dropdown-item" style="cursor: pointer;"
                                                         hx-get="<?= $adminLink . 'backtodraftform/' . esc($leaveItem->hash_id) ?>"
                                                         hx-target="#modals-container"
                                                         hx-trigger="click"
@@ -422,9 +424,10 @@ $userModel = new UserModel();
                                                             <?= lang('Hr.backToDraft') ?>
                                                         </a>
                                                     </li>
+                                                    <li><hr class="dropdown-divider"></li>
                                                     <li>
-                                                        <a class="dropdown-item" 
-                                                            hx-get="<?= $adminLink . 'rejectLeave/' . esc($leaveItem->hash_id) ?>"
+                                                        <a class="dropdown-item" style="cursor: pointer;"
+                                                            hx-get="<?= url_to("leave-rejectedform", esc($leaveItem->hash_id)) ?>"
                                                             hx-target="#modals-container"
                                                             hx-trigger="click"
                                                             hx-swap="innerHTML"
@@ -487,7 +490,7 @@ $userModel = new UserModel();
             </div>
 
             <div class="table-responsive">
-                <table class="table table-borderless table-hover align-middle" id="leaves-table">
+                <table class="table table-border-1 table-hover align-middle" id="leaves-table">
                     <thead>
                     <tr>
                         <th class="px-4 py-3"><?= lang('Hr.name') ?></th>
@@ -538,7 +541,7 @@ $userModel = new UserModel();
                                         <ul class="dropdown-menu dropdown-menu-end">
                                             <?php if ($leaveItem->status === 'draft'): ?>
                                                 <li>
-                                                    <a class="dropdown-item" 
+                                                    <a class="dropdown-item" style="cursor: pointer;" 
                                                         hx-get="<?= $adminLink . 'showLeave/' . esc($leaveItem->hash_id) ?>"
                                                         hx-target="#modals-container"
                                                         hx-trigger="click"
@@ -548,8 +551,9 @@ $userModel = new UserModel();
                                                         <?= lang('Hr.show') ?>
                                                     </a>
                                                 </li>
+                                                <li><hr class="dropdown-divider"></li>
                                                 <li>
-                                                    <a class="dropdown-item" 
+                                                    <a class="dropdown-item"  style="cursor: pointer;"
                                                         hx-get="<?= $adminLink . 'editLeave/' . esc($leaveItem->hash_id) ?>"
                                                         hx-target="#modals-container"
                                                         hx-trigger="click"
@@ -559,8 +563,9 @@ $userModel = new UserModel();
                                                         <?= lang('Hr.edit') ?>
                                                     </a>
                                                 </li>
+                                                <li><hr class="dropdown-divider"></li>
                                                 <li>
-                                                    <a class="dropdown-item"
+                                                    <a class="dropdown-item" style="cursor: pointer;"
                                                         hx-get="<?= $adminLink . 'request-approvalfrom/' . esc($leaveItem->hash_id) ?>"
                                                         hx-target="#modals-container"
                                                         hx-trigger="click"
@@ -571,9 +576,10 @@ $userModel = new UserModel();
                                                 </li>
                                   
 
-                                            <?php elseif ($leaveItem->status === 'pending' || $leaveItem->status === 'approved'): ?>
+                                            <?php elseif ($leaveItem->status === 'rejected' || $leaveItem->status === 'pending' || $leaveItem->status === 'approved'): ?>
+                                                
                                                 <li>
-                                                   <a class="dropdown-item" 
+                                                   <a class="dropdown-item " style="cursor: pointer;"
                                                         hx-get="<?= $adminLink . 'showLeave/' . esc($leaveItem->hash_id) ?>"
                                                         hx-target="#modals-container"
                                                         hx-trigger="click"

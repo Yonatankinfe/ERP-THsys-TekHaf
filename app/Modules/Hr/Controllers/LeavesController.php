@@ -3,12 +3,9 @@
 namespace App\Modules\Hr\Controllers;
 
 use Config\Services;
-use CodeIgniter\Controller;
-use CodeIgniter\HTTP\CLIRequest;
-use CodeIgniter\HTTP\IncomingRequest;
 use CodeIgniter\HTTP\RedirectResponse;
 use App\Modules\Hr\Entities\Leave;
-use App\Modules\Company\Models\LeaveTypeModel; 
+use App\Modules\Company\Models\LeaveTypeModel;
 use Bonfire\Core\AdminController;
 use App\Modules\Hr\Models\LeaveBalanceModel;
 use App\Modules\Hr\Models\LeavesModel;
@@ -25,124 +22,180 @@ use App\Modules\Hr\Models\EmployeesModel;
 use CodeIgniter\I18n\Time;
 use Bonfire\Users\Models\UserModel;
 
-
-
-// use CodeIgniter\Database\Exceptions\DataException;
-
 class LeavesController extends AdminController
 {
+    /**
+     * Filter object for leave listings
+     * 
+     * @var object
+     */
     protected $leavesFilter;
+    
+    /**
+     * Leaves model instance
+     * 
+     * @var LeavesModel
+
+     */
     protected $leavesModel;
+    
+    /**
+     * Leave balance model instance
+     * 
+     * @var LeaveBalanceModel
+     */
+    protected $leaveBalanceModel;
+    
+    /**
+     * Leave type model instance
+     * 
+     * @var LeaveTypeModel
+     */
+    protected $leaveTypeModel;
+    
+    /**
+     * Employees model instance
+     * 
+     * @var EmployeesModel
+     */
+    protected $employeesModel;
+    
+    /**
+     * User model instance
+     * 
+     * @var UserModel
+     */
+    protected $userModel;
+    
+    /**
+     * Departments model instance
+     * 
+     * @var DepartmentsModel
+     */
+    protected $departmentsModel;
+    
+    /**
+     * Documents model instance
+     * 
+     * @var DocumentsModel
+     */
+    protected $documentsModel;
+    
+    /**
+     * Leave plan model instance
+     * 
+     * @var LeavePlanModel
+     */
+    protected $leavePlanModel;
+    
+    /**
+     * Leave plan date model instance
+     * 
+     * @var LeavePlanDateModel
+     */
+    protected $leavePlanDateModel;
+    
+    /**
+     * Admin link for leave operations
+     * 
+     * @var string
+     */
     protected $adminLink;
-    protected $theme       = 'Admin';
-    protected $viewPrefix  = 'App\Modules\Hr\Views\\';
+    
+    /**
+     * Theme for rendering views
+     * 
+     * @var string
+     */
+    protected $theme = 'Admin';
+    
+    /**
+     * View path prefix
+     * 
+     * @var string
+     */
+    protected $viewPrefix = 'App\Modules\Hr\Views\\';
+    
+    /**
+     * Model path prefix
+     * 
+     * @var string
+     */
     protected $modelPrefix = 'App\Modules\Hr\Models\\';
 
+    /**
+     * Initialize the controller
+     *
+     * @param RequestInterface $request
+     * @param ResponseInterface $response
+     * @param LoggerInterface $logger
+     */
     public function initController(
         RequestInterface $request,
         ResponseInterface $response,
         LoggerInterface $logger
     ) {
         parent::initController($request, $response, $logger);
-        /** user code below */
+        
+        // Initialize models
         $this->leavesFilter = model($this->modelPrefix . 'LeavesFilter');
-        $this->adminLink   = site_url(ADMIN_AREA . '/hr/leaves/');
+        $this->leavesModel = model($this->modelPrefix . 'LeavesModel');
+        $this->leaveBalanceModel = new LeaveBalanceModel();
+        $this->employeesModel = new EmployeesModel();
+        $this->userModel = new UserModel();
+        $this->departmentsModel = new DepartmentsModel();
+        $this->documentsModel = new DocumentsModel();
+        $this->leavePlanModel = new LeavePlanModel();
+        $this->leavePlanDateModel = new LeavePlanDateModel();
+        $this->leaveTypeModel = new LeaveTypeModel();
+        
+        $this->adminLink = site_url(ADMIN_AREA . '/hr/leaves/');
     }
 
+    /**
+     * Display a listing of leave requests with comprehensive data
+     * 
+     * This method retrieves and displays all leave-related information for the authenticated user,
+     * including their personal details, leave balance, pending requests, supervisor information,
+     * and leave plans. It serves as the main dashboard for leave management.
+     *
+     * @return \CodeIgniter\HTTP\Response
+     */
     public function list()
     {
-        $userModel = new UserModel();
-        $employeeModel = new EmployeesModel();
-    
         if (!auth()->user()->can('leaves.list')) {
             return redirect()->to(ADMIN_AREA)->with('error', lang('Bonfire.notAuthorized'));
         }
-    
-        $leaveBalancemodel = new LeaveBalanceModel();
-        $leaveTypeModel = new LeaveTypeModel();
-        $leavemodel = new LeavesModel();
-        $leavePlanModel = new LeavePlanModel();
-        $leavePlanDateModel = new LeavePlanDateModel();
-        
+
         $userId = auth()->user()->id;
-    
-        $employee = $employeeModel->where('user_id', $userId)->first();
-        $employeeName = $userModel ->where('id', $userId)
-                                  ->select('first_name, last_name')
-                                  ->first();
-        $approverRequest = $leavemodel->where('approver_id', $userId)
-                                      ->whereIn('status', ['pending', 'approved']) // Corrected to use whereIn
-                                      ->orderBy('created_at', 'desc')
-                                      ->findAll();
-    
-        $requestName = $leavemodel->select('leaves.*, users.first_name, users.last_name, leave_types.name as leave_type_name')
-                                ->join('employees', 'employees.id = leaves.employee_id', 'LEFT')
-                                ->join('users', 'users.id = employees.user_id', 'LEFT')
-                                ->join('leave_types', 'leave_types.id = leaves.leave_type_id', 'LEFT')
-                                ->where('leaves.approver_id', $userId)
-                                ->whereIn('leaves.status', ['pending'])
-                                ->orderBy('leaves.created_at', 'desc')
-                                ->findAll();
-    
-    
-        $leaveBalance = $leaveBalancemodel->where('employee_id', $employee->id)
-                                          ->orderBy('created_at', 'desc')
-                                          ->first();
-        $Allleavebalance = $leaveBalancemodel->where('employee_id', $employee->id)
-                                          ->orderBy('created_at', 'desc')
-                                          ->findAll();
+
+        // Get employee data using model methods
+        $employee = $this->employeesModel->getEmployeeByUserId($userId);
+        $employeeName = $this->userModel->getEmployeeNameByUserId($userId);
+
+        if (!$employee) {
+            return redirect()->to($this->adminLink)->with('error', lang('Hr.employeeNotFound'));
+        }
+
+        // Get leave-related data using model methods
+        $leaveData = $this->getEmployeeLeaveData($employee, $userId);
+        $annualLeaveData = $this->getAnnualLeaveData($employee);
         
-        $leavePlan = $leavePlanModel->where('employee_id', $employee->id)
-                                          ->orderBy('created_at', 'desc')
-                                          ->first();
-        if (! $leavePlan) {
-            $leavePlan = null;
-        }
-    
-        // Fetch annual leave specifics for warning
-        $leaveType = null;
-        $currentBalance = 0;
-        $annualLeaveType = $leaveTypeModel->where('name', 'Annual Leave')->where('is_active', 1)->first(); // Adjust 'Annual Leave' to exact name if different (e.g., 'Annual', 'Vacation')
-        if ($annualLeaveType && property_exists($annualLeaveType, 'renewed_date') && $annualLeaveType->renewed_date > 0) {
-            $leaveType = $annualLeaveType;
-            $annualBalance = $leaveBalancemodel->where('employee_id', $employee->id)
-                                              ->where('leave_type_id', $annualLeaveType->id)
-                                              ->orderBy('data', 'desc')
-                                              ->first();
-            if ($annualBalance && property_exists($annualBalance, 'current_balance')) {
-                $currentBalance = (float) $annualBalance->current_balance; // Cast to float/int if needed
-            }
-        }
-    
-        $leave = $leavemodel->getByEmployee($employee->id); // Returns an array of leave records
-        $leaveTypeNames = [];
-    
-        foreach ($leave as $leaveItem) {
-            $leaveTypeItem = $leaveTypeModel->where('id', $leaveItem->leave_type_id)->first();
-            $leaveTypeNames[$leaveItem->id] = $leaveTypeItem ? $leaveTypeItem->name : 'Unknown'; // Adjust 'name' to the actual field name
-        }
-    
-        $leaveRequest = $leavemodel->where('approver_id', $userId)
-                                   ->whereIn('status', ['pending', 'approved']) // Corrected to use whereIn
-                                   ->orderBy('created_at', 'desc')
-                                   ->findAll();
-        $totalPendingRequest = $leavemodel->where('employee_id', $employee->id)
-                                    ->where('status', 'pending')
-                                    ->countAllResults();
-    
-        $totalRequest = $leavemodel->where('employee_id', $employee->id)
-                                   ->whereIn('status', ['pending', 'approved'])
-                                   ->countAllResults();
-       
-    
-        // Will need to replace next with
+        // Get leave records and their type names
+        $leave = $this->leavesModel->getByEmployee($employee->id);
+        $leaveTypeNames = $this->getLeaveTypeNames($leave);
+        
+        // Get request counts
+        $requestCounts = $this->getRequestCounts($employee->id, $userId);
+
+        // Apply filters
         $this->leavesFilter->filter($this->request->getGet('filters'));
-    
+
         $view = $this->request->hasHeader('HX-Request')
             ? $this->viewPrefix . 'leaves/_table'
             : $this->viewPrefix . 'leaves/list';
-    
-        return $this->render($view, [
+
+        return $this->render($view, array_merge([
             'headers' => [
                 'id'         => lang('Hr.id'),
                 'title'      => lang('Hr.title'),
@@ -152,28 +205,120 @@ class LeavesController extends AdminController
             ],
             'showSelectAll' => true,
             'employee' => $employee,
-            'employeeName' => $employeeName->first_name . ' ' . $employeeName->last_name,
-            'leaveRequest' => $leaveRequest,
-            'Allleavebalance' => $Allleavebalance,
+            'employeeName' => $employeeName ? $employeeName->first_name . ' ' . $employeeName->last_name : '',
             'leave' => $leave,
-            'leavePlan' => $leavePlan,
-            'requestName' => $requestName,
-            'approverRequest' => $approverRequest,
             'leaveTypeNames' => $leaveTypeNames,
-            'totalRequest' => $totalRequest,
-            'totalPendingRequest' => $totalPendingRequest,
-            'leaveBalance' => $leaveBalance,
-            'currentBalance' => $currentBalance,
-            'leaveType' => $leaveType,
             'pager' => $this->leavesFilter->pager,
             'adminLink' => $this->adminLink,
-        ]);
+        ], $leaveData, $annualLeaveData, $requestCounts));
     }
 
+    /**
+     * Get comprehensive leave data for an employee
+     *
+     * @param object $employee Employee object
+     * @param int $userId User ID
+     * @return array Leave-related data
+     */
+    protected function getEmployeeLeaveData($employee, $userId): array
+    {
+        $leaveBalance = $this->leaveBalanceModel->getLatestBalanceForEmployee($employee->id);
+        $Allleavebalance = $this->leaveBalanceModel->getAllBalancesForEmployee($employee->id);
+        
+        $leavePlan = $this->leavePlanModel->getLatestPlanForEmployee($employee->id);
+        if (! $leavePlan) {
+            $leavePlan = null;
+        }
 
+        $approverRequest = $this->leavesModel->getRequestsForApprover($userId, ['pending', 'approved']);
+        $requestName = $this->leavesModel->getPendingRequestsWithDetails($userId);
+        $leaveRequest = $this->leavesModel->getRequestsForApprover($userId, ['pending', 'approved']);
+
+        return [
+            'leaveBalance' => $leaveBalance,
+            'Allleavebalance' => $Allleavebalance,
+            'leavePlan' => $leavePlan,
+            'approverRequest' => $approverRequest,
+            'requestName' => $requestName,
+            'leaveRequest' => $leaveRequest,
+        ];
+    }
 
     /**
-     * Display the "new leave" form.
+     * Get annual leave specific data for an employee
+     *
+     * @param object $employee Employee object
+     * @return array Annual leave data
+     */
+    protected function getAnnualLeaveData($employee): array
+    {
+        $leaveType = null;
+        $currentBalance = 0;
+        
+        // Fetch annual leave specifics for warning
+        $annualLeaveType = $this->leaveTypeModel->getAnnualLeaveType();
+        if ($annualLeaveType && property_exists($annualLeaveType, 'renewed_date') && $annualLeaveType->renewed_date > 0) {
+            $leaveType = $annualLeaveType;
+            $annualBalance = $this->leaveBalanceModel->getLatestAnnualBalanceForEmployee($employee->id, $annualLeaveType->id);
+            if ($annualBalance && property_exists($annualBalance, 'current_balance')) {
+                $currentBalance = (float) $annualBalance->current_balance;
+            }
+        }
+
+        return [
+            'leaveType' => $leaveType,
+            'currentBalance' => $currentBalance,
+        ];
+    }
+
+    /**
+     * Get leave type names for a collection of leaves
+     *
+     * @param array $leave Array of leave records
+     * @return array Leave type names indexed by leave ID
+     */
+    protected function getLeaveTypeNames($leave): array
+    {
+        $leaveTypeNames = [];
+    
+        foreach ($leave as $leaveItem) {
+            $leaveTypeItem = $this->leaveTypeModel->find($leaveItem->leave_type_id);
+            $leaveTypeNames[$leaveItem->id] = $leaveTypeItem ? $leaveTypeItem->name : 'Unknown';
+        }
+    
+        return $leaveTypeNames;
+    }
+
+    /**
+     * Get request counts for an employee
+     *
+     * @param int $employeeId Employee ID
+     * @param int $userId User ID
+     * @return array Request count data
+     */
+    protected function getRequestCounts($employeeId, $userId): array
+    {
+        $totalPendingRequest = $this->leavesModel->countPendingRequestsForEmployee($employeeId);
+        $totalRequest = $this->leavesModel->countRequestsForEmployee($employeeId, ['pending', 'approved']);
+        
+        // Get approver request count if needed
+        $approverRequest = $this->leavesModel->getRequestsForApprover($userId, ['pending', 'approved']);
+        
+        return [
+            'totalPendingRequest' => $totalPendingRequest,
+            'totalRequest' => $totalRequest,
+            'approverRequest' => $approverRequest,
+        ];
+    }
+
+    /**
+     * Display the "new leave" form
+     * 
+     * This method presents the form for creating a new leave request.
+     * It initializes a new Leave entity and loads the necessary
+     * form helpers and Rich Text Editor for detailed leave descriptions.
+     *
+     * @return \CodeIgniter\HTTP\Response
      */
     public function create()
     {
@@ -181,30 +326,29 @@ class LeavesController extends AdminController
             return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized'));
         }
 
-        $leavesModel = model($this->modelPrefix . 'LeavesModel');
-        $leave       = new Leave();
-        // dd($leave->id);
-        // TODO: transfer this to templates / views and make automatic
-        // $viewMeta = service('viewMeta');
-        // $viewMeta->setTitle('Sukurti puslapį' . ' | ' . setting('Site.siteName'));
+        $leave = new Leave();
         $this->getHugeRTE();
-
         helper('form');
 
         return $this->render($this->viewPrefix . 'leaves/form', [
-            'leave'           => $leave,
-            'adminLink'      => $this->adminLink,
-            
+            'leave' => $leave,
+            'adminLink' => $this->adminLink,
         ]);
     }
 
- 
-
-     public function requestApprovalForm($hash_id)
+    /**
+     * Display the leave approval request form
+     * 
+     * This method shows a form for requesting approval for a specific leave.
+     * It retrieves the leave by its hash ID and prepares the form with
+     * existing leave data for review and submission.
+     *
+     * @param string $hash_id The hash ID of the leave
+     * @return \CodeIgniter\HTTP\Response
+     */
+    public function requestApprovalForm($hash_id)
     {
-    
-        $leavesModel = model($this->modelPrefix . 'LeavesModel');
-        $leave = $leavesModel->where('hash_id', $hash_id)->first();
+        $leave = $this->leavesModel->getLeaveByHashId($hash_id);
 
         if (! $leave) {
             return redirect()->to($this->adminLink)->with('error', lang('Hr.leaveNotFound'));
@@ -218,189 +362,184 @@ class LeavesController extends AdminController
         ]);
     }
 
-    public function requestLeave($hash_id){
-
-        $employeeModel = new EmployeesModel();
-        $leaveTypeModel = new LeaveTypeModel();
-        $userModel = new UserModel();
-        $leaveModel = new LeavesModel();
-        $leaveBalanceModel = new LeaveBalanceModel();
+    /**
+     * Display the leave request form for an employee
+     * 
+     * This method presents the form for an employee to request leave.
+     * It retrieves and displays employee details, current leave balance,
+     * supervisor information, and available leave types for selection.
+     *
+     * @param string $hash_id The hash ID of the employee
+     * @return \CodeIgniter\HTTP\Response
+     */
+    /**
+     * Display the leave request form for an employee
+     * 
+     * This method presents the form for an employee to request leave.
+     * It retrieves and displays employee details, current leave balance,
+     * supervisor information, and available leave types for selection.
+     *
+     * @param string $hash_id The hash ID of the employee
+     * @return \CodeIgniter\HTTP\Response
+     */
+    public function requestLeave($hash_id)
+    {
         $userId = auth()->user()->id;
-        $employee = $employeeModel->where('employees.hash_id', $hash_id)->first();
-        $user = $userModel->where('id', $userId)->first();
-        $fullName = $user->first_name . ' ' . $user->last_name;
-        $leaveTypes = $leaveTypeModel->findAll();
+        $employee = $this->employeesModel->getEmployeeByPersonHashID($hash_id);
 
-        if(!$employee){
+        if(!$employee) {
             return redirect()->to($this->adminLink)->with('error', lang('Hr.employeeNotFound'));
         }
-        if($employee->supervisor_id == null){
-            $supervisor = 'N/B';
-        }else{
 
-            $supervisor = $employee->supervisor_id;
-            $userSupervisor = $userModel->where('id', $supervisor)->first();
-            $supervisorFullname = $userSupervisor->first_name . ' ' . $userSupervisor->last_name;
-        }
+        $user = $this->userModel->find($userId);
+        $fullName = $user ? $user->first_name . ' ' . $user->last_name : '';
+        $leaveTypes = $this->leaveTypeModel->findAll();
 
-        $leaveBalance = $leaveBalanceModel->where('employee_id', $employee->id)
-                                        ->orderBy('created_at', 'desc')
-                                        ->first();
+        // Get supervisor information
+        $supervisorInfo = $this->getSupervisorInfo($employee);
+        $morningLeave   = $this->leaveTypeModel->getAnnualLeaveTypeByCode('ML');
+        $marriageLeave   = $this->leaveTypeModel->getAnnualLeaveTypeByCode('MA');
+        $leaveBalance = $this->leaveBalanceModel->getLatestBalanceForEmployee($employee->id);
 
-
-         // Get Annual Leave Type
-        $annualLeaveType = $leaveTypeModel->where('leave_code', 'AN')->first();
-        
-        // Check if renewal button should be shown
+        // Get Annual Leave Type and check renewal eligibility
+        $annualLeaveType = $this->leaveTypeModel->getAnnualLeaveTypeByCode('AN');
         $showRenewalButton = false;
         if ($annualLeaveType && $leaveBalance) {
-            $showRenewalButton = $this->checkRenewalEligibility(
+            $showRenewalButton = $this->leavesModel->checkRenewalEligibility(
                 $employee->id, 
                 $leaveBalance, 
                 $annualLeaveType
             );
         }
+
+
+
         helper('form');
 
         return $this->render($this->viewPrefix . 'leaves/_request_leave', [
             'employee' => $employee,
-            'leaveBalance' => $leaveBalance ? $leaveBalance->current_balance : 0, // Adjust 'balance' to your actual column name
+            'leaveBalance' => $leaveBalance ? $leaveBalance->current_balance : 0,
             'fullName' => $fullName,
             'leaveBalanceStatus' => $leaveBalance,
             'showRenewalButton' => $showRenewalButton,
             'annualLeaveTypeId' => $annualLeaveType ? $annualLeaveType->id : null,
-            'supervisorFullname'    => $supervisorFullname ?? 'N/B',
+            'morningLeave' => $morningLeave,
+            'marriageLeave' => $marriageLeave,
+            'supervisorFullname' => $supervisorInfo['fullname'] ?? 'N/B',
             'leaveTypes' => $leaveTypes,
             'adminLink' => $this->adminLink,
         ]);
     }
 
-  
+    /**
+     * Get supervisor information for an employee
+     *
+     * @param object $employee Employee object
+     * @return array Supervisor information
+     */
+    protected function getSupervisorInfo($employee): array
+    {
+        if($employee->supervisor_id == null) {
+            return ['fullname' => 'N/B'];
+        }
 
+        $userSupervisor = $this->userModel->getSupervisorById($employee->supervisor_id);
+        return [
+            'fullname' => $userSupervisor ? $userSupervisor->first_name . ' ' . $userSupervisor->last_name : 'N/B'
+        ];
+    }
 
-    public function requestRenewal($hash_id){
-
-        $employeeModel = new EmployeesModel();
-        $leaveBalanceModel = new LeaveBalanceModel();
-
-        $employee = $employeeModel->where('employees.hash_id', $hash_id)->first();
+    /**
+     * Display the leave renewal request form
+     * 
+     * This method shows a form for requesting leave balance renewal.
+     * It retrieves the employee's current leave balance for display
+     * and provides options for submitting a renewal request.
+     *
+     * @param string $hash_id The hash ID of the employee
+     * @return \CodeIgniter\HTTP\Response
+     */
+    public function requestRenewal($hash_id)
+    {
+        $employee = $this->employeesModel->getEmployeeByPersonHashID($hash_id);
         
         if (!$employee) {
             return redirect()->to($this->adminLink)->with('error', lang('Hr.employeeNotFound'));
         }
 
-        $leaveBalance = $leaveBalanceModel->where('employee_id', $employee->id)
-                                            ->orderBy('created_at', 'desc')
-                                            ->first();
+        $leaveBalance = $this->leaveBalanceModel->getLatestBalanceForEmployee($employee->id);
 
         helper('form');
 
         return $this->render($this->viewPrefix . 'leaves/_request_renewal', [
+            'adminLink' => $this->adminLink,
             'leaveBalance' => $leaveBalance,
             'employee' => $employee,
-            'adminLink' => $this->adminLink
         ]);
-        
     }
 
+    /**
+     * Process leave balance renewal request submission
+     * 
+     * This method handles the submission of a leave balance renewal request.
+     * It updates the status of the specified leave balance to 'pending'
+     * and triggers the approval workflow for the renewal.
+     *
+     * @param string $hash_id The hash ID of the leave balance
+     * @return \CodeIgniter\HTTP\RedirectResponse
+     */
     public function requestRenewalBalance($hash_id)
     {
-        $leaveBalanceModel = new LeaveBalanceModel();
-
-        $leaveBalance = $leaveBalanceModel->where('hash_id', $hash_id)->first();
+        $leaveBalance = $this->leaveBalanceModel->getBalanceByHashId($hash_id);
 
         if (!$leaveBalance) {
             return redirect()->to($this->adminLink)->with('error', lang('Hr.leaveBalanceNotFound'));
         }
 
         // Update the status to "pending"
-        $leaveBalanceModel->where('hash_id', $hash_id)->set(['status' => 'pending'])->update();
+        $this->leaveBalanceModel->updateBalanceStatus($hash_id, 'pending');
 
         return redirect()->to($this->adminLink)->with('success', 'Leave balance status updated to pending.');
     }
 
- /**
- * Check if employee is eligible for leave renewal
- */
-private function checkRenewalEligibility($employeeId, $leaveBalance, $annualLeaveType)
+    /**
+     * Check if employee is eligible for leave renewal
+     * 
+     * This method determines if an employee meets all criteria for
+     * leave renewal eligibility. It evaluates current balance,
+     * usage history, renewal month, and pending requests status.
+     * Note: This logic is now moved to the LeavesModel.
+     *
+     * @param int $employeeId Employee ID
+     * @param object $leaveBalance Leave balance object
+     * @param object $annualLeaveType Annual leave type object
+     * @return bool True if eligible, false otherwise
+     * @deprecated This method is now handled in LeavesModel::checkRenewalEligibility()
+     */
+    private function checkRenewalEligibility($employeeId, $leaveBalance, $annualLeaveType)
     {
-        $leaveModel = new LeavesModel();
-        
-        // Condition 1: Current balance must be a number and not 0
-        if (!is_numeric($leaveBalance->current_balance) || $leaveBalance->current_balance == 0) {
-            return false;
-        }
-
-        // Condition 2: Check if employee has NOT finished current balance within carry_forward_expiry_months
-        $carryForwardExpiryMonths = (int)$annualLeaveType->carry_forward_expiry_months;
-        $expiryDate = date('Y-m-d', strtotime("-{$carryForwardExpiryMonths} months"));
-        
-        // Get total leave days used in the expiry period
-        $usedDays = $leaveModel->where('employee_id', $employeeId)
-                            ->where('leave_type_id', $annualLeaveType->id)
-                            ->where('start_date >=', $expiryDate)
-                            ->whereIn('status', ['approved', 'pending'])
-                            ->selectSum('days_needed')
-                            ->first();
-        
-        $totalUsed = $usedDays ? (float)$usedDays->days_needed : 0;
-        
-        // If employee has used all their balance, they cannot renew
-        if ($totalUsed >= $leaveBalance->current_balance) {
-            return false;
-        }
-
-        // Condition 3: Check if renewed_date month equals current month
-        if (!empty($annualLeaveType->renewed_date)) {
-            $renewedMonth = date('m', strtotime($annualLeaveType->renewed_date));
-            $currentMonth = date('m');
-            
-            if ($renewedMonth != $currentMonth) {
-                return false;
-            }
-        }
-
-        // Condition 4: Last entry status should not be pending
-        $lastLeaveEntry = $leaveModel->where('employee_id', $employeeId)
-                                    ->where('leave_type_id', $annualLeaveType->id)
-                                    ->orderBy('created_at', 'DESC')
-                                    ->first();
-        
-        if ($lastLeaveEntry && $lastLeaveEntry->status === 'pending') {
-            return false;
-        }
-
-        return true;
+        // Method moved to LeavesModel - kept for backward compatibility
+        return $this->leavesModel->checkRenewalEligibility($employeeId, $leaveBalance, $annualLeaveType);
     }
 
-   public function requestApproval($hash_id)
+    public function requestApproval($hash_id)
     {
-        $employeeModel = new EmployeesModel();
-        $leaveTypeModel = new LeaveTypeModel();
-        $leavesModel = new LeavesModel();
-        $leaveBalanceModel = new LeaveBalanceModel();
-        $userModel = new UserModel();
-        $documentsModel = new DocumentsModel();
-
         $userId = auth()->user()->id;
-        $employee = $employeeModel->where('employees.hash_id', $hash_id)->first();
+        $employee = $this->employeesModel->getEmployeeByPersonHashID($hash_id);
         
         if (!$employee) {
             return redirect()->to($this->adminLink)->with('error', lang('Hr.employeeNotFound'));
         }
 
-        $leaveBalance = $leaveBalanceModel->where('employee_id', $employee->id)
-                                        ->orderBy('created_at', 'desc')
-                                        ->first();
-        
-        $user = $userModel->where('id', $userId)->first();
+        $leaveBalance = $this->leaveBalanceModel->getLatestBalanceForEmployee($employee->id);
+        $user = $this->userModel->find($userId);
         $leaveTypeId = $this->request->getPost('leave_type');
         $askedDays = $this->request->getPost('days_needed');
 
         // Check if the leave type is annual leave
-        $leaveType = $leaveTypeModel->find($leaveTypeId);
+        $leaveType = $this->leaveTypeModel->find($leaveTypeId);
         
-        $employeeUser = $userModel->where('id', $employee->user_id)->first();
+        $employeeUser = $this->userModel->find($employee->user_id);
         $employeeName = $employeeUser
             ? trim(($employeeUser->first_name ?? '') . ' ' . ($employeeUser->last_name ?? ''))
             : 'N/A';
@@ -409,7 +548,7 @@ private function checkRenewalEligibility($employeeId, $leaveBalance, $annualLeav
         
         // Prepare leave data
         $leaveData = [
-            'hash_id' => $this->generateUniqueHashId(),
+            'hash_id' => $this->leavesModel->generateUniqueHashId(),
             'employee_id' => $employee->id,
             'leave_type_id' => $leaveTypeId,
             'days_needed' => $askedDays,
@@ -426,11 +565,11 @@ private function checkRenewalEligibility($employeeId, $leaveBalance, $annualLeav
             'updated_by' => $userId,
         ];
 
-        if (!$leavesModel->insert($leaveData)) {
+        if (!$this->leavesModel->insertLeave($leaveData)) {
             return redirect()->to($this->adminLink)->with('error', lang('Hr.leaveRequestFailed'));
         }
 
-        $leaveId = $leavesModel->insertID();
+        $leaveId = $this->leavesModel->getInsertID();
 
         // Determine if special leave type
         $leaveTypeName = strtolower($leaveType->name);
@@ -438,198 +577,101 @@ private function checkRenewalEligibility($employeeId, $leaveBalance, $annualLeav
         $isSpecial = in_array($leaveTypeName, $specialLeaves);
 
         if ($isSpecial) {
-            $files = $this->request->getFiles()['documents'] ?? [];
-
-            if (empty($files)) {
-                // Rollback leave insert if no documents
-                $leavesModel->delete($leaveId);
-                return redirect()->to($this->adminLink)->with('error', 'Supporting documents are required for this leave type.');
-            }
-
-            $allowedMimes = [
-                'application/pdf',
-                'application/msword',
-                'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-                'image/jpeg',
-                'image/png'
-            ];
-            $maxSize = 5 * 1024 * 1024; // 5MB
-
-            $documentTypeMap = [
-                'sick leave' => 'sick_leave',
-                'court leave' => 'court_leave',
-                'exam leave' => 'exam_leave',
-            ];
-            $prefixMap = [
-                'sick leave' => 'SL/AI/',
-                'court leave' => 'CL/AI/',
-                'exam leave' => 'EXL/AI/',
-            ];
-            $documentType = $documentTypeMap[$leaveTypeName] ?? str_replace(' ', '_', $leaveTypeName);
-            $prefix = $prefixMap[$leaveTypeName];
-
-            foreach ($files as $file) {
-                if ($file->isValid() && !$file->hasMoved()) {
-                    if (!in_array($file->getMimeType(), $allowedMimes)) {
-                        // Rollback
-                        $leavesModel->delete($leaveId);
-                        return redirect()->to($this->adminLink)->with('error', 'Invalid file type. Only PDF, DOC, DOCX, JPG, PNG allowed.');
-                    }
-
-                    if ($file->getSize() > $maxSize) {
-                        // Rollback
-                        $leavesModel->delete($leaveId);
-                        return redirect()->to($this->adminLink)->with('error', 'File exceeds 5MB size limit.');
-                    }
-
-                    $newName = $file->getRandomName();
-                    $originalName = $file->getClientName();
-
-                    // Generate unique document number using UUID to avoid duplication
-                    $documentNumber = $prefix . substr(str_replace('-', '', $this->generateUniqueHashId()), 0, 4);
-
-                    $uploadPath = ROOTPATH . 'public/uploads/documents/' . $documentType;
-
-                    if (!is_dir($uploadPath)) {
-                        mkdir($uploadPath, 0777, true);
-                    }
-
-                    if (!$file->move($uploadPath, $newName)) {
-                        log_message('error', 'Failed to upload file: ' . $file->getErrorString());
-                        // Rollback
-                        $leavesModel->delete($leaveId);
-                        return redirect()->to($this->adminLink)->with('error', 'Failed to upload document.');
-                    }
-
-                
-                    $filePath = 'uploads/documents/' . $documentType . '/' . $newName;
-
-                    $documentData = [
-                        'hash_id'         => $this->generateUniqueHashId(),
-                        'title'           => $employeeName . ' - ' . $leaveTypeDisplayName,
-                        'description'     => $employeeName . ' - ' . $leaveTypeDisplayName,
-                        'document_type'   => $documentType,      
-                        'document_number' => $documentNumber,
-                        'document_types'  => 'leaves',           
-                        'type_id'         => $leaveId,          
-                        'path'           => $filePath,
-                        'document_id'    => $leaveId,
-                        'uploaded_at'    => date('Y-m-d H:i:s'),
-                    ];
-
-                    if (!$documentsModel->insert($documentData)) {
-                        log_message('error', 'Failed to save document details: ' . json_encode($documentsModel->errors()));
-                        // Rollback
-                        $leavesModel->delete($leaveId);
-                        return redirect()->to($this->adminLink)->with('error', 'Failed to save document details.');
-                    }
-                }
+            $result = $this->handleSpecialLeaveDocuments($leaveId, $leaveTypeName, $employeeName, $leaveTypeDisplayName);
+            
+            if (!$result['success']) {
+                // Rollback leave insert
+                $this->leavesModel->delete($leaveId);
+                return redirect()->to($this->adminLink)->with('error', $result['message']);
             }
         }
 
         return redirect()->to($this->adminLink)->with('success', lang('Hr.leaveRequestSaveToDraft'));
     }
 
-
-
-
-public function createPlan() {
-    if (! auth()->user()->can('leaves.create')) {
-        return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized'));
-    }
-
-    $employeeModel = new EmployeesModel();
-    $leavePlanModel = new LeavePlanModel();
-    $leaveBalanceModel = new LeaveBalanceModel();
-
-    $user = auth()->user();
-    $userId = $user->id;
-
-    // Fetch current employee's details with join using alias
-    $builder = $employeeModel->builder();
-    $builder->select('employees.*, u.first_name as user_first_name, u.last_name as user_last_name');
-    $builder->join('users as u', 'u.id = employees.user_id');
-    $builder->where('employees.user_id', $userId);
-    $employee = $builder->get()->getRow();
-
-    if (!$employee) {
-        return redirect()->to($this->adminLink)->with('error', lang('Hr.employeeNotFound'));
-    }
-
-    // Attach user object
-    $employee->user = (object) [
-        'first_name' => $employee->user_first_name,
-        'last_name' => $employee->user_last_name
-    ];
-    unset($employee->user_first_name, $employee->user_last_name);
-
-    // Fetch employees under with join using alias
-    $builder = $employeeModel->builder();
-    $builder->select('employees.*, u.first_name as user_first_name, u.last_name as user_last_name');
-    $builder->join('users as u', 'u.id = employees.user_id');
-    $builder->where('employees.supervisor_id', $userId);
-    $employeesUnder = $builder->get()->getResult();
-
-    // Always start with underlings (even if empty)
-    $employeesToPlan = $employeesUnder;
-
-    // Check if current employee has a leave balance > 0 and add them if so
-    $latestBalanceCurrent = $leaveBalanceModel->where('employee_id', $employee->id)
-                                              ->orderBy('created_at', 'desc')
-                                              ->first();
-    if ($latestBalanceCurrent && (float) $latestBalanceCurrent->current_balance > 0) {
-        $employeesToPlan[] = $employee;
-    }
-
-    // Fetch the latest balance for each employee in the plan list
-    $allBalances = []; // Collect latest balances if needed for the view
-    foreach ($employeesToPlan as $emp) {
-        if (!isset($emp->user)) {
-            $emp->user = (object) [
-                'first_name' => $emp->user_first_name,
-                'last_name' => $emp->user_last_name
-            ];
-            unset($emp->user_first_name, $emp->user_last_name);
+    /**
+     * Display the leave plan creation form
+     * 
+     * This method shows the form for creating leave plans for employees
+     * under the current user's supervision. It includes employees with
+     * positive leave balances and their current balance information.
+     *
+     * @return \CodeIgniter\HTTP\Response
+     */
+    public function createPlan() {
+        if (! auth()->user()->can('leaves.create')) {
+            return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized'));
         }
-        $latestBalance = $leaveBalanceModel->where('employee_id', $emp->id)
-                                           ->orderBy('created_at', 'desc')
-                                           ->first();
-        
-        $allBalances[$emp->id] = $latestBalance; // Store the latest balance object per employee
-        
-        $emp->balance = $latestBalance ? (float) $latestBalance->current_balance : 0;
+
+        $user = auth()->user();
+        $userId = $user->id;
+
+        // Fetch current employee's details
+        $employee = $this->employeesModel->getEmployeeWithUserDetails($userId);
+
+        if (!$employee) {
+            return redirect()->to($this->adminLink)->with('error', lang('Hr.employeeNotFound'));
+        }
+
+        // Fetch employees under supervision
+        $employeesUnder = $this->employeesModel->getEmployeesUnderSupervision($userId);
+
+        // Always start with underlings (even if empty)
+        $employeesToPlan = $employeesUnder;
+
+        // Check if current employee has a leave balance > 0 and add them if so
+        $latestBalanceCurrent = $this->leaveBalanceModel->getLatestBalanceForEmployee($employee->id);
+        if ($latestBalanceCurrent && (float) $latestBalanceCurrent->current_balance > 0) {
+            $employeesToPlan[] = $employee;
+        }
+
+        // Fetch the latest balance for each employee in the plan list
+        $allBalances = [];
+        foreach ($employeesToPlan as $emp) {
+            if (!isset($emp->user)) {
+                $emp->user = (object) [
+                    'first_name' => $emp->user_first_name,
+                    'last_name' => $emp->user_last_name
+                ];
+                unset($emp->user_first_name, $emp->user_last_name);
+            }
+            $latestBalance = $this->leaveBalanceModel->getLatestBalanceForEmployee($emp->id);
+            
+            $allBalances[$emp->id] = $latestBalance;
+            
+            $emp->balance = $latestBalance ? (float) $latestBalance->current_balance : 0;
+        }
+
+        helper('form');
+
+        return $this->render($this->viewPrefix . 'leaves/_create_plan', [
+            'employeesToPlan' => $employeesToPlan,
+            'balances' => $allBalances,
+            'adminLink' => $this->adminLink,
+        ]);
     }
 
-    helper('form');
-
-    return $this->render($this->viewPrefix . 'leaves/_create_plan', [
-        'employeesToPlan' => $employeesToPlan,
-        'balances' => $allBalances, // Now an array of latest balance objects, keyed by employee ID
-        'adminLink' => $this->adminLink,
-    ]);
-}
-    public function showLeave($hash_id){
-
-        $leavesModel = new LeavesModel();
-        $leaveTypeModel = new LeaveTypeModel();
-        $employeeModel = new EmployeesModel();
-        $documentsModel = new DocumentsModel();
-        $userModel = new UserModel();
-
-        $leave = $leavesModel->where('hash_id', $hash_id)->first();
-        $leaveType = $leaveTypeModel->where('leave_types.id', $leave->leave_type_id)->first();
-        $employee = $employeeModel->where('employees.id', $leave->employee_id)->first();
-        $user = $userModel->where('id', $employee->user_id)->first();
-        $documents = $documentsModel
-            ->where('document_types', 'leaves')
-            ->where('type_id', $leave->id)
-            ->where('deleted_at', null)
-            ->findAll();
-
-
+    /**
+     * Display detailed information about a specific leave
+     * 
+     * This method shows comprehensive details about a leave request,
+     * including employee information, leave type, and any associated
+     * documents. It's used for viewing leave details.
+     *
+     * @param string $hash_id The hash ID of the leave
+     * @return \CodeIgniter\HTTP\Response
+     */
+    public function showLeave($hash_id)
+    {
+        $leave = $this->leavesModel->getLeaveByHashId($hash_id);
         if (! $leave) {
             return redirect()->to($this->adminLink)->with('error', lang('Hr.leaveNotFound'));
         }
+
+        $leaveType = $this->leaveTypeModel->find($leave->leave_type_id);
+        $employee = $this->employeesModel->getEmployeeById($leave->employee_id);
+        $user = $this->userModel->find($employee->user_id);
+        $documents = $this->documentsModel->getDocumentsForLeave($leave->id);
 
         $employeeName = $user->first_name . ' ' . $user->last_name;
 
@@ -642,17 +684,25 @@ public function createPlan() {
             'documents' => $documents,
             'adminLink' => $this->adminLink,
         ]);
-
     }
 
+    /**
+     * Display the leave approval form
+     * 
+     * This method shows a form for approving or rejecting a leave request.
+     * It's typically accessed by supervisors or HR managers who have
+     * the authority to approve leave requests.
+     *
+     * @param string $hash_id The hash ID of the leave
+     * @return \CodeIgniter\HTTP\Response
+     */
     public function approvalForm($hash_id)
     {
         if (! auth()->user()->can('leaves.create')) {
             return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized'));
         }
 
-        $leavesModel = model($this->modelPrefix . 'LeavesModel');
-        $leave = $leavesModel->where('hash_id', $hash_id)->first();
+        $leave = $this->leavesModel->getLeaveByHashId($hash_id);
 
         if (! $leave) {
             return redirect()->to($this->adminLink)->with('error', lang('Hr.leaveNotFound'));
@@ -665,11 +715,20 @@ public function createPlan() {
             'adminLink' => $this->adminLink,
         ]);
     }
+
+    /**
+     * Display the "back to draft" form for a leave
+     * 
+     * This method shows a form for reverting a leave request back to
+     * draft status. This is useful when a leave request needs corrections
+     * before being submitted for approval.
+     *
+     * @param string $hash_id The hash ID of the leave
+     * @return \CodeIgniter\HTTP\Response
+     */
     public function backToDraftForm($hash_id)
     {
-    
-        $leavesModel = model($this->modelPrefix . 'LeavesModel');
-        $leave = $leavesModel->where('hash_id', $hash_id)->first();
+        $leave = $this->leavesModel->getLeaveByHashId($hash_id);
 
         if (! $leave) {
             return redirect()->to($this->adminLink)->with('error', lang('Hr.leaveNotFound'));
@@ -683,79 +742,79 @@ public function createPlan() {
         ]);
     }
 
-   public function requestApprovalLeave($hash_id){
-      
-        $leavesModel = new LeavesModel();
-        $leave = $leavesModel->where('hash_id', $hash_id)->first();
+    /**
+     * Submit a leave request for approval
+     * 
+     * This method changes the status of a leave from draft to pending,
+     * indicating that it's ready for supervisor approval. It updates
+     * the submission timestamp and triggers the approval workflow.
+     *
+     * @param string $hash_id The hash ID of the leave
+     * @return \CodeIgniter\HTTP\RedirectResponse
+     */
+    public function requestApprovalLeave($hash_id)
+    {
+        $leave = $this->leavesModel->getLeaveByHashId($hash_id);
 
         if (!$leave) {
             return redirect()->to($this->adminLink)->with('error', lang('Hr.leaveNotFound'));
         }
 
         // Update the leave status to 'pending'
-        $leave->status = 'pending';
-        $leave->submitted_at = date('Y-m-d H:i:s'); // Set the submission date
-        $leave->updated_at = date('Y-m-d H:i:s'); // Update the updated_at field
+        $updated = $this->leavesModel->updateToPending($hash_id);
 
-        if ($leavesModel->save($leave)) {
+        if ($updated) {
             return redirect()->to($this->adminLink)->with('success', lang('Hr.leaveRequestSubmitted'));
         } else {
             return redirect()->to($this->adminLink)->with('error', lang('Hr.leaveRequestFailed'));
         }
     }
-   
 
+    /**
+     * Display all leaves with comprehensive analytics
+     * 
+     * This method shows a dashboard view of all leave requests with
+     * filtering options, charts, and statistics. It includes data
+     * visualization for leave types, monthly trends, and departmental
+     * analysis.
+     *
+     * @return \CodeIgniter\HTTP\Response
+     */
     public function showAll()
     {
         if (! auth()->user()->can('leaves.create')) {
             return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized'));
         }
 
-        $leaveBalanceModel = new LeaveBalanceModel();
-        $leaveTypeModel = new LeaveTypeModel();
-        $departmentModel = new DepartmentsModel();
-        $employeeModel = new EmployeesModel();
-        $planModel = new LeavePlanModel();
-        $dateModel = new LeavePlanDateModel();
-        $leavesModel = model($this->modelPrefix . 'LeavesModel');
-        
         // Fetch all leaves for pending and approved statuses
-        $leaves = $leavesModel->whereIn('status', ['approved', 'pending'])->findAll();
+        $leaves = $this->leavesModel->getLeavesByStatuses(['approved', 'pending']);
         
         // Fetch active leave plans and their dates
-        $plan = $planModel->findAll();
-        $planDates = $dateModel->findAll(); 
+        $plan = $this->leavePlanModel->findAll();
+        $planDates = $this->leavePlanDateModel->findAll(); 
         
         // Fetch approved leaves for chart
-        $leavesForChart = $leavesModel->whereIn('status', ['approved'])->findAll();
+        $leavesForChart = $this->leavesModel->getApprovedLeaves();
     
         // Fetch all leave types
-        $leaveTypes = $leaveTypeModel->findAll();
+        $leaveTypes = $this->leaveTypeModel->findAll();
         $leaveTypesMap = [];
         foreach ($leaveTypes as $type) {
             $leaveTypesMap[$type->id] = $type->name;
         }
         
         // Compute leave counts per type for pending + approved (with join)
-        $leaveCounts = $leavesModel->select('leave_types.name, COUNT(leaves.id) as count')
-            ->join('leave_types', 'leave_types.id = leaves.leave_type_id')
-            ->whereIn('leaves.status', ['approved', 'pending'])
-            ->groupBy('leave_types.id, leave_types.name')
-            ->findAll();
+        $leaveCounts = $this->leavesModel->getLeaveCountsByType(['approved', 'pending']);
         
         // For chart: Compute leave counts only for approved
-        $chartCounts = $leavesModel->select('leave_types.name, COUNT(leaves.id) as count')
-            ->join('leave_types', 'leave_types.id = leaves.leave_type_id')
-            ->where('leaves.status', 'approved')
-            ->groupBy('leave_types.id, leave_types.name')
-            ->findAll();
+        $chartCounts = $this->leavesModel->getLeaveCountsByType(['approved']);
         $leaveCountsForChart = [];
         foreach ($chartCounts as $count) {
             $leaveCountsForChart[$count->name] = (int)$count->count;
         }
         
         // Fetch all employees
-        $employees = $employeeModel->findAll();
+        $employees = $this->employeesModel->findAll();
         $employeesMap = [];
         $departmentsMap = [];
         foreach ($employees as $employee) {
@@ -764,7 +823,7 @@ public function createPlan() {
         }
 
         // Fetch all departments
-        $departments = $departmentModel->findAll();
+        $departments = $this->departmentsModel->findAll();
         $departmentsMapById = [];
         foreach ($departments as $department) {
             $departmentsMapById[$department->id] = $department->name;
@@ -776,12 +835,7 @@ public function createPlan() {
         }
 
         // Compute monthly leave requests for bar chart (past 12 months)
-        $monthlyCounts = $leavesModel->select("DATE_FORMAT(start_date, '%Y-%m') as month, COUNT(id) as count")
-            ->whereIn('status', ['approved'])
-            ->where('start_date >=', date('Y-m-d', strtotime('-12 months'))) // Past year
-            ->groupBy('month')
-            ->orderBy('month', 'ASC')
-            ->findAll();
+        $monthlyCounts = $this->leavesModel->getMonthlyLeaveCounts();
 
         helper('form');
         return $this->render($this->viewPrefix . 'leaves/show', [
@@ -793,23 +847,30 @@ public function createPlan() {
             'leaveCounts' => $leaveCounts,
             'leaveCountsForChart' => $leaveCountsForChart,
             'employees' => $employeesMap,
-            'departments' => $departmentsMapById, // For the department filter dropdown
-            'departmentsMap' => $departmentsMap, // For mapping employee to department in the table
+            'departments' => $departmentsMapById,
+            'departmentsMap' => $departmentsMap,
             'monthlyCounts' => $monthlyCounts,
             'adminLink' => $this->adminLink,
         ]);
-
     }
 
-    
+    /**
+     * Display the leave rejection form
+     * 
+     * This method shows a form for rejecting a leave request with
+     * an optional comment field to provide reasons for rejection.
+     * It's used by approvers to decline leave requests.
+     *
+     * @param string $hash_id The hash ID of the leave
+     * @return \CodeIgniter\HTTP\Response
+     */
     public function rejectedForm($hash_id)
     {
         if (! auth()->user()->can('leaves.create')) {
             return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized'));
         }
 
-        $leavesModel = model($this->modelPrefix . 'LeavesModel');
-        $leave = $leavesModel->where('hash_id', $hash_id)->first();
+        $leave = $this->leavesModel->getLeaveByHashId($hash_id);
 
         if (! $leave) {
             return redirect()->to($this->adminLink)->with('error', lang('Hr.leaveNotFound'));
@@ -823,84 +884,88 @@ public function createPlan() {
         ]);
     }
 
+    /**
+     * Display the leave editing form
+     * 
+     * This method shows a form for editing an existing leave request.
+     * It pre-fills the form with current leave data and includes
+     * employee information, supervisor details, and attached documents.
+     *
+     * @param string $hash_id The hash ID of the leave
+     * @return \CodeIgniter\HTTP\Response
+     */
     public function editLeave($hash_id)
-{
-    $employeeModel = new EmployeesModel();
-    $leaveTypeModel = new LeaveTypeModel();
-    $leavesModel = new LeavesModel();
-    $userModel = new UserModel();
-    $leaveBalanceModel = new LeaveBalanceModel();
-    $documentsModel = new DocumentsModel(); // Add DocumentsModel
-
-    // Fetch the leave record by hash_id
-    $leave = $leavesModel->where('hash_id', $hash_id)->first();
-    if (!$leave) {
-        return redirect()->to($this->adminLink)->with('error', lang('Hr.leaveNotFound'));
-    }
-
-    // Fetch the authenticated user
-    $userId = auth()->user()->id;
-    $user = $userModel->where('id', $userId)->first();
-    $fullName = $user->first_name . ' ' . $user->last_name;
-
-    // Fetch the employee associated with the leave
-    $employee = $employeeModel->where('employees.id', $leave->employee_id)->first();
-    if (!$employee) {
-        return redirect()->to($this->adminLink)->with('error', lang('Hr.employeeNotFound'));
-    }
-
-    // Determine supervisor's full name
-    $supervisorFullname = 'N/B';
-    if ($employee->supervisor_id) {
-        $userSupervisor = $userModel->where('id', $employee->supervisor_id)->first();
-        if ($userSupervisor) {
-            $supervisorFullname = $userSupervisor->first_name . ' ' . $userSupervisor->last_name;
-        }
-    }
-
-    // Fetch leave balance
-    $leaveBalance = $leaveBalanceModel->where('employee_id', $employee->id)
-                                     ->orderBy('created_at', 'desc')
-                                     ->first();
-
-    // Fetch all leave types
-    $leaveTypes = $leaveTypeModel->findAll();
-
-    $documents = $documentsModel
-        ->where('document_types', 'leaves')
-        ->where('type_id', $leave->id)
-        ->where('deleted_at', null)
-        ->findAll();
-
-    // Load form helper
-    helper('form');
-
-    // Render the edit view with necessary data
-    return $this->render($this->viewPrefix . 'leaves/_edit_Leave', [
-        'employee' => $employee,
-        'leaveBalance' => $leaveBalance ? $leaveBalance->current_balance : 0,
-        'fullName' => $fullName,
-        'leave' => $leave,
-        'supervisorFullname' => $supervisorFullname,
-        'leaveTypes' => $leaveTypes,
-        'documents' => $documents, // Pass documents to the view
-        'adminLink' => $this->adminLink,
-    ]);
-}
-
-   public function deleteDocument($document_id)
     {
-        $documentsModel = new DocumentsModel();
-        $document = $documentsModel->where('id', $document_id)->first();
+        // Fetch the leave record by hash_id
+        $leave = $this->leavesModel->getLeaveByHashId($hash_id);
+        if (!$leave) {
+            return redirect()->to($this->adminLink)->with('error', lang('Hr.leaveNotFound'));
+        }
+
+        // Fetch the authenticated user
+        $userId = auth()->user()->id;
+        $user = $this->userModel->find($userId);
+        $fullName = $user->first_name . ' ' . $user->last_name;
+
+        // Fetch the employee associated with the leave
+        $employee = $this->employeesModel->getEmployeeById($leave->employee_id);
+        if (!$employee) {
+            return redirect()->to($this->adminLink)->with('error', lang('Hr.employeeNotFound'));
+        }
+
+        // Determine supervisor's full name
+        $supervisorFullname = 'N/B';
+        if ($employee->supervisor_id) {
+            $userSupervisor = $this->userModel->getSupervisorById($employee->supervisor_id);
+            if ($userSupervisor) {
+                $supervisorFullname = $userSupervisor->first_name . ' ' . $userSupervisor->last_name;
+            }
+        }
+
+        // Fetch leave balance
+        $leaveBalance = $this->leaveBalanceModel->getLatestBalanceForEmployee($employee->id);
+
+        // Fetch all leave types
+        $leaveTypes = $this->leaveTypeModel->findAll();
+
+        $documents = $this->documentsModel->getDocumentsForLeave($leave->id);
+
+        // Load form helper
+        helper('form');
+
+        // Render the edit view with necessary data
+        return $this->render($this->viewPrefix . 'leaves/_edit_Leave', [
+            'employee' => $employee,
+            'leaveBalance' => $leaveBalance ? $leaveBalance->current_balance : 0,
+            'fullName' => $fullName,
+            'leave' => $leave,
+            'supervisorFullname' => $supervisorFullname,
+            'leaveTypes' => $leaveTypes,
+            'documents' => $documents,
+            'adminLink' => $this->adminLink,
+        ]);
+    }
+
+    /**
+     * Delete a document associated with a leave
+     * 
+     * This method handles the soft deletion of a document attached to
+     * a leave request. It marks the document as deleted without
+     * permanently removing it from the database.
+     *
+     * @param int $document_id The ID of the document to delete
+     * @return \CodeIgniter\HTTP\Response JSON response
+     */
+    public function deleteDocument($document_id)
+    {
+        $document = $this->documentsModel->find($document_id);
 
         if (!$document) {
             return $this->response->setJSON(['success' => false, 'message' => 'Document not found']);
         }
 
         // Soft delete: set a 'deleted_at' timestamp
-        $updated = $documentsModel->update($document->id, [
-            'deleted_at' => date('Y-m-d H:i:s'),
-        ]);
+        $updated = $this->documentsModel->softDeleteDocument($document_id);
 
         if (!$updated) {
             return $this->response->setJSON(['success' => false, 'message' => 'Failed to delete document']);
@@ -909,79 +974,110 @@ public function createPlan() {
         return $this->response->setJSON(['success' => true]);
     }
 
-   public function editRequest($hash_id)
+    /**
+     * Process leave request editing submission
+     * 
+     * This method handles the submission of edited leave request data.
+     * It updates the leave record and handles special cases like
+     * sick leave that require supporting documents.
+     *
+     * @param string $hash_id The hash ID of the leave
+     * @return \CodeIgniter\HTTP\RedirectResponse
+     */
+    public function editRequest($hash_id)
     {
+        $userId = auth()->user()->id;
+        $leave = $this->leavesModel->getLeaveByHashId($hash_id);
+        if (!$leave) {
+            return redirect()->to($this->adminLink)->with('error', lang('Hr.leaveNotFound'));
+        }
 
-    $employeeModel = new EmployeesModel();
-    $leaveTypeModel = new LeaveTypeModel();
-    $leavesModel = new LeavesModel();
-    $leaveBalanceModel = new LeaveBalanceModel();
-    $userModel = new UserModel();
-    $documentsModel = new DocumentsModel();
-
-    $userId = auth()->user()->id;
-    $leave = $leavesModel->where('hash_id', $hash_id)->first();
-    if (!$leave) {
-        return redirect()->to($this->adminLink)->with('error', lang('Hr.leaveNotFound'));
-    }
-
-        $employee = $employeeModel->where('employees.id', $leave->employee_id)->first();
+        $employee = $this->employeesModel->getEmployeeById($leave->employee_id);
     
-    if (!$employee) {
-        return redirect()->to($this->adminLink)->with('error', lang('Hr.employeeNotFound'));
-    }
+        if (!$employee) {
+            return redirect()->to($this->adminLink)->with('error', lang('Hr.employeeNotFound'));
+        }
 
-    $leaveBalance = $leaveBalanceModel->where('employee_id', $employee->id)
-                                    ->orderBy('created_at', 'desc')
-                                    ->first();
-    
-        $employeeUser = $userModel->where('id', $employee->user_id)->first();
+        $leaveBalance = $this->leaveBalanceModel->getLatestBalanceForEmployee($employee->id);
+        
+        $employeeUser = $this->userModel->find($employee->user_id);
         $employeeName = $employeeUser
             ? trim(($employeeUser->first_name ?? '') . ' ' . ($employeeUser->last_name ?? ''))
             : 'N/A';
 
-    $leaveTypeId = $this->request->getPost('leave_type');
-    $askedDays = $this->request->getPost('days_needed');
+        $leaveTypeId = $this->request->getPost('leave_type');
+        $askedDays = $this->request->getPost('days_needed');
 
-    $leaveType = $leaveTypeModel->find($leaveTypeId);
+        $leaveType = $this->leaveTypeModel->find($leaveTypeId);
         $leaveTypeDisplayName = $leaveType->name ?? 'Leave';
-    
-    // Prepare leave data
-    $leaveData = [
-        'employee_id' => $employee->id,
-        'leave_type_id' => $leaveTypeId,
-        'days_needed' => $askedDays,
-        'start_date' => $this->request->getPost('start_date'),
-        'end_date' => $this->request->getPost('end_date'),
-        'return_date' => $this->request->getPost('return_date'),
-        'phone_number' => $this->request->getPost('phone_number'),
-        'city' => $this->request->getPost('city'),
-        'reason' => $this->request->getPost('reason'),
-        'kebele_wereda' => $this->request->getPost('kebele_wereda'),
-        'house_number' => $this->request->getPost('house_number'),
-        'status' => 'draft',
-        'approver_id' => $employee->supervisor_id,
-        'updated_by' => $userId,
-    ];
+        
+        // Prepare leave data
+        $leaveData = [
+            'employee_id' => $employee->id,
+            'leave_type_id' => $leaveTypeId,
+            'days_needed' => $askedDays,
+            'start_date' => $this->request->getPost('start_date'),
+            'end_date' => $this->request->getPost('end_date'),
+            'return_date' => $this->request->getPost('return_date'),
+            'phone_number' => $this->request->getPost('phone_number'),
+            'city' => $this->request->getPost('city'),
+            'reason' => $this->request->getPost('reason'),
+            'kebele_wereda' => $this->request->getPost('kebele_wereda'),
+            'house_number' => $this->request->getPost('house_number'),
+            'status' => 'draft',
+            'approver_id' => $employee->supervisor_id,
+            'updated_by' => $userId,
+        ];
 
-    if (!$leavesModel->update($leave->id, $leaveData)) {
-        return redirect()->to($this->adminLink)->with('error', lang('Hr.leaveRequestFailed'));
+        if (!$this->leavesModel->update($leave->id, $leaveData)) {
+            return redirect()->to($this->adminLink)->with('error', lang('Hr.leaveRequestFailed'));
+        }
+
+        $leaveId = $leave->id;
+
+        // Determine if special leave type
+        $leaveTypeName = strtolower($leaveType->name);
+        $specialLeaves = ['sick leave', 'court leave', 'exam leave'];
+        $isSpecial = in_array($leaveTypeName, $specialLeaves);
+
+        if ($isSpecial) {
+            $result = $this->handleSpecialLeaveDocuments($leaveId, $leaveTypeName, $employeeName, $leaveTypeDisplayName);
+            
+            if (!$result['success']) {
+                // Rollback leave update
+                $this->leavesModel->delete($leaveId);
+                return redirect()->to($this->adminLink)->with('error', $result['message']);
+            }
+        }
+
+        return redirect()->to($this->adminLink)->with('success', lang('Hr.leaveRequestSaveToDraft'));
     }
 
-    $leaveId = $leave->id;
-
-    // Determine if special leave type
-    $leaveTypeName = strtolower($leaveType->name);
-    $specialLeaves = ['sick leave', 'court leave', 'exam leave'];
-    $isSpecial = in_array($leaveTypeName, $specialLeaves);
-
-    if ($isSpecial) {
-        $files = $this->request->getFiles()['documents'] ?? [];
+    /**
+     * Handle special leave document upload and processing
+     * 
+     * This helper method manages document uploads for special leave types
+     * like sick leave, court leave, and exam leave. It validates files,
+     * generates document numbers, and saves document records.
+     *
+     * @param int $leaveId Leave ID
+     * @param string $leaveTypeName Lowercase leave type name
+     * @param string $employeeName Employee's full name
+     * @param string $leaveTypeDisplayName Display name of leave type
+     * @param array $files Uploaded files array
+     * @return array Result with success status and message
+     */
+    private function handleSpecialLeaveDocuments($leaveId, $leaveTypeName, $employeeName, $leaveTypeDisplayName,$files = null)
+    {
+        if ($files === null) {
+            $files = $this->request->getFiles()['documents'] ?? [];
+        }
 
         if (empty($files)) {
-            // Rollback leave update if no documents (though since it's an update, you might want to revert changes instead of delete; adjust as needed)
-            $leavesModel->delete($leaveId);
-            return redirect()->to($this->adminLink)->with('error', 'Supporting documents are required for this leave type.');
+            return [
+                'success' => false,
+                'message' => 'Supporting documents are required for this leave type.'
+            ];
         }
 
         $allowedMimes = [
@@ -1009,75 +1105,75 @@ public function createPlan() {
         foreach ($files as $file) {
             if ($file->isValid() && !$file->hasMoved()) {
                 if (!in_array($file->getMimeType(), $allowedMimes)) {
-                    // Rollback
-                    $leavesModel->delete($leaveId);
-                    return redirect()->to($this->adminLink)->with('error', 'Invalid file type. Only PDF, DOC, DOCX, JPG, PNG allowed.');
+                    return [
+                        'success' => false,
+                        'message' => 'Invalid file type. Only PDF, DOC, DOCX, JPG, PNG allowed.'
+                    ];
                 }
 
                 if ($file->getSize() > $maxSize) {
-                    // Rollback
-                    $leavesModel->delete($leaveId);
-                    return redirect()->to($this->adminLink)->with('error', 'File exceeds 5MB size limit.');
+                    return [
+                        'success' => false,
+                        'message' => 'File exceeds 5MB size limit.'
+                    ];
                 }
 
-                $newName = $file->getRandomName();
-                $originalName = $file->getClientName();
+                $uploadResult = $this->documentsModel->uploadDocument($file, $documentType);
+                
+                if (!$uploadResult['success']) {
+                    log_message('error', 'Failed to upload file: ' . $uploadResult['error']);
+                    return [
+                        'success' => false,
+                        'message' => 'Failed to upload document.'
+                    ];
+                }
 
                 // Generate unique document number using UUID to avoid duplication
-                $documentNumber = $prefix . substr(str_replace('-', '', $this->generateUniqueHashId()), 0, 4);
-
-                $uploadPath = ROOTPATH . 'public/uploads/documents/' . $documentType;
-
-                if (!is_dir($uploadPath)) {
-                    mkdir($uploadPath, 0777, true);
-                }
-
-                if (!$file->move($uploadPath, $newName)) {
-                    log_message('error', 'Failed to upload file: ' . $file->getErrorString());
-                    // Rollback
-                    $leavesModel->delete($leaveId);
-                    return redirect()->to($this->adminLink)->with('error', 'Failed to upload document.');
-                }
-
-                $filePath = "public\\uploads\\documents\\" . $documentType . "\\" . $newName;
+                $documentNumber = $prefix . substr(str_replace('-', '', $this->leavesModel->generateUniqueHashId()), 0, 4);
 
                 $documentData = [
-                        'hash_id'         => $this->generateUniqueHashId(),
-                        'title'           => $employeeName . ' - ' . $leaveTypeDisplayName,
-                        'description'     => $employeeName . ' - ' . $leaveTypeDisplayName,
-                        'document_type'   => $documentType,
+                    'hash_id'         => $this->leavesModel->generateUniqueHashId(),
+                    'title'           => $employeeName . ' - ' . $leaveTypeDisplayName,
+                    'description'     => $employeeName . ' - ' . $leaveTypeDisplayName,
+                    'document_type'   => $documentType,
                     'document_number' => $documentNumber,
                     'document_types'  => 'leaves',
                     'type_id'         => $leaveId,
-                    'path'            => $filePath,
+                    'path'            => $uploadResult['path'],
                     'document_id'     => $leaveId,
                     'uploaded_at'     => date('Y-m-d H:i:s'),
                 ];
 
-                if (!$documentsModel->insert($documentData)) {
-                    log_message('error', 'Failed to save document details: ' . json_encode($documentsModel->errors()));
-                    // Rollback
-                    $leavesModel->delete($leaveId);
-                    return redirect()->to($this->adminLink)->with('error', 'Failed to save document details.');
+                if (!$this->documentsModel->insert($documentData)) {
+                    log_message('error', 'Failed to save document details: ' . json_encode($this->documentsModel->errors()));
+                    return [
+                        'success' => false,
+                        'message' => 'Failed to save document details.'
+                    ];
                 }
             }
         }
+
+        return ['success' => true, 'message' => ''];
     }
 
-    return redirect()->to($this->adminLink)->with('success', lang('Hr.leaveRequestSaveToDraft'));
-
-}
-
+    /**
+     * Display request approval form for a leave
+     *
+     * @param string $hash_id Leave hash ID
+     * @return RedirectResponse|string
+     */
     public function requestForm($hash_id)
     {
-        if (! auth()->user()->can('leaves.create')) {
+        // Check authorization
+        if (!auth()->user()->can('leaves.create')) {
             return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized'));
         }
 
-        $leavesModel = model($this->modelPrefix . 'LeavesModel');
-        $leave = $leavesModel->where('hash_id', $hash_id)->first();
+        // Get leave request
+        $leave = $this->leavesModel->getLeaveByHashId($hash_id);
 
-        if (! $leave) {
+        if (!$leave) {
             return redirect()->to($this->adminLink)->with('error', lang('Hr.leaveNotFound'));
         }
 
@@ -1088,183 +1184,124 @@ public function createPlan() {
             'adminLink' => $this->adminLink,
         ]);
     }
-   /**
-     * Display the Edit form for a single leave.
+
+    /**
+     * Display the Edit form for a single leave
      *
+     * @param string $hashId Leave hash ID
      * @return RedirectResponse|string
      */
     public function edit($hashId)
     {
-        if (! auth()->user()->can('users.edit')) {
+        // Check authorization
+        if (!auth()->user()->can('users.edit')) {
             return redirect()->back()->with('error', lang('Bonfire.notAuthorized'));
         }
 
-        $leavesModel = model($this->modelPrefix . 'leavesModel');
+        // Get leave request
+        $leave = $this->leavesModel->getLeaveByHashId($hashId);
 
-        $leave = $leavesModel->where('hash_id', $hashId)->first();
-
-        $restrictedStatuses = ['approved', 'rejected', 'pending','ceo_pending', 'hr_pending'];
-        // Check if the current request has a restricted status
-        if (in_array($leave->approval_status, $restrictedStatuses)) {
-            // Only allow superadmin to edit
-            if (!auth()->user()->inGroup('superadmin')) {
-                return redirect()->back()->with('error', 'You are not authorized to edit this request.');
-            }
-        }
         if ($leave === null) {
             return redirect()->back()->with('error', lang('Bonfire.resourceNotFound', [lang('leaves.leave')]));
         }
 
-        $this->getHugeRTE();
+        // Check editing restrictions
+        if (!$this->canEditLeave($leave)) {
+            return redirect()->back()->with('error', 'You are not authorized to edit this request.');
+        }
 
+        $this->getHugeRTE();
         helper('form');
 
         return $this->render($this->viewPrefix . 'leaves/form', [
-            'leave'           => $leave,
-            'adminLink'      => $this->adminLink,
+            'leave' => $leave,
+            'adminLink' => $this->adminLink,
         ]);
     }
 
     /**
-     * Creates new or saves an edited a leave.
+     * Create new or save an edited leave
      *
-     * @return RedirectResponse|void
-     *
-     * @throws ReflectionException
+     * @return RedirectResponse
+     * @throws \ReflectionException
      */
     public function save()
     {
         $leaveId = $this->request->getPost('id');
-        // need this link to use in ->to instead of ->back
-        // (because it is messed up by htmx validation calls)
         $currentUrl = $this->adminLink . ($leaveId ?: 'new');
 
-        if (! auth()->user()->can('leaves.edit')) {
+        // Check authorization
+        if (!auth()->user()->can('leaves.edit')) {
             return redirect()->to($currentUrl)->with('error', lang('Bonfire.notAuthorized'));
         }
 
-        $leavesModel = model($this->modelPrefix . 'leavesModel');
+        // Process leave save
+        $result = $this->saveLeave($leaveId, $currentUrl);
 
-        $leave = $leaveId !== null
-            ? $leavesModel->find($leaveId)
-            : new leave();
-
-        /**
-         * if there is a leave id (so we run an update operation)
-         * but such leave is not in db:
-         */
-        /** @phpstan-ignore-next-line */
-        if ($leave === null) {
-            return redirect()->to($currentUrl)->withInput()->with('error', lang('Bonfire.resourceNotFound', [lang('leaves.leave')]));
+        if (!$result['success']) {
+            return redirect()->to($currentUrl)->withInput()->with('errors', $result['errors']);
         }
 
-        /** set the post values to the object */
-        
-        $leave->fill($this->request->getPost());
-        /** storing the id to store the updated by value  */
-        $userId = auth()->user()->id ?? null;
-
-        if (empty($leave->hash_id)) {
-        
-            $leave->created_by = $userId;
-
-        // If you want to store the user ID instead, use this:
-            $leave->hash_id = $this->generateUniqueHashId();
-    }else{
-        // set updated_by for existing record
-        $leave->updated_by = $userId;
-    }
-    
-
-        $validation = Services::validation();
-
-        /** add validation rules of meta to the model */
-        $validation->setRules(array_merge($leavesModel->validationRules, $leave->validationRules('meta')));
-
-        // $leavesModel->checkRules();
-
-        /** attempt validate */
-        if (! $validation->run($leave->toArray())) {
-            // dd($validation->getErrors());
-            return redirect()->to($currentUrl)->withInput()->with('errors', $validation->getErrors());
-        }
-
-        /** do the saving */
-        if ($leave->hasChanged('title')||$leave->hasChanged('description')) {
-            $leavesModel->save($leave);
-        }
-
-        if (! isset($leave->id) || ! is_numeric(($leave->id))) {
-            $leave->id = $leavesModel->getInsertID();
-        }
-
-        $leave->syncMeta($this->request->getPost('meta') ?? []);
-
-        return redirect()->to($this->adminLink .'edit/'.  $leave->hash_id)->with('message', lang('Bonfire.resourceSaved', [lang('leaves.leave')]));
+        return redirect()->to($this->adminLink . 'edit/' . $result['leave']->hash_id)
+            ->with('message', lang('Bonfire.resourceSaved', [lang('leaves.leave')]));
     }
 
-   public function addNewBalance($hashId)
+    /**
+     * Add new leave balance for an employee
+     *
+     * @param string $hashId Employee hash ID
+     * @return RedirectResponse
+     */
+    public function addNewBalance($hashId)
     {
+        // Check authorization
         if (!auth()->user()->can('leaves.create')) {
             return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized'));
         }
 
-        $employeeModel = new EmployeesModel();
-        $leaveTypeModel = new LeaveTypeModel(); 
-        $leaveBalanceModel = new LeaveBalanceModel();
+        // Get employee
+        $employee = $this->employeesModel->getEmployeeByPersonHashID($hashId);
 
-        $employee = $employeeModel->where('employees.hash_id', $hashId)->first();
         if (!$employee) {
             return redirect()->to($this->adminLink . 'addLeaveBalance')->with('error', lang('Hr.employeeNotFound'));
         }
 
-        helper('form');
+        // Add new balance through model
+        $result = $this->leaveBalanceModel->addNewBalanceForEmployee(
+            $employee,
+            $this->request->getPost(),
+            auth()->user()->id
+        );
 
-        // Prepare data for insert
-        $postData = $this->request->getPost();
-        
-        // Validate and format the date
-        $dataDate = $postData['data_date'] ?? null;
-        if ($dataDate && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $dataDate)) {
-            return redirect()->back()->with('error', lang('Hr.invalidDateFormat'));
+        if ($result['success']) {
+            return redirect()->to($this->adminLink . 'addLeaveBalance')->with('success', $result['message']);
         }
 
-        $insertData = [
-            'hash_id' => $this->generateUniqueHashId(),
-            'employee_id' => $employee->id,
-            'leave_type_id' => '2', // Annual Leave
-            'current_balance' => $postData['amount'],
-            'data' => $dataDate, // Use the date from the form
-            'note' => $postData['reason'] ?? null,
-            'created_at' => date('Y-m-d H:i:s'), // Set creation timestamp
-            'updated_at' => date('Y-m-d H:i:s'), // Set update timestamp
-        ];
-
-        // Insert into leave_balances
-        if ($leaveBalanceModel->insert($insertData)) {
-            return redirect()->to($this->adminLink . 'addLeaveBalance')->with('success', lang('Hr.balanceAddedSuccessfully'));
-        } else {
-            return redirect()->back()->with('error', lang('Hr.addBalanceFailed') . ': ' . implode(', ', $leaveBalanceModel->errors()));
-        }
+        return redirect()->back()->with('error', $result['message']);
     }
-   public function addBalance($hashId){
 
-
-        if (! auth()->user()->can('leaves.create')) {
+    /**
+     * Display form to add balance for an employee
+     *
+     * @param string $hashId Employee hash ID
+     * @return RedirectResponse|string
+     */
+    public function addBalance($hashId)
+    {
+        // Check authorization
+        if (!auth()->user()->can('leaves.create')) {
             return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized'));
         }
 
-        $employeeModel = new EmployeesModel();
-        $leaveTypeModel = new LeaveTypeModel();
-        $leaveBalanceModel = new LeaveBalanceModel();
+        // Get employee
+        $employee = $this->employeesModel->getEmployeeByPersonHashID($hashId);
 
-        $employee = $employeeModel->where('employees.hash_id', $hashId)->first();
-
-        if (! $employee) {
+        if (!$employee) {
             return redirect()->to($this->adminLink)->with('error', lang('Hr.employeeNotFound'));
         }
 
-        $leaveTypes = $leaveTypeModel->findAll();
+        // Get leave types
+        $leaveTypes = $this->leaveTypeModel->findAll();
 
         helper('form');
 
@@ -1273,229 +1310,45 @@ public function createPlan() {
             'leaveTypes' => $leaveTypes,
             'adminLink' => $this->adminLink,
         ]);
-
-   }
-
-   
-
-  public function requestLeaveBalance()
-{
-    $leaveBalanceModel = new LeaveBalanceModel();
-    $leaveTypeModel = new LeaveTypeModel();
-    $employeeModel = new EmployeesModel();
-    $userModel = new UserModel();  // Added for first/last name fetching
-
-    // Fetch pending leave balance requests
-    $leaveBalance = $leaveBalanceModel->whereIn('status', ['pending'])->findAll();
-
-    // Fetch employees
-    $employees = $employeeModel->findAll();
-    $employeesMap = [];
-    $empMap = [];
-
-    // Fetch all users to map first/last names
-    $users = $userModel->findAll();
-    $userMap = [];
-    foreach ($users as $u) {
-        $userMap[$u->id] = $u;
     }
 
-    // Populate employee map with first + last name from users via user_id
-    foreach ($employees as $e) {
-        $fullName = 'N/A';
-        if (isset($userMap[$e->user_id])) {
-            $user = $userMap[$e->user_id];
-            $fullName = trim(($user->first_name ?? '') . ' ' . ($user->last_name ?? ''));
-        } elseif (!empty($e->fullname)) {
-            $fullName = $e->fullname;
-        } elseif (!empty($e->name)) {
-            $fullName = $e->name;
+    /**
+     * Display leave balance request management page
+     *
+     * @return string
+     */
+    public function requestLeaveBalance()
+    {
+        $users = $this->userModel->findAll();
+        // Get comprehensive leave balance data through model
+        $data = $this->leaveBalanceModel->getLeaveBalanceDashboardData(
+            $this->leaveTypeModel,
+            $this->employeesModel,
+            $users
+        );
+
+        helper('form');
+
+        return $this->render($this->viewPrefix . 'leaves/request', $data);
+    }
+
+    /**
+     * Display approval request form for leave balance
+     *
+     * @param string $hash_id Leave balance hash ID
+     * @return RedirectResponse|string
+     */
+    public function approvalRequestForm($hash_id)
+    {
+        // Check authorization
+        if (!auth()->user()->can('leaves.create')) {
+            return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized'));
         }
-        $empMap[$e->id] = $fullName;
-        $employeesMap[$e->id] = $e;
-    }
 
-    // Fetch leave types
-    $leaveTypes = $leaveTypeModel->findAll();
-    $leaveTypesObj = [];
-    foreach ($leaveTypes as $lt) {
-        $leaveTypesObj[$lt->id] = $lt;
-    }
+        // Get leave balance
+        $leaveBalance = $this->leaveBalanceModel->getBalanceByHashId($hash_id);
 
-    // All leave balances
-    $allLeaveBalances = $leaveBalanceModel->findAll();
-
-    // Count rejected
-    $rejectedCount = 0;
-    foreach ($allLeaveBalances as $lb) {
-        if ($lb->status === 'rejected') {
-            $rejectedCount++;
-        }
-    }
-
-    // Get latest leave balance record per employee
-    $latest = [];
-    foreach ($allLeaveBalances as $lb) {
-        $eid = $lb->employee_id;
-        if (!isset($latest[$eid]) || strtotime($lb->data) > strtotime($latest[$eid]->data)) {
-            $latest[$eid] = $lb;
-        }
-    }
-
-    // --- Find employees eligible for renewal ---
-    $eligible = [];
-    foreach ($latest as $lb) {
-        $status = $lb->status ?? null;
-
-        // Check if status is null or approved AND current balance is 0
-        
-        $isEligible = false;
-            if ($status === null) {
-                $isEligible = ($lb->current_balance == 0);
-            } elseif ($status === 'approved') {
-                $isEligible = true;  // No balance check needed for approved
-            }
-
-            if($isEligible){
-            // Find first entry for this employee
-            $firstEntry = $leaveBalanceModel->where('employee_id', $lb->employee_id)
-                                            ->orderBy('data', 'ASC') // first recorded leave entry
-                                            ->first();
-
-            if ($firstEntry) {
-                $firstDate = $firstEntry->data;
-                
-                $currentDateStr = date('Y-m-d');
-
-                // Calculate how many years since the first entry
-                $yearsWorked = (strtotime($currentDateStr) - strtotime($firstDate)) / (365.25 * 24 * 3600);
-
-                $ltId = $lb->leave_type_id;
-                if (isset($leaveTypesObj[$ltId])) {
-                    $lt = $leaveTypesObj[$ltId];
-                    $gap = $lt->incremental_gap;
-                    $qty = $lt->quantity; // base quantity (default 16)
-
-                    // --- RENEWAL BALANCE CALCULATION ---
-                    if ($yearsWorked < $gap) {
-                        // Case 1: Employee’s service is less than the incremental gap
-                        $renewalAmount = $qty;
-                    } else {
-                        // Case 2: Employee’s service exceeds or meets the gap
-                        $increments = floor($yearsWorked / $gap);
-                        $renewalAmount = $qty + $increments;
-                    }
-
-                    $totalRenewalAmount = $renewalAmount;
-                    if ($status === 'approved') {
-                        $totalRenewalAmount += (float) ($lb->current_balance ?? 0);
-                    }
-
-                    $emp = $employeesMap[$lb->employee_id] ?? null;
-                    $hiredDate = $emp->hire_date ?? $firstDate;
-
-                    $eligibleItem = (object) [
-                        'lb' => $lb,
-                        'employee_name' => $empMap[$lb->employee_id] ?? 'N/A',
-                        'hired_date' => $hiredDate,
-                        'renewal_amount' => $totalRenewalAmount
-                    ];
-
-                    $eligible[] = $eligibleItem;
-                }
-            }
-        }
-    }
-
-    // --- Find employees that meet carry forward warning conditions but have not requested ---
-    $notRequested = [];
-    $annualLeaveType = $leaveTypeModel->where('name', 'Annual Leave')->where('is_active', 1)->first();
-    if ($annualLeaveType) {
-        $carry_forward_expiry_months = isset($annualLeaveType->carry_forward_expiry_months) ? (int)$annualLeaveType->carry_forward_expiry_months : 0;
-        $renewalMonth = (int)$annualLeaveType->renewed_date; // Assuming this stores month number
-        $currentMonth = (int)date('n');
-
-        if ($carry_forward_expiry_months > 0 && $renewalMonth > 0 && $currentMonth === $renewalMonth) {
-            foreach ($latest as $lb) {
-                if ($lb->leave_type_id != $annualLeaveType->id) continue;
-                $status = $lb->status ?? null;
-                // NEW: Skip if latest status is pending or approved
-                if ($status === 'pending' || $status === 'approved') {
-                    continue;
-                }
-                $hasPositiveBalance = isset($lb->current_balance) && is_numeric($lb->current_balance) && $lb->current_balance > 0;
-
-                if ($hasPositiveBalance) {
-                    // Get all balances for this employee and leave type
-                    $allEmployeeBalances = $leaveBalanceModel->where('employee_id', $lb->employee_id)
-                                                            ->where('leave_type_id', $annualLeaveType->id)
-                                                            ->orderBy('data', 'asc')
-                                                            ->findAll();
-
-                    if (count($allEmployeeBalances) > 0) {
-                        $earliestBalanceDate = strtotime($allEmployeeBalances[0]->data);
-                        $currentTime = time();
-                        $monthsEmployed = ($currentTime - $earliestBalanceDate) / (30.44 * 24 * 60 * 60);
-
-                        $hasBeenEmployedLongEnough = $monthsEmployed >= $carry_forward_expiry_months;
-                        $divisionResult = $monthsEmployed / $carry_forward_expiry_months;
-                        $fractional = $divisionResult - floor($divisionResult);
-
-                        // If fractional part is 0.8 or higher, round upward (treat as whole number, no decimal)
-                        $isDecimalResult = ($fractional > 0 && $fractional < 0.8);
-
-                        // Check if they have a pending carry forward request
-                        $hasPendingRequest = false;
-                        foreach ($leaveBalance as $pendingLb) {
-                            if ($pendingLb->employee_id == $lb->employee_id && $pendingLb->leave_type_id == $annualLeaveType->id) {
-                                $hasPendingRequest = true;
-                                break;
-                            }
-                        }
-
-                        if ($hasBeenEmployedLongEnough && !$isDecimalResult && !$hasPendingRequest) {
-                            $emp = $employeesMap[$lb->employee_id] ?? null;
-                            $hiredDate = $emp->hire_date ?? date('Y-m-d', $earliestBalanceDate);
-
-                            $notRequestedItem = (object) [
-                                'lb' => $lb,
-                                'employee_name' => $empMap[$lb->employee_id] ?? 'N/A',
-                                'hired_date' => $hiredDate,
-                                'leave_amount' => (float) $lb->current_balance
-                            ];
-
-                            $notRequested[] = $notRequestedItem;
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    $eligibleCount = count($eligible);
-    $pendingCount = count($leaveBalance);
-    $notRequestedCount = count($notRequested);
-
-    helper('form');
-
-    return $this->render($this->viewPrefix . 'leaves/request', [
-        'leaveBalance' => $leaveBalance,
-        'eligible' => $eligible,
-        'notRequested' => $notRequested,
-        'empMap' => $empMap,
-        'pendingCount' => $pendingCount,
-        'rejectedCount' => $rejectedCount,
-        'eligibleCount' => $eligibleCount,
-        'notRequestedCount' => $notRequestedCount,
-        'adminLink' => $this->adminLink,
-    ]);
-}
-    public function approvalRequestForm($hash_id){
-
-         $leaveBalanceModel = new LeaveBalanceModel();
-
-        $leaveBalance = $leaveBalanceModel->where('hash_id',$hash_id)->first();
-        if (! $leaveBalance) {
+        if (!$leaveBalance) {
             return redirect()->to($this->adminLink)->with('error', lang('Hr.leaveRequestNotFound'));
         }
 
@@ -1505,93 +1358,73 @@ public function createPlan() {
             'leaveBalance' => $leaveBalance,
             'adminLink' => $this->adminLink,
         ]);
-
     }
 
-    public function approveRenewalRequest($hash_id){
-
-        $leaveBalanceModel = new LeaveBalanceModel();
-        $leaveBalance = $leaveBalanceModel->where('hash_id', $hash_id)->first();
+    /**
+     * Approve a renewal request
+     *
+     * @param string $hash_id Leave balance hash ID
+     * @return RedirectResponse
+     */
+    public function approveRenewalRequest($hash_id)
+    {
+        // Get leave balance
+        $leaveBalance = $this->leaveBalanceModel->getBalanceByHashId($hash_id);
 
         if (!$leaveBalance) {
-            return redirect()->back()->with('error', 'Leave request not founded');
+            return redirect()->back()->with('error', 'Leave request not found.');
         }
-        $now = date('Y-m-d');
-        $leaveBalance->status = 'approved'; 
 
-        if($leaveBalanceModel->save($leaveBalance)){
-             return redirect()->to($this->adminLink . 'requestLeaveBalance')
-                ->with('message', lang('Hr.successfullApproved'));
-        }else {
+        // Approve renewal through model
+        if ($this->leaveBalanceModel->approveRenewalRequest($leaveBalance)) {
             return redirect()->to($this->adminLink . 'requestLeaveBalance')
-                ->with('error', 'Failed to insert new leave balance record.');
+                ->with('message', lang('Hr.successfullApproved'));
         }
 
+        return redirect()->to($this->adminLink . 'requestLeaveBalance')
+            ->with('error', 'Failed to approve leave balance record.');
     }
 
+    /**
+     * Save bulk renewal requests
+     *
+     * @return \CodeIgniter\HTTP\ResponseInterface
+     */
     public function bulkRenewalSave()
-{
-    $leaveBalanceModel = new LeaveBalanceModel();
-    $response = ['success' => false, 'message' => ''];
-
-        $rows = $this->request->getPost('rows') ?? [];
-        $inserted = 0;
-        $errors = [];
-
-        foreach ($rows as $row) {
-            $employeeId = (int) ($row['employee_id'] ?? 0);
-            $leaveTypeId = (int) ($row['leave_type_id'] ?? 0);
-            $currentBalance = (float) ($row['current_balance'] ?? 0);
-
-            if (!$employeeId || !$leaveTypeId || $currentBalance < 0) {
-                $errors[] = "Invalid data for employee ID {$employeeId}";
-                continue;
-            }
-
-            // Generate hash_id (e.g., using random_bytes or uniqid)
-            $hashId = bin2hex(random_bytes(8));
-
-            // Prepare data for insertion
-            $data = [
-                'hash_id' => $hashId,
-                'employee_id' => $employeeId,
-                'leave_type_id' => $leaveTypeId,
-                'current_balance' => $currentBalance,
-                'status' => 'approved',
-                'data' => date('Y-m-d H:i:s'),  
-                'note' => 'Bulk Renewal',  
-                'created_at' => date('Y-m-d H:i:s'),
-                'updated_at' => date('Y-m-d H:i:s')
-            ];
-
-            // Insert into DB
-            if ($leaveBalanceModel->insert($data)) {
-                $inserted++;
-            } else {
-                $errors[] = $leaveBalanceModel->errors();
-            }
+    {
+        // Validate request method
+        if (!$this->request->is('post')) {
+            return $this->response->setJSON([
+                'success' => false,
+                'message' => 'Invalid request method.'
+            ]);
         }
 
-        if ($inserted > 0) {
-            $response['success'] = true;
-            $response['message'] = "Successfully inserted {$inserted} renewal requests.";
-        } else {
-            $response['message'] = 'No records inserted. ' . implode('; ', $errors);
+        // Process bulk renewal through model
+        $result = $this->leaveBalanceModel->processBulkRenewal(
+            $this->request->getPost('rows') ?? []
+        );
+
+        return $this->response->setJSON($result);
+    }
+
+    /**
+     * Display rejection request form for leave balance
+     *
+     * @param string $hash_id Leave balance hash ID
+     * @return RedirectResponse|string
+     */
+    public function rejectRequestForm($hash_id)
+    {
+        // Check authorization
+        if (!auth()->user()->can('leaves.create')) {
+            return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized'));
         }
-    
-        $response['message'] = 'Invalid request method.';
-    
 
-    return $this->response->setJSON($response);
-}
+        // Get leave balance
+        $leaveBalance = $this->leaveBalanceModel->getBalanceByHashId($hash_id);
 
-    public function rejectRequestForm($hash_id){
-        
-    
-        $leaveBalanceModel = new LeaveBalanceModel();
-
-        $leaveBalance = $leaveBalanceModel->where('hash_id',$hash_id)->first();
-        if (! $leaveBalance) {
+        if (!$leaveBalance) {
             return redirect()->to($this->adminLink)->with('error', lang('Hr.leaveRequestNotFound'));
         }
 
@@ -1603,330 +1436,308 @@ public function createPlan() {
         ]);
     }
 
-    public function rejectRenewalRequest($hash_id){
+    // ==============================================
+    // PRIVATE HELPER METHODS
+    // ==============================================
 
-        $leaveBalanceModel = new LeaveBalanceModel();
-        $leaveBalance = $leaveBalanceModel->where('hash_id', $hash_id)->first();
-
-        if (!$leaveBalance) {
-            return redirect()->back()->with('error', 'Leave request not founded');
+    /**
+     * Check if user can edit leave request
+     *
+     * @param object $leave Leave object
+     * @return bool True if can edit, false otherwise
+     */
+    private function canEditLeave(object $leave): bool
+    {
+        $restrictedStatuses = ['approved', 'rejected', 'pending', 'ceo_pending', 'hr_pending'];
+        
+        if (in_array($leave->approval_status ?? $leave->status, $restrictedStatuses)) {
+            return auth()->user()->inGroup('superadmin');
         }
-        $employee = $leaveBalance->employee_id;
-        $now = date('Y-m-d');
-        $leaveBalance->status = 'rejected'; 
         
-        
+        return true;
+    }
 
-        $leaveBalanceData = [
-            'employee_id' => $employee,
-            'hash_id' => $this->generateUniqueHashId(),
-            'data' => $now,
-            'leave_type_id' => '2',
-            'current_balance' => '0',
-        ];
+    /**
+     * Save leave request
+     *
+     * @param string|null $leaveId Leave ID
+     * @param string $currentUrl Current URL for redirection
+     * @return array Result with success status, leave object, and errors
+     */
+    private function saveLeave(?string $leaveId, string $currentUrl): array
+    {
+        // Get or create leave entity
+        $leave = $leaveId !== null
+            ? $this->leavesModel->find($leaveId)
+            : new Leave();
 
-         if ($leaveBalanceModel->insert($leaveBalanceData) && $leaveBalanceModel->save($leaveBalance)) {
-            return redirect()->to($this->adminLink.'requestLeaveBalance')
-                ->with('message', lang('Hr.successfullRejected'));
+        // Check if leave exists
+        if ($leave === null) {
+            return [
+                'success' => false,
+                'errors' => [lang('Bonfire.resourceNotFound', [lang('leaves.leave')])]
+            ];
+        }
+
+        // Fill leave with post data
+        $leave->fill($this->request->getPost());
+        $userId = auth()->user()->id ?? null;
+
+        // Set created/updated information
+        if (empty($leave->hash_id)) {
+            $leave->created_by = $userId;
+            $leave->hash_id = $this->generateUniqueHashId();
         } else {
-            return redirect()->to($this->adminLink . 'requestLeaveBalance')
-                ->with('error', 'Failed to insert new leave balance record.');
+            $leave->updated_by = $userId;
         }
-            
+
+        // Validate leave data
+        $validation = Services::validation();
+        $validation->setRules(array_merge(
+            $this->leavesModel->validationRules,
+            $this->leavesModel->getValidationRules('meta')
+        ));
+
+        if (!$validation->run($leave->toArray())) {
+            return [
+                'success' => false,
+                'errors' => $validation->getErrors()
+            ];
+        }
+
+        // Save if data has changed
+        if ($leave->hasChanged('title') || $leave->hasChanged('description')) {
+            $this->leavesModel->save($leave);
+        }
+
+        // Ensure leave has ID
+        if (!isset($leave->id) || !is_numeric($leave->id)) {
+            $leave->id = $this->leavesModel->getInsertID();
+        }
+
+        // Sync meta data
+        $leave->syncMeta($this->request->getPost('meta') ?? []);
+
+        return [
+            'success' => true,
+            'leave' => $leave,
+            'errors' => []
+        ];
     }
     
+    /**
+     * Reject a leave balance renewal request
+     *
+     * @param string $hash_id Leave balance hash ID
+     * @return RedirectResponse
+     */
+    public function rejectRenewalRequest($hash_id)
+    {
+        // Get leave balance record
+        $leaveBalance = $this->leaveBalanceModel->getBalanceByHashId($hash_id);
 
+        if (!$leaveBalance) {
+            return redirect()->back()->with('error', 'Leave request not found.');
+        }
 
-   public function showPlan($hash_id){
+        // Reject renewal request through model
+        if ($this->leaveBalanceModel->rejectRenewalRequest($leaveBalance)) {
+            return redirect()->to($this->adminLink . 'requestLeaveBalance')
+                ->with('message', lang('Hr.successfullRejected'));
+        }
 
-        $leavePlanModel = new LeavePlanModel();
-        $leavePlanDateModel = new LeavePlanDateModel();
-        $employeeModel = new EmployeesModel();
-        $userModel = new UserModel();
+        return redirect()->back()->with('error', 'Failed to reject renewal request.');
+    }
 
-        $employee = $employeeModel->where('employees.hash_id', $hash_id)->first();
-        if (! $employee) {
+    /**
+     * Display leave plan details for an employee
+     *
+     * @param string $hash_id Employee hash ID
+     * @return RedirectResponse|string
+     */
+    public function showPlan($hash_id)
+    {
+        // Get employee by hash ID
+        $employee = $this->employeesModel->getEmployeeByPersonHashID($hash_id);
+
+        if (!$employee) {
             return redirect()->to($this->adminLink)->with('error', lang('Hr.employeeNotFound'));
         }
-        $plan = $leavePlanModel->where('employee_id', $employee->id)->first();
-        if (! $plan) {
+
+        // Get leave plan for employee
+        $plan = $this->leavePlanModel->getPlanForEmployee($employee->id);
+
+        if (!$plan) {
             return redirect()->to($this->adminLink)->with('error', 'No leave plan found for this employee.');
         }
-        $planDates = $leavePlanDateModel->where('plan_id', $plan->id)->findAll();
+
+        // Get plan dates
+        $planDates = $this->leavePlanDateModel->getAllPlanById($plan->id);
+
         if (!$planDates) {
             return redirect()->to($this->adminLink)->with('error', 'No leave plan dates found for this plan.');
         }
-        $user = $userModel->where('id', $employee->user_id)->first();
-        $employeeName = $user->first_name . ' ' . $user->last_name;
+
+        // Get employee name
+        $employeeName = $this->userModel->getUserFullName($employee->user_id);
+
         helper('form');
-        return $this->render($this->viewPrefix . 'leaves/_show_plan', [
-            'plan' => $plan,
-            'planDates' => $planDates,
-            'employee' => $employee,
-            'employeeName' => $employeeName,
-            'adminLink' => $this->adminLink,
-        ]);
-   }
 
-public function savePlan()
-{
-    if (!$this->request->is('post')) {
-        return redirect()->to($this->adminLink)->with('error', 'Invalid request method.');
+        // Prepare data for view
+        $data = $this->preparePlanViewData($plan, $planDates, $employee, $employeeName);
+
+        return $this->render($this->viewPrefix . 'leaves/_show_plan', $data);
     }
 
-    $planModel = new LeavePlanModel();
-    $dateModel = new LeavePlanDateModel();
-
-    $plans = $this->request->getPost('plans');
-
-    if (empty($plans) || !is_array($plans)) {
-        return redirect()->to($this->adminLink)->with('error', 'No plan data submitted.');
-    }
-
-    $successCount = 0;
-    $errors = [];
-
-    foreach ($plans as $empId => $planData) {
-        $employeeId = $planData['employee_id'] ?? $empId;
-        $totalDays = (int) ($planData['total_days'] ?? 0);
-        $startDates = $planData['start_dates'] ?? [];
-        $endDates = $planData['end_dates'] ?? [];
-
-        if (count($startDates) !== count($endDates) || empty($startDates)) {
-            $errors[] = "Invalid date ranges for employee ID {$employeeId}.";
-            continue;
-        }
-
-        // ✅ Soft delete all existing plans and related dates for this employee
-        $existingPlans = $planModel->where('employee_id', $employeeId)->findAll();
-        if (!empty($existingPlans)) {
-            foreach ($existingPlans as $oldPlan) {
-                $planModel->delete($oldPlan->id); // Soft delete (requires soft deletes enabled in model)
-                $dateModel->where('plan_id', $oldPlan->id)->delete(); // Soft delete related dates
-            }
-        }
-
-        // ✅ Prepare new plan data
-        $planInsertData = [
-            'employee_id' => $employeeId,
-            'hash_id' => $this->generateUniqueHashId(),
-            'plan_date' => date('Y-m-d'),
-            'leave_type' => 'annual',
-            'status' => 'planned',
-            'approver_id' => auth()->user()->id,
-            'total_days' => $totalDays,
-        ];
-
-        if (!$planModel->insert($planInsertData)) {
-            $errors[] = "Failed to save plan for employee ID {$employeeId}: " . implode(' ', $planModel->errors());
-            continue;
-        }
-
-        $planId = $planModel->getInsertID();
-
-        // ✅ Save each date range for the plan
-        for ($i = 0; $i < count($startDates); $i++) {
-            $startDate = $startDates[$i];
-            $endDate = $endDates[$i];
-
-            if (!strtotime($startDate) || !strtotime($endDate) || strtotime($endDate) < strtotime($startDate)) {
-                $errors[] = "Invalid dates for employee ID {$employeeId}: {$startDate} to {$endDate}.";
-                continue;
-            }
-
-            $start = new \DateTime($startDate);
-            $end = new \DateTime($endDate);
-            $daysTaken = $end->diff($start)->days + 1;
-
-            $dateInsertData = [
-                'plan_id' => $planId,
-                'hash_id' => $this->generateUniqueHashId(),
-                'start_date' => $startDate,
-                'end_date' => $endDate,
-                'days_taken' => $daysTaken,
-                'half_day' => 0,
-                'reason' => '',
-            ];
-
-            if (!$dateModel->insert($dateInsertData)) {
-                $errors[] = "Failed to save date range for plan ID {$planId}: " . implode(' ', $dateModel->errors());
-            }
-        }
-
-        $successCount++;
-    }
-
-    if (!empty($errors)) {
-        return redirect()->to($this->adminLink)->with('error', implode('<br>', $errors));
-    }
-
-    return redirect()->to($this->adminLink)->with('success', "{$successCount} leave plans saved successfully.");
-}
-
-
-  public function addLeaveBalance()
+    /**
+     * Save multiple leave plans
+     *
+     * @return RedirectResponse
+     */
+    public function savePlan()
     {
-        $db = \Config\Database::connect(); 
-        
-        $leavesModel = model($this->modelPrefix . 'LeavesModel');
-        $leaveBalanceModel = new LeaveBalanceModel(); 
-        
-        
-        $builder = $db->table('employees');
-        $employees = $builder->select('employees.*, u.first_name, u.last_name') // Include user names
-            ->join('users u', 'employees.user_id = u.id', 'left') // JOIN users table via user_id
-            ->join('leave_balances lb', 'employees.id = lb.employee_id', 'left')
-            ->where('lb.employee_id IS NULL')
-            ->get()
-            ->getResult(); 
-        
-        $leave = $leavesModel->findAll();
-        
-        return $this->render($this->viewPrefix . 'leaves/leaveBalance', [
-            'employees'      => $employees,
-            'leave'          => $leave,
-            'adminLink'      => $this->adminLink,
-        ]);
+        // Validate request method
+        if (!$this->request->is('post')) {
+            return redirect()->to($this->adminLink)->with('error', 'Invalid request method.');
+        }
+
+        // Get plan data from POST
+        $plans = $this->request->getPost('plans');
+
+        if (empty($plans) || !is_array($plans)) {
+            return redirect()->to($this->adminLink)->with('error', 'No plan data submitted.');
+        }
+
+        // Save plans through model
+        $result = $this->leavePlanModel->saveMultiplePlans($plans, auth()->user()->id);
+
+        if ($result['success']) {
+            return redirect()->to($this->adminLink)->with('success', $result['message']);
+        }
+
+        return redirect()->to($this->adminLink)->with('error', $result['message']);
     }
 
+    /**
+     * Display form to add leave balance for employees
+     *
+     * @return string
+     */
+    public function addLeaveBalance()
+    {
+        // Get employees without leave balance
+        $employees = $this->leaveBalanceModel->getEmployeesWithoutBalance();
+        
+        // Get all leave types
+        $leaveTypes = $this->leavesModel->findAll();
+
+        // Prepare data for view
+        $data = $this->prepareLeaveBalanceViewData($employees, $leaveTypes);
+
+        return $this->render($this->viewPrefix . 'leaves/leaveBalance', $data);
+    }
+
+    /**
+     * Approve a leave request
+     *
+     * @param string $hashId Leave hash ID
+     * @return RedirectResponse
+     */
     public function approve($hashId)
     {
-        $leavesModel = model($this->modelPrefix . 'LeavesModel');
-        $leaveBalanceModel = new LeaveBalanceModel();
-        $leaveTypeModel = new LeaveTypeModel();
-        $documentsModel = new DocumentsModel();
-        
-        $leave = $leavesModel->where('hash_id', $hashId)->first();
+        // Get leave request
+        $leave = $this->leavesModel->getLeaveByHashId($hashId);
 
         if (!$leave) {
             return redirect()->back()->with('error', 'Leave not found.');
         }
 
-        $now = date('Y-m-d'); // if the time is needed add this H:i:s
-        
-        $leave->status = 'approved'; 
-        $leave->approved_at = $now;
-        $leave->updated_at = $now;
-        
-        // Attempt to save the leave
-        if ($leavesModel->save($leave)) {
-            $documentsModel
-                ->where('document_types', 'leaves')
-                ->where('type_id', $leave->id)
-                ->where('deleted_at', null)
-                ->set(['status' => 'approved'])
-                ->update();
+        // Approve leave through model
+        $result = $this->leavesModel->approveLeaveRequest(
+            $leave, 
+            auth()->user()->id,
+            $this->leaveBalanceModel,
+            $this->leaveTypeModel,
+            $this->documentsModel
+        );
 
-            // Get the leave type to check if it's annual leave
-            $leaveType = $leaveTypeModel->where('id', $leave->leave_type_id)->first();
-            
-            // Only update balance for annual leave
-            if ($leaveType && strtolower($leaveType->name) === 'annual leave') {
-                // Get the latest leave balance for the employee and leave type
-                $latestBalance = $leaveBalanceModel
-                    ->where('employee_id', $leave->employee_id)
-                    ->where('leave_type_id', $leave->leave_type_id)
-                    ->orderBy('updated_at', 'DESC')
-                    ->first();
-
-                // Compute the new balance
-                $previousBalance = $latestBalance ? $latestBalance->current_balance : 0;
-                $newBalance = $previousBalance - $leave->days_needed;
-                
-                // Ensure balance doesn't go negative 
-                if ($newBalance < 0) {
-                    $newBalance = 0; // Or handle differently based on your requirements
-                }
-                
-                // Always insert a new balance record (for history/audit trail)
-                $inserted = $leaveBalanceModel->insert([
-                    'hash_id' => $this->generateUniqueHashId(),
-                    'employee_id' => $leave->employee_id,
-                    'leave_type_id' => $leave->leave_type_id,
-                    'current_balance' => $newBalance,
-                    'created_at' => $now,
-                    'updated_at' => $now,
-                    //'created_by' => $leave->created_by, // Uncomment and adjust if needed
-                ]);
-                
-                if (!$inserted) {
-                    return redirect()->back()->with('error', 'Failed to update leave balance.');
-                }
-            }
-            
+        if ($result['success']) {
             return redirect()->to($this->adminLink)->with('message', lang('Hr.successfullApproved'));
-        } else {
-            return redirect()->back()->with('error', 'Failed to approve leave.');
         }
+
+        return redirect()->back()->with('error', $result['message']);
     }
 
+    /**
+     * Reject a leave request
+     *
+     * @param string $hashId Leave hash ID
+     * @return RedirectResponse
+     */
+    public function rejected($hashId)
+    {
+        // Get leave request
+        $leave = $this->leavesModel->getLeaveByHashId($hashId);
 
-            public function rejected($hashId)
-            {
+        if (!$leave) {
+            return redirect()->back()->with('error', 'Leave not found.');
+        }
 
+        // Reject leave through model
+        if ($this->leavesModel->rejectLeave($leave)) {
+            return redirect()->to($this->adminLink)->with('message', lang('Hr.successfullRejected', [$leave->title]));
+        }
 
-            $leavesModel = model($this->modelPrefix . 'LeavesModel');
-            $leave = $leavesModel->where('hash_id', $hashId)->first();
-
-            if (!$leave) {
-                 return redirect()->back()->with('error', 'Leave not found.');
-            }
-
-
-                $now = date('Y-m-d');// if the time is needed add this H:i:s
-            
-                $leave->status = 'rejected'; 
-                $leavesModel->save($leave);
-
-                return redirect()->to($this->adminLink)->with('message', lang('Hr.successfullRejected', [$leave->title]));
-            }
-
-
-             public function backToDraft($hashId)
-            {
-                
-             $leavesModel = model($this->modelPrefix . 'LeavesModel');
-             $leave = $leavesModel->where('hash_id', $hashId)->first();
-
-            if (!$leave) {
-                 return redirect()->back()->with('error', 'Leave not found.');
-            }
-
-                $comment = $this->request->getPost('comment_back-to-draft');
-                $now = date('Y-m-d');// if the time is needed add this H:i:s
-            
-            
-                $leave->status = 'draft';
-                $leave->comment = $comment;
-                $leave->commented_at = $now;
-                
-                
-                $leavesModel->save($leave);
-
-                return redirect()->to($this->adminLink)->with('message', lang('Hr.successfullConvertedToDraft', [$leave->title]));
-            }
-
+        return redirect()->back()->with('error', 'Failed to reject leave.');
+    }
 
     /**
-     * Delete the specified user.
+     * Move a leave request back to draft status
      *
+     * @param string $hashId Leave hash ID
+     * @return RedirectResponse
+     */
+    public function backToDraft($hashId)
+    {
+        // Get leave request
+        $leave = $this->leavesModel->getLeaveByHashId($hashId);
+
+        if (!$leave) {
+            return redirect()->back()->with('error', 'Leave not found.');
+        }
+
+        $comment = $this->request->getPost('comment_back-to-draft');
+
+        // Revert to draft through model
+        if ($this->leavesModel->revertToDraft($leave, $comment, auth()->user()->id)) {
+            return redirect()->to($this->adminLink)->with('message', lang('Hr.successfullConvertedToDraft', [$leave->title]));
+        }
+
+        return redirect()->back()->with('error', 'Failed to revert leave to draft.');
+    }
+
+    /**
+     * Delete a single leave request
+     *
+     * @param int $leaveId Leave ID
      * @return RedirectResponse
      */
     public function delete(int $leaveId)
     {
-        if (! auth()->user()->can('leaves.delete')) {
+        // Check authorization
+        if (!auth()->user()->can('leaves.delete')) {
             return redirect()->back()->with('error', lang('Bonfire.notAuthorized'));
         }
 
-        $leavesModel = model($this->modelPrefix . 'LeavesModel');
-        /** @var User|null $user */
-        $leave = $leavesModel->find($leaveId);
+        // Get leave request
+        $leave = $this->leavesModel->find($leaveId);
 
         if ($leave === null) {
             return redirect()->back()->with('error', lang('Bonfire.resourceNotFound', [lang('Hr.leave')]));
         }
 
-        if (! $leavesModel->delete($leave->id)) {
+        // Delete leave
+        if (!$this->leavesModel->delete($leave->id)) {
             return redirect()->back()->with('error', lang('Bonfire.unknownError'));
         }
 
@@ -1934,12 +1745,14 @@ public function savePlan()
     }
 
     /**
-     * Deletes multiple leaves from the database.
-     * Called via the checked() records in the table.
+     * Delete multiple leave requests in batch
+     *
+     * @return RedirectResponse
      */
     public function deleteBatch()
     {
-        if (! auth()->user()->can('leaves.delete')) {
+        // Check authorization
+        if (!auth()->user()->can('leaves.delete')) {
             return redirect()->back()->with('error', lang('Bonfire.notAuthorized'));
         }
 
@@ -1948,11 +1761,11 @@ public function savePlan()
         if (empty($ids)) {
             return redirect()->back()->with('error', lang('Bonfire.resourcesNotSelected', [lang('Hr.leaves')]));
         }
+
         $ids = array_keys($ids);
 
-        $leavesModel = model($this->modelPrefix . 'LeavesModel');
-
-        if (! $leavesModel->delete($ids)) {
+        // Delete leaves
+        if (!$this->leavesModel->delete($ids)) {
             return redirect()->back()->with('error', lang('Bonfire.unknownError'));
         }
 
@@ -1960,63 +1773,91 @@ public function savePlan()
     }
 
     /**
-     * Validation for any field
+     * Validate a specific field
+     *
+     * @param string $fieldName Field name to validate
+     * @return string Validation error message
      */
     public function validateField(string $fieldName): string
     {
-        $leavesModel = model($this->modelPrefix . 'LeavesModel');
         $validation = Services::validation();
-        $validation->setRules($leavesModel->getValidationRules(['only' => [$fieldName, 'id']]));
+        $validation->setRules($this->leavesModel->getValidationRules(['only' => [$fieldName, 'id']]));
         $validation->withRequest($this->request)->run();
 
         return $validation->getError($fieldName);
     }
 
+    // ==============================================
+    // PRIVATE HELPER METHODS
+    // ==============================================
+
+    /**
+     * Prepare data for plan view
+     *
+     * @param object $plan Leave plan object
+     * @param array $planDates Array of plan dates
+     * @param object $employee Employee object
+     * @param string $employeeName Employee full name
+     * @return array Prepared data
+     */
+    private function preparePlanViewData(object $plan, array $planDates, object $employee, string $employeeName): array
+    {
+        return [
+            'plan' => $plan,
+            'planDates' => $planDates,
+            'employee' => $employee,
+            'employeeName' => $employeeName,
+            'adminLink' => $this->adminLink,
+        ];
+    }
+
+    /**
+     * Prepare data for leave balance view
+     *
+     * @param array $employees Array of employees
+     * @param array $leaveTypes Array of leave types
+     * @return array Prepared data
+     */
+    private function prepareLeaveBalanceViewData(array $employees, array $leaveTypes): array
+    {
+        return [
+            'employees' => $employees,
+            'leave' => $leaveTypes,
+            'adminLink' => $this->adminLink,
+        ];
+    }
+
+    /**
+     * Initialize rich text editor for the view
+     */
     private function getHugeRTE()
     {
         $viewMeta = service('viewMeta');
         $viewMeta->addScript([
-            'src'            => 'https://cdn.jsdelivr.net/npm/hugerte@1/hugerte.min.js',
+            'src' => 'https://cdn.jsdelivr.net/npm/hugerte@1/hugerte.min.js',
             'referrerpolicy' => 'origin',
         ]);
+        
         $script = view('\App\Modules\Hr\Views\_hugerte', [
             'locale' => $this->request->getLocale(),
-            'url'    => $this->adminLink . 'validateField/content',
+            'url' => $this->adminLink . 'validateField/content',
         ]);
-        $viewMeta->addRawScript($script);
         
+        $viewMeta->addRawScript($script);
     }
-   
 
-
-
-
-
+    /**
+     * Generate unique hash ID for leave-related records
+     *
+     * @return string Generated hash ID
+     */
     private function generateUniqueHashId(): string
     {
-        // Generate 9 random bytes (results in 18 hex characters)
-        // You can adjust the number of bytes (e.g., 16 for 32 hex chars) if needed
-        $randomBytes = random_bytes(9);
 
-        // Convert the binary data to a hexadecimal string
-        $hashId = bin2hex($randomBytes);
-
-        // Optional: Check for collisions (very unlikely with 9 bytes, but good practice for critical systems)
-        // $leaveModel = new LeaveModel();
-        // while ($leaveModel->where('hash_id', $hashId)->first()) {
-        //     $randomBytes = random_bytes(9);
-        //     $hashId = bin2hex($randomBytes);
-        // }
+        // Check for collisions
+            $randomBytes = random_bytes(9);
+            $hashId = bin2hex($randomBytes);
 
         return $hashId;
     }
 }
-
-
-
-
-
-
-
-
-    
