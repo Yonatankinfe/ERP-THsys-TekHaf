@@ -417,6 +417,30 @@ class EmployeesModel extends Model
     }
 
     /**
+     * Alternative: Get a specific employee's latest position title (as previously suggested).
+     *
+     * @param int $employeeId The ID of the employee.
+     * @return string|null The position title, or null if no assignment found.
+     */
+    public function getLatestPositionTitle(int $employeeId): ?string
+    {
+        $db = \Config\Database::connect();
+        
+        $result = $db->table('employee_positions ep')
+            ->select('p.title as position_title')
+            ->join('positions p', 'ep.position_id = p.id', 'left')
+            ->where('ep.employee_id', $employeeId)
+            ->where('ep.end_date IS NULL OR ep.end_date >= CURDATE()') // Active positions only
+            ->orderBy('ep.start_date', 'DESC')
+            ->orderBy('ep.id', 'DESC')
+            ->limit(1)
+            ->get()
+            ->getRow();
+
+        return $result ? $result->position_title : null;
+    }
+    
+    /**
      * get employee id by user id
      * @return string|null
      */

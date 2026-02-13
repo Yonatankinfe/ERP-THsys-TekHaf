@@ -17,10 +17,12 @@ use App\Modules\Documents\Models\DocumentsModel;
 use App\Modules\Hr\Models\DocumentTypeModel;
 use App\Modules\Hr\Models\LeavePlanModel;
 use App\Modules\Hr\Models\LeavePlanDateModel;
+use App\Modules\Hr\Models\PositionsModel;
 use Psr\Log\LoggerInterface;
 use App\Modules\Hr\Models\EmployeesModel;
 use CodeIgniter\I18n\Time;
 use Bonfire\Users\Models\UserModel;
+
 
 class LeavesController extends AdminController
 {
@@ -53,6 +55,13 @@ class LeavesController extends AdminController
      */
     protected $leaveTypeModel;
     
+    /**
+     * Positions model instance 
+     * 
+     * @var PositionsModel
+     */
+    protected $positionsModel;
+
     /**
      * Employees model instance
      * 
@@ -148,7 +157,7 @@ class LeavesController extends AdminController
         $this->leavePlanModel = new LeavePlanModel();
         $this->leavePlanDateModel = new LeavePlanDateModel();
         $this->leaveTypeModel = new LeaveTypeModel();
-        
+        $this->positionsModel = new PositionsModel();
         $this->adminLink = site_url(ADMIN_AREA . '/hr/leaves/');
     }
 
@@ -369,16 +378,7 @@ class LeavesController extends AdminController
         return $this->render($view,$data);
     }
 
-    /**
-     * Display the leave request form for an employee
-     * 
-     * This method presents the form for an employee to request leave.
-     * It retrieves and displays employee details, current leave balance,
-     * supervisor information, and available leave types for selection.
-     *
-     * @param string $hash_id The hash ID of the employee
-     * @return \CodeIgniter\HTTP\Response
-     */
+
     /**
      * Display the leave request form for an employee
      * 
@@ -1687,14 +1687,18 @@ class LeavesController extends AdminController
     {
         // Get employees without leave balance
         $employees = $this->leaveBalanceModel->getEmployeesWithoutBalance();
+
+        $listOfPosition = $this->positionsModel->getAllPosition();
         
         // Get all leave types
         $leaveTypes = $this->leavesModel->findAll();
 
         // Prepare data for view
-        $data = $this->prepareLeaveBalanceViewData($employees, $leaveTypes);
+        $data = $this->prepareLeaveBalanceViewData($employees, $leaveTypes,$listOfPosition);
 
-        return $this->render($this->viewPrefix . 'leaves/leaveBalance', $data);
+        $view = $this->viewPrefix . 'leaves/leaveBalance';
+
+        return $this->render($view, $data);
     }
 
     /**
@@ -1878,11 +1882,12 @@ class LeavesController extends AdminController
      * @param array $leaveTypes Array of leave types
      * @return array Prepared data
      */
-    private function prepareLeaveBalanceViewData(array $employees, array $leaveTypes): array
+    private function prepareLeaveBalanceViewData(array $employees, array $leaveTypes, array $listOfPosition): array
     {
         return [
             'employees' => $employees,
             'leave' => $leaveTypes,
+            'listOfPosition' => $listOfPosition,
             'adminLink' => $this->adminLink,
         ];
     }

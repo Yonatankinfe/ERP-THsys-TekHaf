@@ -53,28 +53,30 @@
                 </div>
 
                 <h6 class="mb-3"><?= lang('Hr.attachedDocuments') ?></h6>
-                <?php if (!empty($documents)): ?>
-                    <ul class="list-group list-group-flush">
-                        <?php foreach ($documents as $document): ?>
-                            <li class="list-group-item d-flex justify-content-between align-items-center px-1 py-3">
-                                <div class="d-flex align-items-center">
-                                     <i data-lucide="file-text" class="me-3 text-muted"></i>
-                                     <span>
-                                        <?= esc($document->document_name ?? 'Document ' . $document->document_number) ?>
-                                     </span>
-                                </div>
-                                <?php $document_path = str_replace('\\', '/', $document->path); ?>
-                             
-                                <a href="<?= base_url(str_replace('public/', '', $document_path)) ?>" 
-                                    download="<?= esc($document->document_name ?? 'Document_' . $document->document_number . '.pdf') ?>" 
-                                    class="btn btn-sm btn-outline-primary rounded-pill">
-                                    <i data-lucide="download" class="me-1" style="width:14px; height:14px;"></i>
-                                    <?= lang('Hr.downloadDocument') ?> (<?= esc($document->document_name ?? 'Document ' . $document->document_number) ?>)
-                                </a>
-                            </li>
-                        <?php endforeach; ?>
-                    </ul>
-                <?php else: ?>
+                    <?php if (!empty($documents)): ?>
+                        <?php if($leaveType->leave_code != 'AL'): ?>
+                            <ul class="list-group list-group-flush">
+                                <?php foreach ($documents as $document): ?>
+                                    <li class="list-group-item d-flex justify-content-between align-items-center px-1 py-3">
+                                        <div class="d-flex align-items-center">
+                                            <i data-lucide="file-text" class="me-3 text-muted"></i>
+                                            <span>
+                                                <?= esc($document->document_name ?? 'Document ' . $document->document_number) ?>
+                                            </span>
+                                        </div>
+                                        <?php $document_path = str_replace('\\', '/', $document->path); ?>
+                                    
+                                        <a href="<?= base_url(str_replace('public/', '', $document_path)) ?>" 
+                                            download="<?= esc($document->document_name ?? 'Document_' . $document->document_number . '.pdf') ?>" 
+                                            class="btn btn-sm btn-outline-primary rounded-pill">
+                                            <i data-lucide="download" class="me-1" style="width:14px; height:14px;"></i>
+                                            <?= lang('Hr.downloadDocument') ?> (<?= esc($document->document_name ?? 'Document ' . $document->document_number) ?>)
+                                        </a>
+                                    </li>
+                                <?php endforeach; ?>
+                            </ul>
+                        <?php endif; ?>
+                    <?php else: ?>
                     <div class="text-center text-muted p-4 border bg-light rounded-3">
                          <i data-lucide="folder-x" class="mb-2" style="width:32px; height:32px;"></i>
                          <p class="mb-0"><?= lang('Hr.noDocumentsAttached') ?></p>

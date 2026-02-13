@@ -15,7 +15,7 @@
             </div>
             <div class="col-md-6">
               <label for="leave_code" class=""><?= lang('Company.leave_code') ?> <span class="text-danger">*</span></label>
-              <input type="text" class="form-control" id="leave_code" name="leave_code" value="<?= esc($leave->leave_code) ?>" required>
+              <input type="text" class="form-control" id="leave_code" name="leave_code" value="<?= esc($leave->leave_code) ?>" required readonly>
             </div>
             <div class="col-md-6">
               <label for="max_days_per_year" class=" "><?= lang('Company.max_days_per_year') ?> <span class="text-danger">*</span></label>

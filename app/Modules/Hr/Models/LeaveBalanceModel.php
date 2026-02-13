@@ -63,19 +63,35 @@ class LeaveBalanceModel extends Model
     }
 
     /**
-     * Get employees without leave balance
+     * Get employees without leave balance, including their latest position title.
      *
-     * @return array Array of employees
+     * @return array Array of employees with position details
      */
     public function getEmployeesWithoutBalance(): array
     {
         $db = \Config\Database::connect();
         
-        return $db->table('employees')
-            ->select('employees.*, u.first_name, u.last_name')
-            ->join('users u', 'employees.user_id = u.id', 'left')
-            ->join('leave_balances lb', 'employees.id = lb.employee_id', 'left')
+        // Build subquery for the latest ACTIVE employee_positions row per employee
+        $subQuery = $db->table('employee_positions')
+            ->select('employee_id, MAX(start_date) as max_start_date, MAX(id) as max_id')
+            ->where('end_date IS NULL OR end_date >= CURDATE()')
+            ->groupBy('employee_id');
+        
+        $subQuerySql = $subQuery->getCompiledSelect();
+        
+        return $db->table('employees e')
+            ->select(
+                'e.*, ' .
+                'u.first_name, u.last_name, ' .
+                'p.title as position_title'
+            )
+            ->join('users u', 'e.user_id = u.id', 'left')
+            ->join('leave_balances lb', 'e.id = lb.employee_id', 'left')
+            ->join('employee_positions ep', 'e.id = ep.employee_id', 'left')
+            ->join('(' . $subQuerySql . ') latest_ep', 'ep.employee_id = latest_ep.employee_id AND ep.start_date = latest_ep.max_start_date AND ep.id = latest_ep.max_id', 'left')
+            ->join('positions p', 'ep.position_id = p.id', 'left')
             ->where('lb.employee_id IS NULL')
+            ->groupBy('e.id') // Ensures one row per employee
             ->get()
             ->getResult();
     }

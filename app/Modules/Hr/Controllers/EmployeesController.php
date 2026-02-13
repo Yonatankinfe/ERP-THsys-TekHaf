@@ -1169,7 +1169,7 @@ class EmployeesController extends AdminController
         $completedTrainings = $this->trainingAttendeeModel->getCompletedTrainingsByUserId(
             $userId,
         );
-$employeeLoans = [];
+        $employeeLoans = [];
         $employeeLoanStats = [
             'total'      => 0,
             'active'     => 0,
@@ -1210,6 +1210,8 @@ $employeeLoans = [];
             $supervisor = "N/B";
         }
 
+        $employeeJobTitle = $this->employeesModel->getLatestPositionTitle($emplyeeID);
+
         $view = $this->viewPrefix . "employees/show";
         $data = [
             "policeDocument" => $policeDocument,
@@ -1228,14 +1230,15 @@ $employeeLoans = [];
             "badgeClass" => $badgeClass,
             "probationMessage" => $probationMessage,
             "completedTrainings" => $completedTrainings ?? [],
-             'positionHistory' => $positionHistory,
-
+            'positionHistory' => $positionHistory,
+            'employeeJobTitle' => $employeeJobTitle,
             'employeeLoans' => $employeeLoans,
             'employeeLoanStats' => $employeeLoanStats,
         ];
 
         return $this->render($view, $data);
     }
+
  public function payslipModal(string $hashId)
     {
         $employeesModel = model($this->modelPrefix . 'EmployeesModel');

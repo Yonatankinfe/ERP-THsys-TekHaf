@@ -46,8 +46,8 @@ if (!empty($employees)) {
                                 <label for="job-title-filter" class="form-label"><?= lang('Hr.jobTitle') ?></label>
                                 <select id="job-title-filter" class="form-select">
                                     <option value=""><?= lang('Hr.any') ?></option>
-                                    <?php foreach ($jobTitles as $jt): ?>
-                                        <option value="<?= esc($jt) ?>"><?= esc(ucwords(str_replace('_', ' ', $jt))) ?></option>
+                                    <?php foreach ($listOfPosition as $position): ?>
+                                        <option value="<?= esc($position->title) ?>"><?= esc(ucwords(str_replace('_', ' ', $position->title))) ?></option>
                                     <?php endforeach; ?>
                                 </select>
                             </div>
@@ -120,8 +120,8 @@ if (!empty($employees)) {
                             <td class="px-3 py-2 fw-medium" data-code="<?= esc($emp->employee_code ?? '') ?>">
                                 <?= esc($emp->employee_code ?? 'N/A') ?>
                             </td>
-                            <td class="px-3 py-2" data-job-title="<?= esc($emp->job_title ?? '') ?>">
-                                <div class="fw-medium"><?= esc(ucwords(str_replace('_', ' ', $emp->job_title ?? 'N/A'))) ?></div>
+                            <td class="px-3 py-2" data-job-title="<?= esc($emp->position_title ?? '') ?>">
+                                <div class="fw-medium"><?= esc(ucwords(str_replace('_', ' ', $emp->position_title ?? 'N/A'))) ?></div>
                             </td>
                             <td class="px-3 py-2" data-hire-year="<?= esc($hireYear) ?>">
                                 <div class="fw-medium"><?= $formattedHireDate ?></div>
