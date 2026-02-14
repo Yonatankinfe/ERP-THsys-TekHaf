@@ -503,7 +503,7 @@ class DocumentsController extends AdminController
             'sort'             => $sort,
         ];
 
-        $result = $this->documentsService->getDocumentsForIndex($filters, $currentUser, 25);
+        $result = $this->documentsService->getDocumentsForIndex($filters, $currentUser, 24);
 
         $documents = $result['documents'];
         $pager     = $result['pager'];

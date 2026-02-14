@@ -65,6 +65,13 @@ class PayrollGenerationService
         $builder = $db->table('employees')
             ->select('employees.*')
             ->where('employees.deleted_at IS NULL');
+
+        $builder
+            ->groupStart()
+                ->where('employees.employment_status IS NULL')
+                ->orWhere('employees.employment_status', '')
+                ->orWhereNotIn('employees.employment_status', ['terminated', 'suspended'])
+            ->groupEnd();
         
         if ($branchId !== null && $branchId > 0) {
             $builder->where('employees.branch_id', $branchId);
@@ -442,6 +449,16 @@ class PayrollGenerationService
     protected function calculatePensionContributions($employee, float $basicSalary): array
     {
         $pensionRuleCode = $employee->pension_rule_code ?? null;
+
+        if (isset($employee->employment_status) && strtolower($employee->employment_status) === 'probation') {
+            return [
+                'rule_code' => $pensionRuleCode,
+                'employee_rate' => 0,
+                'employer_rate' => 0,
+                'employee_amount' => 0,
+                'employer_amount' => 0,
+            ];
+        }
         
         // Default rates for active employees without specific pension rule
         if (!$pensionRuleCode) {
@@ -692,7 +709,10 @@ class PayrollGenerationService
     }
 
     /**
-     * Calculate loan deductions and update loan records
+     * Calculate loan deductions for the period.
+     *
+     * Deduct only for approved active loans, starting from the *next* payroll period
+     * after the loan start_date (asked date).
      */
     protected function calculateLoanDeductions(int $employeeId, PayrollPeriod $period): array
     {
@@ -700,45 +720,59 @@ class PayrollGenerationService
             'short_term' => 0,
             'long_term' => 0,
         ];
-    
+
         $db = \Config\Database::connect();
         $loans = $db->table('loans')
             ->where('employee_id', $employeeId)
             ->where('status', 'Active')
             ->where('request_status', 'approved')
-            ->where('start_date <=', $period->end_date->format('Y-m-d'))
+            ->where('start_date <', $period->start_date->format('Y-m-d'))
             ->get()
             ->getResultArray();
 
         foreach ($loans as $loan) {
-            $monthlyPayment = $loan['monthly_payment'] ?? 0;
+            $monthlyPayment = (float) ($loan['monthly_payment'] ?? 0);
             $loanType = $loan['loan_type'] ?? '';
-            $totalInstallments = $loan['total_installments'] ?? 0;
-            $paidInstallments = $loan['paid_installments'] ?? 0;
-            $loanId = $loan['id'];
-            $principalAmount = $loan['principal_amount'] ?? 0;
-            
+            $totalInstallments = (int) ($loan['total_installments'] ?? 0);
+            $paidInstallments = (int) ($loan['paid_installments'] ?? 0);
+            $loanId = (int) ($loan['id'] ?? 0);
+            $principalAmount = (float) ($loan['principal_amount'] ?? 0);
+
+            if ($loanId <= 0 || $monthlyPayment <= 0 || $totalInstallments <= 0) {
+                continue;
+            }
+
+            if ($paidInstallments >= $totalInstallments) {
+                continue;
+            }
+
+            $alreadyDeductedThisPeriod = $db->table('loan_transactions')
+                ->where('loan_id', $loanId)
+                ->where('payroll_period_id', $period->id)
+                ->countAllResults();
+
+            if ($alreadyDeductedThisPeriod > 0) {
+                continue;
+            }
+
             $newPaidInstallments = $paidInstallments + 1;
-            
+
             // Calculate interest and principal portions
             $totalAmount = $monthlyPayment * $totalInstallments;
             $totalInterest = $totalAmount - $principalAmount;
             $interestPerInstallment = $totalInstallments > 0 ? ($totalInterest / $totalInstallments) : 0;
             $principalPerInstallment = $monthlyPayment - $interestPerInstallment;
-            
+
             $remainingInstallments = $totalInstallments - $newPaidInstallments;
             $remainingBalance = $remainingInstallments * $monthlyPayment;
-            
-           
+
             $policy = $db->table('loan_policies')
                 ->where('loan_type', $loanType)
                 ->get()
                 ->getRowArray();
 
             $maxRepaymentMonths = (int) ($policy['max_repayment_months'] ?? $totalInstallments);
-
             $shortTermThreshold = 12;
-
             $isShortTerm = $maxRepaymentMonths > 0 && $maxRepaymentMonths <= $shortTermThreshold;
 
             if ($isShortTerm) {
@@ -746,7 +780,7 @@ class PayrollGenerationService
             } else {
                 $deductions['long_term'] += $monthlyPayment;
             }
-            
+
             $transactionData = [
                 'hash_id' => md5(uniqid('loan_txn_', true)),
                 'loan_id' => $loanId,
@@ -762,13 +796,13 @@ class PayrollGenerationService
                 'created_at' => date('Y-m-d H:i:s'),
                 'updated_at' => date('Y-m-d H:i:s'),
             ];
-            
+
             $db->table('loan_transactions')->insert($transactionData);
-            
+
             $db->table('loans')
                 ->where('id', $loanId)
                 ->update(['paid_installments' => $newPaidInstallments]);
-            
+
             // Mark as paid if all installments completed
             if ($newPaidInstallments >= $totalInstallments) {
                 $db->table('loans')
@@ -781,7 +815,7 @@ class PayrollGenerationService
     }
 
     /**
-     * Calculate medical excess deduction (10% of balance or minimum 100 ETB)
+     * Calculate medical excess deduction
      */
     protected function calculateMedicalExcessDeduction(int $employeeId, PayrollPeriod $period): float
     {

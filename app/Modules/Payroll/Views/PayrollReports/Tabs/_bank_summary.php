@@ -18,7 +18,7 @@ foreach ($sheets as $sheet) {
             }
         }
         
-        $bankName = $empBank->bank_name;
+        $bankName = $empBank->name;
         
         if (!isset($bankGroups[$bankName])) {
             $bankGroups[$bankName] = [
@@ -69,47 +69,140 @@ foreach ($sheets as $sheet) {
             <?= lang('Payroll.noEmployeesFound') ?>
         </div>
     <?php else: ?>
-        <?php foreach ($bankGroups as $bankName => $group): ?>
-            <div class="mb-4">
-                <div class="d-flex justify-content-between align-items-center mb-3">
-                    <h5 class="mb-0">
-                        <i data-lucide="landmark" class="me-2" style="width: 20px; height: 20px;"></i>
-                        <?= esc($bankName) ?>
-                    </h5>
-                    <span class="badge bg-primary"><?= count($group['employees']) ?> <?= lang('Payroll.employees') ?></span>
-                </div>
-                
-                <div class="table-responsive">
-                    <table class="table table-hover table-sm">
-                        <thead class="table-light">
+        <?php if (! empty($isPrint ?? false)): ?>
+            <div class="table-responsive">
+                <table class="table table-sm table-bordered">
+                    <thead class="table-light">
+                        <tr>
+                            <th style="width: 55px;">#</th>
+                            <th><?= lang('Payroll.employeeName') ?></th>
+                            <th><?= lang('Payroll.bankName') ?></th>
+                            <th><?= lang('Payroll.accountNumber') ?></th>
+                            <th class="text-end" style="width: 140px;">
+                                <?= lang('Payroll.netPay') ?>
+                            </th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php
+                            $rows = [];
+                            foreach ($bankGroups as $bankName => $group) {
+                                foreach ($group['employees'] as $emp) {
+                                    $rows[] = [
+                                        'bank' => (string) $bankName,
+                                        'name' => (string) ($emp['name'] ?? ''),
+                                        'account' => (string) ($emp['account_number'] ?? ''),
+                                        'net_pay' => (float) ($emp['net_pay'] ?? 0),
+                                    ];
+                                }
+                            }
+                            usort($rows, static function (array $a, array $b) {
+                                $bankA = strtolower(trim((string) ($a['bank'] ?? '')));
+                                $bankB = strtolower(trim((string) ($b['bank'] ?? '')));
+                                if ($bankA !== $bankB) {
+                                    return $bankA <=> $bankB;
+                                }
+
+                                $nameA = strtolower(trim((string) ($a['name'] ?? '')));
+                                $nameB = strtolower(trim((string) ($b['name'] ?? '')));
+                                return $nameA <=> $nameB;
+                            });
+
+                            $sn = 1;
+                            $currentBank = null;
+                            $bankTotal = 0;
+                            $grandTotal = 0;
+                        ?>
+
+                        <?php foreach ($rows as $r): ?>
+                            <?php
+                                $bankName = trim((string) ($r['bank'] ?? ''));
+                                $bankLabel = $bankName !== '' ? strtoupper($bankName) : 'NO BANK';
+                                if ($bankLabel !== $currentBank) {
+                                    if ($currentBank !== null) {
+                                        echo '<tr class="table-light fw-bold">';
+                                        echo '<td colspan="4" class="text-end">SUBTOTAL</td>';
+                                        echo '<td class="text-end">' . number_format($bankTotal, 2) . '</td>';
+                                        echo '</tr>';
+                                    }
+
+                                    echo '<tr style="background:#fff3cd; font-weight:700;">';
+                                    echo '<td colspan="5">' . esc($bankLabel) . '</td>';
+                                    echo '</tr>';
+
+                                    $currentBank = $bankLabel;
+                                    $bankTotal = 0;
+                                }
+
+                                $netPay = (float) ($r['net_pay'] ?? 0);
+                                $bankTotal += $netPay;
+                                $grandTotal += $netPay;
+                            ?>
                             <tr>
-                                <th>#</th>
-                                <th><?= lang('Payroll.employeeName') ?></th>
-                                <th><?= lang('Payroll.accountNumber') ?></th>
-                                <th class="text-end"><?= lang('Payroll.netPay') ?></th>
+                                <td><?= $sn++ ?></td>
+                                <td><?= esc($r['name'] ?? '') ?></td>
+                                <td><?= esc($r['bank'] ?? '') ?></td>
+                                <td><?= esc($r['account'] ?? '') ?></td>
+                                <td class="text-end"><?= number_format($netPay, 2) ?></td>
                             </tr>
-                        </thead>
-                        <tbody>
-                            <?php $counter = 1; ?>
-                            <?php foreach ($group['employees'] as $emp): ?>
-                                <tr>
-                                    <td><?= $counter++ ?></td>
-                                    <td><?= esc($emp['name']) ?></td>
-                                    <td><code><?= esc($emp['account_number']) ?></code></td>
-                                    <td class="text-end"><?= number_format($emp['net_pay'], 2) ?></td>
-                                </tr>
-                            <?php endforeach; ?>
-                        </tbody>
-                        <tfoot class="table-light">
-                            <tr>
-                                <th colspan="3" class="text-end"><?= lang('Payroll.bankTotal') ?>:</th>
-                                <th class="text-end"><?= number_format($group['total'], 2) ?></th>
+                        <?php endforeach; ?>
+
+                        <?php if ($currentBank !== null): ?>
+                            <tr class="table-light fw-bold">
+                                <td colspan="4" class="text-end">SUBTOTAL</td>
+                                <td class="text-end"><?= number_format($bankTotal, 2) ?></td>
                             </tr>
-                        </tfoot>
-                    </table>
-                </div>
+                        <?php endif; ?>
+                        <tr class="fw-bold">
+                            <td colspan="4" class="text-end">GRAND TOTAL</td>
+                            <td class="text-end"><?= number_format($grandTotal, 2) ?></td>
+                        </tr>
+                    </tbody>
+                </table>
             </div>
-        <?php endforeach; ?>
+        <?php else: ?>
+            <?php foreach ($bankGroups as $bankName => $group): ?>
+                <div class="mb-4">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="mb-0">
+                            <i data-lucide="landmark" class="me-2" style="width: 20px; height: 20px;"></i>
+                            <?= esc($bankName) ?>
+                        </h5>
+                        <span class="badge bg-warning text-dark"><?= count($group['employees']) ?> <?= lang('Payroll.employees') ?></span>
+                    </div>
+                    
+                    <div class="table-responsive">
+                        <table class="table table-hover table-sm">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>#</th>
+                                    <th><?= lang('Payroll.employeeName') ?></th>
+                                    <th><?= lang('Payroll.accountNumber') ?></th>
+                                    <th class="text-end"><?= lang('Payroll.netPay') ?></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <?php $counter = 1; ?>
+                                <?php foreach ($group['employees'] as $emp): ?>
+                                    <tr>
+                                        <td><?= $counter++ ?></td>
+                                        <td><?= esc($emp['name']) ?></td>
+                                        <td><code><?= esc($emp['account_number']) ?></code></td>
+                                        <td class="text-end"><?= number_format($emp['net_pay'], 2) ?></td>
+                                    </tr>
+                                <?php endforeach; ?>
+                            </tbody>
+                            <tfoot class="table-light">
+                                <tr>
+                                    <th colspan="3" class="text-end"><?= lang('Payroll.bankTotal') ?>:</th>
+                                    <th class="text-end"><?= number_format($group['total'], 2) ?></th>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+            <?php endforeach; ?>
+        <?php endif; ?>
 
         <?php if (empty($isPrint ?? false)): ?>
             <div class="card bg-light mt-4">
@@ -121,7 +214,7 @@ foreach ($sheets as $sheet) {
                         </div>
                         <div class="col-md-6 text-md-end">
                             <h6 class="text-muted mb-1"><?= lang('Payroll.totalNetPay') ?></h6>
-                            <h3 class="mb-0 text-success"><?= number_format($totalNetPay, 2) ?></h3>
+                            <h3 class="mb-0 text-warning"><?= number_format($totalNetPay, 2) ?></h3>
                         </div>
                     </div>
                 </div>

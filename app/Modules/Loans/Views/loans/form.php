@@ -82,9 +82,9 @@
                 <div class="col-md-6">
                     <div class="mb-4">
                         <label for="total_installments" class="form-label fw-semibold"><?= lang('Loans.totalInstallments') ?> <span class="text-danger">*</span></label>
-                        <input type="number" class="form-control bg-light" id="total_installments" name="total_installments"
+                        <input type="number" class="form-control" id="total_installments" name="total_installments"
                             value="<?= old('total_installments', $loan->total_installments ?? '') ?>"
-                            min="1" required readonly>
+                            min="1" required>
                         <div class="form-text text-muted small"><?= lang('Loans.setByPolicy') ?></div>
                         <?php if (has_error('total_installments')) : ?>
                             <div class="text-danger small mt-1"><?= error('total_installments') ?></div>
@@ -95,8 +95,8 @@
                 <div class="col-md-6">
                     <div class="mb-4">
                         <label for="start_date" class="form-label fw-semibold"><?= lang('Loans.startDate') ?> <span class="text-danger">*</span></label>
-                        <input type="date" class="form-control" id="start_date" name="start_date"
-                            value="<?= old('start_date', $loan->start_date ?? date('Y-m-d')) ?>" required>
+                        <input type="text" class="form-control flatpickr-input" id="start_date" name="start_date"
+                            value="<?= old('start_date', $loan->start_date ?? date('Y-m-d')) ?>" required readonly="readonly">
                         <?php if (has_error('start_date')) : ?>
                             <div class="text-danger small mt-1"><?= error('start_date') ?></div>
                         <?php endif ?>
@@ -304,6 +304,33 @@
 
     document.addEventListener('DOMContentLoaded', function() {
         const loanTypeSelect = document.getElementById('loan_type');
+        const totalInstallmentsInput = document.getElementById('total_installments');
+        const startDateInput = document.getElementById('start_date');
+
+        function initLoanDatePickers() {
+            if (typeof flatpickr === 'undefined') {
+                return;
+            }
+
+            if (startDateInput && !startDateInput._flatpickr) {
+                flatpickr(startDateInput, {
+                    enableTime: false,
+                    dateFormat: 'Y-m-d',
+                    disableMobile: true,
+                });
+            }
+        }
+
+        initLoanDatePickers();
+        window.setTimeout(initLoanDatePickers, 0);
+
+        if (totalInstallmentsInput) {
+            totalInstallmentsInput.addEventListener('input', function () {
+                this.dataset.userEdited = '1';
+                calculatePayment();
+            });
+        }
+
         if (loanTypeSelect) {
             loanTypeSelect.addEventListener('change', function() {
                 showPolicyHighlights(this.value);
@@ -318,6 +345,7 @@
 
         function applyPolicyTerms(loanType) {
             if (!loanType || !loanPolicies[loanType]) {
+                toggleGuarantorSection(null);
                 return;
             }
             
@@ -327,9 +355,44 @@
             document.getElementById('interest_rate').value = interestRate.toFixed(2);
             
             const installments = parseInt(policy.max_repayment_months || 12);
-            document.getElementById('total_installments').value = installments;
+            const totalInstallments = document.getElementById('total_installments');
+            if (totalInstallments) {
+                const isEmpty = String(totalInstallments.value || '').trim() === '';
+                const userEdited = totalInstallments.dataset.userEdited === '1';
+                if (isEmpty || !userEdited) {
+                    totalInstallments.value = installments;
+                    totalInstallments.dataset.userEdited = '0';
+                }
+            }
+
+            toggleGuarantorSection(policy);
             
             calculatePayment();
+        }
+
+        function toggleGuarantorSection(policy) {
+            const guarantorCard = document.getElementById('guarantor-card');
+            const guarantorReqText = document.getElementById('guarantor-requirements-text');
+            if (!guarantorCard) {
+                return;
+            }
+
+            const requires = policy && String(policy.requires_guarantor) === '1';
+            guarantorCard.style.display = requires ? 'block' : 'none';
+
+            if (guarantorReqText) {
+                if (!requires) {
+                    guarantorReqText.textContent = '';
+                } else {
+                    const minG = policy && policy.min_guarantors ? parseInt(policy.min_guarantors) : 0;
+                    const maxG = policy && policy.max_guarantors ? parseInt(policy.max_guarantors) : 0;
+                    if (minG || maxG) {
+                        guarantorReqText.textContent = 'Required: ' + (minG || 0) + ' - ' + (maxG || 'Unlimited');
+                    } else {
+                        guarantorReqText.textContent = 'Required';
+                    }
+                }
+            }
         }
 
         function showPolicyHighlights(loanType) {
@@ -422,8 +485,10 @@
         }
 
         const principalInput = document.getElementById('principal_amount');
+        const interestRateInput = document.getElementById('interest_rate');
 
         if (principalInput) principalInput.addEventListener('input', calculatePayment);
+        if (interestRateInput) interestRateInput.addEventListener('input', calculatePayment);
 
         // Initial calculation if editing existing loan
         calculatePayment();

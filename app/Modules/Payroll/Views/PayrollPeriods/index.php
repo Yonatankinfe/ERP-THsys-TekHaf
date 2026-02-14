@@ -246,6 +246,8 @@
                                                     </a>
                                                 </li>
                                                 <?php if ($period->canEdit()): ?>
+                                                                                                        <li><hr class="dropdown-divider"></li>
+
                                                     <li>
                                                         <a class="dropdown-item"
                                                            href="#"
@@ -261,8 +263,9 @@
                                                 
                                                 <!-- Status Change Options -->
                                                 <?php if (!empty($period->getNextAllowedStatuses())): ?>
-                                                    <li><hr class="dropdown-divider"></li>
                                                     <?php foreach ($period->getNextAllowedStatuses() as $nextStatus): ?>
+                                                        <li><hr class="dropdown-divider"></li>
+
                                                         <li>
                                                             <a class="dropdown-item"
                                                                href="#"
@@ -276,10 +279,16 @@
                                                     <?php endforeach; ?>
                                                 <?php endif; ?>
                                                 
-                                                <?php if ($period->canDelete()): ?>
+                                                <?php if (auth()->user()->can('payroll.delete')): ?>
                                                     <li><hr class="dropdown-divider"></li>
                                                     <li>
-                                                        <a class="dropdown-item text-danger" href="#" onclick="deletePeriod('<?= $period->hash_id ?>')">
+                                                        <a class="dropdown-item text-danger" href="#"
+                                                           hx-get="<?= $adminLink ?>delete-period-modal/<?= $period->hash_id ?>"
+                                                           hx-target="#modalContainer"
+                                                           hx-trigger="click"
+                                                           hx-swap="innerHTML"
+                                                           onclick="return false;"
+                                                        >
                                                             <i data-lucide="trash-2" class="me-2" style="width: 16px; height: 16px;"></i>
                                                             <?= lang('PayrollPeriods.delete') ?>
                                                         </a>
