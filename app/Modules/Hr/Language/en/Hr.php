@@ -1231,6 +1231,7 @@ return [
     'attachedDocuments' => 'Attached documents',
     'viewDocument' => 'View Document',
     'noDocumentsAttached' => 'No documents attached to this performance period yet.',
+    'noDocumentsAttachedLeave' => 'No documents attached to this leave type.',
     'evaluation' => 'Evaluation',
     'totalAssigned' => 'Total Assigned',
     'allocated' => 'allocated',

@@ -186,7 +186,7 @@ class CompanySettingsController extends AdminController
             return redirect()->back()->withInput()->with('error', 'Company document upload failed.');
         }
 
-        return redirect()->to($this->adminLink)->with('success', 'Company document uploaded successfully.');
+        return redirect()->to($this->adminLink)->with('message', 'Company document uploaded successfully.');
     }
 
     /**
@@ -269,7 +269,7 @@ class CompanySettingsController extends AdminController
             return redirect()->back()->withInput()->with('error', 'Company document could not be updated.');
         }
 
-        return redirect()->to($this->adminLink)->with('success', 'Company document updated successfully.');
+        return redirect()->to($this->adminLink)->with('message', 'Company document updated successfully.');
     }
 
     /**
@@ -316,7 +316,7 @@ class CompanySettingsController extends AdminController
             return redirect()->back()->withInput()->with('error', 'Company document could not be removed.');
         }
 
-        return redirect()->to($this->adminLink)->with('success', 'Company document removed successfully.');
+        return redirect()->to($this->adminLink)->with('message', 'Company document removed successfully.');
     }
 
     /**
@@ -448,7 +448,7 @@ class CompanySettingsController extends AdminController
             return $this->response->setBody(alert('primary', 'The Company have been saved.'));
         }
 
-        return redirect()->to($this->adminLink)->with('success', 'The Company have been saved.');
+        return redirect()->to($this->adminLink)->with('message', 'The Company have been saved.');
     }
 
     /**
@@ -661,7 +661,7 @@ class CompanySettingsController extends AdminController
         // Update the specific record using the primary key
         if ($this->leaveModel->update($leave->id, $data)) {
             // Success: Redirect to the leave types page with success message
-            return redirect()->to($adminLink)->with('success', 'Leave type updated successfully');;
+            return redirect()->to($adminLink)->with('message', 'Leave type updated successfully');;
         } else {
             // Failure: Redirect back with error message
             return redirect()->back()->withInput()->with('error', 'Leave type updated unsuccessfully');
@@ -729,7 +729,7 @@ class CompanySettingsController extends AdminController
         // Update the specific record using the primary key
         if ($this->leaveModel->update($leave->id, $data)) {
             // Success: Redirect to the leave types page with success message
-            return redirect()->to($adminLink)->with('success', 'Leave type removed successfully');
+            return redirect()->to($adminLink)->with('message', 'Leave type removed successfully');
         } else {
             // Failure: Redirect back with error message
             return redirect()->back()->withInput()->with('error', 'leave type removed unsuccessfully');;
@@ -773,6 +773,7 @@ class CompanySettingsController extends AdminController
 
     /**
      * Handle adding new work settings
+     * 
      * @return RedirectResponse
      */
     public function AddNewWorkSettings()
@@ -888,7 +889,8 @@ class CompanySettingsController extends AdminController
     public function EditWorkSetting($id)
     {
         $workSettings = $this->workSettingsModel->find($id);
-        if (!$workSettings) {
+        if (!$workSettings)
+        {
             return redirect()->to($this->workSettingsLink)->with('error', 'Work settings not found');
         }
 
@@ -937,7 +939,7 @@ class CompanySettingsController extends AdminController
         }
 
         if ($this->workSettingsModel->update($workSettings->id, $data)) {
-            return redirect()->to($this->workSettingsLink)->with('success', 'Work settings updated successfully');
+            return redirect()->to($this->workSettingsLink)->with('message', 'Work settings updated successfully');
         } else {
             return redirect()->back()->withInput()->with('error', 'Work settings could not be updated');
         }
@@ -982,7 +984,7 @@ class CompanySettingsController extends AdminController
         }
 
         if ($this->workSettingsModel->delete($workSettings->id)) {
-            return redirect()->to($this->workSettingsLink)->with('success', 'Work settings removed successfully');
+            return redirect()->to($this->workSettingsLink)->with('message', 'Work settings removed successfully');
         } else {
             return redirect()->back()->withInput()->with('error', 'Work settings could not be removed');
         }
@@ -1079,7 +1081,7 @@ class CompanySettingsController extends AdminController
 
         $this->jobSettingsModel->saveSettings($data);
 
-        return redirect()->to($this->adminLink)->with('success', 'Job settings have been saved.');
+        return redirect()->to($this->adminLink)->with('message', 'Job settings have been saved.');
     }
 
     /**
@@ -1147,7 +1149,7 @@ class CompanySettingsController extends AdminController
         ];
 
         if ($this->SuccessionRulesModel->insert($data)) {
-            return redirect()->to($this->successionRulesLink)->with('success', 'Succession rule added successfully');
+            return redirect()->to($this->successionRulesLink)->with('message', 'Succession rule added successfully');
         } else {
             return redirect()->back()->withInput()->with('error', 'Succession rule could not be added');
         }
@@ -1250,7 +1252,7 @@ class CompanySettingsController extends AdminController
         ];
 
         if ($this->SuccessionRulesModel->update($successionRule->id, $data)) {
-            return redirect()->to($this->successionRulesLink)->with('success', 'Succession rule updated successfully');
+            return redirect()->to($this->successionRulesLink)->with('message', 'Succession rule updated successfully');
         } else {
             return redirect()->back()->withInput()->with('error', 'Succession rule could not be updated');
         }
@@ -1296,7 +1298,7 @@ class CompanySettingsController extends AdminController
         }
 
         if ($this->SuccessionRulesModel->delete($successionRule->id)) {
-            return redirect()->to($this->successionRulesLink)->with('success', 'Succession rule removed successfully');
+            return redirect()->to($this->successionRulesLink)->with('message', 'Succession rule removed successfully');
         } else {
             return redirect()->back()->with('error', 'Succession rule could not be removed');
         }
