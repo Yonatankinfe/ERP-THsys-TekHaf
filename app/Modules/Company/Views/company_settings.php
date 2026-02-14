@@ -264,7 +264,7 @@
                                         <?php foreach ($banks as $bank): ?>
                                             <option value="<?= esc($bank->id) ?>" 
                                                 <?= (old('payment_bank_id', $company->payment_bank_id ?? '') == $bank->id) ? 'selected' : '' ?>>
-                                                <?= esc($bank->bank_name) ?>
+                                                <?= esc($bank->name) ?>
                                             </option>
                                         <?php endforeach; ?>
                                     <?php endif; ?>

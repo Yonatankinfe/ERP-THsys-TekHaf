@@ -93,6 +93,16 @@ return [
     'confirmDelete' => 'Are you sure you want to delete this payroll period?',
     'confirmGenerateNext' => 'Generate the next payroll period automatically?',
     'confirmStatusChange' => 'Change period status to :status?',
+    'deletePayrollSheetTitle' => 'Delete payroll sheet',
+    'approvePayrollSheetTitle' => 'Approve payroll sheet',
+    'approvePayrollSheetConfirm' => 'Are you sure you want to mark this payroll sheet as',
+    'bulkVerifyTitle' => 'Verify payroll sheets',
+    'bulkApproveTitle' => 'Approve payroll sheets',
+    'bulkPaidTitle' => 'Mark as paid',
+    'bulkUpdateConfirm' => 'Are you sure you want to mark :count payroll sheet(s) as :status?',
+    'yesVerify' => 'Yes, verify',
+    'yesApprove' => 'Yes, approve',
+    'yesMarkPaid' => 'Yes, mark as paid',
     
     // Paid sheet modal
     'markAsPaidTitle' => 'Mark as paid',
