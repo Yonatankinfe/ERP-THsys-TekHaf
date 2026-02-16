@@ -43,12 +43,12 @@
                         <div class="col-md-4">
                             <label for="start_date"><?= lang('Hr.startDate') ?> <span class="text-danger">*</span></label>
                             <input type="date" class="form-control" id="start_date" name="start_date" value="<?= old('start_date', $leave->start_date ?? '') ?>" required>
-                            <small class="form-text text-muted">Tip: First day of your leave</small>
+                            <small class="form-text text-muted"></small>
                         </div>
                         <div class="col-md-4">
                             <label for="end_date"><?= lang('Hr.endDate') ?> <span class="text-danger">*</span></label>
                             <input type="date" class="form-control" id="end_date" name="end_date" value="<?= old('end_date', $leave->end_date ?? '') ?>" required>
-                            <small class="form-text text-muted">Tip: Last day of your leave</small>
+                            <small class="form-text text-muted"></small>
                         </div>
                         <div class="col-md-4">
                             <label for="return_date"><?= lang('Hr.returningDay') ?> <span class="text-danger">*</span></label>
@@ -56,8 +56,9 @@
                         </div>
                         <!-- Date Calculation Info -->
                         <div class="col-12">
-                            <div id="dateInfo" class="alert alert-info" style="display: none;">
-                                <strong>Calculated Leave Days (inclusive):</strong>
+                            <div id="dateInfo" class="" style="display: none;">
+                                <i data-lucide="info" class="me-1"></i>
+                                <span>Calculated Leave Days (inclusive):</span>
                                 <span id="calcDays">-</span>
                                 <span id="dayStatus" style="display: none;"></span>
                             </div>
@@ -249,15 +250,15 @@
             if (calcDays > neededDays) {
                 dayStatusEl.innerHTML = ` (Exceeds by ${calcDays - neededDays} days - adjust dates or days needed)`;
                 dayStatusEl.className = 'text-danger fw-bold';
-                dateInfoEl.className = 'alert alert-danger';
+                //dateInfoEl.className = 'alert alert-danger';
             } else if (calcDays === neededDays) {
                 dayStatusEl.innerHTML = ' <span class="text-success">✓ Matches requested days</span>';
                 dayStatusEl.className = 'text-success fw-bold';
-                dateInfoEl.className = 'alert alert-success';
+                //dateInfoEl.className = 'alert alert-success';
             } else {
                 dayStatusEl.innerHTML = ` (Less than requested: ${neededDays - calcDays} days remaining)`;
                 dayStatusEl.className = 'text-warning fw-bold';
-                dateInfoEl.className = 'alert alert-warning';
+                //dateInfoEl.className = 'alert alert-warning';
             }
             dateInfoEl.style.display = 'block';
         } else {

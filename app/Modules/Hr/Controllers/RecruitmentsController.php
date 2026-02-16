@@ -1023,7 +1023,7 @@ class RecruitmentsController extends AdminController
         $updated = $this->recruitmentModel->update($recruitment->id, $data);
 
         if ($updated) {
-            return redirect()->to(site_url('admin/hr/jobs/show/'. $jobHashId))->with('success', 'Exam results updated successfully.');
+            return redirect()->to(site_url('admin/hr/jobs/show/'. $jobHashId))->with('message', 'Exam results updated successfully.');
         }
 
         return redirect()->back()->withInput()->with('error', 'Failed to update exam results.');
@@ -1132,7 +1132,7 @@ class RecruitmentsController extends AdminController
         $updated = $this->recruitmentModel->update($recruitment->id, $data);
 
         if ($updated) {
-            return redirect()->to(site_url('admin/hr/jobs/show/'. $jobHashId))->with('success', 'Technical exam results updated successfully.');
+            return redirect()->to(site_url('admin/hr/jobs/show/'. $jobHashId))->with('message', 'Technical exam results updated successfully.');
         }
 
         return redirect()->back()->withInput()->with('error', 'Failed to update technical exam results.');
@@ -1187,7 +1187,7 @@ class RecruitmentsController extends AdminController
         $updated = $this->recruitmentModel->update($recruitment->id, $data);
 
         if ($updated) {
-            return redirect()->to(site_url('admin/hr/jobs/show/'. $jobHashId))->with('success', 'Interview results updated successfully.');
+            return redirect()->to(site_url('admin/hr/jobs/show/'. $jobHashId))->with('message', 'Interview results updated successfully.');
         }
 
         return redirect()->back()->withInput()->with('error', 'Failed to update interview results.');
@@ -1288,7 +1288,7 @@ class RecruitmentsController extends AdminController
         }
 
         if ($recruitmentUpdated && $applicationUpdated) {
-            return redirect()->to(site_url('admin/hr/jobs/show/' . $jobHashId))->with('success', 'Applicant status updated to pending successfully.');
+            return redirect()->to(site_url('admin/hr/jobs/show/' . $jobHashId))->with('message', 'Applicant status updated to pending successfully.');
         } else {
             return redirect()->back()->with('error', 'Failed to update applicant status.');
         }
@@ -1340,7 +1340,7 @@ class RecruitmentsController extends AdminController
             'educationHistory' => $educationHistory,
             'adminLink' => $this->adminLink,
         ];
-        $view = $this->viewPrefix . '_edit_applicant_education';
+        $view = $this->viewPrefix . 'recruitments/_edit_applicant_education';
 
         return $this->render($view,$data);  
     }
@@ -1363,7 +1363,7 @@ class RecruitmentsController extends AdminController
                     'educationHistory' => $educationHistory,
                     'adminLink' => $this->adminLink,
                 ];
-        $view = $this->viewPrefix . '_remove_applicant_education';
+        $view = $this->viewPrefix . 'recruitments/_remove_applicant_education';
         
         return $this->render($view,$data);
     }
@@ -1395,7 +1395,7 @@ class RecruitmentsController extends AdminController
         ];
 
         if ($this->workExperienceModel->save($data)) {
-            return redirect()->to($this->adminLink.'show/'.$applicant['hash_id'])->with('success', 'Work experience updated successfully');
+            return redirect()->to($this->adminLink.'show/'.$applicant['hash_id'])->with('message', 'Work experience updated successfully');
         } else {
             $errors = $this->workExperienceModel->errors();
             return redirect()->to($this->adminLink.'show/'.$applicant['hash_id'])->with('error', 'Work experience updated unsuccessfully');
@@ -1414,7 +1414,7 @@ class RecruitmentsController extends AdminController
         if (!$workExperience) {
             return redirect()->to('/dashboard')->with('error', 'Work experience not found');
         }
-        $view = $this->viewPrefix . '_remove_applicant_work_experance';
+        $view = $this->viewPrefix . 'recruitments/_remove_applicant_work_experance';
         $data = [
             'workExperience' => $workExperience,
             'adminLink' => $this->adminLink,
@@ -1463,7 +1463,7 @@ class RecruitmentsController extends AdminController
 
         // Update the deleted_at column for soft delete
         
-        $updated = $workExperienceModel->updateWorkExperienceHashId($hash_id,$now);
+        $updated = $this->workExperienceModel->updateWorkExperienceHashId($hash_id,$now);
 
         if ($updated) {
             // Update the total work experience in signup model
@@ -1473,7 +1473,7 @@ class RecruitmentsController extends AdminController
             ]);
 
         
-            return redirect()->to($this->adminLink.'show/'.$applicant['hash_id'])->with('success', 'Work experience deleted successfully');
+            return redirect()->to($this->adminLink.'show/'.$applicant['hash_id'])->with('message', 'Work experience deleted successfully');
 
         } else {
             return redirect()->to($this->adminLink.'show/'.$applicant['hash_id'])->with('error', 'Work experience not found');
@@ -1501,7 +1501,7 @@ class RecruitmentsController extends AdminController
                 'adminLink' => $this->adminLink,
             ];
 
-            $view = $this->viewPrefix . '_edit_applicant_work_experance';
+            $view = $this->viewPrefix . 'recruitments/_edit_applicant_work_experance';
 
             return $this->render($view,$data);
         }
@@ -1524,11 +1524,13 @@ class RecruitmentsController extends AdminController
         // Set current timestamp for soft delete
         $now = date('Y-m-d H:i:s');
 
+        $educationHistoryId = $educationHistory['id'];
+
         // Update the deleted_at column instead of deleting
         $updated = $this->educationModel->updateEducationHistory($educationHistoryId,$now);
 
         if ($updated) {
-                return redirect()->to($this->adminLink.'show/'.$applicant['hash_id'])->with('success', 'Education removed successfully');
+                return redirect()->to($this->adminLink.'show/'.$applicant['hash_id'])->with('message', 'Education removed successfully');
         } else {
                 return redirect()->to($this->adminLink.'show/'.$applicant['hash_id'])->with('error', 'Error education not removed');
         }
@@ -1560,7 +1562,7 @@ class RecruitmentsController extends AdminController
         ];
 
         if ($this->educationModel->save($data)) {
-                return redirect()->to($this->adminLink.'show/'.$applicant['hash_id'])->with('success', 'Education updated successfully');
+                return redirect()->to($this->adminLink.'show/'.$applicant['hash_id'])->with('message', 'Education updated successfully');
         } else {
             $errors = $this->educationModel->errors();
                 return redirect()->to($this->adminLink.'show/'.$applicant['hash_id'])->with('error', 'Error Updating education');
@@ -1609,7 +1611,7 @@ class RecruitmentsController extends AdminController
         ];
 
         if ($this->sigingModel->save($data)) {
-            return redirect()->to($this->adminLink.'show/'.$hash_id)->with('success', 'Profile updated successfully');
+            return redirect()->to($this->adminLink.'show/'.$hash_id)->with('message', 'Profile updated successfully');
         } else {
             $errors = $this->sigingModel->errors();
             return redirect()->back()->withInput()->with('errors', $errors ?: ['Unable to update profile']);
@@ -1808,7 +1810,7 @@ class RecruitmentsController extends AdminController
             'created_at'        => date('Y-m-d H:i:s'),
         ];
         $this->recruitmentsModel->insert($data);
-        return redirect()->to(site_url('admin/hr/jobs/show/'. $jobHashId))->with('success', 'Interview result saved successfully.');
+        return redirect()->to(site_url('admin/hr/jobs/show/'. $jobHashId))->with('message', 'Interview result saved successfully.');
     }
 
     /**
@@ -1862,7 +1864,7 @@ class RecruitmentsController extends AdminController
         ];
 
         $this->recruitmentsModel->insert($data);
-        return redirect()->to(site_url('admin/hr/jobs/show/'. $jobHashId))->with('success', 'Exam result saved successfully.');
+        return redirect()->to(site_url('admin/hr/jobs/show/'. $jobHashId))->with('message', 'Exam result saved successfully.');
     }
 
     /**
@@ -1918,7 +1920,7 @@ class RecruitmentsController extends AdminController
         ];
 
         $this->recruitmentsModel->insert($data);
-        return redirect()->to(site_url('admin/hr/jobs/show/'. $jobHashId))->with('success', 'Technical exam result saved successfully.');
+        return redirect()->to(site_url('admin/hr/jobs/show/'. $jobHashId))->with('message', 'Technical exam result saved successfully.');
     }
 
     /**
