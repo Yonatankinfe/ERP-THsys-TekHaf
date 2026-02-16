@@ -13,6 +13,7 @@ $isEmployeeUser = $currentUser && $currentUser->inGroup('employee_user') && ! $i
 <?php $this->extend('master') ?>
 <?php $this->section('main') ?>
 <x-page-head>
+<div id="modals-container"></div>
 <div class="row">
     <div class="col">
         <div class="row align-items-start">
@@ -327,8 +328,13 @@ if (!empty($actionBy)) {
         <h6 class="mb-0" style="width: 150px;"><?= lang('Hr.vacancies') ?>:</h6>
         <span><?= esc($job->number_of_positions) ?></span>
     </div>
-    <p><?= $job->job_summary ?></p>
-
+<div class="job-summary">
+    <?php if (!empty($job->job_summary)): ?>
+        <?= html_entity_decode(strip_tags($job->job_summary)) ?>
+    <?php else: ?>
+        <p class="text-muted fst-italic"><?= lang('Hr.summaryNotProvided') ?></p>
+    <?php endif; ?>
+</div>
     <?php
         $useExtInterview  = ! empty($job->use_external_interview);
         $useExtExam       = ! empty($job->use_external_written_exam);
@@ -681,7 +687,10 @@ if (!empty($actionBy)) {
                     <tbody class="p-2">   
                         <?php if (!empty($internalApplicants)): ?>
                             <?php foreach ($internalApplicants as $internalApplicants_index => $internalApplicant): ?>
-                                <?php if (!in_array(($internalApplicant['status'] ?? ''), ['approved', 'promoted'], true)): ?>
+                                      <?php
+                                    $status = $internalApplicant['status'] ?? '';
+                                    if (in_array($status, ['approved','pending', 'shortlisted', 'promoted'], true)):
+                                ?>
                                     <?php
                                         $employeeHashID = esc($internalApplicant['employee_hash_id']);
                                         $fullName       = esc($internalApplicant['full_name'] ?? 'N/A');
@@ -758,7 +767,7 @@ if (!empty($actionBy)) {
                                                     </button>
                                                     <ul class="dropdown-menu dropdown-menu-end">
                                                         <li>
-                                                            <form method="post" action="<?= site_url(ADMIN_AREA . '/recruitments/internal_shortlist/' . esc($internalApplicant['employee_hash_id']) . '/' . esc($job->hash_id)) ?>" class="d-inline">
+                                                            <form method="post" action="<?= site_url(ADMIN_AREA . '/hr/recruitments/internal_shortlist/' . esc($internalApplicant['employee_hash_id']) . '/' . esc($job->hash_id)) ?>" class="d-inline">
                                                                 <?= csrf_field() ?>
                                                                 <button type="submit" class="dropdown-item cursor-pointer">
                                                                     <i class="fas fa-star fa-fw me-2"></i>Shortlist
@@ -767,7 +776,7 @@ if (!empty($actionBy)) {
                                                         </li>
                                                         <li>
                                                             <button class="dropdown-item cursor-pointer"
-                                                                hx-get="<?= site_url(ADMIN_AREA . '/recruitments/internal_promotion_application/' . esc($job->hash_id) . '/' . esc($employeeHashID)) ?>"
+                                                                hx-get="<?= site_url(ADMIN_AREA . '/hr/recruitments/internal_promotion_application/' . esc($job->hash_id) . '/' . esc($employeeHashID)) ?>"
                                                                 hx-target="#modals-container"
                                                                 hx-trigger="click"
                                                                 hx-swap="innerHTML"
@@ -916,7 +925,7 @@ if (!empty($actionBy)) {
                             <?php foreach ($internalApplicants as $internalApplicants_index => $internalApplicant): ?>
                                 <?php
                                     $status = $internalApplicant['status'] ?? '';
-                                    if (in_array($status, ['approved', 'promoted'], true)):
+                                    if (in_array($status, ['approved', 'shortlisted', 'promoted'], true)):
                                 ?>
                                     <?php
                                         $employeeHashID   = esc($internalApplicant['employee_hash_id']); 
@@ -985,7 +994,7 @@ if (!empty($actionBy)) {
                                                 <div class="fw-medium"><?= $internalApplicant['exam_result'] ?? 0 ?>%</div>
                                             <?php else: ?>
                                                 <button class="btn btn-sm btn-outline-primary rounded-pill px-3 py-1"
-                                                    hx-get="<?= site_url(ADMIN_AREA . '/recruitments/exam_result/' . esc($job->hash_id) . '/' . esc($employeeHashID)) ?>"
+                                                    hx-get="<?= site_url(ADMIN_AREA . '/hr/recruitments/exam_result/' . esc($job->hash_id) . '/' . esc($employeeHashID)) ?>"
                                                     hx-target="#modals-container"
                                                     hx-trigger="click"
                                                     hx-swap="innerHTML"
@@ -1002,7 +1011,7 @@ if (!empty($actionBy)) {
                                                 <div class="fw-medium"><?= $internalApplicant['interview_result'] ?? 0 ?>%</div>
                                             <?php else: ?>
                                                 <button class="btn btn-sm btn-outline-primary rounded-pill px-3 py-1"
-                                                    hx-get="<?= site_url(ADMIN_AREA . '/recruitments/interview_result/' . esc($job->hash_id) . '/' . esc($employeeHashID)) ?>"
+                                                    hx-get="<?= site_url(ADMIN_AREA . '/hr/recruitments/interview_result/' . esc($job->hash_id) . '/' . esc($employeeHashID)) ?>"
                                                     hx-target="#modals-container"
                                                     hx-trigger="click"
                                                     hx-swap="innerHTML"
@@ -1019,7 +1028,7 @@ if (!empty($actionBy)) {
                                                 <div class="fw-medium"><?= $internalApplicant['technical_exam_result'] ?? 0 ?>%</div>
                                             <?php else: ?>
                                                 <button class="btn btn-sm btn-outline-primary rounded-pill px-3 py-1"
-                                                    hx-get="<?= site_url(ADMIN_AREA . '/recruitments/technical_exam_result/' . esc($job->hash_id) . '/' . esc($employeeHashID)) ?>"
+                                                    hx-get="<?= site_url(ADMIN_AREA . '/hr/recruitments/technical_exam_result/' . esc($job->hash_id) . '/' . esc($employeeHashID)) ?>"
                                                     hx-target="#modals-container"
                                                     hx-trigger="click"
                                                     hx-swap="innerHTML"
@@ -1036,7 +1045,7 @@ if (!empty($actionBy)) {
                                                 <div class="fw-medium"><?= esc($internalApplicant['performance']) ?>%</div>
                                                 <div class="small text-muted">
                                                     <button type="button" class="btn btn-link btn-sm p-0"
-                                                        hx-get="<?= site_url(ADMIN_AREA . '/recruitments/internal_performance_result/' . esc($job->hash_id) . '/' . esc($employeeHashID)) ?>"
+                                                        hx-get="<?= site_url(ADMIN_AREA . '/hr/recruitments/internal_performance_result/' . esc($job->hash_id) . '/' . esc($employeeHashID)) ?>"
                                                         hx-target="#modals-container"
                                                         hx-trigger="click"
                                                         hx-swap="innerHTML"
@@ -1046,7 +1055,7 @@ if (!empty($actionBy)) {
                                                 </div>
                                             <?php else: ?>
                                                 <button class="btn btn-sm btn-outline-primary rounded-pill px-3 py-1"
-                                                    hx-get="<?= site_url(ADMIN_AREA . '/recruitments/internal_performance_result/' . esc($job->hash_id) . '/' . esc($employeeHashID)) ?>"
+                                                    hx-get="<?= site_url(ADMIN_AREA . '/hr/recruitments/internal_performance_result/' . esc($job->hash_id) . '/' . esc($employeeHashID)) ?>"
                                                     hx-target="#modals-container"
                                                     hx-trigger="click"
                                                     hx-swap="innerHTML"
@@ -1083,7 +1092,7 @@ if (!empty($actionBy)) {
                                                         <?php if ($useExam): ?>
                                                         <li>
                                                             <button class="dropdown-item cursor-pointer"
-                                                                hx-get="<?= site_url(ADMIN_AREA . '/recruitments/edit_exam_result/' . esc($job->hash_id) . '/' . esc($employeeHashID)) ?>"
+                                                                hx-get="<?= site_url(ADMIN_AREA . '/hr/recruitments/edit_exam_result/' . esc($job->hash_id) . '/' . esc($employeeHashID)) ?>"
                                                                 hx-target="#modals-container"
                                                                 hx-trigger="click"
                                                                 hx-swap="innerHTML"
@@ -1096,7 +1105,7 @@ if (!empty($actionBy)) {
                                                         <?php if ($useInterview): ?>
                                                         <li>
                                                             <button class="dropdown-item cursor-pointer"
-                                                                hx-get="<?= site_url(ADMIN_AREA . '/recruitments/edit_interview_result/' . esc($job->hash_id) . '/' . esc($employeeHashID)) ?>"
+                                                                hx-get="<?= site_url(ADMIN_AREA . '/hr/recruitments/edit_interview_result/' . esc($job->hash_id) . '/' . esc($employeeHashID)) ?>"
                                                                 hx-target="#modals-container"
                                                                 hx-trigger="click"
                                                                 hx-swap="innerHTML"
@@ -1109,7 +1118,7 @@ if (!empty($actionBy)) {
                                                         <?php if ($useTechnical): ?>
                                                         <li>
                                                             <button class="dropdown-item cursor-pointer"
-                                                                hx-get="<?= site_url(ADMIN_AREA . '/recruitments/edit_technical_exam_result/' . esc($job->hash_id) . '/' . esc($employeeHashID)) ?>"
+                                                                hx-get="<?= site_url(ADMIN_AREA . '/hr/recruitments/edit_technical_exam_result/' . esc($job->hash_id) . '/' . esc($employeeHashID)) ?>"
                                                                 hx-target="#modals-container"
                                                                 hx-trigger="click"
                                                                 hx-swap="innerHTML"
@@ -1134,7 +1143,7 @@ if (!empty($actionBy)) {
                                                         <?php else: ?>
                                                             <li>
                                                                 <button class="dropdown-item text-success cursor-pointer"
-                                                                    hx-get="<?= site_url(ADMIN_AREA . '/recruitments/internal_promote/' . esc($job->hash_id) . '/' . esc($employeeHashID)) ?>"
+                                                                    hx-get="<?= site_url(ADMIN_AREA . '/hr/recruitments/internal_promote/' . esc($job->hash_id) . '/' . esc($employeeHashID)) ?>"
                                                                     hx-target="#modals-container"
                                                                     hx-trigger="click"
                                                                     hx-swap="innerHTML"
@@ -1145,7 +1154,7 @@ if (!empty($actionBy)) {
                                                         <?php endif; ?>
                                                         <li>
                                                             <button class="dropdown-item text-danger cursor-pointer"
-                                                                hx-get="<?= site_url(ADMIN_AREA . '/recruitments/back_to_pending/' . esc($job->hash_id) . '/' . esc($employeeHashID)) ?>"
+                                                                hx-get="<?= site_url(ADMIN_AREA . '/hr/recruitments/back_to_pending/' . esc($job->hash_id) . '/' . esc($employeeHashID)) ?>"
                                                                 hx-target="#modals-container"
                                                                 hx-trigger="click"
                                                                 hx-swap="innerHTML"
@@ -1691,7 +1700,7 @@ if (!empty($actionBy)) {
                                             <div class="fw-medium"><?= (int) ($applicant['exam_result'] ?? 0) ?>%</div>
                                         <?php else: ?>
                                             <button class="btn btn-sm btn-outline-primary rounded-pill px-3 py-1"
-                                                hx-get="<?= site_url(ADMIN_AREA . '/recruitments/exam_result/' . esc($job->hash_id) . '/' . esc($applicantHashId)) ?>"
+                                                hx-get="<?= site_url(ADMIN_AREA . '/hr/recruitments/exam_result/' . esc($job->hash_id) . '/' . esc($applicantHashId)) ?>"
                                                 hx-target="#modals-container"
                                                 hx-trigger="click"
                                                 hx-swap="innerHTML"
@@ -1708,7 +1717,7 @@ if (!empty($actionBy)) {
                                             <div class="fw-medium"><?= (int) ($applicant['interview_result'] ?? 0) ?>%</div>
                                         <?php else: ?>
                                             <button class="btn btn-sm btn-outline-primary rounded-pill px-3 py-1"
-                                                hx-get="<?= site_url(ADMIN_AREA . '/recruitments/interview_result/' . esc($job->hash_id) . '/' . esc($applicantHashId)) ?>"
+                                                hx-get="<?= site_url(ADMIN_AREA . '/hr/recruitments/interview_result/' . esc($job->hash_id) . '/' . esc($applicantHashId)) ?>"
                                                 hx-target="#modals-container"
                                                 hx-trigger="click"
                                                 hx-swap="innerHTML"
@@ -1747,7 +1756,7 @@ if (!empty($actionBy)) {
                                                 <?php if (! empty($job->use_external_written_exam)): ?>
                                                 <li>
                                                     <button class="dropdown-item cursor-pointer"
-                                                        hx-get="<?= site_url(ADMIN_AREA . '/recruitments/edit_exam_result/' . esc($job->hash_id) . '/' . esc($applicantHashId)) ?>"
+                                                        hx-get="<?= site_url(ADMIN_AREA . '/hr/recruitments/edit_exam_result/' . esc($job->hash_id) . '/' . esc($applicantHashId)) ?>"
                                                         hx-target="#modals-container"
                                                         hx-trigger="click"
                                                         hx-swap="innerHTML"
@@ -1760,7 +1769,7 @@ if (!empty($actionBy)) {
                                                 <?php if (! empty($job->use_external_interview)): ?>
                                                 <li>
                                                     <button class="dropdown-item cursor-pointer"
-                                                        hx-get="<?= site_url(ADMIN_AREA . '/recruitments/edit_interview_result/' . esc($job->hash_id) . '/' . esc($applicantHashId)) ?>"
+                                                        hx-get="<?= site_url(ADMIN_AREA . '/hr/recruitments/edit_interview_result/' . esc($job->hash_id) . '/' . esc($applicantHashId)) ?>"
                                                         hx-target="#modals-container"
                                                         hx-trigger="click"
                                                         hx-swap="innerHTML"
@@ -1778,7 +1787,7 @@ if (!empty($actionBy)) {
                                                 <li><hr class="dropdown-divider"></li>
                                                 <li>
                                                     <button class="dropdown-item text-success cursor-pointer"
-                                                        hx-get="<?= site_url(ADMIN_AREA . '/recruitments/applicant_to_employee/' . esc($applicantHashId) . '/' . esc($job->hash_id)) ?>"
+                                                        hx-get="<?= site_url(ADMIN_AREA . '/hr/recruitments/applicant_to_employee/' . esc($applicantHashId) . '/' . esc($job->hash_id)) ?>"
                                                         hx-target="#modals-container"
                                                         hx-trigger="click"
                                                         hx-swap="innerHTML"
@@ -1788,7 +1797,7 @@ if (!empty($actionBy)) {
                                                 </li>
                                                 <li>
                                                     <button class="dropdown-item text-danger cursor-pointer"
-                                                        hx-get="<?= site_url(ADMIN_AREA . '/recruitments/back_to_pending/' . esc($job->hash_id) . '/' . esc($applicantHashId)) ?>"
+                                                        hx-get="<?= site_url(ADMIN_AREA . '/hr/recruitments/back_to_pending/' . esc($job->hash_id) . '/' . esc($applicantHashId)) ?>"
                                                         hx-target="#modals-container"
                                                         hx-trigger="click"
                                                         hx-swap="innerHTML"
@@ -2015,6 +2024,14 @@ if (!empty($actionBy)) {
             });
         }
     });
+    </script>
+
+    <script>
+    function closeModal() {
+        $('#modal').removeClass('show');
+        $('#modal-backdrop').removeClass('show');
+        $('#modals-container').html('');
+    }
     </script>
 
 <?php endif; ?>

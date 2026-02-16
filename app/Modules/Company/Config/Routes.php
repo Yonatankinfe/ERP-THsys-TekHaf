@@ -14,6 +14,7 @@ use CodeIgniter\Router\RouteCollection;
  * @var RouteCollection $routes
  */
 $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Company\Controllers'], static function ($routes) {
+    // Company Settings Routes
     $routes->get('settings/company', 'CompanySettingsController::index', ['as' => 'company-settings']);
     $routes->post('settings/company/save', 'CompanySettingsController::save');
 
@@ -22,13 +23,12 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Company\Controllers'], s
     $routes->post('settings/company/addWorkSettings', 'CompanySettingsController::AddNewWorkSettings');
     $routes->post('settings/company/RemoveWorkSettings/(:num)', 'CompanySettingsController::RemoveWorkSettings/$1');
 
-    //htmx - Leave Types
-
+    // Leave Types Routes
     $routes->post('settings/company/editLeaveType/(:any)', 'CompanySettingsController::editLeaveType/$1');
     $routes->post('settings/company/addLeaveType', 'CompanySettingsController::addNewLeaveType');
     $routes->post('settings/company/RemoveLeaveType/(:any)','CompanySettingsController::removeLeaveType/$1');
 
-    // Company Documents (HTMX)
+    // Company Documents Routes
     $routes->get('settings/company/documents/add', 'CompanySettingsController::addCompanyDocumentModal');
     $routes->post('settings/company/documents/add', 'CompanySettingsController::addCompanyDocument');
     $routes->get('settings/company/documents/edit/(:any)', 'CompanySettingsController::editCompanyDocumentModal/$1');

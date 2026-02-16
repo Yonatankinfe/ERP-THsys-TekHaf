@@ -93,7 +93,7 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Purchasing\Controllers']
         $routes->post('approve', 'PurchaseRequisitionsController::approve');
     });
 
-    // Purchase Orders  Master Routes ---
+    // Purchase Orders Master Routes ---
     $routes->group('purchasing/purchase-orders', static function ($routes) {
 
         $routes->match(['GET', 'POST'], '/', 'PurchaseOrderController::list', ['as' => 'purchaseorders-list']);

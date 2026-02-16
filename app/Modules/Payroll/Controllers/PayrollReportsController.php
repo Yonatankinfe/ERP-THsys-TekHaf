@@ -641,7 +641,7 @@ class PayrollReportsController extends AdminController
     }
 
     /**
-     * Export payroll report to Excel with branch filtering
+     * Export payroll report (XLSX if PhpSpreadsheet is installed, otherwise CSV)
      */
     public function export(string $hashId)
     {
@@ -663,11 +663,167 @@ class PayrollReportsController extends AdminController
 
         $sheets = $this->payrollSheetsModel->getSheetsForExport($period->id, (array) $branchIds);
 
+        $isDynamic = str_starts_with((string) $reportType, 'benefit-') || str_starts_with((string) $reportType, 'deduction-');
+
+        $benefits = [];
+        $deductions = [];
+        if ($isDynamic) {
+            $employeeIds = array_column($sheets, 'employee_id');
+            if (! empty($employeeIds)) {
+                if (str_starts_with((string) $reportType, 'benefit-')) {
+                    $benefits = $this->payrollSheetsModel->getBenefitsForEmployeesInPeriod(
+                        $employeeIds,
+                        $period->start_date,
+                        $period->end_date
+                    );
+                }
+
+                if (str_starts_with((string) $reportType, 'deduction-')) {
+                    $deductions = $this->payrollSheetsModel->getDeductionsForEmployeesInPeriod(
+                        $employeeIds,
+                        $period->start_date,
+                        $period->end_date
+                    );
+                }
+            }
+        }
+
         $employeeBanks = [];
         if ($reportType === 'bank-summary') {
             $employeeIds = array_column($sheets, 'employee_id');
             if (! empty($employeeIds)) {
                 $employeeBanks = $this->payrollSheetsModel->getEmployeeBanksForEmployees($employeeIds);
+            }
+        }
+
+        if (! class_exists('PhpOffice\\PhpSpreadsheet\\Spreadsheet')) {
+            $safePeriodName = preg_replace('/[^a-zA-Z0-9_-]+/', '_', (string) $period->period_name);
+            $filename = $reportType . '_' . $safePeriodName . '_' . date('Y-m-d') . '.csv';
+
+            if (str_starts_with((string) $reportType, 'benefit-') || str_starts_with((string) $reportType, 'deduction-')) {
+                $reportType = 'payroll-sheet';
+            }
+
+            switch ($reportType) {
+                case 'bank-summary':
+                    $bankMap = [];
+                    foreach ($employeeBanks as $empBank) {
+                        $bankMap[$empBank->employee_id] = $empBank;
+                    }
+
+                    $headers = ['#', 'Employee Name', 'Bank Name', 'Account Number', 'Net Pay'];
+                    $rows = [];
+                    $total = 0;
+                    foreach ($sheets as $index => $s) {
+                        if (! isset($bankMap[$s->employee_id])) {
+                            continue;
+                        }
+                        $empBank = $bankMap[$s->employee_id];
+                        $rows[] = [
+                            $index + 1,
+                            trim($s->first_name . ' ' . $s->father_name),
+                            $empBank->bank_name ?? '',
+                            $empBank->account_number ?? '',
+                            $s->net_pay,
+                        ];
+                        $total += (float) ($s->net_pay ?? 0);
+                    }
+                    $rows[] = ['', '', '', 'Total:', $total];
+
+                    $this->outputCsv($filename, $headers, $rows);
+                    return;
+
+                case 'branch-summary':
+                    $branchGroups = [];
+                    foreach ($sheets as $s) {
+                        $branch = $s->branch_name ?? 'Unknown';
+                        if (! isset($branchGroups[$branch])) {
+                            $branchGroups[$branch] = ['count' => 0, 'total' => 0];
+                        }
+                        $branchGroups[$branch]['count']++;
+                        $branchGroups[$branch]['total'] += (float) ($s->net_pay ?? 0);
+                    }
+                    $headers = ['Branch Name', 'Employee Count', 'Total Net Pay'];
+                    $rows = [];
+                    foreach ($branchGroups as $branch => $data) {
+                        $rows[] = [$branch, $data['count'], $data['total']];
+                    }
+                    $this->outputCsv($filename, $headers, $rows);
+                    return;
+
+                case 'income-tax':
+                    $headers = ['#', 'Employee Name', 'TIN', 'Taxable Income', 'Income Tax'];
+                    $rows = [];
+                    foreach ($sheets as $index => $s) {
+                        $rows[] = [
+                            $index + 1,
+                            trim($s->first_name . ' ' . $s->father_name),
+                            $s->tin_number ?? '',
+                            $s->taxable_income,
+                            $s->income_tax,
+                        ];
+                    }
+                    $this->outputCsv($filename, $headers, $rows);
+                    return;
+
+                case 'pension':
+                    $headers = ['#', 'Employee Name', 'Branch', 'Basic Salary', 'Pension Employee', 'Pension Employer'];
+                    $rows = [];
+                    foreach ($sheets as $index => $s) {
+                        $rows[] = [
+                            $index + 1,
+                            trim($s->first_name . ' ' . $s->father_name),
+                            $s->branch_name ?? '',
+                            $s->basic_salary,
+                            $s->pension_employee_amount,
+                            $s->pension_employer_amount,
+                        ];
+                    }
+                    $this->outputCsv($filename, $headers, $rows);
+                    return;
+
+                case 'provident-fund':
+                    $headers = ['#', 'Employee Name', 'Branch', 'Basic Salary', 'Provident Fund Employee', 'Provident Fund Employer'];
+                    $rows = [];
+                    foreach ($sheets as $index => $s) {
+                        $rows[] = [
+                            $index + 1,
+                            trim($s->first_name . ' ' . $s->father_name),
+                            $s->branch_name ?? '',
+                            $s->basic_salary,
+                            $s->provident_fund_employee_amount ?? '',
+                            $s->provident_fund_employer_amount ?? '',
+                        ];
+                    }
+                    $this->outputCsv($filename, $headers, $rows);
+                    return;
+
+                default:
+                    $headers = ['#', 'Employee Name', 'TIN', 'Branch', 'Department', 'Basic Salary',
+                                'Overtime Pay', 'Commission & Incentive', 'Gross Pay', 'Pension Employee', 'Pension Employer',
+                                'Taxable Income', 'Income Tax', 'Total Deductions', 'Net Pay'];
+                    $rows = [];
+                    foreach ($sheets as $index => $s) {
+                        $rows[] = [
+                            $index + 1,
+                            trim($s->first_name . ' ' . $s->father_name),
+                            $s->tin_number ?? '',
+                            $s->branch_name ?? '',
+                            $s->department_name ?? '',
+                            $s->basic_salary,
+                            $s->overtime_pay,
+                            $s->commission_and_incentive,
+                            $s->gross_pay,
+                            $s->pension_employee_amount,
+                            $s->pension_employer_amount,
+                            $s->taxable_income,
+                            $s->income_tax,
+                            $s->total_deductions,
+                            $s->net_pay,
+                        ];
+                    }
+                    $this->outputCsv($filename, $headers, $rows);
+                    return;
             }
         }
 
@@ -677,7 +833,7 @@ class PayrollReportsController extends AdminController
 
         switch ($reportType) {
             case 'bank-summary':
-                $this->exportBankSummary($sheet, $sheets, $period, $employeeBanks);
+                $this->exportBankSummaryAppendices($spreadsheet, $sheets, $period, $employeeBanks, $signatureInfo);
                 break;
             case 'branch-summary':
                 $this->exportBranchSummary($sheet, $sheets, $period);
@@ -692,287 +848,1168 @@ class PayrollReportsController extends AdminController
                 $this->exportProvidentFund($sheet, $sheets, $period);
                 break;
             default:
+                if (str_starts_with((string) $reportType, 'benefit-')) {
+                    $benefitSlug = substr((string) $reportType, strlen('benefit-'));
+                    $this->exportDynamicBenefit($sheet, $sheets, $period, $benefits, $benefitSlug);
+                    break;
+                }
+
+                if (str_starts_with((string) $reportType, 'deduction-')) {
+                    $deductionSlug = substr((string) $reportType, strlen('deduction-'));
+                    $this->exportDynamicDeduction($sheet, $sheets, $period, $deductions, $deductionSlug);
+                    break;
+                }
+
                 $this->exportPayrollSheet($sheet, $sheets, $period);
                 break;
         }
 
-        if ($signatureInfo) {
+        if ($reportType !== 'bank-summary' && $signatureInfo) {
             $this->addSignatureSection($sheet, $signatureInfo);
+        }
+
+        $filename = $reportType . '_' . $period->period_name . '_' . date('Y-m-d') . '.xlsx';
+
+        header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        header('Content-Disposition: attachment;filename="' . $filename . '"');
+        header('Cache-Control: max-age=0');
+
+        $writer = new \PhpOffice\PhpSpreadsheet\Writer\Xlsx($spreadsheet);
+        $writer->save('php://output');
+        exit;
     }
 
-    $filename = $reportType . '_' . $period->period_name . '_' . date('Y-m-d') . '.xlsx';
-    
-    header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-    header('Content-Disposition: attachment;filename="' . $filename . '"');
-    header('Cache-Control: max-age=0');
-    
-    $writer = new \PhpOffice\PhpSpreadsheet\Writer\Xlsx($spreadsheet);
-    $writer->save('php://output');
-    exit;
-}
+    private function exportBankSummaryAppendices($spreadsheet, $sheets, $period, $employeeBanks, $signatureInfo): void
+    {
+        $bankMap = [];
+        foreach ($employeeBanks as $empBank) {
+            $bankMap[$empBank->employee_id] = $empBank;
+        }
 
-private function exportPayrollSheet($sheet, $sheets, $period)
-{
-    $sheet->setTitle('Payroll Sheet');
-    
-    $headers = ['#', 'Employee Name', 'TIN', 'Branch', 'Department', 'Basic Salary', 
-                'Overtime Pay', 'Gross Pay', 'Pension Employee', 'Pension Employer',
-                'Taxable Income', 'Income Tax', 'Total Deductions', 'Net Pay'];
-    $sheet->fromArray($headers, null, 'A1');
-    
-    $sheet->getStyle('A1:N1')->getFont()->setBold(true);
-    $sheet->getStyle('A1:N1')->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)
-          ->getStartColor()->setARGB('FFE0E0E0');
-    
-    $row = 2;
-    foreach ($sheets as $index => $s) {
-        $sheet->fromArray([
-            $index + 1,
-            trim($s->first_name . ' ' . $s->father_name),
-            $s->tin_number ?? '',
-            $s->branch_name ?? '',
-            $s->department_name ?? '',
-            $s->basic_salary,
-            $s->overtime_pay,
-            $s->gross_pay,
-            $s->pension_employee_amount,
-            $s->pension_employer_amount,
-            $s->taxable_income,
-            $s->income_tax,
-            $s->total_deductions,
-            $s->net_pay
-        ], null, 'A' . $row);
-        $row++;
-    }
-    
-    foreach (range('A', 'N') as $col) {
-        $sheet->getColumnDimension($col)->setAutoSize(true);
-    }
-}
+        $banks = [];
+        foreach ($sheets as $s) {
+            if (! isset($bankMap[$s->employee_id])) {
+                continue;
+            }
+            $bankName = trim((string) ($bankMap[$s->employee_id]->bank_name ?? ''));
+            $bankLabel = $bankName !== '' ? strtoupper($bankName) : 'NO BANK';
+            $banks[$bankLabel] = $bankName;
+        }
 
-private function exportBankSummary($sheet, $sheets, $period, $employeeBanks)
-{
-    $sheet->setTitle('Bank Summary');
-    
-    $bankMap = [];
-    foreach ($employeeBanks as $empBank) {
-        $bankMap[$empBank->employee_id] = $empBank;
+        $bankLabels = array_keys($banks);
+        sort($bankLabels, SORT_NATURAL | SORT_FLAG_CASE);
+
+        if (empty($bankLabels)) {
+            $sheet = $spreadsheet->getActiveSheet();
+            $sheet->setTitle('Bank Summary - NO BANK');
+            $this->exportBankSummary($sheet, $sheets, $period, $employeeBanks);
+            if ($signatureInfo) {
+                $this->addSignatureSection($sheet, $signatureInfo);
+            }
+            return;
+        }
+
+        $activeSheetReused = false;
+
+        foreach ($bankLabels as $index => $bankLabel) {
+            $rawBankName = (string) ($banks[$bankLabel] ?? '');
+            $bankTitle = trim($rawBankName) !== '' ? $rawBankName : 'NO BANK';
+            $prefix = 'Bank Summary - ';
+            $maxBankLen = 31 - strlen($prefix);
+            if ($maxBankLen < 1) {
+                $maxBankLen = 1;
+            }
+            $bankTitle = function_exists('mb_substr') ? mb_substr($bankTitle, 0, $maxBankLen) : substr($bankTitle, 0, $maxBankLen);
+            $title = $prefix . $bankTitle;
+
+            $bankEmployeeBanks = [];
+            foreach ($bankMap as $employeeId => $empBank) {
+                $empBankName = trim((string) ($empBank->bank_name ?? ''));
+                $empBankLabel = $empBankName !== '' ? strtoupper($empBankName) : 'NO BANK';
+                if ($empBankLabel === $bankLabel) {
+                    $bankEmployeeBanks[] = $empBank;
+                }
+            }
+
+            if (! $activeSheetReused) {
+                $sheet = $spreadsheet->getActiveSheet();
+                $activeSheetReused = true;
+            } else {
+                $sheet = $spreadsheet->createSheet();
+            }
+
+            $sheet->setTitle($title);
+            $this->exportBankSummary($sheet, $sheets, $period, $bankEmployeeBanks);
+            if ($signatureInfo) {
+                $this->addSignatureSection($sheet, $signatureInfo);
+            }
+        }
+
+        $spreadsheet->setActiveSheetIndex(0);
     }
-    
-    $headers = ['#', 'Employee Name', 'Bank Name', 'Account Number', 'Net Pay'];
-    $sheet->fromArray($headers, null, 'A1');
-    
-    $sheet->getStyle('A1:E1')->getFont()->setBold(true);
-    $sheet->getStyle('A1:E1')->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)
-          ->getStartColor()->setARGB('FFE0E0E0');
-    
-    $row = 2;
-    $total = 0;
-    foreach ($sheets as $index => $s) {
-        if (isset($bankMap[$s->employee_id])) {
-            $empBank = $bankMap[$s->employee_id];
+
+    private function outputCsv(string $filename, array $headers, array $rows): void
+    {
+        header('Content-Type: text/csv');
+        header('Content-Disposition: attachment;filename="' . $filename . '"');
+        header('Cache-Control: max-age=0');
+
+        $output = fopen('php://output', 'w');
+        fputcsv($output, $headers);
+        foreach ($rows as $row) {
+            fputcsv($output, $row);
+        }
+        fclose($output);
+        exit;
+    }
+
+    private function exportPayrollSheet($sheet, $sheets, $period)
+    {
+        $headers = ['#', 'Employee Name', 'TIN', 'Branch', 'Department', 'Basic Salary',
+                    'Expected Working', 'Pay per Day', 'Absence Days', 'Actual Worked Day', 'Actual Working (Birr)',
+                    'Overtime Pay', 'Commission & Incentive', 'Gross Pay', 'Pension Employee', 'Pension Employer',
+                    'Taxable Income', 'Income Tax', 'Total Deductions', 'Net Pay'];
+
+        $startRow = $this->applyExportTemplate($sheet, 'Payroll Sheet', $period, count($headers));
+        $headerRow = $this->writeGroupedTwoRowHeaders($sheet, $headers, [
+            [
+                'label'      => 'Pension',
+                'startIndex' => 15,
+                'endIndex'   => 16,
+                'subLabels'  => ['7%', '11%'],
+            ],
+        ], $startRow);
+
+        $defaultExpectedWorkingDays = 30;
+
+        if (is_array($sheets)) {
+            usort($sheets, static function ($a, $b) {
+                $deptA = strtolower(trim((string) ($a->department_name ?? '')));
+                $deptB = strtolower(trim((string) ($b->department_name ?? '')));
+                if ($deptA !== $deptB) {
+                    return $deptA <=> $deptB;
+                }
+
+                $branchA = strtolower(trim((string) ($a->branch_name ?? '')));
+                $branchB = strtolower(trim((string) ($b->branch_name ?? '')));
+                if ($branchA !== $branchB) {
+                    return $branchA <=> $branchB;
+                }
+
+                $nameA = strtolower(trim((string) (($a->first_name ?? '') . ' ' . ($a->father_name ?? ''))));
+                $nameB = strtolower(trim((string) (($b->first_name ?? '') . ' ' . ($b->father_name ?? ''))));
+                return $nameA <=> $nameB;
+            });
+        }
+
+        $row = $headerRow + 1;
+        $currentDepartment = null;
+        $departmentTotals = null;
+        $sn = 1;
+        foreach ($sheets as $index => $s) {
+            $departmentName = trim((string) ($s->department_name ?? ''));
+            $departmentLabel = $departmentName !== '' ? strtoupper($departmentName) : 'NO DEPARTMENT';
+
+            if ($departmentLabel !== $currentDepartment) {
+                if ($currentDepartment !== null && is_array($departmentTotals)) {
+                    $sheet->mergeCells('A' . $row . ':E' . $row);
+                    $sheet->setCellValue('A' . $row, 'SUBTOTAL');
+                    $sheet->fromArray([
+                        '',
+                        '',
+                        '',
+                        '',
+                        '',
+                        ($departmentTotals['basic_salary'] ?? 0),
+                        '',
+                        ($departmentTotals['pay_per_day'] ?? 0),
+                        '',
+                        '',
+                        ($departmentTotals['actual_working_birr'] ?? 0),
+                        ($departmentTotals['overtime_pay'] ?? 0),
+                        ($departmentTotals['commission_and_incentive'] ?? 0),
+                        ($departmentTotals['gross_pay'] ?? 0),
+                        ($departmentTotals['pension_employee'] ?? 0),
+                        ($departmentTotals['pension_employer'] ?? 0),
+                        ($departmentTotals['taxable_income'] ?? 0),
+                        ($departmentTotals['income_tax'] ?? 0),
+                        ($departmentTotals['total_deductions'] ?? 0),
+                        ($departmentTotals['net_pay'] ?? 0),
+                    ], null, 'A' . $row);
+
+                    $sheet->getStyle('A' . $row . ':T' . $row)->getFont()->setBold(true);
+                    $sheet->getStyle('A' . $row . ':T' . $row)->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)->getStartColor()->setARGB('FFF2F2F2');
+                    $sheet->getStyle('A' . $row . ':T' . $row)->getAlignment()->setVertical(\PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_CENTER);
+                    $sheet->getStyle('A' . $row)->getAlignment()->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER);
+                    $row++;
+                }
+
+                $this->writeGroupRow($sheet, $row, count($headers), $departmentLabel);
+                $currentDepartment = $departmentLabel;
+                $departmentTotals = [
+                    'basic_salary'        => 0,
+                    'pay_per_day'         => 0,
+                    'actual_working_birr' => 0,
+                    'overtime_pay'        => 0,
+                    'commission_and_incentive' => 0,
+                    'gross_pay'           => 0,
+                    'pension_employee'    => 0,
+                    'pension_employer'    => 0,
+                    'taxable_income'      => 0,
+                    'income_tax'          => 0,
+                    'total_deductions'    => 0,
+                    'net_pay'             => 0,
+                ];
+                $row++;
+            }
+
+            $expectedWorkingDays = (int) ($s->expected_working_days ?? 0);
+            if ($expectedWorkingDays <= 0) {
+                $expectedWorkingDays = $defaultExpectedWorkingDays;
+            }
+
+            $basicSalary      = (float) ($s->basic_salary ?? 0);
+            $absenceDays      = (int) ($s->absence_days ?? 0);
+            $absenceDeduction = (float) ($s->absence_deduction ?? 0);
+            $payPerDay        = $expectedWorkingDays > 0 ? ($basicSalary / $expectedWorkingDays) : 0;
+            $actualWorkedDays = (int) ($s->actual_working_days ?? 0);
+            if ($actualWorkedDays <= 0) {
+                $actualWorkedDays = max(0, $expectedWorkingDays - $absenceDays);
+            }
+            $actualWorkingBirr = $expectedWorkingDays > 0
+                ? ($payPerDay * $actualWorkedDays)
+                : max(0, $basicSalary - $absenceDeduction);
+
+            if (is_array($departmentTotals)) {
+                $departmentTotals['basic_salary'] += $basicSalary;
+                $departmentTotals['pay_per_day'] += (float) $payPerDay;
+                $departmentTotals['actual_working_birr'] += (float) $actualWorkingBirr;
+                $departmentTotals['overtime_pay'] += (float) ($s->overtime_pay ?? 0);
+                $departmentTotals['commission_and_incentive'] += (float) ($s->commission_and_incentive ?? 0);
+                $departmentTotals['gross_pay'] += (float) ($s->gross_pay ?? 0);
+                $departmentTotals['pension_employee'] += (float) ($s->pension_employee_amount ?? 0);
+                $departmentTotals['pension_employer'] += (float) ($s->pension_employer_amount ?? 0);
+                $departmentTotals['taxable_income'] += (float) ($s->taxable_income ?? 0);
+                $departmentTotals['income_tax'] += (float) ($s->income_tax ?? 0);
+                $departmentTotals['total_deductions'] += (float) ($s->total_deductions ?? 0);
+                $departmentTotals['net_pay'] += (float) ($s->net_pay ?? 0);
+            }
+
             $sheet->fromArray([
-                $index + 1,
+                $sn,
                 trim($s->first_name . ' ' . $s->father_name),
-                $empBank->bank_name,
-                $empBank->account_number,
-                $s->net_pay
+
+                $s->tin_number ?? '',
+                $s->branch_name ?? '',
+                $s->department_name ?? '',
+                $basicSalary,
+                $expectedWorkingDays,
+                $payPerDay,
+                $absenceDays,
+                $actualWorkedDays,
+                $actualWorkingBirr,
+                $s->overtime_pay,
+                $s->commission_and_incentive,
+                $s->gross_pay,
+                $s->pension_employee_amount,
+                $s->pension_employer_amount,
+                $s->taxable_income,
+                $s->income_tax,
+                $s->total_deductions,
+                $s->net_pay,
             ], null, 'A' . $row);
-            $total += $s->net_pay;
+            $row++;
+            $sn++;
+        }
+
+        if ($currentDepartment !== null && is_array($departmentTotals)) {
+            $sheet->mergeCells('A' . $row . ':E' . $row);
+            $sheet->setCellValue('A' . $row, 'SUBTOTAL');
+            $sheet->fromArray([
+                '',
+                '',
+                '',
+                '',
+                '',
+                ($departmentTotals['basic_salary'] ?? 0),
+                '',
+                ($departmentTotals['pay_per_day'] ?? 0),
+                '',
+                '',
+                ($departmentTotals['actual_working_birr'] ?? 0),
+                ($departmentTotals['overtime_pay'] ?? 0),
+                ($departmentTotals['commission_and_incentive'] ?? 0),
+                ($departmentTotals['gross_pay'] ?? 0),
+                ($departmentTotals['pension_employee'] ?? 0),
+                ($departmentTotals['pension_employer'] ?? 0),
+                ($departmentTotals['taxable_income'] ?? 0),
+                ($departmentTotals['income_tax'] ?? 0),
+                ($departmentTotals['total_deductions'] ?? 0),
+                ($departmentTotals['net_pay'] ?? 0),
+            ], null, 'A' . $row);
+
+            $sheet->getStyle('A' . $row . ':T' . $row)->getFont()->setBold(true);
+            $sheet->getStyle('A' . $row . ':T' . $row)->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)->getStartColor()->setARGB('FFF2F2F2');
+            $sheet->getStyle('A' . $row . ':T' . $row)->getAlignment()->setVertical(\PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_CENTER);
+            $sheet->getStyle('A' . $row)->getAlignment()->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER);
             $row++;
         }
-    }
-    
-    $sheet->fromArray(['', '', '', 'Total:', $total], null, 'A' . $row);
-    $sheet->getStyle('A' . $row . ':E' . $row)->getFont()->setBold(true);
-    
-    foreach (range('A', 'E') as $col) {
-        $sheet->getColumnDimension($col)->setAutoSize(true);
-    }
-}
 
-private function exportBranchSummary($sheet, $sheets, $period)
-{
-    $sheet->setTitle('Branch Summary');
-    
-    $branchGroups = [];
-    foreach ($sheets as $s) {
-        $branch = $s->branch_name ?? 'Unknown';
-        if (!isset($branchGroups[$branch])) {
-            $branchGroups[$branch] = ['count' => 0, 'total' => 0];
+        $endRow = $row - 1;
+        $this->applyMoneyNumberFormats($sheet, $headerRow + 1, $endRow, ['F', 'H', 'K', 'L', 'M', 'N', 'O', 'P', 'Q', 'R', 'S', 'T']);
+        $this->applyTableGrid($sheet, $startRow, $endRow, 1, count($headers));
+        $this->autoSizeColumns($sheet, 1, count($headers));
+    }
+
+    private function exportBankSummary($sheet, $sheets, $period, $employeeBanks)
+    {
+        $headers = ['#', 'Employee Name', 'Bank Name', 'Account Number', 'Net Pay'];
+
+        $startRow = $this->applyExportTemplate($sheet, 'Bank Summary', $period, count($headers));
+        $this->writeTableHeaders($sheet, $headers, $startRow);
+
+        $bankMap = [];
+        foreach ($employeeBanks as $empBank) {
+            $bankMap[$empBank->employee_id] = $empBank;
         }
-        $branchGroups[$branch]['count']++;
-        $branchGroups[$branch]['total'] += $s->net_pay;
-    }
-    
-    $headers = ['Branch Name', 'Employee Count', 'Total Net Pay'];
-    $sheet->fromArray($headers, null, 'A1');
-    
-    $sheet->getStyle('A1:C1')->getFont()->setBold(true);
-    $sheet->getStyle('A1:C1')->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)
-          ->getStartColor()->setARGB('FFE0E0E0');
-    
-    $row = 2;
-    $grandTotal = 0;
-    foreach ($branchGroups as $branch => $data) {
-        $sheet->fromArray([$branch, $data['count'], $data['total']], null, 'A' . $row);
-        $grandTotal += $data['total'];
-        $row++;
-    }
-    
-    $sheet->fromArray(['Grand Total', '', $grandTotal], null, 'A' . $row);
-    $sheet->getStyle('A' . $row . ':C' . $row)->getFont()->setBold(true);
-    
-    foreach (range('A', 'C') as $col) {
-        $sheet->getColumnDimension($col)->setAutoSize(true);
-    }
-}
 
-private function exportIncomeTax($sheet, $sheets, $period)
-{
-    $sheet->setTitle('Income Tax');
-    
-    
-    $headers = ['#', 'Employee Name', 'TIN', 'Taxable Income', 'Income Tax'];
-    $sheet->fromArray($headers, null, 'A1');
-    
-    $sheet->getStyle('A1:E1')->getFont()->setBold(true);
-    $sheet->getStyle('A1:E1')->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)
-          ->getStartColor()->setARGB('FFE0E0E0');
-    
-    $row = 2;
-    $totalTax = 0;
-    foreach ($sheets as $index => $s) {
-        $sheet->fromArray([
-            $index + 1,
-            trim($s->first_name . ' ' . $s->father_name),
-            $s->tin_number ?? '',
-            $s->taxable_income,
-            $s->income_tax
-        ], null, 'A' . $row);
-        $totalTax += $s->income_tax;
-        $row++;
-    }
-    
-    $sheet->fromArray(['', '', 'Total:', '', $totalTax], null, 'A' . $row);
-    $sheet->getStyle('A' . $row . ':E' . $row)->getFont()->setBold(true);
-    
-    foreach (range('A', 'E') as $col) {
-        $sheet->getColumnDimension($col)->setAutoSize(true);
-    }
-}
+        $rows = [];
+        foreach ($sheets as $s) {
+            if (! isset($bankMap[$s->employee_id])) {
+                continue;
+            }
+            $empBank = $bankMap[$s->employee_id];
 
-private function exportPension($sheet, $sheets, $period)
-{
-    $sheet->setTitle('Pension');
-    
-    $headers = ['#', 'Employee Name', 'TIN', 'Basic Salary', 'Employee Pension (7%)', 'Employer Pension (11%)'];
-    $sheet->fromArray($headers, null, 'A1');
-    
-    $sheet->getStyle('A1:F1')->getFont()->setBold(true);
-    $sheet->getStyle('A1:F1')->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)
-          ->getStartColor()->setARGB('FFE0E0E0');
-    
-    $row = 2;
-    $totalEmployee = 0;
-    $totalEmployer = 0;
-    foreach ($sheets as $index => $s) {
-        $sheet->fromArray([
-            $index + 1,
-            trim($s->first_name . ' ' . $s->father_name),
-            $s->tin_number ?? '',
-            $s->basic_salary,
-            $s->pension_employee,
-            $s->pension_employer
-        ], null, 'A' . $row);
-        $totalEmployee += $s->pension_employee;
-        $totalEmployer += $s->pension_employer;
-        $row++;
-    }
-    
-    $sheet->fromArray(['', '', 'Total:', '', $totalEmployee, $totalEmployer], null, 'A' . $row);
-    $sheet->getStyle('A' . $row . ':F' . $row)->getFont()->setBold(true);
-    
-    foreach (range('A', 'F') as $col) {
-        $sheet->getColumnDimension($col)->setAutoSize(true);
-    }
-}
+            $employeeName = trim((string) ($s->first_name ?? '') . ' ' . (string) ($s->father_name ?? ''));
+            $employeeName = function_exists('mb_strtoupper') ? mb_strtoupper($employeeName, 'UTF-8') : strtoupper($employeeName);
+            $rows[] = [
+                'employee_name' => $employeeName,
+                'bank_name'     => (string) ($empBank->bank_name ?? ''),
+                'account'       => (string) ($empBank->account_number ?? ''),
+                'net_pay'       => (float) ($s->net_pay ?? 0),
+            ];
+        }
 
-private function exportProvidentFund($sheet, $sheets, $period)
-{
-    $sheet->setTitle('Provident Fund');
-    
-    $headers = ['#', 'Employee Name', 'TIN', 'Basic Salary', 'Employee Contribution', 'Employer Contribution'];
-    $sheet->fromArray($headers, null, 'A1');
-    
-    $sheet->getStyle('A1:F1')->getFont()->setBold(true);
-    $sheet->getStyle('A1:F1')->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)
-          ->getStartColor()->setARGB('FFE0E0E0');
-    
-    $row = 2;
-    $totalEmployee = 0;
-    $totalEmployer = 0;
-    foreach ($sheets as $index => $s) {
-      $empContribution = $s->provident_fund_employee ?? 0;
-$empContribution = $s->provident_fund_employer ?? 0;  
-        $sheet->fromArray([
-            $index + 1,
-            trim($s->first_name . ' ' . $s->father_name),
-            $s->tin_number ?? '',
-            $s->basic_salary,
-            $empContribution,
-            $empContribution
-        ], null, 'A' . $row);
-        $totalEmployee += $empContribution;
-        $totalEmployer += $empContribution;
-        $row++;
-    }
-    
-    $sheet->fromArray(['', '', 'Total:', '', $totalEmployee, $totalEmployer], null, 'A' . $row);
-    $sheet->getStyle('A' . $row . ':F' . $row)->getFont()->setBold(true);
-    
-    foreach (range('A', 'F') as $col) {
-        $sheet->getColumnDimension($col)->setAutoSize(true);
-    }
-}
+        usort($rows, static function (array $a, array $b) {
+            $bankA = strtolower(trim((string) ($a['bank_name'] ?? '')));
+            $bankB = strtolower(trim((string) ($b['bank_name'] ?? '')));
+            if ($bankA !== $bankB) {
+                return $bankA <=> $bankB;
+            }
 
-private function addSignatureSection($sheet, $signatureInfo)
-{
-    $lastRow = $sheet->getHighestRow();
-    $startRow = $lastRow + 3; 
-    
-    $preparedBy = trim(($signatureInfo->prepared_by_name ?? '') . ' ' . ($signatureInfo->prepared_by_lastname ?? ''));
-    $preparedAt = $signatureInfo->prepared_at ?? '';
-    
-    $verifiedBy = trim(($signatureInfo->verified_by_name ?? '') . ' ' . ($signatureInfo->verified_by_lastname ?? ''));
-    $verifiedAt = $signatureInfo->verified_at ?? '';
-    
-    $approvedBy = trim(($signatureInfo->approved_by_name ?? '') . ' ' . ($signatureInfo->approved_by_lastname ?? ''));
-    $approvedAt = $signatureInfo->approved_at ?? '';
-    
-    $sheet->setCellValue('A' . $startRow, 'Prepared By:');
-    $sheet->setCellValue('B' . $startRow, $preparedBy ?: 'N/A');
-    if ($preparedAt) {
-        $sheet->setCellValue('C' . $startRow, 'Date: ' . date('Y-m-d H:i', strtotime($preparedAt)));
+            $nameA = strtolower(trim((string) ($a['employee_name'] ?? '')));
+            $nameB = strtolower(trim((string) ($b['employee_name'] ?? '')));
+            return $nameA <=> $nameB;
+        });
+
+        $row = $startRow + 1;
+        $sn = 1;
+        $currentBank = null;
+        $bankTotal = 0;
+        $grandTotal = 0;
+
+        foreach ($rows as $r) {
+            $bankName = trim((string) ($r['bank_name'] ?? ''));
+            $bankLabel = $bankName !== '' ? strtoupper($bankName) : 'NO BANK';
+
+            if ($bankLabel !== $currentBank) {
+                if ($currentBank !== null) {
+                    $sheet->mergeCells('A' . $row . ':D' . $row);
+                    $sheet->setCellValue('A' . $row, 'SUBTOTAL');
+                    $sheet->setCellValue('E' . $row, $bankTotal);
+                    $sheet->getStyle('A' . $row . ':E' . $row)->getFont()->setBold(true);
+                    $sheet->getStyle('A' . $row . ':E' . $row)->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)->getStartColor()->setARGB('FFF2F2F2');
+                    $sheet->getStyle('A' . $row)->getAlignment()->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER);
+                    $row++;
+                }
+
+                $this->writeGroupRow($sheet, $row, count($headers), $bankLabel);
+                $currentBank = $bankLabel;
+                $bankTotal = 0;
+                $row++;
+            }
+
+            $netPay = (float) ($r['net_pay'] ?? 0);
+            $sheet->fromArray([
+                $sn,
+                $r['employee_name'] ?? '',
+                $r['bank_name'] ?? '',
+                $r['account'] ?? '',
+                $netPay,
+            ], null, 'A' . $row);
+
+            $bankTotal += $netPay;
+            $grandTotal += $netPay;
+            $row++;
+            $sn++;
+        }
+
+        if ($currentBank !== null) {
+            $sheet->mergeCells('A' . $row . ':D' . $row);
+            $sheet->setCellValue('A' . $row, 'SUBTOTAL');
+            $sheet->setCellValue('E' . $row, $bankTotal);
+            $sheet->getStyle('A' . $row . ':E' . $row)->getFont()->setBold(true);
+            $sheet->getStyle('A' . $row . ':E' . $row)->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)->getStartColor()->setARGB('FFF2F2F2');
+            $sheet->getStyle('A' . $row)->getAlignment()->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER);
+            $row++;
+        }
+
+        $sheet->mergeCells('A' . $row . ':D' . $row);
+        $sheet->setCellValue('A' . $row, 'GRAND TOTAL');
+        $sheet->setCellValue('E' . $row, $grandTotal);
+        $sheet->getStyle('A' . $row . ':E' . $row)->getFont()->setBold(true);
+
+        $endRow = $row;
+        $this->applyMoneyNumberFormats($sheet, $startRow + 1, $endRow, ['E']);
+        $this->applyTableGrid($sheet, $startRow, $endRow, 1, count($headers));
+        $this->autoSizeColumns($sheet, 1, count($headers));
     }
-    
-    if ($verifiedBy) {
-        $sheet->setCellValue('A' . ($startRow + 1), 'Verified By:');
-        $sheet->setCellValue('B' . ($startRow + 1), $verifiedBy);
-        if ($verifiedAt) {
-            $sheet->setCellValue('C' . ($startRow + 1), 'Date: ' . date('Y-m-d H:i', strtotime($verifiedAt)));
+
+    private function exportBranchSummary($sheet, $sheets, $period)
+    {
+        $headers = ['#', 'Employee Name', 'Department', 'Net Pay'];
+
+        $startRow = $this->applyExportTemplate($sheet, 'Branch Summary', $period, count($headers));
+        $this->writeTableHeaders($sheet, $headers, $startRow);
+
+        if (is_array($sheets)) {
+            usort($sheets, static function ($a, $b) {
+                $branchA = strtolower(trim((string) ($a->branch_name ?? '')));
+                $branchB = strtolower(trim((string) ($b->branch_name ?? '')));
+                if ($branchA !== $branchB) {
+                    return $branchA <=> $branchB;
+                }
+
+                $deptA = strtolower(trim((string) ($a->department_name ?? '')));
+                $deptB = strtolower(trim((string) ($b->department_name ?? '')));
+                if ($deptA !== $deptB) {
+                    return $deptA <=> $deptB;
+                }
+
+                $nameA = strtolower(trim((string) (($a->first_name ?? '') . ' ' . ($a->father_name ?? ''))));
+                $nameB = strtolower(trim((string) (($b->first_name ?? '') . ' ' . ($b->father_name ?? ''))));
+                return $nameA <=> $nameB;
+            });
+        }
+
+        $row = $startRow + 1;
+        $sn = 1;
+        $currentBranch = null;
+        $branchTotal = 0;
+        $grandTotal = 0;
+
+        foreach ($sheets as $s) {
+            $branchName = trim((string) ($s->branch_name ?? ''));
+            $branchLabel = $branchName !== '' ? strtoupper($branchName) : 'NO BRANCH';
+
+            if ($branchLabel !== $currentBranch) {
+                if ($currentBranch !== null) {
+                    $sheet->mergeCells('A' . $row . ':C' . $row);
+                    $sheet->setCellValue('A' . $row, 'SUBTOTAL');
+                    $sheet->setCellValue('D' . $row, $branchTotal);
+                    $sheet->getStyle('A' . $row . ':D' . $row)->getFont()->setBold(true);
+                    $sheet->getStyle('A' . $row . ':D' . $row)->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)->getStartColor()->setARGB('FFF2F2F2');
+                    $sheet->getStyle('A' . $row)->getAlignment()->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER);
+                    $row++;
+                }
+
+                $this->writeGroupRow($sheet, $row, count($headers), $branchLabel);
+                $currentBranch = $branchLabel;
+                $branchTotal = 0;
+                $row++;
+            }
+
+            $netPay = (float) ($s->net_pay ?? 0);
+
+            $sheet->fromArray([
+                $sn,
+                trim((string) ($s->first_name ?? '') . ' ' . (string) ($s->father_name ?? '')),
+                $s->department_name ?? '',
+                $netPay,
+            ], null, 'A' . $row);
+
+            $branchTotal += $netPay;
+            $grandTotal += $netPay;
+            $row++;
+            $sn++;
+        }
+
+        if ($currentBranch !== null) {
+            $sheet->mergeCells('A' . $row . ':C' . $row);
+            $sheet->setCellValue('A' . $row, 'SUBTOTAL');
+            $sheet->setCellValue('D' . $row, $branchTotal);
+            $sheet->getStyle('A' . $row . ':D' . $row)->getFont()->setBold(true);
+            $sheet->getStyle('A' . $row . ':D' . $row)->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)->getStartColor()->setARGB('FFF2F2F2');
+            $sheet->getStyle('A' . $row)->getAlignment()->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER);
+            $row++;
+        }
+
+        $sheet->mergeCells('A' . $row . ':C' . $row);
+        $sheet->setCellValue('A' . $row, 'GRAND TOTAL');
+        $sheet->setCellValue('D' . $row, $grandTotal);
+        $sheet->getStyle('A' . $row . ':D' . $row)->getFont()->setBold(true);
+
+        $endRow = $row;
+        $this->applyMoneyNumberFormats($sheet, $startRow + 1, $endRow, ['D']);
+        $this->applyTableGrid($sheet, $startRow, $endRow, 1, count($headers));
+        $this->autoSizeColumns($sheet, 1, count($headers));
+    }
+
+    private function exportIncomeTax($sheet, $sheets, $period)
+    {
+        $headers = ['#', 'Employee Name', 'TIN', 'Taxable Income', 'Income Tax'];
+
+        $startRow = $this->applyExportTemplate($sheet, 'Income Tax', $period, count($headers));
+        $this->writeTableHeaders($sheet, $headers, $startRow);
+
+        if (is_array($sheets)) {
+            usort($sheets, static function ($a, $b) {
+                $branchA = strtolower(trim((string) ($a->branch_name ?? '')));
+                $branchB = strtolower(trim((string) ($b->branch_name ?? '')));
+                if ($branchA !== $branchB) {
+                    return $branchA <=> $branchB;
+                }
+
+                $nameA = strtolower(trim((string) (($a->first_name ?? '') . ' ' . ($a->father_name ?? ''))));
+                $nameB = strtolower(trim((string) (($b->first_name ?? '') . ' ' . ($b->father_name ?? ''))));
+                return $nameA <=> $nameB;
+            });
+        }
+
+        $row = $startRow + 1;
+        $sn = 1;
+        $currentBranch = null;
+        $branchTotals = null;
+        $grandTaxable = 0;
+        $grandTax = 0;
+
+        foreach ($sheets as $s) {
+            $branchName = trim((string) ($s->branch_name ?? ''));
+            $branchLabel = $branchName !== '' ? strtoupper($branchName) : 'NO BRANCH';
+
+            if ($branchLabel !== $currentBranch) {
+                if ($currentBranch !== null && is_array($branchTotals)) {
+                    $sheet->mergeCells('A' . $row . ':C' . $row);
+                    $sheet->setCellValue('A' . $row, 'SUBTOTAL');
+                    $sheet->setCellValue('D' . $row, $branchTotals['taxable_income'] ?? 0);
+                    $sheet->setCellValue('E' . $row, $branchTotals['income_tax'] ?? 0);
+                    $sheet->getStyle('A' . $row . ':E' . $row)->getFont()->setBold(true);
+                    $sheet->getStyle('A' . $row . ':E' . $row)->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)->getStartColor()->setARGB('FFF2F2F2');
+                    $sheet->getStyle('A' . $row)->getAlignment()->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER);
+                    $row++;
+                }
+
+                $this->writeGroupRow($sheet, $row, count($headers), $branchLabel);
+                $currentBranch = $branchLabel;
+                $branchTotals = [
+                    'taxable_income' => 0,
+                    'income_tax'     => 0,
+                ];
+                $row++;
+            }
+
+            $taxableIncome = (float) ($s->taxable_income ?? 0);
+            $incomeTax = (float) ($s->income_tax ?? 0);
+
+            if (is_array($branchTotals)) {
+                $branchTotals['taxable_income'] += $taxableIncome;
+                $branchTotals['income_tax'] += $incomeTax;
+            }
+
+            $grandTaxable += $taxableIncome;
+            $grandTax += $incomeTax;
+
+            $sheet->fromArray([
+                $sn,
+                trim((string) ($s->first_name ?? '') . ' ' . (string) ($s->father_name ?? '')),
+                $s->tin_number ?? '',
+                $taxableIncome,
+                $incomeTax,
+            ], null, 'A' . $row);
+
+            $row++;
+            $sn++;
+        }
+
+        if ($currentBranch !== null && is_array($branchTotals)) {
+            $sheet->mergeCells('A' . $row . ':C' . $row);
+            $sheet->setCellValue('A' . $row, 'SUBTOTAL');
+            $sheet->setCellValue('D' . $row, $branchTotals['taxable_income'] ?? 0);
+            $sheet->setCellValue('E' . $row, $branchTotals['income_tax'] ?? 0);
+            $sheet->getStyle('A' . $row . ':E' . $row)->getFont()->setBold(true);
+            $sheet->getStyle('A' . $row . ':E' . $row)->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)->getStartColor()->setARGB('FFF2F2F2');
+            $sheet->getStyle('A' . $row)->getAlignment()->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER);
+            $row++;
+        }
+
+        $sheet->mergeCells('A' . $row . ':C' . $row);
+        $sheet->setCellValue('A' . $row, 'GRAND TOTAL');
+        $sheet->setCellValue('D' . $row, $grandTaxable);
+        $sheet->setCellValue('E' . $row, $grandTax);
+        $sheet->getStyle('A' . $row . ':E' . $row)->getFont()->setBold(true);
+
+        $endRow = $row;
+        $this->applyMoneyNumberFormats($sheet, $startRow + 1, $endRow, ['D', 'E']);
+        $this->applyTableGrid($sheet, $startRow, $endRow, 1, count($headers));
+        $this->autoSizeColumns($sheet, 1, count($headers));
+    }
+
+    private function exportPension($sheet, $sheets, $period)
+    {
+        $headers = ['#', 'Employee Name', 'TIN', 'Basic Salary', 'Employee Pension (7%)', 'Employer Pension (11%)'];
+
+        $startRow = $this->applyExportTemplate($sheet, 'Pension', $period, count($headers));
+        $headerRow = $this->writeGroupedTwoRowHeaders($sheet, $headers, [
+            [
+                'label'      => 'Pension',
+                'startIndex' => 5,
+                'endIndex'   => 6,
+                'subLabels'  => ['7%', '11%'],
+            ],
+        ], $startRow);
+
+        if (is_array($sheets)) {
+            usort($sheets, static function ($a, $b) {
+                $branchA = strtolower(trim((string) ($a->branch_name ?? '')));
+                $branchB = strtolower(trim((string) ($b->branch_name ?? '')));
+                if ($branchA !== $branchB) {
+                    return $branchA <=> $branchB;
+                }
+
+                $nameA = strtolower(trim((string) (($a->first_name ?? '') . ' ' . ($a->father_name ?? ''))));
+                $nameB = strtolower(trim((string) (($b->first_name ?? '') . ' ' . ($b->father_name ?? ''))));
+                return $nameA <=> $nameB;
+            });
+        }
+
+        $row = $headerRow + 1;
+        $sn = 1;
+        $currentBranch = null;
+        $branchTotals = null;
+        $grandBasic = 0;
+        $grandEmployee = 0;
+        $grandEmployer = 0;
+
+        foreach ($sheets as $s) {
+            $branchName = trim((string) ($s->branch_name ?? ''));
+            $branchLabel = $branchName !== '' ? strtoupper($branchName) : 'NO BRANCH';
+
+            if ($branchLabel !== $currentBranch) {
+                if ($currentBranch !== null && is_array($branchTotals)) {
+                    $sheet->mergeCells('A' . $row . ':C' . $row);
+                    $sheet->setCellValue('A' . $row, 'SUBTOTAL');
+                    $sheet->setCellValue('D' . $row, $branchTotals['basic_salary'] ?? 0);
+                    $sheet->setCellValue('E' . $row, $branchTotals['employee'] ?? 0);
+                    $sheet->setCellValue('F' . $row, $branchTotals['employer'] ?? 0);
+                    $sheet->getStyle('A' . $row . ':F' . $row)->getFont()->setBold(true);
+                    $sheet->getStyle('A' . $row . ':F' . $row)->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)->getStartColor()->setARGB('FFF2F2F2');
+                    $sheet->getStyle('A' . $row)->getAlignment()->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER);
+                    $row++;
+                }
+
+                $this->writeGroupRow($sheet, $row, count($headers), $branchLabel);
+                $currentBranch = $branchLabel;
+                $branchTotals = [
+                    'basic_salary' => 0,
+                    'employee'     => 0,
+                    'employer'     => 0,
+                ];
+                $row++;
+            }
+
+            $basicSalary = (float) ($s->basic_salary ?? 0);
+            $empAmount = $s->pension_employee_amount ?? $s->pension_employee ?? 0;
+            $emprAmount = $s->pension_employer_amount ?? $s->pension_employer ?? 0;
+            $empAmount = (float) $empAmount;
+            $emprAmount = (float) $emprAmount;
+
+            if (is_array($branchTotals)) {
+                $branchTotals['basic_salary'] += $basicSalary;
+                $branchTotals['employee'] += $empAmount;
+                $branchTotals['employer'] += $emprAmount;
+            }
+
+            $grandBasic += $basicSalary;
+            $grandEmployee += $empAmount;
+            $grandEmployer += $emprAmount;
+
+            $sheet->fromArray([
+                $sn,
+                trim((string) ($s->first_name ?? '') . ' ' . (string) ($s->father_name ?? '')),
+                $s->tin_number ?? '',
+                $basicSalary,
+                $empAmount,
+                $emprAmount,
+            ], null, 'A' . $row);
+
+            $row++;
+            $sn++;
+        }
+
+        if ($currentBranch !== null && is_array($branchTotals)) {
+            $sheet->mergeCells('A' . $row . ':C' . $row);
+            $sheet->setCellValue('A' . $row, 'SUBTOTAL');
+            $sheet->setCellValue('D' . $row, $branchTotals['basic_salary'] ?? 0);
+            $sheet->setCellValue('E' . $row, $branchTotals['employee'] ?? 0);
+            $sheet->setCellValue('F' . $row, $branchTotals['employer'] ?? 0);
+            $sheet->getStyle('A' . $row . ':F' . $row)->getFont()->setBold(true);
+            $sheet->getStyle('A' . $row . ':F' . $row)->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)->getStartColor()->setARGB('FFF2F2F2');
+            $sheet->getStyle('A' . $row)->getAlignment()->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER);
+            $row++;
+        }
+
+        $sheet->mergeCells('A' . $row . ':C' . $row);
+        $sheet->setCellValue('A' . $row, 'GRAND TOTAL');
+        $sheet->setCellValue('D' . $row, $grandBasic);
+        $sheet->setCellValue('E' . $row, $grandEmployee);
+        $sheet->setCellValue('F' . $row, $grandEmployer);
+        $sheet->getStyle('A' . $row . ':F' . $row)->getFont()->setBold(true);
+
+        $endRow = $row;
+        $this->applyMoneyNumberFormats($sheet, $headerRow + 1, $endRow, ['D', 'E', 'F']);
+        $this->applyTableGrid($sheet, $startRow, $endRow, 1, count($headers));
+        $this->autoSizeColumns($sheet, 1, count($headers));
+    }
+
+    private function exportProvidentFund($sheet, $sheets, $period)
+    {
+        $headers = ['#', 'Employee Name', 'TIN', 'Basic Salary', 'Employee Contribution', 'Employer Contribution'];
+
+        $startRow = $this->applyExportTemplate($sheet, 'Provident Fund', $period, count($headers));
+        $this->writeTableHeaders($sheet, $headers, $startRow);
+
+        if (is_array($sheets)) {
+            usort($sheets, static function ($a, $b) {
+                $branchA = strtolower(trim((string) ($a->branch_name ?? '')));
+                $branchB = strtolower(trim((string) ($b->branch_name ?? '')));
+                if ($branchA !== $branchB) {
+                    return $branchA <=> $branchB;
+                }
+
+                $nameA = strtolower(trim((string) (($a->first_name ?? '') . ' ' . ($a->father_name ?? ''))));
+                $nameB = strtolower(trim((string) (($b->first_name ?? '') . ' ' . ($b->father_name ?? ''))));
+                return $nameA <=> $nameB;
+            });
+        }
+
+        $row = $startRow + 1;
+        $sn = 1;
+        $currentBranch = null;
+        $branchTotals = null;
+        $grandBasic = 0;
+        $grandEmployee = 0;
+        $grandEmployer = 0;
+
+        foreach ($sheets as $s) {
+            $branchName = trim((string) ($s->branch_name ?? ''));
+            $branchLabel = $branchName !== '' ? strtoupper($branchName) : 'NO BRANCH';
+
+            if ($branchLabel !== $currentBranch) {
+                if ($currentBranch !== null && is_array($branchTotals)) {
+                    $sheet->mergeCells('A' . $row . ':C' . $row);
+                    $sheet->setCellValue('A' . $row, 'SUBTOTAL');
+                    $sheet->setCellValue('D' . $row, $branchTotals['basic_salary'] ?? 0);
+                    $sheet->setCellValue('E' . $row, $branchTotals['employee'] ?? 0);
+                    $sheet->setCellValue('F' . $row, $branchTotals['employer'] ?? 0);
+                    $sheet->getStyle('A' . $row . ':F' . $row)->getFont()->setBold(true);
+                    $sheet->getStyle('A' . $row . ':F' . $row)->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)->getStartColor()->setARGB('FFF2F2F2');
+                    $sheet->getStyle('A' . $row)->getAlignment()->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER);
+                    $row++;
+                }
+
+                $this->writeGroupRow($sheet, $row, count($headers), $branchLabel);
+                $currentBranch = $branchLabel;
+                $branchTotals = [
+                    'basic_salary' => 0,
+                    'employee'     => 0,
+                    'employer'     => 0,
+                ];
+                $row++;
+            }
+
+            $basicSalary = (float) ($s->basic_salary ?? 0);
+            $empContribution  = $s->provident_fund_employee_share_amount ?? $s->provident_fund_employee_amount ?? $s->provident_fund_employee ?? 0;
+            $emprContribution = $s->provident_fund_employer_share_amount ?? $s->provident_fund_employer_amount ?? $s->provident_fund_employer ?? 0;
+            $empContribution = (float) $empContribution;
+            $emprContribution = (float) $emprContribution;
+
+            if (is_array($branchTotals)) {
+                $branchTotals['basic_salary'] += $basicSalary;
+                $branchTotals['employee'] += $empContribution;
+                $branchTotals['employer'] += $emprContribution;
+            }
+
+            $grandBasic += $basicSalary;
+            $grandEmployee += $empContribution;
+            $grandEmployer += $emprContribution;
+
+            $sheet->fromArray([
+                $sn,
+                trim((string) ($s->first_name ?? '') . ' ' . (string) ($s->father_name ?? '')),
+                $s->tin_number ?? '',
+                $basicSalary,
+                $empContribution,
+                $emprContribution,
+            ], null, 'A' . $row);
+
+            $row++;
+            $sn++;
+        }
+
+        if ($currentBranch !== null && is_array($branchTotals)) {
+            $sheet->mergeCells('A' . $row . ':C' . $row);
+            $sheet->setCellValue('A' . $row, 'SUBTOTAL');
+            $sheet->setCellValue('D' . $row, $branchTotals['basic_salary'] ?? 0);
+            $sheet->setCellValue('E' . $row, $branchTotals['employee'] ?? 0);
+            $sheet->setCellValue('F' . $row, $branchTotals['employer'] ?? 0);
+            $sheet->getStyle('A' . $row . ':F' . $row)->getFont()->setBold(true);
+            $sheet->getStyle('A' . $row . ':F' . $row)->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)->getStartColor()->setARGB('FFF2F2F2');
+            $sheet->getStyle('A' . $row)->getAlignment()->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER);
+            $row++;
+        }
+
+        $sheet->mergeCells('A' . $row . ':C' . $row);
+        $sheet->setCellValue('A' . $row, 'GRAND TOTAL');
+        $sheet->setCellValue('D' . $row, $grandBasic);
+        $sheet->setCellValue('E' . $row, $grandEmployee);
+        $sheet->setCellValue('F' . $row, $grandEmployer);
+        $sheet->getStyle('A' . $row . ':F' . $row)->getFont()->setBold(true);
+
+        $endRow = $row;
+        $this->applyMoneyNumberFormats($sheet, $startRow + 1, $endRow, ['D', 'E', 'F']);
+        $this->applyTableGrid($sheet, $startRow, $endRow, 1, count($headers));
+        $this->autoSizeColumns($sheet, 1, count($headers));
+    }
+
+    private function exportDynamicBenefit($sheet, array $sheets, $period, array $benefits, string $benefitSlug)
+    {
+        $headers = ['#', 'Employee Name', 'Branch', 'Department', 'Amount', 'Taxable'];
+
+        $benefitTitle = ucwords(str_replace('-', ' ', $benefitSlug)) . ' Summary';
+        $startRow = $this->applyExportTemplate($sheet, $benefitTitle, $period, count($headers));
+        $this->writeTableHeaders($sheet, $headers, $startRow);
+
+        $toSlug = static fn(string $name): string => preg_replace('/[^a-z0-9]+/', '-', strtolower(trim($name)));
+
+        $sheetByEmployee = [];
+        foreach ($sheets as $s) {
+            $sheetByEmployee[$s->employee_id] = $s;
+        }
+
+        $filtered = array_values(array_filter($benefits, static fn($b) => $toSlug((string) ($b->benefit_name ?? '')) === $benefitSlug));
+
+        $row = $startRow + 1;
+        $total = 0;
+        $sn = 1;
+        foreach ($filtered as $b) {
+            $s = $sheetByEmployee[$b->employee_id] ?? null;
+
+            $employeeName = $s
+                ? trim((string) ($s->first_name ?? '') . ' ' . (string) ($s->father_name ?? '') . ' ' . (string) ($s->grand_father_name ?? ''))
+                : 'N/A';
+
+            $branchName = $s->branch_name ?? 'N/A';
+            $deptName   = $s->department_name ?? 'N/A';
+            $amount     = (float) ($b->amount ?? 0);
+            $taxable    = ! empty($b->is_taxable) ? 'Yes' : 'No';
+
+            $sheet->fromArray([
+                $sn,
+                $employeeName,
+                $branchName,
+                $deptName,
+                $amount,
+                $taxable,
+            ], null, 'A' . $row);
+
+            $total += $amount;
+            $row++;
+            $sn++;
+        }
+
+        $sheet->fromArray(['', '', '', 'Total:', $total, ''], null, 'A' . $row);
+        $sheet->getStyle('A' . $row . ':F' . $row)->getFont()->setBold(true);
+        $sheet->getStyle('A' . $row . ':F' . $row)->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)
+            ->getStartColor()->setARGB('FFF2F2F2');
+
+        $endRow = $row;
+        $this->applyMoneyNumberFormats($sheet, $startRow + 1, $endRow, ['E']);
+        $this->applyTableGrid($sheet, $startRow, $endRow, 1, count($headers));
+        $this->autoSizeColumns($sheet, 1, count($headers));
+    }
+
+    private function exportDynamicDeduction($sheet, array $sheets, $period, array $deductions, string $deductionSlug)
+    {
+        $headers = ['#', 'Employee Name', 'Branch', 'Department', 'Amount'];
+
+        $deductionTitle = ucwords(str_replace('-', ' ', $deductionSlug)) . ' Summary';
+        $startRow = $this->applyExportTemplate($sheet, $deductionTitle, $period, count($headers));
+        $this->writeTableHeaders($sheet, $headers, $startRow);
+
+        $toSlug = static fn(string $name): string => preg_replace('/[^a-z0-9]+/', '-', strtolower(trim($name)));
+
+        $sheetByEmployee = [];
+        foreach ($sheets as $s) {
+            $sheetByEmployee[$s->employee_id] = $s;
+        }
+
+        $filtered = array_values(array_filter($deductions, static fn($d) => $toSlug((string) ($d->deduction_name ?? '')) === $deductionSlug));
+
+        $row = $startRow + 1;
+        $total = 0;
+        $sn = 1;
+        foreach ($filtered as $d) {
+            $s = $sheetByEmployee[$d->employee_id] ?? null;
+
+            $employeeName = $s
+                ? trim((string) ($s->first_name ?? '') . ' ' . (string) ($s->father_name ?? '') . ' ' . (string) ($s->grand_father_name ?? ''))
+                : 'N/A';
+
+            $branchName = $s->branch_name ?? 'N/A';
+            $deptName   = $s->department_name ?? 'N/A';
+            $amount     = (float) ($d->amount ?? 0);
+
+            $sheet->fromArray([
+                $sn,
+                $employeeName,
+                $branchName,
+                $deptName,
+                $amount,
+            ], null, 'A' . $row);
+
+            $total += $amount;
+            $row++;
+            $sn++;
+        }
+
+        $sheet->fromArray(['', '', '', 'Total:', $total], null, 'A' . $row);
+        $sheet->getStyle('A' . $row . ':E' . $row)->getFont()->setBold(true);
+        $sheet->getStyle('A' . $row . ':E' . $row)->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)
+            ->getStartColor()->setARGB('FFF2F2F2');
+
+        $endRow = $row;
+        $this->applyMoneyNumberFormats($sheet, $startRow + 1, $endRow, ['E']);
+        $this->applyTableGrid($sheet, $startRow, $endRow, 1, count($headers));
+        $this->autoSizeColumns($sheet, 1, count($headers));
+    }
+
+    private function addSignatureSection($sheet, $signatureInfo)
+    {
+        $lastRow = $sheet->getHighestRow();
+        $startRow = $lastRow + 3;
+
+        $preparedBy = trim(($signatureInfo->prepared_by_name ?? '') . ' ' . ($signatureInfo->prepared_by_lastname ?? ''));
+        $preparedAt = $signatureInfo->prepared_at ?? '';
+
+        $verifiedBy = trim(($signatureInfo->verified_by_name ?? '') . ' ' . ($signatureInfo->verified_by_lastname ?? ''));
+        $verifiedAt = $signatureInfo->verified_at ?? '';
+
+        $approvedBy = trim(($signatureInfo->approved_by_name ?? '') . ' ' . ($signatureInfo->approved_by_lastname ?? ''));
+        $approvedAt = $signatureInfo->approved_at ?? '';
+
+        $sheet->setCellValue('A' . $startRow, 'Prepared By:');
+        $sheet->setCellValue('B' . $startRow, $preparedBy ?: 'N/A');
+        if ($preparedAt) {
+            $sheet->setCellValue('C' . $startRow, 'Date: ' . date('Y-m-d H:i', strtotime($preparedAt)));
+        }
+
+        if ($verifiedBy) {
+            $sheet->setCellValue('A' . ($startRow + 1), 'Verified By:');
+            $sheet->setCellValue('B' . ($startRow + 1), $verifiedBy);
+            if ($verifiedAt) {
+                $sheet->setCellValue('C' . ($startRow + 1), 'Date: ' . date('Y-m-d H:i', strtotime($verifiedAt)));
+            }
+        }
+
+        if ($approvedBy) {
+            $sheet->setCellValue('A' . ($startRow + 2), 'Approved By:');
+            $sheet->setCellValue('B' . ($startRow + 2), $approvedBy);
+            if ($approvedAt) {
+                $sheet->setCellValue('C' . ($startRow + 2), 'Date: ' . date('Y-m-d H:i', strtotime($approvedAt)));
+            }
+        }
+
+        $sheet->getStyle('A' . $startRow . ':A' . ($startRow + 2))->getFont()->setBold(true);
+        $sheet->getStyle('A' . $startRow . ':C' . ($startRow + 2))->getFont()->setItalic(true);
+    }
+
+    private function applyExportTemplate($sheet, string $reportTitle, $period, int $columns): int
+    {
+        $sheet->setTitle(substr($reportTitle, 0, 31));
+
+        $lastCol = $this->columnLetterFromIndex($columns);
+
+        $sheet->getParent()->getDefaultStyle()->getFont()->setName('Calibri')->setSize(10);
+        $sheet->getPageSetup()
+            ->setOrientation(\PhpOffice\PhpSpreadsheet\Worksheet\PageSetup::ORIENTATION_LANDSCAPE)
+            ->setFitToWidth(1)
+            ->setFitToHeight(0);
+        $sheet->getPageMargins()
+            ->setTop(0.3)
+            ->setBottom(0.3)
+            ->setLeft(0.2)
+            ->setRight(0.2);
+
+        $sheet->mergeCells('A1:' . $lastCol . '1');
+        $sheet->setCellValue('A1', strtoupper((string) $reportTitle));
+
+        $sheet->mergeCells('A2:' . $lastCol . '2');
+        $periodName = $period->period_name ?? '';
+        $sheet->setCellValue('A2', strtoupper((string) $reportTitle) . ' - ' . $periodName);
+
+        $sheet->getRowDimension(1)->setRowHeight(20);
+        $sheet->getRowDimension(2)->setRowHeight(18);
+
+        $sheet->getStyle('A1:' . $lastCol . '2')->getFont()->setBold(true);
+        $sheet->getStyle('A1:' . $lastCol . '2')->getAlignment()->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER);
+        $sheet->getStyle('A1:' . $lastCol . '2')->getAlignment()->setVertical(\PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_CENTER);
+
+        $sheet->getStyle('A1:' . $lastCol . '2')->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)
+            ->getStartColor()->setARGB('FFF2F2F2');
+
+        return 4;
+    }
+
+    private function writeTableHeaders($sheet, array $headers, int $row): void
+    {
+        $sheet->fromArray($headers, null, 'A' . $row);
+        $lastCol = $this->columnLetterFromIndex(count($headers));
+
+        $sheet->getRowDimension($row)->setRowHeight(30);
+
+        $range = 'A' . $row . ':' . $lastCol . $row;
+        $sheet->getStyle($range)->getFont()->setBold(true);
+        $sheet->getStyle($range)->getAlignment()->setWrapText(true);
+        $sheet->getStyle($range)->getAlignment()->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER);
+        $sheet->getStyle($range)->getAlignment()->setVertical(\PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_CENTER);
+        $sheet->getStyle($range)->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)
+            ->getStartColor()->setARGB('FFD9D9D9');
+
+        $sheet->freezePane('A' . ($row + 1));
+    }
+
+    private function writeGroupedTwoRowHeaders($sheet, array $headers, array $groups, int $row): int
+    {
+        $colCount = count($headers);
+        $lastCol  = $this->columnLetterFromIndex($colCount);
+
+        $groupMap = [];
+        foreach ($groups as $group) {
+            $startIndex = (int) ($group['startIndex'] ?? 0);
+            $endIndex   = (int) ($group['endIndex'] ?? 0);
+            if ($startIndex < 1 || $endIndex < $startIndex) {
+                continue;
+            }
+            for ($i = $startIndex; $i <= $endIndex; $i++) {
+                $groupMap[$i] = $group;
+            }
+        }
+
+        $sheet->getRowDimension($row)->setRowHeight(22);
+        $sheet->getRowDimension($row + 1)->setRowHeight(28);
+
+        $range = 'A' . $row . ':' . $lastCol . ($row + 1);
+        $sheet->getStyle($range)->getFont()->setBold(true);
+        $sheet->getStyle($range)->getAlignment()->setWrapText(true);
+        $sheet->getStyle($range)->getAlignment()->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER);
+        $sheet->getStyle($range)->getAlignment()->setVertical(\PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_CENTER);
+        $sheet->getStyle($range)->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)
+            ->getStartColor()->setARGB('FFD9D9D9');
+
+        $writtenGroups = [];
+
+        for ($i = 1; $i <= $colCount; $i++) {
+            $col = $this->columnLetterFromIndex($i);
+
+            if (! isset($groupMap[$i])) {
+                $sheet->mergeCells($col . $row . ':' . $col . ($row + 1));
+                $sheet->setCellValue($col . $row, $headers[$i - 1]);
+                continue;
+            }
+
+            $group      = $groupMap[$i];
+            $startIndex = (int) $group['startIndex'];
+            $endIndex   = (int) $group['endIndex'];
+            $groupKey   = $startIndex . '-' . $endIndex;
+
+            if (! isset($writtenGroups[$groupKey])) {
+                $startCol = $this->columnLetterFromIndex($startIndex);
+                $endCol   = $this->columnLetterFromIndex($endIndex);
+                $sheet->mergeCells($startCol . $row . ':' . $endCol . $row);
+                $sheet->setCellValue($startCol . $row, (string) ($group['label'] ?? ''));
+                $writtenGroups[$groupKey] = true;
+            }
+
+            $subIndex  = $i - $startIndex;
+            $subLabels = (array) ($group['subLabels'] ?? []);
+            $sheet->setCellValue($col . ($row + 1), $subLabels[$subIndex] ?? $headers[$i - 1]);
+        }
+
+        $sheet->freezePane('A' . ($row + 2));
+
+        return $row + 1;
+    }
+
+    private function writeGroupRow($sheet, int $row, int $columns, string $label): void
+    {
+        $lastCol = $this->columnLetterFromIndex($columns);
+
+        $sheet->mergeCells('A' . $row . ':' . $lastCol . $row);
+        $sheet->setCellValue('A' . $row, $label);
+
+        $sheet->getRowDimension($row)->setRowHeight(16);
+        $sheet->getStyle('A' . $row . ':' . $lastCol . $row)->getFont()->setBold(true);
+        $sheet->getStyle('A' . $row . ':' . $lastCol . $row)->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)
+            ->getStartColor()->setARGB('FFFFFF00');
+        $sheet->getStyle('A' . $row . ':' . $lastCol . $row)->getAlignment()->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER);
+        $sheet->getStyle('A' . $row . ':' . $lastCol . $row)->getAlignment()->setVertical(\PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_CENTER);
+    }
+
+    private function applyTableGrid($sheet, int $startRow, int $endRow, int $startColIndex, int $endColIndex): void
+    {
+        if ($endRow < $startRow) {
+            return;
+        }
+
+        $startCol = $this->columnLetterFromIndex($startColIndex);
+        $endCol   = $this->columnLetterFromIndex($endColIndex);
+        $range    = $startCol . $startRow . ':' . $endCol . $endRow;
+
+        $sheet->getStyle($range)->getBorders()->getAllBorders()->setBorderStyle(\PhpOffice\PhpSpreadsheet\Style\Border::BORDER_THIN);
+        $sheet->getStyle($range)->getBorders()->getAllBorders()->getColor()->setARGB('FF000000');
+    }
+
+    private function applyMoneyNumberFormats($sheet, int $startRow, int $endRow, array $columns): void
+    {
+        if ($endRow < $startRow) {
+            return;
+        }
+
+        foreach ($columns as $col) {
+            $sheet->getStyle($col . $startRow . ':' . $col . $endRow)
+                ->getNumberFormat()
+                ->setFormatCode('#,##0.00');
         }
     }
-    
-    if ($approvedBy) {
-        $sheet->setCellValue('A' . ($startRow + 2), 'Approved By:');
-        $sheet->setCellValue('B' . ($startRow + 2), $approvedBy);
-        if ($approvedAt) {
-            $sheet->setCellValue('C' . ($startRow + 2), 'Date: ' . date('Y-m-d H:i', strtotime($approvedAt)));
+
+    private function autoSizeColumns($sheet, int $startColIndex, int $endColIndex): void
+    {
+        for ($i = $startColIndex; $i <= $endColIndex; $i++) {
+            $col = $this->columnLetterFromIndex($i);
+
+            $sheet->getColumnDimension($col)->setAutoSize(true);
         }
     }
-    
-    $sheet->getStyle('A' . $startRow . ':A' . ($startRow + 2))->getFont()->setBold(true);
-    $sheet->getStyle('A' . $startRow . ':C' . ($startRow + 2))->getFont()->setItalic(true);
-}
+
+    private function columnLetterFromIndex(int $index): string
+    {
+        $index = max(1, $index);
+        $letters = '';
+        while ($index > 0) {
+            $mod = ($index - 1) % 26;
+            $letters = chr(65 + $mod) . $letters;
+            $index = intdiv($index - 1, 26);
+        }
+        return $letters;
+    }
 }

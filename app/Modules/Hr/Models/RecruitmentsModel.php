@@ -170,6 +170,13 @@ class RecruitmentsModel extends Model
                     ->where('deleted_at', null);
     }
 
+    public function getExamByJobId($jobId)
+    {
+        return $this->where('job_id', $jobId)
+                    ->where('type', 'exam')
+                    ->where('deleted_at', null);
+    }
+
 
     /**
      * 
@@ -195,12 +202,34 @@ class RecruitmentsModel extends Model
      */
     public function getApplicantTechnicalExam($applicant, $job)
     {
-        return $this->recruitmentsModel
-                ->where('applicant_id', $applicant['id'])
-                ->where('job_id', $job->id)
-                ->where('type', 'technical_exam')
-                ->where('deleted_at', null)
-                ->first();
+        $applicantId = is_array($applicant) ? ($applicant['id'] ?? null) : $applicant;
+        $jobId       = is_object($job) ? ($job->id ?? null) : $job;
+
+        if ($applicantId === null || $jobId === null) {
+            return null;
+        }
+
+        return $this->where('applicant_id', $applicantId)
+                    ->where('job_id', $jobId)
+                    ->where('type', 'technical_exam')
+                    ->where('deleted_at', null)
+                    ->first();
+    }
+
+    public function getEmployeeExam($jobId)
+    {
+        return $this->where('job_id', $jobId)
+                    ->where('type', 'exam')
+                    ->where('deleted_at', null)
+                    ->first();
+    }
+
+    public function getEmployeeTechnicalExam($jobId)
+    {
+        return $this->where('job_id', $jobId)
+                    ->where('type', 'technical_exam')
+                    ->where('deleted_at', null)
+                    ->first();
     }
 
     /**

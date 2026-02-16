@@ -6,7 +6,6 @@ $crm_links = [
 ];
 
 // HR
-
 $hr_links = [
     lang('Hr.employeeTitle') => 'hr/employees',
     lang('Hr.leavesTitle') => 'hr/leaves',
@@ -39,13 +38,10 @@ $purchasing_links = [
     lang('Purchasing.suppliersTitle') => 'purchasing/suppliers',
 ];
 
-
-
 $transactions_links = [
     lang('FinancialDocuments.quoteTitle') => 'proformas',
     lang('FinancialDocuments.newQuote') => 'proformas/new',
 ];
-
 
 $maintenance_links = [
     lang('Maintenance.maintenanceTitle') => 'maintenance/requests',
@@ -64,7 +60,6 @@ $vehicle_links = [
     lang('Vehicles.newVehicle') => 'vehicles/new',
 ];
 
-
 $qpmmetric_links = [
     lang('Qpmmetrics.qpmmetricTitle') => 'qpmmetrics',
     'New period' => 'qpmmetrics/new',
@@ -80,13 +75,13 @@ $report_links = [
     'Status reports' => 'reports/status',
     'Proformas reports' => 'reports/proformas',
     'Sales reports' => 'reports/sales',
-    'Documents reports' => 'reports/documents',
     lang('InventoryReports.pageTitle') => 'reports/inventory',
     'Low stock items report' => 'reports/inventory/low-stock-items',
     'Slow-moving / idle stock' => 'reports/inventory/slow-moving-items',
     'Transaction history' => 'reports/inventory/transaction-history',
     lang('MaintenanceReports.pageTitle') => 'reports/maintenance',
     'Parts usage by vehicle' => 'reports/maintenance/parts-usage-by-vehicle',
+    'Documents reports' => 'reports/documents',
     'Payroll Reports' => 'payroll/reports',
 ];
 
@@ -327,11 +322,11 @@ $documents_links = [
         </li>
 
         <!-- Documents Group -->
-        <li class="nav-item">
-        <a class="nav-link <?= is_active_url(['documents']) ?>" href="<?= site_url(ADMIN_AREA . '/documents') ?>">
-        <i class="fas fa-file"></i> <span>Documents</span>
-        </a>
-        </li>
+    <li class="nav-item">
+    <a class="nav-link <?= is_active_url(['documents']) ?>" href="<?= site_url(ADMIN_AREA . '/documents') ?>">
+        <i class="fas fa-folder-open"></i><span>Documents</span>
+    </a>
+</li>
 
         <!-- Qpmmetrics Group -->
         <li class="nav-item d-none">

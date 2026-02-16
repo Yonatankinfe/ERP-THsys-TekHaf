@@ -1,7 +1,7 @@
 <div id="modal-backdrop" class="modal-backdrop fade" style="display:block;"></div>
 <div class="modal fade" id="modal" style="display:block;">
   <div class="modal-dialog modal-md modal-dialog-centered">
-      <form action="<?= url_to('documents-types-store') ?>" method="post">
+      <form id="documents-add-type-form" action="<?= url_to('documents-types-store') ?>" method="post">
         <div class="modal-content">
           <div class="modal-header border-0">
             <h5 class="modal-title" id="rejectModalLabel"><?= lang('Company.add') ?></h5>
@@ -57,4 +57,28 @@
 <script src="https://unpkg.com/lucide@latest"></script>
 <script>
   lucide.createIcons();
+</script>
+
+<script>
+  (function () {
+    var form = document.getElementById('documents-add-type-form');
+    if (!form) {
+      return;
+    }
+
+    form.addEventListener('submit', function () {
+      try {
+        var submitBtn = form.querySelector('button[type="submit"]');
+        if (submitBtn) {
+          submitBtn.disabled = true;
+        }
+
+        form.querySelectorAll('button').forEach(function (btn) {
+          btn.disabled = true;
+        });
+      } catch (e) {
+        // ignore
+      }
+    });
+  })();
 </script>

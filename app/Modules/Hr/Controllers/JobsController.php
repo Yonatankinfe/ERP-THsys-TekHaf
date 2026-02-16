@@ -181,7 +181,7 @@ class JobsController extends AdminController
                 'context'       => 'internal',
             ];
 
-            return $this->render($view, );
+            return $this->render($view, $data);
         }
 
         /**
@@ -263,17 +263,18 @@ class JobsController extends AdminController
                 $jobSettings      = $this->jobSettingsModel->getSettings();
                 $job = $this->jobsModel->getJobByHashId($hashId);
 
+                if ($job === null) {
+                    return redirect()->to($this->adminLink)->with('error', lang('Bonfire.resourceNotFound', [lang('jobs.job')]));
+                }
+
                 $restrictedStatuses = ['approved', 'rejected', 'ceo_pending', 'hr_pending'];
                 // Check if the current request has a restricted status
-                if (in_array($job->request_status, $restrictedStatuses)) {
+                $requestStatus = $job->request_status ?? null;
+                if ($requestStatus !== null && in_array($requestStatus, $restrictedStatuses, true)) {
                     // Only allow superadmin to edit
                     if (!auth()->user()->inGroup('superadmin')) {
                         return redirect()->back()->with('error', 'You are not authorized to edit this request.');
                     }
-                }
-
-                if ($job === null) {
-                    return redirect()->to($this->adminLink)->with('error', lang('Bonfire.resourceNotFound', [lang('jobs.job')]));
                 }
 
                 // Fetch department, requester details, and personnel requests

@@ -306,7 +306,8 @@ class="back">&larr;
             <option value="2_4_weeks" <?= old('delivery_time', $financialDocument->delivery_time ?? '') == '2_4_weeks' ? 'selected' : '' ?>>2-4 weeks</option>        
             <option value="1_2_months" <?= old('delivery_time', $financialDocument->delivery_time ?? '') == '1_2_months' ? 'selected' : '' ?>>1-2 months</option>
             <option value="2_4_months" <?= old('delivery_time', $financialDocument->delivery_time ?? '') == '2_4_months' ? 'selected' : '' ?>>2-4 months</option>
-             <option value="from_stock" <?= old('delivery_time', $financialDocument->delivery_time ?? '') == 'from_stock' ? 'selected' : '' ?>>From stock</option>
+            <option value="from_stock" <?= old('delivery_time', $financialDocument->delivery_time ?? '') == 'from_stock' ? 'selected' : '' ?>>From Stock, but on First Comes First Served basis.</option>
+             <option value="stock" <?= old('delivery_time', $financialDocument->delivery_time ?? '') == 'stock' ? 'selected' : '' ?>>Stock</option>            
             
             </select>
             </div>
@@ -357,7 +358,6 @@ class="back">&larr;
                     </div>
                 </div>
            
-
 </div>
 </div>
 
@@ -365,9 +365,7 @@ class="back">&larr;
 <x-button-container>
 <button type="submit" id="saveProformaBtn" class="btn btn-primary btn-lg px-4 rounded-pill"><?= lang('FinancialDocuments.save') ?></button>
 </x-button-container>
-
 </x-admin-box>
-
 
 </form>
 

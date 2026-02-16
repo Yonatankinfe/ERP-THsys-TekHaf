@@ -114,7 +114,6 @@ class IncomeTaxRulesModel extends Model
                         ->where('effective_date <=', $date)
                         ->where('min_amount <=', $income);
         
-        // Add condition for max_amount
         $builder->groupStart()
                 ->where('max_amount >=', $income)
                 ->orWhere('max_amount IS NULL')
@@ -139,11 +138,9 @@ class IncomeTaxRulesModel extends Model
         $builder->groupStart();
         
         if ($maxAmount === null) {
-            // New rule has no upper limit, check if it overlaps with any existing rule
             $builder->where('max_amount >=', $minAmount)
                     ->orWhere('max_amount IS NULL');
         } else {
-            // New rule has upper limit, check for overlaps
             $builder->groupStart()
                     ->where('min_amount <=', $maxAmount)
                     ->where('max_amount >=', $minAmount)

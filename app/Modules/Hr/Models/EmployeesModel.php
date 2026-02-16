@@ -15,6 +15,8 @@ class EmployeesModel extends Model
     // should match the categories rule in_list
     public $employeeCategories = [];
     public $categoriesKeys = [];
+    
+
     protected $allowedFields = [
         'hash_id',
         'user_id',
@@ -350,7 +352,50 @@ class EmployeesModel extends Model
     {
         return $this->where('user_id', $userId)->first();
     }
-
+/**
+ * Find employee by name (supports multiple name formats)
+ * 
+ * @param string $name Employee name (could be "First Last", "First Father Last", etc.)
+ * @param string $acNo Optional employee number/code
+ * @return object|null Employee record
+ */
+public function findEmployeeByNameOrAcNo(string $name = '', string $acNo = '')
+{
+    if (!empty($acNo)) {
+        $employee = $this->where('employee_number', $acNo)
+                        ->orWhere('employee_code', $acNo)
+                        ->first();
+        
+        if ($employee) {
+            return $employee;
+        }
+    }
+    
+    if (empty($name)) {
+        return null;
+    }
+    
+    $name = trim(preg_replace('/\s+/', ' ', $name));
+    
+    $nameParts = explode(' ', $name);
+    $firstName = $nameParts[0] ?? '';
+    $lastName = count($nameParts) > 1 ? end($nameParts) : $firstName;
+    
+    $freshModel = new self();
+    $db = db_connect();
+    
+    return $freshModel->select('employees.*')
+        ->join('users', 'users.id = employees.user_id', 'left')
+        ->groupStart()
+        ->where('CONCAT(users.first_name, " ", users.last_name)', $name)
+        ->orGroupStart()
+            ->where('users.first_name', $firstName)
+            ->where('users.last_name', $lastName)
+        ->groupEnd()
+        ->orLike('CONCAT(users.first_name, " ", users.last_name)', $name)
+        ->groupEnd()
+        ->first();
+}
     /**
      * get employee by employee id
      * @return object|null
@@ -359,7 +404,50 @@ class EmployeesModel extends Model
         return $this->where('employees.id',$employeeId)
                     ->first();
     }
+/**
+ * Simple method to find employee by AC number
+ */
+public function findByAcNoSimple(string $acNo): ?object
+{
+    $db = db_connect();
+    $builder = $db->table('employees');
+    
+    $result = $builder->where('employee_number', $acNo)
+                     ->orWhere('employee_code', $acNo)
+                     ->get()
+                     ->getRow();
+    
+    return $result;
+}
 
+/**
+ * Simple method to find employee by name with join
+ */
+public function findByNameSimple(string $name): ?object
+{
+    $db = db_connect();
+    $builder = $db->table('employees');
+    
+    $name = trim(preg_replace('/\s+/', ' ', $name));
+    $nameParts = explode(' ', $name);
+    $firstName = $nameParts[0] ?? '';
+    $lastName = count($nameParts) > 1 ? end($nameParts) : $firstName;
+    
+    $result = $builder->select('employees.*')
+        ->join('users', 'users.id = employees.user_id')
+        ->groupStart()
+        ->where('CONCAT(users.first_name, " ", users.last_name)', $name)
+        ->orGroupStart()
+            ->where('users.first_name', $firstName)
+            ->where('users.last_name', $lastName)
+        ->groupEnd()
+        ->orLike('CONCAT(users.first_name, " ", users.last_name)', $name)
+        ->groupEnd()
+        ->get()
+        ->getRow();
+    
+    return $result;
+}
     /**
      * get employee by person hash id
      * @param string $personHashId
@@ -470,6 +558,22 @@ class EmployeesModel extends Model
     {
         $employee = $this->select('hash_id')->find($employeeId);
         return $employee ? $employee->hash_id : null;
+    }
+    /**
+     * Find employee record by user ID
+     *
+     * @param int $userId
+     * @return object|null
+     */
+    public function findByUserId($userId)
+    {
+        return $this->where('user_id', $userId)->first();
+    }
+
+    public function getEmployeeByHashID( $hashId)
+    {
+        
+        return $this->where('employees.hash_id',$hashId)->first();
     }
 
     public function getEmployeeByEmployeeCode(string $employeeCode): ?object

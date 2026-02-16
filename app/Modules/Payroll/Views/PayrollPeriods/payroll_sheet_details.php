@@ -1,7 +1,7 @@
 <?php $this->extend('master') ?>
 
 <?php $this->section('main') ?>
-<div class="container-fluid px-4">
+
     <!-- Page Header -->
     <div class="d-flex justify-content-between align-items-center mb-4">
         <div class="flex-grow-1">
@@ -110,9 +110,15 @@
                                     <td class="text-muted"><?= lang('PayrollPeriods.overtimePay') ?></td>
                                     <td class="text-end fw-semibold"><?= number_format($sheet->overtime_pay, 2) ?></td>
                                 </tr>
+                                <?php if (!empty($sheet->commission_and_incentive) && (float) $sheet->commission_and_incentive > 0): ?>
+                                <tr>
+                                    <td class="text-muted">Commission &amp; Incentive</td>
+                                    <td class="text-end fw-semibold"><?= number_format($sheet->commission_and_incentive, 2) ?></td>
+                                </tr>
+                                <?php endif; ?>
                                 <?php 
                                 // Calculate benefits/allowances as the difference
-                                $benefitsAmount = $sheet->gross_pay - $sheet->basic_salary - $sheet->overtime_pay;
+                                $benefitsAmount = $sheet->gross_pay - $sheet->basic_salary - $sheet->overtime_pay - (float) ($sheet->commission_and_incentive ?? 0);
                                 if ($benefitsAmount > 0): 
                                 ?>
                                 <tr>
@@ -353,7 +359,7 @@
             </div>
         </div>
     </div>
-</div>
+
 
 <script>
 document.addEventListener('DOMContentLoaded', function() {

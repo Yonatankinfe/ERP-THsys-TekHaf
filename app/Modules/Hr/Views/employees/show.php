@@ -1378,9 +1378,4 @@
 </style>
 
 
-
-
-
-
-
 <?php $this->endSection() ?>

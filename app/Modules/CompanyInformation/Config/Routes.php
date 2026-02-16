@@ -14,6 +14,6 @@ use CodeIgniter\Router\RouteCollection;
  * @var RouteCollection $routes
  */
 $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\CompanyInformation\Controllers'], static function ($routes) {
-    $routes->get('settings/company-information', 'CompanyInformationController::list', ['as' => 'company-settings']);
+    $routes->get('settings/company-information', 'CompanyInformationController::list', ['as' => 'company-information']);
     $routes->post('settings/company-information/save', 'CompanyInformationController::save');
 });

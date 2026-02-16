@@ -9,7 +9,7 @@ use App\Modules\Purchasing\Models\StoreIssueVoucherModel;
 
 class StoreIssueItemModel extends Model
 {
-    protected $table = 'store_issue_voucher_items';
+    protected $table = 'store_issue_items';
     protected $primaryKey = 'id';
     protected $useAutoIncrement = true;
     protected $returnType = 'object';

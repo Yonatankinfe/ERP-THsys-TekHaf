@@ -168,20 +168,6 @@
     const currentMonth = new Date(today.getFullYear(), today.getMonth(), 1);
     const nextMonth = new Date(today.getFullYear(), today.getMonth() + 1, 0);
     
-    const quickButtonsContainer = document.createElement('div');
-    quickButtonsContainer.className = 'mb-3';
-    quickButtonsContainer.innerHTML = `
-        <label class="form-label"><?= lang('WorkEntries.quickSelection') ?></label>
-        <div class="btn-group w-100" role="group">
-            <button type="button" class="btn btn-outline-secondary btn-sm" onclick="setCurrentMonth()"><?= lang('WorkEntries.currentMonth') ?></button>
-            <button type="button" class="btn btn-outline-secondary btn-sm" onclick="setNextMonth()"><?= lang('WorkEntries.nextMonth') ?></button>
-            <button type="button" class="btn btn-outline-secondary btn-sm" onclick="setCurrentWeek()"><?= lang('WorkEntries.currentWeek') ?></button>
-        </div>
-    `;
-    
-    // Insert before the date inputs
-    const dateRow = document.querySelector('.row');
-    dateRow.parentNode.insertBefore(quickButtonsContainer, dateRow);
     
     // Quick selection functions
     window.setCurrentMonth = function() {
