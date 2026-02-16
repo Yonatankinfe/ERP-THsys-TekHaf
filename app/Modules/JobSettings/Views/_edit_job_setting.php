@@ -1,5 +1,5 @@
-<div class="modal-backdrop fade show" id="modal-backdrop"></div>
-<div class="modal fade show d-block" id="modal" tabindex="-1" role="dialog">
+<div class="modal-backdrop fade" id="modal-backdrop"></div>
+<div class="modal fade" id="modal" tabindex="-1" role="dialog">
     <div class="modal-dialog modal-lg" role="document">
         <div class="modal-content">
             <div class="modal-header">
@@ -114,8 +114,8 @@
                     <?php endif; ?>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" onclick="closeModal()">Cancel</button>
                     <button type="submit" class="btn btn-primary">Update Job Settings</button>
+                    <button type="button" class="btn btn-secondary" onclick="closeModal()">Cancel</button>
                 </div>
             </form>
         </div>
