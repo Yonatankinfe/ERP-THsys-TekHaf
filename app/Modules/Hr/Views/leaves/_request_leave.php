@@ -1,14 +1,13 @@
-<div id="modal-backdrop" class="modal-backdrop fade" style="display:block;"></div>
 
+<div id="modal-backdrop" class="modal-backdrop fade" style="display:block;"></div>
 <div class="modal fade" id="modal" style="display:block;">
-    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable"> 
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
         <form id="rejectForm" method="post" action="<?= $adminLink . 'request-approval/' . esc($employee->hash_id) ?>" enctype="multipart/form-data">
             <div class="modal-content">
                 <div class="modal-header border-0">
                     <h5 class="modal-title" id="approvalModalLabel"><?= lang('Hr.leaveApplicationForm') ?></h5>
-                    <button type="button" class="position-absolute top-0 end-0 p-3 m-3 btn-close bg-secondary bg-opacity-10 rounded-pill" data-bs-dismiss="modal" aria-label="<?= lang('Branches.close') ?>" onclick="closeModal()"></button>
+                    <button type="button" class="position-absolute top-0 end-0 p-3 m-3 btn-close bg-secondary bg-opacity-10 rounded-pill" data-bs-dismiss="modal" aria-label="<?= lang('Hr.close') ?>" onclick="closeModal()"></button>
                 </div>
-
                 <div class="modal-body">
                     <div class="row g-3 mb-4">
                         <div class="col-md-6">
@@ -23,7 +22,6 @@
                             <input type="hidden" id="approver" name="approver" value="<?= old('approver', $employee->supervisor_id ?? '') ?>">
                             <input type="hidden" id="gender" name="gender" value="<?= old('gender', $employee->gender ?? '') ?>">
                         </div>
-
                         <div class="col-md-6">
                             <label for="leave_type">
                                 <?= lang('Hr.leaveType') ?> <span class="text-danger">*</span>
@@ -38,7 +36,6 @@
                                 <?php endforeach; ?>
                             </select>
                         </div>
-
                         <div class="col-md-6">
                             <label for="days_needed"><?= lang('Hr.daysNeeded') ?> <span class="text-danger">*</span></label>
                             <input type="number" class="form-control" id="days_needed" name="days_needed" min="1" value="<?= old('days_needed', $leave->days_needed ?? '') ?>" required>
@@ -46,17 +43,27 @@
                         <div class="col-md-4">
                             <label for="start_date"><?= lang('Hr.startDate') ?> <span class="text-danger">*</span></label>
                             <input type="date" class="form-control" id="start_date" name="start_date" value="<?= old('start_date', $leave->start_date ?? '') ?>" required>
+                            <small class="form-text text-muted"></small>
                         </div>
                         <div class="col-md-4">
                             <label for="end_date"><?= lang('Hr.endDate') ?> <span class="text-danger">*</span></label>
                             <input type="date" class="form-control" id="end_date" name="end_date" value="<?= old('end_date', $leave->end_date ?? '') ?>" required>
+                            <small class="form-text text-muted"></small>
                         </div>
                         <div class="col-md-4">
                             <label for="return_date"><?= lang('Hr.returningDay') ?> <span class="text-danger">*</span></label>
                             <input type="date" class="form-control" id="return_date" name="return_date" value="<?= old('return_date', $leave->return_date ?? '') ?>" required>
                         </div>
+                        <!-- Date Calculation Info -->
+                        <div class="col-12">
+                            <div id="dateInfo" class="" style="display: none;">
+                                <i data-lucide="info" class="me-1"></i>
+                                <span>Calculated Leave Days (inclusive):</span>
+                                <span id="calcDays">-</span>
+                                <span id="dayStatus" style="display: none;"></span>
+                            </div>
+                        </div>
                     </div>
-
                     <ul class="nav nav-underline mb-3" id="myTab" role="tablist">
                         <li class="nav-item" role="presentation">
                             <button class="nav-link active fw-normal" id="address-tab" data-bs-toggle="tab" data-bs-target="#address-tab-pane" type="button" role="tab" aria-controls="address-tab-pane" aria-selected="true">
@@ -69,10 +76,9 @@
                             </button>
                         </li>
                     </ul>
-
                     <div class="tab-content" id="myTabContent">
                         <div class="tab-pane fade show active" id="address-tab-pane" role="tabpanel" aria-labelledby="address-tab" tabindex="0">
-                            <div class="col-md-4">
+                            <div class="col-md-12">
                                 <label for="phone_number"><?= lang('Hr.phoneNumber') ?></label>
                                 <div class="input-group">
                                     <span class="input-group-text">+251</span>
@@ -94,7 +100,6 @@
                                 </div>
                             </div>
                         </div>
-
                         <div class="tab-pane fade" id="reason-tab-pane" role="tabpanel" aria-labelledby="reason-tab" tabindex="0">
                             <div class="col-md-12">
                                 <label for="reason"><?= lang('Hr.reason') ?></label>
@@ -102,20 +107,19 @@
                             </div>
                         </div>
                     </div>
-
                     <!-- Document Upload Section -->
                     <div id="documentUploadSection" class="mt-4" style="display: none;">
                         <label class="form-label"><?= lang('Hr.uploadSupportingDocuments') ?> <span class="text-danger">*</span></label>
-                        <div 
-                            id="dropZone" 
+                        <div
+                            id="dropZone"
                             class="border border-2 border-dashed rounded p-4 text-center"
                         >
-                            <input 
-                                type="file" 
-                                name="documents[]" 
-                                multiple 
-                                accept=".pdf,.doc,.docx,.jpg,.png" 
-                                class="d-none" 
+                            <input
+                                type="file"
+                                name="documents[]"
+                                multiple
+                                accept=".pdf,.doc,.docx,.jpg,.png"
+                                class="d-none"
                                 id="fileInput"
                             >
                             <div id="noFilesMessage">
@@ -129,21 +133,19 @@
                         </div>
                     </div>
                 </div>
-
                 <div class="modal-footer border-top-0">
-                        <?php if ('N/B' == $supervisorFullname): ?>
-                         <div class="alert alert-warning d-flex align-items-center w-100" role="alert">
+                    <?php if ('N/B' == $supervisorFullname): ?>
+                        <div class="alert alert-warning d-flex align-items-center w-100" role="alert">
                             <i data-lucide="alert-triangle" class="me-2"></i>
                             <div>
                                 <?= lang('Hr.needApproverMessage') ?: 'You must have an assigned approver to submit a request.' ?>
                             </div>
                         </div>
-                        <?php else: ?>
-                            <button type="submit" class="btn btn-primary rounded-pill" id="confirmApprovalBtn">
-                                <?= lang('Hr.requestButton') ?>
-                            </button>
-                        <?php endif; ?>
-
+                    <?php else: ?>
+                        <button type="submit" class="btn btn-primary rounded-pill" id="confirmApprovalBtn">
+                            <?= lang('Hr.requestButton') ?>
+                        </button>
+                    <?php endif; ?>
                     <button type="button" class="btn btn-light rounded-pill" data-bs-dismiss="modal" onclick="closeModal()">
                         <?= lang('Hr.cancelButton') ?>
                     </button>
@@ -152,12 +154,10 @@
         </form>
     </div>
 </div>
-
 <script>
     // Initialize Lucide Icons
     lucide.createIcons();
-
-    // Initialize Flatpickr Date Pickers
+    // Base Flatpickr Config
     const flatpickrConfig = {
         enableTime: false,
         dateFormat: "Y-m-d",
@@ -166,23 +166,116 @@
             firstDayOfWeek: 1
         },
     };
-
-    flatpickr("#start_date", flatpickrConfig);
-    flatpickr("#end_date", flatpickrConfig);
-    flatpickr("#return_date", flatpickrConfig);
-
+    // Initialize Flatpickr instances with linked dates
+    const startDatePicker = flatpickr("#start_date", {
+        ...flatpickrConfig,
+        onChange: function(selectedDates, dateStr, instance) {
+            const startDate = selectedDates[0];
+            if (startDate) {
+                // Set minDate for end_date and return_date
+                endDatePicker.set('minDate', startDate);
+                returnDatePicker.set('minDate', startDate);
+                // If end_date is before new start, clear it and return_date
+                const currentEnd = endDatePicker.selectedDates[0];
+                if (currentEnd && currentEnd < startDate) {
+                    endDatePicker.clear();
+                    returnDatePicker.clear();
+                }
+                // Auto-fill end and return if days needed is set
+                const days = parseInt(daysNeeded.value, 10);
+                if (!isNaN(days) && days >= 1) {
+                    autoFillEndAndReturn();
+                }
+            }
+            updateDateCalculation();
+        }
+    });
+    const endDatePicker = flatpickr("#end_date", {
+        ...flatpickrConfig,
+        onChange: function(selectedDates, dateStr, instance) {
+            const endDate = selectedDates[0];
+            if (endDate) {
+                // Set minDate for return_date
+                returnDatePicker.set('minDate', endDate);
+                // If return_date is before new end, clear it
+                const currentReturn = returnDatePicker.selectedDates[0];
+                if (currentReturn && currentReturn < endDate) {
+                    returnDatePicker.clear();
+                }
+            }
+            updateDateCalculation();
+        }
+    });
+    const returnDatePicker = flatpickr("#return_date", {
+        ...flatpickrConfig,
+        onChange: function(selectedDates, dateStr, instance) {
+            updateDateCalculation();
+        }
+    });
+    // Auto-fill end and return dates based on start and days needed
+    function autoFillEndAndReturn() {
+        const days = parseInt(daysNeeded.value, 10);
+        if (isNaN(days) || days < 1) return;
+        const start = startDatePicker.selectedDates[0];
+        if (!start) return;
+        // End date = start + (days - 1)
+        const end = new Date(start);
+        end.setDate(end.getDate() + days - 1);
+        endDatePicker.setDate(end);
+        // Return date = end + 1
+        const returnDate = new Date(end);
+        returnDate.setDate(returnDate.getDate() + 1);
+        returnDatePicker.setDate(returnDate);
+    }
+    // Function to calculate days between start and end (inclusive)
+    function calculateDays(startStr, endStr) {
+        if (!startStr || !endStr) return null;
+        const start = new Date(startStr);
+        const end = new Date(endStr);
+        if (start > end) return null;
+        const diffTime = end.getTime() - start.getTime();
+        const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1; // Inclusive
+        return diffDays;
+    }
+    // Function to update date calculation display
+    function updateDateCalculation() {
+        const calcDays = calculateDays(startDatePicker.element.value, endDatePicker.element.value);
+        const dateInfoEl = document.getElementById('dateInfo');
+        const calcDaysEl = document.getElementById('calcDays');
+        const dayStatusEl = document.getElementById('dayStatus');
+        if (calcDays !== null) {
+            calcDaysEl.textContent = calcDays;
+            const neededDays = parseInt(daysNeeded.value) || 0;
+            dayStatusEl.style.display = 'inline';
+            if (calcDays > neededDays) {
+                dayStatusEl.innerHTML = ` (Exceeds by ${calcDays - neededDays} days - adjust dates or days needed)`;
+                dayStatusEl.className = 'text-danger fw-bold';
+                //dateInfoEl.className = 'alert alert-danger';
+            } else if (calcDays === neededDays) {
+                dayStatusEl.innerHTML = ' <span class="text-success">✓ Matches requested days</span>';
+                dayStatusEl.className = 'text-success fw-bold';
+                //dateInfoEl.className = 'alert alert-success';
+            } else {
+                dayStatusEl.innerHTML = ` (Less than requested: ${neededDays - calcDays} days remaining)`;
+                dayStatusEl.className = 'text-warning fw-bold';
+                //dateInfoEl.className = 'alert alert-warning';
+            }
+            dateInfoEl.style.display = 'block';
+        } else {
+            dateInfoEl.style.display = 'none';
+        }
+        validateRequest(); // Re-validate form
+    }
     // Pass PHP balance to JS
     const leaveBalance = <?= json_encode($leaveBalance ?? 0) ?>;
-    
+   
     // Pass leave types with max_days_per_year to JS
     const leaveTypes = <?= json_encode($leaveTypes) ?>;
-
     // Pass morning leave to JS
     const morningLeave = <?= json_encode($morningLeave ?? null) ?>;
-
     // Pass marriage leave to JS
     const marriageLeave = <?= json_encode($marriageLeave ?? null) ?>;
-    
+   
     // Get form elements
     const confirmBtn = document.getElementById('confirmApprovalBtn');
     const leaveType = document.getElementById('leave_type');
@@ -196,22 +289,18 @@
     const fileList = document.getElementById('fileList');
     const fileListItems = document.getElementById('fileListItems');
     let files = [];
-
     // Disable button by default
     confirmBtn.disabled = true;
-
     // Function to check if selected leave type requires document upload
     function isSpecialLeave() {
         const selectedText = leaveType.options[leaveType.selectedIndex]?.text.toLowerCase();
         return ['exam leave', 'sick leave', 'court leave'].includes(selectedText);
     }
-
     // Function to toggle document upload section visibility
     function toggleDocumentUploadSection() {
         documentUploadSection.style.display = isSpecialLeave() ? 'block' : 'none';
         validateRequest();
     }
-
     // Function to add files to the list
     function addFiles(newFiles) {
         const validTypes = ['application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'image/jpeg', 'image/png'];
@@ -227,12 +316,10 @@
             }
             return true;
         });
-
         files = [...files, ...validFiles];
         updateFileList();
         validateRequest();
     }
-
     // Function to update the file list UI
     function updateFileList() {
         fileListItems.innerHTML = '';
@@ -261,37 +348,31 @@
             lucide.createIcons();
         }
     }
-
     // Drag and drop event handlers
     dropZone.addEventListener('dragover', (e) => {
         e.preventDefault();
         dropZone.classList.remove('border-secondary');
         dropZone.classList.add('border-primary', 'bg-light');
     });
-
     dropZone.addEventListener('dragleave', () => {
         dropZone.classList.remove('border-primary', 'bg-light');
         dropZone.classList.add('border-secondary');
     });
-
     dropZone.addEventListener('drop', (e) => {
         e.preventDefault();
         dropZone.classList.remove('border-primary', 'bg-light');
         dropZone.classList.add('border-secondary');
         addFiles(e.dataTransfer.files);
     });
-
     // File input event handler
     fileInput.addEventListener('change', () => {
         addFiles(fileInput.files);
     });
-
     // Browse link click handler
     browseLink.addEventListener('click', (e) => {
         e.preventDefault();
         fileInput.click();
     });
-
     // Form validation
     function validateRequest() {
         const typeSelected = leaveType.value.trim() !== '';
@@ -299,14 +380,17 @@
         const daysEntered = !isNaN(daysValue) && daysValue > 0;
         const selectedText = leaveType.options[leaveType.selectedIndex]?.text.toLowerCase();
         const isSpecialLeaveType = isSpecialLeave();
-
         if (!typeSelected || !daysEntered) {
             confirmBtn.disabled = true;
             return;
         }
-
+        // Additional validation: ensure calculated days match or are <= requested
+        const calcDays = calculateDays(startDatePicker.element.value, endDatePicker.element.value);
+        if (calcDays && calcDays > daysValue) {
+            confirmBtn.disabled = true;
+            return; // Already shown in UI, but disable submit
+        }
         const selectedLeaveType = leaveTypes.find(type => type.id == leaveType.value);
-
         // Handle maternity leave logic
         if (selectedText.includes('maternity')) {
             if (gender.toLowerCase() === 'male') {
@@ -322,7 +406,6 @@
                 }
             }
         }
-
         // Handle paternity leave logic
         if (selectedText.includes('paternity')) {
             if (gender.toLowerCase() === 'female') {
@@ -341,7 +424,6 @@
             confirmBtn.disabled = true;
             return;
         }
-
         // Handle morning leave logic
         if (selectedLeaveType && morningLeave && selectedLeaveType.id === morningLeave.id) {
             const maxDays = parseInt(selectedLeaveType.max_days_per_year, 10);
@@ -351,7 +433,6 @@
                 return;
             }
         }
-
         // Handle marriage leave logic
         if (selectedLeaveType && marriageLeave && selectedLeaveType.id === marriageLeave.id) {
             const maxDays = parseInt(selectedLeaveType.max_days_per_year, 10);
@@ -361,26 +442,32 @@
                 return;
             }
         }
-
         // Require files for special leave types
         if (isSpecialLeaveType && files.length === 0) {
             confirmBtn.disabled = true;
             alert('Please upload at least one supporting document for Exam, Sick, or Court leave.');
             return;
         }
-
         // Enable button if all validations pass
         confirmBtn.disabled = false;
     }
-
     // Re-check whenever fields change
     leaveType.addEventListener('change', () => {
         toggleDocumentUploadSection();
         validateRequest();
     });
-    daysNeeded.addEventListener('input', validateRequest);
+    daysNeeded.addEventListener('input', () => {
+        // Auto-fill if start date is already selected
+        if (startDatePicker.selectedDates[0]) {
+            autoFillEndAndReturn();
+        }
+        updateDateCalculation();
+        validateRequest();
+    });
     fileInput.addEventListener('change', validateRequest);
-
-    // Initial check for document upload section visibility
+    // Initial calculation and validation
     toggleDocumentUploadSection();
+    updateDateCalculation();
+    validateRequest();
 </script>
+

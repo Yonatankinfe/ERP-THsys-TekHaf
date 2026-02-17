@@ -3,14 +3,14 @@
   <div class="modal-dialog">
     <form action="<?= $adminLink . 'editEducationForApplicant/' . esc($educationHistory['hash_id']) ?>" method="post">   
         <div class="modal-content">
-        <div class="modal-header">
-          <h5 class="modal-title" id="editEducationModalLabel"><?= lang('Jobs.edit') ?> Education</h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="<?= lang('Branches.close') ?>" onclick="closeModal()"></button>
+        <div class="modal-header border-0">
+          <h5 class="modal-title" id="editEducationModalLabel"><?= lang('Hr.edit') ?> education</h5>
+          <button type="button" class="position-absolute top-0 end-0 p-3 m-3 btn-close bg-secondary bg-opacity-10 rounded-pill" data-bs-dismiss="modal" aria-label="<?= lang('Branches.close') ?>" onclick="closeModal()"></button>
         </div>
         <div class="modal-body">
         
           <div class="mb-3">
-            <label for="degree_name" class=""><?= lang('Jobs.degree') ?></label>
+            <label for="degree_name" class=""><?= lang('Hr.degree') ?></label>
             <select class="form-select" name="degree_name" id="degree_name" required>
                 <option value="" <?= !isset($educationHistory['degree_name']) ? 'selected' : '' ?>>Select Degree</option>
                 <option value="certificate" <?= isset($educationHistory['degree_name']) && $educationHistory['degree_name'] == 'certificate' ? 'selected' : '' ?>>Certificate</option>
@@ -28,28 +28,28 @@
             </select>
         </div>
         <div class="mb-3">
-            <label for="field_of_study" class=""><?= lang('Jobs.fieldOfstudy') ?></label>
+            <label for="field_of_study" class=""><?= lang('Hr.fieldOfstudy') ?></label>
             <input type="text" class="form-control" name="field_of_study" id="field_of_study" value="<?= old('field_of_study', $educationHistory['field_of_study'] ?? '') ?>" required>
         </div>
         <div class="mb-3">
-            <label for="institution" class=""><?= lang('Jobs.institution') ?></label>
+            <label for="institution" class=""><?= lang('Hr.institution') ?></label>
             <input type="text" class="form-control" name="institution" id="institution" value="<?= old('institution', $educationHistory['institution'] ?? '') ?>" required>
         </div>
         <div class="mb-3">
-            <label for="start_date" class=""><?= lang('Jobs.startDate') ?></label>
+            <label for="start_date" class=""><?= lang('Hr.startDate') ?></label>
             <input type="text" class="form-control" name="start_date" id="start_date" value="<?= old('start_date', $educationHistory['start_date'] ?? '') ?>" required>
         </div>
         <div class="mb-3">
-            <label for="end_date" class=""><?= lang('Jobs.endDate') ?></label>
+            <label for="end_date" class=""><?= lang('Hr.endDate') ?></label>
             <input type="text" class="form-control" name="end_date" id="end_date" value="<?= old('end_date', $educationHistory['end_date'] ?? '') ?>" required>
         </div>
         <div class="mb-3">
-            <label for="cgpa" class=""><?= lang('Jobs.cgpa') ?></label>
+            <label for="cgpa" class=""><?= lang('Hr.cgpa') ?></label>
             <input type="text" class="form-control" name="cgpa" id="cgpa" value="<?= old('cgpa', $educationHistory['cgpa'] ?? '') ?>">
         </div>
           
-        <div class="modal-footer">
-          <button type="submit" class="btn btn-primary rounded-pill"><?= lang('Jobs.save') ?></button>
+        <div class="modal-footer border-0">
+          <button type="submit" class="btn btn-primary rounded-pill"><?= lang('Hr.save') ?></button>
           <button type="button" class="btn btn-light rounded-pill" data-bs-dismiss="modal" onclick="closeModal()"><?= lang('Branches.cancel') ?></button>
         </div>
       </div>

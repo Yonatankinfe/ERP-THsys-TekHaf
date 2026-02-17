@@ -2,10 +2,21 @@
 <?php $this->section('main') ?>
 
 <x-page-head>
-    <div class="row">
+    <div class="row align-items-center">
         <div class="col">
-            <a href="<?= site_url(ADMIN_AREA . '/hr/employees') ?>" class="back">← <?= lang('Hr.employeeTitle') ?></a>
+            <a href="<?= site_url(ADMIN_AREA . '/hr/employees') ?>" class="back">
+                ← <?= lang('Hr.employeeTitle') ?>
+            </a>
         </div>
+
+        <?php if (auth()->user()->can('employees.create')): ?>
+            <div class="col-auto text-end">
+                <a href="<?= $adminLink . 'edit/' . esc($employee->hash_id) ?>"
+                class="btn btn-primary px-4 py-2 rounded-pill">
+                    <?= lang('Hr.edit') ?>
+                </a>
+            </div>
+        <?php endif ?>
     </div>
 </x-page-head>
 
@@ -86,16 +97,6 @@
                 </div>
                 </div>
             </div>
-        </div>
-
-        <div class="mt-3 mt-md-0 ms-md-3 flex-shrink-0">
-            <?php if (auth()->user()->can('employees.create')): ?>
-                <div class="">
-                    <a href="<?= $adminLink . 'edit/' . esc($employee->hash_id) ?>" class="d-inline-flex align-items-center btn btn-primary px-4 py-2 rounded-pill">
-                        <?= lang('Hr.edit') ?>
-                    </a>
-                </div>
-            <?php endif ?>
         </div>
     </div>
 </x-admin-box>

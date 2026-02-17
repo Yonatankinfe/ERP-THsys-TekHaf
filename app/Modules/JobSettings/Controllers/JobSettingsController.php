@@ -611,19 +611,47 @@ class JobSettingsController extends AdminController
         ]);
     }
 
+    /**
+     * Store a newly created resource in storage.
+     */
     public function storePosition(): RedirectResponse
     {
-        $rules = [
-            'title'       => 'required|string|min_length[2]|max_length[255]',
-            'grade_id'    => 'required|integer|is_not_unique[grades.id]',
-            'level_id'    => 'permit_empty|integer|is_not_unique[levels.id]',
-            'department'  => 'permit_empty|string|max_length[100]',
-            'description' => 'permit_empty|string|max_length[1000]',
-        ];
+        $validation = \Config\Services::validation();        
 
-        if (! $this->validate($rules)) {
-            return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
-        }
+        $rules = [
+            'title' => [
+                'label' => 'Title',
+                'rules' => 'required|string|min_length[2]|max_length[255]',
+            ],
+            'grade_id' => [
+                'label' => 'Grade',
+                'rules' => 'required|integer|is_not_unique[grades.id]',
+            ],
+            'level_id' => [
+                'label' => 'Level',
+                'rules' => 'permit_empty|integer|is_not_unique[levels.id]',
+            ],
+            'department' => [
+                'label' => 'Department',
+                'rules' => 'permit_empty|string|max_length[100]',
+            ],
+
+            'description' => [
+                'label' => 'Description',
+                'rules' => 'permit_empty|string|max_length[1000]',
+            ],
+        ];        
+
+        // If validation fails, redisplay the form with error messages
+        if (!$this->validate($rules)) {
+            
+            foreach ($validation->getErrors() as $message) {
+                echo alert('danger', "$message");
+            }
+            exit();
+        }        
+
+
 
         $gradeId = (int) $this->request->getPost('grade_id');
         $levelId = $this->request->getPost('level_id') ? (int) $this->request->getPost('level_id') : null;
@@ -644,7 +672,9 @@ class JobSettingsController extends AdminController
 
         $this->positions->insert($data);
 
-        return redirect()->to($this->baseLink)->with('success', 'Position created successfully.');
+        echo alert('primary', 'Position created successfully.');
+        exit();
+        //return redirect()->to($this->baseLink)->with('success', 'Position created successfully.');
     }
 
     public function showPosition(string $hashId)
