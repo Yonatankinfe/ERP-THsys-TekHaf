@@ -1,9 +1,7 @@
 <?php $this->extend('master') ?>
-
 <?php $this->section('main') ?>
 
 <x-page-head>
-    <x-module-title><i data-lucide="briefcase"></i></x-module-title>
     <h2><?= lang('JobSettings.moduleTitle') ?></h2>
 </x-page-head>
 
@@ -62,7 +60,7 @@
             </div>
 
             <div class="table-responsive">
-                <table class="table table-borderless table-hover align-middle">
+                <table class="table table-hover align-middle">
                     <thead>
                         <tr>
                             <th><?= lang('JobSettings.code') ?></th>
@@ -88,9 +86,7 @@
                                     <td><?= esc(mb_strimwidth($grade->description ?? '', 0, 80, '...')) ?></td>
                                     <td class="text-end">
                                         <div class="dropdown">
-                                            <button class="btn btn-sm btn-light dropdown-toggle" type="button" data-bs-toggle="dropdown">
-                                                <i class="fas fa-ellipsis-h"></i>
-                                            </button>
+                                            <button class="btn btn-default btn-sm dropdown-toggle btn-3-dots" type="button" data-bs-toggle="dropdown"></button>
                                             <ul class="dropdown-menu dropdown-menu-end">
                                                 <li>
                                                     <a class="dropdown-item" href="#"
@@ -99,9 +95,10 @@
                                                         hx-trigger="click"
                                                         hx-swap="innerHTML"
                                                         _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                                        <i class="fas fa-eye me-2"></i><?= lang('JobSettings.showGrade') ?>
+                                                        <i class="fas fa-eye me-2"></i><?= lang('JobSettings.showDetails') ?>
                                                     </a>
                                                 </li>
+                                                <li><hr class="dropdown-divider"></li>
                                                 <li>
                                                     <a class="dropdown-item" href="#"
                                                         hx-get="<?= $gradesLink . 'edit/' . esc($grade->hash_id) ?>"
@@ -112,6 +109,7 @@
                                                         <i class="fas fa-pencil-alt me-2"></i><?= lang('JobSettings.editGrade') ?>
                                                     </a>
                                                 </li>
+                                                <li><hr class="dropdown-divider"></li>
                                                 <li>
                                                     <a class="dropdown-item text-danger" href="#"
                                                         hx-get="<?= $gradesLink . 'delete/' . esc($grade->hash_id) ?>"
@@ -351,7 +349,7 @@
                                         </div>
                                     </div>
                                     <div class="d-flex justify-content-end gap-2 pt-4">
-                                        <button id="positions-clear-filters-button" class="btn btn-light">Clear Filters</button>
+                                        <button id="positions-clear-filters-button" class="btn btn-light px-4 rounded-pill">Clear filters</button>
                                     </div>
                                 </div>
                             </div>
@@ -361,7 +359,7 @@
             <?php endif; ?>
 
             <div class="table-responsive">
-                <table class="table table-borderless table-hover align-middle" id="positions-table">
+                <table class="table table-hover align-middle" id="positions-table">
                     <thead>
                         <tr>
                             <th><?= lang('JobSettings.name') ?></th>
@@ -398,7 +396,7 @@
                                         <?php if ($position->level_number): ?>
                                             Level <?= esc($position->level_number) ?>
                                         <?php else: ?>
-                                            <span class="text-muted">—</span>
+                                            <span class="text-muted"> </span>
                                         <?php endif; ?>
                                     </td>
                                     <td><?= esc($position->department ?? '—') ?></td>
