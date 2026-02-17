@@ -5,7 +5,7 @@
           <div class="modal-content">
             <div class="modal-header">
               <h5 class="modal-title" id="rejectModalLabel"><?= lang('Company.add') ?></h5>
-              <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="<?= lang('Branches.close') ?>"onclick="closeModal()"></button>
+              <button type="button" class="position-absolute top-0 end-0 p-3 m-3 btn-close bg-secondary bg-opacity-10 rounded-pill" data-bs-dismiss="modal" aria-label="<?= lang('Branches.close') ?>"onclick="closeModal()"></button>
             </div>
             <div class="modal-body">
                 <div class="row g-3 mb-4">

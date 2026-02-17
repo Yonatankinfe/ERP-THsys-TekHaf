@@ -5,7 +5,7 @@
         <div class="modal-content">
             <div class="modal-header border-0">
                 <h5 class="modal-title"><?= lang('JobSettings.addLevel') ?></h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"
+                <button type="button" class="position-absolute top-0 end-0 p-3 m-3 btn-close bg-secondary bg-opacity-10 rounded-pill" data-bs-dismiss="modal" aria-label="Close"
                     onclick="document.getElementById('modal').remove(); document.getElementById('modal-backdrop').remove();"></button>
             </div>
             <form action="<?= $levelsLink . 'store' ?>" method="post">
