@@ -410,10 +410,10 @@
                                         <?php endif; ?>
                                     </td>
                                     <td class="text-end">
+
+
                                         <div class="dropdown">
-                                            <button class="btn btn-sm btn-light dropdown-toggle" type="button" data-bs-toggle="dropdown">
-                                                <i class="fas fa-ellipsis-h"></i>
-                                            </button>
+                                            <button class="btn btn-default btn-sm dropdown-toggle btn-3-dots" type="button"  data-bs-toggle="dropdown" aria-expanded="false"></button>
                                             <ul class="dropdown-menu dropdown-menu-end">
                                                 <li>
                                                     <a class="dropdown-item" href="#"
@@ -422,9 +422,10 @@
                                                         hx-trigger="click"
                                                         hx-swap="innerHTML"
                                                         _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                                        <i class="fas fa-eye me-2"></i><?= lang('JobSettings.showPosition') ?>
+                                                        <i class="fas fa-eye me-2"></i><?= lang('JobSettings.showDetails') ?>
                                                     </a>
                                                 </li>
+                                                <li><hr class="dropdown-divider"></li>
                                                 <li>
                                                     <a class="dropdown-item" href="#"
                                                         hx-get="<?= $positionsLink . 'edit/' . esc($position->hash_id) ?>"
@@ -435,6 +436,7 @@
                                                         <i class="fas fa-pencil-alt me-2"></i><?= lang('JobSettings.editPosition') ?>
                                                     </a>
                                                 </li>
+                                                <li><hr class="dropdown-divider"></li>
                                                 <li>
                                                     <a class="dropdown-item text-danger" href="#"
                                                         hx-get="<?= $positionsLink . 'delete/' . esc($position->hash_id) ?>"
