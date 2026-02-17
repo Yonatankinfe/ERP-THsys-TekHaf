@@ -217,7 +217,7 @@ if (!is_null($employee->id ?? null)) {
                 <button class="nav-link text-dark fw-semibold" id="position-history-tab"
                     data-bs-toggle="tab" data-bs-target="#position-history" type="button"
                     role="tab" aria-controls="position-history" aria-selected="false">
-                    <i class="bi bi-clock-history me-3 fs-4"></i>Position History
+                    <i class="bi bi-clock-history me-3 fs-4"></i>Position history
                 </button>
             </li>
         </ul>
@@ -787,7 +787,7 @@ if (!is_null($employee->id ?? null)) {
         <div class="tab-pane fade" id="position-history" role="tabpanel" aria-labelledby="position-history-tab">
             <h4 class="fs-6 fw-bold d-flex align-items-center pt-3 pb-3 mb-3 text-dark">
                 <i class="bi bi-clock-history me-2 text-info fs-5"></i>
-                <span>Position History</span>
+                <span>Position history</span>
             </h4>
 
             <div class="card mb-4">
@@ -882,7 +882,7 @@ if (!is_null($employee->id ?? null)) {
                 <!-- Payroll Settings Section -->
                 <h4 class="fs-6 fw-bold d-flex align-items-center pt-3 pb-3 mb-3 text-dark">
                     <i data-lucide="settings" class="me-2 text-info" style="width:18px;"></i>
-                    <span>Payroll Settings</span>
+                    <span>Payroll settings</span>
                 </h4>
 
             <div class="row g-4 mb-5 px-2">
@@ -997,7 +997,7 @@ if (!is_null($employee->id ?? null)) {
                     <label for="position_salary" class="">Base salary (ETB)</label>
                     <div class="line-input-group d-flex align-items-center border-bottom">
                         <i class="bi bi-currency-dollar fs-5 text-secondary me-3"></i>
-                        <input type="number" step="0.01" class="form-control border-0 shadow-none px-0" id="position_salary" name="position_salary" value="<?= esc($positionSalaryValue) ?>" readonly>
+                        <input type="number" step="0.01" class="form-control border-0 shadow-none px-0" id="position_salary" name="position_salary" value="<?= esc($positionSalaryValue) ?>" >
                     </div>
                 </div>
 
@@ -1100,7 +1100,7 @@ if (!is_null($employee->id ?? null)) {
     <!-- Bank Accounts Section -->
     <h4 class="fs-6 fw-bold d-flex align-items-center pt-3 pb-3 mb-3 text-dark">
         <i data-lucide="credit-card" class="me-2 text-info" style="width:18px;"></i>
-        <span>Bank Accounts</span>
+        <span>Bank accounts</span>
     </h4>
 
     <div class="card mb-4">
