@@ -205,6 +205,21 @@
                         </div>
                         
                         <?php if (!empty($sheets)): ?>
+                            <?php
+                                $benefitTotalsByEmployee = [];
+                                foreach (($benefits ?? []) as $benefitRow) {
+                                    $employeeId = $benefitRow->employee_id ?? null;
+                                    if ($employeeId === null) {
+                                        continue;
+                                    }
+
+                                    $amount = (float) ($benefitRow->amount ?? 0);
+                                    if (! isset($benefitTotalsByEmployee[$employeeId])) {
+                                        $benefitTotalsByEmployee[$employeeId] = 0.0;
+                                    }
+                                    $benefitTotalsByEmployee[$employeeId] += $amount;
+                                }
+                            ?>
                             <div class="table-responsive">
                                 <table class="table table-hover mb-0">
                                     <thead class="table-light">
@@ -217,6 +232,7 @@
                                             <th><?= lang('Payroll.employeeName') ?></th>
                                             <th class="text-end"><?= lang('Payroll.basicSalary') ?></th>
                                             <th class="text-end"><?= lang('Payroll.overtime') ?></th>
+                                            <th class="text-end"><?= lang('Payroll.benefitsAllowances') ?></th>
                                             <th class="text-end"><?= lang('Payroll.grossPay') ?></th>
                                             <th class="text-end"><?= lang('Payroll.totalDeductions') ?></th>
                                             <th class="text-end"><?= lang('Payroll.netPay') ?></th>
@@ -258,6 +274,7 @@
                                                 </td>
                                                 <td class="text-end"><?= number_format($sheet->basic_salary, 2) ?></td>
                                                 <td class="text-end"><?= number_format($sheet->overtime_pay, 2) ?></td>
+                                                <td class="text-end"><?= number_format((float) ($benefitTotalsByEmployee[$sheet->employee_id] ?? 0), 2) ?></td>
                                                 <td class="text-end fw-medium"><?= number_format($sheet->gross_pay, 2) ?></td>
                                                 <td class="text-end text-danger"><?= number_format($sheet->total_deductions, 2) ?></td>
                                                 <td class="text-end fw-bold text-success"><?= number_format($sheet->net_pay, 2) ?></td>

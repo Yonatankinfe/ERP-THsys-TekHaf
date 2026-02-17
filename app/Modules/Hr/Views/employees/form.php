@@ -924,8 +924,8 @@ if (!is_null($employee->id ?? null)) {
                     <label for="position_id" class="">Position</label>
                     <div class="line-input-group d-flex align-items-center border-bottom">
                         <i class="bi bi-briefcase fs-5 text-secondary me-3"></i>
-                        <select class="form-select border-0 shadow-none px-0" id="position_id" name="position_id">
-                            <option value=""><?= esc($selectPositionLabel) ?></option>
+                        <select id="position_id" name="position_id" data-placeholder="Select a position" class="form-select border-0 shadow-none px-0">
+                            <option value=""></option>
                             <?php foreach ($positionsOptions as $positionOption): ?>
                                 <option value="<?= esc($positionOption->id) ?>" <?= (string) $selectedPositionId === (string) $positionOption->id ? 'selected' : '' ?>>
                                     <?= esc($positionOption->title) ?>
@@ -934,6 +934,34 @@ if (!is_null($employee->id ?? null)) {
                         </select>
                     </div>
                 </div>
+
+                <script>
+                document.addEventListener('DOMContentLoaded', function () {
+                    const el = document.getElementById('position_id');
+                    if (el && typeof TomSelect !== 'undefined' && !el.tomselect) {
+                        new TomSelect(el, {
+                            controlClass: 'ts-control form-control',
+                            copyClassesToDropdown: false,
+                            placeholder: 'Select a position',
+                            maxItems: 1,
+                            hideSelected: true,
+                            closeAfterSelect: true,
+                            allowEmptyOption: true,
+                            searchField: ['text'], // THIS enables the search/filter
+                            searchConjunction: 'and',
+                            sortField: {
+                                field: 'text',
+                                direction: 'asc'
+                            },
+                            render: {
+                                option: function(data, escape) {
+                                    return '<div>' + escape(data.text) + '</div>';
+                                }
+                            }
+                        });
+                    }
+                });
+                </script>
 
                 <div class="col-md-6">
                     <label for="position_grade_id" class="">Grade</label>
@@ -966,7 +994,7 @@ if (!is_null($employee->id ?? null)) {
                 </div>
 
                 <div class="col-md-6">
-                    <label for="position_salary" class="">Base Salary (ETB)</label>
+                    <label for="position_salary" class="">Base salary (ETB)</label>
                     <div class="line-input-group d-flex align-items-center border-bottom">
                         <i class="bi bi-currency-dollar fs-5 text-secondary me-3"></i>
                         <input type="number" step="0.01" class="form-control border-0 shadow-none px-0" id="position_salary" name="position_salary" value="<?= esc($positionSalaryValue) ?>" readonly>
@@ -974,7 +1002,7 @@ if (!is_null($employee->id ?? null)) {
                 </div>
 
                 <div class="col-md-6">
-                    <label for="position_start_date" class="">Effective Date</label>
+                    <label for="position_start_date" class="">Effective date</label>
                     <div class="line-input-group d-flex align-items-center border-bottom">
                         <i class="bi bi-calendar-event fs-5 text-secondary me-3"></i>
                         <input type="date" class="form-control border-0 shadow-none px-0" id="position_start_date" name="position_start_date" value="<?= esc($positionStartDate) ?>">
@@ -982,7 +1010,7 @@ if (!is_null($employee->id ?? null)) {
                 </div>
 
                 <div class="col-md-6">
-                    <label for="position_reason" class="">Change Reason</label>
+                    <label for="position_reason" class="">Change reason</label>
                     <div class="line-input-group d-flex align-items-start border-bottom">
                         <i class="bi bi-chat-text fs-5 text-secondary me-3 mt-1"></i>
                         <textarea class="form-control border-0 shadow-none px-0" id="position_reason" name="position_reason" rows="2" placeholder="Optional"><?= esc($positionReason) ?></textarea>
@@ -990,7 +1018,7 @@ if (!is_null($employee->id ?? null)) {
                 </div>
 
                 <div class="col-md-6">
-                    <label for="labour_union_member" class="">Labour Union Member</label>
+                    <label for="labour_union_member" class="">Labour union member</label>
                     <div class="line-input-group d-flex align-items-center border-bottom">
                         <i class="bi bi-people fs-5 text-secondary me-3"></i>
                         <select class="form-select border-0 shadow-none px-0" id="labour_union_member" name="labour_union_member">
@@ -1002,11 +1030,11 @@ if (!is_null($employee->id ?? null)) {
                 </div>
 
                 <div class="col-md-6">
-                    <label for="provident_fund_plan_code" class="">Provident Fund Plan</label>
+                    <label for="provident_fund_plan_code" class="">Provident fund plan</label>
                     <div class="line-input-group d-flex align-items-center border-bottom">
                         <i class="bi bi-piggy-bank fs-5 text-secondary me-3"></i>
                         <select class="form-select border-0 shadow-none px-0" id="provident_fund_plan_code" name="provident_fund_plan_code">
-                            <option value="">Select Provident Fund Plan</option>
+                            <option value="">Select provident fund plan</option>
                             <?php if (isset($providentFundPlans) && !empty($providentFundPlans)): ?>
                                 <?php foreach ($providentFundPlans as $plan): ?>
                                     <?php $selected = old('provident_fund_plan_code', $employee->provident_fund_plan_code ?? '') == $plan->plan_code ? 'selected' : ''; ?>
@@ -1024,7 +1052,7 @@ if (!is_null($employee->id ?? null)) {
                 </div>
 
                 <div class="col-md-6">
-                    <label for="pension_rule_code" class="">Pension Rule</label>
+                    <label for="pension_rule_code" class="">Pension rule</label>
                     <div class="line-input-group d-flex align-items-center border-bottom">
                         <i class="bi bi-shield-check fs-5 text-secondary me-3"></i>
                         <select class="form-select border-0 shadow-none px-0" id="pension_rule_code" name="pension_rule_code">
@@ -1045,7 +1073,7 @@ if (!is_null($employee->id ?? null)) {
                 </div>
 
                 <div class="col-md-12">
-                    <label for="provident_fund_bank_account" class="">Provident Fund Bank Account</label>
+                    <label for="provident_fund_bank_account" class="">Provident fund bank account</label>
                     <div class="line-input-group d-flex align-items-center border-bottom">
                         <i class="bi bi-bank fs-5 text-secondary me-3"></i>
                         <input type="text" class="form-control border-0 shadow-none px-0" id="provident_fund_bank_account" name="provident_fund_bank_account" value="<?= old('provident_fund_bank_account', $employee->provident_fund_bank_account ?? '') ?>">
@@ -1064,7 +1092,7 @@ if (!is_null($employee->id ?? null)) {
     <div class="row px-2 mb-4">
         <div class="col-12">
             <button type="button" class="btn btn-primary" onclick="savePayrollSettings()">
-                <i class="bi bi-save me-1"></i> Save Payroll Settings
+                <i class="bi bi-save me-1"></i> Save payroll settings
             </button>
         </div>
     </div>
