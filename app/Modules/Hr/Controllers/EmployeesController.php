@@ -1348,10 +1348,9 @@ class EmployeesController extends AdminController
     }
 
     /**
-     * creat employee and user using CSV or XLSX file
+     * Create employee and user using CSV or XLSX file
      * 
-     * @return Redirect Responce 
-     * 
+     * @return Redirect Response 
      */
     public function import()
     {
@@ -1368,7 +1367,7 @@ class EmployeesController extends AdminController
                 ->to($this->adminLink)
                 ->with("error", "No valid file uploaded.");
         }
-    
+
         $extension = strtolower($file->getExtension());
         if (!in_array($extension, ['csv', 'xlsx'])) { // Dropped 'xls' support
             return redirect()
@@ -1475,7 +1474,7 @@ class EmployeesController extends AdminController
                 for ($i = 0; $i < count($tempRows); $i++) {
                     $full = array_fill(0, $maxCols, '');
                     foreach ($tempRows[$i] as $k => $v) {
-                        $full[$k] = $v;
+                        $full[$k] = trim($v); // Trim here for cleanliness
                     }
                     $tempRows[$i] = $full;
                 }
@@ -1505,14 +1504,16 @@ class EmployeesController extends AdminController
                     continue;
                 }
 
-                // Map to postData keys
+                // Map to postData keys using normalized headers
                 $postData = [];
-                $postData['first_name'] = trim($data['First Name'] ?? '');
-                $postData['last_name'] = trim($data['Last Name'] ?? '');
-                $postData['grand_father_name'] = trim($data['Grand Father Name'] ?? '');
-                $postData['primary_email'] = trim($data['Email'] ?? '');
-                $postData['telephone_number'] = trim($data['Telephone Number'] ?? '');
-                $postData['telephone_number'] = trim($data[' Gender '] ?? '');
+                $postData['first_name'] = trim($data['first_name'] ?? '');
+                $postData['last_name'] = trim($data['last_name'] ?? '');
+                $postData['grand_father_name'] = trim($data['grand_father_name'] ?? '---');
+                $postData['primary_email'] = trim($data['email'] ?? '');
+                $postData['telephone_number'] = trim($data['telephone_number'] ?? '');
+                $postData['gender'] = trim($data['gender'] ?? ''); // Adjust if header has notes, e.g., $data['gender(male,_female)']
+                $postData['date_of_birth'] = trim($data['date_of_birth'] ?? ''); // Optional mapping
+                $postData['hire_date'] = trim($data['hire_date'] ?? ''); // Optional mapping
 
                 // Proceed with user and employee creation (mimicking save() logic for new entries)
                 $employeeId = null;
@@ -1537,7 +1538,7 @@ class EmployeesController extends AdminController
                 $userRules = [
                     "first_name" => "required|min_length[2]|max_length[255]",
                     "last_name" => "required|min_length[2]|max_length[255]",
-                    "grand_father_name" => "required|min_length[2]|max_length[255]",
+                    //"grand_father_name" => "min_length[2]|max_length[255]",
                     "primary_email" => "permit_empty|valid_email",
                 ];
 
