@@ -620,17 +620,6 @@ if (!is_null($employee->id ?? null)) {
                 </div>
 
                 <div class="col-md-6">
-                    <label for="email" class=""><?= lang('Hr.primaryEmail') ?></label>
-                    <div class="line-input-group d-flex align-items-center border-bottom">
-                        <i class="bi bi-envelope-at fs-5 text-secondary me-3"></i>
-                        <input type="email" class="form-control border-0 shadow-none px-0" 
-                            id="email" name="email" 
-                            value="<?= old('email', $user->email ?? '') ?>" 
-                            <?= isset($employee->id) ? 'readonly' : '' ?>>
-                    </div>
-                </div>
-
-                <div class="col-md-6">
                     <label for="secondary_email" class=""><?= lang('Hr.secondaryEmail') ?></label>
                     <div class="line-input-group d-flex align-items-center border-bottom">
                         <i class="bi bi-envelope fs-5 text-secondary me-3"></i>
@@ -639,6 +628,8 @@ if (!is_null($employee->id ?? null)) {
                             value="<?= old('secondary_email', $employee->secondary_email ?? '') ?>">
                     </div>
                 </div>
+
+                
 
                
 
