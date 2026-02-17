@@ -36,5 +36,8 @@ return [
     'isActive'    => 'Active',
     'created'     => 'Created',
     'actions'     => 'Actions',
+    'showDetails' => 'Show details',
+    'edit' => 'Edit',
+    'delete' => 'Delete',
 ];
 
