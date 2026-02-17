@@ -658,3 +658,39 @@ input[type="checkbox"]:indeterminate {
     margin-bottom: 8px;
     color: var(--text-color);
 }
+
+
+
+
+/* Reusable wrapper for TomSelect + Floating Labels */
+.ts-floating.form-floating > .ts-wrapper.form-control {
+    padding: 0;
+    height: calc(3.5rem + 2px); /* Matches Bootstrap 5 default height */
+}
+
+.ts-floating.form-floating > .ts-wrapper .ts-control {
+    padding-top: 1.625rem;
+    padding-bottom: 0.625rem;
+    border: none;
+    background: transparent;
+    box-shadow: none;
+    display: flex;
+    align-items: center;
+}
+
+/* Logic to move the label up when the select has data or is clicked */
+.ts-floating.form-floating > .ts-wrapper.has-items + label,
+.ts-floating.form-floating > .ts-wrapper.focus + label {
+    transform: scale(0.85) translateY(-0.5rem) translateX(0.15rem);
+    opacity: 0.65;
+}
+
+/* Fix for the dropdown arrow position */
+.ts-floating.form-floating .ts-wrapper.single .ts-control {
+    background-position: right 0.75rem center;
+}
+
+
+.ts-dropdown {
+    z-index: 1060 !important; /* Bootstrap modal is 1055 */
+}

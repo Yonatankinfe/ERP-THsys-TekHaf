@@ -221,7 +221,7 @@
                                         <div class="fw-medium"><?= $period->getDateRange() ?></div>
                                         <div class="text-muted small">
                                             <?= $period->getDaysInPeriod() ?> <?= lang('PayrollPeriods.days') ?> 
-                                            (<?= $period->getWorkingDaysInPeriod() ?> <?= lang('PayrollPeriods.workingDays') ?>)
+                                            <!-- (<?= $period->getWorkingDaysInPeriod() ?> <?= lang('PayrollPeriods.workingDays') ?>) -->
                                         </div>
                                     </td>
                                     <td class="px-4 py-3">
