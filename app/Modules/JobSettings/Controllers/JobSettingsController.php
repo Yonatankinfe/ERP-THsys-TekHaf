@@ -792,4 +792,3 @@ class JobSettingsController extends AdminController
         return (int) $level->grade_id === $gradeId;
     }
 }
-

@@ -100,7 +100,7 @@
         </div>
     </div>
 </div>
-<div class="modal-backdrop fade show" id="modal-backdrop"></div>
+
 
 <script>
     (function () {

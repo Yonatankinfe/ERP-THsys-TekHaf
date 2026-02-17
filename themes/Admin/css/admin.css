@@ -659,9 +659,6 @@ input[type="checkbox"]:indeterminate {
     color: var(--text-color);
 }
 
-
-
-
 /* Reusable wrapper for TomSelect + Floating Labels */
 .ts-floating.form-floating > .ts-wrapper.form-control {
     padding: 0;
