@@ -231,10 +231,10 @@ $documents_links = [
 
         <!-- Payroll Group -->
         <li class="nav-item">
-            <a class="nav-link <?= is_active_url(['payroll', 'loans']) ?>" data-bs-toggle="collapse" href="#payrollGroup" role="button">
+            <a class="nav-link <?= is_active_url(['payroll/periods', 'payroll/work-entries', 'loans']) ?>" data-bs-toggle="collapse" href="#payrollGroup" role="button">
                 <i class="fas fa-money-check-alt"></i> <span>Payroll<i class="fas fa-angle-down float-end"></i></span>
             </a>            
-            <div class="collapse <?= is_active_collapse(['payroll', 'loans']) ?>" id="payrollGroup">
+            <div class="collapse <?= is_active_collapse(['payroll/periods', 'payroll/work-entries', 'loans']) ?>" id="payrollGroup">
                 <ul class="nav flex-column px-0">
                     <?php foreach ($payroll_links as $payroll => $url): ?>
                     <li class="nav-item">
@@ -425,13 +425,13 @@ $documents_links = [
 
         <!-- Settings Group -->
         <li class="nav-item">
-        <a class="nav-link <?= is_active_url(['settings/banks', 'settings/consent', 'settings/departments', 'settings/email', 'settings/general', 'settings/predefined-feedback', 'settings/qpmitems', 'settings/tax-rates', 'settings/groups', 'settings/users', 'settings/widgets', 'settings/documents', 'items/categories', 'payroll/banks', 'payroll/vehicles', 'payroll/income-tax-rules', 'payroll/benefit-types', 'payroll/deduction-types', 'payroll/provident-fund-plans', 'payroll/pension-rules']) ?>" data-bs-toggle="collapse" href="#settingsGroup" role="button" aria-expanded="false" aria-controls="settingsGroup">
+        <a class="nav-link <?= is_active_url(['settings/banks', 'settings/consent', 'settings/departments', 'settings/email', 'settings/general', 'settings/predefined-feedback', 'settings/qpmitems', 'settings/tax-rates', 'settings/groups', 'settings/users', 'settings/widgets', 'settings/documents', 'items/categories', 'payroll/banks', 'payroll/vehicles', 'payroll/income-tax-rules', 'payroll/benefit-types', 'payroll/deduction-types', 'payroll/provident-fund-plans', 'payroll/pension-rules', 'settings/job-settings']) ?>" data-bs-toggle="collapse" href="#settingsGroup" role="button" aria-expanded="false" aria-controls="settingsGroup">
 
         <i class="fas fas fa-cog"></i> <span>Settings
         <i class="fas fa-angle-down float-end"></i></span>
         </a>
         
-         <div class="collapse <?= is_active_collapse(['settings/banks', 'settings/consent', 'settings/departments', 'settings/email', 'settings/general', 'settings/predefined-feedback', 'settings/qpmitems', 'settings/tax-rates', 'settings/groups', 'settings/users', 'settings/widgets', 'settings/documents', 'items/categories', 'payroll/banks', 'payroll/vehicles', 'payroll/income-tax-rules', 'payroll/benefit-types', 'payroll/deduction-types', 'payroll/provident-fund-plans', 'payroll/pension-rules']) ?>" id="settingsGroup">            
+         <div class="collapse <?= is_active_collapse(['settings/banks', 'settings/consent', 'settings/departments', 'settings/email', 'settings/general', 'settings/predefined-feedback', 'settings/qpmitems', 'settings/tax-rates', 'settings/groups', 'settings/users', 'settings/widgets', 'settings/documents', 'items/categories', 'payroll/banks', 'payroll/vehicles', 'payroll/income-tax-rules', 'payroll/benefit-types', 'payroll/deduction-types', 'payroll/provident-fund-plans', 'payroll/pension-rules', 'settings/job-settings']) ?>" id="settingsGroup">            
         <ul class="nav flex-column px-0">
             <?php foreach ($settings_links as $setting => $url): ?>  <li class="nav-item">
                     <a class="nav-link <?= is_active_url(["$url"]) ?>" href="<?= site_url(ADMIN_AREA . '/' . $url) ?>">
