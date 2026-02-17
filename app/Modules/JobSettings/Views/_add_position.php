@@ -27,8 +27,8 @@
                     </div>
                     <div class="row g-3 mb-3">
                         <div class="col-md-6">
-                            <label class="form-label" for="grade_id"><?= lang('JobSettings.grade') ?> <span class="text-danger">*</span></label>
-                            <select name="grade_id" id="grade_id" class="form-select <?= isset($errors['grade_id']) ? 'is-invalid' : '' ?>" required>
+                            <label class="form-label"><?= lang('JobSettings.grade') ?> <span class="text-danger">*</span></label>
+                            <select id="position_grade_id" name="grade_id" class="form-select <?= isset($errors['grade_id']) ? 'is-invalid' : '' ?>">
                                 <option value="">Select grade</option>
                                 <?php foreach ($gradeOptions as $grade): ?>
                                     <option value="<?= esc($grade->id) ?>" <?= set_select('grade_id', $grade->id) ?>>
@@ -41,11 +41,11 @@
                             <?php endif; ?>
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label" for="level_id"><?= lang('JobSettings.level') ?></label>
-                            <select name="level_id" id="level_id" class="form-select <?= isset($errors['level_id']) ? 'is-invalid' : '' ?>">
+                            <label class="form-label"><?= lang('JobSettings.level') ?></label>
+                            <select id="position_level_id" name="level_id" class="form-select <?= isset($errors['level_id']) ? 'is-invalid' : '' ?>">
                                 <option value="">Optional</option>
                                 <?php foreach ($levelOptions as $level): ?>
-                                    <option value="<?= esc($level->id) ?>" <?= set_select('level_id', $level->id) ?>>
+                                    <option value="<?= esc($level->id) ?>" <?= set_select('level_id', $level->id) ?> data-grade-id="<?= esc($level->grade_id) ?>">
                                         <?= esc($level->grade_code) ?> · Level <?= esc($level->level_number) ?>
                                     </option>
                                 <?php endforeach; ?>
@@ -101,3 +101,55 @@
     </div>
 </div>
 
+
+<script>
+    (function () {
+        const gradeSelect = document.getElementById('position_grade_id');
+        const levelSelect = document.getElementById('position_level_id');
+        if (!gradeSelect || !levelSelect) {
+            return;
+        }
+
+        const allLevelOptions = Array.from(levelSelect.querySelectorAll('option')).map((opt) => {
+            return {
+                value: opt.value,
+                text: opt.text,
+                selected: opt.selected,
+                gradeId: opt.getAttribute('data-grade-id'),
+                isPlaceholder: opt.value === ''
+            };
+        });
+
+        function renderLevelsForGrade(gradeId) {
+            const previousValue = levelSelect.value;
+
+            levelSelect.innerHTML = '';
+            for (const opt of allLevelOptions) {
+                if (opt.isPlaceholder) {
+                    const o = document.createElement('option');
+                    o.value = opt.value;
+                    o.textContent = opt.text;
+                    levelSelect.appendChild(o);
+                    continue;
+                }
+
+                if (!gradeId || opt.gradeId === gradeId) {
+                    const o = document.createElement('option');
+                    o.value = opt.value;
+                    o.textContent = opt.text;
+                    o.setAttribute('data-grade-id', opt.gradeId);
+                    levelSelect.appendChild(o);
+                }
+            }
+
+            const stillExists = Array.from(levelSelect.options).some((o) => o.value === previousValue);
+            levelSelect.value = stillExists ? previousValue : '';
+        }
+
+        gradeSelect.addEventListener('change', function () {
+            renderLevelsForGrade(gradeSelect.value);
+        });
+
+        renderLevelsForGrade(gradeSelect.value);
+    })();
+</script>

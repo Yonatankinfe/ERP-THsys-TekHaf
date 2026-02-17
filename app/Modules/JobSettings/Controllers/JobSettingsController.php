@@ -5,7 +5,7 @@ namespace App\Modules\JobSettings\Controllers;
 use App\Modules\JobSettings\Models\GradeModel;
 use App\Modules\JobSettings\Models\LevelModel;
 use App\Modules\JobSettings\Models\PositionsModel;
-use App\Modules\Employees\Models\EmployeesModel;
+use App\Modules\Hr\Models\EmployeesModel;
 use App\Modules\Departments\Models\DepartmentsModel;
 use Bonfire\Core\AdminController;
 use CodeIgniter\HTTP\RedirectResponse;
@@ -702,11 +702,13 @@ class JobSettingsController extends AdminController
 
         $gradeOptions = $this->grades->orderBy('code', 'ASC')->findAll();
         $levelOptions = $this->levels->withGrades();
+        $departmentOptions = $this->departments->where('status', 1)->orderBy('title', 'ASC')->findAll();
 
         return $this->render($this->viewPrefix . '_edit_position', [
             'position'      => $position,
             'gradeOptions'  => $gradeOptions,
             'levelOptions'  => $levelOptions,
+            'departmentOptions' => $departmentOptions,
             'positionsLink' => $this->positionsLink,
         ]);
     }
@@ -790,4 +792,3 @@ class JobSettingsController extends AdminController
         return (int) $level->grade_id === $gradeId;
     }
 }
-
