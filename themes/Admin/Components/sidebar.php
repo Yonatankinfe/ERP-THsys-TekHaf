@@ -82,7 +82,7 @@ $report_links = [
     lang('MaintenanceReports.pageTitle') => 'reports/maintenance',
     'Parts usage by vehicle' => 'reports/maintenance/parts-usage-by-vehicle',
     'Documents reports' => 'reports/documents',
-    'Payroll Reports' => 'payroll/reports',
+    'Payroll reports' => 'payroll/reports',
 ];
 
 $settings_links = [
@@ -101,13 +101,13 @@ $settings_links = [
     'User groups' => 'settings/groups',
     'Users' => 'settings/users',
     'Widgets' => 'settings/widgets',
-    'Payroll Banks' => 'payroll/banks',
-    'Payroll Vehicles' => 'payroll/vehicles',
-    'Payroll Income Tax Rules' => 'payroll/income-tax-rules',
-    'Payroll Benefit Types' => 'payroll/benefit-types',
-    'Payroll Deduction Types' => 'payroll/deduction-types',
-    'Payroll Provident Fund Plans' => 'payroll/provident-fund-plans',
-    'Payroll Pension Rules' => 'payroll/pension-rules',
+    'Payroll banks' => 'payroll/banks',
+    'Payroll vehicles' => 'payroll/vehicles',
+    'Payroll income tax rules' => 'payroll/income-tax-rules',
+    'Payroll benefit types' => 'payroll/benefit-types',
+    'Payroll deduction types' => 'payroll/deduction-types',
+    'Payroll provident fund plans' => 'payroll/provident-fund-plans',
+    'Payroll pension rules' => 'payroll/pension-rules',
     'Salary settings'=> 'settings/job-settings',
   
 ];

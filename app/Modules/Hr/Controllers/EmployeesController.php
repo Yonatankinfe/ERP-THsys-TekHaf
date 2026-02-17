@@ -3556,22 +3556,26 @@ class EmployeesController extends AdminController
         $reason       = $postData['position_reason'] ?? null;
         $assignmentId = $postData['employee_position_id'] ?? null;
 
-        if (empty($positionId) || empty($gradeId) || empty($levelId)) {
+        if (empty($positionId) || empty($gradeId)) {
             log_message(
                 'info',
                 '[PAYROLL][POSITION] Skipping persistEmployeePosition for employee ID '
                 . $employeeId
-                . ' because one of position_id/grade_id/level_id is empty.'
+                . ' because one of position_id/grade_id is empty.'
             );
             return;
         }
 
-        if ($salary === null || $salary === '') {
+        if (($salary === null || $salary === '') && ! empty($levelId)) {
             $levelModel = new LevelModel();
             $level      = $levelModel->find($levelId);
             if ($level) {
                 $salary = $level->salary;
             }
+        }
+
+        if (empty($levelId)) {
+            $levelId = null;
         }
 
         $assignmentData = [
