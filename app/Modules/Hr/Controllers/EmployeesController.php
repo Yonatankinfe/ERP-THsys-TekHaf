@@ -171,7 +171,7 @@ class EmployeesController extends AdminController
         }
 
         //$this->employeesFilter->filter($this->request->getGet('filters'));
-        $employees = $this->employeesModel->findAll();
+        $employees = $this->employeesModel->findAllWithLatestPosition();
 
 
         $userIds = array_filter(array_column($employees, "user_id"));

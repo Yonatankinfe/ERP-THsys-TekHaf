@@ -187,6 +187,26 @@ class EmployeesModel extends Model
         ];
     }
 
+    public function findAllWithLatestPosition(): array
+    {
+        return $this->select(
+            'employees.*, ' .
+            'ep.position_id as current_position_id, ' .
+            'p.title as position_title, ' .
+            'd.title as position_department_title'
+        )
+            ->join(
+                '(SELECT employee_id, MAX(id) AS latest_employee_position_id FROM employee_positions GROUP BY employee_id) AS lep',
+                'lep.employee_id = employees.id',
+                'left',
+                false
+            )
+            ->join('employee_positions ep', 'ep.id = lep.latest_employee_position_id', 'left', false)
+            ->join('positions p', 'p.id = ep.position_id', 'left', false)
+            ->join('departments d', 'd.id = p.department', 'left', false)
+            ->findAll();
+    }
+
     /**
      * leave active count 
      * 
