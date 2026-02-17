@@ -947,7 +947,7 @@ if (!is_null($employee->id ?? null)) {
                             hideSelected: true,
                             closeAfterSelect: true,
                             allowEmptyOption: true,
-                            searchField: ['text'], // THIS enables the search/filter
+                            searchField: ['text'], 
                             searchConjunction: 'and',
                             sortField: {
                                 field: 'text',
@@ -1056,7 +1056,7 @@ if (!is_null($employee->id ?? null)) {
                     <div class="line-input-group d-flex align-items-center border-bottom">
                         <i class="bi bi-shield-check fs-5 text-secondary me-3"></i>
                         <select class="form-select border-0 shadow-none px-0" id="pension_rule_code" name="pension_rule_code">
-                            <option value="">Select Pension Rule</option>
+                            <option value="">Select pension rule</option>
                             <?php if (isset($pensionRules) && !empty($pensionRules)): ?>
                                 <?php foreach ($pensionRules as $rule): ?>
                                     <?php $selected = old('pension_rule_code', $employee->pension_rule_code ?? '') == $rule->rule_code ? 'selected' : ''; ?>
@@ -1106,7 +1106,7 @@ if (!is_null($employee->id ?? null)) {
     <div class="card mb-4">
         <div class="card-body">
             <div class="d-flex justify-content-between align-items-center mb-3">
-                <h6 class="mb-0">Employee Bank Accounts</h6>
+                <h6 class="mb-0">Employee bank accounts</h6>
                 <button type="button" class="btn btn-outline-primary btn-sm rounded-pill" 
                     hx-get="<?= $adminLink . 'addBankAccount/' . esc($hash_id ?? $employee->hash_id ?? '') ?>"
                     hx-target="#modals-container"
@@ -1114,7 +1114,7 @@ if (!is_null($employee->id ?? null)) {
                     hx-swap="innerHTML"
                     <?= empty($hash_id ?? $employee->hash_id ?? '') ? 'disabled title="Save employee first"' : '' ?>
                     _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                    <i class="bi bi-plus-circle me-1"></i> Add Bank Account
+                    <i class="bi bi-plus-circle me-1"></i> Add bank account
                 </button>
             </div>
             
@@ -1123,7 +1123,7 @@ if (!is_null($employee->id ?? null)) {
                     <thead>
                         <tr>
                             <th class="px-4 py-3">Bank</th>
-                            <th class="px-4 py-3">Account Number</th>
+                            <th class="px-4 py-3">Account number</th>
                             <th class="px-4 py-3">Primary</th>
                             <th class="px-4 py-3">Status</th>
                             <th class="px-4 py-3 text-end">Actions</th>
@@ -1142,13 +1142,13 @@ if (!is_null($employee->id ?? null)) {
     <!-- Benefits Section -->
     <h4 class="fs-6 fw-bold d-flex align-items-center pt-3 pb-3 mb-3 text-dark">
         <i data-lucide="gift" class="me-2 text-info" style="width:18px;"></i>
-        <span>Employee Benefits</span>
+        <span>Employee benefits</span>
     </h4>
     
     <div class="card mb-4">
         <div class="card-body">
             <div class="d-flex justify-content-between align-items-center mb-3">
-                <h6 class="mb-0">Active Benefits</h6>
+                <h6 class="mb-0">Active benefits</h6>
                 <button type="button" class="btn btn-outline-primary btn-sm rounded-pill" 
                     hx-get="<?= $adminLink . 'addBenefit/' . esc($hash_id ?? $employee->hash_id ?? '') ?>"
                     hx-target="#modals-container"
@@ -1156,7 +1156,7 @@ if (!is_null($employee->id ?? null)) {
                     hx-swap="innerHTML"
                     <?= empty($hash_id ?? $employee->hash_id ?? '') ? 'disabled title="Save employee first"' : '' ?>
                     _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                    <i class="bi bi-plus-circle me-1"></i> Add Benefit
+                    <i class="bi bi-plus-circle me-1"></i> Add benefit
                 </button>
             </div>
             
@@ -1164,9 +1164,9 @@ if (!is_null($employee->id ?? null)) {
                 <table class="table table-borderless table-hover align-middle table-sm" id="benefits-table">
                     <thead>
                         <tr>
-                            <th class="px-4 py-3">Benefit Type</th>
-                            <th class="px-4 py-3">Effective Date</th>
-                            <th class="px-4 py-3">End Date</th>
+                            <th class="px-4 py-3">Benefit type</th>
+                            <th class="px-4 py-3">Effective date</th>
+                            <th class="px-4 py-3">End date</th>
                             <th class="px-4 py-3">Status</th>
                             <th class="px-4 py-3 text-end">Actions</th>
                         </tr>
@@ -1186,7 +1186,7 @@ if (!is_null($employee->id ?? null)) {
         <div class="card-header bg-white border-bottom-0 py-3">
             <div class="d-flex justify-content-between align-items-center">
                 <h6 class="mb-0 fw-semibold text-dark">
-                    <i class="bi bi-dash-circle text-danger me-2"></i>Employee Deductions
+                    <i class="bi bi-dash-circle text-danger me-2"></i>Employee deductions
                 </h6>
                 <button type="button" 
                     class="btn btn-sm btn-outline-danger rounded-pill"
@@ -1196,7 +1196,7 @@ if (!is_null($employee->id ?? null)) {
                     hx-swap="innerHTML"
                     <?= empty($hash_id ?? $employee->hash_id ?? '') ? 'disabled title="Save employee first"' : '' ?>
                     _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                    <i class="bi bi-dash-circle me-1"></i> Add Deduction
+                    <i class="bi bi-dash-circle me-1"></i> Add deduction
                 </button>
             </div>
         </div>
@@ -1206,9 +1206,9 @@ if (!is_null($employee->id ?? null)) {
                 <table class="table table-borderless table-hover align-middle table-sm" id="deductions-table">
                     <thead>
                         <tr>
-                            <th class="px-4 py-3">Deduction Type</th>
-                            <th class="px-4 py-3">Effective Date</th>
-                            <th class="px-4 py-3">End Date</th>
+                            <th class="px-4 py-3">Deduction type</th>
+                            <th class="px-4 py-3">Effective date</th>
+                            <th class="px-4 py-3">End date</th>
                             <th class="px-4 py-3">Status</th>
                             <th class="px-4 py-3 text-end">Actions</th>
                         </tr>
@@ -1226,13 +1226,13 @@ if (!is_null($employee->id ?? null)) {
     <!-- Vehicle Assignment Section -->
     <h4 class="fs-6 fw-bold d-flex align-items-center pt-3 pb-3 mb-3 text-dark">
         <i data-lucide="car" class="me-2 text-info" style="width:18px;"></i>
-        <span>Vehicle Assignment</span>
+        <span>Vehicle assignment</span>
     </h4>
 
     <div class="card mb-4">
         <div class="card-body">
             <div class="d-flex justify-content-between align-items-center mb-3">
-                <h6 class="mb-0">Assigned Vehicles</h6>
+                <h6 class="mb-0">Assigned vehicles</h6>
                 <button type="button" class="btn btn-outline-primary btn-sm rounded-pill" 
                     hx-get="<?= $adminLink . 'assignVehicle/' . esc($hash_id ?? $employee->hash_id ?? '') ?>"
                     hx-target="#modals-container"
@@ -1240,7 +1240,7 @@ if (!is_null($employee->id ?? null)) {
                     hx-swap="innerHTML"
                     <?= empty($hash_id ?? $employee->hash_id ?? '') ? 'disabled title="Save employee first"' : '' ?>
                     _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                    <i class="bi bi-plus-circle me-1"></i> Assign Vehicle
+                    <i class="bi bi-plus-circle me-1"></i> Assign vehicle
                 </button>
             </div>
             
@@ -1249,9 +1249,9 @@ if (!is_null($employee->id ?? null)) {
                     <thead>
                         <tr>
                             <th class="px-4 py-3">Vehicle</th>
-                            <th class="px-4 py-3">Plate Number</th>
-                            <th class="px-4 py-3">Assigned Date</th>
-                            <th class="px-4 py-3">Return Date</th>
+                            <th class="px-4 py-3">Plate number</th>
+                            <th class="px-4 py-3">Assigned date</th>
+                            <th class="px-4 py-3">Return date</th>
                             <th class="px-4 py-3">Status</th>
                             <th class="px-4 py-3 text-end">Actions</th>
                         </tr>
@@ -2990,14 +2990,14 @@ document.addEventListener('DOMContentLoaded', function () {
         <div class="modal-content">
             <div class="modal-header">
                 <h5 class="modal-title" id="returnVehicleModalLabel">
-                    <i class="bi bi-arrow-return-left me-2"></i>Return Vehicle
+                    <i class="bi bi-arrow-return-left me-2"></i>Return vehicle
                 </h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
                 <input type="hidden" id="returnVehicleAssignmentId">
                 <div class="mb-3">
-                    <label for="returnDate" class="form-label">Return Date</label>
+                    <label for="returnDate" class="form-label">Return date</label>
                     <input type="date" class="form-control" id="returnDate"  >
                 </div>
                 <div class="alert alert-warning">
@@ -3008,7 +3008,7 @@ document.addEventListener('DOMContentLoaded', function () {
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
                 <button type="button" class="btn btn-danger" id="confirmReturnBtn" onclick="confirmReturnVehicle()">
-                    <i class="bi bi-arrow-return-left me-2"></i>Return Vehicle
+                    <i class="bi bi-arrow-return-left me-2"></i>Return vehicle
                 </button>
             </div>
         </div> 
