@@ -40,7 +40,10 @@ class EmployeePositionsModel extends Model
             ->join('grades', 'grades.id = employee_positions.grade_id', 'left')
             ->join('levels', 'levels.id = employee_positions.level_id', 'left')
             ->where('employee_positions.employee_id', $employeeId)
-            ->orderBy('employee_positions.start_date', 'DESC')
+            ->groupStart()
+                ->where('employee_positions.end_date', null)
+                ->orWhere('employee_positions.end_date', '0000-00-00')
+            ->groupEnd()
             ->orderBy('employee_positions.id', 'DESC')
             ->first();
     }

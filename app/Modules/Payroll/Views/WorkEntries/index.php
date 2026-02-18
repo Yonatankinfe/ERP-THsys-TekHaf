@@ -11,14 +11,14 @@
             <p class="text-muted mb-0"><?= lang('WorkEntries.manageWorkEntries') ?></p>
         </div>
         <div class="d-flex gap-2">
-            <button type="button" class="btn btn-primary" onclick="loadGenerateModal()">
+            <button type="button" class="btn btn-outline-primary rounded-pill" onclick="loadGenerateModal()">
                 <i data-lucide="plus" class="me-2"></i><?= lang('WorkEntries.generateWorkEntries') ?>
             </button>
-            <button type="button" class="btn btn-success" onclick="loadImportModal()">
+            <button type="button" class="btn btn-outline-primary rounded-pill" onclick="loadImportModal()">
                 <i data-lucide="upload" class="me-1" style="width: 16px; height: 16px;"></i>
                 <?= lang('WorkEntries.importAttendance') ?>
             </button>
-            <button type="button" class="btn btn-warning" onclick="showMassApprovalModal()">
+            <button type="button" class="btn btn-outline-primary rounded-pill" onclick="loadMassApproveModal()">
                 <i data-lucide="check-check" class="me-1" style="width: 16px; height: 16px;"></i>
                 Mass Approve
             </button>
@@ -89,7 +89,13 @@
                             </div>
                         </div>
                         <div class="flex-grow-1 ms-3">
-                            <h6 class="text-muted mb-1"><?= lang('WorkEntries.approved') ?></h6>
+                            <h6 class="text-muted mb-1">
+                                <?= lang('WorkEntries.approved') ?>
+                                <span class="badge bg-success-subtle text-success border border-success-subtle ms-1">
+                                    <i data-lucide="check" class="me-1" style="width: 12px; height: 12px;"></i>
+                                    Approved
+                                </span>
+                            </h6>
                             <h4 class="mb-0"><?= number_format($stats['approved_entries']) ?></h4>
                         </div>
                     </div>
@@ -108,7 +114,7 @@
         <div class="d-flex align-items-center gap-3">
             <h5 class="mb-0"><?= lang('WorkEntries.workEntriesCalendar') ?></h5>
             <div class="d-flex align-items-center gap-2">
-                <select id="calendarMonth" class="form-select form-select-sm" style="width: 120px;" onchange="loadCalendarData()">
+                <select id="calendarMonth" name="month" class="form-select form-select-sm" style="width: 120px;" onchange="loadCalendarData()">
                     <option value="1" <?= $currentMonth == 1 ? 'selected' : '' ?>><?= lang('WorkEntries.january') ?></option>
                     <option value="2" <?= $currentMonth == 2 ? 'selected' : '' ?>><?= lang('WorkEntries.february') ?></option>
                     <option value="3" <?= $currentMonth == 3 ? 'selected' : '' ?>><?= lang('WorkEntries.march') ?></option>
@@ -122,7 +128,7 @@
                     <option value="11" <?= $currentMonth == 11 ? 'selected' : '' ?>><?= lang('WorkEntries.november') ?></option>
                     <option value="12" <?= $currentMonth == 12 ? 'selected' : '' ?>><?= lang('WorkEntries.december') ?></option>
                 </select>
-                <select id="calendarYear" class="form-select form-select-sm" style="width: 90px;" onchange="loadCalendarData()">
+                <select id="calendarYear" name="year" class="form-select form-select-sm" style="width: 90px;" onchange="loadCalendarData()">
                     <?php 
                     $startYear = 2020;
                     $endYear = date('Y') + 2;
@@ -269,7 +275,6 @@ function loadGenerateModal() {
             const container = document.getElementById('modals-container');
             container.innerHTML = html;
             
-            // Execute scripts in the loaded HTML
             const scripts = container.querySelectorAll('script');
             scripts.forEach(script => {
                 const newScript = document.createElement('script');
@@ -286,8 +291,14 @@ function loadGenerateModal() {
                 lucide.createIcons();
             }
             
-            const modal = new bootstrap.Modal(document.getElementById('generateModal'));
-            modal.show();
+            const modal = document.getElementById('modal');
+            const backdrop = document.getElementById('modal-backdrop');
+            if (modal) {
+                modal.classList.add('show');
+            }
+            if (backdrop) {
+                backdrop.classList.add('show');
+            }
         })
         .catch(error => {
             console.error('Error loading modal:', error);
@@ -295,80 +306,45 @@ function loadGenerateModal() {
         });
 }
 
-function showWorkEntryGenerationLoader() {
-    // Create loading overlay
-    const overlay = document.createElement('div');
-    overlay.id = 'workEntryGenerationLoader';
-    overlay.style.cssText = `
-        position: fixed;
-        top: 0;
-        left: 0;
-        width: 100%;
-        height: 100%;
-        background: rgba(0, 0, 0, 0.8);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        z-index: 9999;
-        backdrop-filter: blur(5px);
-    `;
-    
-    overlay.innerHTML = `
-        <div style="
-            background: white;
-            border-radius: 16px;
-            padding: 40px 60px;
-            text-align: center;
-            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
-            max-width: 500px;
-            animation: fadeInScale 0.3s ease-out;
-        ">
-            <div style="margin-bottom: 24px;">
-                <div class="spinner-border text-primary" role="status" style="width: 4rem; height: 4rem; border-width: 0.3rem;">
-                    <span class="visually-hidden">Loading...</span>
-                </div>
-            </div>
-            <h4 style="color: #2c3e50; margin-bottom: 12px; font-weight: 600;">Generating Work Entries</h4>
-            <p style="color: #6c757d; margin-bottom: 20px; font-size: 15px;">Please wait while we generate work entries for all employees...</p>
-            <div style="
-                background: #f8f9fa;
-                border-radius: 8px;
-                padding: 16px;
-                margin-top: 20px;
-            ">
-                <div style="display: flex; align-items: center; justify-content: center; gap: 8px; color: #495057; font-size: 14px;">
-                    <div class="spinner-grow spinner-grow-sm text-primary" role="status"></div>
-                    <span>Processing employee attendance data...</span>
-                </div>
-            </div>
-            <p style="color: #95a5a6; margin-top: 20px; margin-bottom: 0; font-size: 13px;">
-                <i data-lucide="info" style="width: 14px; height: 14px; margin-right: 4px;"></i>
-                This may take a few moments depending on the date range and number of employees
-            </p>
-        </div>
-    `;
-    
-    // Add animation keyframes
-    const style = document.createElement('style');
-    style.textContent = `
-        @keyframes fadeInScale {
-            from {
-                opacity: 0;
-                transform: scale(0.9);
+function loadMassApproveModal() {
+    const month = document.getElementById('calendarMonth').value;
+    const year  = document.getElementById('calendarYear').value;
+
+    fetch('<?= $adminLink ?>mass-approve-modal?year=' + year + '&month=' + month)
+        .then(response => response.text())
+        .then(html => {
+            const container = document.getElementById('modals-container');
+            container.innerHTML = html;
+
+            const scripts = container.querySelectorAll('script');
+            scripts.forEach(script => {
+                const newScript = document.createElement('script');
+                if (script.src) {
+                    newScript.src = script.src;
+                } else {
+                    newScript.textContent = script.textContent;
+                }
+                document.body.appendChild(newScript);
+                script.remove();
+            });
+
+            if (typeof lucide !== 'undefined') {
+                lucide.createIcons();
             }
-            to {
-                opacity: 1;
-                transform: scale(1);
+
+            const modal = document.getElementById('modal');
+            const backdrop = document.getElementById('modal-backdrop');
+            if (modal) {
+                modal.classList.add('show');
             }
-        }
-    `;
-    document.head.appendChild(style);
-    
-    document.body.appendChild(overlay);
-    
-    if (typeof lucide !== 'undefined') {
-        lucide.createIcons();
-    }
+            if (backdrop) {
+                backdrop.classList.add('show');
+            }
+        })
+        .catch(error => {
+            console.error('Error loading modal:', error);
+            showToast('Error loading modal', 'error');
+        });
 }
 
 function showWorkEntry(hashId) {
@@ -477,18 +453,44 @@ function goToCurrentMonthAjax() {
     document.getElementById('calendarYear').value = currentYear;
     loadCalendarData();
 }
+
 function loadImportModal() {
     fetch('<?= site_url(ADMIN_AREA . '/payroll/work-entries/loadImportModal') ?>')
         .then(response => response.text())
         .then(html => {
-            document.body.insertAdjacentHTML('beforeend', html);
-            const modal = new bootstrap.Modal(document.getElementById('importModal'));
-            modal.show();
+            const container = document.getElementById('modals-container');
+            container.innerHTML = html;
+
+            const scripts = container.querySelectorAll('script');
+            scripts.forEach(script => {
+                const newScript = document.createElement('script');
+                if (script.src) {
+                    newScript.src = script.src;
+                } else {
+                    newScript.textContent = script.textContent;
+                }
+                document.body.appendChild(newScript);
+                script.remove();
+            });
+
+            if (typeof lucide !== 'undefined') {
+                lucide.createIcons();
+            }
+
+            const modal = document.getElementById('modal');
+            const backdrop = document.getElementById('modal-backdrop');
+            if (modal) {
+                modal.classList.add('show');
+            }
+            if (backdrop) {
+                backdrop.classList.add('show');
+            }
         })
         .catch(error => {
             console.error('Error loading import modal:', error);
         });
 }
+
 function filterCalendar() {
     const employeeSearch = document.getElementById('employeeSearch').value.toLowerCase();
     const departmentFilter = document.getElementById('departmentFilter').value;
@@ -565,6 +567,7 @@ function checkCellAttendance(cell, attendanceFilter) {
             return true;
     }
 }
+
 function clearFilters() {
     document.getElementById('employeeSearch').value = '';
     document.getElementById('departmentFilter').value = '';
@@ -601,123 +604,29 @@ function loadDepartments() {
         departmentFilter.appendChild(option);
     });
 }
-function showMassApprovalModal() {
-    const month = document.getElementById('calendarMonth').value;
-    const year = document.getElementById('calendarYear').value;
-    const monthName = document.getElementById('calendarMonth').options[document.getElementById('calendarMonth').selectedIndex].text;
-    
-    const departments = <?= json_encode($departments ?? []) ?>;
-    
-    let departmentOptions = '<option value="">All Departments</option>';
-    departments.forEach(dept => {
-        departmentOptions += `<option value="${dept.id}">${dept.title}</option>`;
-    });
-    
-    const modalHtml = `
-        <div class="modal fade" id="massApprovalModal" tabindex="-1" aria-hidden="true">
-            <div class="modal-dialog">
-                <div class="modal-content">
-                    <div class="modal-header">
-                        <h5 class="modal-title">
-                            <i data-lucide="check-check" class="me-2" style="width: 20px; height: 20px;"></i>
-                            Mass Approve Work Entries
-                        </h5>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                    </div>
-                    <div class="modal-body">
-                        <div class="alert alert-warning">
-                            <i data-lucide="alert-triangle" class="me-2" style="width: 16px; height: 16px;"></i>
-                            <strong>Warning:</strong> This will approve all pending work entries for the selected period.
-                        </div>
-                        
-                        <div class="mb-3">
-                            <label class="form-label">Period</label>
-                            <input type="text" class="form-control" value="${monthName} ${year}" readonly>
-                        </div>
-                        
-                        <div class="mb-3">
-                            <label for="massApproveDepartment" class="form-label">Department (Optional)</label>
-                            <select class="form-select" id="massApproveDepartment">
-                                ${departmentOptions}
-                            </select>
-                            <small class="text-muted">Leave empty to approve all departments</small>
-                        </div>
-                        
-                        <div class="alert alert-info mb-0">
-                            <i data-lucide="info" class="me-2" style="width: 16px; height: 16px;"></i>
-                            Only work entries with "Logged" status will be approved.
-                        </div>
-                    </div>
-                    <div class="modal-footer">
-                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                        <button type="button" class="btn btn-warning" onclick="confirmMassApproval()">
-                            <i data-lucide="check-check" class="me-1" style="width: 16px; height: 16px;"></i>
-                            Approve All
-                        </button>
-                    </div>
-                </div>
-            </div>
-        </div>
-    `;
-    
-    document.getElementById('modals-container').innerHTML = modalHtml;
-    const modal = new bootstrap.Modal(document.getElementById('massApprovalModal'));
-    modal.show();
-    
+
+document.body.addEventListener('htmx:afterSwap', function (event) {
+    if (!event.detail || !event.detail.target) {
+        return;
+    }
+
+    if (event.detail.target.id !== 'modals-container') {
+        return;
+    }
+
     if (typeof lucide !== 'undefined') {
         lucide.createIcons();
     }
-}
 
-function confirmMassApproval() {
-    const month = document.getElementById('calendarMonth').value;
-    const year = document.getElementById('calendarYear').value;
-    const departmentId = document.getElementById('massApproveDepartment').value;
-    
-    const button = event.target.closest('button');
-    const originalHtml = button.innerHTML;
-    button.disabled = true;
-    button.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Processing...';
-    
-    const formData = new FormData();
-    formData.append('year', year);
-    formData.append('month', month);
-    if (departmentId) {
-        formData.append('department_id', departmentId);
+    const modal = document.getElementById('modal');
+    const backdrop = document.getElementById('modal-backdrop');
+    if (modal) {
+        modal.classList.add('show');
     }
-    
-    fetch('<?= $adminLink ?>mass-approve', {
-        method: 'POST',
-        body: formData,
-        headers: {
-            'X-Requested-With': 'XMLHttpRequest'
-        }
-    })
-    .then(response => response.json())
-    .then(data => {
-        button.disabled = false;
-        button.innerHTML = originalHtml;
-        
-        if (data.success) {
-            showToast(data.message, 'success');
-            const modal = bootstrap.Modal.getInstance(document.getElementById('massApprovalModal'));
-            modal.hide();
-            
-            // Reload calendar to show updated statuses
-            setTimeout(() => {
-                loadCalendarData();
-            }, 500);
-        } else {
-            showToast(data.message || 'Failed to approve work entries', 'error');
-        }
-    })
-    .catch(error => {
-        button.disabled = false;
-        button.innerHTML = originalHtml;
-        console.error('Error:', error);
-        showToast('An error occurred during mass approval', 'error');
-    });
-}
+    if (backdrop) {
+        backdrop.classList.add('show');
+    }
+});
 
 document.addEventListener('DOMContentLoaded', function() {
     loadDepartments();

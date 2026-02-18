@@ -20,6 +20,13 @@ class WorkEntriesController extends AdminController
     protected $viewPrefix  = 'App\Modules\Payroll\Views\WorkEntries\\';
     protected $modelPrefix = 'App\Modules\Payroll\Models\\';
 
+    protected function initialize()
+    {
+        if ($this->request->hasHeader('HX-Request')) {
+            service('toolbar')->disable();
+        }
+    }
+
     public function initController(
         RequestInterface $request,
         ResponseInterface $response,
@@ -244,75 +251,31 @@ class WorkEntriesController extends AdminController
         }
     }
 
-    /**
-     * Mass approve work entries for a specific period
-     */
-    public function massApprove()
+    public function massApproveModal()
     {
         if (! auth()->user()->can('payroll.edit')) {
-            return $this->response->setJSON([
-                'success' => false,
-                'message' => lang('Bonfire.notAuthorized')
-            ]);
+            return $this->response->setStatusCode(403)->setBody(lang('Bonfire.notAuthorized'));
         }
 
-        $year         = (int) $this->request->getPost('year');
-        $month        = (int) $this->request->getPost('month');
-        $departmentId = $this->request->getPost('department_id');
+        $year  = (int) ($this->request->getGet('year') ?? date('Y'));
+        $month = (int) ($this->request->getGet('month') ?? date('n'));
 
-        if (! $year || ! $month) {
-            return $this->response->setJSON([
-                'success' => false,
-                'message' => 'Year and month are required.'
-            ]);
+        if ($month < 1 || $month > 12) {
+            $month = (int) date('n');
         }
 
-        try {
-            $departmentFilter = $departmentId !== null && $departmentId !== ''
-                ? (int) $departmentId
-                : null;
+        $departmentsModel = model(DepartmentsModel::class);
+        $departments      = $departmentsModel->getActiveDepartments();
 
-            $workEntries = $this->workEntriesModel->getPendingEntriesForMonth($year, $month, $departmentFilter);
+        $monthName = date('F', mktime(0, 0, 0, $month, 1));
 
-            if (empty($workEntries)) {
-                return $this->response->setJSON([
-                    'success' => false,
-                    'message' => 'No pending work entries found for the selected period.'
-                ]);
-            }
-
-            $approvedCount = 0;
-            $failedCount = 0;
-            $userId = auth()->user()->id;
-
-            foreach ($workEntries as $entry) {
-                $success = $this->workEntriesModel->updateStatus($entry->hash_id, 'Approved', $userId);
-                if ($success) {
-                    $approvedCount++;
-                } else {
-                    $failedCount++;
-                }
-            }
-
-            $message = "Successfully approved {$approvedCount} work entries.";
-            if ($failedCount > 0) {
-                $message .= " Failed to approve {$failedCount} entries.";
-            }
-
-            return $this->response->setJSON([
-                'success' => true,
-                'message' => $message,
-                'approved_count' => $approvedCount,
-                'failed_count' => $failedCount
-            ]);
-
-        } catch (\Exception $e) {
-            log_message('error', 'Mass approval error: ' . $e->getMessage());
-            return $this->response->setJSON([
-                'success' => false,
-                'message' => 'An error occurred during mass approval: ' . $e->getMessage()
-            ]);
-        }
+        return view($this->viewPrefix . '_mass_approve_modal', [
+            'adminLink'    => $this->adminLink,
+            'year'         => $year,
+            'month'        => $month,
+            'monthName'    => $monthName,
+            'departments'  => $departments,
+        ]);
     }
 
     /**

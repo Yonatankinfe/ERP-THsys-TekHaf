@@ -3556,13 +3556,18 @@ class EmployeesController extends AdminController
         $reason       = $postData['position_reason'] ?? null;
         $assignmentId = $postData['employee_position_id'] ?? null;
 
+        if ($startDate === '') {
+            $startDate = null;
+        }
+        if ($endDate === '') {
+            $endDate = null;
+        }
+        if (empty($startDate)) {
+            $startDate = $postData['hire_date'] ?? date('Y-m-d');
+        }
+
         if (empty($positionId) || empty($gradeId)) {
-            log_message(
-                'info',
-                '[PAYROLL][POSITION] Skipping persistEmployeePosition for employee ID '
-                . $employeeId
-                . ' because one of position_id/grade_id is empty.'
-            );
+       
             return;
         }
 
@@ -3601,24 +3606,23 @@ class EmployeesController extends AdminController
                     ((int) $currentAssignment->level_id !== (int) $levelId);
 
                 if ($coreChanged) {
-                    log_message(
-                        'info',
-                        '[PAYROLL][POSITION] Core position fields changed, inserting new assignment for employee ID '
-                        . $employeeId
-                        . ' with data: '
-                        . json_encode($assignmentData)
-                    );
-                    $employeePositionsModel->insert($assignmentData);
+                    $previousEndDate = $endDate ?: $startDate;
+                    $previousEndDate = $previousEndDate ?: date('Y-m-d');
+
+            
+
+                    $employeePositionsModel->update($assignmentId, [
+                        'end_date' => $previousEndDate,
+                    ]);
+
+                    $newAssignmentData = $assignmentData;
+                    $newAssignmentData['start_date'] = $startDate;
+                    $newAssignmentData['end_date']   = null;
+
+               
+                    $employeePositionsModel->insert($newAssignmentData);
                 } else {
-                    log_message(
-                        'info',
-                        '[PAYROLL][POSITION] Core position unchanged, updating existing assignment ID '
-                        . $assignmentId
-                        . ' for employee ID '
-                        . $employeeId
-                        . ' with data: '
-                        . json_encode($assignmentData)
-                    );
+                
                     $employeePositionsModel->update($assignmentId, $assignmentData);
                 }
             } else {
@@ -3634,13 +3638,7 @@ class EmployeesController extends AdminController
                 $employeePositionsModel->insert($assignmentData);
             }
         } else {
-            log_message(
-                'info',
-                '[PAYROLL][POSITION] No employee_position_id provided, inserting new assignment for employee ID '
-                . $employeeId
-                . ' with data: '
-                . json_encode($assignmentData)
-            );
+       
             $employeePositionsModel->insert($assignmentData);
         }
     }

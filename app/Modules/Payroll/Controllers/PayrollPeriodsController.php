@@ -120,10 +120,52 @@ class PayrollPeriodsController extends AdminController
 
         $data = $this->request->getPost();
 
+        if (isset($data['period_year'], $data['period_month'])) {
+            $currentYear  = (int) date('Y');
+            $currentMonth = (int) date('n');
+            $periodYear   = (int) $data['period_year'];
+            $periodMonth  = (int) $data['period_month'];
+
+            if ($periodYear > $currentYear || ($periodYear === $currentYear && $periodMonth > $currentMonth)) {
+                return redirect()->to($this->adminLink)
+                    ->with('error', 'You cannot generate payroll periods for future months.');
+            }
+        }
+
         if (isset($data['period_year'], $data['period_month'])
             && $this->payrollPeriodsModel->periodExists((int) $data['period_year'], (int) $data['period_month'])) {
             return redirect()->to($this->adminLink)
                 ->with('error', 'A payroll period already exists for this year and month.');
+        }
+
+        if (isset($data['period_year'], $data['period_month'])) {
+            $periodYear  = (int) $data['period_year'];
+            $periodMonth = (int) $data['period_month'];
+            $startDate   = date('Y-m-01', mktime(0, 0, 0, $periodMonth, 1, $periodYear));
+            $endDate     = date('Y-m-t', mktime(0, 0, 0, $periodMonth, 1, $periodYear));
+
+            $branchId = $this->request->getPost('branch_id');
+            $branchId = $branchId ? (int) $branchId : null;
+
+            $db = \Config\Database::connect();
+            $workEntriesBuilder = $db->table('work_entries')
+                ->select('work_entries.id')
+                ->where('work_entries.date >=', $startDate)
+                ->where('work_entries.date <=', $endDate)
+                ->where('work_entries.status', 'Approved');
+
+            if ($branchId !== null && $branchId > 0) {
+                $workEntriesBuilder
+                    ->join('employees', 'employees.id = work_entries.employee_id', 'inner')
+                    ->where('employees.branch_id', $branchId);
+            }
+
+            $approvedEntriesCount = (int) $workEntriesBuilder->countAllResults();
+            if ($approvedEntriesCount === 0) {
+                session()->setFlashdata('generation_details', ['No approved work entry for this month, contact the HR.']);
+                return redirect()->to($this->adminLink)
+                    ->with('error', 'No approved work entry for this month, contact the HR.');
+            }
         }
 
         try {
@@ -154,6 +196,16 @@ class PayrollPeriodsController extends AdminController
 
                 $payrollService = new PayrollGenerationService();
                 $results        = $payrollService->generatePayrollForPeriod($period, auth()->id(), $branchId);
+
+                if (! empty($results['blocked'])) {
+                    if (! empty($results['messages'])) {
+                        session()->setFlashdata('generation_details', $results['messages']);
+                    }
+
+                    return redirect()
+                        ->to($this->adminLink)
+                        ->with('error', $results['messages'][0] ?? 'Payroll generation was blocked.');
+                }
 
                 $this->payrollPeriodsModel->update($period->id, ['status' => 'Processing'], false);
 
@@ -309,6 +361,23 @@ class PayrollPeriodsController extends AdminController
 
         $data = $this->request->getPost();
         $returnUrl = trim((string) ($data['return_url'] ?? ''));
+
+        if (isset($data['period_year'], $data['period_month'])) {
+            $currentYear  = (int) date('Y');
+            $currentMonth = (int) date('n');
+            $periodYear   = (int) $data['period_year'];
+            $periodMonth  = (int) $data['period_month'];
+
+            if ($periodYear > $currentYear || ($periodYear === $currentYear && $periodMonth > $currentMonth)) {
+                $errorMsg = 'You cannot generate payroll periods for future months.';
+                if ($this->request->isAJAX()) {
+                    return $this->response->setJSON(['success' => false, 'message' => $errorMsg]);
+                }
+
+                $redirectUrl = $returnUrl !== '' ? $returnUrl : ($this->adminLink . 'show/' . $hashId);
+                return redirect()->to($redirectUrl)->with('error', $errorMsg);
+            }
+        }
 
         if ($returnUrl !== '' && (strpos($returnUrl, 'edit-period-modal') !== false || strpos($returnUrl, 'create-period-modal') !== false)) {
             $returnUrl = '';
@@ -507,6 +576,14 @@ class PayrollPeriodsController extends AdminController
             throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
         }
 
+        $currentYear  = (int) date('Y');
+        $currentMonth = (int) date('n');
+        $periodYear   = (int) ($period->period_year ?? 0);
+        $periodMonth  = (int) ($period->period_month ?? 0);
+        if ($periodYear > $currentYear || ($periodYear === $currentYear && $periodMonth > $currentMonth)) {
+            return redirect()->to($this->adminLink)->with('error', 'You cannot generate payroll periods for future months.');
+        }
+
         
         if ($period->status === 'Locked') {
             return redirect()->to($this->adminLink . 'payroll-sheets/' . $hashId)
@@ -520,6 +597,14 @@ class PayrollPeriodsController extends AdminController
             $payrollService = new PayrollGenerationService();
             
             $results = $payrollService->generatePayrollForPeriod($period, auth()->id(), $branchId);
+
+            if (! empty($results['blocked'])) {
+                if (! empty($results['messages'])) {
+                    session()->setFlashdata('generation_details', $results['messages']);
+                }
+
+                return redirect()->to($this->adminLink)->with('error', $results['messages'][0] ?? 'Payroll generation was blocked.');
+            }
             
             if ($period->status === 'Draft') {
                 $updateResult = $this->payrollPeriodsModel->update($period->id, ['status' => 'Processing'], false);
@@ -1018,15 +1103,64 @@ class PayrollPeriodsController extends AdminController
         }
 
         try {
+            $branchId = $this->request->getPost('branch_id');
+            $branchId = $branchId ? (int) $branchId : null;
+
+            $lastPeriod = $this->payrollPeriodsModel
+                ->orderBy('period_year', 'DESC')
+                ->orderBy('period_month', 'DESC')
+                ->first();
+
+            if (! $lastPeriod) {
+                $nextYear  = (int) date('Y');
+                $nextMonth = (int) date('n');
+            } else {
+                $nextYear  = (int) $lastPeriod->period_year;
+                $nextMonth = (int) $lastPeriod->period_month + 1;
+                if ($nextMonth > 12) {
+                    $nextMonth = 1;
+                    $nextYear++;
+                }
+            }
+
+            $nextStartDate = date('Y-m-01', mktime(0, 0, 0, $nextMonth, 1, $nextYear));
+            $nextEndDate   = date('Y-m-t', mktime(0, 0, 0, $nextMonth, 1, $nextYear));
+
+            $db = \Config\Database::connect();
+            $workEntriesBuilder = $db->table('work_entries')
+                ->select('work_entries.id')
+                ->where('work_entries.date >=', $nextStartDate)
+                ->where('work_entries.date <=', $nextEndDate)
+                ->where('work_entries.status', 'Approved');
+
+            if ($branchId !== null && $branchId > 0) {
+                $workEntriesBuilder
+                    ->join('employees', 'employees.id = work_entries.employee_id', 'inner')
+                    ->where('employees.branch_id', $branchId);
+            }
+
+            $approvedEntriesCount = (int) $workEntriesBuilder->countAllResults();
+            if ($approvedEntriesCount === 0) {
+                session()->setFlashdata('generation_details', ['No approved work entry for this month, contact the HR.']);
+                return redirect()->to($this->adminLink)
+                    ->with('error', 'No approved work entry for this month, contact the HR.');
+            }
+
             $period = $this->payrollPeriodsModel->generateNextPeriod();
             
             if ($period) {
                 try {
-                    $branchId = $this->request->getPost('branch_id');
-                    $branchId = $branchId ? (int)$branchId : null;
                     $payrollService = new PayrollGenerationService();
 
                     $results = $payrollService->generatePayrollForPeriod($period, auth()->id(), $branchId);
+
+                    if (! empty($results['blocked'])) {
+                        if (! empty($results['messages'])) {
+                            session()->setFlashdata('generation_details', $results['messages']);
+                        }
+
+                        return redirect()->to($this->adminLink)->with('error', $results['messages'][0] ?? 'Payroll generation was blocked.');
+                    }
                     
                     $this->payrollPeriodsModel->update($period->id, ['status' => 'Processing'], false);
                     
@@ -1044,7 +1178,7 @@ class PayrollPeriodsController extends AdminController
                 }
             } else {
                 return redirect()->to($this->adminLink)
-                              ->with('error', 'Could not generate next period. It may already exist.');
+                              ->with('error', 'Could not generate next period. It may already exist or it may be a future month.');
             }
         } catch (\Exception $e) {
             return redirect()->to($this->adminLink)->with('error', 'Error: ' . $e->getMessage());

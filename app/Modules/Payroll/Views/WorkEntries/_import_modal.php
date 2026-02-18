@@ -1,5 +1,7 @@
 <!-- Import Attendance Modal -->
-<div class="modal fade" id="importModal" tabindex="-1" aria-labelledby="importModalLabel" aria-hidden="true">
+<div id="modal-backdrop" class="modal-backdrop fade show" style="display:block;"></div>
+
+<div id="modal" class="modal fade show" style="display:block;" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
             <form action="<?= site_url(ADMIN_AREA . '/payroll/work-entries/importAttendance') ?>" method="post" enctype="multipart/form-data" id="importForm">
@@ -9,7 +11,7 @@
                     <h5 class="modal-title" id="importModalLabel">
                         <i data-lucide="upload" class="me-2"></i><?= lang('WorkEntries.importAttendanceData') ?>
                     </h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="position-absolute top-0 end-0 p-3 m-3 btn-close bg-secondary bg-opacity-10 rounded-pill" aria-label="Close" onclick="closeModal()"></button>
                 </div>
                 
                 <div class="modal-body px-4 py-3">
@@ -61,13 +63,11 @@
                 </div>
                 
                 <div class="modal-footer border-0 pt-0">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
-                        <i data-lucide="x" class="me-1" style="width: 16px; height: 16px;"></i><?= lang('WorkEntries.cancel') ?>
+                    <button type="submit" class="btn btn-primary rounded-pill" id="importBtn">
+                        <span id="importBtnText"><?= lang('WorkEntries.save') ?></span>
                     </button>
-                    <button type="submit" class="btn btn-success" id="importBtn">
-                        <i data-lucide="upload" class="me-1" style="width: 16px; height: 16px;"></i>
-                        <span id="importBtnText"><?= lang('WorkEntries.importAttendance') ?></span>
-                    </button>
+                                      <button type="button" class="btn btn-light rounded-pill" onclick="closeModal()"><?= lang('WorkEntries.cancel') ?></button>
+
                 </div>
             </form>
         </div>
@@ -75,7 +75,7 @@
 </div>
 
 <script>
-document.addEventListener('DOMContentLoaded', function() {
+(function() {
     if (typeof lucide !== 'undefined') {
         lucide.createIcons();
     }
@@ -83,6 +83,10 @@ document.addEventListener('DOMContentLoaded', function() {
     const form = document.getElementById('importForm');
     const importBtn = document.getElementById('importBtn');
     const importBtnText = document.getElementById('importBtnText');
+
+    if (!form || !importBtn || !importBtnText) {
+        return;
+    }
     
     form.addEventListener('submit', function(e) {
         const fileInput = document.getElementById('attendance_file');
@@ -101,5 +105,5 @@ document.addEventListener('DOMContentLoaded', function() {
         spinner.setAttribute('role', 'status');
         importBtn.insertBefore(spinner, importBtnText);
     });
-});
+})();
 </script>
