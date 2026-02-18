@@ -319,21 +319,36 @@
                                                             <?php if ($sheet->canVerify()): ?>
                                                                                                                         <li><hr class="dropdown-divider"></li>
 
-                                                                <li><a class="dropdown-item" href="#" onclick="openSingleSheetModal('<?= $sheet->hash_id ?>', 'Verified'); return false;">
+                                                                <li><a class="dropdown-item" href="#"
+                                                                    hx-get="<?= $adminLink ?>verify-sheet-modal/<?= $sheet->hash_id ?>"
+                                                                    hx-target="#modals-container"
+                                                                    hx-trigger="click"
+                                                                    hx-swap="innerHTML"
+                                                                    _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
                                                                     <i data-lucide="check" class="me-2" style="width: 16px; height: 16px;"></i><?= lang('Payroll.markAsVerified') ?>
                                                                 </a></li>
                                                             <?php endif; ?>
                                                             <?php if ($sheet->canApprove()): ?>
                                                                                                                         <li><hr class="dropdown-divider"></li>
 
-                                                                <li><a class="dropdown-item" href="#" onclick="openSingleSheetModal('<?= $sheet->hash_id ?>', 'Approved'); return false;">
+                                                                <li><a class="dropdown-item" href="#"
+                                                                    hx-get="<?= $adminLink ?>approve-sheet-modal/<?= $sheet->hash_id ?>"
+                                                                    hx-target="#modals-container"
+                                                                    hx-trigger="click"
+                                                                    hx-swap="innerHTML"
+                                                                    _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
                                                                     <i data-lucide="check-circle" class="me-2" style="width: 16px; height: 16px;"></i><?= lang('Payroll.markAsApproved') ?>
                                                                 </a></li>
                                                             <?php endif; ?>
                                                             <?php if ($sheet->canMarkPaid()): ?>
                                                                                                                         <li><hr class="dropdown-divider"></li>
 
-                                                                <li><a class="dropdown-item" href="#" onclick="openSingleSheetModal('<?= $sheet->hash_id ?>', 'Paid'); return false;">
+                                                                <li><a class="dropdown-item" href="#"
+                                                                    hx-get="<?= $adminLink ?>paid-sheet-modal/<?= $sheet->hash_id ?>"
+                                                                    hx-target="#modals-container"
+                                                                    hx-trigger="click"
+                                                                    hx-swap="innerHTML"
+                                                                    _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
                                                                     <i data-lucide="dollar-sign" class="me-2" style="width: 16px; height: 16px;"></i><?= lang('Payroll.markAsPaid') ?>
                                                                 </a></li>
                                                             <?php endif; ?>

@@ -1601,13 +1601,15 @@ if (!is_null($employee->id ?? null)) {
                     // Update Basic Salary (position & main field)
                     const positionSalaryEl = document.getElementById('position_salary');
                     const mainBasicSalaryEl = document.getElementById('basic_salary');
-                    if (employee.basic_salary) {
-                        if (positionSalaryEl) {
+                    if (positionSalaryEl) {
+                        if (typeof employee.position_salary !== 'undefined' && employee.position_salary !== null && employee.position_salary !== '') {
+                            positionSalaryEl.value = employee.position_salary;
+                        } else if (employee.basic_salary) {
                             positionSalaryEl.value = employee.basic_salary;
                         }
-                        if (mainBasicSalaryEl) {
-                            mainBasicSalaryEl.value = employee.basic_salary;
-                        }
+                    }
+                    if (mainBasicSalaryEl && employee.basic_salary) {
+                        mainBasicSalaryEl.value = employee.basic_salary;
                     }
                     
                     // Update Labour Union Member
@@ -1647,7 +1649,12 @@ if (!is_null($employee->id ?? null)) {
                     // to rebuild levels and update salary when grade/level
                     // changes.
                     if (positionSelect && employee.position_id) {
-                        positionSelect.value = String(employee.position_id);
+                        const positionIdStr = String(employee.position_id);
+                        if (positionSelect.tomselect) {
+                            positionSelect.tomselect.setValue(positionIdStr, true);
+                        } else {
+                            positionSelect.value = positionIdStr;
+                        }
                     }
 
                     if (gradeSelect && employee.position_grade_id) {

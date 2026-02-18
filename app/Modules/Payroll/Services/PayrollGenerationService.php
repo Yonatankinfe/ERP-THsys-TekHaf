@@ -58,10 +58,31 @@ class PayrollGenerationService
         $results = [
             'success' => 0,
             'errors' => 0,
-            'messages' => []
+            'messages' => [],
+            'blocked' => false,
         ];
 
         $db = \Config\Database::connect();
+
+        $workEntriesBuilder = $db->table('work_entries')
+            ->select('work_entries.id')
+            ->where('work_entries.date >=', $period->start_date->format('Y-m-d'))
+            ->where('work_entries.date <=', $period->end_date->format('Y-m-d'))
+            ->where('work_entries.status', 'Approved');
+
+        if ($branchId !== null && $branchId > 0) {
+            $workEntriesBuilder
+                ->join('employees', 'employees.id = work_entries.employee_id', 'inner')
+                ->where('employees.branch_id', $branchId);
+        }
+
+        $approvedEntriesCount = (int) $workEntriesBuilder->countAllResults();
+        if ($approvedEntriesCount === 0) {
+            $results['blocked'] = true;
+            $results['messages'][] = 'No approved work entry for this month, contact the HR.';
+            return $results;
+        }
+
         $builder = $db->table('employees')
             ->select('employees.*')
             ->where('employees.deleted_at IS NULL');

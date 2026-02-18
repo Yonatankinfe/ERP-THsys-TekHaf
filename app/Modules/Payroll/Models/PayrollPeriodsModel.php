@@ -209,6 +209,12 @@ class PayrollPeriodsModel extends Model
                 $year++;
             }
         }
+
+        $currentYear  = (int) date('Y');
+        $currentMonth = (int) date('n');
+        if ($year > $currentYear || ($year === $currentYear && $month > $currentMonth)) {
+            return null;
+        }
         
         if ($this->periodExists($year, $month)) {
             return null;

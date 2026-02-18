@@ -75,6 +75,12 @@
                                                     <span class="badge bg-warning rounded-pill" style="font-size: 0.6rem; padding: 1px 4px;">OT</span>
                                                 </div>
                                             <?php endif; ?>
+
+                                            <?php if (($entry->status ?? null) === 'Approved'): ?>
+                                                <div class="position-absolute top-0 start-0">
+                                                    <span class="badge bg-success rounded-pill" style="font-size: 0.6rem; padding: 1px 4px;">✓</span>
+                                                </div>
+                                            <?php endif; ?>
                                         <?php else: ?>
                                             <!-- Weekend/Holiday - Now Clickable for Overtime -->
                                             <div class="position-relative" style="cursor: pointer;" onclick="showWorkEntry('<?= $entry->hash_id ?>')">
@@ -89,6 +95,12 @@
                                                 <?php if ($entry->calculated_overtime_hours > 0): ?>
                                                     <div class="position-absolute top-0 end-0">
                                                         <span class="badge bg-warning rounded-pill" style="font-size: 0.6rem; padding: 1px 4px;">OT</span>
+                                                    </div>
+                                                <?php endif; ?>
+
+                                                <?php if (($entry->status ?? null) === 'Approved'): ?>
+                                                    <div class="position-absolute top-0 start-0">
+                                                        <span class="badge bg-success rounded-pill" style="font-size: 0.6rem; padding: 1px 4px;">✓</span>
                                                     </div>
                                                 <?php endif; ?>
                                             </div>

@@ -12,14 +12,17 @@ return [
     // Buttons and actions
     'generateWorkEntries' => 'Generate work entries',
     'importAttendance' => 'Import attendance',
+    'massApproveWorkEntries' => 'Mass approve work entries',
     'today' => 'Today',
     'clear' => 'Clear',
     'back' => 'Back',
     'cancel' => 'Cancel',
+    'approveAll' => 'Approve all',
     'saveChanges' => 'Save changes',
     'approve' => 'Approve',
     'reject' => 'Reject',
     'edit' => 'Edit',
+    'save' => 'Save',
     
     // Statistics cards
     'totalEntries' => 'Total entries',
@@ -32,9 +35,14 @@ return [
     'searchEmployee' => 'Search employee',
     'nameOrEmployeeCode' => 'Name or employee code...',
     'department' => 'Department',
+    'departmentOptional' => 'Department (Optional)',
     'allDepartments' => 'All departments',
     'attendanceStatus' => 'Attendance status',
     'allStatus' => 'All status',
+    
+    // Common labels
+    'warning' => 'Warning',
+    'period' => 'Period',
     
     // Attendance status values
     'present' => 'Present',
@@ -52,6 +60,11 @@ return [
     // Loading and error messages
     'loadingCalendar' => 'Loading calendar...',
     'errorLoadingCalendar' => 'Error loading calendar data',
+    
+    // Mass approve modal specific
+    'massApproveWarning' => 'This will approve all pending work entries for the selected period.',
+    'leaveEmptyToApproveAllDepartments' => 'Leave empty to approve all departments',
+    'massApproveInfoOnlyLogged' => 'Only work entries with "Logged" status will be approved.',
     
     // Filter summary
     'showingEmployees' => 'Showing :visible of :total employees',
