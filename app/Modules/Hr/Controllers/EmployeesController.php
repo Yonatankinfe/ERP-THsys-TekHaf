@@ -1433,8 +1433,11 @@ class EmployeesController extends AdminController
                 fclose($handle);
 
                 $header = array_shift($tempRows);
-                // Normalize header keys: lowercase, replace spaces with underscores
+                // Normalize header keys: remove parenthetical notes, lowercase, replace spaces with underscores
                 foreach ($header as &$h) {
+                    // Remove parenthetical notes
+                    $h = preg_replace('/\s*\(.*?\)\s*/', '', $h);
+                    // Then normalize
                     $h = strtolower(preg_replace('/\s+/', '_', trim($h)));
                 }
                 unset($h);
@@ -1522,8 +1525,11 @@ class EmployeesController extends AdminController
 
                 // First row is header
                 $header = array_shift($tempRows);
-                // Normalize header keys
+                // Normalize header keys: remove parenthetical notes, lowercase, replace spaces with underscores
                 foreach ($header as &$h) {
+                    // Remove parenthetical notes
+                    $h = preg_replace('/\s*\(.*?\)\s*/', '', $h);
+                    // Then normalize
                     $h = strtolower(preg_replace('/\s+/', '_', trim($h)));
                 }
                 unset($h);
@@ -1552,9 +1558,9 @@ class EmployeesController extends AdminController
                 $postData['grand_father_name'] = trim($data['grand_father_name'] ?? '---');
                 $postData['primary_email'] = trim($data['email'] ?? '');
                 $postData['telephone_number'] = trim($data['telephone_number'] ?? '');
-                $postData['gender'] = trim($data['gender'] ?? ''); // Adjust if header has notes, e.g., $data['gender(male,_female)']
-                $postData['date_of_birth'] = trim($data['date_of_birth'] ?? ''); // Optional mapping
-                $postData['hire_date'] = trim($data['hire_date'] ?? ''); // Optional mapping
+                $postData['gender'] = trim($data['gender'] ?? '');
+                $postData['date_of_birth'] = trim($data['date_of_birth'] ?? '');
+                $postData['hire_date'] = trim($data['hire_date'] ?? '');
 
                 // Proceed with user and employee creation (mimicking save() logic for new entries)
                 $employeeId = null;
@@ -1707,6 +1713,7 @@ class EmployeesController extends AdminController
                 ->with("error", "An error occurred during import: " . $e->getMessage());
         }
     }
+
 
     //process employee leave amount and status
     private function processEmployeeStatusAndLeave(
