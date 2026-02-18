@@ -279,6 +279,106 @@ class WorkEntriesController extends AdminController
     }
 
     /**
+     * Mass approve work entries
+     */
+    public function massApprove()
+    {
+        if (! auth()->user()->can('payroll.edit')) {
+            $message = lang('Bonfire.notAuthorized');
+            if ($this->request->isAJAX() || $this->request->hasHeader('HX-Request')) {
+                return $this->response->setJSON([
+                    'success' => false,
+                    'message' => $message,
+                ]);
+            }
+
+            return redirect()->back()->with('error', $message);
+        }
+
+        $year         = (int) $this->request->getPost('year');
+        $month        = (int) $this->request->getPost('month');
+        $departmentId = $this->request->getPost('department_id');
+
+        if (! $year || ! $month) {
+            $message = 'Year and month are required.';
+            if ($this->request->isAJAX() || $this->request->hasHeader('HX-Request')) {
+                return $this->response->setJSON([
+                    'success' => false,
+                    'message' => $message,
+                ]);
+            }
+
+            return redirect()->back()->with('error', $message);
+        }
+
+        $departmentFilter = ($departmentId !== null && $departmentId !== '')
+            ? (int) $departmentId
+            : null;
+
+        $workEntries = $this->workEntriesModel->getPendingEntriesForMonth($year, $month, $departmentFilter);
+        if (empty($workEntries)) {
+            $message = 'No pending work entries found for the selected period.';
+            if ($this->request->isAJAX() || $this->request->hasHeader('HX-Request')) {
+                return $this->response->setJSON([
+                    'success' => false,
+                    'message' => $message,
+                ]);
+            }
+
+            return redirect()->back()->with('error', $message);
+        }
+
+        $approvedCount = 0;
+        $failedCount   = 0;
+        $userId        = auth()->user()->id;
+
+        foreach ($workEntries as $entry) {
+            $success = $this->workEntriesModel->updateStatus($entry->hash_id, 'Approved', $userId);
+            if ($success) {
+                $approvedCount++;
+            } else {
+                $failedCount++;
+            }
+        }
+
+        $message = "Successfully approved {$approvedCount} work entries.";
+        if ($failedCount > 0) {
+            $message .= " {$failedCount} failed.";
+        }
+
+        if ($this->request->isAJAX() || $this->request->hasHeader('HX-Request')) {
+            return $this->response->setJSON([
+                'success'        => true,
+                'message'        => $message,
+                'approved_count' => $approvedCount,
+                'failed_count'   => $failedCount,
+            ]);
+        }
+
+        session()->setFlashdata('message', $message);
+
+        $workEntries = $this->workEntriesModel->getCalendarEntriesByMonth($year, $month);
+        $stats       = $this->workEntriesModel->getWorkEntriesStats();
+        $calendarData = $this->organizeEntriesForCalendar($workEntries, $year, $month);
+
+        $departmentsModel = model(DepartmentsModel::class);
+        $departments      = $departmentsModel->getActiveDepartments();
+
+        $view = $this->viewPrefix . 'index';
+        $data = [
+            'workEntries'   => $workEntries,
+            'calendarData'  => $calendarData,
+            'stats'         => $stats,
+            'currentYear'   => $year,
+            'currentMonth'  => $month,
+            'adminLink'     => $this->adminLink,
+            'departments'   => $departments,
+        ];
+
+        return $this->render($view, $data);
+    }
+
+    /**
      * Delete work entry
      */
     public function delete($hashId)
