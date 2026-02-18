@@ -64,6 +64,10 @@ class PayrollGenerationService
 
         $db = \Config\Database::connect();
 
+        $today = new \DateTimeImmutable('today');
+        $periodStart = new \DateTimeImmutable($period->start_date->format('Y-m-d'));
+        $isFuturePeriod = $periodStart > $today;
+
         $workEntriesBuilder = $db->table('work_entries')
             ->select('work_entries.id')
             ->where('work_entries.date >=', $period->start_date->format('Y-m-d'))
@@ -77,6 +81,16 @@ class PayrollGenerationService
         }
 
         $approvedEntriesCount = (int) $workEntriesBuilder->countAllResults();
+
+        if ($isFuturePeriod) {
+            $results['blocked'] = true;
+            $results['messages'][] = 'This payroll period is in the future.';
+            if ($approvedEntriesCount === 0) {
+                $results['messages'][] = 'No approved work entry for this month, contact the HR.';
+            }
+            return $results;
+        }
+
         if ($approvedEntriesCount === 0) {
             $results['blocked'] = true;
             $results['messages'][] = 'No approved work entry for this month, contact the HR.';
