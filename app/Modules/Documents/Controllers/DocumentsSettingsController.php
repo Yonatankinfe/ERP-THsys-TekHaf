@@ -9,7 +9,7 @@ use App\Services\DocumentsSettingsService;
 class DocumentsSettingsController extends AdminController
 {
     protected $theme      = 'Admin';
-    protected $viewPrefix = 'App\\Modules\\Documents\\Views\\';
+    protected $viewPrefix = 'App\Modules\Documents\Views\\';
 
     /** @var DocumentTypeModel */
     protected $documentTypeModel;

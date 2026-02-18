@@ -12,7 +12,7 @@ use Psr\Log\LoggerInterface;
 class DocumentTypesController extends AdminController
 {
     protected $theme      = 'Admin';
-    protected $viewPrefix = 'App\\Modules\\Documents\\Views\\';
+    protected $viewPrefix = 'App\Modules\Documents\Views\\';
     
     /** @var DocumentTypeModel */
     protected $documentTypes;
