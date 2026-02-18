@@ -939,7 +939,7 @@ class CompanySettingsController extends AdminController
         }
 
         if ($this->workSettingsModel->update($workSettings->id, $data)) {
-            return redirect()->to($this->workSettingsLink)->with('message', 'Work settings updated successfully');
+            return redirect()->to($this->adminLink)->with('message', 'Work settings updated successfully');
         } else {
             return redirect()->back()->withInput()->with('error', 'Work settings could not be updated');
         }

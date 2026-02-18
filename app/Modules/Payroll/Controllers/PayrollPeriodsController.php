@@ -16,6 +16,7 @@ use Bonfire\Core\AdminController;
 use CodeIgniter\HTTP\RequestInterface;
 use CodeIgniter\HTTP\ResponseInterface;
 use Psr\Log\LoggerInterface;
+use App\Modules\Company\Models\CompanyWorkSettingsModel;
 
 class PayrollPeriodsController extends AdminController
 {
@@ -1005,6 +1006,7 @@ class PayrollPeriodsController extends AdminController
         }
 
         $branches = $this->branchesModel->getBranchesForDropdown();
+        $workingDays = model(CompanyWorkSettingsModel::class)->getWorkingDaysArray();
         $returnUrl = $this->request->getHeaderLine('HX-Current-URL');
 
         if ($returnUrl === '') {
@@ -1023,6 +1025,7 @@ class PayrollPeriodsController extends AdminController
         $data = [
             'period'   => new PayrollPeriod(),
             'branches' => $branches,
+            'workingDays' => $workingDays,
             'adminLink'=> $this->adminLink,
             'returnUrl'=> $returnUrl,
         ];
@@ -1050,6 +1053,7 @@ class PayrollPeriodsController extends AdminController
         }
 
         $branches = $this->branchesModel->getBranchesForDropdown();
+        $workingDays = model(CompanyWorkSettingsModel::class)->getWorkingDaysArray();
         $returnUrl = $this->request->getHeaderLine('HX-Current-URL');
 
         if ($returnUrl === '') {
@@ -1068,6 +1072,7 @@ class PayrollPeriodsController extends AdminController
         $data = [
             'period'    => $period,
             'branches'  => $branches,
+            'workingDays' => $workingDays,
             'adminLink' => $this->adminLink,
             'returnUrl' => $returnUrl,
         ];
