@@ -292,7 +292,8 @@ class WorkEntriesController extends AdminController
                 ]);
             }
 
-            return redirect()->back()->with('error', $message);
+            session()->setFlashdata('error', $message);
+            return $this->renderIndexForPeriod((int) date('Y'), (int) date('n'));
         }
 
         $year         = (int) $this->request->getPost('year');
@@ -308,7 +309,8 @@ class WorkEntriesController extends AdminController
                 ]);
             }
 
-            return redirect()->back()->with('error', $message);
+            session()->setFlashdata('error', $message);
+            return $this->renderIndexForPeriod((int) date('Y'), (int) date('n'));
         }
 
         $departmentFilter = ($departmentId !== null && $departmentId !== '')

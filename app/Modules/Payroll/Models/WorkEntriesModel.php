@@ -191,16 +191,18 @@ class WorkEntriesModel extends Model
      */
     public function getCalendarEntriesByMonth(int $year, int $month): array
     {
+        $this->resetQuery();
+
         return $this
-            ->select('work_entries.*, users.first_name, users.last_name as father_name,
+            ->select('work_entries.*, u.first_name, u.last_name as father_name,
                       employees.employee_code, employees.employee_number, employees.department_id,
                       departments.title as department_name')
             ->join('employees', 'employees.id = work_entries.employee_id', 'left')
-            ->join('users', 'users.id = employees.user_id', 'left')
+            ->join('users u', 'u.id = employees.user_id', 'left')
             ->join('departments', 'departments.id = employees.department_id', 'left')
             ->where('YEAR(work_entries.date)', $year)
             ->where('MONTH(work_entries.date)', $month)
-            ->orderBy('users.first_name, work_entries.date')
+            ->orderBy('u.first_name, work_entries.date')
             ->findAll();
     }
 
@@ -212,12 +214,18 @@ class WorkEntriesModel extends Model
     public function getWorkEntriesStats(): array
     {
         $currentMonth = date('Y-m');
-        
+
         return [
-            'total_entries' => $this->countAll(),
-            'current_month_entries' => $this->where('DATE_FORMAT(date, "%Y-%m")', $currentMonth)->countAllResults(),
-            'pending_approvals' => $this->where('status', 'Logged')->countAllResults(),
-            'approved_entries' => $this->where('status', 'Approved')->countAllResults()
+            'total_entries' => $this->db->table($this->table)->countAllResults(),
+            'current_month_entries' => $this->db->table($this->table)
+                ->where('DATE_FORMAT(date, "%Y-%m")', $currentMonth)
+                ->countAllResults(),
+            'pending_approvals' => $this->db->table($this->table)
+                ->where('status', 'Logged')
+                ->countAllResults(),
+            'approved_entries' => $this->db->table($this->table)
+                ->where('status', 'Approved')
+                ->countAllResults(),
         ];
     }
 
@@ -233,13 +241,30 @@ class WorkEntriesModel extends Model
      */
     public function getPendingEntriesForMonth(int $year, int $month, ?int $departmentId = null)
     {
-        $builder = $this->where('YEAR(work_entries.date)', $year)
-                        ->where('MONTH(work_entries.date)', $month)
-                        ->where('work_entries.status', 'Logged');
+        $this->resetQuery();
+
+        $baseDate  = sprintf('%04d-%02d-01', $year, $month);
+        $startDate = date('Y-m-01', strtotime($baseDate));
+        $endDate   = date('Y-m-t', strtotime($baseDate));
+
+        $builder = $this->where('date >=', $startDate)
+            ->where('date <=', $endDate)
+            ->where('status', 'Logged');
 
         if ($departmentId !== null) {
-            $builder = $builder->join('employees', 'employees.id = work_entries.employee_id', 'left')
-                               ->where('employees.department_id', $departmentId);
+            $rows = $this->db->table('employees')
+                ->select('id')
+                ->where('department_id', $departmentId)
+                ->get()
+                ->getResultArray();
+
+            $employeeIds = array_map(static fn ($r) => (int) $r['id'], $rows);
+
+            if (empty($employeeIds)) {
+                return [];
+            }
+
+            $builder->whereIn('employee_id', $employeeIds);
         }
 
         return $builder->findAll();
@@ -289,15 +314,36 @@ class WorkEntriesModel extends Model
      * @param int $approvedBy
      * @return bool
      */
-    public function updateStatus(string $hashId, string $status, int $approvedBy = null): bool
+    public function updateStatus(string $hashId, string $status, ?int $approvedBy = null): bool
     {
         $data = [
             'status' => $status,
             'approved_by' => $approvedBy,
             'approved_at' => $status === 'Approved' ? date('Y-m-d H:i:s') : null
         ];
-        
-        return $this->where('hash_id', $hashId)->set($data)->update();
+
+        $updated = $this->where('hash_id', $hashId)->set($data)->update();
+        if ($updated === false) {
+            return false;
+        }
+
+        return $this->db->affectedRows() > 0;
+    }
+
+    public function updateStatusById(int $id, string $status, ?int $approvedBy = null): bool
+    {
+        $data = [
+            'status'      => $status,
+            'approved_by' => $approvedBy,
+            'approved_at' => $status === 'Approved' ? date('Y-m-d H:i:s') : null,
+        ];
+
+        $updated = $this->update($id, $data);
+        if ($updated === false) {
+            return false;
+        }
+
+        return $this->db->affectedRows() > 0;
     }
 
     /**

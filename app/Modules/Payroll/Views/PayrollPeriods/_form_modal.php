@@ -152,6 +152,8 @@
 <script>
     const hasOldPeriodValues = <?= (($isEdit ?? false) || old('period_year') || old('period_month') || old('start_date') || old('end_date')) ? 'true' : 'false' ?>;
 
+    const companyWorkingDays = <?= json_encode(array_values($workingDays ?? ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'])) ?>;
+
     let startPicker;
     let endPicker;
 
@@ -272,7 +274,10 @@
                 const current = new Date(start);
                 while (current <= end) {
                     const dayOfWeek = current.getDay();
-                    if (dayOfWeek !== 0 && dayOfWeek !== 6) {
+                    const dayKeyMap = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+                    const dayKey = dayKeyMap[dayOfWeek] || '';
+
+                    if (dayKey && companyWorkingDays.includes(dayKey)) {
                         workingDays++;
                     }
                     current.setDate(current.getDate() + 1);
