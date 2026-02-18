@@ -144,6 +144,9 @@ class PayrollPeriodsController extends AdminController
             $startDate   = date('Y-m-01', mktime(0, 0, 0, $periodMonth, 1, $periodYear));
             $endDate     = date('Y-m-t', mktime(0, 0, 0, $periodMonth, 1, $periodYear));
 
+            $isFuturePeriod = ($periodYear > (int) date('Y'))
+                || ($periodYear === (int) date('Y') && $periodMonth > (int) date('n'));
+
             $branchId = $this->request->getPost('branch_id');
             $branchId = $branchId ? (int) $branchId : null;
 
@@ -162,9 +165,15 @@ class PayrollPeriodsController extends AdminController
 
             $approvedEntriesCount = (int) $workEntriesBuilder->countAllResults();
             if ($approvedEntriesCount === 0) {
-                session()->setFlashdata('generation_details', ['No approved work entry for this month, contact the HR.']);
+                $messages = [];
+                if ($isFuturePeriod) {
+                    $messages[] = 'This payroll period is in the future.';
+                }
+                $messages[] = 'No approved work entry for this month, contact the HR.';
+
+                session()->setFlashdata('generation_details', $messages);
                 return redirect()->to($this->adminLink)
-                    ->with('error', 'No approved work entry for this month, contact the HR.');
+                    ->with('error', implode(' ', $messages));
             }
         }
 
@@ -204,7 +213,7 @@ class PayrollPeriodsController extends AdminController
 
                     return redirect()
                         ->to($this->adminLink)
-                        ->with('error', $results['messages'][0] ?? 'Payroll generation was blocked.');
+                        ->with('error', ! empty($results['messages']) ? implode(' ', $results['messages']) : 'Payroll generation was blocked.');
                 }
 
                 $this->payrollPeriodsModel->update($period->id, ['status' => 'Processing'], false);
@@ -603,7 +612,7 @@ class PayrollPeriodsController extends AdminController
                     session()->setFlashdata('generation_details', $results['messages']);
                 }
 
-                return redirect()->to($this->adminLink)->with('error', $results['messages'][0] ?? 'Payroll generation was blocked.');
+                return redirect()->to($this->adminLink)->with('error', ! empty($results['messages']) ? implode(' ', $results['messages']) : 'Payroll generation was blocked.');
             }
             
             if ($period->status === 'Draft') {
@@ -1126,6 +1135,9 @@ class PayrollPeriodsController extends AdminController
             $nextStartDate = date('Y-m-01', mktime(0, 0, 0, $nextMonth, 1, $nextYear));
             $nextEndDate   = date('Y-m-t', mktime(0, 0, 0, $nextMonth, 1, $nextYear));
 
+            $isFuturePeriod = ($nextYear > (int) date('Y'))
+                || ($nextYear === (int) date('Y') && $nextMonth > (int) date('n'));
+
             $db = \Config\Database::connect();
             $workEntriesBuilder = $db->table('work_entries')
                 ->select('work_entries.id')
@@ -1141,9 +1153,15 @@ class PayrollPeriodsController extends AdminController
 
             $approvedEntriesCount = (int) $workEntriesBuilder->countAllResults();
             if ($approvedEntriesCount === 0) {
-                session()->setFlashdata('generation_details', ['No approved work entry for this month, contact the HR.']);
+                $messages = [];
+                if ($isFuturePeriod) {
+                    $messages[] = 'This payroll period is in the future.';
+                }
+                $messages[] = 'No approved work entry for this month, contact the HR.';
+
+                session()->setFlashdata('generation_details', $messages);
                 return redirect()->to($this->adminLink)
-                    ->with('error', 'No approved work entry for this month, contact the HR.');
+                    ->with('error', implode(' ', $messages));
             }
 
             $period = $this->payrollPeriodsModel->generateNextPeriod();
@@ -1159,7 +1177,7 @@ class PayrollPeriodsController extends AdminController
                             session()->setFlashdata('generation_details', $results['messages']);
                         }
 
-                        return redirect()->to($this->adminLink)->with('error', $results['messages'][0] ?? 'Payroll generation was blocked.');
+                        return redirect()->to($this->adminLink)->with('error', ! empty($results['messages']) ? implode(' ', $results['messages']) : 'Payroll generation was blocked.');
                     }
                     
                     $this->payrollPeriodsModel->update($period->id, ['status' => 'Processing'], false);
