@@ -27,8 +27,18 @@ foreach ($sheets as $sheet) {
             ];
         }
         
+        $fatherPart = trim((string) ($sheet->last_name ?? ($sheet->father_name ?? '')));
+        $grandPart  = trim((string) ($sheet->grand_father_name ?? ''));
+        $nameParts = [trim((string) ($sheet->first_name ?? ''))];
+        if ($fatherPart !== '') {
+            $nameParts[] = $fatherPart;
+        }
+        if ($grandPart !== '') {
+            $nameParts[] = $grandPart;
+        }
+
         $bankGroups[$bankName]['employees'][] = [
-            'name' => trim($sheet->first_name . ' ' . $sheet->father_name),
+            'name' => trim(implode(' ', array_filter($nameParts, static fn ($p) => $p !== ''))),
             'account_number' => $empBank->account_number,
             'net_pay' => $sheet->net_pay
         ];

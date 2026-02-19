@@ -219,6 +219,22 @@
                                     }
                                     $benefitTotalsByEmployee[$employeeId] += $amount;
                                 }
+
+                                usort($sheets, static function ($a, $b) {
+                                    $aFather = trim((string) ($a->last_name ?? ''));
+                                    if ($aFather === '') {
+                                        $aFather = trim((string) ($a->grand_father_name ?? ''));
+                                    }
+                                    $aName = trim((string) (($a->first_name ?? '') . ' ' . $aFather));
+
+                                    $bFather = trim((string) ($b->last_name ?? ''));
+                                    if ($bFather === '') {
+                                        $bFather = trim((string) ($b->grand_father_name ?? ''));
+                                    }
+                                    $bName = trim((string) (($b->first_name ?? '') . ' ' . $bFather));
+
+                                    return strcasecmp($aName, $bName);
+                                });
                             ?>
                             <div class="table-responsive">
                                 <table class="table table-hover mb-0">
@@ -257,10 +273,17 @@
                                                             <div class="fw-medium">
                                                                 <?php
                                                                     $fatherPart = trim((string) ($sheet->last_name ?? ''));
-                                                                    if ($fatherPart === '') {
-                                                                        $fatherPart = trim((string) ($sheet->grand_father_name ?? ''));
+                                                                    $grandPart  = trim((string) ($sheet->grand_father_name ?? ''));
+
+                                                                    $nameParts = [trim((string) ($sheet->first_name ?? ''))];
+                                                                    if ($fatherPart !== '') {
+                                                                        $nameParts[] = $fatherPart;
                                                                     }
-                                                                    $employeeName = trim(($sheet->first_name ?? '') . ' ' . $fatherPart);
+                                                                    if ($grandPart !== '') {
+                                                                        $nameParts[] = $grandPart;
+                                                                    }
+
+                                                                    $employeeName = trim(implode(' ', array_filter($nameParts, static fn ($p) => $p !== '')));
                                                                 ?>
                                                                 <a href="<?= $adminLink . 'payroll-sheet-details/' . $sheet->hash_id ?>" class="text-decoration-none">
                                                                     <?= esc($employeeName) ?>
