@@ -39,7 +39,23 @@
                     ?>
                         <tr>
                             <td><?= $index + 1 ?></td>
-                            <td><?= esc($sheet->first_name . ' ' . $sheet->father_name) ?></td>
+                            <td>
+                                <?php
+                                    $fatherPart = trim((string) ($sheet->last_name ?? ($sheet->father_name ?? '')));
+                                    $grandPart  = trim((string) ($sheet->grand_father_name ?? ''));
+
+                                    $nameParts = [trim((string) ($sheet->first_name ?? ''))];
+                                    if ($fatherPart !== '') {
+                                        $nameParts[] = $fatherPart;
+                                    }
+                                    if ($grandPart !== '') {
+                                        $nameParts[] = $grandPart;
+                                    }
+
+                                    $employeeName = trim(implode(' ', array_filter($nameParts, static fn ($p) => $p !== '')));
+                                ?>
+                                <?= esc($employeeName) ?>
+                            </td>
                             <td><?= esc($sheet->branch_name ?? 'N/A') ?></td>
                             <td class="text-end"><?= number_format($sheet->gross_pay, 2) ?></td>
                             <td class="text-end"><?= number_format($sheet->total_deductions, 2) ?></td>

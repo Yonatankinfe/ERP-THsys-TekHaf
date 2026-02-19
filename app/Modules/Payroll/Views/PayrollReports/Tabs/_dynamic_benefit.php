@@ -38,7 +38,18 @@
                         $deptName = 'N/A';
                         foreach ($sheets as $sheet) {
                             if ($sheet->employee_id == $benefit->employee_id) {
-                                $employeeName = $sheet->first_name . ' ' . $sheet->father_name . ' ' . $sheet->grand_father_name;
+                                $fatherPart = trim((string) ($sheet->last_name ?? ($sheet->father_name ?? '')));
+                                $grandPart  = trim((string) ($sheet->grand_father_name ?? ''));
+
+                                $nameParts = [trim((string) ($sheet->first_name ?? ''))];
+                                if ($fatherPart !== '') {
+                                    $nameParts[] = $fatherPart;
+                                }
+                                if ($grandPart !== '') {
+                                    $nameParts[] = $grandPart;
+                                }
+
+                                $employeeName = trim(implode(' ', array_filter($nameParts, static fn ($p) => $p !== '')));
                                 $branchName = $sheet->branch_name ?? 'N/A';
                                 $deptName = $sheet->department_name ?? 'N/A';
                                 break;
