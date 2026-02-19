@@ -1005,6 +1005,20 @@ class PayrollReportsController extends AdminController
         $row = $headerRow + 1;
         $currentDepartment = null;
         $departmentTotals = null;
+        $grandTotals = [
+            'basic_salary'        => 0,
+            'pay_per_day'         => 0,
+            'actual_working_birr' => 0,
+            'overtime_pay'        => 0,
+            'commission_and_incentive' => 0,
+            'gross_pay'           => 0,
+            'pension_employee'    => 0,
+            'pension_employer'    => 0,
+            'taxable_income'      => 0,
+            'income_tax'          => 0,
+            'total_deductions'    => 0,
+            'net_pay'             => 0,
+        ];
         $sn = 1;
         foreach ($sheets as $index => $s) {
             $departmentName = trim((string) ($s->department_name ?? ''));
@@ -1095,6 +1109,19 @@ class PayrollReportsController extends AdminController
                 $departmentTotals['net_pay'] += (float) ($s->net_pay ?? 0);
             }
 
+            $grandTotals['basic_salary'] += $basicSalary;
+            $grandTotals['pay_per_day'] += (float) $payPerDay;
+            $grandTotals['actual_working_birr'] += (float) $actualWorkingBirr;
+            $grandTotals['overtime_pay'] += (float) ($s->overtime_pay ?? 0);
+            $grandTotals['commission_and_incentive'] += (float) ($s->commission_and_incentive ?? 0);
+            $grandTotals['gross_pay'] += (float) ($s->gross_pay ?? 0);
+            $grandTotals['pension_employee'] += (float) ($s->pension_employee_amount ?? 0);
+            $grandTotals['pension_employer'] += (float) ($s->pension_employer_amount ?? 0);
+            $grandTotals['taxable_income'] += (float) ($s->taxable_income ?? 0);
+            $grandTotals['income_tax'] += (float) ($s->income_tax ?? 0);
+            $grandTotals['total_deductions'] += (float) ($s->total_deductions ?? 0);
+            $grandTotals['net_pay'] += (float) ($s->net_pay ?? 0);
+
             $sheet->fromArray([
                 $sn,
                 trim($s->first_name . ' ' . $s->father_name),
@@ -1154,6 +1181,37 @@ class PayrollReportsController extends AdminController
             $sheet->getStyle('A' . $row)->getAlignment()->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER);
             $row++;
         }
+
+        $sheet->mergeCells('A' . $row . ':E' . $row);
+        $sheet->setCellValue('A' . $row, 'GRAND TOTAL');
+        $sheet->fromArray([
+            '',
+            '',
+            '',
+            '',
+            '',
+            ($grandTotals['basic_salary'] ?? 0),
+            '',
+            ($grandTotals['pay_per_day'] ?? 0),
+            '',
+            '',
+            ($grandTotals['actual_working_birr'] ?? 0),
+            ($grandTotals['overtime_pay'] ?? 0),
+            ($grandTotals['commission_and_incentive'] ?? 0),
+            ($grandTotals['gross_pay'] ?? 0),
+            ($grandTotals['pension_employee'] ?? 0),
+            ($grandTotals['pension_employer'] ?? 0),
+            ($grandTotals['taxable_income'] ?? 0),
+            ($grandTotals['income_tax'] ?? 0),
+            ($grandTotals['total_deductions'] ?? 0),
+            ($grandTotals['net_pay'] ?? 0),
+        ], null, 'A' . $row);
+
+        $sheet->getStyle('A' . $row . ':T' . $row)->getFont()->setBold(true);
+        $sheet->getStyle('A' . $row . ':T' . $row)->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)->getStartColor()->setARGB('FFE8F5E9');
+        $sheet->getStyle('A' . $row . ':T' . $row)->getAlignment()->setVertical(\PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_CENTER);
+        $sheet->getStyle('A' . $row)->getAlignment()->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER);
+        $row++;
 
         $endRow = $row - 1;
         $this->applyMoneyNumberFormats($sheet, $headerRow + 1, $endRow, ['F', 'H', 'K', 'L', 'M', 'N', 'O', 'P', 'Q', 'R', 'S', 'T']);
@@ -1270,6 +1328,7 @@ class PayrollReportsController extends AdminController
         $headers = ['#', 'Employee Name', 'Department', 'Net Pay'];
 
         $startRow = $this->applyExportTemplate($sheet, 'Branch Summary', $period, count($headers));
+
         $this->writeTableHeaders($sheet, $headers, $startRow);
 
         if (is_array($sheets)) {

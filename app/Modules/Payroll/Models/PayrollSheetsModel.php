@@ -346,7 +346,7 @@ class PayrollSheetsModel extends Model
      */
     public function getCompanyPaymentBank()
     {
-        return $this->db->table('company c')
+        return $this->db->table('company_informations c')
             ->select("c.payment_bank_id, COALESCE(b.name, b.bank_name) as payment_bank_name")
             ->join('banks b', 'b.id = c.payment_bank_id', 'left')
             ->get()
