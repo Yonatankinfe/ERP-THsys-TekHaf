@@ -1363,16 +1363,14 @@ class EmployeesController extends AdminController
         $file = $this->request->getFile('upload_file'); // Assume the input name is 'upload_file'
 
         if (!$file || !$file->isValid()) {
-            return redirect()
-                ->to($this->adminLink)
-                ->with("error", "No valid file uploaded.");
+            echo alert('danger', "No valid file uploaded.");
+            exit();
         }
 
         $extension = strtolower($file->getExtension());
-        if (!in_array($extension, ['csv', 'xlsx'])) { // Dropped 'xls' support
-            return redirect()
-                ->to($this->adminLink)
-                ->with("error", "Unsupported file format. Only CSV or XLSX files are allowed. (XLS not supported without external libraries.)");
+        if (!in_array($extension, ['csv', 'xlsx'])) {
+            echo alert('danger', "Unsupported file format. Only CSV or XLSX files are allowed. (XLS not supported without external libraries.)");
+            exit();
         }
 
         try {
@@ -1662,14 +1660,10 @@ class EmployeesController extends AdminController
                 $message .= " Errors: " . implode('; ', $errorMessages);
             }
 
-            return redirect()
-                ->to($this->adminLink)
-                ->with("message", $message);
+            echo alert('success', $message);
 
         } catch (\Exception $e) {
-            return redirect()
-                ->to($this->adminLink)
-                ->with("error", "An error occurred during import: " . $e->getMessage());
+            echo alert('warning', $message);  
         }
     }
 

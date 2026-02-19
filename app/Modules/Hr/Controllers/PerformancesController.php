@@ -366,6 +366,24 @@ class PerformancesController extends AdminController
         return redirect()->back()->with('error', lang('Hr.updateFailed'));
     }
 
+
+    public function startPerformanceForm()
+    {
+
+        helper("form");
+
+        $data = [
+            "adminLink" => $this->adminLink,
+        ];
+
+        $view = $this->viewPrefix . "performances/_new_performance";
+
+
+        return $this->render($view,$data);
+       
+    }
+
+
     /*
     * Saving the performance starter data's
     * adding many document's

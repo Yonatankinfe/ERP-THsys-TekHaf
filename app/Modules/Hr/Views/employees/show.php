@@ -22,7 +22,7 @@
 
 
 <?php
-    $fullName = trim(esc($employee->first_name . ' ' . $employee->father_name . ' ' . $employee->last_name));
+    $fullName = trim(esc($employee->first_name . ' ' . $employee->last_name . ' '.$employee-> grand_father_name));
     $jobTitle = esc($employee->job_title ?? 'Job Title Not Set'); // Added job title
     $initials = !empty($employee->first_name) ? strtoupper(substr($employee->first_name, 0, 1) . substr($employee->father_name, 0, 1)) : 'N/A';
 ?>
