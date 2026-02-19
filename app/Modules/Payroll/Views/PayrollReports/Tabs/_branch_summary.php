@@ -85,7 +85,23 @@
                                             <?php foreach ($data['employees'] as $employee): ?>
                                                 <tr>
                                                     <td><?= esc($employee->employee_code) ?></td>
-                                                    <td><?= esc($employee->employee_name) ?></td>
+                                                    <td>
+                                                        <?php
+                                                            $fatherPart = trim((string) ($employee->last_name ?? ($employee->father_name ?? '')));
+                                                            $grandPart  = trim((string) ($employee->grand_father_name ?? ''));
+
+                                                            $nameParts = [trim((string) ($employee->first_name ?? ''))];
+                                                            if ($fatherPart !== '') {
+                                                                $nameParts[] = $fatherPart;
+                                                            }
+                                                            if ($grandPart !== '') {
+                                                                $nameParts[] = $grandPart;
+                                                            }
+
+                                                            $employeeName = trim(implode(' ', array_filter($nameParts, static fn ($p) => $p !== '')));
+                                                        ?>
+                                                        <?= esc($employeeName) ?>
+                                                    </td>
                                                     <td class="text-end"><?= number_format($employee->basic_salary, 2) ?></td>
                                                     <td class="text-end"><?= number_format($employee->gross_pay, 2) ?></td>
                                                     <td class="text-end"><?= number_format($employee->total_deductions, 2) ?></td>
