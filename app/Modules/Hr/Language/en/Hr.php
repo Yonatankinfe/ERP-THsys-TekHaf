@@ -1220,7 +1220,7 @@ return [
     'filterBySubject' => 'Filter by subject...',
     'appeal' => 'Appeal',
     'notAvailable' => 'N/A',
-     'back' => 'Back',
+    'back' => 'Back',
     'startSettingGoals' => 'Start setting goal\'s',
     'performancePlanDetails' => 'Performance plan details',
     'reviewCoreDetails' => 'Review the core details for this evaluation cycle',

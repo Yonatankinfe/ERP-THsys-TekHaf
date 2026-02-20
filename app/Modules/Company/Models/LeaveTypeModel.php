@@ -81,4 +81,15 @@ class LeaveTypeModel extends Model
                     ->where('deleted_at', null)
                     ->first();
     }
+
+    /**
+     * Get annual leave by code 
+     * 
+     * @return object|null 
+     */
+    public function getAnnualleave()
+    {
+        return $this->where('leave_code', 'AN')->first();
+    }
+
 }

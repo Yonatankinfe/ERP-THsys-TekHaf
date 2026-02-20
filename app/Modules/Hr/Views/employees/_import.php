@@ -13,6 +13,7 @@
                   hx-swap="innerHTML"
                   hx-encoding="multipart/form-data"
                   hx-disabled-elt="#importBtn"
+                  hx-disabled-elt="this"
                   hx-indicator="#import-spinner">
 
                 <?= csrf_field() ?>
@@ -104,13 +105,13 @@
         document.body.addEventListener('htmx:beforeRequest', function(evt) {
             if (evt.detail.elt.id === 'importBtn' || evt.detail.elt.closest('form')) {
                 spinner.classList.remove('d-none');
+                importBtn.disabled = true;  // Explicitly disable the button
             }
         });
         document.body.addEventListener('htmx:afterRequest', function(evt) {
             if (evt.detail.elt.id === 'importBtn' || evt.detail.elt.closest('form')) {
                 spinner.classList.add('d-none');
-                
-                
+                importBtn.disabled = false;  // Re-enable the button after request completes
             }
         });
 
