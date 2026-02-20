@@ -240,8 +240,11 @@ class LoansController extends AdminController
         }
         
         $interestRate = floatval($policy['interest_rate'] ?? 0);
-        $totalInstallments = intval($policy['max_repayment_months'] ?? 12);
-        
+        $totalInstallments = (int) $this->request->getPost('total_installments');
+        if ($totalInstallments <= 0) {
+            $totalInstallments = intval($policy['max_repayment_months'] ?? 12);
+        }
+
         $monthlyPayment = $this->calculateMonthlyPayment($principalAmount, $interestRate, $totalInstallments);
 
         $data = [
@@ -255,6 +258,13 @@ class LoansController extends AdminController
             'status'            => $this->request->getPost('status') ?: 'Active',
             'request_status'    => $loanId ? $this->request->getPost('request_status') : 'draft',
         ];
+
+        $eligibility = $this->loanPolicyService->checkInitialEligibility($loanId ? (int) $loanId : null, $data);
+        if (! ($eligibility['isEligible'] ?? false)) {
+            $errors = $eligibility['errors'] ?? [];
+            $message = ! empty($errors) ? implode("\n", $errors) : 'Loan is not eligible based on policy.';
+            return redirect()->back()->withInput()->with('error', $message);
+        }
 
         if (! $loanId) {
             $data['hash_id'] = bin2hex(random_bytes(16));

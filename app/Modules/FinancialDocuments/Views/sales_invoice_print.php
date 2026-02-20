@@ -1,36 +1,317 @@
-<?php 
+<?php
 use App\Modules\FinancialDocuments\Models\FinancialDocumentModel;
 use Bonfire\Users\Models\UserModel;
 
+// Initialize models
 $financialDocumentModel = new FinancialDocumentModel();
 $userModel = new UserModel();
 
+// Get current user
 $userId = auth()->id();
 $user = $userModel->find($userId);
 
+// Get invoice data - you should replace these with actual data
+$invoiceNumber = 'CA-00001539';
+$date = 'Dec 23, 2024 11:22';
+$customerName = 'KENENISA BONSA';
+$customerTIN = '000505050';
+$preparedBy = 'Marta';
+$subtotal = 5695.65;
+$tax = 854.35;
+$total = 6550.00;
+$totalInWords = 'SIX THOUSAND FIVE HUNDRED FIFTY BIRR AND CENTS';
+$memo = 'PART NO-10004836ABFG,10002726AAFG,10027339AB';
 
-
+// Sample items - should come from database
+$items = [
+    [
+        'description' => 'ELEMENT OIL LUBRICANT FILT',
+        'code' => '85',
+        'uom' => 'PCS',
+        'quantity' => 1,
+        'unit_price' => 756.52,
+        'total_price' => 756.52
+    ],
+    [
+        'description' => 'FUEL FILTER KIT (MICO)2 PCS',
+        'code' => '86',
+        'uom' => 'PCS',
+        'quantity' => 1,
+        'unit_price' => 814.78,
+        'total_price' => 814.78
+    ],
+    [
+        'description' => 'HYDRAULIC FILTER',
+        'code' => '105',
+        'uom' => 'PCS',
+        'quantity' => 1,
+        'unit_price' => 4124.35,
+        'total_price' => 4124.35
+    ]
+];
 ?>
-
-<html>
+<!DOCTYPE html>
+<html lang="en">
 <head>
-	<meta http-equiv="Content-Type" content="text/html; charset=utf-8" /><title>THSys - Sales invoice</title></head><body onload="window.print();"><table cellspacing="0" border="0" cellpadding="0" style="margin-left:5.4pt;mso-padding-alt:0pt 5.4pt 0pt 5.4pt;border-left:none;border-top:none;border-right:none;border-bottom:none;mso-border-insidev:none;mso-border-insideh:none;">
-		<tr style="height:18pt;">
-			<td width="577" colspan="6" style="width:433pt;background-color:#ffffff;padding:0pt 5.3858267716535435pt 0pt 5.3858267716535435pt;border-left:none;border-top:none;border-right:none;border-bottom:none;"><p style="text-align:center;line-height:normal;margin-top:0pt;margin-bottom:0pt;border:none;mso-border-left-alt:none;mso-border-top-alt:none;mso-border-right-alt:none;mso-border-bottom-alt:none;mso-border-between:none"><span style="font-family:'Arial';font-size:14pt;color:#000000;mso-style-textfill-fill-color:#000000"><b>TEKHAF TRADING PLC</b></span></p></td></tr><tr style="height:11.4pt;">
-				<td width="199" style="width:148.99999999999997pt;background-color:#ffffff;padding:0pt 5.3858267716535435pt 0pt 5.3858267716535435pt;border-left:none;border-top:none;border-right:none;border-bottom:none;"><p style="line-height:normal;margin-top:0pt;margin-bottom:0pt;border:none;mso-border-left-alt:none;mso-border-top-alt:none;mso-border-right-alt:none;mso-border-bottom-alt:none;mso-border-between:none"><span style="font-family:'Arial';font-size:8pt;color:#000000;mso-style-textfill-fill-color:#000000"><b>Sub City : KIRKOS</b></span></p></td>
-				<td width="141" colspan="2" style="width:105.99999999999997pt;background-color:#ffffff;padding:0pt 5.3858267716535435pt 0pt 5.3858267716535435pt;border-left:none;border-top:none;border-right:none;border-bottom:none;"><p style="line-height:normal;margin-top:0pt;margin-bottom:0pt;border:none;mso-border-left-alt:none;mso-border-top-alt:none;mso-border-right-alt:none;mso-border-bottom-alt:none;mso-border-between:none"><span style="font-family:'Arial';font-size:8pt;color:#000000;mso-style-textfill-fill-color:#000000"><b>Kebele</b></span><span style="font-family:'Arial';font-size:8pt;color:#000000;mso-style-textfill-fill-color:#000000"><b>: W-02</b></span></p></td>
-				<td width="237" colspan="3" style="width:178.00000000000009pt;background-color:#ffffff;padding:0pt 5.3858267716535435pt 0pt 5.3858267716535435pt;border-left:none;border-top:none;border-right:none;border-bottom:none;"><p style="line-height:normal;margin-top:0pt;margin-bottom:0pt;border:none;mso-border-left-alt:none;mso-border-top-alt:none;mso-border-right-alt:none;mso-border-bottom-alt:none;mso-border-between:none"><span style="font-family:'Arial';font-size:8pt;color:#000000;mso-style-textfill-fill-color:#000000"><b>Bldg</b></span><span style="font-family:'Arial';font-size:8pt;color:#000000;mso-style-textfill-fill-color:#000000"><b>/H.No. NEW</b></span></p></td></tr><tr style="height:11.4pt;">
-					<td width="199" style="width:148.99999999999997pt;background-color:#ffffff;padding:0pt 5.3858267716535435pt 0pt 5.3858267716535435pt;border-left:none;border-top:none;border-right:none;border-bottom:none;"><p style="line-height:normal;margin-top:0pt;margin-bottom:0pt;border:none;mso-border-left-alt:none;mso-border-top-alt:none;mso-border-right-alt:none;mso-border-bottom-alt:none;mso-border-between:none"><span style="font-family:'Arial';font-size:8pt;color:#000000;mso-style-textfill-fill-color:#000000"><b>Tel. 1 : 0911 23 81 01</b></span></p></td>
-					<td width="141" colspan="2" style="width:105.99999999999997pt;background-color:#ffffff;padding:0pt 5.3858267716535435pt 0pt 5.3858267716535435pt;border-left:none;border-top:none;border-right:none;border-bottom:none;"><p style="line-height:normal;margin-top:0pt;margin-bottom:0pt;border:none;mso-border-left-alt:none;mso-border-top-alt:none;mso-border-right-alt:none;mso-border-bottom-alt:none;mso-border-between:none"><span style="font-family:'Arial';font-size:8pt;color:#000000;mso-style-textfill-fill-color:#000000"><b>Tel. 2 : 011 4 70 37 93</b></span></p></td>
-					<td width="237" colspan="3" style="width:178.00000000000009pt;background-color:#ffffff;padding:0pt 5.3858267716535435pt 0pt 5.3858267716535435pt;border-left:none;border-top:none;border-right:none;border-bottom:none;"><p style="line-height:normal;margin-top:0pt;margin-bottom:0pt;border:none;mso-border-left-alt:none;mso-border-top-alt:none;mso-border-right-alt:none;mso-border-bottom-alt:none;mso-border-between:none"><span style="font-family:'Arial';font-size:8pt;color:#000000;mso-style-textfill-fill-color:#000000"><b>Fax: +000 000 00 00 00</b></span></p></td></tr><tr style="height:11.4pt;">
-						<td width="199" style="width:148.99999999999997pt;background-color:#ffffff;padding:0pt 5.3858267716535435pt 0pt 5.3858267716535435pt;border-left:none;border-top:none;border-right:none;border-bottom:none;"><p style="line-height:normal;margin-top:0pt;margin-bottom:0pt;border:none;mso-border-left-alt:none;mso-border-top-alt:none;mso-border-right-alt:none;mso-border-bottom-alt:none;mso-border-between:none"><span style="font-family:'Arial';font-size:8pt;color:#000000;mso-style-textfill-fill-color:#000000"><b>TIN: 0045170315</b></span></p></td>
-						<td width="141" colspan="2" style="width:105.99999999999997pt;background-color:#ffffff;padding:0pt 5.3858267716535435pt 0pt 5.3858267716535435pt;border-left:none;border-top:none;border-right:none;border-bottom:none;"><p style="line-height:normal;margin-top:0pt;margin-bottom:0pt;border:none;mso-border-left-alt:none;mso-border-top-alt:none;mso-border-right-alt:none;mso-border-bottom-alt:none;mso-border-between:none"><span style="font-family:'Arial';font-size:8pt;color:#000000;mso-style-textfill-fill-color:#000000"><b>VAT reg. no. :</b></span></p></td>
-						<td width="237" colspan="3" style="width:178.00000000000009pt;background-color:#ffffff;padding:0pt 5.3858267716535435pt 0pt 5.3858267716535435pt;border-left:none;border-top:none;border-right:none;border-bottom:none;"><p style="line-height:normal;margin-top:0pt;margin-bottom:0pt;border:none;mso-border-left-alt:none;mso-border-top-alt:none;mso-border-right-alt:none;mso-border-bottom-alt:none;mso-border-between:none"><span style="font-family:'Arial';font-size:8pt;color:#000000;mso-style-textfill-fill-color:#000000"><b> </b></span></p></td></tr><tr style="height:11.4pt;">
-							<td width="577" colspan="6" style="width:433pt;background-color:#ffffff;padding:0pt 5.3858267716535435pt 0pt 5.3858267716535435pt;border-left:none;border-top:none;border-right:none;border-bottom:none;"><p style="line-height:normal;margin-top:0pt;margin-bottom:0pt;border:none;mso-border-left-alt:none;mso-border-top-alt:none;mso-border-right-alt:none;mso-border-bottom-alt:none;mso-border-between:none">&nbsp;</p></td></tr><tr style="height:19.8pt;">
-								<td width="577" colspan="6" style="width:433pt;background-color:#ffffff;padding:0pt 5.3858267716535435pt 0pt 5.3858267716535435pt;border-left:none;border-top:none;border-right:none;border-bottom:none;"><p style="text-align:center;line-height:normal;margin-top:0pt;margin-bottom:0pt;border:none;mso-border-left-alt:none;mso-border-top-alt:none;mso-border-right-alt:none;mso-border-bottom-alt:none;mso-border-between:none"><span style="font-family:'Arial';font-size:12pt;color:#000000;mso-style-textfill-fill-color:#000000"><b>CASH SALES ATTACHMENT</b></span></p></td></tr><tr style="height:11.4pt;">
-									<td width="292" colspan="2" style="width:218.99999999999991pt;background-color:#ffffff;padding:0pt 5.3858267716535435pt 0pt 5.3858267716535435pt;border-left:none;border-top:none;border-right:none;border-bottom:none;"><p style="text-align:center;line-height:normal;margin-top:0pt;margin-bottom:0pt;border:none;mso-border-left-alt:none;mso-border-top-alt:none;mso-border-right-alt:none;mso-border-bottom-alt:none;mso-border-between:none">&nbsp;</p></td>
-									<td width="285" colspan="4" style="width:214.00000000000009pt;background-color:#ffffff;padding:0pt 5.3858267716535435pt 0pt 5.3858267716535435pt;border-left:none;border-top:none;border-right:none;border-bottom:none;"><p style="line-height:normal;margin-top:0pt;margin-bottom:0pt;border:none;mso-border-left-alt:none;mso-border-top-alt:none;mso-border-right-alt:none;mso-border-bottom-alt:none;mso-border-between:none">&nbsp;</p></td></tr><tr style="height:12.000000000000002pt;">
-										<td width="199" style="width:148.99999999999997pt;background-color:#ffffff;padding:0pt 5.3858267716535435pt 0pt 5.3858267716535435pt;border-left:none;border-top:none;border-right:none;border-bottom:none;"><p style="line-height:normal;margin-top:0pt;margin-bottom:0pt;border:none;mso-border-left-alt:none;mso-border-top-alt:none;mso-border-right-alt:none;mso-border-bottom-alt:none;mso-border-between:none"><span style="font-family:'Arial';font-size:9pt;color:#000000;mso-style-textfill-fill-color:#000000">Date : Dec 23,2024 11:22</span></p></td>
-										<td width="207" colspan="3" style="width:154.99999999999997pt;background-color:#ffffff;padding:0pt 5.3858267716535435pt 0pt 5.3858267716535435pt;border-left:none;border-top:none;border-right:none;border-bottom:none;"><p style="line-height:normal;margin-top:0pt;margin-bottom:0pt;border:none;mso-border-left-alt:none;mso-border-top-alt:none;mso-border-right-alt:none;mso-border-bottom-alt:none;mso-border-between:none"><span style="font-family:'Arial';font-size:9pt;color:#000000;mso-style-textfill-fill-color:#000000">Fs no. : 00002977</span></p></td>
-										<td width="172" colspan="2" style="width:129.00000000000009pt;background-color:#ffffff;padding:0pt 5.3858267716535435pt 0pt 5.3858267716535435pt;border-left:none;border-top:none;border-right:none;border-bottom:none;"><p style="line-height:normal;margin-top:0pt;margin-bottom:0pt;border:none;mso-border-left-alt:none;mso-border-top-alt:none;mso-border-right-alt:none;mso-border-bottom-alt:none;mso-border-between:none"><span style="font-family:'Arial';font-size:9pt;color:#000000;mso-style-textfill-fill-color:#000000">Invoice no. : CA-00001539</span></p></td></tr><tr style="height:11.4pt;">
-											<td width="199" style="width:148.99999999999997pt;background-color:#ffffff;padding:0pt 5.3858267716535435pt 0pt 5.3858267716535435pt;border-left:none;border-top:none;border-right:none;border-bottom:none;"><p style="line-height:normal;margin-top:0pt;margin-bottom:0pt;border:none;mso-border-left-alt:none;mso-border-top-alt:none;mso-border-right-alt:none;mso-border-bottom-alt:none;mso-border-between:none">&nbsp;</p></td><td width="93" style="width:69.99999999999996pt;background-color:#ffffff;padding:0pt 5.3858267716535435pt 0pt 5.3858267716535435pt;border-left:none;border-top:none;border-right:none;border-bottom:none;"><p style="line-height:normal;margin-top:0pt;margin-bottom:0pt;border:none;mso-border-left-alt:none;mso-border-top-alt:none;mso-border-right-alt:none;mso-border-bottom-alt:none;mso-border-between:none">&nbsp;</p></td><td width="48" style="width:36.000000000000014pt;background-color:#ffffff;padding:0pt 5.3858267716535435pt 0pt 5.3858267716535435pt;border-left:none;border-top:none;border-right:none;border-bottom:none;"><p style="line-height:normal;margin-top:0pt;margin-bottom:0pt;border:none;mso-border-left-alt:none;mso-border-top-alt:none;mso-border-right-alt:none;mso-border-bottom-alt:none;mso-border-between:none">&nbsp;</p></td><td width="237" colspan="3" style="width:178.00000000000009pt;background-color:#ffffff;padding:0pt 5.3858267716535435pt 0pt 5.3858267716535435pt;border-left:none;border-top:none;border-right:none;border-bottom:none;"><p style="line-height:normal;margin-top:0pt;margin-bottom:0pt;border:none;mso-border-left-alt:none;mso-border-top-alt:none;mso-border-right-alt:none;mso-border-bottom-alt:none;mso-border-between:none">&nbsp;</p></td></tr><tr style="height:11.4pt;"><td width="577" colspan="6" style="width:433pt;background-color:#ffffff;padding:0pt 5.3858267716535435pt 0pt 5.3858267716535435pt;border-left:none;border-top:none;border-right:none;border-bottom:none;"><p style="line-height:normal;margin-top:0pt;margin-bottom:0pt;border:none;mso-border-left-alt:none;mso-border-top-alt:none;mso-border-right-alt:none;mso-border-bottom-alt:none;mso-border-between:none"><span style="font-family:'Arial';font-size:8pt;color:#000000;mso-style-textfill-fill-color:#000000"><b>Customer information</b></span></p></td></tr><tr style="height:12.000000000000002pt;"><td width="199" style="width:148.99999999999997pt;background-color:#ffffff;padding:0pt 5.3858267716535435pt 0pt 5.3858267716535435pt;border-left:none;border-top:none;border-right:none;border-bottom:none;"><p style="line-height:normal;margin-top:0pt;margin-bottom:0pt;border:none;mso-border-left-alt:none;mso-border-top-alt:none;mso-border-right-alt:none;mso-border-bottom-alt:none;mso-border-between:none"><span style="font-family:'Arial';font-size:9pt;color:#000000;mso-style-textfill-fill-color:#000000">Customer name :</span></p></td><td width="207" colspan="3" style="width:154.99999999999997pt;background-color:#ffffff;padding:0pt 5.3858267716535435pt 0pt 5.3858267716535435pt;border-left:none;border-top:none;border-right:none;border-bottom:none;"><p style="line-height:normal;margin-top:0pt;margin-bottom:0pt;border:none;mso-border-left-alt:none;mso-border-top-alt:none;mso-border-right-alt:none;mso-border-bottom-alt:none;mso-border-between:none"><span style="font-family:'Arial';font-size:9pt;color:#000000;mso-style-textfill-fill-color:#000000">KENENISA BONSA</span></p></td><td width="172" colspan="2" style="width:129.00000000000009pt;background-color:#ffffff;padding:0pt 5.3858267716535435pt 0pt 5.3858267716535435pt;border-left:none;border-top:none;border-right:none;border-bottom:none;"><p style="line-height:normal;margin-top:0pt;margin-bottom:0pt;border:none;mso-border-left-alt:none;mso-border-top-alt:none;mso-border-right-alt:none;mso-border-bottom-alt:none;mso-border-between:none"><span style="font-family:'Arial';font-size:9pt;color:#000000;mso-style-textfill-fill-color:#000000">TIN : 0</span><span style="font-family:'Arial';font-size:9pt;color:#000000;mso-style-textfill-fill-color:#000000">000505050</span></p></td></tr><tr style="height:11.4pt;"><td width="199" style="width:148.99999999999997pt;background-color:#ffffff;padding:0pt 5.3858267716535435pt 0pt 5.3858267716535435pt;border-left:none;border-top:none;border-right:none;border-bottom:0.5pt solid #000000;"><p style="line-height:normal;margin-top:0pt;margin-bottom:0pt;border:none;mso-border-left-alt:none;mso-border-top-alt:none;mso-border-right-alt:none;mso-border-bottom-alt:none;mso-border-between:none">&nbsp;</p></td><td width="93" style="width:69.99999999999996pt;background-color:#ffffff;padding:0pt 5.3858267716535435pt 0pt 5.3858267716535435pt;border-left:none;border-top:none;border-right:none;border-bottom:0.5pt solid #000000;"><p style="line-height:normal;margin-top:0pt;margin-bottom:0pt;border:none;mso-border-left-alt:none;mso-border-top-alt:none;mso-border-right-alt:none;mso-border-bottom-alt:none;mso-border-between:none">&nbsp;</p></td><td width="48" style="width:36.000000000000014pt;background-color:#ffffff;padding:0pt 5.3858267716535435pt 0pt 5.3858267716535435pt;border-left:none;border-top:none;border-right:none;border-bottom:0.5pt solid #000000;"><p style="line-height:normal;margin-top:0pt;margin-bottom:0pt;border:none;mso-border-left-alt:none;mso-border-top-alt:none;mso-border-right-alt:none;mso-border-bottom-alt:none;mso-border-between:none">&nbsp;</p></td><td width="237" colspan="3" style="width:178.00000000000009pt;background-color:#ffffff;padding:0pt 5.3858267716535435pt 0pt 5.3858267716535435pt;border-left:none;border-top:none;border-right:none;border-bottom:0.5pt solid #000000;"><p style="line-height:normal;margin-top:0pt;margin-bottom:0pt;border:none;mso-border-left-alt:none;mso-border-top-alt:none;mso-border-right-alt:none;mso-border-bottom-alt:none;mso-border-between:none">&nbsp;</p></td></tr><tr style="height:12.000000000000002pt;"><td width="199" style="width:148.99999999999997pt;background-color:#e0e0e0;padding:0pt 5.3858267716535435pt 0pt 5.3858267716535435pt;border-left:0.5pt solid #000000;border-top:0.5pt solid #000000;border-right:0.5pt solid #000000;border-bottom:0.5pt solid #000000;"><p style="text-align:center;line-height:normal;margin-top:0pt;margin-bottom:0pt;border:none;mso-border-left-alt:none;mso-border-top-alt:none;mso-border-right-alt:none;mso-border-bottom-alt:none;mso-border-between:none"><span style="font-family:'Arial';font-size:9pt;color:#000000;mso-style-textfill-fill-color:#000000"><b>Item description</b></span></p></td><td width="93" style="width:69.99999999999996pt;background-color:#e0e0e0;padding:0pt 5.3858267716535435pt 0pt 5.3858267716535435pt;border-left:0.5pt solid #000000;border-top:0.5pt solid #000000;border-right:0.5pt solid #000000;border-bottom:0.5pt solid #000000;"><p style="text-align:center;line-height:normal;margin-top:0pt;margin-bottom:0pt;border:none;mso-border-left-alt:none;mso-border-top-alt:none;mso-border-right-alt:none;mso-border-bottom-alt:none;mso-border-between:none"><span style="font-family:'Arial';font-size:9pt;color:#000000;mso-style-textfill-fill-color:#000000"><b>Item code</b></span></p></td><td width="48" style="width:36.000000000000014pt;background-color:#e0e0e0;padding:0pt 5.3858267716535435pt 0pt 5.3858267716535435pt;border-left:0.5pt solid #000000;border-top:0.5pt solid #000000;border-right:0.5pt solid #000000;border-bottom:0.5pt solid #000000;"><p style="text-align:center;line-height:normal;margin-top:0pt;margin-bottom:0pt;border:none;mso-border-left-alt:none;mso-border-top-alt:none;mso-border-right-alt:none;mso-border-bottom-alt:none;mso-border-between:none"><span style="font-family:'Arial';font-size:9pt;color:#000000;mso-style-textfill-fill-color:#000000"><b>UOM</b></span></p></td><td width="65" style="width:49.00000000000001pt;background-color:#e0e0e0;padding:0pt 5.3858267716535435pt 0pt 5.3858267716535435pt;border-left:0.5pt solid #000000;border-top:0.5pt solid #000000;border-right:0.5pt solid #000000;border-bottom:0.5pt solid #000000;"><p style="text-align:center;line-height:normal;margin-top:0pt;margin-bottom:0pt;border:none;mso-border-left-alt:none;mso-border-top-alt:none;mso-border-right-alt:none;mso-border-bottom-alt:none;mso-border-between:none"><span style="font-family:'Arial';font-size:9pt;color:#000000;mso-style-textfill-fill-color:#000000"><b>Quantity</b></span></p></td><td width="89" style="width:67.00000000000003pt;background-color:#e0e0e0;padding:0pt 5.3858267716535435pt 0pt 5.3858267716535435pt;border-left:0.5pt solid #000000;border-top:0.5pt solid #000000;border-right:0.5pt solid #000000;border-bottom:0.5pt solid #000000;"><p style="text-align:center;line-height:normal;margin-top:0pt;margin-bottom:0pt;border:none;mso-border-left-alt:none;mso-border-top-alt:none;mso-border-right-alt:none;mso-border-bottom-alt:none;mso-border-between:none"><span style="font-family:'Arial';font-size:9pt;color:#000000;mso-style-textfill-fill-color:#000000"><b>Unit price</b></span></p></td><td width="83" style="width:62.00000000000004pt;background-color:#e0e0e0;padding:0pt 5.3858267716535435pt 0pt 5.3858267716535435pt;border-left:0.5pt solid #000000;border-top:0.5pt solid #000000;border-right:0.5pt solid #000000;border-bottom:0.5pt solid #000000;"><p style="text-align:center;line-height:normal;margin-top:0pt;margin-bottom:0pt;border:none;mso-border-left-alt:none;mso-border-top-alt:none;mso-border-right-alt:none;mso-border-bottom-alt:none;mso-border-between:none"><span style="font-family:'Arial';font-size:9pt;color:#000000;mso-style-textfill-fill-color:#000000"><b>Total price</b></span></p></td></tr><tr style="height:18.400000000000002pt;"><td width="199" style="width:148.99999999999997pt;background-color:#ffffff;padding:0pt 5.3858267716535435pt 0pt 5.3858267716535435pt;border-left:0.5pt solid #000000;border-top:0.5pt solid #000000;border-right:0.5pt solid #000000;border-bottom:0.5pt solid #000000;"><p style="line-height:normal;margin-top:0pt;margin-bottom:0pt;border:none;mso-border-left-alt:none;mso-border-top-alt:none;mso-border-right-alt:none;mso-border-bottom-alt:none;mso-border-between:none"><span style="font-family:'Arial';font-size:9pt;color:#000000;mso-style-textfill-fill-color:#000000">ELEMENT OIL LUBRICANT FILT</span></p></td><td width="93" style="width:69.99999999999996pt;background-color:#ffffff;padding:0pt 5.3858267716535435pt 0pt 5.3858267716535435pt;border-left:0.5pt solid #000000;border-top:0.5pt solid #000000;border-right:0.5pt solid #000000;border-bottom:0.5pt solid #000000;"><p style="text-align:center;line-height:normal;margin-top:0pt;margin-bottom:0pt;border:none;mso-border-left-alt:none;mso-border-top-alt:none;mso-border-right-alt:none;mso-border-bottom-alt:none;mso-border-between:none"><span style="font-family:'Arial';font-size:9pt;color:#000000;mso-style-textfill-fill-color:#000000">85</span></p></td><td width="48" style="width:36.000000000000014pt;background-color:#ffffff;padding:0pt 5.3858267716535435pt 0pt 5.3858267716535435pt;border-left:0.5pt solid #000000;border-top:0.5pt solid #000000;border-right:0.5pt solid #000000;border-bottom:0.5pt solid #000000;"><p style="line-height:normal;margin-top:0pt;margin-bottom:0pt;border:none;mso-border-left-alt:none;mso-border-top-alt:none;mso-border-right-alt:none;mso-border-bottom-alt:none;mso-border-between:none"><span style="font-family:'Arial';font-size:9pt;color:#000000;mso-style-textfill-fill-color:#000000">PCS</span></p></td><td width="65" style="width:49.00000000000001pt;background-color:#ffffff;padding:0pt 5.3858267716535435pt 0pt 5.3858267716535435pt;border-left:0.5pt solid #000000;border-top:0.5pt solid #000000;border-right:0.5pt solid #000000;border-bottom:0.5pt solid #000000;"><p style="text-align:right;line-height:normal;margin-top:0pt;margin-bottom:0pt;border:none;mso-border-left-alt:none;mso-border-top-alt:none;mso-border-right-alt:none;mso-border-bottom-alt:none;mso-border-between:none"><span style="font-family:'Arial';font-size:9pt;color:#000000;mso-style-textfill-fill-color:#000000">1</span></p></td><td width="89" style="width:67.00000000000003pt;background-color:#ffffff;padding:0pt 5.3858267716535435pt 0pt 5.3858267716535435pt;border-left:0.5pt solid #000000;border-top:0.5pt solid #000000;border-right:0.5pt solid #000000;border-bottom:0.5pt solid #000000;"><p style="text-align:right;line-height:normal;margin-top:0pt;margin-bottom:0pt;border:none;mso-border-left-alt:none;mso-border-top-alt:none;mso-border-right-alt:none;mso-border-bottom-alt:none;mso-border-between:none"><span style="font-family:'Arial';font-size:9pt;color:#000000;mso-style-textfill-fill-color:#000000">756.52</span></p></td><td width="83" style="width:62.00000000000004pt;background-color:#ffffff;padding:0pt 5.3858267716535435pt 0pt 5.3858267716535435pt;border-left:0.5pt solid #000000;border-top:0.5pt solid #000000;border-right:0.5pt solid #000000;border-bottom:0.5pt solid #000000;"><p style="text-align:right;line-height:normal;margin-top:0pt;margin-bottom:0pt;border:none;mso-border-left-alt:none;mso-border-top-alt:none;mso-border-right-alt:none;mso-border-bottom-alt:none;mso-border-between:none"><span style="font-family:'Arial';font-size:9pt;color:#000000;mso-style-textfill-fill-color:#000000">756.52</span></p></td></tr><tr style="height:17.950000000000003pt;"><td width="199" style="width:148.99999999999997pt;background-color:#ffffff;padding:0pt 5.3858267716535435pt 0pt 5.3858267716535435pt;border-left:0.5pt solid #000000;border-top:0.5pt solid #000000;border-right:0.5pt solid #000000;border-bottom:0.5pt solid #000000;"><p style="line-height:normal;margin-top:0pt;margin-bottom:0pt;border:none;mso-border-left-alt:none;mso-border-top-alt:none;mso-border-right-alt:none;mso-border-bottom-alt:none;mso-border-between:none"><span style="font-family:'Arial';font-size:9pt;color:#000000;mso-style-textfill-fill-color:#000000">FUEL FILTER KIT (MICO)2 PCS</span></p></td><td width="93" style="width:69.99999999999996pt;background-color:#ffffff;padding:0pt 5.3858267716535435pt 0pt 5.3858267716535435pt;border-left:0.5pt solid #000000;border-top:0.5pt solid #000000;border-right:0.5pt solid #000000;border-bottom:0.5pt solid #000000;"><p style="text-align:center;line-height:normal;margin-top:0pt;margin-bottom:0pt;border:none;mso-border-left-alt:none;mso-border-top-alt:none;mso-border-right-alt:none;mso-border-bottom-alt:none;mso-border-between:none"><span style="font-family:'Arial';font-size:9pt;color:#000000;mso-style-textfill-fill-color:#000000">86</span></p></td><td width="48" style="width:36.000000000000014pt;background-color:#ffffff;padding:0pt 5.3858267716535435pt 0pt 5.3858267716535435pt;border-left:0.5pt solid #000000;border-top:0.5pt solid #000000;border-right:0.5pt solid #000000;border-bottom:0.5pt solid #000000;"><p style="line-height:normal;margin-top:0pt;margin-bottom:0pt;border:none;mso-border-left-alt:none;mso-border-top-alt:none;mso-border-right-alt:none;mso-border-bottom-alt:none;mso-border-between:none"><span style="font-family:'Arial';font-size:9pt;color:#000000;mso-style-textfill-fill-color:#000000">PCS</span></p></td><td width="65" style="width:49.00000000000001pt;background-color:#ffffff;padding:0pt 5.3858267716535435pt 0pt 5.3858267716535435pt;border-left:0.5pt solid #000000;border-top:0.5pt solid #000000;border-right:0.5pt solid #000000;border-bottom:0.5pt solid #000000;"><p style="text-align:right;line-height:normal;margin-top:0pt;margin-bottom:0pt;border:none;mso-border-left-alt:none;mso-border-top-alt:none;mso-border-right-alt:none;mso-border-bottom-alt:none;mso-border-between:none"><span style="font-family:'Arial';font-size:9pt;color:#000000;mso-style-textfill-fill-color:#000000">1</span></p></td><td width="89" style="width:67.00000000000003pt;background-color:#ffffff;padding:0pt 5.3858267716535435pt 0pt 5.3858267716535435pt;border-left:0.5pt solid #000000;border-top:0.5pt solid #000000;border-right:0.5pt solid #000000;border-bottom:0.5pt solid #000000;"><p style="text-align:right;line-height:normal;margin-top:0pt;margin-bottom:0pt;border:none;mso-border-left-alt:none;mso-border-top-alt:none;mso-border-right-alt:none;mso-border-bottom-alt:none;mso-border-between:none"><span style="font-family:'Arial';font-size:9pt;color:#000000;mso-style-textfill-fill-color:#000000">814.78</span></p></td><td width="83" style="width:62.00000000000004pt;background-color:#ffffff;padding:0pt 5.3858267716535435pt 0pt 5.3858267716535435pt;border-left:0.5pt solid #000000;border-top:0.5pt solid #000000;border-right:0.5pt solid #000000;border-bottom:0.5pt solid #000000;"><p style="text-align:right;line-height:normal;margin-top:0pt;margin-bottom:0pt;border:none;mso-border-left-alt:none;mso-border-top-alt:none;mso-border-right-alt:none;mso-border-bottom-alt:none;mso-border-between:none"><span style="font-family:'Arial';font-size:9pt;color:#000000;mso-style-textfill-fill-color:#000000">814.78</span></p></td></tr><tr style="height:12.55pt;"><td width="199" style="width:148.99999999999997pt;background-color:#ffffff;padding:0pt 5.3858267716535435pt 0pt 5.3858267716535435pt;border-left:0.5pt solid #000000;border-top:0.5pt solid #000000;border-right:0.5pt solid #000000;border-bottom:0.5pt solid #000000;"><p style="line-height:normal;margin-top:0pt;margin-bottom:0pt;border:none;mso-border-left-alt:none;mso-border-top-alt:none;mso-border-right-alt:none;mso-border-bottom-alt:none;mso-border-between:none"><span style="font-family:'Arial';font-size:9pt;color:#000000;mso-style-textfill-fill-color:#000000">HYDRAULIC FILTER</span></p></td><td width="93" style="width:69.99999999999996pt;background-color:#ffffff;padding:0pt 5.3858267716535435pt 0pt 5.3858267716535435pt;border-left:0.5pt solid #000000;border-top:0.5pt solid #000000;border-right:0.5pt solid #000000;border-bottom:0.5pt solid #000000;"><p style="text-align:center;line-height:normal;margin-top:0pt;margin-bottom:0pt;border:none;mso-border-left-alt:none;mso-border-top-alt:none;mso-border-right-alt:none;mso-border-bottom-alt:none;mso-border-between:none"><span style="font-family:'Arial';font-size:9pt;color:#000000;mso-style-textfill-fill-color:#000000">105</span></p></td><td width="48" style="width:36.000000000000014pt;background-color:#ffffff;padding:0pt 5.3858267716535435pt 0pt 5.3858267716535435pt;border-left:0.5pt solid #000000;border-top:0.5pt solid #000000;border-right:0.5pt solid #000000;border-bottom:0.5pt solid #000000;"><p style="line-height:normal;margin-top:0pt;margin-bottom:0pt;border:none;mso-border-left-alt:none;mso-border-top-alt:none;mso-border-right-alt:none;mso-border-bottom-alt:none;mso-border-between:none"><span style="font-family:'Arial';font-size:9pt;color:#000000;mso-style-textfill-fill-color:#000000">PCS</span></p></td><td width="65" style="width:49.00000000000001pt;background-color:#ffffff;padding:0pt 5.3858267716535435pt 0pt 5.3858267716535435pt;border-left:0.5pt solid #000000;border-top:0.5pt solid #000000;border-right:0.5pt solid #000000;border-bottom:0.5pt solid #000000;"><p style="text-align:right;line-height:normal;margin-top:0pt;margin-bottom:0pt;border:none;mso-border-left-alt:none;mso-border-top-alt:none;mso-border-right-alt:none;mso-border-bottom-alt:none;mso-border-between:none"><a name="Attachment"/><span style="font-family:'Arial';font-size:9pt;color:#000000;mso-style-textfill-fill-color:#000000">1</span></p></td><td width="89" style="width:67.00000000000003pt;background-color:#ffffff;padding:0pt 5.3858267716535435pt 0pt 5.3858267716535435pt;border-left:0.5pt solid #000000;border-top:0.5pt solid #000000;border-right:0.5pt solid #000000;border-bottom:0.5pt solid #000000;"><p style="text-align:right;line-height:normal;margin-top:0pt;margin-bottom:0pt;border:none;mso-border-left-alt:none;mso-border-top-alt:none;mso-border-right-alt:none;mso-border-bottom-alt:none;mso-border-between:none"><span style="font-family:'Arial';font-size:9pt;color:#000000;mso-style-textfill-fill-color:#000000">4,124.35</span></p></td><td width="83" style="width:62.00000000000004pt;background-color:#ffffff;padding:0pt 5.3858267716535435pt 0pt 5.3858267716535435pt;border-left:0.5pt solid #000000;border-top:0.5pt solid #000000;border-right:0.5pt solid #000000;border-bottom:0.5pt solid #000000;"><p style="text-align:right;line-height:normal;margin-top:0pt;margin-bottom:0pt;border:none;mso-border-left-alt:none;mso-border-top-alt:none;mso-border-right-alt:none;mso-border-bottom-alt:none;mso-border-between:none"><span style="font-family:'Arial';font-size:9pt;color:#000000;mso-style-textfill-fill-color:#000000">4,124.35</span></p></td></tr><tr style="height:12.000000000000002pt;"><td width="495" colspan="5" style="width:370.99999999999994pt;background-color:#ffffff;padding:0pt 5.3858267716535435pt 0pt 5.3858267716535435pt;border-left:none;border-top:0.5pt solid #000000;border-right:0.5pt solid #000000;border-bottom:none;"><p style="text-align:right;line-height:normal;margin-top:0pt;margin-bottom:0pt;border:none;mso-border-left-alt:none;mso-border-top-alt:none;mso-border-right-alt:none;mso-border-bottom-alt:none;mso-border-between:none"><a name="_GoBack"/><span style="font-family:'Arial';font-size:9pt;color:#000000;mso-style-textfill-fill-color:#000000"><b>Sub total</b></span></p></td><td width="83" style="width:62.00000000000004pt;background-color:#ffffff;padding:0pt 5.3858267716535435pt 0pt 5.3858267716535435pt;border-left:0.5pt solid #000000;border-top:0.5pt solid #000000;border-right:0.5pt solid #000000;border-bottom:0.5pt solid #000000;"><p style="text-align:right;line-height:normal;margin-top:0pt;margin-bottom:0pt;border:none;mso-border-left-alt:none;mso-border-top-alt:none;mso-border-right-alt:none;mso-border-bottom-alt:none;mso-border-between:none"><span style="font-family:'Arial';font-size:9pt;color:#000000;mso-style-textfill-fill-color:#000000"><b>5,695.65</b></span></p></td></tr><tr style="height:12.000000000000002pt;"><td width="495" colspan="5" style="width:370.99999999999994pt;background-color:#ffffff;padding:0pt 5.3858267716535435pt 0pt 5.3858267716535435pt;border-left:none;border-top:none;border-right:0.5pt solid #000000;border-bottom:none;"><p style="text-align:right;line-height:normal;margin-top:0pt;margin-bottom:0pt;border:none;mso-border-left-alt:none;mso-border-top-alt:none;mso-border-right-alt:none;mso-border-bottom-alt:none;mso-border-between:none"><span style="font-family:'Arial';font-size:9pt;color:#000000;mso-style-textfill-fill-color:#000000"><b>Tax1 (15%)</b></span></p></td><td width="83" style="width:62.00000000000004pt;background-color:#ffffff;padding:0pt 5.3858267716535435pt 0pt 5.3858267716535435pt;border-left:0.5pt solid #000000;border-top:0.5pt solid #000000;border-right:0.5pt solid #000000;border-bottom:0.5pt solid #000000;"><p style="text-align:right;line-height:normal;margin-top:0pt;margin-bottom:0pt;border:none;mso-border-left-alt:none;mso-border-top-alt:none;mso-border-right-alt:none;mso-border-bottom-alt:none;mso-border-between:none"><span style="font-family:'Arial';font-size:9pt;color:#000000;mso-style-textfill-fill-color:#000000"><b>854.35</b></span></p></td></tr><tr style="height:12.000000000000002pt;"><td width="495" colspan="5" style="width:370.99999999999994pt;background-color:#ffffff;padding:0pt 5.3858267716535435pt 0pt 5.3858267716535435pt;border-left:none;border-top:none;border-right:0.5pt solid #000000;border-bottom:none;"><p style="text-align:right;line-height:normal;margin-top:0pt;margin-bottom:0pt;border:none;mso-border-left-alt:none;mso-border-top-alt:none;mso-border-right-alt:none;mso-border-bottom-alt:none;mso-border-between:none"><span style="font-family:'Arial';font-size:9pt;color:#000000;mso-style-textfill-fill-color:#000000"><b>Grand total</b></span></p></td><td width="83" style="width:62.00000000000004pt;background-color:#ffffff;padding:0pt 5.3858267716535435pt 0pt 5.3858267716535435pt;border-left:0.5pt solid #000000;border-top:0.5pt solid #000000;border-right:0.5pt solid #000000;border-bottom:0.5pt solid #000000;"><p style="text-align:right;line-height:normal;margin-top:0pt;margin-bottom:0pt;border:none;mso-border-left-alt:none;mso-border-top-alt:none;mso-border-right-alt:none;mso-border-bottom-alt:none;mso-border-between:none"><span style="font-family:'Arial';font-size:9pt;color:#000000;mso-style-textfill-fill-color:#000000"><b>6,550.00</b></span></p></td></tr><tr style="height:12.000000000000002pt;"><td width="495" colspan="5" style="width:370.99999999999994pt;background-color:#ffffff;padding:0pt 5.3858267716535435pt 0pt 5.3858267716535435pt;border-left:none;border-top:none;border-right:none;border-bottom:none;"><p style="line-height:normal;margin-top:0pt;margin-bottom:0pt;border:none;mso-border-left-alt:none;mso-border-top-alt:none;mso-border-right-alt:none;mso-border-bottom-alt:none;mso-border-between:none"><span style="font-family:'Arial';font-size:9pt;color:#000000;mso-style-textfill-fill-color:#000000">TOTAL AMOUNT IN WORDS : (SIX THOUSAND FIVE HUNDRED FIFTY BIRR AND CENTS)</span></p></td><td width="83" style="width:62.00000000000004pt;background-color:#ffffff;padding:0pt 5.3858267716535435pt 0pt 5.3858267716535435pt;border-left:none;border-top:0.5pt solid #000000;border-right:none;border-bottom:none;"><p style="line-height:normal;margin-top:0pt;margin-bottom:0pt;border:none;mso-border-left-alt:none;mso-border-top-alt:none;mso-border-right-alt:none;mso-border-bottom-alt:none;mso-border-between:none">&nbsp;</p></td></tr><tr style="height:12.000000000000002pt;"><td width="199" style="width:148.99999999999997pt;background-color:#ffffff;padding:0pt 5.3858267716535435pt 0pt 5.3858267716535435pt;border-left:none;border-top:none;border-right:none;border-bottom:none;"><p style="line-height:normal;margin-top:0pt;margin-bottom:0pt;border:none;mso-border-left-alt:none;mso-border-top-alt:none;mso-border-right-alt:none;mso-border-bottom-alt:none;mso-border-between:none">&nbsp;</p></td><td width="93" style="width:69.99999999999996pt;background-color:#ffffff;padding:0pt 5.3858267716535435pt 0pt 5.3858267716535435pt;border-left:none;border-top:none;border-right:none;border-bottom:none;"><p style="line-height:normal;margin-top:0pt;margin-bottom:0pt;border:none;mso-border-left-alt:none;mso-border-top-alt:none;mso-border-right-alt:none;mso-border-bottom-alt:none;mso-border-between:none">&nbsp;</p></td><td width="48" style="width:36.000000000000014pt;background-color:#ffffff;padding:0pt 5.3858267716535435pt 0pt 5.3858267716535435pt;border-left:none;border-top:none;border-right:none;border-bottom:none;"><p style="line-height:normal;margin-top:0pt;margin-bottom:0pt;border:none;mso-border-left-alt:none;mso-border-top-alt:none;mso-border-right-alt:none;mso-border-bottom-alt:none;mso-border-between:none">&nbsp;</p></td><td width="65" style="width:49.00000000000001pt;background-color:#ffffff;padding:0pt 5.3858267716535435pt 0pt 5.3858267716535435pt;border-left:none;border-top:none;border-right:none;border-bottom:none;"><p style="line-height:normal;margin-top:0pt;margin-bottom:0pt;border:none;mso-border-left-alt:none;mso-border-top-alt:none;mso-border-right-alt:none;mso-border-bottom-alt:none;mso-border-between:none">&nbsp;</p></td><td width="89" style="width:67.00000000000003pt;background-color:#ffffff;padding:0pt 5.3858267716535435pt 0pt 5.3858267716535435pt;border-left:none;border-top:none;border-right:none;border-bottom:none;"><p style="line-height:normal;margin-top:0pt;margin-bottom:0pt;border:none;mso-border-left-alt:none;mso-border-top-alt:none;mso-border-right-alt:none;mso-border-bottom-alt:none;mso-border-between:none">&nbsp;</p></td><td width="83" style="width:62.00000000000004pt;background-color:#ffffff;padding:0pt 5.3858267716535435pt 0pt 5.3858267716535435pt;border-left:none;border-top:none;border-right:none;border-bottom:none;"><p style="line-height:normal;margin-top:0pt;margin-bottom:0pt;border:none;mso-border-left-alt:none;mso-border-top-alt:none;mso-border-right-alt:none;mso-border-bottom-alt:none;mso-border-between:none">&nbsp;</p></td></tr><tr style="height:12.000000000000002pt;"><td width="577" colspan="6" style="width:433pt;background-color:#ffffff;padding:0pt 5.3858267716535435pt 0pt 5.3858267716535435pt;border-left:none;border-top:none;border-right:none;border-bottom:none;"><p style="line-height:normal;margin-top:0pt;margin-bottom:0pt;border:none;mso-border-left-alt:none;mso-border-top-alt:none;mso-border-right-alt:none;mso-border-bottom-alt:none;mso-border-between:none"><span style="font-family:'Arial';font-size:9pt;color:#000000;mso-style-textfill-fill-color:#000000"><b>I received the above goods/services in good condition.___________________________</b></span></p></td></tr><tr style="height:12.000000000000002pt;"><td width="199" style="width:148.99999999999997pt;background-color:#ffffff;padding:0pt 5.3858267716535435pt 0pt 5.3858267716535435pt;border-left:none;border-top:none;border-right:none;border-bottom:none;"><p style="line-height:normal;margin-top:0pt;margin-bottom:0pt;border:none;mso-border-left-alt:none;mso-border-top-alt:none;mso-border-right-alt:none;mso-border-bottom-alt:none;mso-border-between:none"><span style="font-family:'Arial';font-size:9pt;color:#000000;mso-style-textfill-fill-color:#000000">Memo / note:</span></p></td><td width="379" colspan="5" style="width:284.00000000000006pt;background-color:#ffffff;padding:0pt 5.3858267716535435pt 0pt 5.3858267716535435pt;border-left:none;border-top:none;border-right:none;border-bottom:none;"><p style="line-height:normal;margin-top:0pt;margin-bottom:0pt;border:none;mso-border-left-alt:none;mso-border-top-alt:none;mso-border-right-alt:none;mso-border-bottom-alt:none;mso-border-between:none"><span style="font-family:'Arial';font-size:9pt;color:#000000;mso-style-textfill-fill-color:#000000">PART NO-10004836ABFG,10002726AAFG,10027339AB</span></p></td></tr><tr style="height:12.000000000000002pt;"><td width="340" colspan="3" style="width:254.99999999999994pt;background-color:#ffffff;padding:0pt 5.3858267716535435pt 0pt 5.3858267716535435pt;border-left:none;border-top:none;border-right:none;border-bottom:none;"><p style="line-height:normal;margin-top:0pt;margin-bottom:0pt;border:none;mso-border-left-alt:none;mso-border-top-alt:none;mso-border-right-alt:none;mso-border-bottom-alt:none;mso-border-between:none"><span style="font-family:'Arial';font-size:9pt;color:#000000;mso-style-textfill-fill-color:#000000">Prepared by : Marta</span></p></td><td width="237" colspan="3" style="width:178.00000000000009pt;background-color:#ffffff;padding:0pt 5.3858267716535435pt 0pt 5.3858267716535435pt;border-left:none;border-top:none;border-right:none;border-bottom:none;"><p style="line-height:normal;margin-top:0pt;margin-bottom:0pt;border:none;mso-border-left-alt:none;mso-border-top-alt:none;mso-border-right-alt:none;mso-border-bottom-alt:none;mso-border-between:none">&nbsp;</p></td></tr><tr style="height:12.000000000000002pt;"><td width="340" colspan="3" style="width:254.99999999999994pt;background-color:#ffffff;padding:0pt 5.3858267716535435pt 0pt 5.3858267716535435pt;border-left:none;border-top:none;border-right:none;border-bottom:none;"><p style="line-height:normal;margin-top:0pt;margin-bottom:0pt;border:none;mso-border-left-alt:none;mso-border-top-alt:none;mso-border-right-alt:none;mso-border-bottom-alt:none;mso-border-between:none"><span style="font-family:'Arial';font-size:9pt;color:#000000;mso-style-textfill-fill-color:#000000">Approved by :________________</span></p></td><td width="237" colspan="3" style="width:178.00000000000009pt;background-color:#ffffff;padding:0pt 5.3858267716535435pt 0pt 5.3858267716535435pt;border-left:none;border-top:none;border-right:none;border-bottom:none;"><p style="line-height:normal;margin-top:0pt;margin-bottom:0pt;border:none;mso-border-left-alt:none;mso-border-top-alt:none;mso-border-right-alt:none;mso-border-bottom-alt:none;mso-border-between:none"><span style="font-family:'Arial';font-size:9pt;color:#000000;mso-style-textfill-fill-color:#000000">Checked by :________________</span></p></td></tr><tr style="height:12.000000000000002pt;"><td width="340" colspan="3" style="width:254.99999999999994pt;background-color:#ffffff;padding:0pt 5.3858267716535435pt 0pt 5.3858267716535435pt;border-left:none;border-top:none;border-right:none;border-bottom:none;"><p style="line-height:normal;margin-top:0pt;margin-bottom:0pt;border:none;mso-border-left-alt:none;mso-border-top-alt:none;mso-border-right-alt:none;mso-border-bottom-alt:none;mso-border-between:none"><span style="font-family:'Arial';font-size:9pt;color:#000000;mso-style-textfill-fill-color:#000000">Signature :________________</span></p></td><td width="237" colspan="3" style="width:178.00000000000009pt;background-color:#ffffff;padding:0pt 5.3858267716535435pt 0pt 5.3858267716535435pt;border-left:none;border-top:none;border-right:none;border-bottom:none;"><p style="line-height:normal;margin-top:0pt;margin-bottom:0pt;border:none;mso-border-left-alt:none;mso-border-top-alt:none;mso-border-right-alt:none;mso-border-bottom-alt:none;mso-border-between:none"><span style="font-family:'Arial';font-size:9pt;color:#000000;mso-style-textfill-fill-color:#000000">Received by :________________</span></p></td></tr><tr style="height:12.000000000000002pt;"><td width="292" colspan="2" style="width:218.99999999999991pt;background-color:#ffffff;padding:0pt 5.3858267716535435pt 0pt 5.3858267716535435pt;border-left:none;border-top:none;border-right:none;border-bottom:none;"><p style="line-height:normal;margin-top:0pt;margin-bottom:0pt;border:none;mso-border-left-alt:none;mso-border-top-alt:none;mso-border-right-alt:none;mso-border-bottom-alt:none;mso-border-between:none">&nbsp;</p></td><td width="113" colspan="2" style="width:85.00000000000001pt;background-color:#ffffff;padding:0pt 5.3858267716535435pt 0pt 5.3858267716535435pt;border-left:none;border-top:none;border-right:none;border-bottom:none;"><p style="line-height:normal;margin-top:0pt;margin-bottom:0pt;border:none;mso-border-left-alt:none;mso-border-top-alt:none;mso-border-right-alt:none;mso-border-bottom-alt:none;mso-border-between:none">&nbsp;</p></td><td width="172" colspan="2" style="width:129.00000000000009pt;background-color:#ffffff;padding:0pt 5.3858267716535435pt 0pt 5.3858267716535435pt;border-left:none;border-top:none;border-right:none;border-bottom:none;"><p style="line-height:normal;margin-top:0pt;margin-bottom:0pt;border:none;mso-border-left-alt:none;mso-border-top-alt:none;mso-border-right-alt:none;mso-border-bottom-alt:none;mso-border-between:none">&nbsp;</p></td></tr><tr style="height:12.000000000000002pt;"><td width="577" colspan="6" style="width:433pt;background-color:#ffffff;padding:0pt 5.3858267716535435pt 0pt 5.3858267716535435pt;border-left:none;border-top:none;border-right:none;border-bottom:none;"><p style="text-align:center;line-height:normal;margin-top:0pt;margin-bottom:0pt;border:none;mso-border-left-alt:none;mso-border-top-alt:none;mso-border-right-alt:none;mso-border-bottom-alt:none;mso-border-between:none"><span style="font-family:'Arial';font-size:9pt;color:#000000;mso-style-textfill-fill-color:#000000"><b> </b></span></p></td></tr><tr style="height:12.000000000000002pt;"><td width="577" colspan="6" style="width:433pt;background-color:#ffffff;padding:0pt 5.3858267716535435pt 0pt 5.3858267716535435pt;border-left:none;border-top:none;border-right:none;border-bottom:none;"><p style="text-align:right;line-height:normal;margin-top:0pt;margin-bottom:0pt;border:none;mso-border-left-alt:none;mso-border-top-alt:none;mso-border-right-alt:none;mso-border-bottom-alt:none;mso-border-between:none"><span style="font-family:'Arial';font-size:9pt;color:#000000;mso-style-textfill-fill-color:#000000"><b>This receipt is not valid unless the fiscal receipt is attached!</b></span></p></td></tr><tr style="height:12.000000000000002pt;"><td width="577" colspan="6" style="width:433pt;background-color:#ffffff;padding:0pt 5.3858267716535435pt 0pt 5.3858267716535435pt;border-left:none;border-top:none;border-right:none;border-bottom:none;"><p style="text-align:right;line-height:normal;margin-top:0pt;margin-bottom:0pt;border:none;mso-border-left-alt:none;mso-border-top-alt:none;mso-border-right-alt:none;mso-border-bottom-alt:none;mso-border-between:none"><span style="font-family:'Arial';font-size:9pt;color:#000000;mso-style-textfill-fill-color:#000000">System By : PEDS PLC Website :- http:\\www.p-eds.com Email :- info@p-eds.com</span></p></td></tr><tr style="height:12.000000000000002pt;"><td width="577" colspan="6" style="width:433pt;background-color:#ffffff;padding:0pt 5.3858267716535435pt 0pt 5.3858267716535435pt;border-left:none;border-top:none;border-right:none;border-bottom:none;"><p style="text-align:right;line-height:normal;margin-top:0pt;margin-bottom:0pt;border:none;mso-border-left-alt:none;mso-border-top-alt:none;mso-border-right-alt:none;mso-border-bottom-alt:none;mso-border-between:none"><span style="font-family:'Arial';font-size:9pt;color:#000000;mso-style-textfill-fill-color:#000000">Thank you! Please come again.</span></p></td></tr><tr style="height:12.000000000000002pt;"><td width="577" colspan="6" style="width:433pt;background-color:#ffffff;padding:0pt 5.3858267716535435pt 0pt 5.3858267716535435pt;border-left:none;border-top:none;border-right:none;border-bottom:none;"><p style="text-align:center;line-height:normal;margin-top:0pt;margin-bottom:0pt;border:none;mso-border-left-alt:none;mso-border-top-alt:none;mso-border-right-alt:none;mso-border-bottom-alt:none;mso-border-between:none"><span style="font-family:'Arial';font-size:9pt;color:#000000;mso-style-textfill-fill-color:#000000"><b>GEH0004131</b></span></p></td></tr></table><p style="margin-top:0pt;margin-bottom:10pt;border:none;mso-border-left-alt:none;mso-border-top-alt:none;mso-border-right-alt:none;mso-border-bottom-alt:none;mso-border-between:none">&nbsp;</p><p style="margin-top:0pt;margin-bottom:10pt;tab-stops:4.318cm;border:none;border-left:none;border-top:none;border-right:none;border-bottom:none;mso-border-between:none"><span style="font-family:'Calibri';font-size:11pt;color:#000000;mso-style-textfill-fill-color:#000000"><span style="mso-tab-count:1;">	</span></span></p></body></html>
+    <meta charset="UTF-8">
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+    <title>THSys - Cash Sales Invoice Attachment</title>
+    <style>
+        /* CSS for better maintainability */
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            color: #000000;
+        }
+        
+        .invoice-container {
+            width: 100%;
+            max-width: 433pt;
+            margin: 0 auto;
+        }
+        
+        .company-header {
+            text-align: center;
+            margin-bottom: 10px;
+        }
+        
+        .company-name {
+            font-size: 14pt;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        
+        .company-details {
+            font-size: 8pt;
+            line-height: 1.4;
+        }
+        
+        .invoice-title {
+            text-align: center;
+            font-size: 12pt;
+            font-weight: bold;
+            margin: 20px 0;
+        }
+        
+        .invoice-info {
+            font-size: 9pt;
+            margin-bottom: 15px;
+        }
+        
+        .section-title {
+            font-size: 8pt;
+            font-weight: bold;
+            margin: 10px 0 5px 0;
+        }
+        
+        .customer-info {
+            font-size: 9pt;
+            margin-bottom: 15px;
+        }
+        
+        .items-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 15px 0;
+            font-size: 9pt;
+        }
+        
+        .items-table th {
+            background-color: #e0e0e0;
+            border: 0.5pt solid #000000;
+            padding: 5px;
+            text-align: center;
+            font-weight: bold;
+        }
+        
+        .items-table td {
+            border: 0.5pt solid #000000;
+            padding: 5px;
+        }
+        
+        .text-left { text-align: left; }
+        .text-center { text-align: center; }
+        .text-right { text-align: right; }
+        
+        .totals {
+            font-size: 9pt;
+            margin-top: 10px;
+        }
+        
+        .total-row {
+            margin-bottom: 5px;
+        }
+        
+        .total-amount-words {
+            font-size: 9pt;
+            margin: 10px 0;
+            font-style: italic;
+        }
+        
+        .signature-section {
+            font-size: 9pt;
+            margin-top: 20px;
+        }
+        
+        .signature-line {
+            margin: 5px 0;
+        }
+        
+        .footer-note {
+            text-align: right;
+            font-size: 9pt;
+            margin-top: 20px;
+            font-weight: bold;
+        }
+        
+        .system-info {
+            text-align: right;
+            font-size: 9pt;
+            margin-top: 10px;
+            color: #666;
+        }
+        
+        .thank-you {
+            text-align: right;
+            font-size: 9pt;
+            margin-top: 10px;
+        }
+        
+        .serial-number {
+            text-align: center;
+            font-size: 9pt;
+            font-weight: bold;
+            margin-top: 15px;
+        }
+    </style>
+</head>
+<body onload="window.print();">
+    <div class="invoice-container">
+        <!-- Company Header -->
+        <div class="company-header">
+            <div class="company-name">TEKHAF TRADING PLC</div>
+            <div class="company-details">
+                Sub City: KIRKOS | Kebele: W-02 | Bldg/H.No. NEW<br>
+                Tel. 1: 0911 23 81 01 | Tel. 2: 011 4 70 37 93 | Fax: +000 000 00 00 00<br>
+                TIN: 0045170315 | VAT reg. no.:
+            </div>
+        </div>
+        
+        <!-- Invoice Title -->
+        <div class="invoice-title">CASH SALES ATTACHMENT</div>
+        
+        <!-- Invoice Information -->
+        <div class="invoice-info">
+            <table width="100%">
+                <tr>
+                    <td width="35%">Date: <?= htmlspecialchars($date) ?></td>
+                    <td width="35%">Fs no.: 00002977</td>
+                    <td width="30%">Invoice no.: <?= htmlspecialchars($invoiceNumber) ?></td>
+                </tr>
+            </table>
+        </div>
+        
+        <!-- Customer Information -->
+        <div class="section-title">Customer information</div>
+        <div class="customer-info">
+            <table width="100%">
+                <tr>
+                    <td width="35%">Customer name:</td>
+                    <td width="35%"><?= htmlspecialchars($customerName) ?></td>
+                    <td width="30%">TIN: <?= htmlspecialchars($customerTIN) ?></td>
+                </tr>
+            </table>
+        </div>
+        
+        <!-- Items Table -->
+        <table class="items-table">
+            <thead>
+                <tr>
+                    <th width="35%" class="text-left">Item description</th>
+                    <th width="16%" class="text-center">Item code</th>
+                    <th width="10%" class="text-center">UOM</th>
+                    <th width="12%" class="text-right">Quantity</th>
+                    <th width="15%" class="text-right">Unit price</th>
+                    <th width="12%" class="text-right">Total price</th>
+                </tr>
+            </thead>
+            <tbody>
+                <?php foreach ($items as $item): ?>
+                <tr>
+                    <td class="text-left"><?= htmlspecialchars($item['description']) ?></td>
+                    <td class="text-center"><?= htmlspecialchars($item['code']) ?></td>
+                    <td class="text-center"><?= htmlspecialchars($item['uom']) ?></td>
+                    <td class="text-right"><?= number_format($item['quantity'], 0) ?></td>
+                    <td class="text-right"><?= number_format($item['unit_price'], 2) ?></td>
+                    <td class="text-right"><?= number_format($item['total_price'], 2) ?></td>
+                </tr>
+                <?php endforeach; ?>
+                
+                <!-- Totals -->
+                <tr>
+                    <td colspan="5" class="text-right"><b>Sub total</b></td>
+                    <td class="text-right"><b><?= number_format($subtotal, 2) ?></b></td>
+                </tr>
+                <tr>
+                    <td colspan="5" class="text-right"><b>Tax1 (15%)</b></td>
+                    <td class="text-right"><b><?= number_format($tax, 2) ?></b></td>
+                </tr>
+                <tr>
+                    <td colspan="5" class="text-right"><b>Grand total</b></td>
+                    <td class="text-right"><b><?= number_format($total, 2) ?></b></td>
+                </tr>
+            </tbody>
+        </table>
+        
+        <!-- Total Amount in Words -->
+        <div class="total-amount-words">
+            TOTAL AMOUNT IN WORDS: <?= htmlspecialchars(strtoupper($totalInWords)) ?>
+        </div>
+        
+        <!-- Receipt Note -->
+        <div class="signature-section">
+            <p><b>I received the above goods/services in good condition.___________________________</b></p>
+            
+            <table width="100%">
+                <tr>
+                    <td width="35%">Memo / note:</td>
+                    <td width="65%"><?= htmlspecialchars($memo) ?></td>
+                </tr>
+            </table>
+            
+            <table width="100%" style="margin-top: 15px;">
+                <tr>
+                    <td width="50%">Prepared by: <?= htmlspecialchars($preparedBy) ?></td>
+                    <td width="50%"></td>
+                </tr>
+                <tr>
+                    <td>Approved by: ________________</td>
+                    <td>Checked by: ________________</td>
+                </tr>
+                <tr>
+                    <td>Signature: ________________</td>
+                    <td>Received by: ________________</td>
+                </tr>
+            </table>
+        </div>
+        
+        <!-- Footer Information -->
+        <div class="footer-note">
+            This receipt is not valid unless the fiscal receipt is attached!
+        </div>
+        
+        <div class="system-info">
+            System By: PEDS PLC | Website: http://www.p-eds.com | Email: info@p-eds.com
+        </div>
+        
+        <div class="thank-you">
+            Thank you! Please come again.
+        </div>
+        
+        <div class="serial-number">
+            GEH0004131
+        </div>
+    </div>
+</body>
+</html>

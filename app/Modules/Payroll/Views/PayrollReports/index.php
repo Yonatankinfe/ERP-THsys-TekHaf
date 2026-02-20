@@ -106,316 +106,275 @@ $this->extend('master')
     box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15) !important;
     padding: 12px !important;
 }
+
+.quick-range-btn {
+    height: 38px;
+    white-space: nowrap;
+}
+
+.quick-range-btn.active {
+    background-color: #212529;
+    border-color: #212529;
+    color: #fff;
+}
 </style>
 
-<div class="container-fluid px-4">
-    <!-- Page Header -->
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <div class="flex-grow-1">
-            <div class="d-flex align-items-center">
-                <div class="bg-primary bg-opacity-10 rounded p-3 me-3">
-                    <i data-lucide="bar-chart-3" class="text-primary" style="width: 24px; height: 24px;"></i>
-                </div>
-                <div>
-                    <h1 class="h3 mb-1"><?= lang('PayrollReports.dashboardTitle') ?></h1>
-                    <p class="text-muted mb-0"><?= lang('PayrollReports.dashboardSubtitle') ?></p>
-                </div>
-            </div>
-        </div>
-    </div>
 
- <!-- Modern Date Range Filter -->
-<div class="card border-0 shadow-sm mb-4">
-    <div class="card-body p-4">
-        <div class="row g-4 align-items-center">
-            <div class="col-md-8">
-                <div class="d-flex align-items-center mb-3">
-                    <i data-lucide="calendar-range" class="text-primary me-2" style="width: 20px; height: 20px;"></i>
-                    <h6 class="mb-0 fw-semibold"><?= lang('PayrollReports.selectTimePeriod') ?></h6>
-                </div>
-                <div class="d-flex flex-wrap gap-2">
-                    <button type="button" class="btn btn-outline-primary period-btn active" data-months="3">
-                        <i data-lucide="calendar" class="me-2" style="width: 16px; height: 16px;"></i>
-                        <?= lang('PayrollReports.threeMonths') ?>
-                    </button>
-                    <button type="button" class="btn btn-outline-primary period-btn" data-months="6">
-                        <i data-lucide="calendar" class="me-2" style="width: 16px; height: 16px;"></i>
-                        <?= lang('PayrollReports.sixMonths') ?>
-                    </button>
-                    <button type="button" class="btn btn-outline-primary period-btn" data-months="12">
-                        <i data-lucide="calendar" class="me-2" style="width: 16px; height: 16px;"></i>
-                        <?= lang('PayrollReports.oneYear') ?>
-                    </button>
-                    <button type="button" class="btn btn-outline-primary period-btn" data-months="24">
-                        <i data-lucide="calendar" class="me-2" style="width: 16px; height: 16px;"></i>
-                        <?= lang('PayrollReports.twoYears') ?>
-                    </button>
-                    <button type="button" class="btn btn-outline-secondary period-btn" id="customPeriodBtn">
-                        <i data-lucide="settings" class="me-2" style="width: 16px; height: 16px;"></i>
-                        <?= lang('PayrollReports.custom') ?>
-                    </button>
-                </div>
-                
-                <!-- Custom Date Range -->
-                <div id="customDateRange" class="row g-3 mt-3 p-3 bg-light rounded" style="display: none;">
-                    <div class="col-md-5">
-                        <label for="startDate" class="form-label small fw-semibold"><?= lang('PayrollReports.fromDate') ?></label>
-                        <input type="date" class="form-control form-control-sm" id="startDate" name="start_date">
-                    </div>
-                    <div class="col-md-5">
-                        <label for="endDate" class="form-label small fw-semibold"><?= lang('PayrollReports.toDate') ?></label>
-                        <input type="date" class="form-control form-control-sm" id="endDate" name="end_date" value="<?= date('Y-m-d') ?>">
-                    </div>
-                    <div class="col-md-2 d-flex align-items-end">
-                        <button type="button" class="btn btn-primary btn-sm w-100" id="applyCustomRange">
-                            <?= lang('PayrollReports.apply') ?>
-                        </button>
-                    </div>
+    <x-page-head>
+        <div class="row">
+            <div class="col d-flex align-items-center">
+                <div>
+                    <h2 class="mb-0" style="line-height: 38px;"><?= lang('PayrollReports.dashboardTitle') ?></h2>
                 </div>
             </div>
-            
-            <div class="col-md-4">
-                <div class=" rounded p-3 text-center">
-                    <small class="opacity-90 d-block"><?= lang('PayrollReports.currentlyViewing') ?></small>
-                    <span class="fw-semibold" id="currentRangeDisplay"><?= date('M j, Y', strtotime('-3 months')) ?> - <?= date('M j, Y') ?></span>
-                </div>
+            <div class="col-auto">
+                <form id="payrollReportsFilterForm">
+                    <div class="d-flex align-items-center gap-2" style="height: 38px;">
+                        <button type="button" class="btn btn-outline-secondary quick-range-btn" id="quickRangeLastMonth">
+                            <?= lang('PayrollReports.lastMonth') ?>
+                        </button>
+                        <button type="button" class="btn btn-outline-secondary quick-range-btn active" id="quickRangeThreeMonths">
+                            <?= lang('PayrollReports.threeMonths') ?>
+                        </button>
+                        <div class="input-group" style="width: auto;">
+                            <span class="input-group-text"><i class="fa-solid fa-calendar"></i></span>
+                            <input
+                                type="text"
+                                class="form-control flatpickr-input"
+                                name="start_date"
+                                id="start_date"
+                                required
+                                value="<?= date('Y-m-d', strtotime('-3 months')) ?>"
+                                style="width: 120px;"
+                                readonly="readonly"
+                            >
+                            <span class="input-group-text">to</span>
+                            <input
+                                type="text"
+                                class="form-control flatpickr-input"
+                                name="end_date"
+                                id="end_date"
+                                required
+                                value="<?= date('Y-m-d') ?>"
+                                style="width: 120px;"
+                                readonly="readonly"
+                            >
+                            <button type="submit" class="btn btn-primary" style="white-space: nowrap; height: 38px;">
+                                <i class="fa-solid fa-chart-line"></i>
+                                <?= lang('DocumentsReports.generateReport') ?>
+                            </button>
+                        </div>
+                    </div>
+                </form>
             </div>
         </div>
-    </div>
-</div>
+    </x-page-head>
 
     <!-- Summary Cards -->
-    <div class="row g-3 mb-4">
-        <div class="col-md-3">
-            <div class="card analytics-card stat-card gross-pay h-100">
+    <div class="row mb-3">
+        <div class="col-12 col-lg-3 mb-3">
+            <div class="card">
                 <div class="card-body">
-                    <div class="d-flex align-items-center">
-                        <div class="icon-wrapper">
-                            <i data-lucide="dollar-sign" class="text-white" style="width: 24px; height: 24px;"></i>
-                        </div>
-                        <div>
-                            <p class="metric-label mb-1"><?= lang('PayrollReports.totalGrossPay') ?></p>
-                            <h4 class="metric-value mb-0" id="totalGrossPay"><?= lang('PayrollReports.loading') ?></h4>
-                        </div>
-                    </div>
+                    <h6 class="card-title"><?= lang('PayrollReports.totalGrossPay') ?><br/><br/>
+                        <span class="h2" id="totalGrossPay"><?= lang('PayrollReports.loading') ?></span>
+                    </h6>
                 </div>
             </div>
         </div>
-        <div class="col-md-3">
-            <div class="card analytics-card stat-card employees h-100">
+
+        <div class="col-12 col-lg-3 mb-3">
+            <div class="card">
                 <div class="card-body">
-                    <div class="d-flex align-items-center">
-                        <div class="icon-wrapper">
-                            <i data-lucide="users" class="text-white" style="width: 24px; height: 24px;"></i>
-                        </div>
-                        <div>
-                            <p class="metric-label mb-1"><?= lang('PayrollReports.employeesPaid') ?></p>
-                            <h4 class="metric-value mb-0" id="totalEmployees"><?= lang('PayrollReports.loading') ?></h4>
-                        </div>
-                    </div>
+                    <h6 class="card-title"><?= lang('PayrollReports.employeesPaid') ?><br/><br/>
+                        <span class="h2" id="totalEmployees"><?= lang('PayrollReports.loading') ?></span>
+                    </h6>
                 </div>
             </div>
         </div>
-        <div class="col-md-3">
-            <div class="card analytics-card stat-card net-pay h-100">
+
+        <div class="col-12 col-lg-3 mb-3">
+            <div class="card">
                 <div class="card-body">
-                    <div class="d-flex align-items-center">
-                        <div class="icon-wrapper">
-                            <i data-lucide="trending-up" class="text-white" style="width: 24px; height: 24px;"></i>
-                        </div>
-                        <div>
-                            <p class="metric-label mb-1"><?= lang('PayrollReports.averageNetPay') ?></p>
-                            <h4 class="metric-value mb-0" id="avgNetPay"><?= lang('PayrollReports.loading') ?></h4>
-                        </div>
-                    </div>
+                    <h6 class="card-title"><?= lang('PayrollReports.averageNetPay') ?><br/><br/>
+                        <span class="h2" id="avgNetPay"><?= lang('PayrollReports.loading') ?></span>
+                    </h6>
                 </div>
             </div>
         </div>
-        <div class="col-md-3">
-            <div class="card analytics-card stat-card deductions h-100">
+
+        <div class="col-12 col-lg-3 mb-3">
+            <div class="card">
                 <div class="card-body">
-                    <div class="d-flex align-items-center">
-                        <div class="icon-wrapper">
-                            <i data-lucide="alert-circle" class="text-white" style="width: 24px; height: 24px;"></i>
-                        </div>
-                        <div>
-                            <p class="metric-label mb-1"><?= lang('PayrollReports.totalDeductions') ?></p>
-                            <h4 class="metric-value mb-0" id="totalDeductions"><?= lang('PayrollReports.loading') ?></h4>
-                        </div>
-                    </div>
+                    <h6 class="card-title"><?= lang('PayrollReports.totalDeductions') ?><br/><br/>
+                        <span class="h2" id="totalDeductions"><?= lang('PayrollReports.loading') ?></span>
+                    </h6>
                 </div>
             </div>
         </div>
     </div>
 
     <!-- Charts Grid -->
-    <div class="row g-4">
+    <div class="row">
         <!-- Gross Pay Trend Chart -->
-        <div class="col-12">
-            <div class="card analytics-card">
-                <div class="card-header chart-header py-3 px-4">
-                    <div class="d-flex align-items-center">
-                        <i data-lucide="trending-up" class="text-primary me-2" style="width: 20px; height: 20px;"></i>
-                        <h5 class="mb-0 fw-semibold"><?= lang('PayrollReports.grossPayTrendTitle') ?></h5>
+        <div class="col-12 mb-3">
+            <x-admin-box>
+                <h5>
+                    <i class="fas fa-chart-line fa-fw me-1"></i>
+                    <?= lang('PayrollReports.grossPayTrendTitle') ?>
+                </h5>
+                <div class="d-md-flex">
+                    <div class="p-1 flex-fill" style="overflow: hidden">
+                        <div style="min-height: 450px; width: 100%;">
+                            <div id="grossPayTrendChart" style="min-height: 450px; width: 100%;"></div>
+                        </div>
                     </div>
                 </div>
-                <div class="card-body p-4">
-                    <div class="chart-container">
-                        <canvas id="grossPayTrendChart" height="100"></canvas>
-                    </div>
-                </div>
-            </div>
+            </x-admin-box>
         </div>
 
         <!-- Branch Analysis -->
-        <div class="col-lg-6">
-            <div class="card analytics-card h-100">
-                <div class="card-header chart-header py-3 px-4">
-                    <div class="d-flex align-items-center">
-                        <i data-lucide="git-branch" class="text-success me-2" style="width: 20px; height: 20px;"></i>
-                        <h5 class="mb-0 fw-semibold"><?= lang('PayrollReports.payrollByBranchTitle') ?></h5>
+        <div class="col-md-6 mb-3">
+            <x-admin-box>
+                <h5>
+                    <i class="fas fa-chart-column fa-fw me-1"></i>
+                    <?= lang('PayrollReports.payrollByBranchTitle') ?>
+                </h5>
+                <div class="d-md-flex">
+                    <div class="p-1 flex-fill" style="overflow: hidden">
+                        <div style="min-height: 450px; width: 100%;">
+                            <div id="branchAnalysisChart" style="min-height: 450px; width: 100%;"></div>
+                        </div>
                     </div>
                 </div>
-                <div class="card-body p-4">
-                    <div class="chart-container">
-                        <canvas id="branchAnalysisChart" height="280"></canvas>
-                    </div>
-                </div>
-            </div>
+            </x-admin-box>
         </div>
 
         <!-- Department Analysis -->
-        <div class="col-lg-6">
-            <div class="card analytics-card h-100">
-                <div class="card-header chart-header py-3 px-4">
-                    <div class="d-flex align-items-center">
-                        <i data-lucide="briefcase" class="text-info me-2" style="width: 20px; height: 20px;"></i>
-                        <h5 class="mb-0 fw-semibold"><?= lang('PayrollReports.payrollByDeptTitle') ?></h5>
+        <div class="col-md-6 mb-3">
+            <x-admin-box>
+                <h5>
+                    <i class="fas fa-chart-column fa-fw me-1"></i>
+                    <?= lang('PayrollReports.payrollByDeptTitle') ?>
+                </h5>
+                <div class="d-md-flex">
+                    <div class="p-1 flex-fill" style="overflow: hidden">
+                        <div style="min-height: 450px; width: 100%;">
+                            <div id="departmentAnalysisChart" style="min-height: 450px; width: 100%;"></div>
+                        </div>
                     </div>
                 </div>
-                <div class="card-body p-4">
-                    <div class="large-chart-container">
-                        <canvas id="departmentAnalysisChart" height="400"></canvas>
-                    </div>
-                </div>
-            </div>
+            </x-admin-box>
         </div>
 
         <!-- Benefits Analysis -->
-        <div class="col-lg-6">
-            <div class="card analytics-card h-100">
-                <div class="card-header chart-header py-3 px-4">
-                    <div class="d-flex align-items-center">
-                        <i data-lucide="gift" class="text-warning me-2" style="width: 20px; height: 20px;"></i>
-                        <h5 class="mb-0 fw-semibold"><?= lang('PayrollReports.benefitsDistribution') ?></h5>
+        <div class="col-md-6 mb-3">
+            <x-admin-box>
+                <h5>
+                    <i class="fas fa-chart-column fa-fw me-1"></i>
+                    <?= lang('PayrollReports.benefitsDistribution') ?>
+                </h5>
+                <div class="d-md-flex">
+                    <div class="p-1 flex-fill" style="overflow: hidden">
+                        <div style="min-height: 450px; width: 100%;">
+                            <div id="benefitsAnalysisChart" style="min-height: 450px; width: 100%;"></div>
+                        </div>
                     </div>
                 </div>
-                <div class="card-body p-4">
-                    <div class="large-chart-container">
-                        <canvas id="benefitsAnalysisChart" height="400"></canvas>
-                    </div>
-                </div>
-            </div>
+            </x-admin-box>
         </div>
 
         <!-- Tax Analysis -->
-        <div class="col-lg-6">
-            <div class="card analytics-card h-100">
-                <div class="card-header chart-header py-3 px-4">
-                    <div class="d-flex align-items-center">
-                        <i data-lucide="percent" class="text-danger me-2" style="width: 20px; height: 20px;"></i>
-                        <h5 class="mb-0 fw-semibold"><?= lang('PayrollReports.taxPensionDeductions') ?></h5>
+        <div class="col-md-6 mb-3">
+            <x-admin-box>
+                <h5>
+                    <i class="fas fa-chart-column fa-fw me-1"></i>
+                    <?= lang('PayrollReports.taxPensionDeductions') ?>
+                </h5>
+                <div class="d-md-flex">
+                    <div class="p-1 flex-fill" style="overflow: hidden">
+                        <div style="min-height: 450px; width: 100%;">
+                            <div id="taxAnalysisChart" style="min-height: 450px; width: 100%;"></div>
+                        </div>
                     </div>
                 </div>
-                <div class="card-body p-4">
-                    <div class="chart-container">
-                        <canvas id="taxAnalysisChart" height="280"></canvas>
-                    </div>
-                </div>
-            </div>
+            </x-admin-box>
         </div>
 
         <!-- Absenteeism Analysis -->
-        <div class="col-lg-6">
-            <div class="card analytics-card h-100">
-                <div class="card-header chart-header py-3 px-4">
-                    <div class="d-flex align-items-center">
-                        <i data-lucide="user-x" class="text-secondary me-2" style="width: 20px; height: 20px;"></i>
-                        <h5 class="mb-0 fw-semibold"><?= lang('PayrollReports.absenteeismByBranch') ?></h5>
+        <div class="col-md-6 mb-3">
+            <x-admin-box>
+                <h5>
+                    <i class="fas fa-chart-column fa-fw me-1"></i>
+                    <?= lang('PayrollReports.absenteeismByBranch') ?>
+                </h5>
+                <div class="d-md-flex">
+                    <div class="p-1 flex-fill" style="overflow: hidden">
+                        <div style="min-height: 450px; width: 100%;">
+                            <div id="absenteeismAnalysisChart" style="min-height: 450px; width: 100%;"></div>
+                        </div>
                     </div>
                 </div>
-                <div class="card-body p-4">
-                    <div class="chart-container">
-                        <canvas id="absenteeismAnalysisChart" height="280"></canvas>
-                    </div>
-                </div>
-            </div>
+            </x-admin-box>
         </div>
 
         <!-- Overtime Analysis -->
-        <div class="col-lg-6">
-            <div class="card analytics-card h-100">
-                <div class="card-header chart-header py-3 px-4">
-                    <div class="d-flex align-items-center">
-                        <i data-lucide="clock" class="text-purple me-2" style="width: 20px; height: 20px;"></i>
-                        <h5 class="mb-0 fw-semibold"><?= lang('PayrollReports.overtimeTrends') ?></h5>
+        <div class="col-md-6 mb-3">
+            <x-admin-box>
+                <h5>
+                    <i class="fas fa-chart-line fa-fw me-1"></i>
+                    <?= lang('PayrollReports.overtimeTrends') ?>
+                </h5>
+                <div class="d-md-flex">
+                    <div class="p-1 flex-fill" style="overflow: hidden">
+                        <div style="min-height: 450px; width: 100%;">
+                            <div id="overtimeAnalysisChart" style="min-height: 450px; width: 100%;"></div>
+                        </div>
                     </div>
                 </div>
-                <div class="card-body p-4">
-                    <div class="chart-container">
-                        <canvas id="overtimeAnalysisChart" height="280"></canvas>
-                    </div>
-                </div>
-            </div>
+            </x-admin-box>
         </div>
 
  
     </div>
 
     <!-- Salary Range Distribution Table -->
-    <div class="row g-4 mt-2">
-        <div class="col-12">
-            <div class="card analytics-card">
-                <div class="card-header chart-header py-3 px-4">
-                    <div class="d-flex align-items-center justify-content-between">
-                        <div class="d-flex align-items-center">
-                            <i data-lucide="bar-chart-2" class="text-success me-2" style="width: 20px; height: 20px;"></i>
-                            <h5 class="mb-0 fw-semibold"><?= lang('PayrollReports.salaryRangeDistribution') ?></h5>
-                        </div>
-                        <span class="badge bg-success" id="totalEmployeesCount"><?= lang('PayrollReports.loading') ?></span>
-                    </div>
+    <div class="row">
+        <div class="col-12 mb-3">
+            <x-admin-box>
+                <h5>
+                    <i class="fas fa-chart-column fa-fw me-1"></i>
+                    <?= lang('PayrollReports.salaryRangeDistribution') ?>
+                    <span class="badge bg-success" id="totalEmployeesCount"><?= lang('PayrollReports.loading') ?></span>
+                </h5>
+                <div class="table-responsive">
+                    <table class="table table-hover table-sm" id="salaryDistributionTable">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width: 25%;"><?= lang('PayrollReports.salaryRangeHeader') ?></th>
+                                <th class="text-center" style="width: 15%;"><?= lang('PayrollReports.employeesHeader') ?></th>
+                                <th class="text-center" style="width: 15%;"><?= lang('PayrollReports.percentageHeader') ?></th>
+                                <th class="text-end" style="width: 20%;"><?= lang('PayrollReports.averageSalaryHeader') ?></th>
+                                <th style="width: 25%;"><?= lang('PayrollReports.distributionHeader') ?></th>
+                            </tr>
+                        </thead>
+                        <tbody id="salaryDistributionBody">
+                            <tr>
+                                <td colspan="5" class="text-center py-5">
+                                    <div class="spinner-border text-primary" role="status">
+                                        <span class="visually-hidden"><?= lang('PayrollReports.loading') ?></span>
+                                    </div>
+                                    <p class="mt-2 text-muted"><?= lang('PayrollReports.loadingSalaryDistribution') ?></p>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
                 </div>
-                <div class="card-body p-0">
-                    <div class="table-responsive">
-                        <table class="table table-hover mb-0" id="salaryDistributionTable">
-                            <thead class="table-light">
-                                <tr>
-                                    <th class="px-4 py-3" style="width: 25%;"><?= lang('PayrollReports.salaryRangeHeader') ?></th>
-                                    <th class="px-4 py-3 text-center" style="width: 15%;"><?= lang('PayrollReports.employeesHeader') ?></th>
-                                    <th class="px-4 py-3 text-center" style="width: 15%;"><?= lang('PayrollReports.percentageHeader') ?></th>
-                                    <th class="px-4 py-3 text-end" style="width: 20%;"><?= lang('PayrollReports.averageSalaryHeader') ?></th>
-                                    <th class="px-4 py-3" style="width: 25%;"><?= lang('PayrollReports.distributionHeader') ?></th>
-                                </tr>
-                            </thead>
-                            <tbody id="salaryDistributionBody">
-                                <tr>
-                                    <td colspan="5" class="text-center py-5">
-                                        <div class="spinner-border text-primary" role="status">
-                                            <span class="visually-hidden"><?= lang('PayrollReports.loading') ?></span>
-                                        </div>
-                                        <p class="mt-2 text-muted"><?= lang('PayrollReports.loadingSalaryDistribution') ?></p>
-                                    </td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </div>
+            </x-admin-box>
         </div>
     </div>
-</div>
 
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+<script type="text/javascript" src="https://www.gstatic.com/charts/loader.js"></script>
 <script>
 const analyticsData = {
     baseUrl: '<?= site_url(ADMIN_AREA . '/payroll/reports/analytics') ?>',
@@ -467,43 +426,97 @@ const colorPalettes = {
     ]
 };
 
-// Chart instances
-let charts = {};
+let googleChartsLoaded = false;
+let fpStartDate = null;
+let fpEndDate = null;
+
+// Unified text styles for charts
+const chartTextStyle = {
+    fontSize: 11,
+    color: '#6c757d'
+};
+
+const chartLegendTextStyle = {
+    fontSize: 11,
+    color: '#343a40'
+};
 
 document.addEventListener('DOMContentLoaded', function() {
     if (typeof lucide !== 'undefined') {
         lucide.createIcons();
     }
-    
-    loadAllCharts();
 
-    document.querySelectorAll('.period-btn').forEach(btn => {
-        btn.addEventListener('click', function() {
-            document.querySelectorAll('.period-btn').forEach(b => b.classList.remove('active'));
-            
-            this.classList.add('active');
-            
-            const months = this.getAttribute('data-months');
-            
-            if (months) {
-                document.getElementById('customDateRange').style.display = 'none';
-                
-                analyticsData.currentMonths = parseInt(months);
-                analyticsData.endDate = new Date().toISOString().split('T')[0];
-                analyticsData.startDate = calculateStartDate(months);
-                
-                updateDateRangeDisplay();
-                
-                loadAllCharts();
-            } else if (this.id === 'customPeriodBtn') {
-                document.getElementById('customDateRange').style.display = 'flex';
-            }
+    if (typeof flatpickr !== 'undefined') {
+        fpStartDate = flatpickr("#start_date", {
+            enableTime: false,
+            dateFormat: "Y-m-d",
         });
-    });
+        fpEndDate = flatpickr("#end_date", {
+            enableTime: false,
+            dateFormat: "Y-m-d",
+        });
+    }
 
-    document.getElementById('applyCustomRange').addEventListener('click', function() {
-        const startDate = document.getElementById('startDate').value;
-        const endDate = document.getElementById('endDate').value;
+    const setRangeAndReload = function(months) {
+        const btnLastMonth = document.getElementById('quickRangeLastMonth');
+        const btnThreeMonths = document.getElementById('quickRangeThreeMonths');
+        if (btnLastMonth && btnThreeMonths) {
+            btnLastMonth.classList.toggle('active', months === 1);
+            btnThreeMonths.classList.toggle('active', months === 3);
+        }
+
+        const end = new Date();
+        const start = new Date();
+        start.setMonth(start.getMonth() - months);
+
+        const endStr = end.toISOString().split('T')[0];
+        const startStr = start.toISOString().split('T')[0];
+
+        if (fpStartDate) {
+            fpStartDate.setDate(startStr, true);
+        } else {
+            document.getElementById('start_date').value = startStr;
+        }
+
+        if (fpEndDate) {
+            fpEndDate.setDate(endStr, true);
+        } else {
+            document.getElementById('end_date').value = endStr;
+        }
+
+        analyticsData.startDate = startStr;
+        analyticsData.endDate = endStr;
+        analyticsData.currentMonths = months;
+
+        loadAllCharts();
+    };
+
+    const lastMonthBtn = document.getElementById('quickRangeLastMonth');
+    if (lastMonthBtn) {
+        lastMonthBtn.addEventListener('click', function() {
+            setRangeAndReload(1);
+        });
+    }
+
+    const threeMonthsBtn = document.getElementById('quickRangeThreeMonths');
+    if (threeMonthsBtn) {
+        threeMonthsBtn.addEventListener('click', function() {
+            setRangeAndReload(3);
+        });
+    }
+
+    if (window.google && google.charts) {
+        google.charts.load('current', { packages: ['corechart'] });
+        google.charts.setOnLoadCallback(function () {
+            googleChartsLoaded = true;
+            loadAllCharts();
+        });
+    }
+
+    document.getElementById('payrollReportsFilterForm').addEventListener('submit', function(event) {
+        event.preventDefault();
+        const startDate = document.getElementById('start_date').value;
+        const endDate = document.getElementById('end_date').value;
         
         if (!startDate || !endDate) {
             alert('Please select both start and end dates');
@@ -521,11 +534,7 @@ document.addEventListener('DOMContentLoaded', function() {
         
         updateDateRangeDisplay();
         loadAllCharts();
-        
-        document.getElementById('customDateRange').style.display = 'none';
     });
-
-    document.getElementById('endDate').value = new Date().toISOString().split('T')[0];
 });
 
 function calculateStartDate(months) {
@@ -539,7 +548,10 @@ function updateDateRangeDisplay() {
     const end = new Date(analyticsData.endDate);
     
     const display = `${formatDate(start)} - ${formatDate(end)}`;
-    document.getElementById('currentRangeDisplay').textContent = display;
+    const el = document.getElementById('currentRangeDisplay');
+    if (el) {
+        el.textContent = display;
+    }
 }
 
 function formatDate(date) {
@@ -551,6 +563,9 @@ function formatDate(date) {
 }
 
 function loadAllCharts() {
+    if (!googleChartsLoaded) {
+        return;
+    }
     loadSummaryCards();
     loadGrossPayTrend();
     loadBranchAnalysis();
@@ -578,82 +593,38 @@ function loadGrossPayTrend() {
     fetch(`${analyticsData.baseUrl}/gross-pay-trend?start_date=${analyticsData.startDate}&end_date=${analyticsData.endDate}`)
         .then(response => response.json())
         .then(data => {
-            const ctx = document.getElementById('grossPayTrendChart').getContext('2d');
-            if (charts.grossPayTrend) charts.grossPayTrend.destroy();
-            
-            charts.grossPayTrend = new Chart(ctx, {
-                type: 'line',
-                data: {
-                    labels: data.labels,
-                    datasets: [{
-                        label: 'Gross Pay',
-                        data: data.grossPay,
-                        borderColor: '#3366CC',
-                        backgroundColor: 'rgba(51, 102, 204, 0.15)',
-                        borderWidth: 3,
-                        tension: 0.4,
-                        fill: true,
-                        pointBackgroundColor: '#3366CC',
-                        pointBorderColor: '#ffffff',
-                        pointBorderWidth: 2,
-                        pointRadius: 4,
-                        pointHoverRadius: 6
-                    }, {
-                        label: 'Net Pay',
-                        data: data.netPay,
-                        borderColor: '#DC3912',
-                        backgroundColor: 'rgba(220, 57, 18, 0.15)',
-                        borderWidth: 3,
-                        tension: 0.4,
-                        fill: true,
-                        pointBackgroundColor: '#DC3912',
-                        pointBorderColor: '#ffffff',
-                        pointBorderWidth: 2,
-                        pointRadius: 4,
-                        pointHoverRadius: 6
-                    }]
+            const container = document.getElementById('grossPayTrendChart');
+            if (!container) {
+                return;
+            }
+
+            if (!data || !data.labels || data.labels.length === 0) {
+                container.innerHTML = '<div class="text-muted text-center py-5">No data available for the selected period</div>';
+                return;
+            }
+
+            const rows = [['Date', 'Gross Pay', 'Net Pay']];
+            data.labels.forEach((label, idx) => {
+                rows.push([label, Number(data.grossPay?.[idx] ?? 0), Number(data.netPay?.[idx] ?? 0)]);
+            });
+
+            const dataTable = google.visualization.arrayToDataTable(rows);
+            const chart = new google.visualization.LineChart(container);
+            chart.draw(dataTable, {
+                height: 450,
+                legend: { position: 'top', textStyle: chartLegendTextStyle },
+                colors: ['#3366CC', '#DC3912'],
+                chartArea: { left: 70, top: 50, right: 30, bottom: 60, width: '100%', height: '70%' },
+                vAxis: {
+                    format: 'ETB #,###',
+                    gridlines: { color: '#eee' },
+                    textStyle: chartTextStyle,
                 },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: {
-                        legend: { 
-                            display: true, 
-                            position: 'top',
-                            labels: {
-                                usePointStyle: true,
-                                padding: 15,
-                                font: { size: 12, weight: '600' }
-                            }
-                        },
-                        tooltip: {
-                            backgroundColor: 'rgba(255, 255, 255, 0.95)',
-                            titleColor: '#2c3e50',
-                            bodyColor: '#2c3e50',
-                            borderColor: 'rgba(0, 0, 0, 0.1)',
-                            borderWidth: 1,
-                            cornerRadius: 8,
-                            padding: 12,
-                            callbacks: {
-                                label: (context) => `${context.dataset.label}: ${formatCurrency(context.parsed.y)}`
-                            }
-                        }
-                    },
-                    scales: {
-                        x: { 
-                            grid: { color: 'rgba(0, 0, 0, 0.05)' },
-                            ticks: { font: { size: 11 } }
-                        },
-                        y: {
-                            beginAtZero: true,
-                            grid: { color: 'rgba(0, 0, 0, 0.05)' },
-                            ticks: { 
-                                font: { size: 11 },
-                                callback: (value) => 'ETB ' + value.toLocaleString()
-                            }
-                        }
-                    }
-                }
+                hAxis: {
+                    slantedText: true,
+                    slantedTextAngle: 45,
+                    textStyle: chartTextStyle,
+                },
             });
         });
 }
@@ -662,56 +633,30 @@ function loadBranchAnalysis() {
     fetch(`${analyticsData.baseUrl}/branch-analysis?start_date=${analyticsData.startDate}&end_date=${analyticsData.endDate}`)
         .then(response => response.json())
         .then(data => {
-            const ctx = document.getElementById('branchAnalysisChart').getContext('2d');
-            if (charts.branchAnalysis) charts.branchAnalysis.destroy();
-            
-            charts.branchAnalysis = new Chart(ctx, {
-                type: 'bar',
-                data: {
-                    labels: data.labels,
-                    datasets: [{
-                        label: 'Total Payroll',
-                        data: data.data,
-                        backgroundColor: colorPalettes.professional.slice(0, data.labels.length),
-                        borderColor: colorPalettes.professional.map(color => color.replace('0.8', '1')),
-                        borderWidth: 2,
-                        borderRadius: 6,
-                        borderSkipped: false,
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: {
-                        legend: { display: false },
-                        tooltip: {
-                            backgroundColor: 'rgba(255, 255, 255, 0.95)',
-                            titleColor: '#2c3e50',
-                            bodyColor: '#2c3e50',
-                            borderColor: 'rgba(0, 0, 0, 0.1)',
-                            borderWidth: 1,
-                            cornerRadius: 8,
-                            padding: 12,
-                            callbacks: {
-                                label: (context) => formatCurrency(context.parsed.y)
-                            }
-                        }
-                    },
-                    scales: {
-                        x: { 
-                            grid: { display: false },
-                            ticks: { font: { size: 11 } }
-                        },
-                        y: {
-                            beginAtZero: true,
-                            grid: { color: 'rgba(0, 0, 0, 0.05)' },
-                            ticks: { 
-                                font: { size: 11 },
-                                callback: (value) => 'ETB ' + value.toLocaleString()
-                            }
-                        }
-                    }
-                }
+            const container = document.getElementById('branchAnalysisChart');
+            if (!container) {
+                return;
+            }
+
+            if (!data || !data.labels || data.labels.length === 0) {
+                container.innerHTML = '<div class="text-muted text-center py-5">No data available for the selected period</div>';
+                return;
+            }
+
+            const rows = [['Branch', 'Total Payroll']];
+            data.labels.forEach((label, idx) => {
+                rows.push([label, Number(data.data?.[idx] ?? 0)]);
+            });
+
+            const dataTable = google.visualization.arrayToDataTable(rows);
+            const chart = new google.visualization.ColumnChart(container);
+            chart.draw(dataTable, {
+                height: 450,
+                legend: { position: 'none' },
+                colors: ['#3366CC'],
+                chartArea: { left: 70, top: 40, right: 30, bottom: 90, width: '100%', height: '70%' },
+                vAxis: { format: 'ETB #,###', gridlines: { color: '#eee' }, textStyle: chartTextStyle },
+                hAxis: { slantedText: true, slantedTextAngle: 45, textStyle: chartTextStyle },
             });
         });
 }
@@ -720,52 +665,28 @@ function loadDepartmentAnalysis() {
     fetch(`${analyticsData.baseUrl}/department-analysis?start_date=${analyticsData.startDate}&end_date=${analyticsData.endDate}`)
         .then(response => response.json())
         .then(data => {
-            const ctx = document.getElementById('departmentAnalysisChart').getContext('2d');
-            if (charts.departmentAnalysis) charts.departmentAnalysis.destroy();
-            
-            charts.departmentAnalysis = new Chart(ctx, {
-                type: 'doughnut',
-                data: {
-                    labels: data.labels,
-                    datasets: [{
-                        data: data.data,
-                        backgroundColor: colorPalettes.vibrant.slice(0, data.labels.length),
-                        borderColor: colorPalettes.vibrant.map(color => color.replace('0.8', '1')),
-                        borderWidth: 2,
-                        borderRadius: 8,
-                        spacing: 4,
-                        hoverOffset: 15
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    cutout: '55%',
-                    plugins: {
-                        legend: { 
-                            position: 'right',
-                            labels: {
-                                padding: 20,
-                                usePointStyle: true,
-                                pointStyle: 'circle',
-                                font: { size: 12, weight: '600' },
-                                color: '#2c3e50'
-                            }
-                        },
-                        tooltip: {
-                            backgroundColor: 'rgba(255, 255, 255, 0.95)',
-                            titleColor: '#2c3e50',
-                            bodyColor: '#2c3e50',
-                            borderColor: 'rgba(0, 0, 0, 0.1)',
-                            borderWidth: 1,
-                            cornerRadius: 8,
-                            padding: 12,
-                            callbacks: {
-                                label: (context) => `${context.label}: ${formatCurrency(context.parsed)}`
-                            }
-                        }
-                    }
-                }
+            const container = document.getElementById('departmentAnalysisChart');
+            if (!container) {
+                return;
+            }
+
+            if (!data || !data.labels || data.labels.length === 0) {
+                container.innerHTML = '<div class="text-muted text-center py-5">No data available for the selected period</div>';
+                return;
+            }
+
+            const rows = [['Department', 'Total Payroll']];
+            data.labels.forEach((label, idx) => {
+                rows.push([label, Number(data.data?.[idx] ?? 0)]);
+            });
+
+            const dataTable = google.visualization.arrayToDataTable(rows);
+            const chart = new google.visualization.PieChart(container);
+            chart.draw(dataTable, {
+                height: 450,
+                pieHole: 0.55,
+                legend: { position: 'right', textStyle: chartLegendTextStyle },
+                chartArea: { left: 20, top: 30, right: 20, bottom: 20, width: '100%', height: '85%' },
             });
         });
 }
@@ -774,70 +695,35 @@ function loadBenefitsAnalysis() {
     fetch(`${analyticsData.baseUrl}/benefits-analysis?start_date=${analyticsData.startDate}&end_date=${analyticsData.endDate}`)
         .then(response => response.json())
         .then(data => {
-            const ctx = document.getElementById('benefitsAnalysisChart').getContext('2d');
-            if (charts.benefitsAnalysis) charts.benefitsAnalysis.destroy();
-            
-            // Check if there's data
-            if (!data.labels || data.labels.length === 0) {
-                // Display "No data" message on canvas
-                ctx.font = '16px Arial';
-                ctx.fillStyle = '#6c757d';
-                ctx.textAlign = 'center';
-                ctx.fillText('No benefits data available for this period', ctx.canvas.width / 2, ctx.canvas.height / 2);
+            const container = document.getElementById('benefitsAnalysisChart');
+            if (!container) {
                 return;
             }
-            
-            charts.benefitsAnalysis = new Chart(ctx, {
-                type: 'pie',
-                data: {
-                    labels: data.labels,
-                    datasets: [{
-                        data: data.data,
-                        backgroundColor: colorPalettes.pastel.slice(0, data.labels.length),
-                        borderColor: colorPalettes.pastel.map(color => color.replace('0.8', '1')),
-                        borderWidth: 2,
-                        borderRadius: 8,
-                        spacing: 3,
-                        hoverOffset: 20
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: {
-                        legend: { 
-                            position: 'right',
-                            labels: {
-                                padding: 20,
-                                usePointStyle: true,
-                                pointStyle: 'circle',
-                                font: { size: 12, weight: '600' },
-                                color: '#2c3e50'
-                            }
-                        },
-                        tooltip: {
-                            backgroundColor: 'rgba(255, 255, 255, 0.95)',
-                            titleColor: '#2c3e50',
-                            bodyColor: '#2c3e50',
-                            borderColor: 'rgba(0, 0, 0, 0.1)',
-                            borderWidth: 1,
-                            cornerRadius: 8,
-                            padding: 12,
-                            callbacks: {
-                                label: (context) => `${context.label}: ${formatCurrency(context.parsed)}`
-                            }
-                        }
-                    }
-                }
+
+            if (!data || !data.labels || data.labels.length === 0) {
+                container.innerHTML = '<div class="text-muted text-center py-5">No benefits data available for this period</div>';
+                return;
+            }
+
+            const rows = [['Benefit', 'Amount']];
+            data.labels.forEach((label, idx) => {
+                rows.push([label, Number(data.data?.[idx] ?? 0)]);
+            });
+
+            const dataTable = google.visualization.arrayToDataTable(rows);
+            const chart = new google.visualization.PieChart(container);
+            chart.draw(dataTable, {
+                height: 450,
+                legend: { position: 'right', textStyle: chartLegendTextStyle },
+                chartArea: { left: 20, top: 30, right: 20, bottom: 20, width: '100%', height: '85%' },
             });
         })
         .catch(error => {
             console.error('Error loading benefits analysis:', error);
-            const ctx = document.getElementById('benefitsAnalysisChart').getContext('2d');
-            ctx.font = '16px Arial';
-            ctx.fillStyle = '#dc3545';
-            ctx.textAlign = 'center';
-            ctx.fillText('Error loading benefits data', ctx.canvas.width / 2, ctx.canvas.height / 2);
+            const container = document.getElementById('benefitsAnalysisChart');
+            if (container) {
+                container.innerHTML = '<div class="text-danger text-center py-5">Error loading benefits data</div>';
+            }
         });
 }
 
@@ -845,68 +731,34 @@ function loadTaxAnalysis() {
     fetch(`${analyticsData.baseUrl}/tax-analysis?start_date=${analyticsData.startDate}&end_date=${analyticsData.endDate}`)
         .then(response => response.json())
         .then(data => {
-            const ctx = document.getElementById('taxAnalysisChart').getContext('2d');
-            if (charts.taxAnalysis) charts.taxAnalysis.destroy();
-            
-            charts.taxAnalysis = new Chart(ctx, {
-                type: 'bar',
-                data: {
-                    labels: data.labels,
-                    datasets: [{
-                        label: 'Income Tax',
-                        data: data.incomeTax,
-                        backgroundColor: 'rgba(220, 53, 69, 0.8)',
-                        borderColor: '#dc3545',
-                        borderWidth: 2,
-                        borderRadius: 6,
-                        borderSkipped: false,
-                    }, {
-                        label: 'Pension',
-                        data: data.pension,
-                        backgroundColor: 'rgba(23, 162, 184, 0.8)',
-                        borderColor: '#17a2b8',
-                        borderWidth: 2,
-                        borderRadius: 6,
-                        borderSkipped: false,
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: {
-                        legend: {
-                            display: true,
-                            position: 'top',
-                            labels: {
-                                usePointStyle: true,
-                                padding: 15,
-                                font: { size: 12, weight: '600' }
-                            }
-                        },
-                        tooltip: {
-                            backgroundColor: 'rgba(255, 255, 255, 0.95)',
-                            titleColor: '#2c3e50',
-                            bodyColor: '#2c3e50',
-                            borderColor: 'rgba(0, 0, 0, 0.1)',
-                            borderWidth: 1,
-                            cornerRadius: 8,
-                            padding: 12,
-                            callbacks: {
-                                label: (context) => `${context.dataset.label}: ${formatCurrency(context.parsed.y)}`
-                            }
-                        }
-                    },
-                    scales: {
-                        y: {
-                            beginAtZero: true,
-                            grid: { color: 'rgba(0, 0, 0, 0.05)' },
-                            ticks: { 
-                                font: { size: 11 },
-                                callback: (value) => 'ETB ' + value.toLocaleString()
-                            }
-                        }
-                    }
-                }
+            const container = document.getElementById('taxAnalysisChart');
+            if (!container) {
+                return;
+            }
+
+            if (!data || !data.labels || data.labels.length === 0) {
+                container.innerHTML = '<div class="text-muted text-center py-5">No data available for the selected period</div>';
+                return;
+            }
+
+            const rows = [['Period', 'Income Tax', 'Pension']];
+            data.labels.forEach((label, idx) => {
+                rows.push([
+                    label,
+                    Number(data.incomeTax?.[idx] ?? 0),
+                    Number(data.pension?.[idx] ?? 0),
+                ]);
+            });
+
+            const dataTable = google.visualization.arrayToDataTable(rows);
+            const chart = new google.visualization.ColumnChart(container);
+            chart.draw(dataTable, {
+                height: 450,
+                legend: { position: 'top', textStyle: chartLegendTextStyle },
+                colors: ['#dc3545', '#17a2b8'],
+                chartArea: { left: 70, top: 50, right: 30, bottom: 90, width: '100%', height: '70%' },
+                vAxis: { format: 'ETB #,###', gridlines: { color: '#eee' }, textStyle: chartTextStyle },
+                hAxis: { slantedText: true, slantedTextAngle: 45, textStyle: chartTextStyle },
             });
         });
 }
@@ -915,199 +767,70 @@ function loadAbsenteeismAnalysis() {
     fetch(`${analyticsData.baseUrl}/absenteeism-analysis?start_date=${analyticsData.startDate}&end_date=${analyticsData.endDate}`)
         .then(response => response.json())
         .then(data => {
-            const ctx = document.getElementById('absenteeismAnalysisChart').getContext('2d');
-            if (charts.absenteeismAnalysis) charts.absenteeismAnalysis.destroy();
-            
-            charts.absenteeismAnalysis = new Chart(ctx, {
-                type: 'bar',
-                data: {
-                    labels: data.labels,
-                    datasets: [{
-                        label: 'Absent Days',
-                        data: data.data,
-                        backgroundColor: 'rgba(108, 117, 125, 0.8)',
-                        borderColor: '#6c757d',
-                        borderWidth: 2,
-                        borderRadius: 6,
-                        borderSkipped: false,
-                    }]
-                },
-                options: {
-                    indexAxis: 'y',
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: {
-                        legend: { display: false },
-                        tooltip: {
-                            backgroundColor: 'rgba(255, 255, 255, 0.95)',
-                            titleColor: '#2c3e50',
-                            bodyColor: '#2c3e50',
-                            borderColor: 'rgba(0, 0, 0, 0.1)',
-                            borderWidth: 1,
-                            cornerRadius: 8,
-                            padding: 12,
-                            callbacks: {
-                                label: (context) => context.parsed.x + ' days'
-                            }
-                        }
-                    },
-                    scales: {
-                        x: {
-                            beginAtZero: true,
-                            grid: { color: 'rgba(0, 0, 0, 0.05)' },
-                            ticks: { 
-                                font: { size: 11 },
-                                callback: (value) => value + ' days'
-                            }
-                        },
-                        y: {
-                            grid: { display: false },
-                            ticks: { font: { size: 11 } }
-                        }
-                    }
-                }
+            const container = document.getElementById('absenteeismAnalysisChart');
+            if (!container) {
+                return;
+            }
+
+            if (!data || !data.labels || data.labels.length === 0) {
+                container.innerHTML = '<div class="text-muted text-center py-5">No data available for the selected period</div>';
+                return;
+            }
+
+            const rows = [['Branch', 'Absent Days']];
+            data.labels.forEach((label, idx) => {
+                rows.push([label, Number(data.data?.[idx] ?? 0)]);
+            });
+
+            const dataTable = google.visualization.arrayToDataTable(rows);
+            const chart = new google.visualization.BarChart(container);
+            chart.draw(dataTable, {
+                height: 450,
+                legend: { position: 'none' },
+                colors: ['#6c757d'],
+                chartArea: { left: 140, top: 40, right: 30, bottom: 50, width: '100%', height: '75%' },
+                hAxis: { minValue: 0, gridlines: { color: '#eee' }, textStyle: chartTextStyle },
+                vAxis: { textStyle: chartTextStyle },
             });
         });
 }
 
 function loadOvertimeAnalysis() {
-    console.log('=== OVERTIME ANALYSIS DEBUG ===');
-    console.log('Start Date:', analyticsData.startDate);
-    console.log('End Date:', analyticsData.endDate);
-    console.log('Request URL:', `${analyticsData.baseUrl}/overtime-analysis?start_date=${analyticsData.startDate}&end_date=${analyticsData.endDate}`);
-    
     fetch(`${analyticsData.baseUrl}/overtime-analysis?start_date=${analyticsData.startDate}&end_date=${analyticsData.endDate}`)
-        .then(response => {
-            console.log('Response Status:', response.status);
-            return response.json();
-        })
+        .then(response => response.json())
         .then(data => {
-            console.log('Raw Response Data:', data);
-            console.log('Labels:', data.labels);
-            console.log('Hours:', data.hours);
-            console.log('Pay:', data.pay);
-            console.log('Employee Count:', data.employeeCount);
-            
-            // Check for empty or zero data
-            if (!data.labels || data.labels.length === 0) {
-                console.warn('⚠️ No labels found in response');
+            const container = document.getElementById('overtimeAnalysisChart');
+            if (!container) {
+                return;
             }
-            if (!data.pay || data.pay.every(p => p === 0)) {
-                console.warn('⚠️ All overtime pay values are ZERO');
+
+            if (!data || !data.labels || data.labels.length === 0) {
+                container.innerHTML = '<div class="text-muted text-center py-5">No data available for the selected period</div>';
+                return;
             }
-            if (!data.hours || data.hours.every(h => h === 0)) {
-                console.warn('⚠️ All overtime hours values are ZERO');
-            }
-            
-            // Log each period's data
-            if (data.labels && data.labels.length > 0) {
-                console.log('Period-by-period breakdown:');
-                data.labels.forEach((label, index) => {
-                    console.log(`  ${label}:`, {
-                        hours: data.hours[index],
-                        pay: data.pay[index],
-                        employees: data.employeeCount[index]
-                    });
-                });
-            }
-            
-            const ctx = document.getElementById('overtimeAnalysisChart').getContext('2d');
-            if (charts.overtimeAnalysis) charts.overtimeAnalysis.destroy();
-            
-            charts.overtimeAnalysis = new Chart(ctx, {
-                type: 'line',
-                data: {
-                    labels: data.labels,
-                    datasets: [{
-                        label: 'Overtime Hours',
-                        data: data.hours,
-                        borderColor: '#667eea',
-                        backgroundColor: 'rgba(102, 126, 234, 0.15)',
-                        borderWidth: 3,
-                        tension: 0.4,
-                        fill: true,
-                        yAxisID: 'y',
-                        pointBackgroundColor: '#667eea',
-                        pointBorderColor: '#ffffff',
-                        pointBorderWidth: 2,
-                        pointRadius: 4,
-                        pointHoverRadius: 6
-                    }, {
-                        label: 'Overtime Pay',
-                        data: data.pay,
-                        borderColor: '#fd7e14',
-                        backgroundColor: 'rgba(253, 126, 20, 0.15)',
-                        borderWidth: 3,
-                        tension: 0.4,
-                        fill: true,
-                        yAxisID: 'y1',
-                        pointBackgroundColor: '#fd7e14',
-                        pointBorderColor: '#ffffff',
-                        pointBorderWidth: 2,
-                        pointRadius: 4,
-                        pointHoverRadius: 6
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: {
-                        legend: {
-                            display: true,
-                            position: 'top',
-                            labels: {
-                                usePointStyle: true,
-                                padding: 15,
-                                font: { size: 12, weight: '600' }
-                            }
-                        },
-                        tooltip: {
-                            backgroundColor: 'rgba(255, 255, 255, 0.95)',
-                            titleColor: '#2c3e50',
-                            bodyColor: '#2c3e50',
-                            borderColor: 'rgba(0, 0, 0, 0.1)',
-                            borderWidth: 1,
-                            cornerRadius: 8,
-                            padding: 12,
-                            callbacks: {
-                                label: function(context) {
-                                    if (context.datasetIndex === 0) {
-                                        return context.dataset.label + ': ' + context.parsed.y + ' hrs';
-                                    } else {
-                                        return context.dataset.label + ': ' + formatCurrency(context.parsed.y);
-                                    }
-                                }
-                            }
-                        }
-                    },
-                    scales: {
-                        x: { 
-                            grid: { color: 'rgba(0, 0, 0, 0.05)' },
-                            ticks: { font: { size: 11 } }
-                        },
-                        y: {
-                            type: 'linear',
-                            display: true,
-                            position: 'left',
-                            title: { display: true, text: 'Hours', color: '#667eea', font: { weight: '600' } },
-                            grid: { color: 'rgba(0, 0, 0, 0.05)' },
-                            ticks: { color: '#667eea', font: { size: 11 } }
-                        },
-                        y1: {
-                            type: 'linear',
-                            display: true,
-                            position: 'right',
-                            title: { display: true, text: 'Pay (ETB)', color: '#fd7e14', font: { weight: '600' } },
-                            grid: { drawOnChartArea: false },
-                            ticks: { 
-                                color: '#fd7e14', 
-                                font: { size: 11 },
-                                callback: (value) => 'ETB ' + value.toLocaleString()
-                            }
-                        }
-                    }
-                }
+
+            const rows = [['Date', 'Overtime Hours']];
+            data.labels.forEach((label, idx) => {
+                rows.push([label, Number(data.data?.[idx] ?? 0)]);
             });
+
+            const dataTable = google.visualization.arrayToDataTable(rows);
+            const chart = new google.visualization.LineChart(container);
+            chart.draw(dataTable, {
+                height: 450,
+                legend: { position: 'none' },
+                colors: ['#6f42c1'],
+                chartArea: { left: 70, top: 40, right: 30, bottom: 90, width: '100%', height: '70%' },
+                vAxis: { gridlines: { color: '#eee' }, textStyle: chartTextStyle },
+                hAxis: { slantedText: true, slantedTextAngle: 45, textStyle: chartTextStyle },
+            });
+        })
+        .catch(error => {
+            console.error('Error loading overtime analysis:', error);
+            const container = document.getElementById('overtimeAnalysisChart');
+            if (container) {
+                container.innerHTML = '<div class="text-danger text-center py-5">Error loading overtime data</div>';
+            }
         });
 }
 

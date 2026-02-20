@@ -1,11 +1,12 @@
 <?php $errors = session('errors') ?? []; ?>
+<div id="modal-backdrop" class="modal-backdrop fade" style="display:block;"></div>
+<div id="modal" class="modal fade" style="display:block;">
 
-<div class="modal fade show" id="modal" tabindex="-1" aria-modal="true" role="dialog" style="display:block;">
     <div class="modal-dialog modal-lg modal-dialog-centered">
         <div class="modal-content">
             <div class="modal-header border-0">
                 <h5 class="modal-title"><?= lang('JobSettings.editPosition') ?></h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"
+                <button type="button" class="position-absolute top-0 end-0 p-3 m-3 btn-close bg-secondary bg-opacity-10 rounded-pill" data-bs-dismiss="modal" aria-label="Close"
                     onclick="document.getElementById('modal').remove(); document.getElementById('modal-backdrop').remove();"></button>
             </div>
             <form action="<?= $positionsLink . 'update/' . esc($position->hash_id) ?>" method="post">
@@ -22,7 +23,7 @@
                     <div class="row g-3 mb-3">
                         <div class="col-md-6">
                             <label class="form-label"><?= lang('JobSettings.grade') ?> <span class="text-danger">*</span></label>
-                            <select name="grade_id" class="form-select <?= isset($errors['grade_id']) ? 'is-invalid' : '' ?>">
+                            <select id="position_grade_id" name="grade_id" class="form-select <?= isset($errors['grade_id']) ? 'is-invalid' : '' ?>">
                                 <?php foreach ($gradeOptions as $grade): ?>
                                     <option value="<?= esc($grade->id) ?>"
                                         <?= set_select('grade_id', $grade->id, $grade->id == $position->grade_id) ?>>
@@ -36,10 +37,11 @@
                         </div>
                         <div class="col-md-6">
                             <label class="form-label"><?= lang('JobSettings.level') ?></label>
-                            <select name="level_id" class="form-select <?= isset($errors['level_id']) ? 'is-invalid' : '' ?>">
+                            <select id="position_level_id" name="level_id" class="form-select <?= isset($errors['level_id']) ? 'is-invalid' : '' ?>">
                                 <option value="">Optional</option>
                                 <?php foreach ($levelOptions as $level): ?>
                                     <option value="<?= esc($level->id) ?>"
+                                        data-grade-id="<?= esc($level->grade_id) ?>"
                                         <?= set_select('level_id', $level->id, $level->id == $position->level_id) ?>>
                                         <?= esc($level->grade_code) ?> · Level <?= esc($level->level_number) ?>
                                     </option>
@@ -51,15 +53,23 @@
                         </div>
                     </div>
                     <div class="row g-3 mb-3">
-                        <div class="col-md-6">
+                        <div class="col-md-12">
                             <label class="form-label"><?= lang('JobSettings.department') ?></label>
-                            <input type="text" name="department" class="form-control <?= isset($errors['department']) ? 'is-invalid' : '' ?>"
-                                value="<?= old('department', $position->department) ?>">
+                            <select name="department" class="form-select <?= isset($errors['department']) ? 'is-invalid' : '' ?>">
+                                <option value=""><?= lang('JobSettings.department') ?></option>
+                                <?php if (isset($departmentOptions) && is_array($departmentOptions)): ?>
+                                    <?php foreach ($departmentOptions as $department): ?>
+                                        <option value="<?= esc($department->title) ?>" <?= set_select('department', $department->title, old('department', $position->department) === $department->title) ?>>
+                                            <?= esc($department->title) ?>
+                                        </option>
+                                    <?php endforeach; ?>
+                                <?php endif; ?>
+                            </select>
                             <?php if (isset($errors['department'])): ?>
                                 <div class="invalid-feedback"><?= esc($errors['department']) ?></div>
                             <?php endif; ?>
                         </div>
-                        <div class="col-md-6 d-flex align-items-center">
+                        <div class="col-md-12 d-flex align-items-center">
                             <div class="form-check mt-4">
                                 <input class="form-check-input" type="checkbox" name="is_active" id="is_active"
                                     <?= old('is_active', $position->is_active) ? 'checked' : '' ?>>
@@ -76,14 +86,66 @@
                     </div>
                 </div>
                 <div class="modal-footer border-0">
-                    <button type="button" class="btn btn-light rounded-pill" data-bs-dismiss="modal"
+
+                    <button type="submit" class="btn btn-primary px-4 rounded-pill"><?= lang('JobSettings.editPosition') ?></button>
+                    <button type="button" class="btn btn-light px-4 rounded-pill" data-bs-dismiss="modal"
                         onclick="document.getElementById('modal').remove(); document.getElementById('modal-backdrop').remove();">
                         Cancel
-                    </button>
-                    <button type="submit" class="btn btn-primary rounded-pill"><?= lang('JobSettings.editPosition') ?></button>
+                    </button>                    
                 </div>
             </form>
         </div>
     </div>
 </div>
-<div class="modal-backdrop fade show" id="modal-backdrop"></div>
+
+
+<script>
+    (function () {
+        const gradeSelect = document.getElementById('position_grade_id');
+        const levelSelect = document.getElementById('position_level_id');
+        if (!gradeSelect || !levelSelect) {
+            return;
+        }
+
+        const allLevelOptions = Array.from(levelSelect.querySelectorAll('option')).map((opt) => {
+            return {
+                value: opt.value,
+                text: opt.text,
+                gradeId: opt.getAttribute('data-grade-id'),
+                isPlaceholder: opt.value === ''
+            };
+        });
+
+        function renderLevelsForGrade(gradeId) {
+            const previousValue = levelSelect.value;
+
+            levelSelect.innerHTML = '';
+            for (const opt of allLevelOptions) {
+                if (opt.isPlaceholder) {
+                    const o = document.createElement('option');
+                    o.value = opt.value;
+                    o.textContent = opt.text;
+                    levelSelect.appendChild(o);
+                    continue;
+                }
+
+                if (!gradeId || opt.gradeId === gradeId) {
+                    const o = document.createElement('option');
+                    o.value = opt.value;
+                    o.textContent = opt.text;
+                    o.setAttribute('data-grade-id', opt.gradeId);
+                    levelSelect.appendChild(o);
+                }
+            }
+
+            const stillExists = Array.from(levelSelect.options).some((o) => o.value === previousValue);
+            levelSelect.value = stillExists ? previousValue : '';
+        }
+
+        gradeSelect.addEventListener('change', function () {
+            renderLevelsForGrade(gradeSelect.value);
+        });
+
+        renderLevelsForGrade(gradeSelect.value);
+    })();
+</script>

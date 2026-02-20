@@ -22,8 +22,13 @@
 
 
 <?php
-    $fullName = trim(esc($employee->first_name . ' ' . $employee->last_name . ' '.$employee-> grand_father_name));
-    $jobTitle = esc($employee->job_title ?? 'Job Title Not Set'); // Added job title
+    $fullName = trim(esc($employee->first_name . ' ' . $employee->father_name . ' ' . $employee->last_name));
+    /** @var array $positionHistory */
+    $positionHistory = $positionHistory ?? [];
+    $currentAssignment = ! empty($positionHistory) ? end($positionHistory) : null;
+
+    $jobTitleValue = $currentAssignment->position_title ?? ($employee->job_title ?? null);
+    $jobTitle = esc($jobTitleValue ?? 'Job Title Not Set'); // Added job title
     $initials = !empty($employee->first_name) ? strtoupper(substr($employee->first_name, 0, 1) . substr($employee->father_name, 0, 1)) : 'N/A';
 ?>
 
@@ -109,7 +114,7 @@
                     <i data-lucide="briefcase"></i>
                 </div>
                 <div>
-                    <h4 class="fs-4 text-dark mb-0"><?= esc($employee->job_title) ?></h4>
+                    <h4 class="fs-4 text-dark mb-0"><?= $jobTitle ?></h4>
                     <h5 class="text-muted mb-1 pt-1"><?= lang('Hr.jobTitle') ?></h5>
                 </div>
             </div>
@@ -129,11 +134,6 @@
         </div>
     </div>
 </div>
-<?php
-    /** @var array $positionHistory */
-    $positionHistory = $positionHistory ?? [];
-    $currentAssignment = ! empty($positionHistory) ? end($positionHistory) : null;
-?>
 
 <x-admin-box>
     <div class="row g-4">
@@ -1376,11 +1376,6 @@
         margin-top: 0.5rem;
     }
 </style>
-
-
-
-
-
 
 
 <?php $this->endSection() ?>

@@ -522,7 +522,7 @@ if (!function_exists('formatDuration')) {
             $workflows = [
                 'proformas' => [
                     'draft' => 'Draft',
-                    'pending' => 'Pending',
+                    'pending' => 'Pending Supervisor',
                     //'pending_supervisor'  => 'Pending Supervisor',
                     'approved' => 'Approved',
                     'rejected' => 'Rejected',

@@ -217,7 +217,7 @@ if (!is_null($employee->id ?? null)) {
                 <button class="nav-link text-dark fw-semibold" id="position-history-tab"
                     data-bs-toggle="tab" data-bs-target="#position-history" type="button"
                     role="tab" aria-controls="position-history" aria-selected="false">
-                    <i class="bi bi-clock-history me-3 fs-4"></i>Position History
+                    <i class="bi bi-clock-history me-3 fs-4"></i>Position history
                 </button>
             </li>
         </ul>
@@ -778,7 +778,7 @@ if (!is_null($employee->id ?? null)) {
         <div class="tab-pane fade" id="position-history" role="tabpanel" aria-labelledby="position-history-tab">
             <h4 class="fs-6 fw-bold d-flex align-items-center pt-3 pb-3 mb-3 text-dark">
                 <i class="bi bi-clock-history me-2 text-info fs-5"></i>
-                <span>Position History</span>
+                <span>Position history</span>
             </h4>
 
             <div class="card mb-4">
@@ -873,7 +873,7 @@ if (!is_null($employee->id ?? null)) {
                 <!-- Payroll Settings Section -->
                 <h4 class="fs-6 fw-bold d-flex align-items-center pt-3 pb-3 mb-3 text-dark">
                     <i data-lucide="settings" class="me-2 text-info" style="width:18px;"></i>
-                    <span>Payroll Settings</span>
+                    <span>Payroll settings</span>
                 </h4>
 
             <div class="row g-4 mb-5 px-2">
@@ -915,8 +915,8 @@ if (!is_null($employee->id ?? null)) {
                     <label for="position_id" class="">Position</label>
                     <div class="line-input-group d-flex align-items-center border-bottom">
                         <i class="bi bi-briefcase fs-5 text-secondary me-3"></i>
-                        <select class="form-select border-0 shadow-none px-0" id="position_id" name="position_id">
-                            <option value=""><?= esc($selectPositionLabel) ?></option>
+                        <select id="position_id" name="position_id" data-placeholder="Select a position" class="form-select border-0 shadow-none px-0">
+                            <option value=""></option>
                             <?php foreach ($positionsOptions as $positionOption): ?>
                                 <option value="<?= esc($positionOption->id) ?>" <?= (string) $selectedPositionId === (string) $positionOption->id ? 'selected' : '' ?>>
                                     <?= esc($positionOption->title) ?>
@@ -925,6 +925,34 @@ if (!is_null($employee->id ?? null)) {
                         </select>
                     </div>
                 </div>
+
+                <script>
+                document.addEventListener('DOMContentLoaded', function () {
+                    const el = document.getElementById('position_id');
+                    if (el && typeof TomSelect !== 'undefined' && !el.tomselect) {
+                        new TomSelect(el, {
+                            controlClass: 'ts-control form-control',
+                            copyClassesToDropdown: false,
+                            placeholder: 'Select a position',
+                            maxItems: 1,
+                            hideSelected: true,
+                            closeAfterSelect: true,
+                            allowEmptyOption: true,
+                            searchField: ['text'], 
+                            searchConjunction: 'and',
+                            sortField: {
+                                field: 'text',
+                                direction: 'asc'
+                            },
+                            render: {
+                                option: function(data, escape) {
+                                    return '<div>' + escape(data.text) + '</div>';
+                                }
+                            }
+                        });
+                    }
+                });
+                </script>
 
                 <div class="col-md-6">
                     <label for="position_grade_id" class="">Grade</label>
@@ -957,15 +985,15 @@ if (!is_null($employee->id ?? null)) {
                 </div>
 
                 <div class="col-md-6">
-                    <label for="position_salary" class="">Base Salary (ETB)</label>
+                    <label for="position_salary" class="">Base salary (ETB)</label>
                     <div class="line-input-group d-flex align-items-center border-bottom">
                         <i class="bi bi-currency-dollar fs-5 text-secondary me-3"></i>
-                        <input type="number" step="0.01" class="form-control border-0 shadow-none px-0" id="position_salary" name="position_salary" value="<?= esc($positionSalaryValue) ?>" readonly>
+                        <input type="number" step="0.01" class="form-control border-0 shadow-none px-0" id="position_salary" name="position_salary" value="<?= esc($positionSalaryValue) ?>" >
                     </div>
                 </div>
 
                 <div class="col-md-6">
-                    <label for="position_start_date" class="">Effective Date</label>
+                    <label for="position_start_date" class="">Effective date</label>
                     <div class="line-input-group d-flex align-items-center border-bottom">
                         <i class="bi bi-calendar-event fs-5 text-secondary me-3"></i>
                         <input type="date" class="form-control border-0 shadow-none px-0" id="position_start_date" name="position_start_date" value="<?= esc($positionStartDate) ?>">
@@ -973,7 +1001,7 @@ if (!is_null($employee->id ?? null)) {
                 </div>
 
                 <div class="col-md-6">
-                    <label for="position_reason" class="">Change Reason</label>
+                    <label for="position_reason" class="">Change reason</label>
                     <div class="line-input-group d-flex align-items-start border-bottom">
                         <i class="bi bi-chat-text fs-5 text-secondary me-3 mt-1"></i>
                         <textarea class="form-control border-0 shadow-none px-0" id="position_reason" name="position_reason" rows="2" placeholder="Optional"><?= esc($positionReason) ?></textarea>
@@ -981,7 +1009,7 @@ if (!is_null($employee->id ?? null)) {
                 </div>
 
                 <div class="col-md-6">
-                    <label for="labour_union_member" class="">Labour Union Member</label>
+                    <label for="labour_union_member" class="">Labour union member</label>
                     <div class="line-input-group d-flex align-items-center border-bottom">
                         <i class="bi bi-people fs-5 text-secondary me-3"></i>
                         <select class="form-select border-0 shadow-none px-0" id="labour_union_member" name="labour_union_member">
@@ -993,11 +1021,11 @@ if (!is_null($employee->id ?? null)) {
                 </div>
 
                 <div class="col-md-6">
-                    <label for="provident_fund_plan_code" class="">Provident Fund Plan</label>
+                    <label for="provident_fund_plan_code" class="">Provident fund plan</label>
                     <div class="line-input-group d-flex align-items-center border-bottom">
                         <i class="bi bi-piggy-bank fs-5 text-secondary me-3"></i>
                         <select class="form-select border-0 shadow-none px-0" id="provident_fund_plan_code" name="provident_fund_plan_code">
-                            <option value="">Select Provident Fund Plan</option>
+                            <option value="">Select provident fund plan</option>
                             <?php if (isset($providentFundPlans) && !empty($providentFundPlans)): ?>
                                 <?php foreach ($providentFundPlans as $plan): ?>
                                     <?php $selected = old('provident_fund_plan_code', $employee->provident_fund_plan_code ?? '') == $plan->plan_code ? 'selected' : ''; ?>
@@ -1015,11 +1043,11 @@ if (!is_null($employee->id ?? null)) {
                 </div>
 
                 <div class="col-md-6">
-                    <label for="pension_rule_code" class="">Pension Rule</label>
+                    <label for="pension_rule_code" class="">Pension rule</label>
                     <div class="line-input-group d-flex align-items-center border-bottom">
                         <i class="bi bi-shield-check fs-5 text-secondary me-3"></i>
                         <select class="form-select border-0 shadow-none px-0" id="pension_rule_code" name="pension_rule_code">
-                            <option value="">Select Pension Rule</option>
+                            <option value="">Select pension rule</option>
                             <?php if (isset($pensionRules) && !empty($pensionRules)): ?>
                                 <?php foreach ($pensionRules as $rule): ?>
                                     <?php $selected = old('pension_rule_code', $employee->pension_rule_code ?? '') == $rule->rule_code ? 'selected' : ''; ?>
@@ -1036,7 +1064,7 @@ if (!is_null($employee->id ?? null)) {
                 </div>
 
                 <div class="col-md-12">
-                    <label for="provident_fund_bank_account" class="">Provident Fund Bank Account</label>
+                    <label for="provident_fund_bank_account" class="">Provident fund bank account</label>
                     <div class="line-input-group d-flex align-items-center border-bottom">
                         <i class="bi bi-bank fs-5 text-secondary me-3"></i>
                         <input type="text" class="form-control border-0 shadow-none px-0" id="provident_fund_bank_account" name="provident_fund_bank_account" value="<?= old('provident_fund_bank_account', $employee->provident_fund_bank_account ?? '') ?>">
@@ -1055,7 +1083,7 @@ if (!is_null($employee->id ?? null)) {
     <div class="row px-2 mb-4">
         <div class="col-12">
             <button type="button" class="btn btn-primary" onclick="savePayrollSettings()">
-                <i class="bi bi-save me-1"></i> Save Payroll Settings
+                <i class="bi bi-save me-1"></i> Save payroll settings
             </button>
         </div>
     </div>
@@ -1063,13 +1091,13 @@ if (!is_null($employee->id ?? null)) {
     <!-- Bank Accounts Section -->
     <h4 class="fs-6 fw-bold d-flex align-items-center pt-3 pb-3 mb-3 text-dark">
         <i data-lucide="credit-card" class="me-2 text-info" style="width:18px;"></i>
-        <span>Bank Accounts</span>
+        <span>Bank accounts</span>
     </h4>
 
     <div class="card mb-4">
         <div class="card-body">
             <div class="d-flex justify-content-between align-items-center mb-3">
-                <h6 class="mb-0">Employee Bank Accounts</h6>
+                <h6 class="mb-0">Employee bank accounts</h6>
                 <button type="button" class="btn btn-outline-primary btn-sm rounded-pill" 
                     hx-get="<?= $adminLink . 'addBankAccount/' . esc($hash_id ?? $employee->hash_id ?? '') ?>"
                     hx-target="#modals-container"
@@ -1077,7 +1105,7 @@ if (!is_null($employee->id ?? null)) {
                     hx-swap="innerHTML"
                     <?= empty($hash_id ?? $employee->hash_id ?? '') ? 'disabled title="Save employee first"' : '' ?>
                     _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                    <i class="bi bi-plus-circle me-1"></i> Add Bank Account
+                    <i class="bi bi-plus-circle me-1"></i> Add bank account
                 </button>
             </div>
             
@@ -1086,7 +1114,7 @@ if (!is_null($employee->id ?? null)) {
                     <thead>
                         <tr>
                             <th class="px-4 py-3">Bank</th>
-                            <th class="px-4 py-3">Account Number</th>
+                            <th class="px-4 py-3">Account number</th>
                             <th class="px-4 py-3">Primary</th>
                             <th class="px-4 py-3">Status</th>
                             <th class="px-4 py-3 text-end">Actions</th>
@@ -1105,13 +1133,13 @@ if (!is_null($employee->id ?? null)) {
     <!-- Benefits Section -->
     <h4 class="fs-6 fw-bold d-flex align-items-center pt-3 pb-3 mb-3 text-dark">
         <i data-lucide="gift" class="me-2 text-info" style="width:18px;"></i>
-        <span>Employee Benefits</span>
+        <span>Employee benefits</span>
     </h4>
     
     <div class="card mb-4">
         <div class="card-body">
             <div class="d-flex justify-content-between align-items-center mb-3">
-                <h6 class="mb-0">Active Benefits</h6>
+                <h6 class="mb-0">Active benefits</h6>
                 <button type="button" class="btn btn-outline-primary btn-sm rounded-pill" 
                     hx-get="<?= $adminLink . 'addBenefit/' . esc($hash_id ?? $employee->hash_id ?? '') ?>"
                     hx-target="#modals-container"
@@ -1119,7 +1147,7 @@ if (!is_null($employee->id ?? null)) {
                     hx-swap="innerHTML"
                     <?= empty($hash_id ?? $employee->hash_id ?? '') ? 'disabled title="Save employee first"' : '' ?>
                     _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                    <i class="bi bi-plus-circle me-1"></i> Add Benefit
+                    <i class="bi bi-plus-circle me-1"></i> Add benefit
                 </button>
             </div>
             
@@ -1127,9 +1155,9 @@ if (!is_null($employee->id ?? null)) {
                 <table class="table table-borderless table-hover align-middle table-sm" id="benefits-table">
                     <thead>
                         <tr>
-                            <th class="px-4 py-3">Benefit Type</th>
-                            <th class="px-4 py-3">Effective Date</th>
-                            <th class="px-4 py-3">End Date</th>
+                            <th class="px-4 py-3">Benefit type</th>
+                            <th class="px-4 py-3">Effective date</th>
+                            <th class="px-4 py-3">End date</th>
                             <th class="px-4 py-3">Status</th>
                             <th class="px-4 py-3 text-end">Actions</th>
                         </tr>
@@ -1149,7 +1177,7 @@ if (!is_null($employee->id ?? null)) {
         <div class="card-header bg-white border-bottom-0 py-3">
             <div class="d-flex justify-content-between align-items-center">
                 <h6 class="mb-0 fw-semibold text-dark">
-                    <i class="bi bi-dash-circle text-danger me-2"></i>Employee Deductions
+                    <i class="bi bi-dash-circle text-danger me-2"></i>Employee deductions
                 </h6>
                 <button type="button" 
                     class="btn btn-sm btn-outline-danger rounded-pill"
@@ -1159,7 +1187,7 @@ if (!is_null($employee->id ?? null)) {
                     hx-swap="innerHTML"
                     <?= empty($hash_id ?? $employee->hash_id ?? '') ? 'disabled title="Save employee first"' : '' ?>
                     _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                    <i class="bi bi-dash-circle me-1"></i> Add Deduction
+                    <i class="bi bi-dash-circle me-1"></i> Add deduction
                 </button>
             </div>
         </div>
@@ -1169,9 +1197,9 @@ if (!is_null($employee->id ?? null)) {
                 <table class="table table-borderless table-hover align-middle table-sm" id="deductions-table">
                     <thead>
                         <tr>
-                            <th class="px-4 py-3">Deduction Type</th>
-                            <th class="px-4 py-3">Effective Date</th>
-                            <th class="px-4 py-3">End Date</th>
+                            <th class="px-4 py-3">Deduction type</th>
+                            <th class="px-4 py-3">Effective date</th>
+                            <th class="px-4 py-3">End date</th>
                             <th class="px-4 py-3">Status</th>
                             <th class="px-4 py-3 text-end">Actions</th>
                         </tr>
@@ -1189,13 +1217,13 @@ if (!is_null($employee->id ?? null)) {
     <!-- Vehicle Assignment Section -->
     <h4 class="fs-6 fw-bold d-flex align-items-center pt-3 pb-3 mb-3 text-dark">
         <i data-lucide="car" class="me-2 text-info" style="width:18px;"></i>
-        <span>Vehicle Assignment</span>
+        <span>Vehicle assignment</span>
     </h4>
 
     <div class="card mb-4">
         <div class="card-body">
             <div class="d-flex justify-content-between align-items-center mb-3">
-                <h6 class="mb-0">Assigned Vehicles</h6>
+                <h6 class="mb-0">Assigned vehicles</h6>
                 <button type="button" class="btn btn-outline-primary btn-sm rounded-pill" 
                     hx-get="<?= $adminLink . 'assignVehicle/' . esc($hash_id ?? $employee->hash_id ?? '') ?>"
                     hx-target="#modals-container"
@@ -1203,7 +1231,7 @@ if (!is_null($employee->id ?? null)) {
                     hx-swap="innerHTML"
                     <?= empty($hash_id ?? $employee->hash_id ?? '') ? 'disabled title="Save employee first"' : '' ?>
                     _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                    <i class="bi bi-plus-circle me-1"></i> Assign Vehicle
+                    <i class="bi bi-plus-circle me-1"></i> Assign vehicle
                 </button>
             </div>
             
@@ -1212,9 +1240,9 @@ if (!is_null($employee->id ?? null)) {
                     <thead>
                         <tr>
                             <th class="px-4 py-3">Vehicle</th>
-                            <th class="px-4 py-3">Plate Number</th>
-                            <th class="px-4 py-3">Assigned Date</th>
-                            <th class="px-4 py-3">Return Date</th>
+                            <th class="px-4 py-3">Plate number</th>
+                            <th class="px-4 py-3">Assigned date</th>
+                            <th class="px-4 py-3">Return date</th>
                             <th class="px-4 py-3">Status</th>
                             <th class="px-4 py-3 text-end">Actions</th>
                         </tr>
@@ -1573,13 +1601,15 @@ if (!is_null($employee->id ?? null)) {
                     // Update Basic Salary (position & main field)
                     const positionSalaryEl = document.getElementById('position_salary');
                     const mainBasicSalaryEl = document.getElementById('basic_salary');
-                    if (employee.basic_salary) {
-                        if (positionSalaryEl) {
+                    if (positionSalaryEl) {
+                        if (typeof employee.position_salary !== 'undefined' && employee.position_salary !== null && employee.position_salary !== '') {
+                            positionSalaryEl.value = employee.position_salary;
+                        } else if (employee.basic_salary) {
                             positionSalaryEl.value = employee.basic_salary;
                         }
-                        if (mainBasicSalaryEl) {
-                            mainBasicSalaryEl.value = employee.basic_salary;
-                        }
+                    }
+                    if (mainBasicSalaryEl && employee.basic_salary) {
+                        mainBasicSalaryEl.value = employee.basic_salary;
                     }
                     
                     // Update Labour Union Member
@@ -1619,7 +1649,12 @@ if (!is_null($employee->id ?? null)) {
                     // to rebuild levels and update salary when grade/level
                     // changes.
                     if (positionSelect && employee.position_id) {
-                        positionSelect.value = String(employee.position_id);
+                        const positionIdStr = String(employee.position_id);
+                        if (positionSelect.tomselect) {
+                            positionSelect.tomselect.setValue(positionIdStr, true);
+                        } else {
+                            positionSelect.value = positionIdStr;
+                        }
                     }
 
                     if (gradeSelect && employee.position_grade_id) {
@@ -2953,14 +2988,14 @@ document.addEventListener('DOMContentLoaded', function () {
         <div class="modal-content">
             <div class="modal-header">
                 <h5 class="modal-title" id="returnVehicleModalLabel">
-                    <i class="bi bi-arrow-return-left me-2"></i>Return Vehicle
+                    <i class="bi bi-arrow-return-left me-2"></i>Return vehicle
                 </h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
                 <input type="hidden" id="returnVehicleAssignmentId">
                 <div class="mb-3">
-                    <label for="returnDate" class="form-label">Return Date</label>
+                    <label for="returnDate" class="form-label">Return date</label>
                     <input type="date" class="form-control" id="returnDate"  >
                 </div>
                 <div class="alert alert-warning">
@@ -2971,7 +3006,7 @@ document.addEventListener('DOMContentLoaded', function () {
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
                 <button type="button" class="btn btn-danger" id="confirmReturnBtn" onclick="confirmReturnVehicle()">
-                    <i class="bi bi-arrow-return-left me-2"></i>Return Vehicle
+                    <i class="bi bi-arrow-return-left me-2"></i>Return vehicle
                 </button>
             </div>
         </div> 

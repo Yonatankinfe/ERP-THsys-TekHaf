@@ -64,7 +64,7 @@ $remark = isset($recruitments->remarks) ? $recruitments->remarks : '';
                 
                 <div class="modal-footer">
                     <button type="submit" class="btn btn-primary rounded-pill">Submit</button>
-                    <button type="button" class="btn btn-light rounded-pill" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-light rounded-pill" data-bs-dismiss="modal" onclick="closeModal()">Cancel</button>
                 </div>
             </div>
         </form>

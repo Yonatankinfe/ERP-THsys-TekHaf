@@ -1,4 +1,4 @@
-<div id="modal-backdrop" class="modal-backdrop fade show"></div>
+<div id="modal-backdrop" class="modal-backdrop fade" style="display:block;"></div>
 
 <div class="modal fade show" id="modal" style="display:block;">
     <div class="modal-dialog modal-lg modal-dialog-scrollable modal-dialog-centered">

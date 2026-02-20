@@ -19,7 +19,10 @@ class PayrollSheetsModel extends Model
         'basic_salary',
         'absence_days',
         'absence_deduction',
+        'expected_working_days',
+        'actual_working_days',
         'overtime_pay',
+        'commission_and_incentive',
         'gross_pay',
         'pension_rule_code',
         'pension_employee_rate',
@@ -329,7 +332,7 @@ class PayrollSheetsModel extends Model
         }
 
         return $this->db->table('employee_bank eb')
-            ->select('eb.employee_id, eb.account_number, b.bank_name, b.id as bank_id')
+            ->select("eb.employee_id, eb.account_number, COALESCE(b.name, b.bank_name) as bank_name, COALESCE(b.name, b.bank_name) as name, b.id as bank_id")
             ->join('banks b', 'b.id = eb.bank_id')
             ->whereIn('eb.employee_id', $employeeIds)
             ->where('eb.deleted_at IS NULL')
@@ -343,8 +346,8 @@ class PayrollSheetsModel extends Model
      */
     public function getCompanyPaymentBank()
     {
-        return $this->db->table('company c')
-            ->select('c.payment_bank_id, b.bank_name as payment_bank_name')
+        return $this->db->table('company_informations c')
+            ->select("c.payment_bank_id, COALESCE(b.name, b.bank_name) as payment_bank_name")
             ->join('banks b', 'b.id = c.payment_bank_id', 'left')
             ->get()
             ->getRow();

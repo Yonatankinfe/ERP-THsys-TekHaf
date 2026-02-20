@@ -10,7 +10,6 @@ use App\Modules\Hr\Models\EmployeePositionsModel;
 use Bonfire\Users\Models\UserModel;
 use CodeIgniter\I18n\Time;
 use App\Modules\Departments\Models\DepartmentsModel;
-use Config\Database;
 use Config\Services;
 
 class PromotionsController extends AdminController
@@ -22,6 +21,7 @@ class PromotionsController extends AdminController
     protected $usersModel;
     protected $departmentModel;
     protected $theme = 'Admin';
+    protected $viewPrefix = 'App\Modules\Hr\Views\\';
 
     public function __construct()
     {
@@ -39,33 +39,9 @@ class PromotionsController extends AdminController
         $department = $this->request->getGet('department');
         $search     = $this->request->getGet('search');
 
-        $jobsBuilder = $this->jobsModel
-            ->where('job_type', 'internal')
-            ->where('status', 'open')
-            ->where('deleted_at', null);
+        $jobsBuilder = $this->jobsModel->getInternalOpenJobsBuilder($category, $department, $search);
 
-        if ($category) {
-            $jobsBuilder = $jobsBuilder->where('category', $category);
-        }
-        if ($department) {
-            $jobsBuilder = $jobsBuilder->where('department', $department);
-        }
-        if ($search) {
-            $jobsBuilder = $jobsBuilder->groupStart()
-                ->like('title', $search)
-                ->orLike('job_summary', $search)
-                ->groupEnd();
-        }
-
-        $db = Database::connect();
-        $categories = $db->table('jobs')
-                         ->select('category AS title')
-                         ->distinct()
-                         ->where('job_type', 'internal')
-                         ->where('status', 'open')
-                         ->where('deleted_at', null)
-                         ->get()
-                         ->getResult();
+        $categories = $this->jobsModel->getInternalOpenJobCategories();
 
         $data = [
             'site_title'         => 'Internal Vacancies',
@@ -78,7 +54,7 @@ class PromotionsController extends AdminController
         ];
 
         helper('text');
-        return $this->render('App\Modules\Hr\Views\promotions\index', $data);
+        return $this->render($this->viewPrefix . 'promotions/index', $data);
     }
 
     public function show($hashId)
@@ -87,7 +63,7 @@ class PromotionsController extends AdminController
             throw new \CodeIgniter\Exceptions\PageNotFoundException('Job not found.');
         }
 
-        $job = $this->jobsModel->where('hash_id', $hashId)->first();
+        $job = $this->jobsModel->getByHashId($hashId);
 
         if (! $job && function_exists('decode_id')) {
             $decodedId = decode_id($hashId);
@@ -119,43 +95,18 @@ class PromotionsController extends AdminController
 
         if ($user) {
             $canApply = $user->inGroup('employee_user');
-            $employeeRecord = $this->employeesModel->where('user_id', $user->id)->first();
+            $employeeRecord = $this->employeesModel->findByUserId($user->id);
 
             if ($employeeRecord) {
                 $employeeId = $employeeRecord->id;
 
-                log_message(
-                    'debug',
-                    'Promotions apply: job_hash_id={hashId}, job_id={jobId}, posted_date={postedDate}, employee_id={employeeId}, user_id={userId}',
-                    [
-                        'hashId'     => $hashId,
-                        'jobId'      => $job->id,
-                        'postedDate' => (string) ($job->posted_date ?? ''),
-                        'employeeId' => $employeeId,
-                        'userId'     => $user->id,
-                    ]
-                );
 
                 $employeeYears = $this->calculateYearsInPosition($employeeId);
 
-                $alreadyAppliedQuery = $this->promotionApplicationsModel
-                    ->where('job_id', $job->id)
-                    ->where('employee_id', $employeeId);
-
-                if (! empty($job->posted_date)) {
-                    $alreadyAppliedQuery->where('applied_at >=', $job->posted_date);
-                }
-
-                $alreadyApplied = $alreadyAppliedQuery->first();
-
-                log_message(
-                    'debug',
-                    'Promotions apply: alreadyApplied={alreadyApplied} for job_id={jobId}, employee_id={employeeId}',
-                    [
-                        'alreadyApplied' => $alreadyApplied ? 'yes' : 'no',
-                        'jobId'          => $job->id,
-                        'employeeId'     => $employeeId,
-                    ]
+                $alreadyApplied = $this->promotionApplicationsModel->findExistingApplication(
+                    $job->id,
+                    $employeeId,
+                    $job->posted_date ?? null
                 );
 
                 if ($job->internal_years_at_position) {
@@ -182,7 +133,7 @@ class PromotionsController extends AdminController
             'employeePerformance' => $employeePerformance,
         ];
 
-        return $this->render('App\Modules\Hr\Views\promotions\show', $data);
+        return $this->render($this->viewPrefix . 'promotions/show', $data);
     }
 
     public function applyModal($hashId)
@@ -191,7 +142,7 @@ class PromotionsController extends AdminController
         return $this->response->setStatusCode(403);
     }
 
-        $job = $this->jobsModel->where('hash_id', $hashId)->first();
+        $job = $this->jobsModel->getByHashId($hashId);
 
         if (! $job && function_exists('decode_id')) {
             $decodedId = decode_id($hashId);
@@ -204,11 +155,23 @@ class PromotionsController extends AdminController
             return $this->response->setStatusCode(404);
         }
 
-      
-    return view('App\Modules\Hr\Views\promotions\_apply_modal', [
-        'hashId' => $hashId,
-        'errors' => session('errors') ?? [],
-    ]);
+        $user = auth()->user();
+        $employeeRecord = $user ? $this->employeesModel->findByUserId($user->id) : null;
+
+        $existingApplication = null;
+        if ($employeeRecord) {
+            $existingApplication = $this->promotionApplicationsModel->findExistingApplication(
+                $job->id,
+                $employeeRecord->id,
+                $job->posted_date ?? null
+            );
+        }
+
+        return view($this->viewPrefix . 'promotions/_apply_modal', [
+            'hashId' => $hashId,
+            'errors' => session('errors') ?? [],
+            'existingApplication' => $existingApplication,
+        ]);
 
 }
 
@@ -221,7 +184,8 @@ class PromotionsController extends AdminController
                 ->with('error', 'Only employees can apply for internal vacancies.');
         }
 
-        $job = $this->jobsModel->where('hash_id', $hashId)->first();
+        $job = $this->jobsModel->getByHashId($hashId);
+
         if (! $job && function_exists('decode_id')) {
             $decodedId = decode_id($hashId);
             if ($decodedId) {
@@ -236,7 +200,7 @@ class PromotionsController extends AdminController
         }
 
         $user = auth()->user();
-        $employeeRecord = $this->employeesModel->where('user_id', $user->id)->first();
+        $employeeRecord = $this->employeesModel->findByUserId($user->id);
 
         if (! $employeeRecord) {
             return redirect()->to(url_to('promotions-show', $hashId))
@@ -246,20 +210,11 @@ class PromotionsController extends AdminController
         $employeeId = $employeeRecord->id;
 
        
-        $alreadyAppliedQuery = $this->promotionApplicationsModel
-            ->where('job_id', $jobId)
-            ->where('employee_id', $employeeId);
-
-        if (! empty($job->posted_date)) {
-            $alreadyAppliedQuery->where('applied_at >=', $job->posted_date);
-        }
-
-        $alreadyApplied = $alreadyAppliedQuery->first();
-
-        if ($alreadyApplied) {
-            return redirect()->to(url_to('promotions-show', $hashId))
-                ->with('error', 'You have already applied for this promotion.');
-        }
+        $alreadyApplied = $this->promotionApplicationsModel->findExistingApplication(
+            $jobId,
+            $employeeId,
+            $job->posted_date ?? null
+        );
 
         $validation = Services::validation();
         $validation->setRules([
@@ -275,6 +230,21 @@ class PromotionsController extends AdminController
         $coverLetter = trim($this->request->getPost('cover_letter'));
         $yearsInPosition = $this->calculateYearsInPosition($employeeId);
 
+        if ($alreadyApplied) {
+            $this->promotionApplicationsModel->save([
+                'id'                => $alreadyApplied->id,
+                'job_id'            => $jobId,
+                'employee_id'       => $employeeId,
+                'applied_at'        => Time::now()->toDateTimeString(),
+                'performance'       => $alreadyApplied->performance ?? null,
+                'years_in_position' => $yearsInPosition,
+                'cover_letter'      => $coverLetter,
+                'status'            => $alreadyApplied->status ?? 'pending',
+            ]);
+
+            return redirect()->to(url_to('promotions-show', $hashId))->with('success', 'Application updated successfully!');
+        }
+
         $this->promotionApplicationsModel->insert([
             'job_id'            => $jobId,
             'employee_id'       => $employeeId,
@@ -285,28 +255,12 @@ class PromotionsController extends AdminController
             'status'            => 'pending',
         ]);
 
-        $insertId = $this->promotionApplicationsModel->getInsertID();
-        log_message(
-            'debug',
-            'Promotions apply: inserted promotion_application id={id} for job_id={jobId}, employee_id={employeeId}, years_in_position={years}, applied_at>={postedDate}',
-            [
-                'id'        => $insertId,
-                'jobId'     => $jobId,
-                'employeeId'=> $employeeId,
-                'years'     => $yearsInPosition,
-                'postedDate'=> (string) ($job->posted_date ?? ''),
-            ]
-        );
-
         return redirect()->to(url_to('promotions-show', $hashId))->with('success', 'Application submitted successfully!');
     }
 
     private function calculateYearsInPosition(int $employeeId): ?float
     {
-        $latestPosition = $this->employeePositionModel
-            ->where('employee_id', $employeeId)
-            ->orderBy('start_date', 'DESC')
-            ->first();
+        $latestPosition = $this->employeePositionModel->getLatestByEmployeeId($employeeId);
 
         if (! $latestPosition || empty($latestPosition->start_date)) {
             return null;
