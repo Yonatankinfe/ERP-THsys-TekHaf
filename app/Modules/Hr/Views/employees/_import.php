@@ -2,18 +2,31 @@
 <div class="modal fade show" id="modal" style="display:block; padding-top: 50px;" tabindex="-1" role="dialog">
     <div class="modal-dialog modal-dialog-centered border-0">
         <div class="modal-content shadow-lg border-0">
-            <form action="<?= $adminLink . 'import' ?>" method="post" enctype="multipart/form-data">
+            <!-- target for htmx responses -->
+            <div id="import-response"></div>
+
+            <form action="<?= $adminLink . 'import' ?>" 
+                  method="post" 
+                  enctype="multipart/form-data"
+                  hx-post="<?= $adminLink . 'import' ?>"
+                  hx-target="#import-response"
+                  hx-swap="innerHTML"
+                  hx-encoding="multipart/form-data"
+                  hx-disabled-elt="#importBtn"
+                  hx-disabled-elt="this"
+                  hx-indicator="#import-spinner">
+
+                <?= csrf_field() ?>
+
                 <div class="modal-header border-0 pb-0">
                     <h4 class="modal-title" id="rejectModalLabel"><?= lang('Hr.importEmployees') ?></h4>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"
-                        onclick="closeModal()"></button>
+                    <button type="button" class="position-absolute top-0 end-0 p-3 m-3 btn-close bg-secondary bg-opacity-10 rounded-pill" data-bs-dismiss="modal" aria-label="<?= lang('Branches.close') ?>" onclick="closeModal()"></button>
                 </div>
 
                 <div class="modal-body py-4">
                     <div class="mb-4">
                         <p class="text-muted small mb-2">To get started, select a file.<br /> Use a CSV or Excel and
-                            ensure your
-                            data matches our format.
+                            ensure your data matches our format.
                             <a href="<?= base_url('uploads/documents/other/Employee_Import_Format.xlsx') ?>" class="">
                                 <?= lang('Hr.download') ?>
                             </a>
@@ -40,13 +53,16 @@
                 </div>
 
                 <div class="modal-footer border-0">
-                    <button type="submit" id="importBtn" class="btn btn-primary rounded-pill  px-4"><?= lang('Hr.import') ?></button>
+                    <button type="submit" id="importBtn" class="btn btn-primary rounded-pill px-4">
+                        <?= lang('Hr.import') ?>
+                        <!-- loading spinner, hidden by default -->
+                        <span id="import-spinner" class="spinner-border spinner-border-sm ms-2 d-none" role="status" aria-hidden="true"></span>
+                    </button>
                     <button type="button" class="btn btn-light rounded-pill px-4 me-2" onclick="closeModal()">
                         <?= lang('Hr.cancel') ?>
                     </button>
                 </div>
             </form>
-
         </div>
     </div>
 </div>
@@ -77,42 +93,57 @@
 </style>
 
 <script>
-    const dropZone = document.getElementById('drop-zone');
-    const fileInput = document.getElementById('file-upload');
-    const fileNameDisplay = document.getElementById('file-name');
-    const importBtn = document.getElementById('importBtn');
+    (function() {
+        const dropZone = document.getElementById('drop-zone');
+        const fileInput = document.getElementById('file-upload');
+        const fileNameDisplay = document.getElementById('file-name');
+        const importBtn = document.getElementById('importBtn');
+        const spinner = document.getElementById('import-spinner');
 
-    if(fileInput.files.length > 0){
-        importBtn.classList.remove('disabled');
-    }
+        // htmx will automatically disable the button and show the spinner via hx-indicator
+        // we just need to ensure the spinner is toggled based on htmx request class
+        document.body.addEventListener('htmx:beforeRequest', function(evt) {
+            if (evt.detail.elt.id === 'importBtn' || evt.detail.elt.closest('form')) {
+                spinner.classList.remove('d-none');
+                importBtn.disabled = true;  // Explicitly disable the button
+            }
+        });
+        document.body.addEventListener('htmx:afterRequest', function(evt) {
+            if (evt.detail.elt.id === 'importBtn' || evt.detail.elt.closest('form')) {
+                spinner.classList.add('d-none');
+                importBtn.disabled = false;  // Re-enable the button after request completes
+            }
+        });
 
-    dropZone.addEventListener('click', () => {
-        fileInput.click();
-    });
+        // Drag & drop and file selection (unchanged)
+        dropZone.addEventListener('click', () => {
+            fileInput.click();
+        });
 
-    fileInput.addEventListener('change', () => {
-        if (fileInput.files.length > 0) {
-            fileNameDisplay.textContent = `Selected file: ${fileInput.files[0].name}`;
-        } else {
-            fileNameDisplay.textContent = '';
-        }
-    });
+        fileInput.addEventListener('change', () => {
+            if (fileInput.files.length > 0) {
+                fileNameDisplay.textContent = `Selected file: ${fileInput.files[0].name}`;
+            } else {
+                fileNameDisplay.textContent = '';
+            }
+        });
 
-    dropZone.addEventListener('dragover', (e) => {
-        e.preventDefault();
-        dropZone.classList.add('dragover');
-    });
+        dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropZone.classList.add('dragover');
+        });
 
-    dropZone.addEventListener('dragleave', () => {
-        dropZone.classList.remove('dragover');
-    });
+        dropZone.addEventListener('dragleave', () => {
+            dropZone.classList.remove('dragover');
+        });
 
-    dropZone.addEventListener('drop', (e) => {
-        e.preventDefault();
-        dropZone.classList.remove('dragover');
-        if (e.dataTransfer.files.length) {
-            fileInput.files = e.dataTransfer.files;
-            fileNameDisplay.textContent = `Selected file: ${e.dataTransfer.files[0].name}`;
-        }
-    });
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('dragover');
+            if (e.dataTransfer.files.length) {
+                fileInput.files = e.dataTransfer.files;
+                fileNameDisplay.textContent = `Selected file: ${e.dataTransfer.files[0].name}`;
+            }
+        });
+    })();
 </script>

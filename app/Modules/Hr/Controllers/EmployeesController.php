@@ -28,20 +28,16 @@ use App\Modules\Hr\Models\GradeModel;
 use App\Modules\Hr\Models\LevelModel;
 use App\Modules\Hr\Models\PositionsModel;
 use App\Modules\Hr\Models\EmployeePositionsModel;
-
 use Bonfire\Users\Models\UserModel;
 use App\Modules\Branches\Models\BranchesModel;
 use App\Modules\Departments\Models\DepartmentsModel;
 use App\Modules\Payroll\Models\ProvidentFundPlansModel;
 use App\Modules\Payroll\Models\PensionRulesModel;
-
 use App\Modules\Payroll\Models\DeductionTypesModel;
 use App\Modules\Payroll\Models\BenefitTypesModel;
 use App\Modules\Documents\Models\DocumentTypeModel;
 use App\Modules\Banks\Models\BanksModel;
-
 use App\Modules\Hr\Entities\Employee;
-
 use Psr\Log\LoggerInterface;
 use CodeIgniter\I18n\Time;
 use DateTime;
@@ -652,7 +648,7 @@ class EmployeesController extends AdminController
         }
     }
 
-    /**
+        /**
      * Saves a new or existing employee record, including associated user data.
      *
      * @return RedirectResponse|void Redirects with success or error messages.
@@ -661,7 +657,8 @@ class EmployeesController extends AdminController
     public function save()
     {
         $employeeId = $this->request->getPost("id");
-        $hashId = $this->request->getPost("hash_id");
+        $hashId     = $this->request->getPost("hash_id");
+
         $documentTypes = [
             "offer_letter",
             "permanent_letter",
@@ -671,10 +668,7 @@ class EmployeesController extends AdminController
             "experience_certificate",
         ];
 
-        $currentUrl =
-            $employeeId && $hashId
-            ? $this->adminLink . "edit/" . $hashId
-            : $this->adminLink . "new";
+        $currentUrl = $employeeId && $hashId ? $this->adminLink . "edit/" . $hashId : $this->adminLink . "new";
 
         if (!auth()->user()->can("employees.edit")) {
             return redirect()
@@ -682,10 +676,7 @@ class EmployeesController extends AdminController
                 ->with("error", lang("Bonfire.notAuthorized"));
         }
 
-        $employee =
-            $employeeId !== null
-            ? $this->employeesModel->find($employeeId)
-            : new Employee();
+        $employee = $employeeId !== null ? $this->employeesModel->find($employeeId) : new Employee();
 
         if ($employee === null) {
             return redirect()
@@ -698,32 +689,36 @@ class EmployeesController extends AdminController
                     ]),
                 );
         }
-        $postData = $this->request->getPost();
+
+        $postData     = $this->request->getPost();
         $providedEmail = trim($postData["primary_email"] ?? '');
+
         $userData = [
             "is_employee" => "yes",
-            "active" => 1,
+            "active"      => 1,
         ];
 
         if (isset($postData["first_name"])) {
             $userData["first_name"] = $postData["first_name"];
         }
+
         if (isset($postData["last_name"])) {
             $userData["last_name"] = $postData["last_name"];
         }
+
         $randomEmail = null;
         if ($providedEmail !== '') {
             $userData["email"] = $providedEmail;
         } else {
-            $randomEmail = random_int(10000000, 99999999) . '@gmail.com';
+            $randomEmail       = random_int(10000000, 99999999) . '@gmail.com';
             $userData["email"] = $randomEmail;
         }
 
         $userRules = [
-            "first_name" => "required|min_length[2]|max_length[255]",
-            "last_name" => "required|min_length[2]|max_length[255]",
+            "first_name"        => "required|min_length[2]|max_length[255]",
+            "last_name"         => "required|min_length[2]|max_length[255]",
             "grand_father_name" => "required|min_length[2]|max_length[255]",
-            "primary_email" => "permit_empty|valid_email",
+            "primary_email"     => "permit_empty|valid_email",
         ];
 
         if ($employeeId === null) {
@@ -731,8 +726,10 @@ class EmployeesController extends AdminController
                 $userData["first_name"] ?? '',
                 $userData["last_name"] ?? '',
             );
-            $password = bin2hex(random_bytes(8));
+
+            $password             = bin2hex(random_bytes(8));
             $userData["password"] = $password;
+
             if (!$this->validate($userRules)) {
                 return redirect()
                     ->to($currentUrl)
@@ -741,25 +738,32 @@ class EmployeesController extends AdminController
             }
 
             // Check for unique email
-            $email = $userData["email"];
+            $email    = $userData["email"];
             $isRandom = ($providedEmail === '');
+
             $identityModel = model(UserIdentityModel::class);
+
             while (true) {
                 $existing = $identityModel->where(['type' => 'email_password', 'secret' => $email])->first();
+
                 if (!$existing) {
                     break;
                 }
+
                 if (!$isRandom) {
                     return redirect()
                         ->to($currentUrl)
                         ->withInput()
                         ->with("error", "Email already in use.");
                 }
+
                 $email = random_int(10000000, 99999999) . '@gmail.com';
             }
+
             $userData["email"] = $email;
 
             $userId = $this->usersModel->insert($userData);
+
             if ($userId === false) {
                 return redirect()
                     ->to($currentUrl)
@@ -768,18 +772,21 @@ class EmployeesController extends AdminController
             }
 
             $user = $this->usersModel->find($userId);
+
             $postData["user_id"] = $userId;
 
             $identity = $user->getEmailIdentity();
+
             if ($identity === null) {
                 helper("text");
                 $user->createEmailIdentity([
-                    "email" => $userData["email"],
+                    "email"    => $userData["email"],
                     "password" => $password,
                 ]);
             }
         } else {
             $user = $this->usersModel->find($employee->user_id);
+
             if ($user) {
                 if (!$this->validate($userRules)) {
                     return redirect()
@@ -791,7 +798,8 @@ class EmployeesController extends AdminController
                 // For update, only check unique if changing email
                 if (array_key_exists("email", $userData)) {
                     $identityModel = model(UserIdentityModel::class);
-                    $existing = $identityModel->where(['type' => 'email_password', 'secret' => $userData["email"]])->first();
+                    $existing      = $identityModel->where(['type' => 'email_password', 'secret' => $userData["email"]])->first();
+
                     if ($existing && $existing->user_id != $user->id) {
                         return redirect()
                             ->to($currentUrl)
@@ -803,10 +811,12 @@ class EmployeesController extends AdminController
                 $this->usersModel->update($user->id, $userData);
 
                 $identity = $user->getEmailIdentity();
+
                 if ($identity) {
                     if ($providedEmail !== '') {
                         $identity->secret = $providedEmail;
                     }
+
                     if ($identity->hasChanged()) {
                         model(UserIdentityModel::class)->save($identity);
                     }
@@ -826,6 +836,7 @@ class EmployeesController extends AdminController
                         unset($groups[$key]);
                     }
                 }
+
                 foreach ($user->getGroups() as $group) {
                     if (
                         in_array($group, ["admin", "superadmin"], true) &&
@@ -835,29 +846,33 @@ class EmployeesController extends AdminController
                     }
                 }
             }
+
             $user->syncGroups(...$groups);
         }
 
         $user->syncMeta($postData["meta"] ?? []);
+
         $languages = [];
+
         if (
             !empty($postData["languages"]["name"]) &&
             !empty($postData["languages"]["level"])
         ) {
-            $languageNames = $postData["languages"]["name"];
+            $languageNames  = $postData["languages"]["name"];
             $languageLevels = $postData["languages"]["level"];
+
             foreach ($languageNames as $index => $name) {
                 if (!empty($name) && !empty($languageLevels[$index])) {
                     $languages[] = "{$name}:{$languageLevels[$index]}";
                 }
             }
         }
+
         $postData["language"] = implode(",", $languages);
 
         if (
             isset($postData["supervisor_id"]) &&
-            (!is_numeric($postData["supervisor_id"]) ||
-                $postData["supervisor_id"] == 0)
+            (!is_numeric($postData["supervisor_id"]) || $postData["supervisor_id"] == 0)
         ) {
             unset($postData["supervisor_id"]); // Remove invalid supervisor_id to preserve existing value
         } elseif (
@@ -866,6 +881,7 @@ class EmployeesController extends AdminController
         ) {
             // Validate supervisor_id exists in users table
             $supervisor = $this->usersModel->find($postData["supervisor_id"]);
+
             if (!$supervisor) {
                 return redirect()
                     ->to($currentUrl)
@@ -874,18 +890,16 @@ class EmployeesController extends AdminController
             }
         }
 
-
-
         $employee->fill($postData);
-        if (empty($employee->hash_id)) {
 
-            $employee->hash_id = $this->generateUniqueHashId();
+        if (empty($employee->hash_id)) {
+            $employee->hash_id         = $this->generateUniqueHashId();
             $employee->grand_father_name = $postData["grand_father_name"] ?? '---'; // Ensure required field is set
-            $uniqueHash = substr(md5(uniqid(mt_rand(), true)), 0, 5);
-            $employeeCode = 'EM_' . $uniqueHash;
+
+            $uniqueHash              = substr(md5(uniqid(mt_rand(), true)), 0, 5);
+            $employeeCode            = 'EM_' . $uniqueHash;
             $employee->employee_code = $employeeCode;
         }
-
 
         if (
             empty($employee->date_of_birth) ||
@@ -893,19 +907,19 @@ class EmployeesController extends AdminController
         ) {
             $employee->date_of_birth = null; // DB-friendly
         }
+
         if (empty($employee->hash_id)) {
             $employee->hash_id = $this->generateUniqueHashId();
         }
+
         // Generate employee number for new employees
         if (is_null($employee->employee_number)) {
             $employee->employee_number = $this->employeesModel->generateEmployeeNumber();
-
-
         }
 
         $validation = Services::validation();
         $validation->setRules(array_merge($this->employeesModel->validationRules, $employee->validationRules('meta'), [
-            'branch_id' => 'required|is_natural_no_zero',
+            'branch_id'     => 'required|is_natural_no_zero',
             'department_id' => 'required|is_natural_no_zero',
         ])); // Uncomment and adjust rules as needed for employee validation
 
@@ -1001,13 +1015,84 @@ class EmployeesController extends AdminController
             $this->persistEmployeePosition((int) $employee->id, $postData);
         }
 
+        $userID  = auth()->user()->id;
+
+
+        // Calculate and store annual leave balance for new employees if hire_date is set
+        if ($employeeId === null && $employee->hire_date) {
+            $annualType = $this->leaveTypeModel->getAnnualleave();
+
+            if ($annualType) {
+
+                $hireDate = new \DateTime($employee->hire_date);
+                $currentDate = new \DateTime();
+                $tenure = $currentDate->diff($hireDate);
+                $tenureYears = $tenure->y;
+
+                
+                $hireYear = (int) $hireDate->format('Y');
+                $currentYear = (int) $currentDate->format('Y');
+
+                if ($hireYear < $currentYear) {
+                    $balance = $annualType->quantity;
+                } 
+                elseif($hireYear == $currentYear)
+                {
+                    $hire_month = (int) $hireDate->format('m');
+                    $renewal_month = (int) $annualType->renewed_date; // Assuming renewal_month is a property of $annualType (integer 1-12)
+
+                    if ($hire_month < $renewal_month) {
+                        $months_remaining = $renewal_month - $hire_month;
+                    } else {
+                        $months_remaining = 12 - ($hire_month - $renewal_month);
+                    }
+                   $balance = $annualType->quantity * ($months_remaining / 12);
+
+                    // Custom rounding logic
+                    $integer_part = floor($balance);
+                    $frac = $balance - $integer_part;
+                    if ($frac > 0.5) {
+                        $balance = ceil($balance);
+                    } elseif ($frac < 0.5) {
+                        $balance = floor($balance);
+                    } else {
+                        // frac == 0.5, leave as .5
+                        $balance = $integer_part + 0.5;
+                    }
+                }
+                
+                else {
+
+                    $balance = $annualType->quantity;
+                }
+                
+
+                // Insert leave balance
+                $leaveData = [
+                    'employee_id'    => $employee->id,
+                    'hash_id'         => $this->generateUniqueHashId(),
+                    'leave_type_id'  => $annualType->id,
+                    'current_balance' => $balance,
+                    'data'           => $employee->hire_date, // Optional, can store JSON if needed
+                    'note'           => 'Initial annual leave balance',
+                    'status'         => 'active', // Assume a default status
+                    //'created_by'     => auth()->user()->id,
+                ];
+
+                $this->leaveBalanceModel->insert($leaveData);
+            }
+        }
+
         return redirect()
             ->to($this->adminLink . "edit/" . $employee->hash_id)
             ->with(
                 "message",
                 lang("Bonfire.resourceSaved", [lang("Hr.employee")]),
             );
+
+        
     }
+
 
     /**
      * Displays the details of a specific employee.
@@ -1404,16 +1489,14 @@ class EmployeesController extends AdminController
         $file = $this->request->getFile('upload_file'); // Assume the input name is 'upload_file'
 
         if (!$file || !$file->isValid()) {
-            return redirect()
-                ->to($this->adminLink)
-                ->with("error", "No valid file uploaded.");
+            echo alert('danger', "No valid file uploaded.");
+            exit();
         }
 
         $extension = strtolower($file->getExtension());
-        if (!in_array($extension, ['csv', 'xlsx'])) { // Dropped 'xls' support
-            return redirect()
-                ->to($this->adminLink)
-                ->with("error", "Unsupported file format. Only CSV or XLSX files are allowed. (XLS not supported without external libraries.)");
+        if (!in_array($extension, ['csv', 'xlsx'])) {
+            echo alert('danger', "Unsupported file format. Only CSV or XLSX files are allowed. (XLS not supported without external libraries.)");
+            exit();
         }
 
         try {
@@ -1703,14 +1786,10 @@ class EmployeesController extends AdminController
                 $message .= " Errors: " . implode('; ', $errorMessages);
             }
 
-            return redirect()
-                ->to($this->adminLink)
-                ->with("message", $message);
+            echo alert('success', $message);
 
         } catch (\Exception $e) {
-            return redirect()
-                ->to($this->adminLink)
-                ->with("error", "An error occurred during import: " . $e->getMessage());
+            echo alert('warning', $message);  
         }
     }
 
