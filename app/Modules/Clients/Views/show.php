@@ -7,9 +7,6 @@ $financialDocumentModel = new FinancialDocumentModel();
 ?>
 <?php $this->section('main') ?>
 
-<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
-<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
-
 <x-page-head>
 <div class="row">
 <div class="col">
@@ -46,8 +43,6 @@ _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #moda
 <?php endif ?>
 </div>
 </x-page-head>
-
-
 
 <span style="font-size: 1.75rem;"><?= mb_strtoupper($client->title) ?></span>
 <div class="row">
@@ -102,7 +97,10 @@ _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #moda
 </div>
 
 <p class="mb-0 mt-3"><strong><?= lang('Clients.labelHistory') ?></strong></p>
+<?php if($client->user_id): ?>
 <div class="text-secondary"><?= lang('Clients.labelAddedBy') ?> <?= standardize_name($agent->first_name) ?> <?= standardize_name($agent->last_name) ?></div>
+<?php endif ?>
+
 <div class="text-secondary"><?= lang('Clients.labelAddedToClients') ?>: 
 <?=  date('H:i - d-M-y', strtotime($client->created_at)) ?> 
 (<?= $client->created_at !== null ? $client->created_at->humanize() : '' ?>)
@@ -229,7 +227,6 @@ _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #moda
 
 </div>
 
-
 <div class="tab-pane" id="tabs-proforma">
 
 <div class="row">
@@ -253,12 +250,10 @@ _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #moda
 </div>
 
 </div>
-
 </div>
 
 </x-admin-box>
 
-<div id="modals-container"></div>
 <br/>
 
 <?php $this->endSection() ?>
@@ -361,8 +356,6 @@ $quotePrintLink = NULL;
 
 $buttons =
     "<div class='dropdown'><button class='btn btn-default btn-sm dropdown-toggle btn-3-dots' type='button' data-bs-toggle='dropdown' aria-expanded='false'></button><ul class='dropdown-menu'>" . $quoteShowLink . $quotePrintLink . "</ul></div>";
-
-
 echo  
 ' 
 [ 
@@ -372,13 +365,11 @@ echo
 "'.esc($quote->valid_until).'", 
 "'.$quoteApprovalStatus.'", 
 "' . $buttons . '" ],';
-
 ?>
 
 <?php endforeach ?>
 <?php endif ?>
 ];
-
 
 var dataSetSales = [
 <?php if (isset($sales) && count($sales)) : ?>
@@ -394,14 +385,11 @@ $salesType = standardize_name($salesType);
 // Show link
 $salesShowLink = "<li><a class='dropdown-item' href='".url_to('salesinvoice-show', $salesHashId)."'>Show</a></li>";
 
-
 // Print link
 $salesPrintLink = "<li><hr class='dropdown-divider'></li><li><a target='_new' class='dropdown-item' href='".url_to('salesinvoice-print', $salesHashId)."'>Print</a></li>";
 
 $salesButtons =
     "<div class='dropdown'><button class='btn btn-default btn-sm dropdown-toggle btn-3-dots' type='button' data-bs-toggle='dropdown' aria-expanded='false'></button><ul class='dropdown-menu'>" . $salesShowLink . $salesPrintLink . "</ul></div>";
-
-
 echo  
 ' 
 [ 
@@ -417,10 +405,6 @@ echo
 <?php endforeach ?>
 <?php endif ?>
 ];
-
-
-
-
 
 new DataTable('#followUpTable', {
     columns: [
@@ -445,7 +429,6 @@ new DataTable('#followUpTable', {
     }
 });
 
-
 new DataTable('#itemsInterestTable', {
     columns: [
         { title: '<?= lang('Clients.labelCode') ?>' },
@@ -455,8 +438,7 @@ new DataTable('#itemsInterestTable', {
         { title: '<?= lang('Clients.labelAgent') ?>' },
         { title: '<?= lang('Clients.labelRemarks') ?>' },
         { title: '<?= lang('Clients.labelCreated') ?>' },
-        { title: '<?= lang('Clients.labelAction') ?>' }
-        
+        { title: '<?= lang('Clients.labelAction') ?>' }       
         
     ],
     data: dataSetItemInterests,
@@ -470,7 +452,6 @@ new DataTable('#itemsInterestTable', {
 
     }
 });
-
 
 new DataTable('#proformaTable', {
     columns: [
@@ -493,7 +474,6 @@ new DataTable('#proformaTable', {
 
     }
 });
-
 
 new DataTable('#salesTable', {
     columns: [
@@ -519,5 +499,31 @@ new DataTable('#salesTable', {
 
 </script>
 
+<?php $this->endSection() ?>
+
+<?php $this->section('scripts') ?>
+<script>
+    document.addEventListener("htmx:beforeRequest", function (event) {
+        const form = event.target; 
+        if (form.tagName === "FORM") {
+            form.querySelectorAll("input, textarea, select, button").forEach(el => el.disabled = true);
+        }
+    });
+
+    document.addEventListener("htmx:afterRequest", function (event) {
+        const form = event.target; 
+        if (form.tagName === "FORM") {
+            form.querySelectorAll("input, textarea, select, button").forEach(el => el.disabled = false);
+        }
+    });
+
+    document.addEventListener("htmx:responseError", function (event) {
+        const form = event.target;
+        if (form.tagName === "FORM") {
+            form.querySelectorAll("input, textarea, select, button").forEach(el => el.disabled = false);
+        }
+        alert("An error occurred: " + event.detail.xhr.statusText);
+    });
+</script>
 
 <?php $this->endSection() ?>
