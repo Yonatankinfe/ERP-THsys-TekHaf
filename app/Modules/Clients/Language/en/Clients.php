@@ -1,5 +1,4 @@
 <?php
-
 return [
     'clientTitle'         => 'Customers',
     'client'              => 'customer',
@@ -21,6 +20,7 @@ return [
     'excerpt'           => 'Excerpt',
     'updated'           => 'Updated',
     'clientsClassByCat'   => 'Sales reps classified by category',
+    'statusFollowUp'    => 'Status follow-up',
     // filter           
     'headingCategory'   => 'Category',
     'headingCreated'    => 'Created',
@@ -105,12 +105,13 @@ return [
     'labelAgent'         => 'Agent',
     'labelRemarks'         => 'Remarks',
     'labelCreated'         => 'Created',
+    'labelUpdated'         => 'Updated',
     'labelStatus'         => 'Status',
     'labelSearch'         => 'Search',
+    'labelClear'         => 'Clear',
     'labelDate'         => 'Date',
     'labelFeedBackAndRemarks'         => 'Feedback & Remarks',
     'labelPriority'         => 'Priority',
-
     'labelClientNextFollowUpDate'         => 'Next follow-up',
     'titleAlreadyExists'         => 'This customer name / person is already in use. Could belong to a current or a deleted customer.',
     'show'         => 'Show',
@@ -125,5 +126,48 @@ return [
     'unFollowed'         => 'Not followed up',
     'loading'         => 'Loading...',    
     'duplicateClientPhones'   => 'You cannot use the same phone number in more than one phone field for the same customer.',
-    'save'         => 'Save',    
+    'newCustomerStatusFollowUp' => 'New customer status follow-up',
+    'nextFollowUpDate' => 'Next follow-up date',
+    'save'         => 'Save',
+    'close' => 'Close',
+    'saveStatus' => 'Save status',
+    'pleaseEnterNextFollowUpDate' => 'Please enter a next follow-up date.',
+    'followUpRemarks' => 'Follow-up remarks',
+    'labelClientSubCity'         => 'Sub-city',
+    'labelClientHouseNo'         => 'House no.',
+    'labelClientFax'             => 'Fax',
+    'labelClientPostalCode'      => 'P.O. Box',
+    'labelClientType'            => 'Customer type',
+    'labelClientCategory'        => 'Customer category',
+    'labelClientCategoryOther'   => 'Other',
+    'pleaseSelectPredefinedFeedback' => 'Please select a predefined feedback.',
+    
+    // Priority Labels
+    'priority'           => 'Priority',
+    'selectPriority'     => 'Select priority',
+    'priorityHigh'       => 'High',
+    'priorityMedium'     => 'Medium',
+    'priorityLow'        => 'Low',
+
+    // Status Labels
+    'status'             => 'Status',
+    'selectStatus'       => 'Select status',
+    'statusFailed'       => 'Failed',
+    'statusSuccess'      => 'Success',
+    'statusPending'      => 'Pending',
+    'statusOnHold'       => 'On hold',
+    'statusCompleted'    => 'Completed',
+    'statusInProgress'   => 'In progress',
+
+    // Feedback Labels
+    'predefinedFeedback' => 'Predefined feedback',
+    'chooseFeedback'     => 'Choose predefined feedback...',
+    'saveInterest'       => 'Save interest',
+    'labelItemCode'      => 'Item code',
+    'processing'         => 'Processing...',
+    'labelSearch'        => 'Search',
+    'labelAdvancedSearch' => 'Advanced search',
+    'labelAllCustomers' => 'All customers',
+    'labelFollowedUp' => 'Followed up',
+    'labelUnFollowed' => 'Not followed up',
 ];

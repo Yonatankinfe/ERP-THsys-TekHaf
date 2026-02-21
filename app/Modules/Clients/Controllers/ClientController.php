@@ -16,8 +16,6 @@ use Bonfire\Users\Models\UserModel;
 use App\Modules\Regions\Models\RegionsModel;
 use App\Modules\Items\Models\ItemModel;
 use App\Modules\Clients\Models\ClientInterestModel;
-//use App\Modules\Clients\Models\ClientInterestModel;
-
 use App\Modules\PredefinedFeedback\Models\PredefinedFeedbackModel;
 use App\Modules\StatusTracker\Models\StatusTrackerModel;
 
@@ -57,6 +55,9 @@ class ClientController extends AdminController
         }
     }
 
+    /**
+     * 
+     */
     public function list()
     {
         $itsMe = auth()->user()->can('clients.list') && auth()->id() > 0;            
@@ -96,7 +97,7 @@ class ClientController extends AdminController
         // Check if the user is a super admin
         $isSuperAdmin = $user->inGroup('superadmin'); // Bonfire way to check super admin
 
-        return $this->render($this->viewPrefix . 'form', [
+        return $this->render($this->viewPrefix . 'clients/form', [
             'client' => $client,
             'hash_id' => $hash_id,
             'regions' => $regions,
@@ -212,7 +213,7 @@ class ClientController extends AdminController
 
         helper('form');
 
-        return $this->render($this->viewPrefix . 'show', [
+        return $this->render($this->viewPrefix . 'clients/show', [
             'hash_id' => $hash_id,
             'client' => $client,
             'agent' => $agent,
@@ -285,7 +286,7 @@ class ClientController extends AdminController
         }
 
         helper('form');
-        return $this->render($this->viewPrefix . 'form', [
+        return $this->render($this->viewPrefix . 'clients/form', [
             'client' => $client,
             'hash_id' => $hash_id,
             'regions' => $regions,
@@ -306,8 +307,6 @@ class ClientController extends AdminController
         $clientId = $this->request->getPost('id');
         $clientHashId = $this->request->getPost('hash_id');
         $title = trim($this->request->getPost('title'));
-
-
 
         $currentUrl = $this->adminLink . ($clientId ?: 'new');
 
@@ -374,9 +373,7 @@ class ClientController extends AdminController
 
         /** do the saving */
 
-        if (
-
-                
+        if (                
                 $client->hasChanged('user_id') ||
                 $client->hasChanged('region_id') ||
                 $client->hasChanged('customer_status') ||
@@ -428,9 +425,7 @@ class ClientController extends AdminController
                 $db->transRollback(); // Rollback the transaction
                 echo alert('danger', lang('Clients.titleAlreadyExists'));
                 exit();
-            }*/
-
-             
+            }*/             
 
             $clientModel->save($client);
         }
@@ -670,8 +665,8 @@ class ClientController extends AdminController
 
         //$this->getTinyMCE();
 
-        helper('form');
-        return $this->render($this->viewPrefix . 'form_interest', [
+        //helper('form');
+        return $this->render($this->viewPrefix . 'interest_follow_up/form', [
             'client' => $client,
             'hash_id' => $hash_id,
             'items' => $items,
@@ -800,7 +795,7 @@ class ClientController extends AdminController
             <option value="3">High interest</option>
             </select>';
 
-        echo '<input type="submit" hx-swap-oob="true" class="btn btn-primary" id="btnSave" name="btnSave" value="Save interest">';
+        echo '<input type="submit" hx-swap-oob="true" class="btn btn-primary px-4 rounded-pill" id="btnSave" name="btnSave" value="Save interest">';
 
         exit();
     }
@@ -880,7 +875,7 @@ class ClientController extends AdminController
         }
 
         helper('form');
-        return $this->render($this->viewPrefix . 'form_status_follow_up', [
+        return $this->render($this->viewPrefix . 'status_follow_up/form', [
             'client' => $client,
             'hash_id' => $hash_id,
             'predefinedFeedbacks' => $predefinedFeedbacks,
@@ -898,7 +893,6 @@ class ClientController extends AdminController
     public function saveStatusFollowUp()
     {
         if (!auth()->user()->can('clients.edit')) {
-            //return redirect()->to($currentUrl)->with('error', lang('Bonfire.notAuthorized'));
             echo alert('danger', lang('Bonfire.notAuthorized'));
             exit();
         }
@@ -958,21 +952,18 @@ class ClientController extends AdminController
        
         // Prepare data for insertion
         $clientStatusFollowUpData = [
-            'user_id' => auth()->id(),
-            'feedback_id' => $this->request->getPost('feedback_id'),
-            'client_id' => $this->request->getPost('client_id'),
-            'status' => $this->request->getPost('status'),
-            'priority' => $this->request->getPost('priority'),
-            'notes' => $this->request->getPost('notes'),
-            'entity_type' => $this->request->getPost('entity_type'),
-            'entity_id' => $this->request->getPost('entity_id'),
-            'status' => $this->request->getPost('status'),
-            'follow_up_date' => $this->request->getPost('follow_up_date'),
-            'next_follow_up_date' => $this->request->getPost(
-                'next_follow_up_date',
-            ),
-            'created_by' => auth()->id(),
-            'updated_by' => auth()->id(),
+            'user_id' => $userId,
+            'feedback_id' => $feedbackId,
+            'client_id' => $clientId,
+            'status' => $status,
+            'priority' => $priority,
+            'notes' => $notes,
+            'entity_type' => $entityType,
+            'entity_id' => $entityId,
+            'follow_up_date' => $followUpDate,
+            'next_follow_up_date' => $nextFollowUpDate,
+            'created_by' => $userId,
+            'updated_by' => $userId,
         ];
 
         // Insert data into the database
@@ -984,42 +975,26 @@ class ClientController extends AdminController
             'primary',
             lang('Bonfire.resourceSaved', ['customer status follow-up']),
         );
+    
+        echo '<select class="form-select" hx-swap-oob="true" id="priority" name="priority" required>
+        <option value="">Select priority</option>
+        <option value="low">Low</option>
+        <option value="medium">Medium</option>
+        <option value="high">High</option>
+        </select>';
 
-        echo '<input type="submit" hx-swap-oob="true" class="btn btn-primary px-4 rounded-pill" id="btnSave" name="btnSave" value="Save status">';
+        echo '<input type="submit" hx-swap-oob="true" class="btn btn-primary px-4 rounded-pill" id="btnSave" name="btnSave" value="Save status">';    
 
         exit();
     }
 
-    private function getTinyMCE()
-    {
-        $viewMeta = service('viewMeta');
-        $viewMeta->addScript([
-            'src' =>
-                'https://cdn.tiny.cloud/1/' .
-                config('Clients')->tinymceApiKey .
-                '/tinymce/6/tinymce.min.js',
-            'referrerpolicy' => 'origin',
-        ]);
-        $script = view('\App\Modules\Clients\Views\_tinymce', [
-            'locale' => $this->request->getLocale(),
-            'url' => $this->adminLink . 'validateField/content',
-        ]);
-        $viewMeta->addRawScript($script);
-    }
-
-    public function generateUniqueHashId()
-    {
-        // Generate 16 random bytes of binary data
-        $randomBytes = random_bytes(9);
-
-        // Convert the binary data to a hexadecimal string
-        $hashId = bin2hex($randomBytes);
-
-        return $hashId;
-    }
 
 
-    // All customers
+
+
+    /**
+     * 
+     */
      public function allClients()
     {
         $itsMe = auth()->user()->can('clients.list') && auth()->id() > 0;
@@ -1121,7 +1096,6 @@ class ClientController extends AdminController
         asort($groups);
 
         $agents = $users->orderBy('first_name', 'asc')->findAll();
-
         $user = $users->find($userId);
 
         $filters = $this->request->getGet('filters') ?? [];
@@ -1159,8 +1133,7 @@ class ClientController extends AdminController
             $customersFollowedUp = $statusTrackerModel->getFollowedUp(
                 'client',
                 $userId,
-            );
-           
+            );          
 
 
             $result = $users->where('id', 1)->first();
@@ -1236,6 +1209,8 @@ class ClientController extends AdminController
                 $tin = $row->tin ?? '';
                 $contactPerson = $row->contact_person ?? '';
                 $phone = $row->phone ?? '';
+                $phone2 = $row->phone2 ?? '';
+                $phone3 = $row->phone3 ?? '';
                 $status = $row->status ?? '';
                 $feedbackText = $row->feedback_text ?? '';
 
@@ -1245,6 +1220,8 @@ class ClientController extends AdminController
                         $tin . ' ' .
                         $contactPerson . ' ' .
                         $phone . ' ' .
+                        $phone2 . ' ' .
+                        $phone3 . ' ' .
                         $status . ' ' .
                         $feedbackText,
                     );
@@ -1326,9 +1303,9 @@ class ClientController extends AdminController
     }
 
 
-    /*
-    
-    */
+    /**
+     * 
+     */
     public function unFollowedList()
     {
         $itsMe = auth()->user()->can('clients.list') && auth()->id() > 0;
@@ -1539,4 +1516,39 @@ class ClientController extends AdminController
             'regions' => $regions,
         ]);
     }
+
+    /**
+     * Get TinyMCE
+     */
+    private function getTinyMCE()
+    {
+        $viewMeta = service('viewMeta');
+        $viewMeta->addScript([
+            'src' =>
+                'https://cdn.tiny.cloud/1/' .
+                config('Clients')->tinymceApiKey .
+                '/tinymce/6/tinymce.min.js',
+            'referrerpolicy' => 'origin',
+        ]);
+        $script = view('\App\Modules\Clients\Views\_tinymce', [
+            'locale' => $this->request->getLocale(),
+            'url' => $this->adminLink . 'validateField/content',
+        ]);
+        $viewMeta->addRawScript($script);
+    }
+
+    /**
+     * Generate unique hash id
+     */
+    public function generateUniqueHashId()
+    {
+        // Generate 16 random bytes of binary data
+        $randomBytes = random_bytes(9);
+
+        // Convert the binary data to a hexadecimal string
+        $hashId = bin2hex($randomBytes);
+
+        return $hashId;
+    }
+
 }
