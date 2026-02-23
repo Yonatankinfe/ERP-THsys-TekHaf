@@ -29,25 +29,21 @@
 <div class="mb-3">
     <label for="item_id" class="form-label required"><?= lang('Clients.labelItemCode') ?></label>
     <select class="form-control" id="item_id" name="item_id" required>
-        <option value="">Choose item code...</option>
+        <option value=""><?= lang('Clients.chooseItemCode') ?></option>
      <?php foreach ($items as $item) : ?>
         <option value="<?= $item->id ?>">
                     <?= $item->code ?> - <?= mb_strtoupper(mb_strtolower($item->title)) ?>
                 </option>
     <?php endforeach; ?>
-
     </select>
-
 </div>
-
 
 <div class="row gy-3">
 
     <div class="col-md-6">
-
-    <label for="cc-number" class="form-label"><?= lang('Clients.labelQuantity') ?></label>  
+    <label for="quantity" class="form-label"><?= lang('Clients.labelQuantity') ?></label>  
     <select class="form-select" id="quantity" name="quantity" required>
-    <option value="">Select quantity</option>
+    <option value=""><?= lang('Clients.selectQuantity') ?></option>
     <option value="1">1</option>
     <option value="2">2</option>
     <option value="3">3</option>
@@ -58,24 +54,20 @@
     <option value="8">8</option>
     <option value="9">9</option>
     <option value="10">10</option>
-    </select>
-    
+    </select>    
     </div>
 
     <div class="col-md-6">
     <label for="interest_level" class="form-label"><?= lang('Clients.labelInterestLevel') ?></label>
 
-
     <select class="form-select" id="interest_level" name="interest_level" required>
-        <option value="" selected disabled>Select an interest level</option>
+        <option value="" selected disabled><?= lang('Clients.selectInterestLevel') ?></option>
         <?php foreach ($interestLevels as $code => $name): ?>
             <option value="<?= esc($code) ?>">
                 <?= esc($name) ?>
             </option>
         <?php endforeach; ?>
     </select>
-
-
     </div>    
 
     </div>            
@@ -114,7 +106,6 @@ setTimeout(function() {
             dropdownParent: 'body'
         });
     }
-
     
 }, 50);
 </script>

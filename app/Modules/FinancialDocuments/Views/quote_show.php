@@ -27,25 +27,59 @@ class="back">&larr;
 <div class="col-auto">
 
 <?php if ($financialDocument->approval_status === 'draft'): ?>
-<button 
-  class="btn btn-primary px-3 rounded-pill mb-1"
-    hx-boost="true"
-    hx-get="<?= url_to('quote-show-approval-request-modal', $financialDocument->hash_id) ?>" 
-    hx-target='#modals-container' 
-    hx-trigger="click" 
-    hx-swap='innerHTML' 
-    _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop'>
-    <?= lang('FinancialDocuments.labelRequestForApproval') ?>
-</button>
-<?php endif ?>
+    <button 
+        class="btn btn-primary px-3 rounded-pill mb-1"
+        hx-boost="true"
+        hx-get="<?= url_to('quote-show-approval-request-modal', $financialDocument->hash_id) ?>" 
+        hx-target='#modals-container' 
+        hx-trigger="click" 
+        hx-swap='innerHTML' 
+        _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop'>
+        <?= lang('FinancialDocuments.labelRequestForApproval') ?>
+    </button>
 
-<?php if ($user->inGroup('superadmin', 'marketing') && auth()->user()->can('quotes.edit') && $financialDocument->approval_status === 'pending'): ?>
-<a class='btn btn-primary text-decoration-none px-3 rounded-pill mb-1 me-1' hx-boost="true" hx-get='<?= url_to('quote-show-return-to-draft-modal', $financialDocument->hash_id) ?>' hx-target='#modals-container' hx-trigger='click' hx-swap='innerHTML' _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop'>
-<?= lang('FinancialDocuments.labelReturnToDraft') ?>
-</a>
+<?php elseif ($financialDocument->approval_status === 'pending'): ?>
 
-<a class='btn btn-primary text-decoration-none px-3 rounded-pill mb-1 me-2' hx-boost="true" hx-get='<?= url_to('quote-show-modal', $financialDocument->hash_id) ?>' hx-target='#modals-container' hx-trigger='click' hx-swap='innerHTML' _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop'><?= lang('FinancialDocuments.labelApprove') ?></a>
-<?php endif ?>
+
+
+    <?php if ($user->inGroup('superadmin', 'general_manager')): ?>
+      <a class='btn btn-outline-primary text-decoration-none px-3 rounded-pill mb-1 me-1' hx-boost="true" hx-get='<?= url_to('quote-show-return-to-draft-modal', $financialDocument->hash_id) ?>' hx-target='#modals-container' hx-trigger='click' hx-swap='innerHTML' _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop'>
+      <?= lang('FinancialDocuments.labelReturnToDraft') ?> (Admin)
+      </a>  
+      
+
+        <a class='btn btn-success text-decoration-none px-3 rounded-pill mb-1' 
+           hx-boost="true" 
+           hx-get='<?= url_to('quote-show-modal', $financialDocument->hash_id) ?>' 
+           hx-target='#modals-container' 
+           hx-trigger='click' 
+           hx-swap='innerHTML' 
+           _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop'>
+            <?= lang('FinancialDocuments.labelApprove') ?> (Admin)
+        </a>
+
+    <?php elseif ($supervisor): ?>
+
+      <a class='btn btn-outline-primary text-decoration-none px-3 rounded-pill mb-1 me-1' hx-boost="true" hx-get='<?= url_to('quote-show-return-to-draft-modal', $financialDocument->hash_id) ?>' hx-target='#modals-container' hx-trigger='click' hx-swap='innerHTML' _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop'>
+      <?= lang('FinancialDocuments.labelReturnToDraft') ?>
+      </a>
+          
+        <a class='btn btn-primary text-decoration-none px-3 rounded-pill mb-1 me-2' 
+           hx-boost="true" 
+           hx-get='<?= url_to('quote-show-modal', $financialDocument->hash_id) ?>' 
+           hx-target='#modals-container' 
+           hx-trigger='click' 
+           hx-swap='innerHTML' 
+           _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop'>
+           <?= lang('FinancialDocuments.labelApprove') ?>
+        </a>  
+    <?php endif; ?>
+
+<?php else: ?>
+    <span class="badge bg-secondary d-none">
+        Status: <?= esc($financialDocument->approval_status) ?>
+    </span>
+<?php endif; ?>
 
 <?php if (auth()->user()->can('quotes.edit') && $financialDocument->approval_status === 'draft'): ?>
 <a class="btn btn-primary text-decoration-none px-3 rounded-pill mb-1 me-2" href="<?= url_to('quote-edit', $financialDocument->hash_id) ?>"><?= lang('FinancialDocuments.edit') ?></a>

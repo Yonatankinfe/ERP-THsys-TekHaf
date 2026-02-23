@@ -676,6 +676,41 @@ public function findByNameSimple(string $name): ?object
     {
         return $this->whereBetween('hire_date', $startDate, $endDate)->findAll();
     }
+
+    /**
+     * Get the supervisor details for a specific staff member
+     * * @param int $userId The user_id from the financial_documents or employees table
+     * @return object|null
+     */
+    public function getSupervisorByStaffId($userId)
+    {
+        // 1. Get the employee's supervisor_id
+        $staff = $this->where('user_id', $userId)->first();
+
+        if (!$staff || empty($staff->supervisor_id)) {
+            return null;
+        }
+
+        // 2. Get the supervisor's information
+        // We look for the employee whose ID matches the staff's supervisor_id
+        return $this->where('id', $staff->supervisor_id)->first();
+    } 
     
+    /**
+     * Checks if a specific user is the supervisor of another user.
+     *
+     * @param int $staffUserId The user_id of the staff (e.g., from financial_documents)
+     * @param int $currentUserId The user_id of the person currently logged in
+     * @return object|null Returns the employee record if a relationship exists, else null
+     */
+    public function checkIsSupervisor($staffUserId, $currentUserId)
+    {
+        return $this->builder()
+            ->where('user_id', $staffUserId)
+            ->where('supervisor_id', $currentUserId)
+            ->get()
+            ->getRow();
+    }    
+
 
 }

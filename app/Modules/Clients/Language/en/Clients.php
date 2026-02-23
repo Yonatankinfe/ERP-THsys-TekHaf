@@ -170,4 +170,7 @@ return [
     'labelAllCustomers' => 'All customers',
     'labelFollowedUp' => 'Followed up',
     'labelUnFollowed' => 'Not followed up',
+    'selectInterestLevel' => 'Select interest level',
+    'selectQuantity' => 'Select quantity',
+    'selectItemCode' => 'Select item code',
 ];
