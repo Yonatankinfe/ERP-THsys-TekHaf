@@ -13,7 +13,6 @@
 <form id="frmSaveInterest" name="frmSaveInterest" hx-boost="false" method="post" action="" autocomplete="off" hx-include="closest .customer_item_interest_form" hx-post="<?= $adminLink . 'saveStatusFollowUp' ?>" hx-target="#hx_response" hx-swap="innerHTML" hx-disabled-elt="find input[type='submit']">
 <?= csrf_field() ?> 
 
-
 <div class="modal-header border-0">
 <h5 class="modal-title"><?= lang('Clients.newCustomerStatusFollowUp') ?> - <?= esc(standardize_name($client->title)) ?></h5>
 <button type="button" class="position-absolute top-0 end-0 p-3 m-3 btn-close bg-secondary bg-opacity-10 rounded-pill" data-bs-dismiss="modal" aria-label="Close" onclick="closeModal()"></button>
@@ -29,9 +28,9 @@
 <input type="hidden" readonly id="user_id" name="user_id" value="<?= old('user_id', $client->user_id ?? auth()->id()) ?>">
 
 <div class="mb-3">
-    <label for="feedback_id" class="form-label required">Predefined feedback</label>
+    <label for="feedback_id" class="form-label required"><?= lang('Clients.predefinedFeedback') ?></label>
     <select class="form-control" id="feedback_id" name="feedback_id" required style="width: 100%;">
-        <option value="">Choose predefined feedback...</option>
+        <option value=""><?= lang('Clients.choosePredefinedFeedback') ?></option>
      <?php foreach ($predefinedFeedbacks as $feedback) : ?>
         <option value="<?= $feedback->id ?>">
                     <?= $feedback->feedback_text ?>
@@ -52,8 +51,9 @@
 <select class="form-select" id="status" name="status" required>
 <option value=""><?= lang('Clients.selectStatus') ?></option>
 <option value="in_progress" selected><?= lang('Clients.statusInProgress') ?></option>
-<option value="completed">Completed</option>
-<option value="failed">Failed</option>
+<option value="completed"><?= lang('Clients.statusCompleted') ?></option>
+<option value="on_hold"><?= lang('Clients.statusOnHold') ?></option>
+<option value="failed"><?= lang('Clients.statusFailed') ?></option>
 </select>
 </div>
 </div>
@@ -64,9 +64,9 @@
 <label for="priority" class="form-label"><?= lang('Clients.priority') ?></label>
 <select class="form-select" id="priority" name="priority" required>
 <option value=""><?= lang('Clients.selectPriority') ?></option>
-<option value="low">Low</option>
-<option value="medium">Medium</option>
-<option value="high">High</option>
+<option value="low"><?= lang('Clients.priorityLow') ?></option>
+<option value="medium"><?= lang('Clients.priorityMedium') ?></option>
+<option value="high"><?= lang('Clients.priorityHigh') ?></option>
 </select>
 </div>
 
@@ -77,7 +77,6 @@
 <!-- Due Date -->
 <div class="mb-3">
 <label for="next_follow_up_date" class="form-label"><?= lang('Clients.nextFollowUpDate') ?></label>
-
 <input type="text" class="form-control" id="next_follow_up_date" name="next_follow_up_date" placeholder="Next follw-up date" readonly required>
 <div class="invalid-feedback"><?= lang('Clients.pleaseEnterNextFollowUpDate') ?></div>
 </div>

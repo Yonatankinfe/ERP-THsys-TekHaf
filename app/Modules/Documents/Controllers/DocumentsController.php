@@ -39,7 +39,8 @@ class DocumentsController extends AdminController
         $this->documentPinModel = new DocumentPinModel();
         $this->userModel = new UserModel();
         $this->employeesModel = new EmployeesModel();
-        $this->adminLink = url_to('documents-list');
+        $this->adminLink = site_url(ADMIN_AREA . '/documents/');
+
     }
 
 
@@ -663,8 +664,7 @@ class DocumentsController extends AdminController
 
         if (!$this->validate($rules)) {
             return redirect()
-                ->back()
-                ->withInput()
+            ->to($this->adminLink)
                 ->with('errors', $this->validator->getErrors());
         }
 
@@ -690,8 +690,7 @@ class DocumentsController extends AdminController
 
         if (!$this->documentsModel->update($document->id, $data)) {
             return redirect()
-                ->back()
-                ->withInput()
+            ->to($this->adminLink)
                 ->with('error', 'Document could not be saved.');
         }
 
@@ -704,7 +703,7 @@ class DocumentsController extends AdminController
     {
         if (!auth()->user()->can('documents.edit')) {
             return redirect()
-                ->to(ADMIN_AREA)
+            ->to($this->adminLink)
                 ->with('error', lang('Bonfire.notAuthorized'));
         }
 
@@ -716,12 +715,25 @@ class DocumentsController extends AdminController
 
         if (!$this->validate($rules)) {
             return redirect()
-                ->back()
-                ->withInput()
+            ->to($this->adminLink)
                 ->with('errors', $this->validator->getErrors());
         }
 
         $file = $this->request->getFile('document_file');
+
+        if (! $file) {
+            return redirect()
+                ->to($this->adminLink)
+                ->with('error', 'Document upload failed: No file was uploaded.');
+        }
+
+        if (! $file->isValid()) {
+            $error = method_exists($file, 'getErrorString') ? $file->getErrorString() : 'Invalid upload.';
+
+            return redirect()
+                ->to($this->adminLink)
+                ->with('error', 'Document upload failed: ' . $error);
+        }
 
         try {
             $this->documentsService->upload(
@@ -735,10 +747,15 @@ class DocumentsController extends AdminController
                 ],
             );
         } catch (\Throwable $e) {
+            log_message('error', 'Document upload failed: {message} in {file}:{line}', [
+                'message' => $e->getMessage(),
+                'file' => $e->getFile(),
+                'line' => $e->getLine(),
+            ]);
+
             return redirect()
-                ->back()
-                ->withInput()
-                ->with('error', 'Document upload failed.');
+            ->to($this->adminLink)
+                ->with('error', 'Document upload failed: ' . $e->getMessage());
         }
 
         return redirect()

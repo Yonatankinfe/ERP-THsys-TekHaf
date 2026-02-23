@@ -40,10 +40,25 @@ class DocumentsService
             throw new \RuntimeException('Invalid document file.');
         }
 
-        $uploadDir = FCPATH . 'uploads/documents';
+        $uploadDir = ROOTPATH . 'public/uploads/documents';
         if (! is_dir($uploadDir)) {
-            mkdir($uploadDir, 0755, true);
+            if (! mkdir($uploadDir, 0777, true) && ! is_dir($uploadDir)) {
+                throw new \RuntimeException('Upload directory could not be created: ' . $uploadDir);
+            }
         }
+
+        if (! is_writable($uploadDir)) {
+            throw new \RuntimeException('Upload directory is not writable: ' . $uploadDir);
+        }
+
+        $writeTestFile = rtrim($uploadDir, '/\\') . DIRECTORY_SEPARATOR . '.write_test';
+        $writeTest = @file_put_contents($writeTestFile, '1');
+        if ($writeTest === false) {
+            $lastError = error_get_last();
+            $reason = is_array($lastError) && isset($lastError['message']) ? $lastError['message'] : 'Unknown filesystem error.';
+            throw new \RuntimeException('Upload directory write test failed: ' . $uploadDir . '. Reason: ' . $reason);
+        }
+        @unlink($writeTestFile);
 
         $newName = $file->getRandomName();
 
@@ -51,7 +66,74 @@ class DocumentsService
         $mimeType  = $file->getMimeType();
         $fileSize  = $file->getSize();
 
-        $file->move($uploadDir, $newName);
+        if ((int) $fileSize <= 0) {
+            $maxFile = ini_get('upload_max_filesize');
+            $maxPost = ini_get('post_max_size');
+            throw new \RuntimeException('Uploaded file size is 0 bytes. Check PHP limits upload_max_filesize=' . $maxFile . ', post_max_size=' . $maxPost . '.');
+        }
+
+        $tempPath = method_exists($file, 'getTempName') ? $file->getTempName() : null;
+        if (! empty($tempPath) && ! is_file($tempPath)) {
+            throw new \RuntimeException('Upload failed: temporary uploaded file was not found.');
+        }
+
+        try {
+            $file->move($uploadDir, $newName);
+        } catch (\Throwable $e) {
+            $uploadErrorCode = method_exists($file, 'getError') ? $file->getError() : null;
+            $uploadErrorText = method_exists($file, 'getErrorString') ? $file->getErrorString() : null;
+            $lastError = error_get_last();
+            $lastErrorMsg = is_array($lastError) && isset($lastError['message']) ? $lastError['message'] : null;
+
+            $details = [];
+            if ($uploadErrorCode !== null) {
+                $details[] = 'upload_error_code=' . $uploadErrorCode;
+            }
+            if ($uploadErrorText) {
+                $details[] = 'upload_error=' . $uploadErrorText;
+            }
+            if ($lastErrorMsg) {
+                $details[] = 'php_last_error=' . $lastErrorMsg;
+            }
+
+            $savedPath = rtrim($uploadDir, '/\\') . DIRECTORY_SEPARATOR . $newName;
+            if (! empty($tempPath) && is_file($tempPath)) {
+                $isUploaded = @is_uploaded_file($tempPath);
+                $details[] = 'temp=' . $tempPath;
+                $details[] = 'is_uploaded_file=' . ($isUploaded ? '1' : '0');
+
+                if ($isUploaded) {
+                    $moved = @move_uploaded_file($tempPath, $savedPath);
+                    if ($moved && is_file($savedPath)) {
+                        // Fallback succeeded - continue as normal
+                        goto after_move;
+                    }
+
+                    $lastError = error_get_last();
+                    $lastErrorMsg = is_array($lastError) && isset($lastError['message']) ? $lastError['message'] : null;
+                    if ($lastErrorMsg) {
+                        $details[] = 'php_last_error=' . $lastErrorMsg;
+                    }
+                }
+            }
+
+            throw new \RuntimeException(
+                'Could not move file "' . ($file->getName() ?? '') . '" to "' . $uploadDir . '". Reason: ' . $e->getMessage()
+                . (! empty($details) ? ' (' . implode(', ', $details) . ')' : '')
+            );
+        }
+
+        after_move:
+
+        $savedPath = rtrim($uploadDir, '/\\') . DIRECTORY_SEPARATOR . $newName;
+        if (! is_file($savedPath)) {
+            throw new \RuntimeException('Upload failed: file was not saved to disk.');
+        }
+
+        $savedSize = filesize($savedPath);
+        if ($savedSize === false || (int) $savedSize <= 0) {
+            throw new \RuntimeException('Upload failed: saved file is 0 bytes.');
+        }
 
         $relativePath = 'uploads/documents/' . $newName;
 

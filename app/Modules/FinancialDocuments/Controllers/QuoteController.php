@@ -12,6 +12,7 @@ use Bonfire\Core\AdminController;
 use CodeIgniter\I18n\Time;
 use App\Modules\FinancialDocuments\Entities\FinancialDocument;
 use Bonfire\Users\Models\UserModel;
+use App\Modules\Hr\Models\EmployeesModel;
 use App\Modules\Regions\Models\RegionsModel;
 use App\Modules\Clients\Models\ClientModel;
 use App\Modules\Banks\Models\BanksModel;
@@ -28,6 +29,7 @@ class QuoteController extends AdminController
 {
     protected $invoiceFilter;
     protected $financialDocumentModel;
+    protected $empModel;
     protected $adminLink;
     protected $salesRepFirstName;
     protected $salesRepLastName;
@@ -51,6 +53,10 @@ class QuoteController extends AdminController
         $this->invoiceFilter = model(
             $this->modelPrefix . 'FinancialDocumentFilter',
         );
+
+        $this->financialDocumentModel = new FinancialDocumentModel();
+        $this->empModel = new EmployeesModel(); 
+
         $this->adminLink = site_url(ADMIN_AREA . '/proformas/');
         $this->salesRepFirstName = 0;
         $this->salesRepLastName = 0;
@@ -61,9 +67,8 @@ class QuoteController extends AdminController
         $this->validUntilDefault = date('Y-m-d', strtotime('+7 days'));
     }
 
-    /*
-
-
+    /**
+     * Displays a list of quotes.
     */
     public function list()
     {
@@ -77,7 +82,6 @@ class QuoteController extends AdminController
         $creators_list = $financialDocumentModel->getCreatorsWithNames();
 
         $users = new UserModel();
-
         $user = $users->find($userId);
 
         $groups = setting('AuthGroups.groups');
@@ -234,6 +238,9 @@ class QuoteController extends AdminController
                 );
         }
 
+        // We check if the current user is assigned as the supervisor for the document creator
+        $supervisor = $this->empModel->checkIsSupervisor($financialDocument->user_id, $currentUserId);
+
         $user = $userModel->find($currentUserId);
         $groups = setting('AuthGroups.groups');
         asort($groups);
@@ -244,7 +251,7 @@ class QuoteController extends AdminController
 
         if (
             !$user->inGroup('admin', 'superadmin', 'marketing', 'manager', 'general_manager') &&
-            !$itsMe
+            !$itsMe && !$supervisor
         ) {
             return redirect()
                 ->to(ADMIN_AREA)
@@ -334,6 +341,7 @@ class QuoteController extends AdminController
             'items'                => $items,
             'agent'                => $agent,
             'approver'             => $approver,
+            'supervisor'           => $supervisor,
             'client'               => $client,
             'adminLink'            => $this->adminLink,
             'proformaAttachments'  => $proformaAttachments,
