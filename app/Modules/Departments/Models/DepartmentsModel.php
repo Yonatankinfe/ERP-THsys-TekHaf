@@ -295,6 +295,7 @@ class DepartmentsModel extends Model
         ->join('users', 'users.id = employees.user_id', 'left')
         ->where('departments.deleted_at', null)
         ->where('departments.status', 'active')
+        ->where('departments.approval_status','approved')
         ->where('departments.employee_id IS NOT NULL')
         ->where('departments.employee_id !=', 0)
         ->where('employees.user_id IS NOT NULL') // safety

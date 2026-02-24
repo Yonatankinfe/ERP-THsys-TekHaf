@@ -644,6 +644,8 @@ class PerformancesController extends AdminController
         return $this->render($view, $data);
     }
 
+
+
     /*
      * Saving the goal setting data for the performance
      * Adding multiple evaluation criteria as goals with optional documents
@@ -1493,12 +1495,12 @@ class PerformancesController extends AdminController
         $updated = $this->performancesGoalsModel->updatePerformanceGoalByHashId($hash_id,$data);
         if ($updated) {
          return redirect()
-               ->to($url)
+               ->to($this->adminLink.'showDepartmentCEO'.'/'.$departmentHashId.'/'.$performane->hash_id)
                 ->with("message",lang("Hr.successfullyScoreAdded"));
         }
 
           return redirect()
-                ->to($url)
+                ->to($this->adminLink.'showDepartmentCEO'.'/'.$departmentHashId.'/'.$performane->hash_id)
                 ->with("message",lang("Hr.successfullyScoreAdded"));
     }
 

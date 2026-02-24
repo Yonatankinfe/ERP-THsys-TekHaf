@@ -376,7 +376,7 @@ class DepartmentsController extends AdminController
 
         $department->syncMeta($this->request->getPost('meta') ?? []);
 
-        return redirect()->to($this->adminLink . 'edit/' . $department->hash_id)->with('message', lang('Bonfire.resourceSaved', [lang('departments.department')]));
+        return redirect()->to($this->adminLink . 'edit/' . $department->hash_id)->with('message', lang('Hr.departmentSave'));
     }
 
     /**
