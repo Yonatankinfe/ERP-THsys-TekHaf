@@ -110,6 +110,23 @@ class TrainingsModel extends Model
     }
 
     /**
+     * get count of trainings by status by weekly
+     * 
+     * @param mixed $status
+     * @return int
+     */
+    public function getTrainingsCountByStatusByWeekly($status = 'scheduled')
+    {
+        $startOfWeek = date('Y-m-d 00:00:00', strtotime('monday this week'));
+        $endOfWeek = date('Y-m-d 23:59:59', strtotime('sunday this week'));
+
+        return $this->where('status', $status)
+            ->where('start_date >=', $startOfWeek)
+            ->where('start_date <=', $endOfWeek)
+            ->countAllResults();
+    }
+
+    /**
      * Get the name (branch_name) of a branch by its ID
      *
      * @param int $id
