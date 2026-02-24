@@ -51,15 +51,17 @@
         <?php endif ?>
         <?php if($assignment->status == 'assigned'): ?>
             <div class="col-auto">
-                <button type="button" 
-                        class="btn btn-primary d-flex align-items-center gap-2 rounded-pill submit-performance-btn" 
-                        data-hash="<?= esc($assignment->hash_id ?? '') ?>">  <!-- Make sure $performanceHashId is available in your view -->
-                    <i class="bi bi-check-lg"></i> <?= lang('Hr.submit') ?>
-                </button>
+                <button type="button"
+                        class="btn btn-primary d-flex align-items-center gap-2 rounded-pill submit-performance-btn"
+                        data-hash="<?= esc($hashId) ?>"> <!-- Use $hashId here for consistency; fallback is empty string -->
+                         <?= lang('Hr.submit') ?>
+                    </button>  <!-- Make sure $performanceHashId is available in your view -->
+                    
             </div>
         <?php endif; ?>
     </div>
 </x-page-head>
+
 
     <div class="row g-3 mb-4">
         <div class="col-md-3">
@@ -910,21 +912,18 @@
     lucide.createIcons();
 </script>
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script>
     $(document).ready(function() {
-
     // Submit Performance with Confirmation
     $('.submit-performance-btn').on('click', function(e) {
         e.preventDefault();
-
         const hashId = $(this).data('hash');
         if (!hashId) {
             Swal.fire('<?= lang('Hr.error') ?>', '<?= lang('Hr.performanceIdMissing') ?>', 'error');
             return;
         }
-
-        const submitUrl = '<?= $adminLink.'submitDepartmentPerformance/'.$hashId ?>';
-
+        const submitUrl = '<?= $adminLink.'submitDepartmentPerformance/' ?>' + hashId; // Fixed: Use JS concatenation
         Swal.fire({
             title: '<?= lang('Hr.submitPerformanceConfirmation') ?>',
             text: '<?= lang('Hr.submitPerformanceText') ?>',
@@ -946,10 +945,8 @@
                         Swal.showLoading();
                     }
                 });
-
                 const csrfTokenName = '<?= csrf_token() ?>';
                 const csrfHash = '<?= csrf_hash() ?>';
-
                 fetch(submitUrl, {
                     method: 'POST',
                     headers: {
@@ -992,9 +989,7 @@
             }
         });
     });
-
 });
-
 </script>
 
 <script>

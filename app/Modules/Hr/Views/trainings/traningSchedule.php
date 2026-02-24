@@ -464,7 +464,7 @@ use Bonfire\Users\Models\UserModel;
                                             </div>
                                             <div>
                                                 <div class="fw-bold text-dark"><?= esc(($emp->first_name ?? '') . ' ' . ($emp->last_name ?? '')) ?: lang('Hr.unknown') ?></div>
-                                                <div class="small text-muted"><?= esc($emp->email ?? 'N/A') ?></div>
+                                                
                                             </div>
                                         </div>
                                     </td>

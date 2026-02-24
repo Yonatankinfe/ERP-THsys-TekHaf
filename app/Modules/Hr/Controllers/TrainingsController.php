@@ -95,7 +95,7 @@ class TrainingsController extends AdminController
 
         // === Rest of your existing logic (stats, calendar, etc.) ===
         $allTrainings = $this->trainingsModel->findAll();
-        $scheduledCount = $this->trainingsModel->getTrainingsCountByStatus($status = 'scheduled');
+        $scheduledCount = $this->trainingsModel->getTrainingsCountByStatusByWeekly($status = 'scheduled');
         $requestedCount = $this->trainingsModel->getTrainingsCountByStatusAndUser('pending', $userId);
         $requestedCountTab = $this->trainingsModel->getTrainingsCountByStatusAndUser('draft', $userId) +
         $this->trainingsModel->getTrainingsCountByStatusAndUser('pending', $userId);

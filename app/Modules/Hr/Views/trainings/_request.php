@@ -13,7 +13,7 @@
                             <h5 class="modal-title mb-1"><?= lang('Hr.request') ?></h5>
                             <p class="text-muted small mb-0">Fill in the details below to submit your application.</p>
                         </div>
-                        <button type="button" class="btn-close ms-auto" data-bs-dismiss="modal" aria-label="<?= lang('Hr.close') ?>" onclick="closeModal()"></button>
+                        <button type="button" class="position-absolute top-0 end-0 p-3 m-3 btn-close bg-secondary bg-opacity-10 rounded-pill" data-bs-dismiss="modal" aria-label="<?= lang('Branches.close') ?>" onclick="closeModal()"></button>
                     </div>
                 </div>
                 <div class="modal-body">

@@ -1499,9 +1499,9 @@ class PerformancesController extends AdminController
                 ->with("message",lang("Hr.successfullyScoreAdded"));
         }
 
-          return redirect()
-                ->to($this->adminLink.'showDepartmentCEO'.'/'.$departmentHashId.'/'.$performane->hash_id)
-                ->with("message",lang("Hr.successfullyScoreAdded"));
+        return redirect()
+            ->to($this->adminLink.'showDepartmentCEO'.'/'.$departmentHashId.'/'.$performane->hash_id)
+            ->with("message",lang("Hr.successfullyScoreAdded"));
     }
 
     /*

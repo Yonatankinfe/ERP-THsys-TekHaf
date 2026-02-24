@@ -276,7 +276,7 @@
                             <tr>
                                 <td class="px-4 py-2">
                                     <a href="
-                                        <?php if (auth()->user()->inGroup('ceo') || auth()->user()->inGroup('superadmin') || auth()->user()->inGroup('admin') ): ?>
+                                        <?php if (auth()->user()->inGroup('ceo') || auth()->user()->inGroup('superadmin') || auth()->user()->inGroup('admin') && !(auth()->user()->inGroup('employee_user'))): ?>
                                                 <?= url_to('performance-show', $performance->hash_id) ?>
                                         <?php endif; ?>
                                         <?php if (auth()->user()->inGroup('employee_user')): ?>
@@ -300,7 +300,7 @@
                                             <i class="fas fa-ellipsis-v"></i>
                                         </button>
                                         <ul class="dropdown-menu">
-                                             <?php if (auth()->user()->inGroup('ceo') || auth()->user()->inGroup('superadmin') || auth()->user()->inGroup('admin') ): ?>
+                                             <?php if (auth()->user()->inGroup('ceo') || auth()->user()->inGroup('superadmin') || auth()->user()->inGroup('admin') && !(auth()->user()->inGroup('employee_user'))): ?>
                                                
                                                 <li>
                                                     <a href="<?= url_to('performance-show', $performance->hash_id) ?>"
@@ -342,7 +342,7 @@
                                                 
                                             <?php endif; ?>
 
-                                            <?php if ($status == 'active' && (auth()->user()->inGroup('ceo') || auth()->user()->inGroup('superadmin') || auth()->user()->inGroup('admin') )): ?>
+                                            <?php if ($status == 'active' &&  !(auth()->user()->inGroup('employee_user')) && (auth()->user()->inGroup('ceo') || auth()->user()->inGroup('superadmin') || auth()->user()->inGroup('admin') )): ?>
                                                 <li><hr class="dropdown-divider"></li>
                                                 <li>
                                                     <a href="<?= $adminLink.'newGoal/' . esc($performance->hash_id) ?>"

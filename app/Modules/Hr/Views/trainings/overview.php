@@ -68,8 +68,8 @@
 <x-page-head>
     <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
         <div>
-            <a href="<?= site_url(ADMIN_AREA . '/trainings') ?>" class="text-decoration-none text-secondary small mb-2 d-inline-block">
-                <i class="fas fa-arrow-left me-1"></i> <?= lang('Hr.backToTraining') ?>
+            <a href="<?= site_url(ADMIN_AREA . '/hr/trainings') ?>" class="text-decoration-none text-secondary small mb-2 d-inline-block">
+                <i class="fas fa-arrow-left me-1"></i> <?= lang('Hr.backToAllTrainings') ?>
             </a>
             <h2 class="fw-bold text-dark mb-1"><?= $pageTitle ?></h2>
             <p class="text-muted mb-0">

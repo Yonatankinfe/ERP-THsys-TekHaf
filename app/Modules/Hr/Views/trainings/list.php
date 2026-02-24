@@ -355,7 +355,6 @@
                                             <li>
                                                 <a class="dropdown-item"
                                                 href="<?= $adminLink . 'requestShow/' . esc($req->hash_id) ?>">
-                                                    <i class="fas fa-eye me-2"></i>
                                                     <?= lang('Hr.show') ?>
                                                 </a>
                                             </li>
@@ -366,7 +365,6 @@
                                                 <li>
                                                     <a class="dropdown-item"
                                                     href="<?= $adminLink . 'requestEdit/' . esc($req->hash_id) ?>">
-                                                    <i class="fas fa-pencil-alt me-2"></i>
                                                         <?= lang('Hr.edit') ?>
                                                     </a>
                                                 </li>
@@ -380,7 +378,6 @@
                                                         hx-trigger="click"
                                                         hx-swap="innerHTML"
                                                         _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                                        <i class="fas fa-check me-2"></i>
                                                         <?= lang('Hr.request') ?>
                                                     </a>
                                                 </li>

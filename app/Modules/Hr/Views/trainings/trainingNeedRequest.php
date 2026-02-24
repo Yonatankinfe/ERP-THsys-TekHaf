@@ -300,7 +300,7 @@
                                     <li>
                                         <a class="dropdown-item"
                                         href="<?= $adminLink . 'viewSchedule/' . esc($item->hash_id) ?>">
-                                            <i class="fas fa-eye me-2"></i>
+                                            
                                             <?= lang('Hr.show') ?>
                                         </a>
                                     </li>
@@ -313,7 +313,7 @@
                                         <li>
                                             <a class="dropdown-item"
                                                 href="<?= $adminLink .'traningSchedule/'. esc($item->hash_id) ?>">
-                                                <i class="fa-solid fa-calendar-check me-2"></i> <?= lang('Hr.schedule') ?>
+                                                 <?= lang('Hr.schedule') ?>
                                             </a>
                                         </li>
 
@@ -327,7 +327,7 @@
                                                 hx-trigger="click"
                                                 hx-swap="innerHTML"
                                                 _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                                <i class="fa-solid fa-rotate-left me-2"></i> <?= lang('Hr.backToDraft') ?>
+                                                 <?= lang('Hr.backToDraft') ?>
                                             </a>
                                         </li>
 
@@ -341,23 +341,25 @@
                                                 hx-trigger="click"
                                                 hx-swap="innerHTML"
                                                 _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                                <i class="fa-solid fa-xmark me-2"></i> <?= lang('Hr.reject') ?>
+                                                 <?= lang('Hr.reject') ?>
                                             </a>
                                         </li>
                                     <?php endif ?>
 
                                     <?php if($item->status == 'scheduled'): ?>
+                                        <li><hr class="dropdown-divider"></li>
                                         <li>
                                             <a class="dropdown-item"
                                                 href="<?= $adminLink . 'viewSchedule/' . esc($item->hash_id) ?>">
-                                                <i class="fa-solid fa-calendar me-2"></i> <?= lang('Hr.completed') ?>
+                                                 <?= lang('Hr.completed') ?>
                                             </a>
                                         </li>
                                         <!-- Reschedule -->
+                                         <li><hr class="dropdown-divider"></li>
                                         <li>
                                             <a class="dropdown-item text-success"
                                                 href="<?= $adminLink . 'reSchedule/' . esc($item->hash_id) ?>">
-                                                <i class="fa-solid fa-calendar-plus me-2"></i> <?= lang('Hr.reschedule') ?>
+                                             <?= lang('Hr.reschedule') ?>
                                             </a>
                                         </li>
                                     <?php endif ?>
@@ -508,7 +510,6 @@
                                     <li>
                                         <a class="dropdown-item"
                                         href="<?= $adminLink . 'viewSchedule/' . esc($item->hash_id) ?>">
-                                            <i class="fas fa-eye me-2"></i>
                                             <?= lang('Hr.show') ?>
                                         </a>
                                     </li>
@@ -521,7 +522,7 @@
                                         <li>
                                             <a class="dropdown-item"
                                                 href="<?= $adminLink .'traningSchedule/'. esc($item->hash_id) ?>">
-                                                <i class="fa-solid fa-calendar-check me-2"></i> <?= lang('Hr.schedule') ?>
+                                                 <?= lang('Hr.schedule') ?>
                                             </a>
                                         </li>
 
@@ -535,7 +536,7 @@
                                                 hx-trigger="click"
                                                 hx-swap="innerHTML"
                                                 _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                                <i class="fa-solid fa-rotate-left me-2"></i> <?= lang('Hr.backToDraft') ?>
+                                                 <?= lang('Hr.backToDraft') ?>
                                             </a>
                                         </li>
 
@@ -549,23 +550,25 @@
                                                 hx-trigger="click"
                                                 hx-swap="innerHTML"
                                                 _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                                <i class="fa-solid fa-xmark me-2"></i> <?= lang('Hr.reject') ?>
+                                                <?= lang('Hr.reject') ?>
                                             </a>
                                         </li>
                                     <?php endif ?>
 
                                     <?php if($item->status == 'scheduled'): ?>
+                                        <li><hr class="dropdown-divider"></li>
                                         <li>
                                             <a class="dropdown-item"
                                                 href="<?= $adminLink . 'viewSchedule/' . esc($item->hash_id) ?>">
-                                                <i class="fa-solid fa-calendar me-2"></i> <?= lang('Hr.completed') ?>
+                                                 <?= lang('Hr.completed') ?>
                                             </a>
                                         </li>
                                         <!-- Reschedule -->
+                                         <li><hr class="dropdown-divider"></li>
                                         <li>
                                             <a class="dropdown-item text-success"
                                                 href="<?= $adminLink . 'reSchedule/' . esc($item->hash_id) ?>">
-                                                <i class="fa-solid fa-calendar-plus me-2"></i> <?= lang('Hr.reschedule') ?>
+                                                 <?= lang('Hr.reschedule') ?>
                                             </a>
                                         </li>
                                     <?php endif ?>
