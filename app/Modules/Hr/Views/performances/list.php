@@ -341,21 +341,23 @@
                                                 </li>
                                                 
                                             <?php endif; ?>
+
                                             <?php if ($status == 'active' && (auth()->user()->inGroup('ceo') || auth()->user()->inGroup('superadmin') || auth()->user()->inGroup('admin') )): ?>
                                                 <li><hr class="dropdown-divider"></li>
                                                 <li>
                                                     <a href="<?= $adminLink.'newGoal/' . esc($performance->hash_id) ?>"
                                                        class="dropdown-item edit-item">
-                                                       <i class="fas fa-bullseye me-2"></i> <?= lang('Hr.newGoal') ?>
+                                                        <?= lang('Hr.newGoal') ?>
                                                     </a>
                                                 </li>
                                             <?php endif; ?>
+                                            
                                             <?php if ($status == 'active' && auth()->user()->inGroup('employee_user')): ?>
                                                 <li><hr class="dropdown-divider"></li>
                                                 <li>
                                                     <a href="<?= url_to('performance-newTasks',$performance->hash_id) ?>"
                                                        class="dropdown-item edit-item">
-                                                       <i class="fas fa-bullseye me-2"></i> <?= lang('Hr.newTasks') ?>
+                                                        <?= lang('Hr.newTasks') ?>
                                                     </a>
                                                 </li>
                                             <?php endif; ?>

@@ -49,11 +49,11 @@
                 <?php endif; ?>
             <?php endforeach ?>
         <?php endif ?>
-        <?php if($status == 'assigned'): ?>
+        <?php if($assignment->status == 'assigned'): ?>
             <div class="col-auto">
                 <button type="button" 
                         class="btn btn-primary d-flex align-items-center gap-2 rounded-pill submit-performance-btn" 
-                        data-hash="<?= esc($hashId ?? '') ?>">  <!-- Make sure $performanceHashId is available in your view -->
+                        data-hash="<?= esc($assignment->hash_id ?? '') ?>">  <!-- Make sure $performanceHashId is available in your view -->
                     <i class="bi bi-check-lg"></i> <?= lang('Hr.submit') ?>
                 </button>
             </div>

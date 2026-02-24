@@ -61,8 +61,7 @@
                                         <?= lang('Hr.newGoal') ?>
                                     </a>
                                 <?php endif; ?>
-
-
+                        
                                 <?php if($performance->status !== 'completed'): ?>
                                     <button class="btn btn-primary d-flex align-items-center rounded-pill" 
                                             data-hash-id="<?= $performance->hash_id ?>" 
@@ -143,11 +142,12 @@
 
     <div class="row">
         <div class="col-lg-9">
-            
+             <?php if (!empty($assignments)): ?>
                 <div class="d-flex align-items-center mb-3">
                     <i data-lucide="users" class="text-primary me-2"></i>
                     <h5 class="fw-bold m-0 text-dark"><?= lang('Hr.assignedEmployees') ?></h5>
                 </div>
+            <?php endif; ?>
                 
                 <?php if (!empty($assignments)): ?>
                     <?php foreach ($assignments as $assignment): ?>
@@ -314,8 +314,9 @@
             </div>
         </div>
         <div class="pr-2 pt-2">
-            <x-admin-box>
+            
                 <?php if (!empty($assignments)): ?>
+                    <x-admin-box>
                     <div class="card border-0 mb-4">
                         <div class="col-md-16 py-4">
                             <div class="position-relative">
@@ -454,8 +455,9 @@
                             </tbody>
                         </table>
                     </div>
+                </x-admin-box>
                 <?php endif; ?>
-            </x-admin-box>
+            
 
             <script>
             $(document).ready(function() {

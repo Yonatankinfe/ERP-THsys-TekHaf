@@ -187,6 +187,7 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Hr\Controllers'], static
         $routes->get('rejectedform/(:any)?', 'PerformancesController::rejectedForm/$1', ['as' => 'performance-rejectedform']);
         $routes->get('requestform/(:any)?', 'PerformancesController::requestForm/$1', ['as' => 'performance-requestform']);
         $routes->get('addScore/(:any)', 'PerformancesController::addScore/$1', ['as' => 'performance-addScore']);
+        $routes->get('editGoal/(:any)', 'PerformancesController::editGoal/$1', ['as' => 'performance-editGoal']);
         $routes->get('addScoreForSubGoal/(:any)', 'PerformancesController::addScoreForSubGoal/$1', ['as' => 'performance-addScoreForSubGoal']);
     });
 
