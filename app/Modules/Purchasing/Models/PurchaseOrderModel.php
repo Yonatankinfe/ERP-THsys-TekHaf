@@ -1266,19 +1266,7 @@ class PurchaseOrderModel extends Model
         return $hashId;
     }
 
-    /**
-     * Get the latest reference number from the database.
-     *
-     * @return string|null The latest reference number or null if none exists.
-     */
-    public function getLatestReferenceNumber(): ?string
-    {
-        $lastReferenceNumber = $this->select('reference_number')
-            ->orderBy('id', 'DESC') // Sort by id to get the latest
-            ->first();
 
-        return $lastReferenceNumber ? $lastReferenceNumber->reference_number : null;
-    }
 
     /**
      * Get the approved reference number
@@ -1290,6 +1278,23 @@ class PurchaseOrderModel extends Model
                     ->orderBy('reference_number', 'DESC')
                     ->findAll();
     }
+
+
+    /**
+     * Get the latest reference number from the database.
+     *
+     * @return string|null The latest reference number or null if none exists.
+     */
+    /**
+     * Get the latest reference number
+     */
+    public function getLatestReferenceNumber()
+    {
+        return $this->select('reference_number')
+            ->orderBy('id', 'DESC')
+            ->first();
+    }
+    
 
 
 
@@ -1308,7 +1313,7 @@ class PurchaseOrderModel extends Model
      * @return string The next formatted reference number (e.g., "PR-0005051").
      */
 
-    public function generateNextReferenceNumber($lastReference)
+      public function generateNextReferenceNumber($lastReference)
     {
         // If there is no last reference, start from 1
         if (!$lastReference || !$lastReference->reference_number) {

@@ -1,6 +1,6 @@
 <div id="modal-backdrop" class="modal-backdrop fade" style="display:block;"></div>
 <div class="modal fade" id="modal" style="display:block;">
-  <div class="modal-dialog">
+    <div class="modal-dialog  modal-dialog-scrollable modal-dialog-centered">
 
     <form method="post" action="<?= url_to('promotions-apply', $hashId) ?>">
       <?= csrf_field() ?>
@@ -21,6 +21,12 @@
             <label for="cover_letter" class="form-label fw-semibold">
               <?= lang('Hr.applicationLetter') ?>
             </label>
+            <?php
+              $prefillCoverLetter = old('cover_letter');
+              if (empty($prefillCoverLetter) && ! empty($existingApplication) && ! empty($existingApplication->cover_letter)) {
+                $prefillCoverLetter = $existingApplication->cover_letter;
+              }
+            ?>
             <textarea
               class="form-control"
               id="cover_letter"
@@ -28,7 +34,7 @@
               rows="6"
               placeholder="<?= lang('Hr.coverLetterPlaceholder') ?>"
               required
-            ><?= esc(old('cover_letter')) ?></textarea>
+            ><?= esc($prefillCoverLetter) ?></textarea>
 
             <?php if (! empty(($errors['cover_letter'] ?? null))): ?>
               <div class="text-danger small mt-1">

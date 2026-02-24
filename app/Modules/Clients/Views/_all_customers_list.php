@@ -5,7 +5,7 @@ $userModel = new UserModel();
 
 <div class="row mb-3 position-relative">
 <div class="col-12 d-flex justify-content-end ">
-<button id="filter-toggle-button" class="btn btn-light border d-flex align-items-center" type="button" aria-label="Additional Filters">
+<button id="filter-toggle-button" class="btn btn-light border d-flex align-items-center px-4 rounded-pill" type="button" aria-label="Additional Filters">
 <i class="fas fa-sliders-h me-2"></i> Filters
 </button>
 </div>
@@ -13,7 +13,7 @@ $userModel = new UserModel();
 <div id="filter-panel" class="d-none position-absolute top-100 start-0 w-100 w-md-75 w-lg-50 mt-2" style="z-index: 10;">
 <div class="card shadow-lg">
 <div class="card-body p-4">
-<h5 class="card-title mb-3"><?= lang('Clients.clientTitle') ?> - <?= lang('Clients.headingCreated') ?></h5>
+<h5 class="card-title mb-3"><?= lang('Clients.labelAdvancedSearch') ?> - All customers</h5>
 <form id="clients-filter-form" method="get" hx-get="<?= $adminLink . 'all' ?>" hx-target="#allCustomers" hx-swap="innerHTML" autocomplete="off">
 <div class="row g-3">
 
@@ -90,11 +90,12 @@ $userModel = new UserModel();
 </div>
 
 <div class="col-12 d-flex justify-content-end gap-2 pt-2">
-<button type="button" id="search-filter-clear" class="btn btn-light rounded-pill">Clear</button>
-<button type="submit" class="btn btn-primary"><?= lang('Clients.labelSearch') ?></button>
+<button type="submit" class="btn btn-primary px-4 rounded-pill"><?= lang('Clients.labelSearch') ?></button>
+<button type="button" id="search-filter-clear" class="btn btn-light px-4 rounded-pill"><?= lang('Clients.labelClear') ?></button>
 </div>
 </div>
 </form>
+</div>
 </div>
 </div>
 </div>
@@ -256,7 +257,11 @@ var allCustomersTable = new DataTable('#allCustomersDatatable', {
         { visible: false, searchable: false }
     ],
     layout: {
-        topStart: 'search',
+        topStart: {
+            search: {
+                placeholder: 'Search'
+            }
+        },
         topEnd: 'pageLength',
     },
     autoWidth: false,

@@ -6,7 +6,6 @@ $crm_links = [
 ];
 
 // HR
-
 $hr_links = [
     lang('Hr.employeeTitle') => 'hr/employees',
     lang('Hr.leavesTitle') => 'hr/leaves',
@@ -39,13 +38,10 @@ $purchasing_links = [
     lang('Purchasing.suppliersTitle') => 'purchasing/suppliers',
 ];
 
-
-
 $transactions_links = [
     lang('FinancialDocuments.quoteTitle') => 'proformas',
     lang('FinancialDocuments.newQuote') => 'proformas/new',
 ];
-
 
 $maintenance_links = [
     lang('Maintenance.maintenanceTitle') => 'maintenance/requests',
@@ -64,7 +60,6 @@ $vehicle_links = [
     lang('Vehicles.newVehicle') => 'vehicles/new',
 ];
 
-
 $qpmmetric_links = [
     lang('Qpmmetrics.qpmmetricTitle') => 'qpmmetrics',
     'New period' => 'qpmmetrics/new',
@@ -80,14 +75,14 @@ $report_links = [
     'Status reports' => 'reports/status',
     'Proformas reports' => 'reports/proformas',
     'Sales reports' => 'reports/sales',
-    'Documents reports' => 'reports/documents',
     lang('InventoryReports.pageTitle') => 'reports/inventory',
     'Low stock items report' => 'reports/inventory/low-stock-items',
     'Slow-moving / idle stock' => 'reports/inventory/slow-moving-items',
     'Transaction history' => 'reports/inventory/transaction-history',
     lang('MaintenanceReports.pageTitle') => 'reports/maintenance',
     'Parts usage by vehicle' => 'reports/maintenance/parts-usage-by-vehicle',
-    'Payroll Reports' => 'payroll/reports',
+    'Documents reports' => 'reports/documents',
+    'Payroll reports' => 'payroll/reports',
 ];
 
 $settings_links = [
@@ -106,13 +101,13 @@ $settings_links = [
     'User groups' => 'settings/groups',
     'Users' => 'settings/users',
     'Widgets' => 'settings/widgets',
-    'Payroll Banks' => 'payroll/banks',
-    'Payroll Vehicles' => 'payroll/vehicles',
-    'Payroll Income Tax Rules' => 'payroll/income-tax-rules',
-    'Payroll Benefit Types' => 'payroll/benefit-types',
-    'Payroll Deduction Types' => 'payroll/deduction-types',
-    'Payroll Provident Fund Plans' => 'payroll/provident-fund-plans',
-    'Payroll Pension Rules' => 'payroll/pension-rules',
+    'Payroll banks' => 'payroll/banks',
+    'Payroll vehicles' => 'payroll/vehicles',
+    'Payroll income tax rules' => 'payroll/income-tax-rules',
+    'Payroll benefit types' => 'payroll/benefit-types',
+    'Payroll deduction types' => 'payroll/deduction-types',
+    'Payroll provident fund plans' => 'payroll/provident-fund-plans',
+    'Payroll pension rules' => 'payroll/pension-rules',
     'Salary settings'=> 'settings/job-settings',
   
 ];
@@ -236,10 +231,10 @@ $documents_links = [
 
         <!-- Payroll Group -->
         <li class="nav-item">
-            <a class="nav-link <?= is_active_url(['payroll', 'loans']) ?>" data-bs-toggle="collapse" href="#payrollGroup" role="button">
+            <a class="nav-link <?= is_active_url(['payroll/periods', 'payroll/work-entries', 'loans']) ?>" data-bs-toggle="collapse" href="#payrollGroup" role="button">
                 <i class="fas fa-money-check-alt"></i> <span>Payroll<i class="fas fa-angle-down float-end"></i></span>
             </a>            
-            <div class="collapse <?= is_active_collapse(['payroll', 'loans']) ?>" id="payrollGroup">
+            <div class="collapse <?= is_active_collapse(['payroll/periods', 'payroll/work-entries', 'loans']) ?>" id="payrollGroup">
                 <ul class="nav flex-column px-0">
                     <?php foreach ($payroll_links as $payroll => $url): ?>
                     <li class="nav-item">
@@ -327,11 +322,11 @@ $documents_links = [
         </li>
 
         <!-- Documents Group -->
-        <li class="nav-item">
-        <a class="nav-link <?= is_active_url(['documents']) ?>" href="<?= site_url(ADMIN_AREA . '/documents') ?>">
-        <i class="fas fa-file"></i> <span>Documents</span>
-        </a>
-        </li>
+    <li class="nav-item">
+    <a class="nav-link <?= is_active_url(['documents']) ?>" href="<?= site_url(ADMIN_AREA . '/documents') ?>">
+        <i class="fas fa-folder-open"></i><span>Documents</span>
+    </a>
+</li>
 
         <!-- Qpmmetrics Group -->
         <li class="nav-item d-none">
@@ -430,13 +425,13 @@ $documents_links = [
 
         <!-- Settings Group -->
         <li class="nav-item">
-        <a class="nav-link <?= is_active_url(['settings/banks', 'settings/consent', 'settings/departments', 'settings/email', 'settings/general', 'settings/predefined-feedback', 'settings/qpmitems', 'settings/tax-rates', 'settings/groups', 'settings/users', 'settings/widgets', 'settings/documents', 'items/categories', 'payroll/banks', 'payroll/vehicles', 'payroll/income-tax-rules', 'payroll/benefit-types', 'payroll/deduction-types', 'payroll/provident-fund-plans', 'payroll/pension-rules']) ?>" data-bs-toggle="collapse" href="#settingsGroup" role="button" aria-expanded="false" aria-controls="settingsGroup">
+        <a class="nav-link <?= is_active_url(['settings/banks', 'settings/consent', 'settings/departments', 'settings/email', 'settings/general', 'settings/predefined-feedback', 'settings/qpmitems', 'settings/tax-rates', 'settings/groups', 'settings/users', 'settings/widgets', 'settings/documents', 'items/categories', 'payroll/banks', 'payroll/vehicles', 'payroll/income-tax-rules', 'payroll/benefit-types', 'payroll/deduction-types', 'payroll/provident-fund-plans', 'payroll/pension-rules', 'settings/job-settings']) ?>" data-bs-toggle="collapse" href="#settingsGroup" role="button" aria-expanded="false" aria-controls="settingsGroup">
 
         <i class="fas fas fa-cog"></i> <span>Settings
         <i class="fas fa-angle-down float-end"></i></span>
         </a>
         
-         <div class="collapse <?= is_active_collapse(['settings/banks', 'settings/consent', 'settings/departments', 'settings/email', 'settings/general', 'settings/predefined-feedback', 'settings/qpmitems', 'settings/tax-rates', 'settings/groups', 'settings/users', 'settings/widgets', 'settings/documents', 'items/categories', 'payroll/banks', 'payroll/vehicles', 'payroll/income-tax-rules', 'payroll/benefit-types', 'payroll/deduction-types', 'payroll/provident-fund-plans', 'payroll/pension-rules']) ?>" id="settingsGroup">            
+         <div class="collapse <?= is_active_collapse(['settings/banks', 'settings/consent', 'settings/departments', 'settings/email', 'settings/general', 'settings/predefined-feedback', 'settings/qpmitems', 'settings/tax-rates', 'settings/groups', 'settings/users', 'settings/widgets', 'settings/documents', 'items/categories', 'payroll/banks', 'payroll/vehicles', 'payroll/income-tax-rules', 'payroll/benefit-types', 'payroll/deduction-types', 'payroll/provident-fund-plans', 'payroll/pension-rules', 'settings/job-settings']) ?>" id="settingsGroup">            
         <ul class="nav flex-column px-0">
             <?php foreach ($settings_links as $setting => $url): ?>  <li class="nav-item">
                     <a class="nav-link <?= is_active_url(["$url"]) ?>" href="<?= site_url(ADMIN_AREA . '/' . $url) ?>">

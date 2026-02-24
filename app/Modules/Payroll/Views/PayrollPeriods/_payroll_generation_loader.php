@@ -42,19 +42,19 @@
     <div class="loader-card">
         <div class="mb-3">
             <div class="spinner-border text-success" role="status" style="width: 4rem; height: 4rem; border-width: 0.3rem;">
-                <span class="visually-hidden">Loading...</span>
+                <span class="visually-hidden"><?= lang('PayrollPeriods.loading') ?></span>
             </div>
         </div>
-        <h4 class="mb-2" style="color: #2c3e50; font-weight: 600;">Generating Payroll</h4>
-        <p class="mb-3" style="color: #6c757d; font-size: 15px;">Please wait while we generate payroll sheets for the selected branch...</p>
+        <h4 class="mb-2" style="color: #2c3e50; font-weight: 600;"><?= lang('PayrollPeriods.generatingPayroll') ?></h4>
+        <p class="mb-3" style="color: #6c757d; font-size: 15px;"><?= lang('PayrollPeriods.generatingPayrollPleaseWait') ?></p>
         <div class="bg-light rounded-3 p-3 mb-3">
             <div class="d-flex align-items-center justify-content-center gap-2" style="color: #495057; font-size: 14px;">
                 <div class="spinner-grow spinner-grow-sm text-success" role="status"></div>
-                <span>Processing employee data...</span>
+                <span><?= lang('PayrollPeriods.processingEmployeeData') ?></span>
             </div>
         </div>
         <p class="mb-0" style="color: #95a5a6; font-size: 13px;">
-            This may take a few moments depending on the number of employees.
+            <?= lang('PayrollPeriods.generatingPayrollMayTakeMoment') ?>
         </p>
     </div>
 </div>

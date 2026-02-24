@@ -465,13 +465,19 @@ $userModel = new UserModel();
        
 </x-admin-box>
 
+<!-- Modal Container for HTMX loaded modals -->
+<div id="modals-container"></div>
 
+<script>
+function closeModal() {
+    $('#modal').removeClass('show');
+    $('#modal-backdrop').removeClass('show');
+    setTimeout(function() {
+        $('#modals-container').html('');
+    }, 150);
+}
+</script>
 
 <?php $this->endSection() ?>
-
-
-
-
-
 
      

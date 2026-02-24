@@ -1,9 +1,11 @@
-<div class="modal fade show" id="modal" tabindex="-1" aria-modal="true" role="dialog" style="display:block;">
+<div id="modal-backdrop" class="modal-backdrop fade" style="display:block;"></div>
+<div id="modal" class="modal fade" style="display:block;">
+
     <div class="modal-dialog modal-md modal-dialog-centered">
         <div class="modal-content">
             <div class="modal-header border-0">
                 <h5 class="modal-title text-danger"><?= lang('JobSettings.deletePosition') ?></h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"
+                <button type="button" class="position-absolute top-0 end-0 p-3 m-3 btn-close bg-secondary bg-opacity-10 rounded-pill" data-bs-dismiss="modal" aria-label="Close"
                     onclick="document.getElementById('modal').remove(); document.getElementById('modal-backdrop').remove();"></button>
             </div>
             <form action="<?= $positionsLink . 'remove/' . esc($position->hash_id) ?>" method="post">
@@ -16,14 +18,14 @@
                     </div>
                 </div>
                 <div class="modal-footer border-0">
-                    <button type="button" class="btn btn-light rounded-pill" data-bs-dismiss="modal"
+
+                    <button type="submit" class="btn btn-danger px-4 rounded-pill"><?= lang('JobSettings.deletePosition') ?></button>
+                    <button type="button" class="btn btn-light px-4 rounded-pill" data-bs-dismiss="modal"
                         onclick="document.getElementById('modal').remove(); document.getElementById('modal-backdrop').remove();">
                         Cancel
-                    </button>
-                    <button type="submit" class="btn btn-danger rounded-pill"><?= lang('JobSettings.deletePosition') ?></button>
+                    </button>                    
                 </div>
             </form>
         </div>
     </div>
 </div>
-<div class="modal-backdrop fade show" id="modal-backdrop"></div>

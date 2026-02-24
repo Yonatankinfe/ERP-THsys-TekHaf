@@ -167,7 +167,7 @@ class EmployeesController extends AdminController
         }
 
         //$this->employeesFilter->filter($this->request->getGet('filters'));
-        $employees = $this->employeesModel->findAll();
+        $employees = $this->employeesModel->findAllWithLatestPosition();
 
 
         $userIds = array_filter(array_column($employees, "user_id"));
@@ -1407,6 +1407,47 @@ class EmployeesController extends AdminController
         $company      = $companyModel->first();
 
         return $this->render($this->viewPrefix . 'employees/_payslip_preview', [
+            'employee'  => $employee,
+            'company'   => $company,
+            'sheets'    => $sheets,
+            'startDate' => $startDate,
+            'endDate'   => $endDate,
+            'adminLink' => $this->adminLink,
+        ]);
+    }
+
+    public function payslipPrint(string $hashId)
+    {
+        $employeesModel = model($this->modelPrefix . 'EmployeesModel');
+        $employee       = $employeesModel->where('employees.hash_id', $hashId)->first();
+
+        if (! $employee) {
+            return $this->response->setStatusCode(404)->setBody('Employee not found');
+        }
+
+        $startDate = $this->request->getGet('start_date');
+        $endDate   = $this->request->getGet('end_date');
+
+        if (empty($startDate) || empty($endDate)) {
+            return redirect()->to($this->adminLink . 'show/' . esc($hashId))->with('error', 'Invalid date range.');
+        }
+
+        $db = \Config\Database::connect();
+
+        $builder = $db->table('payroll_sheets ps')
+            ->select('ps.*, pp.period_name, pp.start_date, pp.end_date')
+            ->join('payroll_periods pp', 'pp.id = ps.payroll_period_id')
+            ->where('ps.employee_id', $employee->id)
+            ->where('pp.start_date >=', $startDate)
+            ->where('pp.end_date <=', $endDate)
+            ->orderBy('pp.start_date', 'ASC');
+
+        $sheets = $builder->get()->getResult();
+
+        $companyModel = new CompanyModel();
+        $company      = $companyModel->first();
+
+        return $this->render($this->viewPrefix . 'employees/_payslip_print', [
             'employee'  => $employee,
             'company'   => $company,
             'sheets'    => $sheets,
@@ -3601,22 +3642,31 @@ class EmployeesController extends AdminController
         $reason       = $postData['position_reason'] ?? null;
         $assignmentId = $postData['employee_position_id'] ?? null;
 
-        if (empty($positionId) || empty($gradeId) || empty($levelId)) {
-            log_message(
-                'info',
-                '[PAYROLL][POSITION] Skipping persistEmployeePosition for employee ID '
-                . $employeeId
-                . ' because one of position_id/grade_id/level_id is empty.'
-            );
+        if ($startDate === '') {
+            $startDate = null;
+        }
+        if ($endDate === '') {
+            $endDate = null;
+        }
+        if (empty($startDate)) {
+            $startDate = $postData['hire_date'] ?? date('Y-m-d');
+        }
+
+        if (empty($positionId) || empty($gradeId)) {
+       
             return;
         }
 
-        if ($salary === null || $salary === '') {
+        if (($salary === null || $salary === '') && ! empty($levelId)) {
             $levelModel = new LevelModel();
             $level      = $levelModel->find($levelId);
             if ($level) {
                 $salary = $level->salary;
             }
+        }
+
+        if (empty($levelId)) {
+            $levelId = null;
         }
 
         $assignmentData = [
@@ -3642,24 +3692,23 @@ class EmployeesController extends AdminController
                     ((int) $currentAssignment->level_id !== (int) $levelId);
 
                 if ($coreChanged) {
-                    log_message(
-                        'info',
-                        '[PAYROLL][POSITION] Core position fields changed, inserting new assignment for employee ID '
-                        . $employeeId
-                        . ' with data: '
-                        . json_encode($assignmentData)
-                    );
-                    $employeePositionsModel->insert($assignmentData);
+                    $previousEndDate = $endDate ?: $startDate;
+                    $previousEndDate = $previousEndDate ?: date('Y-m-d');
+
+            
+
+                    $employeePositionsModel->update($assignmentId, [
+                        'end_date' => $previousEndDate,
+                    ]);
+
+                    $newAssignmentData = $assignmentData;
+                    $newAssignmentData['start_date'] = $startDate;
+                    $newAssignmentData['end_date']   = null;
+
+               
+                    $employeePositionsModel->insert($newAssignmentData);
                 } else {
-                    log_message(
-                        'info',
-                        '[PAYROLL][POSITION] Core position unchanged, updating existing assignment ID '
-                        . $assignmentId
-                        . ' for employee ID '
-                        . $employeeId
-                        . ' with data: '
-                        . json_encode($assignmentData)
-                    );
+                
                     $employeePositionsModel->update($assignmentId, $assignmentData);
                 }
             } else {
@@ -3675,13 +3724,7 @@ class EmployeesController extends AdminController
                 $employeePositionsModel->insert($assignmentData);
             }
         } else {
-            log_message(
-                'info',
-                '[PAYROLL][POSITION] No employee_position_id provided, inserting new assignment for employee ID '
-                . $employeeId
-                . ' with data: '
-                . json_encode($assignmentData)
-            );
+       
             $employeePositionsModel->insert($assignmentData);
         }
     }

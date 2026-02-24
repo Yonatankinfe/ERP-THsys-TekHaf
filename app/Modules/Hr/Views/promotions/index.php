@@ -61,7 +61,7 @@ $openedJobs = is_array($jobs) ? count($jobs) : 0;
                         <div id="promotionCategoryCollapse" class="accordion-collapse collapse" aria-labelledby="promotionCategoryHeading" data-bs-parent="#promotionFilterAccordion">
                             <div class="accordion-body">
                                 <select class="form-select" name="category" id="promotion-category">
-                                    <option value="" <?= empty($selectedCategory) ? 'selected' : '' ?>><?= lang('Promotions.all') ?></option>
+                                    <option value="" <?= empty($selectedCategory) ? 'selected' : '' ?>><?= lang('Hr.all') ?></option>
                                     <?php foreach ($categories as $cat): ?>
                                         <option value="<?= esc($cat->title) ?>" <?= ($selectedCategory === $cat->title) ? 'selected' : '' ?>>
                                             <?= esc($cat->title) ?>
@@ -82,7 +82,7 @@ $openedJobs = is_array($jobs) ? count($jobs) : 0;
                         <div id="promotionDepartmentCollapse" class="accordion-collapse collapse" aria-labelledby="promotionDepartmentHeading" data-bs-parent="#promotionFilterAccordion">
                             <div class="accordion-body">
                                 <select class="form-select" name="department" id="promotion-department">
-                                    <option value="" <?= empty($selectedDepartment) ? 'selected' : '' ?>><?= lang('Promotions.all') ?></option>
+                                    <option value="" <?= empty($selectedDepartment) ? 'selected' : '' ?>><?= lang('Hr.all') ?></option>
                                     <?php foreach ($departments as $dept): ?>
                                         <option value="<?= esc($dept->id) ?>" <?= ($selectedDepartment == $dept->id) ? 'selected' : '' ?>>
                                             <?= esc($dept->title) ?>

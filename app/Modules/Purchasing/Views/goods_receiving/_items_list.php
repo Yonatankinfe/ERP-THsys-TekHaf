@@ -68,11 +68,27 @@ $warehouseLocationModel = new WarehouseLocationModel();
       </tbody>
 
       <tfoot>
-       
+
+     
+
+      </tfoot>   
+
+
+      <tfoot>
         <tr>
-          <td colspan="7" class="text-end"><strong><?= mb_strtoupper(lang('Purchasing.labelTotalAmount')) ?></strong></td>
+          <td colspan="7" class="text-end"><strong><?= mb_strtoupper(lang('Purchasing.subTotal')) ?></strong></td>
+          <td><?= formatDecimal($grv->sub_total_amount) ?></td>
+        </tr>
+        <tr>
+          <td colspan="7" class="text-end"><strong><?= mb_strtoupper(lang('Purchasing.vatPercent')) ?></strong></td>
+          <td><?= formatDecimal($grv->tax_amount) ?></td>
+        </tr>
+        <tr>
+          <td colspan="7" class="text-end"><strong><?= mb_strtoupper(lang('Purchasing.grandTotal')) ?></strong></td>
           <td><b><?= formatDecimal($grandTotal) ?></b></td>
         </tr>
-      </tfoot>      
+      </tfoot>
+
+
 
 </table>

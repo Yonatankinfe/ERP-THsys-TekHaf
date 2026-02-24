@@ -31,7 +31,7 @@ class Module extends BaseModule
         $sidebar = service('menus');
         $item    = new MenuItem([
             'title'           => lang('Company.companyTitle'),
-            'namedRoute'      => 'company-settings',
+            'namedRoute'      => 'company-information',
             'fontAwesomeIcon' => 'fas fa-envelope',
             'permission'      => 'admin.settings',
         ]);

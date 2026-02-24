@@ -2280,6 +2280,22 @@ class PerformancesController extends AdminController
         return $hashId;
     }
 
+   public function startPerformanceForm()
+    {
+
+        helper("form");
+
+        $data = [
+            "adminLink" => $this->adminLink,
+        ];
+
+        $view = $this->viewPrefix . "performances/_new_performance";
+
+
+        return $this->render($view,$data);
+       
+    } 
+
 
     
 }

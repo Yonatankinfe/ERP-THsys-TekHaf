@@ -3,12 +3,13 @@
 namespace App\Modules\Hr\Models;
 
 use CodeIgniter\Model;
+use App\Modules\Hr\Entities\Job;
 
 class JobsModel extends Model
 {
     protected $table          = 'jobs';
     protected $primaryKey     = 'id';
-    protected $returnType     = 'object'; // default array
+    protected $returnType     = Job::class;
     protected $useSoftDeletes = true;
 
     // should match the categories rule in_list
@@ -178,6 +179,44 @@ class JobsModel extends Model
     public function getByHashId($hashId)
     {
         return $this->where('hash_id', $hashId)->first();
+    }
+
+    public function getInternalOpenJobsBuilder($category = null, $department = null, $search = null)
+    {
+        $freshModel = new self();
+
+        $query = $freshModel->where('job_type', 'internal')
+            ->where('status', 'open')
+            ->where('deleted_at', null);
+
+        if ($category) {
+            $query = $query->where('category', $category);
+        }
+
+        if ($department) {
+            $query = $query->where('department', $department);
+        }
+
+        if ($search) {
+            $query = $query->groupStart()
+                ->like('title', $search)
+                ->orLike('job_summary', $search)
+                ->groupEnd();
+        }
+
+        return $query;
+    }
+
+    public function getInternalOpenJobCategories()
+    {
+        $freshModel = new self();
+
+        return $freshModel->select('category AS title')
+            ->distinct()
+            ->where('job_type', 'internal')
+            ->where('status', 'open')
+            ->where('deleted_at', null)
+            ->findAll();
     }
 
 

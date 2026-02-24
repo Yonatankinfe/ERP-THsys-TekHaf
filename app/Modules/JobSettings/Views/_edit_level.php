@@ -1,6 +1,6 @@
 <?php $errors = session('errors') ?? []; ?>
 
-<div class="modal fade show" id="modal" tabindex="-1" aria-modal="true" role="dialog" style="display:block;">
+<div class="modal fade" id="modal" tabindex="-1" aria-modal="true" role="dialog" style="display:block;">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
             <div class="modal-header border-0">
@@ -52,11 +52,12 @@
                     </div>
                 </div>
                 <div class="modal-footer border-0">
+
+                    <button type="submit" class="btn btn-primary rounded-pill"><?= lang('JobSettings.editLevel') ?></button>
                     <button type="button" class="btn btn-light rounded-pill" data-bs-dismiss="modal"
                         onclick="document.getElementById('modal').remove(); document.getElementById('modal-backdrop').remove();">
                         Cancel
                     </button>
-                    <button type="submit" class="btn btn-primary rounded-pill"><?= lang('JobSettings.editLevel') ?></button>
                 </div>
             </form>
         </div>

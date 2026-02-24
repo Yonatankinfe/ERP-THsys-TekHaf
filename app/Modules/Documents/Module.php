@@ -12,24 +12,37 @@ class Module extends BaseModule
      */
     public function initAdmin()
     {
+
         // Settings menu for sidebar - Documents
         $sidebar = service('menus');
-        $item    = new MenuItem([
+        $documentContent    = new MenuItem([
             'title'           => 'Documents',
-            'namedRoute'      => 'company-settings',
-            'fontAwesomeIcon' => 'fas fa-file-alt',
-            'permission'      => 'dashboard.view',
+            'namedRoute'      => 'documents-list',
+            'fontAwesomeIcon' => 'fas fa-folder-open',
+            'permission'      => 'documents.list',
         ]);
 
-        $sidebar->menu('sidebar')->collection('settings')->addItem($item);
+        $sidebar->menu('sidebar')->collection('content')->addItem($documentContent);
 
-        $reportsItem = new MenuItem([
-            'title'           => 'Documents Reports',
+        // Settings menu for sidebar - Documents
+        $sidebar = service('menus');
+        $documentSettings    = new MenuItem([
+            'title'           => 'Documents',
+            'namedRoute'      => 'documents-list',
+            'fontAwesomeIcon' => 'fas fa-file-alt',
+            'permission'      => 'documents.list',
+        ]);
+
+        $sidebar->menu('sidebar')->collection('settings')->addItem($documentSettings);
+
+        // Content menu for sidebar - Documents reports
+        $documentReportsItem = new MenuItem([
+            'title'           => 'Documents reports',
             'namedRoute'      => 'documents-reports-list',
             'fontAwesomeIcon' => 'fas fa-chart-column',
             'permission'      => 'documents.list',
         ]);
 
-        $sidebar->menu('sidebar')->collection('content')->addItem($reportsItem);
+        $sidebar->menu('sidebar')->collection('content')->addItem($documentReportsItem);
     }
 }

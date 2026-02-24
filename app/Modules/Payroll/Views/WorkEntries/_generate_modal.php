@@ -1,5 +1,7 @@
 <!-- Generate Work Entries Modal -->
-<div class="modal fade" id="generateModal" tabindex="-1" aria-labelledby="generateModalLabel" aria-hidden="true">
+<div id="modal-backdrop" class="modal-backdrop fade show" style="display:block;"></div>
+
+<div id="modal" class="modal fade show" style="display:block;" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content border-0 shadow-sm">
 
@@ -16,7 +18,7 @@
                         </h5>
                     
                     </div>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="position-absolute top-0 end-0 p-3 m-3 btn-close bg-secondary bg-opacity-10 rounded-pill" aria-label="Close" onclick="closeModal()"></button>
                 </div>
                 
                 <div class="modal-body px-4 py-3">
@@ -106,13 +108,12 @@
                 </div>
                 
                 <div class="modal-footer border-0 pt-0">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
-                        <i data-lucide="x" class="me-1" style="width: 16px; height: 16px;"></i><?= lang('WorkEntries.cancel') ?>
+                    <button type="submit" class="btn btn-primary rounded-pill" id="generateBtn">
+                        <span id="generateBtnText"><?= lang('WorkEntries.save') ?></span>
                     </button>
-                    <button type="submit" class="btn btn-primary" id="generateBtn">
-                        <i data-lucide="calendar-plus" class="me-1" style="width: 16px; height: 16px;"></i>
-                        <span id="generateBtnText"><?= lang('WorkEntries.generateEntries') ?></span>
-                    </button>
+                    
+                                        <button type="button" class="btn btn-light rounded-pill" onclick="closeModal()"><?= lang('WorkEntries.cancel') ?></button>
+
                 </div>
             </form>
         </div>
@@ -156,32 +157,12 @@
         // Show loading overlay
         showWorkEntryGenerationLoader();
         
-        // Hide the modal
-        const modalElement = document.getElementById('generateModal');
-        const modal = bootstrap.Modal.getInstance(modalElement);
-        if (modal) {
-            modal.hide();
-        }
+        closeModal();
     });
     
     const today = new Date();
     const currentMonth = new Date(today.getFullYear(), today.getMonth(), 1);
     const nextMonth = new Date(today.getFullYear(), today.getMonth() + 1, 0);
-    
-    const quickButtonsContainer = document.createElement('div');
-    quickButtonsContainer.className = 'mb-3';
-    quickButtonsContainer.innerHTML = `
-        <label class="form-label"><?= lang('WorkEntries.quickSelection') ?></label>
-        <div class="btn-group w-100" role="group">
-            <button type="button" class="btn btn-outline-secondary btn-sm" onclick="setCurrentMonth()"><?= lang('WorkEntries.currentMonth') ?></button>
-            <button type="button" class="btn btn-outline-secondary btn-sm" onclick="setNextMonth()"><?= lang('WorkEntries.nextMonth') ?></button>
-            <button type="button" class="btn btn-outline-secondary btn-sm" onclick="setCurrentWeek()"><?= lang('WorkEntries.currentWeek') ?></button>
-        </div>
-    `;
-    
-    // Insert before the date inputs
-    const dateRow = document.querySelector('.row');
-    dateRow.parentNode.insertBefore(quickButtonsContainer, dateRow);
     
     // Quick selection functions
     window.setCurrentMonth = function() {

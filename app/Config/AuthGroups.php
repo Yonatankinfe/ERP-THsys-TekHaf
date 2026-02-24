@@ -643,11 +643,19 @@ class AuthGroups extends BonfireAuthGroups
         'purchaseorders.edit' => 'Can edit an existing purchase order',
         'purchaseorders.delete' => 'Can delete a purchase order',
         'purchaseorders.approve' => 'Can approve a pending purchase order',
+        'purchaseorders.send' => 'Can send purchase orders to vendors',
         'purchaseorders.reject' => 'Can reject a pending purchase order',
         'purchaseorders.settings' => 'Can manage purchase order settings in admin area',
         
         
-        // Purchasing module related permissions for Goods Receiving Voucher (GRV):
+        /*
+        |--------------------------------------------------------------------------
+        | Goods Receiving Vouchers (GRV) Permissions
+        |--------------------------------------------------------------------------
+        | These are permissions for managing the goods receiving vouchers, including creation,
+        | editing, and approval/rejection workflows.
+        */            
+            
         'goodsreceiving.list' => 'Can view list of goods receiving vouchers',
         'goodsreceiving.view' => 'Can view details of a goods receiving voucher',
         'goodsreceiving.create' => 'Can create a new goods receiving voucher',
@@ -657,7 +665,13 @@ class AuthGroups extends BonfireAuthGroups
         'goodsreceiving.reject' => 'Can reject a goods receiving voucher',
         'goodsreceiving.settings' => 'Can manage goods receiving voucher settings in admin area', 
 
-        // Purchasing module related permissions for Store Issue Voucher (SIV):
+        /*
+        |--------------------------------------------------------------------------
+        | Store Issue Vouchers (SIV) Permissions
+        |--------------------------------------------------------------------------
+        | These are permissions for managing the store issue vouchers, including creation,
+        | editing, and approval/rejection workflows.
+        */            
         'storeissuevouchers.list' => 'Can view a list of store issue vouchers',
         'storeissuevouchers.view' => 'Can view details of a store issue voucher',
         'storeissuevouchers.create' => 'Can create a new store issue voucher',
@@ -667,7 +681,13 @@ class AuthGroups extends BonfireAuthGroups
         'storeissuevouchers.reject' => 'Can reject a store issue voucher',
         'storeissuevouchers.settings' => 'Can manage store issue voucher settings in admin area',        
 
-        // Suppliers module related permissions:
+        /*
+        |--------------------------------------------------------------------------
+        | Suppliers Permissions
+        |--------------------------------------------------------------------------
+        | These are permissions for managing the suppliers, including creation,
+        | editing, and approval/rejection workflows.
+        */
         'suppliers.list' => 'Can view a list of suppliers in the system',
         'suppliers.view' => 'Can view supplier details',
         'suppliers.create' => 'Can create new supplier',
@@ -703,8 +723,15 @@ class AuthGroups extends BonfireAuthGroups
         'stocktransfer.delete' => 'Can delete a stock transfer voucher',
         'stocktransfer.approve' => 'Can approve a stock transfer voucher',
         'stocktransfer.reject' => 'Can reject a stock transfer voucher',
-        'stocktransfer.settings' => 'Can manage stock transfer voucher settings in admin area',                
+        'stocktransfer.settings' => 'Can manage stock transfer voucher settings in admin area',
 
+        /*
+        |--------------------------------------------------------------------------
+        | Documents Permissions
+        |--------------------------------------------------------------------------
+        | These are permissions for managing the documents, including creation,
+        | editing, and the deleting.
+        */
         'documents.list' => 'Can view list of documents',
         'documents.view' => 'Can view document details',
         'documents.create' => 'Can upload new documents',
@@ -712,6 +739,19 @@ class AuthGroups extends BonfireAuthGroups
         'documents.delete' => 'Can delete existing documents',
         'documents.settings' => 'Can manage documents settings in admin area',
 
+        /*
+        |--------------------------------------------------------------------------
+        | Loans Permissions
+        |--------------------------------------------------------------------------
+        | These are permissions for managing the loans, including creation,
+        | editing, and the deleting.
+        */
+        'loans.list' => 'Can view list of loans',
+        'loans.view' => 'Can view loan details',
+        'loans.create' => 'Can create new loans',
+        'loans.edit' => 'Can edit existing loans',
+        'loans.delete' => 'Can delete existing loans',
+        'loans.settings' => 'Can manage loans settings in admin area',        
 
     ];
 
@@ -781,7 +821,8 @@ class AuthGroups extends BonfireAuthGroups
             'payroll.*',
             'trainings.*',
             'transfers.*',
-            'documents.*'
+            'documents.*',
+            'loans.*'
 
         ],
         'admin' => [

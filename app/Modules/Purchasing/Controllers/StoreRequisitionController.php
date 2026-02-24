@@ -470,7 +470,9 @@ class StoreRequisitionController extends AdminController
         return $this->render($view, $data);
     }
 
-
+    /**
+     * Displays the form for converting a store requisition item to a purchase requisition item.
+     */
 
     public function showItemConversionModal($prItemId)
     {
@@ -597,8 +599,7 @@ class StoreRequisitionController extends AdminController
                 ->with('error', lang('Bonfire.notAuthorized'));
         }
 
-
-        $departments = $this->departmentModel->getSortedDepartments();
+        //$departments = $this->departmentModel->getActiveDepartments();
 
         $items = $this->srItemModel->getItemsForSR($requisitionId);
 
@@ -619,8 +620,7 @@ class StoreRequisitionController extends AdminController
             $requestor = $this->userModel->find($requestedByUserId);
         } else {
             $requestor = $this->userModel->find($currentUserId);
-        }
-    
+        }    
         
         $employee = $this->employeeModel->getEmployeeByUserId($requestedByUserId);
 
@@ -643,10 +643,7 @@ class StoreRequisitionController extends AdminController
         } else {
             $departmentId = 0;
             $departmentName = 'N/A';
-        }        
-
-
-
+        }
 
         $view = $this->viewPrefix . 'store_requisitions/form';
 
@@ -707,7 +704,7 @@ class StoreRequisitionController extends AdminController
 
         // 2. Check if the logged-in user is the assigned supervisor for this request
         // (Assuming your requisition object has the field 'approver_supervisor_id')
-        $isSupervisor = intval($requisition->approver_supervisor_id) === $currentUserId;            
+        $isSupervisor = intval($requisition->approver_supervisor_id) === $currentUserId;
 
         // 3. Update the condition to allow Admin, Superadmin, the Requester, OR the Supervisor
         if (!$user->inGroup('superadmin', 'general_manager', 'procurement_manager', 'procurement_officer', 'store_keeper') && !$itsMe && !$isSupervisor) {

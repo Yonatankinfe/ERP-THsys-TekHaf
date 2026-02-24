@@ -1,11 +1,9 @@
 <?php
-// Assuming $application contains the exam result data
 $examDate = isset($recruitments->date) ? date('Y-m-d', strtotime($recruitments->date)) : '';
 $result   = isset($recruitments->result) ? $recruitments->result : '';
 $remark   = isset($recruitments->remarks) ? $recruitments->remarks : '';
 $type     = isset($recruitments->type) ? $recruitments->type : '';
 
-// Allow controller to override title and form action so this modal can be reused for technical exams.
 $modalTitle = $modalTitle ?? 'Exam';
 $formAction = $formAction ?? ($adminLink . 'editExam/' . esc($applicant['hash_id']) . '/' . esc($job->hash_id));
 ?>

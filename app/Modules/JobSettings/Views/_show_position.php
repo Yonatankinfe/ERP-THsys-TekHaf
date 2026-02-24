@@ -1,9 +1,11 @@
-<div class="modal fade show" id="modal" tabindex="-1" aria-modal="true" role="dialog" style="display:block;">
+<div id="modal-backdrop" class="modal-backdrop fade" style="display:block;"></div>
+<div id="modal" class="modal fade" style="display:block;">
+
     <div class="modal-dialog modal-lg modal-dialog-centered">
         <div class="modal-content">
             <div class="modal-header border-0">
                 <h5 class="modal-title"><?= lang('JobSettings.showPosition') ?></h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"
+                <button type="button" class="position-absolute top-0 end-0 p-3 m-3 btn-close bg-secondary bg-opacity-10 rounded-pill" data-bs-dismiss="modal" aria-label="Close"
                     onclick="document.getElementById('modal').remove(); document.getElementById('modal-backdrop').remove();"></button>
             </div>
             <div class="modal-body">
@@ -13,17 +15,17 @@
                 <div class="row g-3">
                     <div class="col-md-4">
                         <div class="text-muted text-uppercase small"><?= lang('JobSettings.grade') ?></div>
-                        <div class="fw-semibold"><?= esc($position->grade_code ?? '—') ?> <?= esc($position->grade_name ?? '') ?></div>
+                        <div class="fw-semibold"><?= esc($position->grade_code ?? 'N/A') ?> <?= esc($position->grade_name ?? '') ?></div>
                     </div>
                     <div class="col-md-4">
                         <div class="text-muted text-uppercase small"><?= lang('JobSettings.level') ?></div>
                         <div class="fw-semibold">
-                            <?= $position->level_number ? 'Level ' . esc($position->level_number) : '—' ?>
+                            <?= $position->level_number ? 'Level ' . esc($position->level_number) : 'N/A' ?>
                         </div>
                     </div>
                     <div class="col-md-4">
                         <div class="text-muted text-uppercase small"><?= lang('JobSettings.department') ?></div>
-                        <div class="fw-semibold"><?= esc($position->department ?? '—') ?></div>
+                        <div class="fw-semibold"><?= esc($position->department ?? 'N/A') ?></div>
                     </div>
                     <div class="col-md-4">
                         <div class="text-muted text-uppercase small">Status</div>
@@ -35,16 +37,16 @@
                     </div>
                     <div class="col-md-4">
                         <div class="text-muted text-uppercase small">Created</div>
-                        <div><?= $position->created_at ? esc(date('M d, Y', strtotime($position->created_at))) : '—' ?></div>
+                        <div><?= $position->created_at ? esc(date('M d, Y', strtotime($position->created_at))) : 'N/A' ?></div>
                     </div>
                     <div class="col-md-4">
                         <div class="text-muted text-uppercase small">Updated</div>
-                        <div><?= $position->updated_at ? esc(date('M d, Y', strtotime($position->updated_at))) : '—' ?></div>
+                        <div><?= $position->updated_at ? esc(date('M d, Y', strtotime($position->updated_at))) : 'N/A' ?></div>
                     </div>
                 </div>
             </div>
             <div class="modal-footer border-0">
-                <button type="button" class="btn btn-light rounded-pill" data-bs-dismiss="modal"
+                <button type="button" class="btn btn-light px-4 rounded-pill" data-bs-dismiss="modal"
                     onclick="document.getElementById('modal').remove(); document.getElementById('modal-backdrop').remove();">
                     Close
                 </button>
@@ -52,4 +54,3 @@
         </div>
     </div>
 </div>
-<div class="modal-backdrop fade show" id="modal-backdrop"></div>
