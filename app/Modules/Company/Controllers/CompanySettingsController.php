@@ -385,6 +385,8 @@ class CompanySettingsController extends AdminController
         $generalManagerName = $this->request->getPost('general_manager_name');
         $postalCode = $this->request->getPost('postal_code');
         $address = $this->request->getPost('address');
+        $woreda = $this->request->getPost('woreda');
+        $subcity = $this->request->getPost('subcity');
         $country = $this->request->getPost('country');
         $city = $this->request->getPost('city');
         $region = $this->request->getPost('region');
@@ -409,6 +411,8 @@ class CompanySettingsController extends AdminController
                 'general_manager_name' => $generalManagerName,
                 'postal_code' => $postalCode,
                 'address' => $address,
+                'woreda' => $woreda,
+                'subcity' => $subcity,
                 'country' => $country,
                 'city' => $city,
                 'region' => $region,
@@ -432,6 +436,8 @@ class CompanySettingsController extends AdminController
                 'general_manager_name' => $generalManagerName,
                 'postal_code' => $postalCode,
                 'address' => $address,
+                'woreda' => $woreda,
+                'subcity' => $subcity,
                 'country' => $country,
                 'city' => $city,
                 'region' => $region,

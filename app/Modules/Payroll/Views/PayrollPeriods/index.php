@@ -245,6 +245,14 @@
                                                         <?= lang('PayrollPeriods.view') ?>
                                                     </a>
                                                 </li>
+                                                                                                    <li><hr class="dropdown-divider"></li>
+
+                                                <li>
+                                                    <a class="dropdown-item" href="<?= site_url('payroll-sheet/' . $period->hash_id) ?>" target="_blank" rel="noopener noreferrer">
+                                                        <i data-lucide="file-text" class="me-2" style="width: 16px; height: 16px;"></i>
+                                                        Payroll Sheet
+                                                    </a>
+                                                </li>
                                                 <?php if ($period->canEdit()): ?>
                                                                                                         <li><hr class="dropdown-divider"></li>
 

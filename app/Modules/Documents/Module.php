@@ -17,7 +17,7 @@ class Module extends BaseModule
         $sidebar = service('menus');
         $documentContent    = new MenuItem([
             'title'           => 'Documents',
-            'namedRoute'      => 'documents-list',
+            'url'             => site_url(ADMIN_AREA . '/documents'),
             'fontAwesomeIcon' => 'fas fa-folder-open',
             'permission'      => 'documents.list',
         ]);
@@ -28,7 +28,7 @@ class Module extends BaseModule
         $sidebar = service('menus');
         $documentSettings    = new MenuItem([
             'title'           => 'Documents',
-            'namedRoute'      => 'documents-list',
+            'url'             => site_url(ADMIN_AREA . '/settings/documents'),
             'fontAwesomeIcon' => 'fas fa-file-alt',
             'permission'      => 'documents.list',
         ]);

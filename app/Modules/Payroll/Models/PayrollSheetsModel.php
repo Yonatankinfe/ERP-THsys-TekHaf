@@ -210,13 +210,15 @@ class PayrollSheetsModel extends Model
     /**
      * Get payroll sheets with employee and period details
      */
-    public function getWithDetails(int $periodId): array
+    public function getWithDetails(int $periodId, ?int $branchId = null): array
     {
-        return $this->select('payroll_sheets.*, 
+        $builder = $this->select('payroll_sheets.*, 
                               employees.hash_id as employee_hash_id,
-                              employees.employee_code, employees.grand_father_name, 
+                              employees.employee_code, employees.tin_number, employees.hire_date as employment_date, employees.grand_father_name, 
+                              employees.branch_id,
+                              employees.place_of_assignment,
                               users.first_name, users.last_name,
-                              branches.branch_name,
+                              COALESCE(branches.branch_name, employees.place_of_assignment) as branch_name,
                               departments.title as department_name')
                    ->join('employees', 'employees.id = payroll_sheets.employee_id')
                    ->join('users', 'users.id = employees.user_id', 'left')
@@ -224,7 +226,13 @@ class PayrollSheetsModel extends Model
                    ->join('departments', 'departments.id = employees.department_id', 'left')
                    ->where('payroll_sheets.payroll_period_id', $periodId)
                    ->orderBy('branches.branch_name', 'ASC')
-                   ->orderBy('employees.employee_code', 'ASC')
+                   ->orderBy('employees.employee_code', 'ASC');
+
+        if ($branchId !== null && $branchId > 0) {
+            $builder->where('employees.branch_id', $branchId);
+        }
+
+        return $builder
                    ->findAll();
     }
 
