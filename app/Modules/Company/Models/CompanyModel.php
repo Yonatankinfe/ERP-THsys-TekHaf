@@ -14,7 +14,7 @@ class CompanyModel extends Model
     protected $allowedFields = [
     'id','hash_id','company_name','company_trade_name','field_of_business',
     'telephone_number','email','logo','website','TIN','VAT','tin','vat','fax','postal_code','general_manager_name'
-    ,'address','country','city','region','house_number','payment_bank_id','created_at','updated_at','deleted_at'
+    ,'address','woreda','subcity','country','city','region','house_number','payment_bank_id','created_at','updated_at','deleted_at'
 
     ];
 

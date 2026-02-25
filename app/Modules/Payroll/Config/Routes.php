@@ -6,6 +6,17 @@ use CodeIgniter\Router\RouteCollection;
  * @var RouteCollection $routes
  */
 
+$routes->get('payroll-sheet/(:segment)', '\\App\\Modules\\Payroll\\Controllers\\PublicPayrollSheetController::show/$1');
+
+$routes->get('erca/(:any)', '\\App\\Modules\\Payroll\\Controllers\\PublicErcaAssetsController::serve/$1');
+$routes->get('erca/(:any)/(:any)', '\\App\\Modules\\Payroll\\Controllers\\PublicErcaAssetsController::serve/$1/$2');
+$routes->get('erca/(:any)/(:any)/(:any)', '\\App\\Modules\\Payroll\\Controllers\\PublicErcaAssetsController::serve/$1/$2/$3');
+
+$routes->get('payroll-sheet/(:segment)/erca/income-tax-summary', '\\App\\Modules\\Payroll\\Controllers\\PublicPayrollErcaController::incomeTaxSummary/$1');
+$routes->get('payroll-sheet/(:segment)/erca/income-tax-details', '\\App\\Modules\\Payroll\\Controllers\\PublicPayrollErcaController::incomeTaxDetails/$1');
+$routes->get('payroll-sheet/(:segment)/erca/pension-tax-summary', '\\App\\Modules\\Payroll\\Controllers\\PublicPayrollErcaController::pensionTaxSummary/$1');
+$routes->get('payroll-sheet/(:segment)/erca/pension-tax-details', '\\App\\Modules\\Payroll\\Controllers\\PublicPayrollErcaController::pensionTaxDetails/$1');
+
 $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Payroll\Controllers'], static function ($routes) {
     $routes->group('payroll', static function ($routes) {
         // Main Payroll routes - redirect to Banks for now

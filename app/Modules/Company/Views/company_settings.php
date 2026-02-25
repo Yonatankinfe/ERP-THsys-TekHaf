@@ -177,6 +177,28 @@
 
                     <div class="col-md-6">
                         <div class="form-field-block">
+                            <lable class=" "><?= lang('Company.woreda') ?></lable>
+                            <div class="line-input-group">
+                                <i data-lucide="home" class="icon-sm text-muted"></i>
+                                <span class="me-1 text-muted"></span>
+                                <input type="text" name="woreda" class="form-control" placeholder=""
+                                    value="<?= esc(old('woreda', $company->woreda ?? '')) ?>">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-field-block">
+                            <lable class=" "><?= lang('Company.subcity') ?></lable>
+                            <div class="line-input-group">
+                                <i data-lucide="home" class="icon-sm text-muted"></i>
+                                <span class="me-1 text-muted"></span>
+                                <input type="text" name="subcity" class="form-control" placeholder=""
+                                    value="<?= esc(old('subcity', $company->subcity  ?? '')) ?>">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-field-block">
                             <lable class=" "><?= lang('Company.telephone') ?></lable>
                             <div class="line-input-group">
                                 <i data-lucide="phone" class="icon-sm text-muted"></i>

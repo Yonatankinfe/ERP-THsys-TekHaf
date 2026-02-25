@@ -1,0 +1,117 @@
+<?php
+
+namespace App\Modules\Payroll\Controllers;
+
+use App\Controllers\BaseController;
+use App\Modules\Company\Models\CompanyModel;
+use App\Modules\Payroll\Models\PayrollPeriodsModel;
+use App\Modules\Payroll\Models\PayrollSheetsModel;
+
+class PublicPayrollErcaController extends BaseController
+{
+    private function renderErca(string $hashId, string $title)
+    {
+        $payrollPeriodsModel = model(PayrollPeriodsModel::class);
+        $payrollSheetsModel = model(PayrollSheetsModel::class);
+        $companyModel = model(CompanyModel::class);
+        $period = $payrollPeriodsModel->findByHashId($hashId);
+
+        if (! $period) {
+            throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
+        }
+
+        $selectedBranchId = (int) ($this->request->getGet('branch_id') ?? 0);
+        $sheets = $payrollSheetsModel->getWithDetails($period->id, $selectedBranchId > 0 ? $selectedBranchId : null);
+        $company = $companyModel->first();
+
+        return view('App\\Modules\\Payroll\\Views\\Public\\erca_template', [
+            'title' => $title,
+            'period' => $period,
+            'sheets' => $sheets,
+            'selectedBranchId' => $selectedBranchId,
+            'company' => $company,
+        ]);
+    }
+
+    private function renderErcaDetails(string $hashId, string $title)
+    {
+        $payrollPeriodsModel = model(PayrollPeriodsModel::class);
+        $payrollSheetsModel = model(PayrollSheetsModel::class);
+        $companyModel = model(CompanyModel::class);
+        $period = $payrollPeriodsModel->findByHashId($hashId);
+
+        if (! $period) {
+            throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
+        }
+
+        $selectedBranchId = (int) ($this->request->getGet('branch_id') ?? 0);
+        $sheets = $payrollSheetsModel->getWithDetails($period->id, $selectedBranchId > 0 ? $selectedBranchId : null);
+        $company = $companyModel->first();
+
+        return view('App\\Modules\\Payroll\\Views\\Public\\erca_income_tax_details', [
+            'title' => $title,
+            'period' => $period,
+            'sheets' => $sheets,
+            'selectedBranchId' => $selectedBranchId,
+            'company' => $company,
+        ]);
+    }
+
+    public function incomeTaxSummary(string $hashId)
+    {
+        return $this->renderErca($hashId, 'Income Tax Summary');
+    }
+
+    public function incomeTaxDetails(string $hashId)
+    {
+        return $this->renderErcaDetails($hashId, 'Income Tax Details');
+    }
+
+    public function pensionTaxSummary(string $hashId)
+    {
+        $payrollPeriodsModel = model(PayrollPeriodsModel::class);
+        $payrollSheetsModel = model(PayrollSheetsModel::class);
+        $companyModel = model(CompanyModel::class);
+        $period = $payrollPeriodsModel->findByHashId($hashId);
+
+        if (! $period) {
+            throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
+        }
+
+        $selectedBranchId = (int) ($this->request->getGet('branch_id') ?? 0);
+        $sheets = $payrollSheetsModel->getWithDetails($period->id, $selectedBranchId > 0 ? $selectedBranchId : null);
+        $company = $companyModel->first();
+
+        return view('App\\Modules\\Payroll\\Views\\Public\\erca_pension_tax_summary', [
+            'title' => 'Pension Tax Summary',
+            'period' => $period,
+            'sheets' => $sheets,
+            'selectedBranchId' => $selectedBranchId,
+            'company' => $company,
+        ]);
+    }
+
+    public function pensionTaxDetails(string $hashId)
+    {
+        $payrollPeriodsModel = model(PayrollPeriodsModel::class);
+        $payrollSheetsModel = model(PayrollSheetsModel::class);
+        $companyModel = model(CompanyModel::class);
+        $period = $payrollPeriodsModel->findByHashId($hashId);
+
+        if (! $period) {
+            throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
+        }
+
+        $selectedBranchId = (int) ($this->request->getGet('branch_id') ?? 0);
+        $sheets = $payrollSheetsModel->getWithDetails($period->id, $selectedBranchId > 0 ? $selectedBranchId : null);
+        $company = $companyModel->first();
+
+        return view('App\\Modules\\Payroll\\Views\\Public\\erca_pension_tax_details', [
+            'title' => 'Pension Tax Details',
+            'period' => $period,
+            'sheets' => $sheets,
+            'selectedBranchId' => $selectedBranchId,
+            'company' => $company,
+        ]);
+    }
+}

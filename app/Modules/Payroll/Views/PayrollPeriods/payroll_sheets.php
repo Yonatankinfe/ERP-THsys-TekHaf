@@ -51,6 +51,12 @@
                     hx-swap="innerHTML">
                 <i data-lucide="plus-circle" class="me-1" style="width: 16px; height: 16px;"></i><?= lang('Payroll.generateForBranch') ?>
             </button>
+       
+
+            <a class="btn btn-outline-secondary rounded-pill" href="<?= site_url('payroll-sheet/' . $period->hash_id) ?>" target="_blank" rel="noopener noreferrer">
+                                                        <i data-lucide="file-text" class="me-2" style="width: 16px; height: 16px;"></i>
+                                                        Payroll Sheet
+                                                    </a>
             <button type="button"
                     class="btn btn-primary rounded-pill"
                     hx-get="<?= $adminLink ?>export-modal/<?= $period->hash_id ?>"

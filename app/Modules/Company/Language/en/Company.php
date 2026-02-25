@@ -36,6 +36,8 @@ return [
     'region' => 'Region',
     'houseNumber' => 'House number',
     'address' => 'Address',
+    'woreda' => 'Woreda',
+    'subcity' => 'Subcity',
     'contactInformation' => 'Contact information',
     'companyDetails' => 'Company details',
     'location' => 'Location',
