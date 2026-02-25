@@ -179,10 +179,11 @@ return [
     
     'new' => 'New',
     'notes' => 'Notes',
+    'labelSelectDeliveryTime' => 'Select delivery time',
     'copyQuote' => 'Copy proforma?',
     'wantCopyQuote' => 'Do you want to create a copy of this proforma invoice?',
     'yesCopyQuote' => 'Yes, copy it!',
-
+    'labelSelectWarrantyPeriod' => 'Select warranty period',
     'notAuthorizedToUpdatedAlreadyApprovedQuote' =>
         'This proforma invoice has been approved and cannot be edited. Please contact your administrator if further changes are required.',
 
@@ -196,4 +197,23 @@ return [
     'manufacturer' => 'Manufacturer',
     'countryOfOrigin' => 'Country of origin',
     'yearOfManufacture' => 'Year of manufacture',
+    'none' => 'None',
+    'labelBank' => 'Select bank (if applicable)',   
+    'labelSelectPaymentMethod' => 'Select payment method',
+    'labelSubTotal' => 'Sub total',
+    'labelTotal' => 'Total',
+    'labelVat' => 'VAT',
+    'labelGrandTotal' => 'Grand total',
+    'labelChassisNumber' => 'Chassis number',
+    'labelEngineNumber' => 'Engine number',
+    'labelSearch' => 'Search',
+    'labelBillTo' => 'Bill to',
+    'labelTin' => 'TIN',
+    'labelCompanyName' => 'Company name',
+    'labelAddress' => 'Address',
+    'labelPhone' => 'Phone',
+    'labelSubCity' => 'Sub city',
+    'labelEmail' => 'Email',
+    'labelItems' => 'Items',
+
 ];

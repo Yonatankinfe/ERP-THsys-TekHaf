@@ -513,8 +513,6 @@ if (!function_exists('formatDuration')) {
 
     /**
      * 
-     *
-     
      */
     if (!function_exists('renderStepper')) {
         function renderStepper($currentStatus, $type = 'purchase_requisitions')
@@ -523,10 +521,14 @@ if (!function_exists('formatDuration')) {
                 'proformas' => [
                     'draft' => 'Draft',
                     'pending' => 'Pending Supervisor',
-                    //'pending_supervisor'  => 'Pending Supervisor',
                     'approved' => 'Approved',
                     'rejected' => 'Rejected',
                 ],
+                'sales_invoices' => [
+                    'draft' => 'Draft',
+                    'pending' => 'Pending',
+                    'approved' => 'Approved',
+                    ],                
 
                 'store_requisitions' => [
                     'draft' => 'Draft',
