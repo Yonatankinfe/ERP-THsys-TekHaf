@@ -1,6 +1,4 @@
-<?php 
-
-$this->extend('master') ?>
+<?php $this->extend('master') ?>
 
 <?php $this->section('main') ?>
 <div class="container-fluid px-4">

@@ -55,7 +55,9 @@ class SalesInvoicesController extends AdminController
         $this->vehicleModel = new VehiclesIdentificationModel();
     }
 
-    // Sales invoices list
+    /**
+     * Display the list of sales invoices
+     */
     public function list()
     {
         $itsMe = auth()->user()->can('salesinvoices.list') && auth()->id() > 0;
@@ -125,14 +127,8 @@ class SalesInvoicesController extends AdminController
             $salesRepLastName = esc($user->last_name);
         }
 
-        // will need to replace next with
-        $this->salesInvoiceFilter->filter($this->request->getPost('filters'));
-
-        $view = $this->request->is('post')
-            ? $this->viewPrefix . '_table'
-            : $this->viewPrefix . 'sales_invoice_list';
-
-        return $this->render($view, [
+        $view = $this->viewPrefix . 'sales_invoices/list';
+        $data = [
             'salesInvoice' => $salesInvoice,
             'salesRepFirstName' => $salesRepFirstName,
             'salesRepLastName ' => $salesRepLastName,
@@ -141,7 +137,8 @@ class SalesInvoicesController extends AdminController
             'todaySum' => $todaySum,
             'past7DaysSum' => $past7DaysSum,
             'past30DaysSum' => $past30DaysSum,
-        ]);
+        ];
+        return $this->render($view, $data);
     }
 
     
@@ -228,16 +225,18 @@ class SalesInvoicesController extends AdminController
             $financialDocument->id,
         );
 
-        helper('form');
-
-        return $this->render($this->viewPrefix . 'sales_invoice_show', [
+        //helper('form');
+        $view = $this->viewPrefix . 'sales_invoices/show';
+        $data = [
             'hash_id' => $hash_id,
             'financialDocument' => $financialDocument,
             'client' => $client,
             'agent' => $agent,
             'items' => $financialDocumentItems,
             'adminLink' => $this->adminLink,
-        ]);
+        ];
+
+        return $this->render($view, $data);
     }
 
 
@@ -276,15 +275,18 @@ class SalesInvoicesController extends AdminController
 
         $hash_id = $this->generateUniqueHashId();
         $salesTypeOptions = $financialDocumentModel->getSalesTypeOptions();
-
-        return $this->render($this->viewPrefix . 'sales_invoice_form', [
+        
+        $view = $this->viewPrefix . 'sales_invoices/form';
+        $data = [
             'financialDocument' => $financialDocument,
             'hash_id' => $hash_id,
             'reference_number' => $referenceNumber,
             'salesTypeOptions' => $salesTypeOptions,
             'vehicles' => $vehicles,
             'adminLink' => $this->adminLink,
-        ]);
+        ];
+
+        return $this->render($view, $data);
     }
 
     
@@ -391,7 +393,8 @@ class SalesInvoicesController extends AdminController
         $salesTypeOptions = $financialDocumentModel->getSalesTypeOptions();
 
         helper('form');
-        return $this->render($this->viewPrefix . 'sales_invoice_form', [
+        $view = $this->viewPrefix . 'sales_invoices/form';
+        $data = [
             'hash_id' => $hash_id,
             'financialDocument' => $financialDocument,
             'items' => $items,
@@ -399,7 +402,9 @@ class SalesInvoicesController extends AdminController
             'salesTypeOptions' => $salesTypeOptions,
             'vehicles' => $vehicles,
             'adminLink' => $this->adminLink,
-        ]);
+        ];
+
+        return $this->render($view, $data);
     }
 
     /**
@@ -639,9 +644,6 @@ class SalesInvoicesController extends AdminController
                         );
                     }
 
-
-
-                    
                     $itemId = $requestData['itemid'][$index];
                     $itemQuantity =  $requestData['itemquantity'][$index];
                     $item = $itemModel->find($itemId);
@@ -662,8 +664,6 @@ class SalesInvoicesController extends AdminController
                             exit();
                         }
                     }
-
-
                 }
             }
 
@@ -679,7 +679,6 @@ class SalesInvoicesController extends AdminController
                     lang('FinancialDocuments.salesInvoice'),
                 ]),
             );
-
                    
             return $this->response
                 ->setHeader(
@@ -694,19 +693,10 @@ class SalesInvoicesController extends AdminController
                 'Error saving financial document: ' . $e->getMessage(),
             );
 
-            /*return redirect()
-                ->to($currentUrl)
-                ->withInput()
-                ->with('error', lang('Bonfire.unexpectedError'));
-                */
-
                 echo alert('danger', $e->getMessage());
                 exit();
         }
     }
-
-
-
 
      /**
      * Display the Print form for a single sales invoice.
@@ -792,14 +782,17 @@ class SalesInvoicesController extends AdminController
 
         helper('form');
 
-        return $this->render($this->viewPrefix . 'sales_invoice_print', [
+        $view = $this->viewPrefix . 'sales_invoices/print';
+        $data = [
             'hash_id' => $hash_id,
             'financialDocument' => $financialDocument,
             'client' => $client,
             'agent' => $agent,
             'items' => $financialDocumentItems,
             'adminLink' => $this->adminLink,
-        ]);
+        ];
+
+        return $this->render($view, $data);
     }
 
     /**
@@ -839,48 +832,6 @@ class SalesInvoicesController extends AdminController
             ->with(
                 'message',
                 lang('Bonfire.resourceDeleted', [lang('Invoices.item')]),
-            );
-    }
-
-    /**
-     * Deletes multiple salesrep from the database.
-     * Called via the checked() records in the table.
-     */
-    public function deleteBatch()
-    {
-        if (!auth()->user()->can('invoices.delete')) {
-            return redirect()
-                ->back()
-                ->with('error', lang('Bonfire.notAuthorized'));
-        }
-
-        $ids = $this->request->getPost('selects');
-
-        if (empty($ids)) {
-            return redirect()
-                ->back()
-                ->with(
-                    'error',
-                    lang('Bonfire.resourcesNotSelected', [
-                        lang('Invoices.salesrep'),
-                    ]),
-                );
-        }
-        $ids = array_keys($ids);
-
-        $salesInvoiceModel = model($this->modelPrefix . 'InvoiceModel');
-
-        if (!$salesInvoiceModel->delete($ids)) {
-            return redirect()
-                ->back()
-                ->with('error', lang('Bonfire.unknownError'));
-        }
-
-        return redirect()
-            ->back()
-            ->with(
-                'message',
-                lang('Bonfire.resourcesDeleted', [lang('Invoices.salesrep')]),
             );
     }
 
@@ -929,6 +880,9 @@ class SalesInvoicesController extends AdminController
         }
         return $inputSlug;
     }
+    /**
+     * 
+     */
 
     private function flattenArray($array, $key)
     {
@@ -939,6 +893,9 @@ class SalesInvoicesController extends AdminController
         return $result;
     }
 
+    /**
+     * 
+     */
     private function getTinyMCE()
     {
         $viewMeta = service('viewMeta');
@@ -956,6 +913,9 @@ class SalesInvoicesController extends AdminController
         $viewMeta->addRawScript($script);
     }
 
+    /**
+     * 
+     */
     public function generateUniqueHashId()
     {
         // Generate 16 random bytes of binary data
@@ -967,7 +927,9 @@ class SalesInvoicesController extends AdminController
         return $hashId;
     }
 
-    // Generate reference number
+    /**
+     * Generate reference number
+     */
     public function generateReferenceNumber($type = 'cash_sales_invoice')
     {
         $db = \Config\Database::connect();
@@ -1028,6 +990,9 @@ class SalesInvoicesController extends AdminController
     }
 
     // lastReference
+    /**
+     * 
+     */
     private function generateNextReferenceNumber($lastReference)
     {
         $currentYear = date('Y');
@@ -1234,6 +1199,9 @@ class SalesInvoicesController extends AdminController
     }
 
     //
+    /**
+     * 
+     */
     protected function getInvoiceItems($financialDocumentId)
     {
         // Load the FinancialDocumentModel

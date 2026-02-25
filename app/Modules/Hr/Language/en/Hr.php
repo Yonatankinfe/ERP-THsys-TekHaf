@@ -2942,6 +2942,8 @@ return [
     'id'              => 'ID',
     'excerpt'         => 'Excerpt',
     'updated'         => 'Updated',
+    'experience' => 'Experience',
+    'any' => 'Any',
     'transfersClassByCat' => 'Transfers classified by category',
     'reviewComment' => 'Review comment',
 ];
