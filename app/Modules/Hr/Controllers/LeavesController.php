@@ -217,7 +217,7 @@ class LeavesController extends AdminController
             'employeeName' => $employeeName ? $employeeName->first_name . ' ' . $employeeName->last_name : '',
             'leave' => $leave,
             'leaveTypeNames' => $leaveTypeNames,
-            'pager' => $this->leavesFilter->pager,
+           'pager' => $this->leavesFilter->pager,
             'adminLink' => $this->adminLink,
         ];
 
@@ -254,6 +254,314 @@ class LeavesController extends AdminController
             'leaveRequest' => $leaveRequest,
         ];
     }
+
+    /**
+     * display import modal
+     * 
+     * @return \CodeIgniter\HTTP\Response
+     */
+    public function importLeaveShow()
+    {
+
+        $employees = $this->leaveBalanceModel->getEmployeesWithoutBalance();
+
+        helper('form');
+
+        $view = $this->viewPrefix . 'leaves/_import';
+
+        $data = [
+            'adminLink' => $this->adminLink,
+            'employees' => $employees,
+        ];
+
+        return $this->render($view,$data);
+
+    }
+
+ 
+
+   /**
+     * save imported leave data from excel,csv file
+     *
+     * @return \CodeIgniter\HTTP\RedirectResponse
+     */
+    public function importLeave()
+    {
+        if (!auth()->user()->can("employees.edit")) {
+            return redirect()
+                ->to($this->adminLink)
+                ->with("error", lang("Bonfire.notAuthorized"));
+        }
+
+        $file = $this->request->getFile('upload_file');
+
+        if (!$file || !$file->isValid()) {
+            echo alert('danger', "No valid file uploaded.");
+            exit();
+        }
+
+        $extension = strtolower($file->getExtension());
+
+        if (!in_array($extension, ['csv', 'xlsx'])) {
+            echo alert('danger', "Unsupported file format. Only CSV or XLSX files are allowed.");
+            exit();
+        }
+
+        try {
+            $filePath = $file->getTempName();
+            $rows = [];
+
+            if ($extension === 'csv') {
+                $handle = fopen($filePath, 'r');
+                if ($handle === false) {
+                    throw new \Exception("Failed to open CSV file.");
+                }
+
+                $tempRows = [];
+                while (($row = fgetcsv($handle)) !== false) {
+                    $tempRows[] = $row;
+                }
+                fclose($handle);
+
+                $header = array_shift($tempRows);
+                foreach ($header as &$h) {
+                    $h = preg_replace('/\s*\(.*?\)\s*/', '', $h);
+                    $h = strtolower(preg_replace('/\s+/', '_', trim($h)));
+                }
+                unset($h);
+
+                foreach ($tempRows as $row) {
+                    $row = array_pad($row, count($header), '');
+                    $rows[] = array_combine($header, $row);
+                }
+
+            } elseif ($extension === 'xlsx') {
+                $zip = new \ZipArchive();
+                if ($zip->open($filePath) !== true) {
+                    throw new \Exception("Failed to open XLSX file.");
+                }
+
+                $sharedStringsXml = $zip->getFromName('xl/sharedStrings.xml');
+                $stringArr = [];
+                if ($sharedStringsXml !== false) {
+                    $strings = simplexml_load_string($sharedStringsXml);
+                    if ($strings !== false) {
+                        foreach ($strings->si as $si) {
+                            // Concatenate all <t> elements inside <si> to handle rich text
+                            $text = '';
+                            foreach ($si->r as $r) {
+                                $text .= (string) $r->t;
+                            }
+                            if (empty($text)) {
+                                $text = (string) $si->t;
+                            }
+                            $stringArr[] = $text;
+                        }
+                    }
+                }
+
+                $sheetXml = $zip->getFromName('xl/worksheets/sheet1.xml');
+                if ($sheetXml === false) {
+                    throw new \Exception("Invalid XLSX file: missing sheet1.xml.");
+                }
+
+                $sheet = simplexml_load_string($sheetXml);
+                if ($sheet === false) {
+                    throw new \Exception("Failed to parse sheet1.xml.");
+                }
+
+                $tempRows = [];
+                foreach ($sheet->sheetData->row as $xmlRow) {
+                    $rowData = [];
+                    foreach ($xmlRow->c as $c) {
+                        $attr = $c->attributes();
+                        $ref  = (string) $attr['r'];
+                        preg_match('/([A-Z]+)(\d+)/', $ref, $matches);
+                        $colLetter = $matches[1];
+                        $colIndex  = 0;
+                        for ($i = 0; $i < strlen($colLetter); $i++) {
+                            $colIndex = $colIndex * 26 + (ord(strtoupper($colLetter[$i])) - ord('A') + 1);
+                        }
+                        $colIndex--;
+
+                        if (isset($attr['t']) && $attr['t'] == 's') {
+                            $index = (int) $c->v;
+                            $value = $stringArr[$index] ?? '';
+                        } else {
+                            $value = (string) $c->v;
+                        }
+
+                        $rowData[$colIndex] = $value;
+                    }
+                    $tempRows[] = $rowData;
+                }
+                $zip->close();
+
+                $maxCols = 0;
+                foreach ($tempRows as $r) {
+                    if (!empty($r)) {
+                        $maxCols = max($maxCols, max(array_keys($r)) + 1);
+                    }
+                }
+
+                for ($i = 0; $i < count($tempRows); $i++) {
+                    $full = array_fill(0, $maxCols, '');
+                    foreach ($tempRows[$i] as $k => $v) {
+                        $full[$k] = trim($v);
+                    }
+                    $tempRows[$i] = $full;
+                }
+
+                $header = array_shift($tempRows);
+                foreach ($header as &$h) {
+                    $h = preg_replace('/\s*\(.*?\)\s*/', '', $h);
+                    $h = strtolower(preg_replace('/\s+/', '_', trim($h)));
+                }
+                unset($h);
+
+                foreach ($tempRows as $row) {
+                    $rows[] = array_combine($header, $row);
+                }
+            }
+
+            // ---------------------------------------------------------------
+            // Process leave balance rows
+            // ---------------------------------------------------------------
+            $successCount  = 0;
+            $skippedCount  = 0;
+            $errorMessages = [];
+            $rowIndex      = 2;
+
+            // Adjust model names to match your application
+            $leaveBalanceModel = model('LeaveBalanceModel');
+            $today             = date('Y-m-d');
+
+            foreach ($rows as $data) {
+                // Skip completely empty rows
+                if (empty(trim(implode('', array_values($data))))) {
+                    $rowIndex++;
+                    continue;
+                }
+
+                $employeeCode   = trim($data['employee_code']   ?? '');
+                //$leaveTypeId    = trim($data['leave_type_id']   ?? '');
+                $currentBalance = trim($data['current_balance'] ?? '');
+                $hireDate = trim($data['hire_date'] ?? '');
+
+                // Convert Excel serial number to real date
+                $hireDate = $this->excelDateToPhp($hireDate);
+
+
+                // --- Validate employee code ---
+                if (empty($employeeCode)) {
+                    $errorMessages[] = "Row {$rowIndex}: Employee code is missing.";
+                    $rowIndex++;
+                    continue;
+                }
+
+                // --- Skip if current balance is empty ---
+                if ($currentBalance === '' || $currentBalance === null) {
+                    $skippedCount++;
+                    $rowIndex++;
+                    continue;
+                }
+
+                // --- Validate balance is numeric ---
+                if (!is_numeric($currentBalance)) {
+                    $errorMessages[] = "Row {$rowIndex}: Current balance '{$currentBalance}' is not a valid number.";
+                    $rowIndex++;
+                    continue;
+                }
+
+                // --- Look up employee by employee_code ---
+                $employeeRecord = $this->employeesModel
+                    ->where('employee_code', $employeeCode)
+                    ->first();
+
+                if (!$employeeRecord) {
+                    $errorMessages[] = "Row {$rowIndex}: No employee found with code '{$employeeCode}'.";
+                    $rowIndex++;
+                    continue;
+                }
+
+                $employeeId = $employeeRecord->id ?? $employeeRecord['id'];
+
+                // --- Use current date if hire_date is null/empty ---
+                if (empty($hireDate) || $hireDate === '0000-00-00' || strtotime($hireDate) === false) {
+                    $hireDate = $today;
+                }
+
+                $annualLeaveType = $this->leaveTypeModel->getAnnualLeaveType();
+                $leaveTypeId =  $annualLeaveType->id ?? '2';
+                // --- Build the leave balance record ---
+                $leaveBalanceData = [
+                    'hash_id'         => $this->generateUniqueHashId(),
+                    'employee_id'     => $employeeId,
+                    'leave_type_id'   => $leaveTypeId,   // map to your actual column name
+                    'current_balance' => (float) $currentBalance,
+                    'data'       => $hireDate,
+                    'note'      => 'Mass import',
+                ];
+
+                // --- Check if a record already exists (upsert logic) ---
+                $existing = $leaveBalanceModel
+                    ->where('employee_id', $employeeId)
+                    ->where('leave_type_id', $leaveTypeId)
+                    ->first();
+
+                if ($existing) {
+                    $existingId = $existing->id ?? $existing['id'];
+                    $saved = $leaveBalanceModel->update($existingId, $leaveBalanceData);
+                } else {
+                    $saved = $leaveBalanceModel->insert($leaveBalanceData);
+                }
+
+                if ($saved === false) {
+                    $errorMessages[] = "Row {$rowIndex}: Failed to save leave balance. "
+                        . implode(', ', $leaveBalanceModel->errors());
+                    $rowIndex++;
+                    continue;
+                }
+
+                $successCount++;
+                $rowIndex++;
+            }
+
+            // ---------------------------------------------------------------
+            // Build response message
+            // ---------------------------------------------------------------
+            $message = "Imported {$successCount} leave balance record(s) successfully.";
+
+            if ($skippedCount > 0) {
+                $message .= " Skipped {$skippedCount} row(s) with empty balance.";
+            }
+
+            if (!empty($errorMessages)) {
+                $message .= " Errors: " . implode('; ', $errorMessages);
+                echo alert('warning', $message);
+            } else {
+                echo alert('success', $message);
+
+                $this->response->setHeader('HX-Trigger', 'leaveBalanceTable:refresh');
+
+
+            }
+
+        } catch (\Exception $e) {
+            echo alert('danger', "Import failed: " . $e->getMessage());
+        }
+    }
+
+    // --- Convert Excel serial date if needed ---
+    public function excelDateToPhp($value) {
+        if (is_numeric($value) && (int)$value > 0) {
+            // Excel epoch starts 1899-12-30
+            $unixTimestamp = ((int)$value - 25569) * 86400;
+            return date('Y-m-d', $unixTimestamp);
+        }
+        return $value;
+    }
+
 
     /**
      * Get annual leave specific data for an employee

@@ -233,7 +233,7 @@
             </div>
            
             <div class="table-responsive">
-                <table class="table table-borderless table-hover align-middle" id="all-performances-table">
+                <table class="table table-border-1 table-hover align-middle" id="all-performances-table">
                     <thead>
                         <tr>
                             <th class="px-4 py-3"><?= lang('Hr.title') ?></th>

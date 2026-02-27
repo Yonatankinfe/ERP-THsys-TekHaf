@@ -363,7 +363,7 @@ class PerformancesController extends AdminController
             return redirect()->to($this->adminLink)->with('message', $message);
         }
 
-        return redirect()->back()->with('error', lang('Hr.updateFailed'));
+        return redirect()->to($this->adminLink)->with('error', lang('Hr.updateFailed'));
     }
 
 
@@ -1495,12 +1495,12 @@ class PerformancesController extends AdminController
         $updated = $this->performancesGoalsModel->updatePerformanceGoalByHashId($hash_id,$data);
         if ($updated) {
          return redirect()
-               ->to($this->adminLink.'showDepartmentCEO'.'/'.$departmentHashId.'/'.$performane->hash_id)
+               ->to($url)
                 ->with("message",lang("Hr.successfullyScoreAdded"));
         }
 
         return redirect()
-            ->to($this->adminLink.'showDepartmentCEO'.'/'.$departmentHashId.'/'.$performane->hash_id)
+            ->to($url)
             ->with("message",lang("Hr.successfullyScoreAdded"));
     }
 

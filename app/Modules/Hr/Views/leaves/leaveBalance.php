@@ -1,8 +1,47 @@
 <?php $this->extend('master') ?>
 <?php $this->section('main') ?>
 <x-page-head>
-    <a href="<?= $adminLink ?>" class="back">&larr; <?= lang('Hr.leaveTitle') ?></a>
-    <h2><?= lang('Hr.addBalance') ?></h2> 
+    <div class="row align-items-center">
+        <a href="<?= $adminLink ?>" class="back">&larr; <?= lang('Hr.leaveTitle') ?></a>
+        <div class="col">
+            <h2><?= lang('Hr.addBalance') ?></h2> 
+    
+        </div>
+        <?php if (auth()->user()->can('employees.create') || 
+                    auth()->user()->inGroup('superadmin') ||
+                    auth()->user()->inGroup('admin') || 
+                    auth()->user()->inGroup('ceo')): 
+                ?>
+                <div class="col-auto">
+                    <div class="d-flex align-items-center gap-2">
+                        <!-- New button -->
+                        
+                        <div class="dropdown">
+                            <button class="btn btn-outline-secondary border-0 rounded-pill px-3 py-2"
+                                    type="button"
+                                    id="leaveOptions"
+                                    data-bs-toggle="dropdown"
+                                    aria-expanded="false">
+                                <i class="fas fa-ellipsis-v"></i>
+                            </button>
+
+                            <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="leaveOptions">
+                                <li>
+                                    <button class="dropdown-item cursor-pointer"
+                                        hx-get="<?= url_to('leave-import') ?>"
+                                        hx-target="#modals-container"
+                                        hx-trigger="click"
+                                        hx-swap="innerHTML"
+                                        _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
+                                        <?= lang('Hr.import') ?>
+                                    </button>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            <?php endif; ?>
+        </div>
 </x-page-head>
 
 <?php
@@ -73,7 +112,15 @@ if (!empty($employees)) {
 </x-admin-box>
 
 <x-admin-box>
-    <div class="table-responsive">
+    <div class="table-responsive" id="list-employees-container"
+            hx-get="<?= $adminLink.'addLeaveBalance' ?>"
+            hx-trigger="leaveBalanceTable:refresh from:body"
+            hx-target="this"
+            hx-swap="innerHTML"
+            hx-select="#list-employees-container"
+        >
+        
+    
         <table class="table table-border-1 table-hover align-middle" id="employees-table">
             <thead>
                 <tr>
@@ -106,7 +153,9 @@ if (!empty($employees)) {
                                             <?= $fullName ?: 'N/A' ?>
                                         </div>
                                         <div class="small text-muted px-2">
-                                            +251 <?= esc($emp->cell_phone ?? 'N/A') ?>
+                                            <?php if (!empty($emp->cell_phone)): ?>
+                                                +251 <?= esc($emp->cell_phone ?? 'N/A') ?>
+                                            <?php endif; ?>
                                         </div>
                                     </div>
                                 </div>
@@ -151,84 +200,85 @@ if (!empty($employees)) {
                 <?php endif; ?>
             </tbody>
         </table>
+        <script>
+            $(document).ready(function() {
+                // --- DataTable Initialization ---
+                const table = $('#employees-table').DataTable({
+                    "searching": true,
+                    "dom": 'lrtip', 
+                    "responsive": true,
+                    "autoWidth": false,
+                    "columnDefs": [
+                        { "orderable": false, "targets": 4 } // Disable sorting on Actions column
+                    ],
+                });
+
+                // --- Get references to the DOM elements ---
+                const filterToggleButton = $('#filter-toggle-button');
+                const filterPanel = $('#filter-panel');
+                const clearButton = $('#clear-filters-button');
+
+                // --- Real-time search from the main search bar ---
+                $('#search-filter').on('keyup', function() {
+                    table.search(this.value).draw();
+                });
+
+                // --- Job Title Filter (column search) ---
+                $('#job-title-filter').on('change', function() {
+                    const jobTitle = $(this).val();
+                    table.column(2).search(jobTitle).draw();
+                });
+
+                // --- Hire Year Filter (custom search) ---
+                $('#hire-year-filter').on('change', function() {
+                    const year = $(this).val();
+                    $.fn.dataTable.ext.search.push(
+                        function(settings, data, dataIndex) {
+                            if (!year) return true;
+                            // Get the hire year from the data-hire-year attribute
+                            const hireYear = parseInt($(table.row(dataIndex).node()).find('td:eq(3)').attr('data-hire-year')) || 0;
+                            return hireYear.toString() === year;
+                        }
+                    );
+                    table.draw();
+                    $.fn.dataTable.ext.search.pop();
+                });
+
+                // --- Function to toggle the filter panel's visibility ---
+                const toggleFilterPanel = () => {
+                    filterPanel.toggleClass('d-none');
+                };
+
+                // --- Event Listeners for the Filter Panel ---
+                filterToggleButton.on('click', function(event) {
+                    event.stopPropagation();
+                    toggleFilterPanel();
+                });
+
+                // --- Clear all filters and redraw the table ---
+                clearButton.on('click', function() {
+                    $('#job-title-filter').val('');
+                    $('#hire-year-filter').val('');
+                    
+                    $.fn.dataTable.ext.search.length = 0;
+                    table.columns().search('').draw();
+
+                    toggleFilterPanel();
+                });
+
+                // --- Close the panel if clicking outside of it ---
+                $(window).on('click', function(event) {
+                    if (!filterPanel.hasClass('d-none') && !filterPanel.is(event.target) && filterPanel.has(event.target).length === 0 && !filterToggleButton.is(event.target) && filterToggleButton.has(event.target).length === 0) {
+                        toggleFilterPanel();
+                    }
+                });
+            });
+            </script>
     </div>
 </x-admin-box>
 
 <?php $this->endSection() ?>
 
 <?php $this->section('scripts') ?>
-<script>
-$(document).ready(function() {
-    // --- DataTable Initialization ---
-    const table = $('#employees-table').DataTable({
-        "searching": true,
-        "dom": 'lrtip', 
-        "responsive": true,
-        "autoWidth": false,
-        "columnDefs": [
-            { "orderable": false, "targets": 4 } // Disable sorting on Actions column
-        ],
-    });
 
-    // --- Get references to the DOM elements ---
-    const filterToggleButton = $('#filter-toggle-button');
-    const filterPanel = $('#filter-panel');
-    const clearButton = $('#clear-filters-button');
-
-    // --- Real-time search from the main search bar ---
-    $('#search-filter').on('keyup', function() {
-        table.search(this.value).draw();
-    });
-
-    // --- Job Title Filter (column search) ---
-    $('#job-title-filter').on('change', function() {
-        const jobTitle = $(this).val();
-        table.column(2).search(jobTitle).draw();
-    });
-
-    // --- Hire Year Filter (custom search) ---
-    $('#hire-year-filter').on('change', function() {
-        const year = $(this).val();
-        $.fn.dataTable.ext.search.push(
-            function(settings, data, dataIndex) {
-                if (!year) return true;
-                // Get the hire year from the data-hire-year attribute
-                const hireYear = parseInt($(table.row(dataIndex).node()).find('td:eq(3)').attr('data-hire-year')) || 0;
-                return hireYear.toString() === year;
-            }
-        );
-        table.draw();
-        $.fn.dataTable.ext.search.pop();
-    });
-
-    // --- Function to toggle the filter panel's visibility ---
-    const toggleFilterPanel = () => {
-        filterPanel.toggleClass('d-none');
-    };
-
-    // --- Event Listeners for the Filter Panel ---
-    filterToggleButton.on('click', function(event) {
-        event.stopPropagation();
-        toggleFilterPanel();
-    });
-
-    // --- Clear all filters and redraw the table ---
-    clearButton.on('click', function() {
-        $('#job-title-filter').val('');
-        $('#hire-year-filter').val('');
-        
-        $.fn.dataTable.ext.search.length = 0;
-        table.columns().search('').draw();
-
-        toggleFilterPanel();
-    });
-
-    // --- Close the panel if clicking outside of it ---
-    $(window).on('click', function(event) {
-        if (!filterPanel.hasClass('d-none') && !filterPanel.is(event.target) && filterPanel.has(event.target).length === 0 && !filterToggleButton.is(event.target) && filterToggleButton.has(event.target).length === 0) {
-            toggleFilterPanel();
-        }
-    });
-});
-</script>
 <?php $this->endSection() ?>

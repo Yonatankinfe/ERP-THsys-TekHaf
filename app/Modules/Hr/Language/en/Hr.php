@@ -2159,6 +2159,7 @@ return [
     'trainingTitle'       => 'Training',
     'training'            => 'training',
     'draft' => 'Draft',
+    'importLeave' => 'Import leave',
     'about' => 'About',
     'transferTitle' => 'Training',
     'trainingStatusLabel' => 'Training status',

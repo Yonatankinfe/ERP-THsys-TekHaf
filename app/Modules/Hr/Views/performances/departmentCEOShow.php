@@ -53,7 +53,7 @@
             <div class="col-auto">
                 <button type="button"
                         class="btn btn-primary d-flex align-items-center gap-2 rounded-pill submit-performance-btn"
-                        data-hash="<?= esc($hashId) ?>"> <!-- Use $hashId here for consistency; fallback is empty string -->
+                        data-hash="<?= esc($hashId = $assignment->hash_id) ?>"> <!-- Use $hashId here for consistency; fallback is empty string -->
                          <?= lang('Hr.submit') ?>
                     </button>  <!-- Make sure $performanceHashId is available in your view -->
                     
