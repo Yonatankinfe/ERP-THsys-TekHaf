@@ -302,6 +302,9 @@ class AuthGroups extends BonfireAuthGroups
         'disciplines.delete'        => 'Can delete existing discipline',
         'disciplines.settings'      => 'Can manage discipline settings in admin area',
 
+        'exits.view'                => 'Can view exit requests',
+        'exits.approve'             => 'Can review/approve/reject exit requests',
+
 
         'trainings.list'          => 'Can view list of trainings',
         'trainings.view'          => 'Can view training details',

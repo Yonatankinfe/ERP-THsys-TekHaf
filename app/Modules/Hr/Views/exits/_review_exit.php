@@ -1,0 +1,163 @@
+<div id="modal-backdrop" class="modal-backdrop fade show" style="display:block;" onclick="closeModal()"></div>
+
+<div class="modal fade show" id="modal" style="display:block;" aria-modal="true" role="dialog">
+    <div class="modal-dialog modal-xl">
+        <form method="post">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><?= lang('Hr.review') ?></h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="<?= lang('Hr.cancel') ?>" onclick="closeModal()"></button>
+                </div>
+                <div class="modal-body">
+                    <?php
+                        $status = strtolower((string) ($exit['status'] ?? 'draft'));
+                    ?>
+                    <div class="mb-3">
+                        <ul class="odoo-stepper">
+                            <li class="step <?= $status === 'draft' ? 'active' : '' ?>"><?= lang('Hr.statusDraft') ?></li>
+                            <li class="step <?= $status === 'submitted' ? 'active' : '' ?>"><?= lang('Hr.statusSubmitted') ?></li>
+                            <li class="step <?= $status === 'clearing' ? 'active' : '' ?>"><?= lang('Hr.statusClearing') ?></li>
+                            <li class="step <?= $status === 'completed' ? 'active' : '' ?>"><?= lang('Hr.statusCompleted') ?></li>
+                            <li class="step <?= $status === 'approved' ? 'active' : '' ?>"><?= lang('Hr.statusApproved') ?></li>
+                            <li class="step <?= $status === 'rejected' ? 'active' : '' ?>"><?= lang('Hr.statusRejected') ?></li>
+                        </ul>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label"><?= lang('Hr.name') ?></label>
+                        <div class="form-control-plaintext fw-semibold">
+                            <?= esc($employeeName) ?>
+                        </div>
+                    </div>
+                    <?php if (($exit['status'] ?? '') === 'approved'): ?>
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label">Approved by</label>
+                                <div class="form-control-plaintext">
+                                    <?= esc($approvedByName ?? 'N/B') ?>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Approved at</label>
+                                <div class="form-control-plaintext">
+                                    <?= esc($exit['approved_at'] ?? '') ?>
+                                </div>
+                            </div>
+                        </div>
+                    <?php endif; ?>
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-4">
+                            <label class="form-label"><?= lang('Hr.exitType') ?></label>
+                            <div class="form-control-plaintext">
+                                <?= esc($exit['exit_type']) ?>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label"><?= lang('Hr.requestedAt') ?></label>
+                            <div class="form-control-plaintext">
+                                <?= esc($exit['requested_at']) ?>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label"><?= lang('Hr.lastWorkingDate') ?></label>
+                            <div class="form-control-plaintext">
+                                <?= esc($exit['last_working_date']) ?>
+                            </div>
+                        </div>
+                    </div>
+                  <div
+    class="border rounded p-2"
+    style="
+        min-height: 80px;
+        
+        overflow-wrap: break-word;
+    "
+>
+    <?= $exit['reason_text'] ?? '' ?>
+</div>
+                    <?php if (! empty($exit['letter_file'])): ?>
+                        <?php
+                            $storedPath     = $exit['letter_file'];
+                            $normalizedPath = str_replace('\\', '/', $storedPath);
+                            if (strpos($normalizedPath, 'public/') === 0) {
+                                $normalizedPath = substr($normalizedPath, strlen('public/'));
+                            }
+                        ?>
+                        <div class="mb-3">
+                            <label class="form-label"><?= lang('Hr.letterFile') ?></label>
+                            <div>
+                                <a href="<?= base_url($normalizedPath) ?>" target="_blank">
+                                    <?= basename($normalizedPath) ?>
+                                </a>
+                            </div>
+                        </div>
+                    <?php endif; ?>
+                    <?php if (! empty($clearances ?? [])): ?>
+                        <div class="mb-3">
+                            <label class="form-label"><?= lang('Hr.clearance') ?></label>
+                            <div class="table-responsive">
+                                <table class="table table-sm table-bordered mb-0">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th><?= lang('Hr.clearanceDepartment') ?></th>
+                                            <th><?= lang('Hr.clearanceItem') ?></th>
+                                            <th><?= lang('Hr.clearancePriority') ?></th>
+                                            <th><?= lang('Hr.clearanceStatus') ?></th>
+                                            <th><?= lang('Hr.clearanceNotes') ?></th>
+                                            <th>Completed By</th>
+                                            <th>Completed At</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <?php foreach ($clearances as $item): ?>
+                                            <tr>
+                                                <td><?= esc(strtoupper($item['item_type'] ?? '')) ?></td>
+                                                <td><?= esc($item['label'] ?? '') ?></td>
+                                                <td><?= (int) ($item['priority'] ?? 1) ?></td>
+                                                <td>
+                                                    <span class="badge bg-secondary">
+                                                        <?= esc($item['status'] ?? '') ?>
+                                                    </span>
+                                                </td>
+                                                <td><?= esc($item['notes'] ?? '') ?></td>
+                                                <td><?= esc($item['completed_by_name'] ?? '') ?></td>
+                                                <td><?= esc($item['completed_at'] ?? '') ?></td>
+                                            </tr>
+                                        <?php endforeach; ?>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    <?php endif; ?>
+                    <div class="mb-3">
+                        <label for="approval_comment" class="form-label"><?= lang('Hr.approvalComment') ?></label>
+                        <textarea
+                            class="form-control"
+                            id="approval_comment"
+                            name="approval_comment"
+                            rows="3"
+                            <?= ($exit['status'] ?? '') === 'approved' ? 'readonly' : '' ?>><?= esc($exit['approval_comment'] ?? '') ?></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <?php if (! empty($canApprove) && ($exit['status'] ?? '') === 'completed'): ?>
+                        <button
+                            type="submit"
+                            class="btn btn-success rounded-pill"
+                            formaction="<?= $adminLink . 'approve/' . $exit['id'] ?>">
+                            <?= lang('Hr.approve') ?>
+                        </button>
+                        <button
+                            type="submit"
+                            class="btn btn-danger rounded-pill"
+                            formaction="<?= $adminLink . 'reject/' . $exit['id'] ?>">
+                            <?= lang('Hr.reject') ?>
+                        </button>
+                    <?php endif; ?>
+                    <button type="button" class="btn btn-light rounded-pill" data-bs-dismiss="modal" onclick="closeModal()">
+                        <?= lang('Hr.cancel') ?>
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
