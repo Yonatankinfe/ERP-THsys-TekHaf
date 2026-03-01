@@ -1,202 +1,268 @@
 <?php $this->extend('master') ?>
 <?php $this->section('main') ?>
 
+<x-page-head>
 
-<div class="page-head mt-3 mb-4">
-<div class="row">
-<div class="col">
-<a href="<?= site_url(ADMIN_AREA . '/items') ?>"
-class="back">&larr;
-<?= lang('Items.itemTitle') ?></a>
-<h2><?= old('title', $item->title ?? '') ?> | <?= old('code', $item->code ?? '') ?></h2>
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+        <div class="d-flex align-items-center gap-3">
+            <a href="<?= site_url(ADMIN_AREA . '/items') ?>" 
+               class="btn btn-outline-secondary btn-sm rounded-circle p-0" 
+               style="width: 38px; height: 38px; display: inline-flex; align-items: center; justify-content: center;">
+                <i class="fas fa-arrow-left"></i>
+            </a>
+            <div>
+                <div class="d-flex align-items-center gap-2 flex-wrap">
+                    <h1 class="h3 mb-0 fw-semibold"><?= old('title', $item->title ?? '') ?></h1>
+                    <span class="badge bg-primary-soft text-primary px-3 py-2 rounded-pill">
+                        <i class="fas fa-hashtag me-1"></i> <?= old('code', $item->code ?? '') ?>
+                    </span>
+                </div>
+                <p class="text-muted mb-0 mt-1">
+                    <i class="fas fa-tag me-1"></i> <?= lang('Items.itemTitle') ?> • 
+                    <?= old('category_type', esc(ucfirst(mb_strtolower($item->category_type))) ?? '') ?>
+                </p>
+            </div>
+        </div>
+        
+        <?php if (auth()->user()->can('items.edit')): ?>
+            <a class="btn btn-primary px-4 py-2 rounded-pill" href="<?= url_to('item-edit', $item->id) ?>">
+                <?= lang('Items.edit') ?>
+            </a>
+        <?php endif ?>
+    </div>
 
+</x-page-head>
+
+<x-admin-box>
+
+<!-- Quick Stats Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-lg-3">
+        <div class="card border-0 bg-gradient-primary-soft h-100">
+            <div class="card-body">
+                <div class="d-flex align-items-center">
+                    <div class="flex-shrink-0">
+                        <div class="avatar-sm bg-primary text-white rounded-3">
+                            <i class="fas fa-box"></i>
+                        </div>
+                    </div>
+                    <div class="flex-grow-1 ms-3">
+                        <h6 class="text-muted mb-1"><?= lang('Items.currentStock') ?></h6>
+                        <h4 class="mb-0 fw-bold"><?= old('current_quantity', $item->current_quantity ?? '0') ?></h4>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-sm-6 col-lg-3">
+        <div class="card border-0 bg-gradient-success-soft h-100">
+            <div class="card-body">
+                <div class="d-flex align-items-center">
+                    <div class="flex-shrink-0">
+                        <div class="avatar-sm bg-success text-white rounded-3">
+                            <i class="fas fa-dollar-sign"></i>
+                        </div>
+                    </div>
+                    <div class="flex-grow-1 ms-3">
+                        <h6 class="text-muted mb-1"><?= lang('Items.itemSellingPrice') ?></h6>
+                        <h4 class="mb-0 fw-bold"><?= number_format(old('price', $item->price ?? 0), 2) ?></h4>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-sm-6 col-lg-3">
+        <div class="card border-0 bg-gradient-info-soft h-100">
+            <div class="card-body">
+                <div class="d-flex align-items-center">
+                    <div class="flex-shrink-0">
+                        <div class="avatar-sm bg-info text-white rounded-3">
+                            <i class="fas fa-calculator"></i>
+                        </div>
+                    </div>
+                    <div class="flex-grow-1 ms-3">
+                        <h6 class="text-muted mb-1"><?= lang('Items.averageCost') ?></h6>
+                        <h4 class="mb-0 fw-bold"><?= number_format(old('weighted_average_cost', $item->weighted_average_cost ?? 0), 2) ?></h4>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-sm-6 col-lg-3">
+        <div class="card border-0 bg-gradient-warning-soft h-100">
+            <div class="card-body">
+                <div class="d-flex align-items-center">
+                    <div class="flex-shrink-0">
+                        <div class="avatar-sm bg-warning text-white rounded-3">
+                            <i class="fas fa-exclamation-triangle"></i>
+                        </div>
+                    </div>
+                    <div class="flex-grow-1 ms-3">
+                        <h6 class="text-muted mb-1"><?= lang('Items.itemMinimumStock') ?></h6>
+                        <h4 class="mb-0 fw-bold"><?= old('minimum_stock', $item->minimum_stock ?? '0') ?></h4>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
 </div>
 
-<div class="col-auto d-flex align-items-start gap-2">
-<?php if (auth()->user()->can('items.edit')): ?>
-    <a class="d-inline-flex align-items-center btn btn-primary text-decoration-none px-3 rounded-pill mb-1" href="<?= url_to('item-edit', $item->id) ?>"><?= lang('Items.edit') ?></a>
-<?php endif ?>
-</div>
+<!-- Modern Tabs Design -->
+<div class="card border-0 shadow-sm">
+    <div class="card-header bg-transparent border-0 pt-4 px-4">
+        <ul class="nav nav-tabs card-header-tabs" id="itemTabs" role="tablist">
+            <li class="nav-item" role="presentation">
+                <a href="#tabs-general" class="nav-link active" data-bs-toggle="tab" role="tab">
+                    <i class="fas fa-info-circle me-2"></i><?= lang('Items.general') ?>
+                </a>
+            </li>
+            <li class="nav-item" role="presentation">
+                <a href="#tabs-specs" class="nav-link" data-bs-toggle="tab" role="tab">
+                    <i class="fas fa-sliders-h me-2"></i><?= lang('Items.specifications') ?>
+                </a>
+            </li>
+            <li class="nav-item" role="presentation">
+                <a href="#tabs-notes" class="nav-link" data-bs-toggle="tab" role="tab">
+                    <i class="fas fa-sticky-note me-2"></i><?= lang('Items.notes') ?>
+                </a>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="history-tab" data-bs-toggle="tab" data-bs-target="#itemhistory" type="button" role="tab"
+                        hx-get="<?= url_to('item-history', $item->id) ?>" hx-trigger="click once" hx-target="#itemhistory" hx-swap="innerHTML">
+                    <i class="fas fa-history me-2"></i><?= lang('Items.labelHistory') ?>
+                </button>
+            </li>
+        </ul>
+    </div>
+    
+    <div class="card-body p-4">
+        <div class="tab-content" id="itemTabsContent">
+            <!-- General Tab -->
+            <div class="tab-pane fade show active" id="tabs-general" role="tabpanel">
+                <div class="row g-4">
+                    <!-- Left Column -->
+                    <div class="col-lg-6">
+                        <div class="card bg-light border-0">
+                            <div class="card-body">
+                                <h6 class="card-title mb-3">
+                                    <i class="fas fa-box-open me-2 text-primary"></i>Basic Information
+                                </h6>
+                                
+                                <div class="mb-3">
+                                    <label class="form-label text-muted small fw-semibold"><?= lang('Items.itemCode') ?></label>
+                                    <div class="input-group">
+                                        <span class="input-group-text bg-white"><i class="fas fa-hashtag text-muted"></i></span>
+                                        <input type="text" class="form-control bg-white" disabled value="<?= old('code', $item->code ?? '') ?>">
+                                    </div>
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <label class="form-label text-muted small fw-semibold"><?= lang('Items.labelName') ?></label>
+                                    <div class="input-group">
+                                        <span class="input-group-text bg-white"><i class="fas fa-tag text-muted"></i></span>
+                                        <input type="text" class="form-control bg-white" disabled value="<?= old('title', $item->title ?? '') ?>">
+                                    </div>
+                                </div>
+                                
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label text-muted small fw-semibold">Class</label>
+                                        <div class="input-group">
+                                            <span class="input-group-text bg-white"><i class="fas fa-layer-group text-muted"></i></span>
+                                            <input type="text" class="form-control bg-white" disabled value="<?= $itemTypes[$item->type] ?? '' ?>">
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label text-muted small fw-semibold">Category</label>
+                                        <div class="input-group">
+                                            <span class="input-group-text bg-white"><i class="fas fa-folder text-muted"></i></span>
+                                            <input type="text" class="form-control bg-white" disabled value="<?= old('category_type', esc(ucfirst(mb_strtolower($item->category_type))) ?? '') ?>">
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <label class="form-label text-muted small fw-semibold"><?= lang('Items.itemDescription') ?></label>
+                                    <textarea class="form-control bg-white" rows="3" disabled><?= old('description', esc($item->description) ?? '') ?></textarea>
+                                </div>
+                                
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label text-muted small fw-semibold"><?= lang('Items.itemStockingUnitMeasurement') ?></label>
+                                        <input type="text" class="form-control bg-white" disabled value="<?= old('stocking_unit_measurement', $item->stocking_unit_measurement ?? '') ?>">
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label text-muted small fw-semibold"><?= lang('Items.itemLocation') ?></label>
+                                        <input type="text" class="form-control bg-white" disabled value="<?= old('location', $item->location ?? '') ?>">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Right Column -->
+                    <div class="col-lg-6">
+                        <div class="card bg-light border-0">
+                            <div class="card-body">
+                                <h6 class="card-title mb-3">
+                                    <i class="fas fa-chart-line me-2 text-primary"></i>Financial & Stock Details
+                                </h6>
+                                
+                                <div class="mb-3">
+                                    <label class="form-label text-muted small fw-semibold">Tax Rates</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text bg-white"><i class="fas fa-percent text-muted"></i></span>
+                                        <input type="text" class="form-control bg-white" disabled value="<?= $taxRates[$item->default_tax_rate_id] ?? '' ?>">
+                                    </div>
+                                </div>
+                                
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label text-muted small fw-semibold"><?= lang('Items.itemPartNumber') ?></label>
+                                        <input type="text" class="form-control bg-white" disabled value="<?= old('part_number', $item->part_number ?? '') ?>">
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label text-muted small fw-semibold"><?= lang('Items.labelModelNumber') ?></label>
+                                        <input type="text" class="form-control bg-white" disabled value="<?= old('model_number', $item->model_number ?? '') ?>">
+                                    </div>
+                                </div>
+                                
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label text-muted small fw-semibold"><?= lang('Items.openingBalance') ?></label>
+                                        <input type="text" class="form-control bg-white" disabled value="<?= old('opening_balance', $item->opening_balance ?? '') ?>">
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label text-muted small fw-semibold"><?= lang('Items.reorderQuantity') ?></label>
+                                        <input type="text" class="form-control bg-white" disabled value="<?= old('reorder_quantity', $item->reorder_quantity ?? '') ?>">
+                                    </div>
+                                </div>
+                                
+                                <div class="alert alert-info bg-white border-0 shadow-sm mt-3">
+                                    <div class="d-flex">
+                                        <i class="fas fa-info-circle mt-1 me-2"></i>
+                                        <div>
+                                            <small class="fw-semibold d-block">Stock Status</small>
+                                            <span class="badge bg-<?= ($item->current_quantity ?? 0) > ($item->minimum_stock ?? 0) ? 'success' : 'warning' ?>-soft text-<?= ($item->current_quantity ?? 0) > ($item->minimum_stock ?? 0) ? 'success' : 'warning' ?> px-3 py-2 mt-1">
+                                                <?= ($item->current_quantity ?? 0) > ($item->minimum_stock ?? 0) ? 'In Stock' : 'Low Stock' ?>
+                                            </span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Specifications Tab -->
+           <div class="tab-pane" id="tabs-specs" role="tabpanel">
 
-</div>
-</div>
-
-
-<div class="bg-white p-2 p-sm-4 mb-4 border rounded-3 shadow-sm">
-<div class="row mb-3">
-
-<div class="col-md-10"> 
-<div class="mb-3 row">
-<label for="code" class="col-sm-2 form-label"><?= lang('Items.itemCode') ?></label>
-<div class="col-sm-10">
-<input type="text" id="code" name="code" class="form-control bg-light" disabled autocomplete="off" value="<?= old('code', $item->code ?? '') ?>">
-</div>
-</div>
-
-<!-- Item name -->
-<div class="mb-3 row">
-<label for="title" class="col-sm-2 form-label"><?= lang('Items.labelName') ?></label>
-<div class="col-sm-10">
-<input type="text" id="title" name="title" class="form-control bg-light" disabled="" autocomplete="off" value="<?= old('title', $item->title ?? '') ?>">
-
-</div>
-</div>
-
-<div class="row">
-<!-- itemClass -->
-<div class="form-group col-12 col-sm-6">
-<label for="type" class="form-label">Class</label>
-<select id="type" name="type" class="form-control bg-light" disabled >
-    <?php foreach ($itemTypes as $key => $value) : ?>
-    <?= $key ?> <?= $value ?>
-    <option value="<?= $key ?>" <?php if (isset($item) && $item->type == $key) : ?>
-    selected <?php endif ?>>
-    <?= $value ?>
-    </option>
-    <?php endforeach ?>
-</select> 
-
-</div>
-<!-- Category -->
-<div class="form-group col-12 col-sm-6">
-<label for="category_type" class="form-label">Category</label>
-<input class="form-control bg-light" id="category_type" name="category_type" type="text" value="<?= old('category_type', esc(ucfirst(mb_strtolower($item->category_type))) ?? '') ?>" disabled>
-
-</div>
-</div>
-</div>
-</div>
-</div>
-
-
-
-
-<ul class="nav nav-tabs nav-fill" id="itemTabs" role="tablist" style="margin-bottom: -2px;">
-<li class="nav-item" role="presentation">
-<a href="#tabs-general" class="nav-link active" data-bs-toggle="tab" aria-selected="true" role="tab">
-General 
-</a>
-</li>
-
-<li class="nav-item" role="presentation">
-<a href="#tabs-specs" class="nav-link" data-bs-toggle="tab" aria-selected="false" role="tab" tabindex="-1">
-<?= lang('Items.specifications') ?></a>
-</li>
-
-<li class="nav-item" role="presentation">
-<a href="#tabs-notes" class="nav-link" data-bs-toggle="tab" aria-selected="false" role="tab" tabindex="-1">
-Notes</a>
-</li>
-
-
-<li class="nav-item" role="presentation">
-    <button class="nav-link" id="history-tab" data-bs-toggle="tab" data-bs-target="#itemhistory" type="button" role="tab" aria-controls="itemhistory" aria-selected="false"
-            hx-get="<?= url_to('item-history', $item->id) ?>" hx-trigger="click once" hx-target="#itemhistory" hx-swap="innerHTML">
-        <?= lang('Items.labelHistory') ?> 
-    </button>
-</li>
-
-</ul>
-
-<div class="bg-white p-2 p-sm-4 mb-4 border rounded-1 shadow-sm">
-<div class="tab-content mt-4" id="itemTabsContent">
-<div class="tab-pane active show" id="tabs-general" role="tabpanel">
 <div class="row mt-3">
-<div class="col-12 col-sm-6">
-<div class="form-group mb-3">
-<label for="description"><?= lang('Items.itemDescription') ?></label>
-<input type="text" id="description" name="description" class="form-control bg-light" disabled="" value="<?= old('description', esc($item->description) ?? '') ?>">
-<div id="description_error" class="text-danger">
-</div>
-</div>
 
-<div class="row">
-<div class="form-group col-md-12 mb-3">
-<label for="stocking_unit_measurement"><?= lang('Items.itemStockingUnitMeasurement') ?></label>
-<input type="text" id="stocking_unit_measurement" name="stocking_unit_measurement" class="form-control bg-light" disabled value="<?= old('stocking_unit_measurement', $item->stocking_unit_measurement ?? '') ?>">
-</div>
-
-<div class="form-group col-md-12 mb-3">
-<label for="location"><?= lang('Items.itemLocation') ?></label>
-<input type="text" id="location" name="location" class="form-control bg-light" disabled value="<?= old('location', $item->location ?? '') ?>">
-<div id="location_error" class="text-danger">
-</div>
-</div>
-</div>
-
-<div class="row">
-<div class="form-group col-md-6 mb-3">
-<label for="part_number"><?= lang('Items.itemPartNumber') ?></label>
-<input type="text" id="part_number" name="part_number" class="form-control bg-light" disabled value="<?= old('part_number', $item->part_number ?? '') ?>">             
-</div>
-<div class="form-group col-md-6 mb-3">
-<label for="model_number"><?= lang('Items.labelModelNumber') ?></label>
-<input type="text" id="model_number" name="model_number" class="form-control bg-light" disabled value="<?= old('model_number', $item->model_number ?? '') ?>">             
-</div>
-
-</div>
-
-</div>
-<div class="col-12 col-sm-6">
-<div class="mb-3">
-<label for="default_tax_rate_id">Tax rates</label>
-<select class="form-control bg-light" id="default_tax_rate_id" name="default_tax_rate_id" disabled>
-<?php foreach ($taxRates as $rate => $value) : ?>
-    <option value="<?= $rate ?>" <?php if (isset($item) && $item->default_tax_rate_id == $rate) : ?>
-    selected <?php endif ?>>
-    <?= $value ?>
-    </option>
-<?php endforeach ?>
-
-</select>
-
-</div>
-
-
-<div class="form-group mb-3">
-<label for="price"><?= lang('Items.itemSellingPrice') ?></label>
-<input type="text" id="price" name="price" class="form-control bg-light" disabled value="<?= old('price', $item->price ?? '') ?>">
-<div id="selling_price_error" class="text-danger">
-</div>
-</div>
-
-
-<div class="form-group mb-3">
-<label for="price"><?= lang('Items.averageCost') ?></label>
-<input type="text" id="weighted_average_cost" name="weighted_average_cost" class="form-control bg-light" disabled value="<?= old('weighted_average_cost', $item->weighted_average_cost ?? '') ?>">
-
-</div>
-
-<div class="row">
-<div class="form-group col-md-6 mb-3">
-<label for="opening_balance"><?= lang('Items.openingBalance') ?></label>
-<input type="text" id="opening_balance" name="opening_balance" class="form-control bg-light" disabled value="<?= old('opening_balance', $item->opening_balance ?? '') ?>">
-</div> 
-
-<div class="form-group col-md-6 mb-3">
-<label for="current_quantity"><?= lang('Items.currentStock') ?></label>
-<input type="text" id="current_quantity" name="current_quantity" class="form-control bg-light" disabled value="<?= old('current_quantity', $item->current_quantity ?? '') ?>">
-</div>     
-</div>
-
-<div class="row">
-<div class="form-group col-md-6 mb-3">
-<label for="minimum_stock"><?= lang('Items.itemMinimumStock') ?></label>
-<input type="text" id="minimum_stock" name="minimum_stock" class="form-control bg-light" disabled="" value="<?= old('minimum_stock', $item->minimum_stock ?? '') ?>">
-</div>
-
-<div class="form-group col-md-6 mb-3">
-<label for="reorder_quantity"><?= lang('Items.itemReOrderQuantity') ?></label>
-<input type="text" id="reorder_quantity" name="reorder_quantity" class="form-control bg-light" disabled value="<?= old('reorder_quantity', $item->reorder_quantity ?? '') ?>">
-</div>
-
-</div>
-</div>
-</div>
-</div>
-
-<div class="tab-pane" id="tabs-specs" role="tabpanel">
-<div class="row mt-3">
 <div class="col-12">
 <?php if (! empty($category) && (! empty($generalParameters) || ! empty($groups))) : ?>
 
@@ -288,23 +354,83 @@ Notes</a>
 </div>
 </div>
 </div>
+            
+            <!-- Notes Tab -->
+            <div class="tab-pane fade" id="tabs-notes" role="tabpanel">
+                <div class="card bg-light border-0">
+                    <div class="card-body">
+                        <h6 class="card-title mb-3">
+                            <i class="fas fa-sticky-note me-2 text-primary"></i>Additional Notes
+                        </h6>
+                        <textarea class="form-control bg-white" rows="10" disabled><?= old('notes', $item->notes ?? '') ?></textarea>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- History Tab -->
+            <div class="tab-pane fade" id="itemhistory" role="tabpanel">
+                <div class="text-center py-5">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
 
-<div class="tab-pane" id="tabs-notes" role="tabpanel">
-<div class="row">
-<div class="form-group col-12 col-lg-12">
-<label for="notes" class="form-label">Notes</label>
-<textarea id="notes" name="notes" class="form-control bg-light" disabled="" rows="8" autocomplete="notes"><?= old('notes', $item->notes ?? '') ?></textarea>
-</div>
-</div>
-</div>
+<?= view('App\Modules\Items\Views\_item_specs_modal') ?>
 
-<div class="tab-pane" id="itemhistory" role="tabpanel" aria-labelledby="history-tab">
-        <div class="tab-pane-loading"><?= lang('Items.loading') ?></div>
-</div>
-
-</div>
-</div>
-
-<?= view('App\\Modules\\Items\\Views\\_item_specs_modal') ?>
+<style>
+/* Custom styles */
+.bg-gradient-primary-soft { background: linear-gradient(135deg, rgba(13, 110, 253, 0.1) 0%, rgba(13, 110, 253, 0.05) 100%); }
+.bg-gradient-success-soft { background: linear-gradient(135deg, rgba(25, 135, 84, 0.1) 0%, rgba(25, 135, 84, 0.05) 100%); }
+.bg-gradient-info-soft { background: linear-gradient(135deg, rgba(13, 202, 240, 0.1) 0%, rgba(13, 202, 240, 0.05) 100%); }
+.bg-gradient-warning-soft { background: linear-gradient(135deg, rgba(255, 193, 7, 0.1) 0%, rgba(255, 193, 7, 0.05) 100%); }
+.bg-primary-soft { background-color: rgba(13, 110, 253, 0.1); }
+.bg-success-soft { background-color: rgba(25, 135, 84, 0.1); }
+.bg-warning-soft { background-color: rgba(255, 193, 7, 0.1); }
+.bg-info-soft { background-color: rgba(13, 202, 240, 0.1); }
+.table-primary-soft { background-color: rgba(13, 110, 253, 0.05); }
+.table-info-soft { background-color: rgba(13, 202, 240, 0.05); }
+.avatar-sm {
+    width: 45px;
+    height: 45px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.25rem;
+}
+.card-header-tabs {
+    margin-bottom: -0.75rem;
+    border-bottom: 0;
+}
+.card-header-tabs .nav-link {
+    border: none;
+    color: #6c757d;
+    padding: 0.75rem 1.25rem;
+    font-weight: 500;
+    transition: all 0.2s;
+}
+.card-header-tabs .nav-link:hover {
+    color: #0d6efd;
+    background-color: rgba(13, 110, 253, 0.05);
+    border-radius: 0.5rem 0.5rem 0 0;
+}
+.card-header-tabs .nav-link.active {
+    color: #0d6efd;
+    background-color: transparent;
+    border-bottom: 3px solid #0d6efd;
+}
+.input-group-text {
+    border-right: none;
+}
+.input-group .form-control {
+    border-left: none;
+}
+.input-group .form-control:focus {
+    border-left: none;
+}
+</style>
 
 <?php $this->endSection() ?>
