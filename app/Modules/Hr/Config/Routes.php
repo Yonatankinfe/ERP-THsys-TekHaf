@@ -451,4 +451,30 @@ $routes->get('applicant_to_employee/(:segment)/(:segment)', 'RecruitmentsControl
 
     });
 
+    //Exits
+$routes->group('hr/exits', static function ($routes) {
+    $routes->match(['GET', 'POST'], '/', 'ExitsController::list', ['as' => 'exits-list']);
+    $routes->get('requestExit/(:any)', 'ExitsController::requestExit/$1');
+    $routes->post('request-approval/(:any)', 'ExitsController::requestApproval/$1');
+    $routes->get('edit/(:num)', 'ExitsController::edit/$1');
+    $routes->post('update/(:num)', 'ExitsController::update/$1');
+    $routes->get('request-confirm/(:num)', 'ExitsController::confirmRequest/$1');
+    $routes->post('request-submit/(:num)', 'ExitsController::submitRequest/$1');
+    $routes->get('back-to-draft/(:num)', 'ExitsController::backToDraft/$1');
+    $routes->get('review/(:num)', 'ExitsController::review/$1');
+    $routes->post('approve/(:num)', 'ExitsController::approve/$1');
+    $routes->post('reject/(:num)', 'ExitsController::reject/$1');
+    $routes->get('delete/(:num)', 'ExitsController::confirmDelete/$1');
+    $routes->post('delete/(:num)', 'ExitsController::delete/$1');
+    $routes->get('clearance/(:num)', 'ExitsController::clearance/$1');
+    $routes->post('clearance/update/(:num)', 'ExitsController::updateClearance/$1');
+    $routes->get('clearance-certificate/(:num)', 'ExitsController::clearanceCertificate/$1');
+    $routes->get('clearance-certificate-modal/(:num)', 'ExitsController::clearanceCertificateModal/$1');
+    $routes->get('clearance-templates', 'ExitsController::clearanceTemplates');
+    $routes->post('clearance-templates/save', 'ExitsController::saveClearanceTemplate');
+    $routes->post('clearance-templates/delete/(:num)', 'ExitsController::deleteClearanceTemplate/$1');
+    $routes->get('exit-profile/(:num)', 'ExitsController::exitProfile/$1');
+    $routes->get('exit-questionnaire/(:num)', 'ExitsController::exitQuestionnaire/$1');
+    $routes->post('exit-questionnaire/save/(:num)', 'ExitsController::saveExitQuestionnaire/$1');
+});
 });

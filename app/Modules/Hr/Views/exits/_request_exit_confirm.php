@@ -1,0 +1,83 @@
+<div id="modal-backdrop" class="modal-backdrop fade show" style="display:block;" onclick="closeModal()"></div>
+
+<div class="modal fade show" id="modal" style="display:block;" aria-modal="true" role="dialog">
+    <div class="modal-dialog modal-lg">
+        <form method="post" action="<?= $adminLink . 'request-submit/' . (int) ($exit['id'] ?? 0) ?>">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><?= lang('Hr.exitApplicationForm') ?></h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="<?= lang('Hr.cancel') ?>" onclick="closeModal()"></button>
+                </div>
+
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label"><?= lang('Hr.name') ?></label>
+                        <div class="form-control-plaintext fw-semibold">
+                            <?= esc($fullName ?? '') ?>
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-4">
+                            <label class="form-label"><?= lang('Hr.exitType') ?></label>
+                            <div class="form-control-plaintext">
+                                <?= esc($exit['exit_type'] ?? '') ?>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label"><?= lang('Hr.lastWorkingDate') ?></label>
+                            <div class="form-control-plaintext">
+                                <?= esc($exit['last_working_date'] ?? '') ?>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label"><?= lang('Hr.status') ?></label>
+                            <div class="form-control-plaintext">
+                                <?= esc($exit['status'] ?? '') ?>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label"><?= lang('Hr.reason') ?></label>
+                        <div class="border rounded p-2" style="min-height: 80px; background-color:#f8f9fa;">
+                            <?= $exit['reason_text'] ?? '' ?>
+                        </div>
+                    </div>
+
+                    <?php if (! empty($exit['letter_file'] ?? null)): ?>
+                        <?php
+                            $storedPath     = $exit['letter_file'];
+                            $normalizedPath = str_replace('\\', '/', $storedPath);
+                            if (strpos($normalizedPath, 'public/') === 0) {
+                                $normalizedPath = substr($normalizedPath, strlen('public/'));
+                            }
+                        ?>
+                        <div class="mb-3">
+                            <label class="form-label"><?= lang('Hr.letterFile') ?></label>
+                            <div>
+                                <a href="<?= base_url($normalizedPath) ?>" target="_blank">
+                                    <?= basename($normalizedPath) ?>
+                                </a>
+                            </div>
+                        </div>
+                    <?php endif; ?>
+
+                    <p class="text-muted small mb-0">
+                        <?= lang('Hr.confirmSubmitDraft') ?? 'Please review your exit request details. If everything is correct, click "Submit" to send it to HR for review.' ?>
+                    </p>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="submit" class="btn btn-primary rounded-pill">
+                        <?= lang('Hr.submitExitRequest') ?>
+                    </button>
+                    <button type="button" class="btn btn-light rounded-pill" data-bs-dismiss="modal" onclick="closeModal()">
+                        <?= lang('Hr.cancel') ?>
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
