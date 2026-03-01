@@ -268,7 +268,9 @@ class ItemController extends AdminController
             exit();
         }
 
-        /** do the saving */
+        /*
+
+        
         if (
             $item->hasChanged('account_id') ||
             $item->hasChanged('user_id') ||
@@ -377,6 +379,28 @@ class ItemController extends AdminController
         ) {
             $itemModel->save($item);
         }
+
+*/
+
+            // Get the fields that are allowed to be updated from your model
+            $fieldsToWatch = $itemModel->allowedFields;
+
+            $hasChanged = false;
+
+            foreach ($fieldsToWatch as $field) {
+                if ($item->hasChanged($field)) {
+                    $hasChanged = true;
+                    break; // Stop looking once we find one change
+                }
+            }
+
+            if ($hasChanged) {
+                $itemModel->save($item);
+            }
+
+
+
+
 
         if (!isset($item->id) || !is_numeric($item->id)) {
             $item->id = $itemModel->getInsertID();

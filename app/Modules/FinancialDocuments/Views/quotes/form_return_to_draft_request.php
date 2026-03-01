@@ -16,7 +16,6 @@ $getWarrantyPeriodLabel = $financialDocumentModel->getWarrantyPeriodLabel($finan
 <span class="badge badge-warning"><?= lang('FinancialDocuments.processing') ?></span>
 </div>
 
-
 <div class="quote_return_to_draft_request_form" id="quote_return_to_draft_request_form">
 
 <form id="myForm" hx-boost="false" method="POST" autocomplete="off" hx-include="closest .quote_return_to_draft_request_form" hx-post="<?= $adminLink . 'returnToDraftRequestQuote' ?>" hx-target="#response-container" hx-swap="innerHTML">
@@ -29,7 +28,6 @@ $getWarrantyPeriodLabel = $financialDocumentModel->getWarrantyPeriodLabel($finan
 <button type="button" class="position-absolute top-0 end-0 p-3 m-3 btn-close bg-secondary bg-opacity-10 rounded-pill" data-bs-dismiss="modal" aria-label="Close" onclick="closeModal()"></button>
 </div>
 
-
 <div class="modal-body">
 
 <div class="row justify-content-end">
@@ -38,11 +36,9 @@ $getWarrantyPeriodLabel = $financialDocumentModel->getWarrantyPeriodLabel($finan
 <?= renderStepper($financialDocument->approval_status, 'proformas') ?>
 <?php endif ?>
 </div>
-</div>
-    
+</div>    
 
-<div id="response-container"></div>    
-
+<div id="response-container"></div>
 
     <div class="row mb-4">
       <div class="col-md-6">
@@ -67,10 +63,10 @@ $getWarrantyPeriodLabel = $financialDocumentModel->getWarrantyPeriodLabel($finan
       </div>
     </div>
 
-     <!-- Invoice Table -->
-    <div class="table-responsive">
-        <?= view('App\Modules\FinancialDocuments\Views\quotes\_items_list', ['items' => $items, 'financialDocument' => $financialDocument]) ?>
-    </div>
+<!-- Quote Table -->
+<div class="table-responsive">
+    <?= view('App\Modules\FinancialDocuments\Views\quotes\_items_list', ['items' => $items, 'financialDocument' => $financialDocument]) ?>
+</div>
 
 <div class="mb-1"><?= lang('FinancialDocuments.labelOfferValidity') ?>: <?= esc($offerLabel) ?></div>
 <div class="mb-1"><?= lang('FinancialDocuments.labelDeliveryTime') ?>: <?= esc($deliveryTimeLabel) ?></div>
@@ -82,16 +78,11 @@ $getWarrantyPeriodLabel = $financialDocumentModel->getWarrantyPeriodLabel($finan
  </div>
 
 <div class="modal-footer border-top-0">
-
 <input type="submit" class="btn btn-primary px-4 rounded-pill" id="btnApprove" name="btnApprove" value="<?= lang('FinancialDocuments.labelSubmitForReturnToDraft') ?>">
 <button type="button" class="btn btn-light px-4 rounded-pill" onclick="closeModal()"><?= lang('FinancialDocuments.cancel') ?></button>
 </div>
-
 </form>
-
-</div>
-
 </div>
 </div>
 </div>
-
+</div>
