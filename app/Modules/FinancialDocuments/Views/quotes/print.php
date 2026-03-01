@@ -16,7 +16,7 @@ $getWarrantyPeriodLabel = $financialDocumentModel->getWarrantyPeriodLabel($finan
 <html>
 <head>
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
-    <title>THSys - Proforma invoice</title>
+    <title>THSys - Proforma Invoice</title>
     <style>
         /* Invoice Styles */
         .invoice-container {

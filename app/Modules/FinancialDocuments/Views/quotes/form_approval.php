@@ -17,7 +17,7 @@ $getWarrantyPeriodLabel = $financialDocumentModel->getWarrantyPeriodLabel($finan
 </div>
 
 <div class="quote_approval_form" id="quote_approval_form">
-
+<div id="hx_response"></div>
 <form 
     id="formApproveQuote" 
     name="formApproveQuote" 
@@ -80,8 +80,7 @@ $getWarrantyPeriodLabel = $financialDocumentModel->getWarrantyPeriodLabel($finan
 <div class="mb-1"><?= lang('FinancialDocuments.labelWarrantyPeriod') ?>: <?= esc($getWarrantyPeriodLabel) ?></div>
 <div class="mb-1"><?= lang('FinancialDocuments.labelAfterSalesService') ?>: <?= esc($financialDocument->after_sales_service_text) ?></div>
 <div class="mb-1"><?= lang('FinancialDocuments.labelTraining') ?>: <?= esc($financialDocument->training_text) ?></div>
-
-  
+ 
 </div>
 
 <div class="modal-footer border-top-0">
@@ -91,10 +90,8 @@ $getWarrantyPeriodLabel = $financialDocumentModel->getWarrantyPeriodLabel($finan
 
 </div>
 </form>
-
 </div>
 
-<div id="hx_response"></div>
 
 </div>
 </div>

@@ -870,6 +870,7 @@ class AuthGroups extends BonfireAuthGroups
             'inventoryreport.*',
             'storerequisitions.*',
             'purchaserequisitions.*',
+            'documents.*',
             
         ],
         'developer' => [

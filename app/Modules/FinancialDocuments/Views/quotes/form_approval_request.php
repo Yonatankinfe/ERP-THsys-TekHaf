@@ -13,7 +13,7 @@ $getWarrantyPeriodLabel = $financialDocumentModel->getWarrantyPeriodLabel($finan
 <div class="modal-content">
 
 <div id="indicator" class="htmx-indicator text-center">
-<span class="badge badge-warning">Processing...</span>
+<span class="badge badge-warning"><?= lang('FinancialDocuments.processing') ?></span>
 </div>
 
 <div id="hx_response"></div>
@@ -23,12 +23,10 @@ $getWarrantyPeriodLabel = $financialDocumentModel->getWarrantyPeriodLabel($finan
 <form id="myForm" hx-boost="false" method="post" autocomplete="off" hx-include="closest .quote_approval_request_form" hx-post="<?= $adminLink . 'approvalRequestQuote' ?>" hx-target="#hx_response" hx-swap="innerHTML">
 <?= csrf_field() ?> 
 
-
 <div class="modal-header border-0">
 <h5 class="modal-title">Request for approval - Proforma number: <?= $financialDocument->reference_number ?></h5>
 <button type="button" class="position-absolute top-0 end-0 p-3 m-3 btn-close bg-secondary bg-opacity-10 rounded-pill" data-bs-dismiss="modal" aria-label="Close" onclick="closeModal()"></button>
 </div>
-
 
 <div class="modal-body">
 
@@ -39,39 +37,34 @@ $getWarrantyPeriodLabel = $financialDocumentModel->getWarrantyPeriodLabel($finan
 <?php endif ?>
 </div>
 </div>
-      
 
+<div class="row mb-4">
+  <div class="col-md-6">
+    <h6><?= lang('FinancialDocuments.billTo') ?>:</h6>
+    <p>
+      <?= mb_strtoupper($financialDocument->client_with_bank) ?><br>
+      <?php if (!empty($client->tin)): ?>
+      <?= lang('FinancialDocuments.tin') ?>: <?= $client->tin ?><br>
+      <?php endif ?>
+      <?= lang('FinancialDocuments.phone') ?>: <?= $client->phone ?><br>
+      <?php if (!empty($client->primary_email)): ?>
+      <?= lang('FinancialDocuments.email') ?>: <?= $client->primary_email ?>
+      <?php endif ?>
+    </p>
+  </div>
+  <div class="col-md-6 text-end">
+    <p class="mb-1"><?= lang('FinancialDocuments.labelQuoteReferenceNumberPlaceholder') ?>: <?= $financialDocument->reference_number ?></p>
+    <p class="mb-1"><?= lang('FinancialDocuments.labelQuoteDate') ?>: <?= date('F d, Y', strtotime($financialDocument->issue_date)) ?></p>
+    <p class="mb-1"><?= lang('FinancialDocuments.labelValidUntil') ?>: <?= date('F d, Y', strtotime($financialDocument->valid_until)) ?></p>        
+    <p class="mb-1"><?= lang('FinancialDocuments.labelIssuedBy') ?>: <?= $agent->first_name ?> <?= $agent->last_name ?></p>
+    <p><?= lang('FinancialDocuments.labelStatus') ?>: <?= getApprovalBadge($financialDocument->approval_status) ?></p>
+  </div>
+</div>
 
-    <div class="row mb-4">
-      <div class="col-md-6">
-        <h6><?= lang('FinancialDocuments.billTo') ?>:</h6>
-        <p>
-          <?= mb_strtoupper($financialDocument->client_with_bank) ?><br>
-          <?php if (!empty($client->tin)): ?>
-          <?= lang('FinancialDocuments.tin') ?>: <?= $client->tin ?><br>
-          <?php endif ?>
-          <?= lang('FinancialDocuments.phone') ?>: <?= $client->phone ?><br>
-          <?php if (!empty($client->primary_email)): ?>
-          <?= lang('FinancialDocuments.email') ?>: <?= $client->primary_email ?>
-          <?php endif ?>
-        </p>
-      </div>
-      <div class="col-md-6 text-end">
-        <p class="mb-1"><?= lang('FinancialDocuments.labelQuoteReferenceNumberPlaceholder') ?>: <?= $financialDocument->reference_number ?></p>
-        <p class="mb-1"><?= lang('FinancialDocuments.labelQuoteDate') ?>: <?= date('F d, Y', strtotime($financialDocument->issue_date)) ?></p>
-        <p class="mb-1"><?= lang('FinancialDocuments.labelValidUntil') ?>: <?= date('F d, Y', strtotime($financialDocument->valid_until)) ?></p>        
-        <p class="mb-1"><?= lang('FinancialDocuments.labelIssuedBy') ?>: <?= $agent->first_name ?> <?= $agent->last_name ?></p>
-        <p><?= lang('FinancialDocuments.labelStatus') ?>: <?= getApprovalBadge($financialDocument->approval_status) ?></p>
-      </div>
-    </div>
-
-
-     <!-- Invoice Table -->
-    <div class="table-responsive">
-        <?= view('App\Modules\FinancialDocuments\Views\quotes\_items_list', ['items' => $items, 'financialDocument' => $financialDocument]) ?>
-    </div>
-
-
+<!-- Quote Table -->
+<div class="table-responsive">
+    <?= view('App\Modules\FinancialDocuments\Views\quotes\_items_list', ['items' => $items, 'financialDocument' => $financialDocument]) ?>
+</div>
 
 <div class="mb-1"><?= lang('FinancialDocuments.labelOfferValidity') ?>: <?= esc($offerLabel) ?></div>
 <div class="mb-1"><?= lang('FinancialDocuments.labelDeliveryTime') ?>: <?= esc($deliveryTimeLabel) ?></div>
@@ -80,10 +73,9 @@ $getWarrantyPeriodLabel = $financialDocumentModel->getWarrantyPeriodLabel($finan
 <div class="mb-1"><?= lang('FinancialDocuments.labelAfterSalesService') ?>: <?= esc($financialDocument->after_sales_service_text) ?></div>
 <div class="mb-1"><?= lang('FinancialDocuments.labelTraining') ?>: <?= esc($financialDocument->training_text) ?></div>
 
- </div>
+</div>
 
-
-<div class="modal-footer border-top-0">
+ <div class="modal-footer border-top-0">
   <input type="hidden" name="hash_id" id="hash_id" value="<?= $financialDocument->hash_id ?>">
 <input type="submit" class="btn btn-primary px-4 rounded-pill" id="btnApprove" name="btnApprove" value="<?= lang('FinancialDocuments.labelSubmitForApproval') ?>">
 <button type="button" class="btn btn-light px-4 rounded-pill" onclick="closeModal()"><?= lang('FinancialDocuments.cancel') ?></button>
@@ -91,11 +83,9 @@ $getWarrantyPeriodLabel = $financialDocumentModel->getWarrantyPeriodLabel($finan
 
 </form>
 </div>
-
 </div>
 </div>
 </div>
-
 
 <?php $this->section('scripts') ?>
 <script>
