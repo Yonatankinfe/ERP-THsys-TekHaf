@@ -56,15 +56,13 @@ class ClientController extends AdminController
     }
 
     /**
-     * 
+     *
      */
     public function list()
     {
-        $itsMe = auth()->user()->can('clients.list') && auth()->id() > 0;            
+        $itsMe = auth()->user()->can('clients.list') && auth()->id() > 0;
 
-       
-         return $this->render($this->viewPrefix . 'list', [
-            
+        return $this->render($this->viewPrefix . 'list', [
             'adminLink' => $this->adminLink,
         ]);
     }
@@ -75,7 +73,6 @@ class ClientController extends AdminController
     public function create()
     {
         if (!auth()->user()->can('clients.create')) {
-
             return redirect()
                 ->to($this->adminLink)
                 ->with('error', lang('Bonfire.notAuthorized'));
@@ -295,48 +292,92 @@ class ClientController extends AdminController
         ]);
     }
 
-    /**
-     * Creates new or saves an edited a client.
-     *
-     * @return \CodeIgniter\HTTP\RedirectResponse|void
-     *
-     * @throws ReflectionException
-     */
-    public function save()
-    {
-        $clientId = $this->request->getPost('id');
-        $clientHashId = $this->request->getPost('hash_id');
-        $title = trim($this->request->getPost('title'));
+   
+   /**
+ * Creates new or saves an edited a client.
+ *
+ * @return \CodeIgniter\HTTP\RedirectResponse|void
+ *
+ * @throws ReflectionException
+ */
+public function save()
+{
+    $clientId = $this->request->getPost('id');
+    $clientHashId = $this->request->getPost('hash_id');
+    $title = $this->request->getPost('title');
 
-        $currentUrl = $this->adminLink . ($clientId ?: 'new');
+    $currentUrl = $this->adminLink . 'edit/' . ($clientHashId ?: 'new');
 
-        if (!auth()->user()->can('clients.edit')) {
-            return redirect()
-                ->to($currentUrl)
-                ->with('error', lang('Bonfire.notAuthorized'));
+    if (!auth()->user()->can('clients.edit')) {
+        return redirect()
+            ->to($currentUrl)
+            ->with('error', lang('Bonfire.notAuthorized'));
+    }
+
+    $clientModel = model($this->modelPrefix . 'ClientModel');
+    $db = \Config\Database::connect();
+
+    $db->transStart(); // Start the transaction
+
+    $client = $clientId !== null ? $clientModel->find($clientId) : new Client();
+
+    if ($client === null) {
+        $db->transRollback(); // Rollback the transaction
+        return redirect()
+            ->to($currentUrl)
+            ->withInput()
+            ->with(
+                'error',
+                lang('Bonfire.resourceNotFound', [lang('Clients.client')]),
+            );
+    }
+
+    // Check if user is Sales Person and this is an existing client
+    $isSalesPerson = auth()->user()->inGroup('salesrepresentative');
+    
+    $postData = $this->request->getPost();
+    
+    // If this is a Sales Person editing an existing client
+    if ($clientId !== null && $isSalesPerson) {
+        // Get the client's current status
+        $customerStatus = $client->customer_status;
+        
+        // Remove restricted fields from post data
+        $restrictedFields = ['title', 'phone'];
+        foreach ($restrictedFields as $field) {
+            if (isset($postData[$field])) {
+                // Remove from post data so it won't be updated
+                unset($postData[$field]);
+            }
         }
-
-        $clientModel = model($this->modelPrefix . 'ClientModel');
-        $db = \Config\Database::connect();
-
-        $db->transStart(); // Start the transaction
-
-        $client =
-            $clientId !== null ? $clientModel->find($clientId) : new Client();
-
-        if ($client === null) {
-            $db->transRollback(); // Rollback the transaction
-            return redirect()
-                ->to($currentUrl)
-                ->withInput()
-                ->with(
-                    'error',
-                    lang('Bonfire.resourceNotFound', [lang('Clients.client')]),
-                );
+        
+        // Now fill with the filtered data
+        $client->fill($postData);
+        
+        // Use the appropriate update method based on customer status
+        if ($customerStatus == 'customer') {
+            $result = $clientModel->updateClient($clientId, $postData);
+        } elseif ($customerStatus == 'lead') {
+            $result = $clientModel->save($client);
+        } else {
+            // For other statuses, use regular save but with filtered data
+            $result = $clientModel->save($client);
         }
+        
+        if (!$result) {
+            $db->transRollback();
+            
+            echo alert('danger', lang('Bonfire.resourceSaveFailed'));
+            exit();
+        }
+        
+        $hasChanged = true; // We've already performed the update
+    } else {
+        // For admins or new clients, proceed normally
+        $client->fill($postData);
 
-        $client->fill($this->request->getPost());
-
+        $client->hash_id = $this->generateUniqueHashId();
+        
         $phoneValues = [
             'phone' => trim((string) ($client->phone ?? '')),
             'phone2' => trim((string) ($client->phone2 ?? '')),
@@ -371,92 +412,50 @@ class ClientController extends AdminController
             exit();
         }
 
-        /** do the saving */
+        // Get the fields that are allowed to be updated from your model
+        $fieldsToWatch = $clientModel->allowedFields;
 
-        if (                
-                $client->hasChanged('user_id') ||
-                $client->hasChanged('region_id') ||
-                $client->hasChanged('customer_status') ||
-                $client->hasChanged('title') ||
-                $client->hasChanged('tin') ||
-                $client->hasChanged('vat') ||
-                $client->hasChanged('gender') ||
-                $client->hasChanged('address') ||
-                $client->hasChanged('city') ||
-                $client->hasChanged('sub_city') ||
-                $client->hasChanged('place') ||
-                $client->hasChanged('zone') ||
-                $client->hasChanged('wereda') ||
-                $client->hasChanged('kebele') ||
-                $client->hasChanged('house_number') ||
-                $client->hasChanged('web') ||
-                $client->hasChanged('phone') ||
-                $client->hasChanged('phone2') ||
-                $client->hasChanged('phone3') ||
-                $client->hasChanged('contact_person') ||
-                $client->hasChanged('position') ||
-                $client->hasChanged('primary_email') ||
-                $client->hasChanged('secondary_email') ||
-                $client->hasChanged('notes') 
-                ) {
-            
-            if ($clientId > 0) {
+        $hasChanged = false;
 
-                $countTitle = $clientModel->checkDuplicate(
-                    'title',
-                    $title,
-                    $clientId,
-                );
-
-                $client->hash_id =
-                    $client->hash_id ?: $this->generateUniqueHashId();
-                $client->updated_at = date('Y-m-d H:i:s');
-                
-            } else {
-                $countTitle = $clientModel->checkDuplicate('title', $title);
-                $client->hash_id = $this->generateUniqueHashId();
+        foreach ($fieldsToWatch as $field) {
+            // Check if the field has changed
+            if ($client->hasChanged($field)) {
+                $hasChanged = true;
+                break; // Stop looking once we find one change
             }
+        }
 
-          /*  if ($countTitle == 0) {
-                
-                
-            } else {
-                
-                $db->transRollback(); // Rollback the transaction
-                echo alert('danger', lang('Clients.titleAlreadyExists'));
-                exit();
-            }*/             
-
+        if ($hasChanged) {
             $clientModel->save($client);
         }
-
-        if (!isset($client->id) || !is_numeric($client->id)) {
-            $client->id = $clientModel->getInsertID();
-        }
-
-        $client->syncMeta($this->request->getPost('meta') ?? []);
-
-        $db->transComplete(); // Complete the transaction
-
-        if ($db->transStatus() === false) {
-            // Transaction failed
-            return redirect()
-                ->to($currentUrl)
-                ->with('error', lang('Bonfire.resourceSaveFailed'));
-        }
-
-        session()->setFlashdata(
-            'primary',
-            lang('Bonfire.resourceSaved', [lang('Clients.client')]),
-        );
-
-        return $this->response
-            ->setHeader(
-                'HX-Redirect',
-                $this->adminLink . 'edit/' . $client->hash_id,
-            )
-            ->setStatusCode(200);
     }
+
+    if (!isset($client->id) || !is_numeric($client->id)) {
+        $client->id = $clientModel->getInsertID();
+    }
+
+    $db->transComplete(); // Complete the transaction
+
+    if ($db->transStatus() === false) {
+        // Transaction failed
+        return redirect()
+            ->to($currentUrl)
+            ->with('error', lang('Bonfire.resourceSaveFailed'));
+    }
+
+    session()->setFlashdata(
+        'primary',
+        lang('Bonfire.resourceSaved', [lang('Clients.client')]),
+    );
+
+    return $this->response
+        ->setHeader(
+            'HX-Redirect',
+            $this->adminLink . 'edit/' . $client->hash_id,
+        )
+        ->setStatusCode(200);
+}   
+
 
     /**
      * Delete the specified user.
@@ -555,7 +554,6 @@ class ClientController extends AdminController
         return $validation->getError($fieldName);
     }
 
-
     // deal with item slug; geterate unique if needed; if it is supplied, do nothing
     private function updateSlug($inputSlug, $inputTitle, $inputId)
     {
@@ -584,7 +582,6 @@ class ClientController extends AdminController
         }
         return $inputSlug;
     }
-
 
     //
     private function flattenArray($array, $key)
@@ -929,7 +926,6 @@ class ClientController extends AdminController
 
         // If validation fails, redisplay the form with error messages
         if (!$this->validate($rules)) {
-            
             foreach ($validation->getErrors() as $message) {
                 echo alert('danger', "$message");
             }
@@ -949,7 +945,7 @@ class ClientController extends AdminController
         $nextFollowUpDate = $this->request->getPost('next_follow_up_date');
 
         // Count the current interests for the user, client, and item
-       
+
         // Prepare data for insertion
         $clientStatusFollowUpData = [
             'user_id' => $userId,
@@ -975,7 +971,7 @@ class ClientController extends AdminController
             'primary',
             lang('Bonfire.resourceSaved', ['customer status follow-up']),
         );
-    
+
         echo '<select class="form-select" hx-swap-oob="true" id="priority" name="priority" required>
         <option value="">Select priority</option>
         <option value="low">Low</option>
@@ -983,19 +979,15 @@ class ClientController extends AdminController
         <option value="high">High</option>
         </select>';
 
-        echo '<input type="submit" hx-swap-oob="true" class="btn btn-primary px-4 rounded-pill" id="btnSave" name="btnSave" value="Save status">';    
+        echo '<input type="submit" hx-swap-oob="true" class="btn btn-primary px-4 rounded-pill" id="btnSave" name="btnSave" value="Save status">';
 
         exit();
     }
 
-
-
-
-
     /**
-     * 
+     *
      */
-     public function allClients()
+    public function allClients()
     {
         $itsMe = auth()->user()->can('clients.list') && auth()->id() > 0;
         $userId = auth()->id();
@@ -1028,7 +1020,6 @@ class ClientController extends AdminController
         }
 
         $filters = $this->request->getGet('filters') ?? [];
-     
 
         if (
             !$user->inGroup(
@@ -1076,7 +1067,6 @@ class ClientController extends AdminController
             'agents' => $agents,
         ]);
     }
-
 
     /*
     
@@ -1129,62 +1119,63 @@ class ClientController extends AdminController
                 'after_sales',
             )
         ) {
-           // $client = $clientModel->findAll();
+            // $client = $clientModel->findAll();
             $customersFollowedUp = $statusTrackerModel->getFollowedUp(
                 'client',
                 $userId,
-            );          
-
+            );
 
             $result = $users->where('id', 1)->first();
             $salesRepFirstName = 0;
             $salesRepLastName = 0;
         } else {
-           // $client = $clientModel->where('user_id', $userId)->findAll();
+            // $client = $clientModel->where('user_id', $userId)->findAll();
             $customersFollowedUp = $statusTrackerModel->getFollowedUpByAgent(
                 'client',
                 $userId,
             );
-            
-
 
             $salesRepFirstName = esc($user->first_name);
             $salesRepLastName = esc($user->last_name);
         }
 
-        if ($user->inGroup('salesrepresentative') && ! empty($customersFollowedUp)) {
+        if (
+            $user->inGroup('salesrepresentative') &&
+            !empty($customersFollowedUp)
+        ) {
             $financialDocumentModel = new FinancialDocumentModel();
-            $salesDocumentTypes = ['cash_sales_invoice', 'credit_sales_invoice'];
+            $salesDocumentTypes = [
+                'cash_sales_invoice',
+                'credit_sales_invoice',
+            ];
 
-            $customersFollowedUp = array_filter(
-                $customersFollowedUp,
-                function ($row) use ($financialDocumentModel, $salesDocumentTypes) {
-                    $clientId = $row->id ?? null;
-                    if (empty($clientId)) {
-                        return true;
-                    }
+            $customersFollowedUp = array_filter($customersFollowedUp, function (
+                $row,
+            ) use ($financialDocumentModel, $salesDocumentTypes) {
+                $clientId = $row->id ?? null;
+                if (empty($clientId)) {
+                    return true;
+                }
 
-                    $salesDocs = $financialDocumentModel->getFinancialDocumentByClientId(
-                        $salesDocumentTypes,
-                        $clientId,
-                    );
+                $salesDocs = $financialDocumentModel->getFinancialDocumentByClientId(
+                    $salesDocumentTypes,
+                    $clientId,
+                );
 
-                    return empty($salesDocs);
-                },
-            );
+                return empty($salesDocs);
+            });
 
             $customersFollowedUp = array_values($customersFollowedUp);
         }
 
-        if (! empty($customersFollowedUp)) {
-            $customersFollowedUp = array_filter(
-                $customersFollowedUp,
-                function ($row) {
-                    $status = (string) ($row->status ?? '');
+        if (!empty($customersFollowedUp)) {
+            $customersFollowedUp = array_filter($customersFollowedUp, function (
+                $row,
+            ) {
+                $status = (string) ($row->status ?? '');
 
-                    return ! in_array($status, ['failed', 'completed'], true);
-                },
-            );
+                return !in_array($status, ['failed', 'completed'], true);
+            });
 
             $customersFollowedUp = array_values($customersFollowedUp);
         }
@@ -1192,19 +1183,42 @@ class ClientController extends AdminController
         if (!empty($filters) && !empty($customersFollowedUp)) {
             $clientModel = model($this->modelPrefix . 'ClientModel');
 
-            $searchTerm = isset($filters['search']) ? trim((string) $filters['search']) : '';
+            $searchTerm = isset($filters['search'])
+                ? trim((string) $filters['search'])
+                : '';
             $searchTermLower = strtolower($searchTerm);
 
-            $regionFilter = isset($filters['region_id']) ? trim((string) $filters['region_id']) : '';
-            $dateFrom = isset($filters['date_from']) ? trim((string) $filters['date_from']) : '';
-            $dateTo = isset($filters['date_to']) ? trim((string) $filters['date_to']) : '';
+            $regionFilter = isset($filters['region_id'])
+                ? trim((string) $filters['region_id'])
+                : '';
+            $dateFrom = isset($filters['date_from'])
+                ? trim((string) $filters['date_from'])
+                : '';
+            $dateTo = isset($filters['date_to'])
+                ? trim((string) $filters['date_to'])
+                : '';
 
-            $agentFilter = isset($filters['agent_id']) ? trim((string) $filters['agent_id']) : '';
-            $statusFilter = isset($filters['status']) ? trim((string) $filters['status']) : '';
+            $agentFilter = isset($filters['agent_id'])
+                ? trim((string) $filters['agent_id'])
+                : '';
+            $statusFilter = isset($filters['status'])
+                ? trim((string) $filters['status'])
+                : '';
 
             $clientCache = [];
 
-            $customersFollowedUp = array_filter($customersFollowedUp, function ($row) use ($clientModel, &$clientCache, $searchTermLower, $regionFilter, $dateFrom, $dateTo, $agentFilter, $statusFilter) {
+            $customersFollowedUp = array_filter($customersFollowedUp, function (
+                $row,
+            ) use (
+                $clientModel,
+                &$clientCache,
+                $searchTermLower,
+                $regionFilter,
+                $dateFrom,
+                $dateTo,
+                $agentFilter,
+                $statusFilter,
+            ) {
                 $title = $row->title ?? '';
                 $tin = $row->tin ?? '';
                 $contactPerson = $row->contact_person ?? '';
@@ -1216,14 +1230,21 @@ class ClientController extends AdminController
 
                 if ($searchTermLower !== '') {
                     $haystack = strtolower(
-                        $title . ' ' .
-                        $tin . ' ' .
-                        $contactPerson . ' ' .
-                        $phone . ' ' .
-                        $phone2 . ' ' .
-                        $phone3 . ' ' .
-                        $status . ' ' .
-                        $feedbackText,
+                        $title .
+                            ' ' .
+                            $tin .
+                            ' ' .
+                            $contactPerson .
+                            ' ' .
+                            $phone .
+                            ' ' .
+                            $phone2 .
+                            ' ' .
+                            $phone3 .
+                            ' ' .
+                            $status .
+                            ' ' .
+                            $feedbackText,
                     );
 
                     if (strpos($haystack, $searchTermLower) === false) {
@@ -1243,7 +1264,7 @@ class ClientController extends AdminController
 
                     $client = $clientCache[$clientId];
                     $rowRegionId = $client->region_id ?? null;
- 
+
                     if ((int) $rowRegionId !== (int) $regionFilter) {
                         return false;
                     }
@@ -1264,7 +1285,8 @@ class ClientController extends AdminController
                 }
 
                 if ($dateFrom !== '' || $dateTo !== '') {
-                    $nextFollowUpDate = (string) ($row->next_follow_up_date ?? '');
+                    $nextFollowUpDate =
+                        (string) ($row->next_follow_up_date ?? '');
                     $rowDate = substr($nextFollowUpDate, 0, 10);
 
                     if ($rowDate === '') {
@@ -1285,7 +1307,6 @@ class ClientController extends AdminController
             $customersFollowedUp = array_values($customersFollowedUp);
         }
 
-        
         $view = $this->request->is('post')
             ? $this->viewPrefix . '_table'
             : $this->viewPrefix . '_followed_up_list';
@@ -1302,9 +1323,8 @@ class ClientController extends AdminController
         ]);
     }
 
-
     /**
-     * 
+     *
      */
     public function unFollowedList()
     {
@@ -1404,7 +1424,7 @@ class ClientController extends AdminController
                     $agentFilter,
                     $locationFilterLower,
                     $createdFrom,
-                    $createdTo
+                    $createdTo,
                 ) {
                     $title = (string) ($row['title'] ?? '');
                     $tin = (string) ($row['tin'] ?? '');
@@ -1413,10 +1433,13 @@ class ClientController extends AdminController
 
                     if ($searchTermLower !== '') {
                         $haystack = strtolower(
-                            $title . ' ' .
-                            $tin . ' ' .
-                            $contactPerson . ' ' .
-                            $phone,
+                            $title .
+                                ' ' .
+                                $tin .
+                                ' ' .
+                                $contactPerson .
+                                ' ' .
+                                $phone,
                         );
 
                         if (strpos($haystack, $searchTermLower) === false) {
@@ -1439,7 +1462,9 @@ class ClientController extends AdminController
                         }
 
                         if (!array_key_exists($clientId, $clientCache)) {
-                            $clientCache[$clientId] = $clientModel->find($clientId);
+                            $clientCache[$clientId] = $clientModel->find(
+                                $clientId,
+                            );
                         }
 
                         $client = $clientCache[$clientId];
@@ -1465,14 +1490,21 @@ class ClientController extends AdminController
                         $zone = strtolower((string) ($client->zone ?? ''));
                         $wereda = strtolower((string) ($client->wereda ?? ''));
                         $kebele = strtolower((string) ($client->kebele ?? ''));
-                        $address = strtolower((string) ($client->address ?? ''));
+                        $address = strtolower(
+                            (string) ($client->address ?? ''),
+                        );
 
                         $combined =
-                            $place . ' ' .
-                            $city . ' ' .
-                            $zone . ' ' .
-                            $wereda . ' ' .
-                            $kebele . ' ' .
+                            $place .
+                            ' ' .
+                            $city .
+                            ' ' .
+                            $zone .
+                            ' ' .
+                            $wereda .
+                            ' ' .
+                            $kebele .
+                            ' ' .
                             $address;
                         if (strpos($combined, $locationFilterLower) === false) {
                             return false;
@@ -1487,7 +1519,10 @@ class ClientController extends AdminController
                             return false;
                         }
 
-                        if ($createdFrom !== '' && $createdDate < $createdFrom) {
+                        if (
+                            $createdFrom !== '' &&
+                            $createdDate < $createdFrom
+                        ) {
                             return false;
                         }
                         if ($createdTo !== '' && $createdDate > $createdTo) {
@@ -1550,5 +1585,4 @@ class ClientController extends AdminController
 
         return $hashId;
     }
-
 }
