@@ -50,11 +50,11 @@ href="<?= url_to('recycler-restore', 'salesrep', $client->id) ?>"><?= lang('Clie
 <?= csrf_field() ?>
 
 <?php if (! is_null($client->id)) : ?>
-<input type="hidden" name="id" value="<?= $client->id ?>">
+<input type="hidden" id="id" name="id" value="<?= $client->id ?>">
 <?php endif; ?>
 
 <?php if (! is_null($client->hash_id)) : ?>
-<input type="hidden" name="hash_id" value="<?= $client->hash_id ?>">
+<input type="hidden" name="hash_id" id="hash_id" value="<?= $client->hash_id ?>">
 <?php endif; ?>
 
 <input type="hidden" id="user_id" name="user_id" value="<?= old('user_id', $client->user_id ?? auth()->id()) ?>">
@@ -64,8 +64,8 @@ href="<?= url_to('recycler-restore', 'salesrep', $client->id) ?>"><?= lang('Clie
              
 <div class="col-md-12"> 
 <div class="mb-3 row d-none">
-<label for="code" class="col-sm-2 form-label">Code</label>
-<div class="col-sm-10">
+<label for="code" class="col-sm-3 form-label">Code</label>
+<div class="col-sm-9">
 
 <input type="text" hx-target="#code_error" hx-trigger="keyup changed delay:500ms"
 hx-post="<?= $adminLink . 'validateField/code' ?>" onblur="this.value=this.value.toUpperCase()" 
