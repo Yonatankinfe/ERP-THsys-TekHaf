@@ -11,12 +11,12 @@
             hx-swap="innerHTML"
             hx-encoding="multipart/form-data">
             <div class="modal-content">
-                <div class="modal-header">
+                <div class="modal-header border-0">
                     <h5 class="modal-title" id="exitModalLabel"><?= lang('Hr.exitApplicationForm') ?></h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" onclick="closeModal()"></button>
+                    <button type="button" class="position-absolute top-0 end-0 p-3 m-3 btn-close bg-secondary bg-opacity-10 rounded-pill" data-bs-dismiss="modal" aria-label="<?= lang('Branches.close') ?>" onclick="closeModal()"></button>
                 </div>
 
-                <div class="modal-body">
+                <div class="modal-body border-0">
                     <div class="row g-3 mb-4">
                         <div class="col-md-6">
                             <label for="name"><?= lang('Hr.name') ?></label>
@@ -92,7 +92,7 @@
                     </div>
                 </div>
 
-                <div class="modal-footer">
+                <div class="modal-footer border-0">
                     <button type="submit" class="btn btn-primary rounded-pill">
                         <?= lang('Hr.submitExitRequest') ?>
                     </button>

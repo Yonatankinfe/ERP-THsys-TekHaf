@@ -39,14 +39,14 @@
         </div>
         <div class="col-auto">
             <a
-                class="btn btn-outline-primary me-2"
-                hx-get="<?= $adminLink . 'exit-questionnaire/' . $exit['id'] ?>"
+                class="btn btn-outline-primary me-2 rounded-pill"
+                hx-get="<?= $adminLink . 'exit-questionnaire/' . ($exit['hash_id'] ?? $exit['id']) ?>"
                 hx-target="#modals-container"
                 hx-trigger="click"
                 hx-swap="innerHTML">
                 <i class="bi bi-ui-checks-grid me-1"></i><?= lang('Hr.exitProfileExitQuestionnaireButton') ?>
             </a>
-            <a href="<?= $adminLink . 'clearance/' . $exit['id'] ?>" class="btn btn-outline-secondary">
+            <a href="<?= $adminLink . 'clearance/' . ($exit['hash_id'] ?? $exit['id']) ?>" class="btn btn-outline-secondary">
                 <i class="bi bi-arrow-left me-1"></i><?= lang('Hr.backToClearance') ?>
             </a>
         </div>

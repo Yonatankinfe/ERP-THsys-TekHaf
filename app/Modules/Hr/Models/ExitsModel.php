@@ -12,6 +12,7 @@ class ExitsModel extends Model
     protected $useSoftDeletes = false;
 
     protected $allowedFields = [
+        'hash_id',
         'employee_id',
         'exit_type',
         'requested_at',

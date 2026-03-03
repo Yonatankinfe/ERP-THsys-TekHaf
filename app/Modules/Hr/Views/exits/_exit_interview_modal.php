@@ -4,9 +4,9 @@
     <div class="modal-dialog modal-lg">
         <form method="post" action="<?= $adminLink . 'exit-interview/' . $exit['id'] ?>" enctype="multipart/form-data">
             <div class="modal-content">
-                <div class="modal-header">
+                <div class="modal-header border-0">
                     <h5 class="modal-title"><?= lang('Hr.exitInterviewTitle') ?></h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="<?= lang('Hr.close') ?>" onclick="closeModal()"></button>
+                <button type="button" class="btn-close" onclick="closeModal()" aria-label="<?= lang('Company.close') ?>"></button>
                 </div>
 
                 <div class="modal-body">
@@ -127,7 +127,7 @@
                     </div>
                 </div>
 
-                <div class="modal-footer">
+                <div class="modal-footer border-0">
                     <button type="submit" class="btn btn-primary rounded-pill">
                         <?= lang('Hr.saveExitInterview') ?>
                     </button>
