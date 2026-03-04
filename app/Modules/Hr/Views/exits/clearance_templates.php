@@ -133,12 +133,15 @@
                                         <input type="hidden" name="is_required" value="<?= (int) $template['is_required'] ?>">
                                         <input type="hidden" name="is_active" value="<?= (int) $template['is_active'] ?>">
                                     </form>
-                                    <form method="post" action="<?= $adminLink . 'clearance-templates/delete/' . (int) $template['id'] ?>" class="d-inline ms-1">
-                                        <?= csrf_field() ?>
-                                        <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('Delete this template?');">
-                                            <?= lang('Hr.delete') ?>
-                                        </button>
-                                    </form>
+                                    <button
+                                        type="button"
+                                        class="btn btn-sm btn-outline-danger ms-1"
+                                        hx-get="<?= $adminLink . 'clearance-templates/delete-modal/' . (int) $template['id'] ?>"
+                                        hx-target="#modals-container"
+                                        hx-trigger="click"
+                                        hx-swap="innerHTML">
+                                        <?= lang('Hr.delete') ?>
+                                    </button>
                                 </td>
                             </tr>
                         <?php endforeach; ?>

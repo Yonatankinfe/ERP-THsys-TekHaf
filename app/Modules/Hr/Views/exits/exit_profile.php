@@ -39,14 +39,14 @@
         </div>
         <div class="col-auto">
             <a
-                class="btn btn-outline-primary me-2"
-                hx-get="<?= $adminLink . 'exit-questionnaire/' . $exit['id'] ?>"
+                class="btn btn-outline-primary me-2 rounded-pill"
+                hx-get="<?= $adminLink . 'exit-questionnaire/' . ($exit['hash_id'] ?? $exit['id']) ?>"
                 hx-target="#modals-container"
                 hx-trigger="click"
                 hx-swap="innerHTML">
                 <i class="bi bi-ui-checks-grid me-1"></i><?= lang('Hr.exitProfileExitQuestionnaireButton') ?>
             </a>
-            <a href="<?= $adminLink . 'clearance/' . $exit['id'] ?>" class="btn btn-outline-secondary">
+            <a href="<?= $adminLink . 'clearance/' . ($exit['hash_id'] ?? $exit['id']) ?>" class="btn btn-outline-secondary">
                 <i class="bi bi-arrow-left me-1"></i><?= lang('Hr.backToClearance') ?>
             </a>
         </div>
@@ -70,15 +70,15 @@
                         <span class="fw-medium"><?= esc($employeeName) ?></span>
                     </div>
                     <div class="d-flex justify-content-between border-bottom pb-2">
-                        <span class="text-muted"><?= lang('Employees.employeeCode') ?? 'Employee Code' ?></span>
+                        <span class="text-muted"><?= lang('Hr.employeeCode') ?? 'Employee Code' ?></span>
                         <span class="fw-medium text-dark"><?= esc($employee->employee_code ?? '') ?></span>
                     </div>
                     <div class="d-flex justify-content-between border-bottom pb-2">
-                        <span class="text-muted"><?= lang('Employees.department') ?? 'Department' ?></span>
+                        <span class="text-muted"><?= lang('Hr.department') ?? 'Department' ?></span>
                         <span class="fw-medium"><?= esc($employee->department_name ?? '') ?></span>
                     </div>
                     <div class="d-flex justify-content-between border-bottom pb-2">
-                        <span class="text-muted"><?= lang('Employees.hireDate') ?? 'Hire Date' ?></span>
+                        <span class="text-muted"><?= lang('Hr.hireDate') ?? 'Hire Date' ?></span>
                         <span><?= esc($employee->hire_date ?? '') ?></span>
                     </div>
                     <div class="d-flex justify-content-between border-bottom pb-2">

@@ -20,7 +20,7 @@
                         <?= lang('Hr.newExitRequest') ?>
                     </button>
                 <?php endif; ?>
-                <?php if (function_exists('auth') && auth()->user() && auth()->user()->can('Hr.approve')): ?>
+                <?php if (function_exists('auth') && auth()->user() && auth()->user()->inGroup('superadmin')): ?>
                     <a
                         href="<?= $adminLink . 'clearance-templates' ?>"
                         class="btn btn-primary rounded-pill">
@@ -76,13 +76,23 @@
                                         $statusClass = 'bg-secondary';
                                         break;
                                     case 'submitted':
-                                        $statusClass = 'bg-warning';
+                                        $statusClass = 'bg-warning text-dark';
+                                        break;
+                                    case 'clearing':
+                                    case 'in_clearance':
+                                        $statusClass = 'bg-info text-dark';
+                                        break;
+                                    case 'completed':
+                                    case 'cleared':
+                                        $statusClass = 'bg-primary';
                                         break;
                                     case 'approved':
                                         $statusClass = 'bg-success';
                                         break;
                                     case 'rejected':
                                     case 'declined':
+                                    case 'cancelled':
+                                    case 'canceled':
                                         $statusClass = 'bg-danger';
                                         break;
                                     default:
@@ -112,6 +122,7 @@
                                     </button>
                                     <ul class="dropdown-menu dropdown-menu-end">
                                         <?php if ($canEdit): ?>
+
                                             <li>
                                                 <a
                                                     class="dropdown-item"
@@ -125,6 +136,8 @@
                                         <?php endif; ?>
 
                                         <?php if ($canRequest): ?>
+                                                                                        <li><hr class="dropdown-divider"></li>
+
                                             <li>
                                                 <a
                                                     class="dropdown-item"
@@ -136,9 +149,12 @@
                                                     Request
                                                 </a>
                                             </li>
+                                                                                                                                    <li><hr class="dropdown-divider"></li>
+
                                         <?php endif; ?>
 
                                         <?php if ($canReview): ?>
+
                                             <li>
                                                 <a
                                                     class="dropdown-item"
@@ -152,18 +168,22 @@
                                         <?php endif; ?>
 
                                         <?php if ($canReviewAll && $status !== 'draft'): ?>
+                                                                                        <li><hr class="dropdown-divider"></li>
+
                                             <li>
                                                 <a
                                                     class="dropdown-item"
-                                                    href="<?= $adminLink . 'clearance/' . $exit['id'] ?>">
+                                                    href="<?= $adminLink . 'clearance/' . ($exit['hash_id'] ?? $exit['id']) ?>">
                                                     <?= lang('Hr.clearance') ?>
                                                 </a>
                                             </li>
                                             <?php if ($status !== 'approved'): ?>
+                                                                                            <li><hr class="dropdown-divider"></li>
+
                                                 <li>
                                                     <a
                                                         class="dropdown-item"
-                                                        hx-get="<?= $adminLink . 'exit-questionnaire/' . $exit['id'] ?>"
+                                                        hx-get="<?= $adminLink . 'exit-questionnaire/' . ($exit['hash_id'] ?? $exit['id']) ?>"
                                                         hx-target="#modals-container"
                                                         hx-trigger="click"
                                                         hx-swap="innerHTML">

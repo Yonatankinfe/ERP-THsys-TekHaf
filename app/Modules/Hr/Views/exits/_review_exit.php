@@ -4,13 +4,46 @@
     <div class="modal-dialog modal-xl">
         <form method="post">
             <div class="modal-content">
-                <div class="modal-header">
+                <div class="modal-header border-0">
                     <h5 class="modal-title"><?= lang('Hr.review') ?></h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="<?= lang('Hr.cancel') ?>" onclick="closeModal()"></button>
+                    <button type="button" class="position-absolute top-0 end-0 p-3 m-3 btn-close bg-secondary bg-opacity-10 rounded-pill" data-bs-dismiss="modal" aria-label="<?= lang('Branches.close') ?>" onclick="closeModal()"></button>
                 </div>
                 <div class="modal-body">
                     <?php
                         $status = strtolower((string) ($exit['status'] ?? 'draft'));
+                    ?>
+                    <?php
+                        $exitStatusRaw = (string) ($exit['status'] ?? '');
+                        $exitStatusKey = strtolower(trim($exitStatusRaw));
+
+                        switch ($exitStatusKey) {
+                            case 'draft':
+                                $exitStatusClass = 'bg-secondary';
+                                break;
+                            case 'submitted':
+                                $exitStatusClass = 'bg-warning text-dark';
+                                break;
+                            case 'clearing':
+                            case 'in_clearance':
+                                $exitStatusClass = 'bg-info text-dark';
+                                break;
+                            case 'completed':
+                            case 'cleared':
+                                $exitStatusClass = 'bg-primary';
+                                break;
+                            case 'approved':
+                                $exitStatusClass = 'bg-success';
+                                break;
+                            case 'rejected':
+                            case 'declined':
+                            case 'cancelled':
+                            case 'canceled':
+                                $exitStatusClass = 'bg-danger';
+                                break;
+                            default:
+                                $exitStatusClass = 'bg-secondary';
+                                break;
+                        }
                     ?>
                     <div class="mb-3">
                         <ul class="odoo-stepper">
@@ -21,6 +54,14 @@
                             <li class="step <?= $status === 'approved' ? 'active' : '' ?>"><?= lang('Hr.statusApproved') ?></li>
                             <li class="step <?= $status === 'rejected' ? 'active' : '' ?>"><?= lang('Hr.statusRejected') ?></li>
                         </ul>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label"><?= lang('Hr.status') ?></label>
+                        <div>
+                            <span class="badge <?= esc($exitStatusClass) ?>">
+                                <?= esc($exitStatusRaw) ?>
+                            </span>
+                        </div>
                     </div>
                     <div class="mb-3">
                         <label class="form-label"><?= lang('Hr.name') ?></label>
@@ -114,8 +155,18 @@
                                                 <td><?= esc($item['label'] ?? '') ?></td>
                                                 <td><?= (int) ($item['priority'] ?? 1) ?></td>
                                                 <td>
-                                                    <span class="badge bg-secondary">
-                                                        <?= esc($item['status'] ?? '') ?>
+                                                    <?php
+                                                        $itemStatus     = (string) ($item['status'] ?? '');
+                                                        $itemStatusKey  = strtolower(trim($itemStatus));
+                                                        $itemBadgeClass = match ($itemStatusKey) {
+                                                            'completed' => 'bg-success',
+                                                            'waived'    => 'bg-warning text-dark',
+                                                            'pending'   => 'bg-secondary',
+                                                            default     => 'bg-secondary',
+                                                        };
+                                                    ?>
+                                                    <span class="badge <?= esc($itemBadgeClass) ?>">
+                                                        <?= esc($itemStatus) ?>
                                                     </span>
                                                 </td>
                                                 <td><?= esc($item['notes'] ?? '') ?></td>
@@ -138,7 +189,7 @@
                             <?= ($exit['status'] ?? '') === 'approved' ? 'readonly' : '' ?>><?= esc($exit['approval_comment'] ?? '') ?></textarea>
                     </div>
                 </div>
-                <div class="modal-footer">
+                <div class="modal-footer border-0">
                     <?php if (! empty($canApprove) && ($exit['status'] ?? '') === 'completed'): ?>
                         <button
                             type="submit"

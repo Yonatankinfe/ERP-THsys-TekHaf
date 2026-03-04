@@ -3,7 +3,7 @@
 
 <div class="container-fluid py-3 termination-clearance-form">
     <div class="d-print-none mb-3 d-flex justify-content-end align-items-center gap-2">
-        <a href="<?= $adminLink . 'clearance/' . $exit['id'] ?>" class="btn btn-outline-secondary">
+        <a href="<?= $adminLink . 'clearance/' . ($exit['hash_id'] ?? $exit['id']) ?>" class="btn btn-outline-secondary">
             <?= lang('Hr.backToClearance') ?>
         </a>
         <button type="button" class="btn btn-primary" onclick="window.print()">

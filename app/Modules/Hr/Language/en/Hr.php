@@ -2952,7 +2952,7 @@ return [
     'exitTitle'           => 'Employee exits',
     'exit'                => 'Exit',
     'exitRequests'        => 'Employee exit requests',
-    'newExitRequest'      => 'New exit request',
+    'newExitRequest'      => 'New',
     'exitApplicationForm' => 'Exit Application Form',
 
     'name'                 => 'Name',
@@ -2972,7 +2972,7 @@ return [
     'actions'      => 'Actions',
 
     'noExitRequestsFound' => 'No exit requests found.',
-    'submitExitRequest'   => 'Submit exit request',
+    'submitExitRequest'   => 'Save',
     'cancel'              => 'Cancel',
     'edit'                => 'Edit',
     'delete'              => 'Delete',
@@ -3114,5 +3114,5 @@ return [
     'exitQuestionnaireTitle'             => 'Exit questionnaire',
     'exitQuestionnaireLabel'             => 'Exit questionnaire',
     'exitQuestionnaireHelp'              => 'Please provide detailed feedback about your experience, reasons for leaving, and any suggestions.',
-    'saveExitQuestionnaire'              => 'Save questionnaire',
+    'saveExitQuestionnaire'              => 'Save',
 ];

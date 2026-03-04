@@ -20,4 +20,22 @@ class ExitClearanceTemplatesModel extends Model
     ];
 
     protected $useTimestamps = false;
+
+    public function getTemplatesOrdered(): array
+    {
+        return $this
+            ->orderBy('priority', 'ASC')
+            ->orderBy('item_type', 'ASC')
+            ->orderBy('id', 'ASC')
+            ->findAll();
+    }
+
+    public function getActiveTemplatesOrdered(): array
+    {
+        return $this
+            ->where('is_active', 1)
+            ->orderBy('priority', 'ASC')
+            ->orderBy('id', 'ASC')
+            ->findAll();
+    }
 }

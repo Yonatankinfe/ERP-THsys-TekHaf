@@ -86,6 +86,15 @@ class DocumentsModel extends Model
                     ->first();
     }
 
+    public function getEmployeePersonalGuarantorDocument(int $employeeId): ?object
+    {
+        return $this->where('document_types', 'employees')
+            ->where('type_id', $employeeId)
+            ->where('document_type', 'personal_guarantor')
+            ->where('deleted_at', null)
+            ->first();
+    }
+
     /**
      * Get the most recent document whose document_number starts with the given prefix.
      *

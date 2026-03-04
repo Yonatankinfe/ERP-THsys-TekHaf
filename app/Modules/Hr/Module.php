@@ -111,7 +111,7 @@ class Module extends BaseModule
         $sidebar->menu('sidebar')->collection('content')->addItem($item);
 
            $item    = new MenuItem([
-            'title'           => lang('Exits.exitTitle'),
+            'title'           => lang('Hr.exitTitle'),
             'namedRoute'      => 'exits-list',
             'fontAwesomeIcon' => 'fa-solid fa-door-open',
             'permission'      => 'exits.view',
