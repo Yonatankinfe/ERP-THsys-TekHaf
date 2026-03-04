@@ -12,6 +12,7 @@ use App\Modules\Departments\Models\DepartmentsModel;
 use App\Modules\Hr\Models\LeaveBalanceModel;
 use App\Modules\Hr\Models\LeavesModel;
 use App\Modules\Payroll\Models\VehiclesModel;
+use App\Modules\Payroll\Models\PayrollSheetsModel;
 use App\Modules\Hr\Models\VehicleAssignmentModel;
 use App\Modules\Loans\Models\LoansModel;
 use Bonfire\Core\AdminController;
@@ -41,7 +42,7 @@ class ExitsController extends AdminController
             return redirect()->to($this->adminLink)->with('error', 'Exit request not found.');
         }
 
-        $exit = $this->exitsModel->where('hash_id', $hashId)->first();
+        $exit = $this->exitsModel->findByHashId($hashId);
 
         if (! $exit) {
             return redirect()->to($this->adminLink)->with('error', 'Exit request not found.');
@@ -75,44 +76,31 @@ class ExitsController extends AdminController
         $canReviewAll = $user && $user->can('exits.approve');
 
         if ($canReviewAll) {
-            $selfEmployee = $employeesModel->where('employees.user_id', $user->id)->first();
+            $selfEmployee = $employeesModel->getEmployeeByUserId((int) $user->id);
+            $selfEmployeeId = $selfEmployee ? (int) $selfEmployee->id : null;
 
-            $builder = $this->exitsModel
-                ->select("employee_exits.*, CONCAT(COALESCE(users.first_name, ''), ' ', COALESCE(users.last_name, '')) AS employee_name")
-                ->join('employees', 'employees.id = employee_exits.employee_id')
-                ->join('users', 'users.id = employees.user_id', 'left');
+            $exits = $this->exitsModel->getExitsForReview($selfEmployeeId);
 
-            if ($selfEmployee) {
-                $builder = $builder
-                    ->groupStart()
-                        ->where('employee_exits.status !=', 'draft')
-                        ->orWhere('employee_exits.employee_id', $selfEmployee->id)
-                    ->groupEnd();
-            } else {
-                $builder = $builder->where('employee_exits.status !=', 'draft');
-            }
-
-            $exits = $builder
-                ->orderBy('employee_exits.requested_at', 'DESC')
-                ->findAll();
-
-            return $this->render($this->viewPrefix . 'list', [
+            $view = $this->viewPrefix . 'list';
+            $data = [
                 'employee'          => $selfEmployee,
                 'employeeFullName'  => null,
                 'exits'             => $exits,
                 'adminLink'         => $this->adminLink,
                 'canReviewAll'      => true,
-                'currentEmployeeId' => $selfEmployee->id ?? null,
-            ]);
+                'currentEmployeeId' => $selfEmployeeId,
+            ];
+
+            return $this->render($view, $data);
         }
 
-        $employee = $employeesModel->where('employees.user_id', $user->id)->first();
+        $employee = $employeesModel->getEmployeeByUserId((int) $user->id);
 
         if (! $employee) {
             return redirect()->to(ADMIN_AREA)->with('error', 'No employee record found for current user.');
         }
 
-        $employeeUser = $userModel->where('id', $employee->user_id)->first();
+        $employeeUser = $userModel->find($employee->user_id);
         $firstName    = trim($employeeUser->first_name ?? '');
         $lastName     = trim($employeeUser->last_name ?? '');
         $employeeFullName = trim($firstName . ' ' . $lastName);
@@ -121,19 +109,19 @@ class ExitsController extends AdminController
             $employeeFullName = 'N/B';
         }
 
-        $exits = $this->exitsModel
-            ->where('employee_id', $employee->id)
-            ->orderBy('requested_at', 'DESC')
-            ->findAll();
+        $exits = $this->exitsModel->getExitsForEmployee((int) $employee->id);
 
-        return $this->render($this->viewPrefix . 'list', [
+        $view = $this->viewPrefix . 'list';
+        $data = [
             'employee'          => $employee,
             'employeeFullName'  => $employeeFullName,
             'exits'             => $exits,
             'adminLink'         => $this->adminLink,
             'canReviewAll'      => false,
             'currentEmployeeId' => $employee->id ?? null,
-        ]);
+        ];
+
+        return $this->render($view, $data);
     }
 
     public function requestExit(string $hashId)
@@ -141,13 +129,13 @@ class ExitsController extends AdminController
         $employeesModel = $this->employeesModel;
         $userModel      = $this->userModel;
 
-        $employee = $employeesModel->where('employees.hash_id', $hashId)->first();
+        $employee = $employeesModel->getEmployeeByHashID($hashId);
 
         if (! $employee) {
             return redirect()->to($this->adminLink)->with('error', 'Employee not found.');
         }
 
-        $user = $userModel->where('id', $employee->user_id)->first();
+        $user = $userModel->find($employee->user_id);
 
         $firstName = trim($user->first_name ?? '');
         $lastName  = trim($user->last_name ?? '');
@@ -155,19 +143,22 @@ class ExitsController extends AdminController
 
         helper('form');
 
-        return $this->render($this->viewPrefix . '_request_exit', [
+        $view = $this->viewPrefix . '_request_exit';
+        $data = [
             'employee'  => $employee,
             'fullName'  => $fullName,
             'adminLink' => $this->adminLink,
             'action'    => $this->adminLink . 'request-approval/' . $employee->hash_id,
-        ]);
+        ];
+
+        return $this->render($view, $data);
     }
 
     public function requestApproval(string $hashId)
     {
         $employeesModel = $this->employeesModel;
 
-        $employee = $employeesModel->where('employees.hash_id', $hashId)->first();
+        $employee = $employeesModel->getEmployeeByHashID($hashId);
 
         if (! $employee) {
             return redirect()->to($this->adminLink)->with('error', 'Employee not found.');
@@ -240,22 +231,19 @@ class ExitsController extends AdminController
         $employeesModel = $this->employeesModel;
         $userModel      = $this->userModel;
 
-        $employee = $employeesModel->where('employees.user_id', $user->id)->first();
+        $employee = $employeesModel->getEmployeeByUserId((int) $user->id);
 
         if (! $employee) {
             return redirect()->to($this->adminLink)->with('error', 'No employee record found for current user.');
         }
 
-        $exit = $this->exitsModel
-            ->where('id', $id)
-            ->where('employee_id', $employee->id)
-            ->first();
+        $exit = $this->exitsModel->findExitForEmployee($id, (int) $employee->id);
 
         if (! $exit) {
             return redirect()->to($this->adminLink)->with('error', 'Exit request not found.');
         }
 
-        $employeeUser = $userModel->where('id', $employee->user_id)->first();
+        $employeeUser = $userModel->find($employee->user_id);
         $firstName    = trim($employeeUser->first_name ?? '');
         $lastName     = trim($employeeUser->last_name ?? '');
         $fullName     = trim($firstName . ' ' . $lastName);
@@ -266,13 +254,16 @@ class ExitsController extends AdminController
 
         helper('form');
 
-        return $this->render($this->viewPrefix . '_request_exit', [
+        $view = $this->viewPrefix . '_request_exit';
+        $data = [
             'employee'  => $employee,
             'fullName'  => $fullName,
             'adminLink' => $this->adminLink,
             'exit'      => $exit,
             'action'    => $this->adminLink . 'update/' . $exit['id'],
-        ]);
+        ];
+
+        return $this->render($view, $data);
     }
 
     public function update(int $id)
@@ -280,16 +271,13 @@ class ExitsController extends AdminController
         $user           = auth()->user();
         $employeesModel = $this->employeesModel;
 
-        $employee = $employeesModel->where('employees.user_id', $user->id)->first();
+        $employee = $employeesModel->getEmployeeByUserId((int) $user->id);
 
         if (! $employee) {
             return redirect()->to($this->adminLink)->with('error', 'No employee record found for current user.');
         }
 
-        $exit = $this->exitsModel
-            ->where('id', $id)
-            ->where('employee_id', $employee->id)
-            ->first();
+        $exit = $this->exitsModel->findExitForEmployee($id, (int) $employee->id);
 
         if (! $exit) {
             return redirect()->to($this->adminLink)->with('error', 'Exit request not found.');
@@ -364,16 +352,13 @@ class ExitsController extends AdminController
         $employeesModel = $this->employeesModel;
         $userModel      = $this->userModel;
 
-        $employee = $employeesModel->where('employees.user_id', $user->id)->first();
+        $employee = $employeesModel->getEmployeeByUserId((int) $user->id);
 
         if (! $employee) {
             return redirect()->to($this->adminLink)->with('error', 'No employee record found for current user.');
         }
 
-        $exit = $this->exitsModel
-            ->where('id', $id)
-            ->where('employee_id', $employee->id)
-            ->first();
+        $exit = $this->exitsModel->findExitForEmployee($id, (int) $employee->id);
 
         if (! $exit) {
             return redirect()->to($this->adminLink)->with('error', 'Exit request not found.');
@@ -383,7 +368,7 @@ class ExitsController extends AdminController
             return redirect()->to($this->adminLink)->with('error', 'Only draft exit requests can be submitted.');
         }
 
-        $employeeUser = $userModel->where('id', $employee->user_id)->first();
+        $employeeUser = $userModel->find($employee->user_id);
         $firstName    = trim($employeeUser->first_name ?? '');
         $lastName     = trim($employeeUser->last_name ?? '');
         $fullName     = trim($firstName . ' ' . $lastName);
@@ -392,12 +377,15 @@ class ExitsController extends AdminController
             $fullName = 'N/B';
         }
 
-        return $this->render($this->viewPrefix . '_request_exit_confirm', [
+        $view = $this->viewPrefix . '_request_exit_confirm';
+        $data = [
             'employee'  => $employee,
             'fullName'  => $fullName,
             'adminLink' => $this->adminLink,
             'exit'      => $exit,
-        ]);
+        ];
+
+        return $this->render($view, $data);
     }
 
     public function submitRequest(int $id)
@@ -405,16 +393,13 @@ class ExitsController extends AdminController
         $user           = auth()->user();
         $employeesModel = $this->employeesModel;
 
-        $employee = $employeesModel->where('employees.user_id', $user->id)->first();
+        $employee = $employeesModel->getEmployeeByUserId((int) $user->id);
 
         if (! $employee) {
             return redirect()->to($this->adminLink)->with('error', 'No employee record found for current user.');
         }
 
-        $exit = $this->exitsModel
-            ->where('id', $id)
-            ->where('employee_id', $employee->id)
-            ->first();
+        $exit = $this->exitsModel->findExitForEmployee($id, (int) $employee->id);
 
         if (! $exit) {
             return redirect()->to($this->adminLink)->with('error', 'Exit request not found.');
@@ -442,16 +427,13 @@ class ExitsController extends AdminController
         $user           = auth()->user();
         $employeesModel = $this->employeesModel;
 
-        $employee = $employeesModel->where('employees.user_id', $user->id)->first();
+        $employee = $employeesModel->getEmployeeByUserId((int) $user->id);
 
         if (! $employee) {
             return redirect()->to($this->adminLink)->with('error', 'No employee record found for current user.');
         }
 
-        $exit = $this->exitsModel
-            ->where('id', $id)
-            ->where('employee_id', $employee->id)
-            ->first();
+        $exit = $this->exitsModel->findExitForEmployee($id, (int) $employee->id);
 
         if (! $exit) {
             return redirect()->to($this->adminLink)->with('error', 'Exit request not found.');
@@ -494,7 +476,7 @@ class ExitsController extends AdminController
         $ownsExit     = false;
 
         if (! $canReviewAll) {
-            $currentEmployee = $employeesModel->where('employees.user_id', $user->id)->first();
+            $currentEmployee = $employeesModel->getEmployeeByUserId((int) $user->id);
 
             if ($currentEmployee && (int) $currentEmployee->id === (int) $exit['employee_id']) {
                 $ownsExit = true;
@@ -509,7 +491,7 @@ class ExitsController extends AdminController
 
         $employeeName = 'N/B';
         if ($employee) {
-            $employeeUser = $userModel->where('id', $employee->user_id)->first();
+            $employeeUser = $userModel->find($employee->user_id);
             if ($employeeUser) {
                 $firstName    = trim($employeeUser->first_name ?? '');
                 $lastName     = trim($employeeUser->last_name ?? '');
@@ -519,12 +501,7 @@ class ExitsController extends AdminController
 
         $this->ensureDefaultClearances((int) $id);
 
-        $clearances = $this->exitClearancesModel
-            ->where('employee_exit_id', $id)
-            ->orderBy('priority', 'ASC')
-            ->orderBy('item_type', 'ASC')
-            ->orderBy('id', 'ASC')
-            ->findAll();
+        $clearances = $this->exitClearancesModel->getClearancesForExitOrdered((int) $id);
 
         if (! empty($clearances)) {
             $userIds = array_unique(array_filter(array_column($clearances, 'completed_by')));
@@ -557,7 +534,7 @@ class ExitsController extends AdminController
         $approvedById   = (int) ($exit['approved_by'] ?? 0);
 
         if ($approvedById > 0) {
-            $approverUser = $userModel->where('id', $approvedById)->first();
+            $approverUser = $userModel->find($approvedById);
 
             if ($approverUser) {
                 $firstName = trim($approverUser->first_name ?? '');
@@ -566,14 +543,17 @@ class ExitsController extends AdminController
             }
         }
 
-        return $this->render($this->viewPrefix . '_review_exit', [
-            'adminLink'    => $this->adminLink,
-            'exit'         => $exit,
-            'employeeName' => $employeeName,
-            'clearances'   => $clearances,
+        $view = $this->viewPrefix . '_review_exit';
+        $data = [
+            'adminLink'      => $this->adminLink,
+            'exit'           => $exit,
+            'employeeName'   => $employeeName,
+            'clearances'     => $clearances,
             'approvedByName' => $approvedByName,
             'canApprove'     => $user->can('exits.approve'),
-        ]);
+        ];
+
+        return $this->render($view, $data);
     }
 
     public function clearanceCertificate(string $hashId)
@@ -598,7 +578,7 @@ class ExitsController extends AdminController
 
         $employeeName = 'N/B';
         if ($employee) {
-            $employeeUser = $userModel->where('id', $employee->user_id)->first();
+            $employeeUser = $userModel->find($employee->user_id);
             if ($employeeUser) {
                 $firstName    = trim($employeeUser->first_name ?? '');
                 $lastName     = trim($employeeUser->last_name ?? '');
@@ -608,12 +588,7 @@ class ExitsController extends AdminController
 
         $this->ensureDefaultClearances((int) $id);
 
-        $clearances = $this->exitClearancesModel
-            ->where('employee_exit_id', $id)
-            ->orderBy('priority', 'ASC')
-            ->orderBy('item_type', 'ASC')
-            ->orderBy('id', 'ASC')
-            ->findAll();
+        $clearances = $this->exitClearancesModel->getClearancesForExitOrdered((int) $id);
 
         $completedByNames = [];
 
@@ -641,22 +616,21 @@ class ExitsController extends AdminController
             unset($item);
         }
 
-        $pendingRequired = $this->exitClearancesModel
-            ->where('employee_exit_id', $id)
-            ->where('is_required', 1)
-            ->where('status', 'pending')
-            ->countAllResults();
+        $pendingRequired = $this->exitClearancesModel->countPendingRequired((int) $id);
 
         $allRequiredCompleted = $pendingRequired === 0;
 
-        return $this->render($this->viewPrefix . 'clearance_certificate', [
+        $view = $this->viewPrefix . 'clearance_certificate';
+        $data = [
             'adminLink'            => $this->adminLink,
             'exit'                 => $exit,
             'employee'             => $employee,
             'employeeName'         => $employeeName,
             'clearances'           => $clearances,
             'allRequiredCompleted' => $allRequiredCompleted,
-        ]);
+        ];
+
+        return $this->render($view, $data);
     }
 
     public function clearanceCertificateModal(string $hashId)
@@ -667,8 +641,8 @@ class ExitsController extends AdminController
             return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized') ?? 'Not authorized to view clearance certificates.');
         }
 
-        $employeesModel = new EmployeesModel();
-        $userModel      = new UserModel();
+        $employeesModel = $this->employeesModel;
+        $userModel      = $this->userModel;
 
         $exit = $this->findExitByHashOrRedirect($hashId);
 
@@ -682,7 +656,7 @@ class ExitsController extends AdminController
 
         $employeeName = 'N/B';
         if ($employee) {
-            $employeeUser = $userModel->where('id', $employee->user_id)->first();
+            $employeeUser = $userModel->find($employee->user_id);
             if ($employeeUser) {
                 $firstName    = trim($employeeUser->first_name ?? '');
                 $lastName     = trim($employeeUser->last_name ?? '');
@@ -692,12 +666,7 @@ class ExitsController extends AdminController
 
         $this->ensureDefaultClearances((int) $id);
 
-        $clearances = $this->exitClearancesModel
-            ->where('employee_exit_id', $id)
-            ->orderBy('priority', 'ASC')
-            ->orderBy('item_type', 'ASC')
-            ->orderBy('id', 'ASC')
-            ->findAll();
+        $clearances = $this->exitClearancesModel->getClearancesForExitOrdered((int) $id);
 
         $completedByNames = [];
 
@@ -725,22 +694,21 @@ class ExitsController extends AdminController
             unset($item);
         }
 
-        $pendingRequired = $this->exitClearancesModel
-            ->where('employee_exit_id', $id)
-            ->where('is_required', 1)
-            ->where('status', 'pending')
-            ->countAllResults();
+        $pendingRequired = $this->exitClearancesModel->countPendingRequired((int) $id);
 
         $allRequiredCompleted = $pendingRequired === 0;
 
-        return $this->render($this->viewPrefix . '_clearance_certificate_modal', [
+        $view = $this->viewPrefix . '_clearance_certificate_modal';
+        $data = [
             'adminLink'            => $this->adminLink,
             'exit'                 => $exit,
             'employee'             => $employee,
             'employeeName'         => $employeeName,
             'clearances'           => $clearances,
             'allRequiredCompleted' => $allRequiredCompleted,
-        ]);
+        ];
+
+        return $this->render($view, $data);
     }
 
     public function clearance(string $hashId)
@@ -768,7 +736,7 @@ class ExitsController extends AdminController
         $employee     = $employeesModel->find($exit['employee_id']);
 
         if ($employee) {
-            $employeeUser = $userModel->where('id', $employee->user_id)->first();
+            $employeeUser = $userModel->find($employee->user_id);
             if ($employeeUser) {
                 $firstName    = trim($employeeUser->first_name ?? '');
                 $lastName     = trim($employeeUser->last_name ?? '');
@@ -776,22 +744,17 @@ class ExitsController extends AdminController
             }
         }
 
-        $clearances = $this->exitClearancesModel
-            ->where('employee_exit_id', $exitId)
-            ->orderBy('priority', 'ASC')
-            ->orderBy('item_type', 'ASC')
-            ->orderBy('id', 'ASC')
-            ->findAll();
+        $clearances = $this->exitClearancesModel->getClearancesForExitOrdered((int) $exitId);
 
         $headDeptTitles = [];
         $canUpdateAll   = false;
         $isSuperAdmin   = $user && method_exists($user, 'inGroup') ? $user->inGroup('superadmin') : false;
 
-        $currentEmployee = $employeesModel->where('employees.user_id', $user->id)->first();
+        $currentEmployee = $employeesModel->getEmployeeByUserId((int) $user->id);
 
         if ($currentEmployee) {
             $departmentsModel = new DepartmentsModel();
-            $headDepartments  = $departmentsModel->where('employee_id', $currentEmployee->id)->findAll();
+            $headDepartments  = $departmentsModel->getDepartmentsByHeadEmployeeId((int) $currentEmployee->id);
 
             if (! empty($headDepartments)) {
                 foreach ($headDepartments as $dept) {
@@ -814,15 +777,12 @@ class ExitsController extends AdminController
             }));
         }
 
-        $pendingRequired = $this->exitClearancesModel
-            ->where('employee_exit_id', $exitId)
-            ->where('is_required', 1)
-            ->where('status', 'pending')
-            ->countAllResults();
+        $pendingRequired = $this->exitClearancesModel->countPendingRequired((int) $exitId);
 
         $allRequiredCompleted = $pendingRequired === 0;
 
-        return $this->render($this->viewPrefix . 'clearance', [
+        $view = $this->viewPrefix . 'clearance';
+        $data = [
             'adminLink'            => $this->adminLink,
             'exit'                 => $exit,
             'employeeName'         => $employeeName,
@@ -830,7 +790,9 @@ class ExitsController extends AdminController
             'headDeptTitles'       => $headDeptTitles,
             'canUpdateAll'         => $canUpdateAll,
             'allRequiredCompleted' => $allRequiredCompleted,
-        ]);
+        ];
+
+        return $this->render($view, $data);
     }
 
     public function approve(int $id)
@@ -849,11 +811,7 @@ class ExitsController extends AdminController
 
         $this->ensureDefaultClearances((int) $id);
 
-        $pendingRequired = $this->exitClearancesModel
-            ->where('employee_exit_id', $id)
-            ->where('is_required', 1)
-            ->where('status', 'pending')
-            ->countAllResults();
+        $pendingRequired = $this->exitClearancesModel->countPendingRequired((int) $id);
 
         if ($pendingRequired > 0) {
             return redirect()->to($this->adminLink)->with('error', 'You cannot approve this exit while required clearance items are still pending.');
@@ -960,16 +918,13 @@ class ExitsController extends AdminController
         $user           = auth()->user();
         $employeesModel = $this->employeesModel;
 
-        $employee = $employeesModel->where('employees.user_id', $user->id)->first();
+        $employee = $employeesModel->getEmployeeByUserId((int) $user->id);
 
         if (! $employee) {
             return redirect()->to($this->adminLink)->with('error', 'No employee record found for current user.');
         }
 
-        $exit = $this->exitsModel
-            ->where('id', $id)
-            ->where('employee_id', $employee->id)
-            ->first();
+        $exit = $this->exitsModel->findExitForEmployee($id, (int) $employee->id);
 
         if (! $exit) {
             return redirect()->to($this->adminLink)->with('error', 'Exit request not found.');
@@ -1017,11 +972,11 @@ class ExitsController extends AdminController
         }
 
         $employeesModel  = $this->employeesModel;
-        $currentEmployee = $employeesModel->where('employees.user_id', $user->id)->first();
+        $currentEmployee = $employeesModel->getEmployeeByUserId((int) $user->id);
 
         if ($currentEmployee) {
             $departmentsModel = new DepartmentsModel();
-            $headDepartments  = $departmentsModel->where('employee_id', $currentEmployee->id)->findAll();
+            $headDepartments  = $departmentsModel->getDepartmentsByHeadEmployeeId((int) $currentEmployee->id);
 
             if (! empty($headDepartments)) {
                 $headDeptTitles = [];
@@ -1116,16 +1071,13 @@ class ExitsController extends AdminController
         $user           = auth()->user();
         $employeesModel = $this->employeesModel;
 
-        $employee = $employeesModel->where('employees.user_id', $user->id)->first();
+        $employee = $employeesModel->getEmployeeByUserId((int) $user->id);
 
         if (! $employee) {
             return redirect()->to($this->adminLink)->with('error', 'No employee record found for current user.');
         }
 
-        $exit = $this->exitsModel
-            ->where('id', $id)
-            ->where('employee_id', $employee->id)
-            ->first();
+        $exit = $this->exitsModel->findExitForEmployee($id, (int) $employee->id);
 
         return $exit ? $exit->toArray() : null;
     }
@@ -1182,44 +1134,22 @@ class ExitsController extends AdminController
         $payrollSummary = null;
         $paidPayrolls   = [];
         try {
-            $db       = \Config\Database::connect();
             $lastDate = $exit['last_working_date'] ?? null;
+
+            $payrollSheetsModel = new PayrollSheetsModel();
 
             $sheet = null;
 
             if (! empty($lastDate)) {
-                $sheet = $db->table('payroll_sheets')
-                    ->select('payroll_sheets.*, payroll_periods.period_name, payroll_periods.start_date, payroll_periods.end_date')
-                    ->join('payroll_periods', 'payroll_periods.id = payroll_sheets.payroll_period_id')
-                    ->where('payroll_sheets.employee_id', $employee->id)
-                    ->where('payroll_periods.start_date <=', $lastDate)
-                    ->where('payroll_periods.end_date >=', $lastDate)
-                    ->orderBy('payroll_periods.end_date', 'DESC')
-                    ->orderBy('payroll_sheets.created_at', 'DESC')
-                    ->get()
-                    ->getRowArray();
+                $sheet = $payrollSheetsModel->getSheetWithPeriodForEmployeeCoveringDate((int) $employee->id, (string) $lastDate);
 
                 if (! $sheet) {
-                    $sheet = $db->table('payroll_sheets')
-                        ->select('payroll_sheets.*, payroll_periods.period_name, payroll_periods.start_date, payroll_periods.end_date')
-                        ->join('payroll_periods', 'payroll_periods.id = payroll_sheets.payroll_period_id')
-                        ->where('payroll_sheets.employee_id', $employee->id)
-                        ->where('payroll_periods.end_date <=', $lastDate)
-                        ->orderBy('payroll_periods.end_date', 'DESC')
-                        ->orderBy('payroll_sheets.created_at', 'DESC')
-                        ->get()
-                        ->getRowArray();
+                    $sheet = $payrollSheetsModel->getLatestSheetWithPeriodForEmployeeEndingBeforeOrOnDate((int) $employee->id, (string) $lastDate);
                 }
             }
 
             if (! $sheet) {
-                $sheet = $db->table('payroll_sheets')
-                    ->select('payroll_sheets.*, payroll_periods.period_name, payroll_periods.start_date, payroll_periods.end_date')
-                    ->join('payroll_periods', 'payroll_periods.id = payroll_sheets.payroll_period_id')
-                    ->where('payroll_sheets.employee_id', $employee->id)
-                    ->orderBy('payroll_sheets.created_at', 'DESC')
-                    ->get()
-                    ->getRowArray();
+                $sheet = $payrollSheetsModel->getLatestSheetWithPeriodForEmployee((int) $employee->id);
             }
 
             if ($sheet) {
@@ -1236,31 +1166,16 @@ class ExitsController extends AdminController
                 ];
             }
 
-            $paidPayrolls = $db->table('payroll_sheets')
-                ->select('payroll_sheets.*, payroll_periods.period_name, payroll_periods.start_date, payroll_periods.end_date')
-                ->join('payroll_periods', 'payroll_periods.id = payroll_sheets.payroll_period_id')
-                ->where('payroll_sheets.employee_id', $employee->id)
-                ->where('payroll_sheets.status', 'Paid')
-                ->orderBy('payroll_periods.end_date', 'DESC')
-                ->orderBy('payroll_sheets.created_at', 'DESC')
-                ->get()
-                ->getResultArray();
+            $paidPayrolls = $payrollSheetsModel->getPaidSheetsWithPeriodForEmployee((int) $employee->id);
         } catch (\Throwable $e) {
             $payrollSummary = null;
             $paidPayrolls   = [];
         }
 
         $documentsModel = new DocumentsModel();
-        $personalGuarantorDocument = $documentsModel
-            ->where('document_types', 'employees')
-            ->where('type_id', $employee->id)
-            ->where('document_type', 'personal_guarantor')
-            ->where('deleted_at', null)
-            ->first();
+        $personalGuarantorDocument = $documentsModel->getEmployeePersonalGuarantorDocument((int) $employee->id);
 
-        $questionnaire = $this->exitQuestionAnswersModel
-            ->where('employee_exit_id', $exitId)
-            ->first();
+        $questionnaire = $this->exitQuestionAnswersModel->getByExitId((int) $exitId);
 
         $questionnaireAnsweredByName  = null;
         $questionnaireConductedByName = null;
@@ -1299,22 +1214,25 @@ class ExitsController extends AdminController
             }
         }
 
-        return $this->render($this->viewPrefix . 'exit_profile', [
-            'adminLink'                  => $this->adminLink,
-            'exit'                       => $exit,
-            'employee'                   => $employee,
-            'employeeName'               => $employeeName,
-            'latestLeaveBalance'         => $latestLeaveBalance,
-            'employeeLeaves'             => $employeeLeaves,
-            'activeLoans'                => $activeLoans,
-            'activeVehicleAssignments'   => $activeVehicleAssignments,
-            'payrollSummary'             => $payrollSummary,
-            'paidPayrolls'               => $paidPayrolls,
+        $view = $this->viewPrefix . 'exit_profile';
+        $data = [
+            'adminLink'                    => $this->adminLink,
+            'exit'                         => $exit,
+            'employee'                     => $employee,
+            'employeeName'                 => $employeeName,
+            'latestLeaveBalance'           => $latestLeaveBalance,
+            'employeeLeaves'               => $employeeLeaves,
+            'activeLoans'                  => $activeLoans,
+            'activeVehicleAssignments'     => $activeVehicleAssignments,
+            'payrollSummary'               => $payrollSummary,
+            'paidPayrolls'                 => $paidPayrolls,
             'personalGuarantorDocument'    => $personalGuarantorDocument,
             'questionnaire'                => $questionnaire,
             'questionnaireAnsweredByName'  => $questionnaireAnsweredByName,
             'questionnaireConductedByName' => $questionnaireConductedByName,
-        ]);
+        ];
+
+        return $this->render($view, $data);
     }
 
     public function exitQuestionnaire(string $hashId)
@@ -1353,26 +1271,27 @@ class ExitsController extends AdminController
         $canReviewAll = $user->can('exits.approve');
 
         if (! $canReviewAll) {
-            $currentEmployee = $employeesModel->where('employees.user_id', $user->id)->first();
+            $currentEmployee = $employeesModel->getEmployeeByUserId((int) $user->id);
 
             if (! $currentEmployee || (int) $currentEmployee->id !== (int) $exit['employee_id']) {
                 return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized') ?? 'Not authorized to fill this exit questionnaire.');
             }
         }
 
-        $questionnaire = $this->exitQuestionAnswersModel
-            ->where('employee_exit_id', $exitId)
-            ->first();
+        $questionnaire = $this->exitQuestionAnswersModel->getByExitId((int) $exitId);
 
         helper('form');
 
-        return $this->render($this->viewPrefix . '_exit_questionnaire_modal', [
-            'adminLink'      => $this->adminLink,
-            'exit'           => $exit,
-            'employee'       => $employee,
-            'employeeName'   => $employeeName,
-            'questionnaire'  => $questionnaire,
-        ]);
+        $view = $this->viewPrefix . '_exit_questionnaire_modal';
+        $data = [
+            'adminLink'     => $this->adminLink,
+            'exit'          => $exit,
+            'employee'      => $employee,
+            'employeeName'  => $employeeName,
+            'questionnaire' => $questionnaire,
+        ];
+
+        return $this->render($view, $data);
     }
 
     public function clearanceTemplates()
@@ -1383,20 +1302,19 @@ class ExitsController extends AdminController
             return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized') ?? 'Not authorized to manage clearance templates.');
         }
 
-        $templates = $this->exitClearanceTemplatesModel
-            ->orderBy('priority', 'ASC')
-            ->orderBy('item_type', 'ASC')
-            ->orderBy('id', 'ASC')
-            ->findAll();
+        $templates = $this->exitClearanceTemplatesModel->getTemplatesOrdered();
 
         $departmentsModel = new DepartmentsModel();
         $departments      = $departmentsModel->getApprovedDepartments();
 
-        return $this->render($this->viewPrefix . 'clearance_templates', [
+        $view = $this->viewPrefix . 'clearance_templates';
+        $data = [
             'adminLink'   => $this->adminLink,
             'templates'   => $templates,
             'departments' => $departments,
-        ]);
+        ];
+
+        return $this->render($view, $data);
     }
 
     public function saveClearanceTemplate()
@@ -1464,27 +1382,24 @@ class ExitsController extends AdminController
             return redirect()->to($this->adminLink . 'clearance-templates')->with('error', 'Clearance template not found.');
         }
 
-        return $this->render($this->viewPrefix . '_delete_clearance_template_modal', [
+        $view = $this->viewPrefix . '_delete_clearance_template_modal';
+        $data = [
             'adminLink' => $this->adminLink,
             'template'  => $template,
-        ]);
+        ];
+
+        return $this->render($view, $data);
     }
 
     protected function ensureDefaultClearances(int $exitId): void
     {
-        $existingCount = $this->exitClearancesModel
-            ->where('employee_exit_id', $exitId)
-            ->countAllResults();
+        $existingCount = $this->exitClearancesModel->countForExit($exitId);
 
         if ($existingCount > 0) {
             return;
         }
 
-        $templates = $this->exitClearanceTemplatesModel
-            ->where('is_active', 1)
-            ->orderBy('priority', 'ASC')
-            ->orderBy('id', 'ASC')
-            ->findAll();
+        $templates = $this->exitClearanceTemplatesModel->getActiveTemplatesOrdered();
 
         if (empty($templates)) {
             return;
@@ -1511,12 +1426,7 @@ class ExitsController extends AdminController
             return false;
         }
 
-        return $this->exitClearancesModel
-            ->where('employee_exit_id', $item['employee_exit_id'])
-            ->where('is_required', 1)
-            ->where('priority <', $currentPriority)
-            ->whereNotIn('status', ['completed', 'waived'])
-            ->countAllResults() > 0;
+        return $this->exitClearancesModel->hasBlockingPriorRequiredClearances((int) $item['employee_exit_id'], $currentPriority);
     }
 
     protected function getBlockingPriorClearances(array $item): array
@@ -1527,14 +1437,7 @@ class ExitsController extends AdminController
             return [];
         }
 
-        return $this->exitClearancesModel
-            ->where('employee_exit_id', $item['employee_exit_id'])
-            ->where('is_required', 1)
-            ->where('priority <', $currentPriority)
-            ->whereNotIn('status', ['completed', 'waived'])
-            ->orderBy('priority', 'ASC')
-            ->orderBy('item_type', 'ASC')
-            ->findAll();
+        return $this->exitClearancesModel->getBlockingPriorClearances((int) $item['employee_exit_id'], $currentPriority);
     }
 
 
@@ -1550,11 +1453,7 @@ class ExitsController extends AdminController
             return;
         }
 
-        $pendingRequired = $this->exitClearancesModel
-            ->where('employee_exit_id', $exitId)
-            ->where('is_required', 1)
-            ->where('status', 'pending')
-            ->countAllResults();
+        $pendingRequired = $this->exitClearancesModel->countPendingRequired($exitId);
 
         $newStatus = $pendingRequired > 0 ? 'clearing' : 'completed';
 
@@ -1586,7 +1485,7 @@ class ExitsController extends AdminController
         $canReviewAll = $user->can('exits.approve');
 
         if (! $canReviewAll) {
-            $currentEmployee = $employeesModel->where('employees.user_id', $user->id)->first();
+            $currentEmployee = $employeesModel->getEmployeeByUserId((int) $user->id);
 
             if (! $currentEmployee || (int) $currentEmployee->id !== (int) $exit['employee_id']) {
                 return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized') ?? 'Not authorized to submit this exit questionnaire.');
@@ -1595,9 +1494,7 @@ class ExitsController extends AdminController
 
         $content = (string) $this->request->getPost('answer_text');
 
-        $existing = $this->exitQuestionAnswersModel
-            ->where('employee_exit_id', $exitId)
-            ->first();
+        $existing = $this->exitQuestionAnswersModel->getByExitId((int) $exitId);
 
         $employee       = $employeesModel->find($exit['employee_id'] ?? null);
         $employeeUserId = $employee ? (int) ($employee->user_id ?? 0) : null;

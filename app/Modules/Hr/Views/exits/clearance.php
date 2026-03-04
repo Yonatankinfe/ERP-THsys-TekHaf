@@ -18,7 +18,7 @@
                 <?php if (!empty($allRequiredCompleted)): ?>
                     <button
                         type="button"
-                        class="btn btn-outline-secondary"
+                        class="btn btn-outline-secondary rounded-pill"
                         hx-get="<?= $adminLink . 'clearance-certificate-modal/' . ($exit['hash_id'] ?? $exit['id']) ?>"
                         hx-target="#modals-container"
                         hx-trigger="click"
@@ -27,9 +27,10 @@
                     </button>
                 <?php endif; ?>
 
-                <a href="<?= $adminLink ?>" class="btn btn-light">
-                    <?= lang('Hr.backToList') ?>
-                </a>
+            
+                    <a href="<?= $adminLink ?>" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left me-1"></i> <?= lang('Hr.backToList') ?>
+            </a>
             </div>
         </div>
     </div>

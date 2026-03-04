@@ -21,4 +21,9 @@ class ExitQuestionAnswersModel extends Model
     ];
 
     protected $useTimestamps = false;
+
+    public function getByExitId(int $exitId): ?array
+    {
+        return $this->where('employee_exit_id', $exitId)->first();
+    }
 }

@@ -480,32 +480,31 @@ class PayrollSheetsModel extends Model
      */
     public function getFilteredSheets(array $filters = [], int $perPage = 20): array
     {
-        $builder = $this->builder()
-                       ->select('payroll_sheets.*, employees.employee_code, employees.grand_father_name, users.first_name, users.last_name, payroll_periods.period_name')
-                       ->join('employees', 'employees.id = payroll_sheets.employee_id')
-                       ->join('users', 'users.id = employees.user_id', 'left')
-                       ->join('payroll_periods', 'payroll_periods.id = payroll_sheets.payroll_period_id');
+        $builder = $this
+            ->select('payroll_sheets.*, employees.employee_code, employees.grand_father_name, users.first_name, users.last_name, payroll_periods.period_name')
+            ->join('employees', 'employees.id = payroll_sheets.employee_id')
+            ->join('users', 'users.id = employees.user_id', 'left')
+            ->join('payroll_periods', 'payroll_periods.id = payroll_sheets.payroll_period_id');
 
-        if (!empty($filters['period_id'])) {
+        if (! empty($filters['period_id'])) {
             $builder->where('payroll_sheets.payroll_period_id', $filters['period_id']);
         }
 
-        if (!empty($filters['status'])) {
+        if (! empty($filters['status'])) {
             $builder->where('payroll_sheets.status', $filters['status']);
         }
 
-        if (!empty($filters['employee_search'])) {
+        if (! empty($filters['employee_search'])) {
             $builder->groupStart()
-                   ->like('employees.employee_code', $filters['employee_search'])
-                   ->orLike('employees.grand_father_name', $filters['employee_search'])
-                   ->orLike('users.first_name', $filters['employee_search'])
-                   ->orLike('users.last_name', $filters['employee_search'])
-                   ->groupEnd();
+                ->like('employees.employee_code', $filters['employee_search'])
+                ->orLike('employees.grand_father_name', $filters['employee_search'])
+                ->orLike('users.first_name', $filters['employee_search'])
+                ->orLike('users.last_name', $filters['employee_search'])
+                ->groupEnd();
         }
 
-        $total = $builder->countAllResults(false);
-        $sheets = $builder->orderBy('employees.employee_code', 'ASC')
-                         ->paginate($perPage);
+        $total  = $builder->countAllResults(false);
+        $sheets = $builder->orderBy('employees.employee_code', 'ASC')->paginate($perPage);
 
         return [
             'sheets' => $sheets,
@@ -514,5 +513,56 @@ class PayrollSheetsModel extends Model
             'current_page' => $this->pager->getCurrentPage(),
             'total_pages' => $this->pager->getPageCount()
         ];
+    }
+
+    public function getSheetWithPeriodForEmployeeCoveringDate(int $employeeId, string $date): ?array
+    {
+        return $this->db->table('payroll_sheets')
+            ->select('payroll_sheets.*, payroll_periods.period_name, payroll_periods.start_date, payroll_periods.end_date')
+            ->join('payroll_periods', 'payroll_periods.id = payroll_sheets.payroll_period_id')
+            ->where('payroll_sheets.employee_id', $employeeId)
+            ->where('payroll_periods.start_date <=', $date)
+            ->where('payroll_periods.end_date >=', $date)
+            ->orderBy('payroll_periods.end_date', 'DESC')
+            ->orderBy('payroll_sheets.created_at', 'DESC')
+            ->get()
+            ->getRowArray();
+    }
+
+    public function getLatestSheetWithPeriodForEmployeeEndingBeforeOrOnDate(int $employeeId, string $date): ?array
+    {
+        return $this->db->table('payroll_sheets')
+            ->select('payroll_sheets.*, payroll_periods.period_name, payroll_periods.start_date, payroll_periods.end_date')
+            ->join('payroll_periods', 'payroll_periods.id = payroll_sheets.payroll_period_id')
+            ->where('payroll_sheets.employee_id', $employeeId)
+            ->where('payroll_periods.end_date <=', $date)
+            ->orderBy('payroll_periods.end_date', 'DESC')
+            ->orderBy('payroll_sheets.created_at', 'DESC')
+            ->get()
+            ->getRowArray();
+    }
+
+    public function getLatestSheetWithPeriodForEmployee(int $employeeId): ?array
+    {
+        return $this->db->table('payroll_sheets')
+            ->select('payroll_sheets.*, payroll_periods.period_name, payroll_periods.start_date, payroll_periods.end_date')
+            ->join('payroll_periods', 'payroll_periods.id = payroll_sheets.payroll_period_id')
+            ->where('payroll_sheets.employee_id', $employeeId)
+            ->orderBy('payroll_sheets.created_at', 'DESC')
+            ->get()
+            ->getRowArray();
+    }
+
+    public function getPaidSheetsWithPeriodForEmployee(int $employeeId): array
+    {
+        return $this->db->table('payroll_sheets')
+            ->select('payroll_sheets.*, payroll_periods.period_name, payroll_periods.start_date, payroll_periods.end_date')
+            ->join('payroll_periods', 'payroll_periods.id = payroll_sheets.payroll_period_id')
+            ->where('payroll_sheets.employee_id', $employeeId)
+            ->where('payroll_sheets.status', 'Paid')
+            ->orderBy('payroll_periods.end_date', 'DESC')
+            ->orderBy('payroll_sheets.created_at', 'DESC')
+            ->get()
+            ->getResultArray();
     }
 }
