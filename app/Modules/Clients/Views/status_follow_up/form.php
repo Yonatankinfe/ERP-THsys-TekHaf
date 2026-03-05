@@ -1,5 +1,6 @@
 <div id="modal-backdrop" class="modal-backdrop fade" style="display:block;"></div>
 <div id="modal" class="modal fade" style="display:block;">
+    
 <div class="modal-dialog modal-lg modal-dialog-centered">
 <div class="modal-content">
 
