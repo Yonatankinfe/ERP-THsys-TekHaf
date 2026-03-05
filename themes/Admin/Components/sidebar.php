@@ -13,12 +13,12 @@ $hr_links = [
     lang('Hr.recruitmentsTitle') => 'hr/recruitments',
     lang('Hr.performancesTitle') => 'hr/performances',
     lang('Hr.trainingTitle') => 'hr/trainings',
-    lang('Hr.transfersTitle') => 'hr/transfers',
-    lang('Hr.exitTitle') => 'hr/exits',
+    lang('Hr.transfersTitle') => 'hr/transfers',    
     lang('Hr.personnelsTitle') => 'hr/personnels',
     lang('Hr.grievancessTitle') => 'hr/grievances',
     lang('Hr.disciplinesTitle') => 'hr/disciplines',
     lang('Hr.promotionsTitle') => 'hr/promotions',
+    lang('Hr.exitTitle') => 'hr/exits',
 
 ];
 
