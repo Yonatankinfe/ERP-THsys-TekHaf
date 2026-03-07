@@ -20,9 +20,20 @@ if (!is_null($employee->id ?? null)) {
         <?php endif ?>
     </div>
 </x-page-head>
+<div id="save-response"></div>
+    <form action="<?= $adminLink . 'save' ?>" 
+        method="post" 
+        enctype="multipart/form-data" 
+        autocomplete="off"
+        hx-post="<?= $adminLink . 'save' ?>"
+        hx-target="#save-response"
+        hx-swap="innerHTML"
+        hx-encoding="multipart/form-data"
+        hx-disabled-elt="#saveBtn"
+        hx-indicator="#save-spinner">   
+        <?= csrf_field() ?>
 
-<form action="<?= $adminLink . 'save' ?>" method="post" enctype="multipart/form-data" autocomplete="off">   
-    <?= csrf_field() ?>
+
     <?php if (! is_null($employee->id ?? null)) : ?>
         <input type="hidden" name="id" value="<?= $employee->id ?>">
         <input type="hidden" name="hash_id" value="<?= $employee->hash_id ?>"> <!-- Add hash_id -->
@@ -2870,18 +2881,19 @@ document.addEventListener('DOMContentLoaded', function() {
  
 </div>
 
-
-
-
-        <x-button-container>
-            <x-button><?= lang('Hr.save') ?></x-button>
-        </x-button-container>
-
-
-
+    <x-button-container>
+        <x-button><?= lang('Hr.save') ?></x-button>
+    </x-button-container>
 
 </x-admin-box>
 
+    <script>
+        document.body.addEventListener('htmx:afterRequest', function(evt) {
+            if (evt.detail.elt.id === 'saveBtn' || evt.detail.elt.closest('form')) {
+                document.getElementById('save-spinner').classList.add('d-none');
+            }
+        });
+    </script>
 
     <script>
         document.addEventListener('DOMContentLoaded', function() {
@@ -2917,6 +2929,8 @@ document.addEventListener('DOMContentLoaded', function() {
             updateDobField();
         });
     </script>
+
+
 
 <script>
 document.addEventListener('DOMContentLoaded', function () {

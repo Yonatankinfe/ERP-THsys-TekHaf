@@ -648,7 +648,7 @@ class EmployeesController extends AdminController
         }
     }
 
-        /**
+    /**
      * Saves a new or existing employee record, including associated user data.
      *
      * @return RedirectResponse|void Redirects with success or error messages.
@@ -669,25 +669,23 @@ class EmployeesController extends AdminController
         ];
 
         $currentUrl = $employeeId && $hashId ? $this->adminLink . "edit/" . $hashId : $this->adminLink . "new";
+        $isHtmx = $this->request->getHeaderLine('HX-Request') === 'true';
 
-        if (!auth()->user()->can("employees.edit")) {
-            return redirect()
-                ->to($currentUrl)
-                ->with("error", lang("Bonfire.notAuthorized"));
+       if (!auth()->user()->can("employees.edit")) {
+        if ($isHtmx) {
+            echo alert('danger', lang("Bonfire.notAuthorized"));
+            exit();
+        }
+        return redirect()
+            ->to($currentUrl)
+            ->with("error", lang("Bonfire.notAuthorized"));
         }
 
         $employee = $employeeId !== null ? $this->employeesModel->find($employeeId) : new Employee();
 
         if ($employee === null) {
-            return redirect()
-                ->to($currentUrl)
-                ->withInput()
-                ->with(
-                    "error",
-                    lang("Bonfire.resourceNotFound", [
-                        lang("Hr.employee"),
-                    ]),
-                );
+            echo alert('danger', lang("Bonfire.resourceNotFound", [lang("Hr.employee")]));
+            exit();
         }
 
         $postData     = $this->request->getPost();
@@ -731,6 +729,10 @@ class EmployeesController extends AdminController
             $userData["password"] = $password;
 
             if (!$this->validate($userRules)) {
+                if ($isHtmx) {
+                    echo alert('danger', implode('<br>', $this->validator->getErrors()));
+                    exit();
+                }
                 return redirect()
                     ->to($currentUrl)
                     ->withInput()
@@ -751,6 +753,8 @@ class EmployeesController extends AdminController
                 }
 
                 if (!$isRandom) {
+                    echo alert('danger', 'Email already in use.');
+                    exit();
                     return redirect()
                         ->to($currentUrl)
                         ->withInput()
@@ -765,6 +769,8 @@ class EmployeesController extends AdminController
             $userId = $this->usersModel->insert($userData);
 
             if ($userId === false) {
+                echo alert('danger', $this->usersModel->errors());
+                    exit();
                 return redirect()
                     ->to($currentUrl)
                     ->withInput()
@@ -789,10 +795,9 @@ class EmployeesController extends AdminController
 
             if ($user) {
                 if (!$this->validate($userRules)) {
-                    return redirect()
-                        ->to($currentUrl)
-                        ->withInput()
-                        ->with("errors", $this->validator->getErrors());
+                    echo alert('danger', $this->validator->getErrors());
+                    exit();
+                  
                 }
 
                 // For update, only check unique if changing email
@@ -801,10 +806,9 @@ class EmployeesController extends AdminController
                     $existing      = $identityModel->where(['type' => 'email_password', 'secret' => $userData["email"]])->first();
 
                     if ($existing && $existing->user_id != $user->id) {
-                        return redirect()
-                            ->to($currentUrl)
-                            ->withInput()
-                            ->with("error", "Email already in use.");
+                         echo alert('danger', "Email already in use.");
+                             exit();
+                       
                     }
                 }
 
@@ -883,10 +887,9 @@ class EmployeesController extends AdminController
             $supervisor = $this->usersModel->find($postData["supervisor_id"]);
 
             if (!$supervisor) {
-                return redirect()
-                    ->to($currentUrl)
-                    ->withInput()
-                    ->with("error", "Invalid supervisor ID selected.");
+                    echo alert('danger', "Invalid supervisor ID selected.");
+                        exit();
+               
             }
         }
 
@@ -917,18 +920,41 @@ class EmployeesController extends AdminController
             $employee->employee_number = $this->employeesModel->generateEmployeeNumber();
         }
 
+        
+
         $validation = Services::validation();
         $validation->setRules(array_merge($this->employeesModel->validationRules, $employee->validationRules('meta'), [
             'branch_id'     => 'required|is_natural_no_zero',
             'department_id' => 'required|is_natural_no_zero',
-        ])); // Uncomment and adjust rules as needed for employee validation
+        ]));
 
         if (!$validation->run($employee->toArray())) {
+
+            if ($isHtmx) {
+                foreach ($validation->getErrors() as $field => $error) {
+                    $friendlyMessage = $error; // default message
+
+                    // Custom friendly messages for these two fields
+                    if ($field === 'branch_id') {
+                        $friendlyMessage = 'Branch is required.';
+                    }
+                    elseif ($field === 'department_id') {
+                        $friendlyMessage = 'Department is required.';
+                    }
+                    // You can add more custom messages here if needed
+
+                    echo alert('danger', $friendlyMessage);
+                }
+                exit();
+            }
+
+            // Non-HTMX fallback (unchanged)
             return redirect()
                 ->to($currentUrl)
                 ->withInput()
                 ->with("errors", $validation->getErrors());
         }
+
 
         // Save the employee - CI's Model handles insert vs update automatically
         if (
@@ -1083,12 +1109,25 @@ class EmployeesController extends AdminController
             }
         }
 
+        $editUrl    = $this->adminLink . "edit/" . $employee->hash_id;
+        $successMsg = lang("Bonfire.resourceSaved", [lang("Hr.employee")]);
+
+        if ($isHtmx) {
+            echo alert('success', $successMsg);
+            // This forces a FULL page load (prevents HTMX from injecting the edit page inside the new page)
+            echo '<script>
+                setTimeout(() => {
+                    window.location.href = "' . $editUrl . '";
+                }, 1100);
+            </script>';
+            exit();
+        }
+
+        // Normal browser redirect (for non-HTMX submissions)
         return redirect()
-            ->to($this->adminLink . "edit/" . $employee->hash_id)
-            ->with(
-                "message",
-                lang("Bonfire.resourceSaved", [lang("Hr.employee")]),
-            );
+            ->to($editUrl)
+            ->with("message", $successMsg);
+    
 
         
     }

@@ -541,9 +541,8 @@ class LeavesController extends AdminController
                 echo alert('warning', $message);
             } else {
                 echo alert('success', $message);
-
+                exit();
                 $this->response->setHeader('HX-Trigger', 'leaveBalanceTable:refresh');
-
 
             }
 
@@ -2001,12 +2000,108 @@ class LeavesController extends AdminController
         // Get all leave types
         $leaveTypes = $this->leavesModel->findAll();
 
+        $existingBalances = $this->leaveBalanceModel->getEmployeesWithBalance();
+
         // Prepare data for view
         $data = $this->prepareLeaveBalanceViewData($employees, $leaveTypes,$listOfPosition);
-
+        $data['existingBalances'] = $existingBalances;
+        
         $view = $this->viewPrefix . 'leaves/leaveBalance';
 
         return $this->render($view, $data);
+    }
+
+    /**
+     * display form to edit leave balance for employees
+     * 
+     * This method shows a form for editing leave balances for employees who currently do not have a balance record. It allows administrators to add new leave balances for these employees.
+     * @param string $hash_id Employee hash ID
+     * @return RedirectResponse|string
+     */
+    public function editBalanceFrom($hash_id)
+    {
+        $getEmployeeIdByLeaveBalance = $this->leaveBalanceModel->where('hash_id',$hash_id)->first();
+        $employeeId = $getEmployeeIdByLeaveBalance->employee_id;
+        $userID = $this->employeesModel->where('employees.id',$employeeId)->first()->user_id;
+        $employeeName = $this->userModel->getUserFullName($userID);
+        $employeeCurrentBalance = $getEmployeeIdByLeaveBalance->current_balance;
+        
+        helper('form');
+
+        $view = $this->viewPrefix . 'leaves/_edit_balance';
+
+        $data = [
+            'adminLink' => $this->adminLink,
+            'employeeName' => $employeeName,
+            'employeeCurrentBalance' => $employeeCurrentBalance,
+            'getEmployeeIdByLeaveBalance' => $getEmployeeIdByLeaveBalance,
+        ];
+
+        return $this->render($view,$data);
+    }
+
+    /**
+     * update leave balance for an employee 
+     * current_balance field will be updated with the new balance provided by the administrator. 
+     * This method ensures that the leave balance is accurately maintained and reflects any changes made by the administrator.
+     * 
+     * @param string $hash_id Employee hash ID
+     * @return RedirectResponse
+     */
+    public function updateLeaveBalance($hash_id)
+    {
+        // 1. Verify the record exists
+        $leaveBalance = $this->leaveBalanceModel
+                             ->where('hash_id', $hash_id)
+                             ->first();
+
+        if (!$leaveBalance) {
+
+            echo alert('danger', "Leave balance record not found.");
+            exit();
+        }
+
+        helper('form');
+
+        // 2. Validation
+        $rules = [
+            'currentBalance' => 'required|numeric|greater_than_equal_to[0]',
+            'updateNote'            => 'permit_empty|max_length[500]'
+        ];
+        /*  if (!$this->validate($rules)) {
+           
+            echo alert('danger', $this->validator->getErrors());
+            exit();
+        }*/
+
+                    if (!$this->validate($rules)) {
+                
+                $errors = $this->validator->getErrors();
+
+                foreach ($errors as $field => $message) {
+                    echo alert('danger', "$field: $message");
+                }
+                exit();
+            }  
+
+        // 3. Prepare update data
+        $updateData = [
+            'current_balance' => (float) $this->request->getPost('currentBalance'),
+            'note'            => trim($this->request->getPost('updateNote') ?? '')
+        ];
+
+        // 4. Perform the update
+        $this->leaveBalanceModel->update($leaveBalance->id, $updateData);
+
+    
+         echo alert('success', "Leave balance successfully updated");
+
+         sleep(2); // Optional: Add a short delay before redirecting
+
+         return $this->response
+                    ->setJSON([])
+                    ->setHeader('HX-Trigger', 'leaveBalanceUpdateTable:refresh');
+       
     }
 
     /**

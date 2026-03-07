@@ -110,6 +110,8 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Hr\Controllers'], static
         $routes->post('approveRenewalRequest/(:any)', 'LeavesController::approveRenewalRequest/$1');
         $routes->post('bulkRenewalSave', 'LeavesController::bulkRenewalSave');
         $routes->get('rejectRequestForm/(:any)', 'LeavesController::rejectRequestForm/$1');
+        $routes->get('edit-Balance-From/(:any)','LeavesController::editBalanceFrom/$1');
+        $routes->post('updateLeaveBalance/(:any)', 'LeavesController::updateLeaveBalance/$1');
         $routes->get('approvalRequestForm/(:any)', 'LeavesController::approvalRequestForm/$1');
         $routes->get('requestRenewal/(:any)', 'LeavesController::requestRenewal/$1');
         $routes->get('showPlan/(:any)', 'LeavesController::showPlan/$1');
