@@ -12,27 +12,40 @@ class="back">&larr;
 
 <div class="col-auto">
 
+        <!-- This is where server messages (success/error) from HTMX response will appear -->
+        <div id="hx_response" style="display: none;"></div>
+        
+
+        <form id="grv-form-1234">
+                        
+            <!-- Hidden inputs are still needed to send data to the backend -->
+            <input type="hidden" name="hash_id" value="<?= $grv->hash_id ?>">
+            
+            <?php if ($grv->status === 'draft'): ?>
+                <input type="hidden" name="status" value="approved">
+                <a onclick="approveGrv(event, '<?= $adminLink . 'approve/' . $grv->id ?>', 'approved')"
+                        class="btn btn-info d-inline-flex align-items-center text-decoration-none px-3 rounded-pill me-1">
+                    <?= lang('Purchasing.submitForApproval') ?>
+                    
+            </a>
+            <?php elseif ($grv->status === 'received'): ?>
+                <input type="hidden" name="status" value="approved">
+                <button type="button"
+                        onclick="approveGrv(event, '<?= $adminLink . 'approve/' . $grv->id ?>', 'approved')"
+                        class="btn btn-success d-inline-flex align-items-center text-decoration-none px-3 rounded-pill me-1">
+                    <?= lang('Purchasing.approveAddStock') ?>
+                </button>
+           
+            <?php endif; ?>
+        
+
+
 <?php if (auth()->user()->can('goodsreceiving.edit') && $grv->status !== 'approved'): ?>
 <a class="d-inline-flex align-items-center btn btn-primary text-decoration-none px-3 rounded-pill me-1" href="<?= url_to('grv-edit', $grv->hash_id) ?>"><?= lang('Purchasing.edit') ?></a>
 <?php endif ?>
 
-<!-- Click "Convert to PO" button -->
-<?php if ($grv->status === 'approved' && !$grv->converted_to_po_id): ?>
-  <button 
-    hx-get="<?= url_to('po-convert-modal', $grv->id) ?>"
-    hx-target="#modals-container"
-    hx-trigger="click"
-    hx-swap="innerHTML"
-    _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop"
-    class="d-inline-flex align-items-center btn btn-outline-danger text-decoration-none px-3 rounded-pill me-1">
-    <i class="bi bi-file-earmark-arrow-right"></i> <?= lang('Purchasing.prConvertBtn') ?>
-  </button>
-<?php endif; ?>
-
-
-
 <?php if (auth()->user()->can('goodsreceiving.view') && $grv->status === 'approved'): ?>
-<a class="d-inline-flex align-items-center btn btn-dark text-decoration-none rounded-pill me-1" target="_blank" href="<?= url_to('grv-print', $grv->hash_id) ?>"><span class="fas fa-print"></span></a>
+<a class="d-inline-flex align-items-center btn btn-outline-dark text-decoration-none rounded-pill me-1" target="_blank" href="<?= url_to('grv-print', $grv->hash_id) ?>"><?= lang('Purchasing.print') ?></a>
 <?php endif ?>
 
 
@@ -45,6 +58,8 @@ class="back">&larr;
     <?php endif ?>
   </ul>
 </div>
+
+</form>
 </div>
 
 </div>
@@ -114,7 +129,7 @@ class="back">&larr;
             },
             approved: { 
                 title: 'Final approval?', 
-                text: 'Approving this GRN will add raw materials to your inventory and mark the Goods Received Voucher as APPROVED. This action cannot be reversed.', 
+                text: 'Approving this GRN will add items to your inventory and mark the Goods Received Voucher as APPROVED. This action cannot be reversed.', 
                 icon: 'warning',
                 confirmButtonText: 'Yes, Approve & Receive' 
             }

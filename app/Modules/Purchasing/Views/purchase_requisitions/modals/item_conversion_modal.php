@@ -242,8 +242,6 @@
               </select>
               </div>
 
-
-
               <div class="col-md-4 mb-3">
                 <label class="form-label required">Category</label>
 

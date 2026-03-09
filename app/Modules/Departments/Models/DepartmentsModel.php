@@ -85,11 +85,6 @@ class DepartmentsModel extends Model
                     ->where('deleted_at', null)
                     ->first();
     }
-
-    public function getDepartmentsByHeadEmployeeId(int $employeeId): array
-    {
-        return $this->where('employee_id', $employeeId)->findAll();
-    }
     
     /**
      * get department by hash id

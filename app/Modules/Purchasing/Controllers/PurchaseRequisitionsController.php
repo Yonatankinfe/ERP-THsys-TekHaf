@@ -24,7 +24,6 @@ use Config\Services;
 
 use App\Modules\Purchasing\Entities\PurchaseRequisition;
 
-
 class PurchaseRequisitionsController extends AdminController
 {
     protected $prModel;
@@ -119,7 +118,6 @@ class PurchaseRequisitionsController extends AdminController
     "<a href='" . url_to('purchaserequisition-show', $hashId) . "'>" . $referenceNumber . '</a>';
 
 
-
             // Show link
             if (auth()->user()->can('purchaserequisitions.view')) {
                 $showLink =
@@ -180,13 +178,12 @@ class PurchaseRequisitionsController extends AdminController
         //$requisitions = $this->prModel->findAll();
         $requisitions = $this->prModel->getRequisitionsByFilters();
 
-        return $this->render(
-            $this->viewPrefix . 'purchase_requisitions/' . '_list',
-            [
+        $view = $this->viewPrefix . 'purchase_requisitions/' . '_list';
+        $data = [
                 'requisitions' => $requisitions,
                 'adminLink' => $this->adminLink,
-            ],
-        );
+        ];
+        return $this->render($view, $data);
     }
 
     /**
@@ -204,9 +201,7 @@ class PurchaseRequisitionsController extends AdminController
                 ->with('error', lang('Bonfire.notAuthorized'));
         }
 
-        $requisition = $this->prModel->getRequisitionsByHashId(
-            $hashId,
-        );
+        $requisition = $this->prModel->getRequisitionWithRelations($hashId);
 
         if ($requisition === null) {
             return redirect()
@@ -226,12 +221,6 @@ class PurchaseRequisitionsController extends AdminController
         // Requested by fullname
         $requestor = $this->userModel->find($requisition->requested_by);
 
-        // Get approved by information
-        $approver = $this->userModel->find($requisition->approved_by);
-
-        //  Get department details
-        $department = $this->departmentModel->find($requisition->department_id);
-
         //  Get user details
         $user = $this->userModel->find($currentUserId);
 
@@ -247,19 +236,13 @@ class PurchaseRequisitionsController extends AdminController
                 'hashId' => $hashId,
                 'requisition' => $requisition,
                 'items' => $items,
-                'purchaseOrder' => $purchaseOrder,                
-                'requestor' => $requestor,
-                'approver' => $approver,
-                'converter' => $converter,
-                'department' => $department,
+                'purchaseOrder' => $purchaseOrder,              
+                'converter' => $converter,                
                 'user' => $user,
                 'adminLink' => $this->adminLink,
             ],
         );
-    }
-
-
-    
+    }    
 
     /**
      * Displays all purchase requisitions items that have item_id IS NULL.
@@ -269,20 +252,18 @@ class PurchaseRequisitionsController extends AdminController
     {
 
         $freeTextItems = $this->prItemModel->getItemsWithoutValidId();
-
         $view = $this->viewPrefix . 'purchase_requisitions/free_text_items_list';
-
         $data = [
                 'items' => $freeTextItems,
                 'adminLink' => $this->adminLink,
-                ];
-            
+                ];            
         
         return $this->render($view, $data);
-
     }
 
-
+    /**
+     * 
+     */
     public function showItemConversionModal($prItemId)
     {
         $item = $this->prItemModel->getPRItemWithDetails($prItemId);
@@ -299,11 +280,6 @@ class PurchaseRequisitionsController extends AdminController
         
         return $this->render($view, $data);
     }
-
-
-
-
-
 
     /**
      * Displays the form for creating a new purchase requisition.
@@ -336,7 +312,6 @@ class PurchaseRequisitionsController extends AdminController
 
 
         $view = $this->viewPrefix . 'purchase_requisitions/form';
-
         $data = [
                 'requisition' => $requisition,
                 'requisitionNumber' => $referenceNumber,
@@ -366,7 +341,7 @@ class PurchaseRequisitionsController extends AdminController
 
         $userId = auth()->id();
 
-        $requisition = $this->prModel->getRequisitionsByHashId(
+        $requisition = $this->prModel->getRequisitionWithRelations(
             $hashId,
         );
 
@@ -381,7 +356,6 @@ class PurchaseRequisitionsController extends AdminController
                 );
         }
 
-
         if ($requisition->is_converted_to_po == 1) {
 
             return redirect()
@@ -391,8 +365,6 @@ class PurchaseRequisitionsController extends AdminController
                     lang('Purchasing.prAlreadyConverted'),
                 );
         }
-
-
 
         $departments = $this->departmentModel
             ->orderBy('title', 'ASC')
@@ -418,31 +390,18 @@ class PurchaseRequisitionsController extends AdminController
             );
         }
 
-        // Requested by
-        $requestedById = esc($requisition->requested_by);
-
-        if ($requestedById > 0) {
-            $requestor = $this->userModel->find($requestedById);
-        } else {
-            $requestor = $this->userModel->find($userId);
-        }
-
-
-        $view = $this->viewPrefix . 'purchase_requisitions/form';
-        
+        $view = $this->viewPrefix . 'purchase_requisitions/form';        
         $data = [
                 'requisition' => $requisition,
                 'requisitionNumber' => $referenceNumber,
                 'items' => $items,
                 'departments' => $departments,
-                'requestor' => $requestor,
                 'now' => $this->now,
                 'today' => $this->today,
                 'adminLink' => $this->adminLink,
             ];
         
         return $this->render($view, $data);
-
     }
 
 
@@ -479,11 +438,6 @@ class PurchaseRequisitionsController extends AdminController
 
         return $row . $hidden;
     }
-
-
-
-
-
 
     /**
      * Handles the saving of a new purchase requisition and its items.
@@ -528,7 +482,6 @@ class PurchaseRequisitionsController extends AdminController
 
         $requisition->fill($this->request->getPost());
         $purchaseRequisitionData = $this->request->getPost();
-
         $requisitionDate = $this->request->getPost('request_date');
         $requestedBy = auth()->id();
         $departmentId = $this->request->getPost('department_id');
@@ -539,13 +492,11 @@ class PurchaseRequisitionsController extends AdminController
         $priority = $this->request->getPost('priority');
         $status = 'draft';
         $purpose = $this->request->getPost('purpose');
-        $notes = $this->request->getPost('notes');           
+        $notes = $this->request->getPost('notes');
 
-
-          try {
+        try {
 
         /** add validation rules of meta to the model */
-
         $validationRules = [
             'department_id' => [
                 'label' => 'department id',
@@ -584,9 +535,7 @@ class PurchaseRequisitionsController extends AdminController
             'itemquantity.*' => [
                 'label' => 'quantity',
                 'rules' => 'required|integer|greater_than[0]',
-            ],
-
-           
+            ],           
             
         ];
 
@@ -676,14 +625,11 @@ class PurchaseRequisitionsController extends AdminController
                     throw new \RuntimeException('Failed to save main purchase requisition record.');
             }
 
-
-
             // Handle item rows
             // Deleted the child
             if ($prId) {                
                 $this->prItemModel->deleteItemsByRequisitionId($prId);
-            }   
-            
+            }           
 
             $itemIds = $this->request->getPost('itemid');
             $itemCode = $this->request->getPost('itemcode');
@@ -691,16 +637,11 @@ class PurchaseRequisitionsController extends AdminController
             $itemQuantity = $this->request->getPost('itemquantity');
             $itemUnitOfMeasure = $this->request->getPost('itemunitofmeasure');
             $itemRemark = $this->request->getPost('itemremark');
-
-
-
-                $itemData = [];
+            $itemData = [];
 
             foreach ($itemIds as $key => $itemId) {
 
                 $itemNoted = $itemRemark[$key] ?? '';
-
-
                 $itemData = [
                     'purchase_requisition_id' => $prId,
                     'item_type' => $itemType,
@@ -715,10 +656,7 @@ class PurchaseRequisitionsController extends AdminController
                 ];
                 
                 $this->prItemModel->insert($itemData);
-            }
-
-
-            
+            }            
 
             $db->transComplete();
 
@@ -745,16 +683,13 @@ class PurchaseRequisitionsController extends AdminController
         }
     }
 
-
-
     /**
      * Load modal for draft requisition to pending for approval
      */
     public function showRequisitionFormSubmitForApproval($hashId)
     {
         $currentUserId = intval(auth()->id());
-
-        $requisition = $this->prModel->getRequisitionsByHashId(
+        $requisition = $this->prModel->getRequisitionWithRelations(
             $hashId,
         );
 
@@ -773,29 +708,15 @@ class PurchaseRequisitionsController extends AdminController
             $requisition->id,
         );
 
-        // Requested by fullname
-        $requestor = $this->userModel->find($requisition->requested_by);
-
-        // Get approved by information
-        $approver = $this->userModel->find($requisition->approved_by);
-
-        //  Get department details
-        $department = $this->departmentModel->find($requisition->department_id);
-
-        return $this->render(
-            $this->viewPrefix .
-                'purchase_requisitions/' .
-                'form_approval_request',
-            [
+        $view = $this->viewPrefix . 'purchase_requisitions/' . 'form_approval_request';
+        $data =  [
                 'hashId' => $hashId,
                 'requisition' => $requisition,
                 'items' => $items,
-                'requestor' => $requestor,
-                'approver' => $approver,
-                'department' => $department,
                 'adminLink' => $this->adminLink,
-            ],
-        );
+                ];
+
+        return $this->render($view, $data);
     }
 
     
@@ -863,7 +784,7 @@ class PurchaseRequisitionsController extends AdminController
     {
         $currentUserId = intval(auth()->id());
 
-        $requisition = $this->prModel->getRequisitionsByHashId(
+        $requisition = $this->prModel->getRequisitionWithRelations(
             $hashId,
         );
 
@@ -882,15 +803,6 @@ class PurchaseRequisitionsController extends AdminController
             $requisition->id,
         );
 
-        // Requested by fullname
-        $requestor = $this->userModel->find($requisition->requested_by);
-
-        // Get approved by information
-        $approver = $this->userModel->find($requisition->approved_by);
-
-        //  Get department details
-        $department = $this->departmentModel->find($requisition->department_id);
-
         return $this->render(
             $this->viewPrefix .
                 'purchase_requisitions/' .
@@ -899,9 +811,7 @@ class PurchaseRequisitionsController extends AdminController
                 'hashId' => $hashId,
                 'requisition' => $requisition,
                 'items' => $items,
-                'requestor' => $requestor,
-                'approver' => $approver,
-                'department' => $department,
+                                             
                 'adminLink' => $this->adminLink,
             ],
         );
@@ -914,7 +824,7 @@ class PurchaseRequisitionsController extends AdminController
     {
         $currentUserId = intval(auth()->id());
 
-        $requisition = $this->prModel->getRequisitionsByHashId(
+        $requisition = $this->prModel->getRequisitionWithRelations(
             $hashId,
         );
 
@@ -933,15 +843,7 @@ class PurchaseRequisitionsController extends AdminController
             $requisition->id,
         );
 
-        // Requested by fullname
-        $requestor = $this->userModel->find($requisition->requested_by);
-
-        // Get approved by information
-        $approver = $this->userModel->find($requisition->approved_by);
-
-        //  Get department details
-        $department = $this->departmentModel->find($requisition->department_id);
-
+        
         return $this->render(
             $this->viewPrefix .
                 'purchase_requisitions/' .
@@ -950,9 +852,6 @@ class PurchaseRequisitionsController extends AdminController
                 'hashId' => $hashId,
                 'requisition' => $requisition,
                 'items' => $items,
-                'requestor' => $requestor,
-                'approver' => $approver,
-                'department' => $department,
                 'adminLink' => $this->adminLink,
             ],
         );
@@ -1009,19 +908,12 @@ class PurchaseRequisitionsController extends AdminController
             ->setStatusCode(200);
     }
 
-
-    /*
-
-    */
-
+    /**
+     * 
+     */
     public function approve()
     {
-
-        // 'draft','pending', 'pending_procurement','pending_gm','approved','rejected','converted_to_po'
-        // draft,pending,approved,rejected,converted_to_po
-        // draft,pending, pending_procurement,pending_gm,approved,rejected,converted_to_po
-
-        
+      
         $hashId = $this->request->getPost('hash_id');
 
         if (!$hashId) {
@@ -1107,15 +999,10 @@ class PurchaseRequisitionsController extends AdminController
         //return redirect()->back()->with('error', 'Failed to update status.');
         return alert('danger', 'Failed to update status.');
     }
-
-
-
-
-
+    
     /**
      * Change pending purchase requisition to draft
      */
-
     public function returnToDraft(): ResponseInterface
     {
         // Get the hash_id from POST
@@ -1203,8 +1090,6 @@ class PurchaseRequisitionsController extends AdminController
             ]);
         }
     }
-
-
 
     /**
      * Autocomplete item search for use in dynamic form fields.
@@ -1305,9 +1190,6 @@ class PurchaseRequisitionsController extends AdminController
 
         throw new \CodeIgniter\Exceptions\PageNotFoundException();
     }
-
-
-
 
     /**
      * Show conversion modal for a PR item

@@ -463,5 +463,6 @@ return [
     'approvedSubtitlePo' => 'Approved PO - View Only',
     'approvedDescriptionPo' => 'This purchase order has been finalized and approved for processing. No further edits are allowed to maintain audit integrity.',
     'itemsToBeReceived'       => 'Items to be received',
+    'approveAddStock' => 'Approve (Add Stock)',
     //''       => '',
 ];

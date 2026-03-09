@@ -36,32 +36,7 @@
 
    <p><?= lang('Purchasing.labelStatus') ?><?= lang('Purchasing.colon') ?> <?= getApprovalBadge($grv->status) ?></p>
 
-        <!-- This is where server messages (success/error) from HTMX response will appear -->
-        <div id="hx_response"></div>
-        <!-- 'draft','received','checked','approved','cancelled' -->
 
-        <form id="grv-form-1234">
-                        
-            <!-- Hidden inputs are still needed to send data to the backend -->
-            <input type="hidden" name="hash_id" value="<?= $grv->hash_id ?>">
-            
-            <?php if ($grv->status === 'draft'): ?>
-                <input type="hidden" name="status" value="approved">
-                <button type="button" 
-                        onclick="approveGrv(event, '<?= $adminLink . 'approve/' . $grv->id ?>', 'approved')"
-                        class="btn btn-info btn-sm px-3 rounded-pill">
-                    <?= lang('Purchasing.submitForApproval') ?>
-                </button>
-            <?php elseif ($grv->status === 'received'): ?>
-                <input type="hidden" name="status" value="approved">
-                <button type="button"
-                        onclick="approveGrv(event, '<?= $adminLink . 'approve/' . $grv->id ?>', 'approved')"
-                        class="btn btn-success btn-sm px-3 rounded-pill">
-                    Approve (Add Stock)
-                </button>
-           
-            <?php endif; ?>
-        </form>
 
 
 

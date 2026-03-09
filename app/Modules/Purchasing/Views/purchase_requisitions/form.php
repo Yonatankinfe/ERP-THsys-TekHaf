@@ -69,7 +69,7 @@ class="back">&larr;
 
 <div class="mb-3">
 <label for="requested_by_name" class="form-label">Requested by</label>
-<input type="text" class="form-control" id="requested_by_name" name="requested_by_name" placeholder="Requested by" value="<?= $requestor->first_name ?> <?= $requestor->last_name ?>" readonly>
+<input type="text" class="form-control" id="requested_by_name" name="requested_by_name" placeholder="Requested by" value="<?= $requisition->requestor_first_name ?> <?= $requisition->requestor_last_name ?>" readonly>
 </div>
 
 <div class="mb-3">

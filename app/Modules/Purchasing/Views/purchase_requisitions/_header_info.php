@@ -2,20 +2,19 @@
   <div class="col-md-6">
     <h6><?= mb_strtoupper(lang('Purchasing.labelRequestedBy')) ?></h6>
     <p>
-    <?= $department->title ?><br>
-    <?= $requestor->first_name ?> <?= $requestor->last_name ?><br>
-    <?= $requestor->email ?><br>
+    <?= $requisition->department_name ?><br>
+    <?= $requisition->requestor_first_name ?> <?= $requisition->requestor_last_name ?><br>
     </p>        
 
   </div>
   <div class="col-md-6 text-end">
     <p class="mb-1"><?= lang('Purchasing.labelPRNumber') ?><?= lang('Purchasing.colon') ?> <?= $requisition->reference_number ?></p>
     <p class="mb-1"><?= lang('Purchasing.labelDate') ?><?= lang('Purchasing.colon') ?> <?= date('F d, Y', strtotime($requisition->request_date)) ?></p>
-    <p class="mb-1"><?= lang('Purchasing.labelRequestedBy') ?><?= lang('Purchasing.colon') ?> <?= $requestor->first_name ?> <?= $requestor->last_name ?></p>
+    <p class="mb-1"><?= lang('Purchasing.labelRequestedBy') ?><?= lang('Purchasing.colon') ?> <?= $requisition->requestor_first_name ?> <?= $requisition->requestor_last_name ?></p>
 
-    <?php if($requisition->approval_status === 'approved' &&  isset($approver)): ?>
+    <?php if($requisition->approval_status === 'approved'): ?>
 
-     <p class="mb-1"><?= lang('Purchasing.labelApprovedBy') ?><?= lang('Purchasing.colon') ?> <?= $approver->first_name ?> <?= $approver->last_name ?></p>
+     <p class="mb-1"><?= lang('Purchasing.labelApprovedBy') ?><?= lang('Purchasing.colon') ?> <?= $requisition->approver_first_name ?> <?= $requisition->approver_last_name ?></p>
      <p class="mb-1"><?= lang('Purchasing.labelApprovedAt') ?><?= lang('Purchasing.colon') ?> <?= $requisition->approved_at ?></p>
      
    <?php endif ?>

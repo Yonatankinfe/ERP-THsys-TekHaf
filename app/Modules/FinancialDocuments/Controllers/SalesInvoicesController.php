@@ -25,13 +25,18 @@ use App\Modules\TaxRates\Models\TaxRatesModel;
 
 class SalesInvoicesController extends AdminController
 {
-    protected $salesInvoiceFilter;
+    protected $fdModel;
+    protected $fdItemModel;
+    protected $salesInvoiceFilter;    
     protected $salesInvoiceModel;
     protected $adminLink;
+    protected $backLink;
     protected $salesRepFirstName;
     protected $salesRepLastName;
     protected $inventoryTransactionsModel;
     protected $vehicleModel;
+    public $today;
+    public $now;    
 
     protected $theme = 'Admin';
     protected $viewPrefix = 'App\Modules\FinancialDocuments\Views\\';
@@ -44,15 +49,22 @@ class SalesInvoicesController extends AdminController
     ) {
         parent::initController($request, $response, $logger);
         /** user code below */
+
+        $this->fdModel = new FinancialDocumentModel();
+        $this->fdItemModel = new FinancialDocumentItemModel();
+
         $this->salesInvoiceFilter = model(
             $this->modelPrefix . 'FinancialDocumentFilter',
         );
         $this->adminLink = site_url(ADMIN_AREA . '/sales-invoices/');
+        $this->backLink = site_url(ADMIN_AREA . '/sales-invoices');
         $this->salesRepFirstName = 0;
         $this->salesRepLastName = 0;
 
         $this->inventoryTransactionsModel = new InventoryTransactionsModel();
         $this->vehicleModel = new VehiclesIdentificationModel();
+        $this->today = date('Y-m-d');
+        $this->now = date('Y-m-d H:i:s');        
     }
 
     /**
@@ -1236,5 +1248,6 @@ class SalesInvoicesController extends AdminController
             ->findAll();
 
         return $items;
-    }
+    } 
+    
 }
