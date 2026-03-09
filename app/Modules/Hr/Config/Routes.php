@@ -16,8 +16,7 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Hr\Controllers'], static
         $routes->get('show/(:any)', 'EmployeesController::show/$1', ['as' => 'employee-show']);
         $routes->get('edit/(:any)', 'EmployeesController::edit/$1', ['as' => 'employee-edit']);
         $routes->post('save', 'EmployeesController::save');
-            $routes->get('work-experience-letter-modal/(:any)', 'EmployeesController::workExperienceLetterModal/$1', ['as' => 'employee-work-experience-letter-modal']);
-
+        $routes->get('work-experience-letter-modal/(:any)', 'EmployeesController::workExperienceLetterModal/$1', ['as' => 'employee-work-experience-letter-modal']);
         $routes->get('hr/employees/(:num)/delete', 'EmployeesController::delete/$1', ['as' => 'employee-delete']);
         $routes->post('attachment/(:any)', 'EmployeesController::Attachment/$1');
         $routes->post('delete-batch', 'EmployeesController::deleteBatch');
@@ -97,6 +96,7 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Hr\Controllers'], static
         $routes->get('new', 'LeavesController::create', ['as' => 'leave-new']);
         $routes->get('addLeaveBalance', 'LeavesController::addLeaveBalance');
         $routes->get('edit/(:any)', 'LeavesController::edit/$1', ['as' => 'leave-edit']);
+        $routes->get('downloadLeaveImportFormat', 'LeavesController::downloadLeaveImportFormat', ['as' => 'leave-downloadImportFormat']);
         $routes->post('approve/(:any)', 'LeavesController::approve/$1');
         $routes->post('delete-document/(:num)', 'LeavesController::deleteDocument/$1');
         $routes->post('rejected/(:any)', 'LeavesController::rejected/$1');
@@ -105,13 +105,17 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Hr\Controllers'], static
         $routes->post('request-approval/(:any)', 'LeavesController::requestApproval/$1');
         $routes->post('addNewBalance/(:any)', 'LeavesController::addNewBalance/$1');
         $routes->get('requestLeaveBalance', 'LeavesController::requestLeaveBalance');
+        $routes->get('import-leave','LeavesController::importLeaveShow',['as' => 'leave-import']);
         $routes->post('savePlan', 'LeavesController::savePlan');
+        $routes->post('importLeave', 'LeavesController::importLeave');
         $routes->post('requestApprovalLeave/(:any)', 'LeavesController::requestApprovalLeave/$1');
         $routes->post('requestRenewalBalance/(:any)', 'LeavesController::requestRenewalBalance/$1');
         $routes->post('rejectRenewalRequest/(:any)', 'LeavesController::rejectRenewalRequest/$1');
         $routes->post('approveRenewalRequest/(:any)', 'LeavesController::approveRenewalRequest/$1');
         $routes->post('bulkRenewalSave', 'LeavesController::bulkRenewalSave');
         $routes->get('rejectRequestForm/(:any)', 'LeavesController::rejectRequestForm/$1');
+        $routes->get('edit-Balance-From/(:any)','LeavesController::editBalanceFrom/$1');
+        $routes->post('updateLeaveBalance/(:any)', 'LeavesController::updateLeaveBalance/$1');
         $routes->get('approvalRequestForm/(:any)', 'LeavesController::approvalRequestForm/$1');
         $routes->get('requestRenewal/(:any)', 'LeavesController::requestRenewal/$1');
         $routes->get('showPlan/(:any)', 'LeavesController::showPlan/$1');

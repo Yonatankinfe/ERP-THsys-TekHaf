@@ -38,7 +38,7 @@
                         </div>
                         <div class="col-md-6">
                             <label for="days_needed"><?= lang('Hr.daysNeeded') ?> <span class="text-danger">*</span></label>
-                            <input type="number" class="form-control" id="days_needed" name="days_needed" min="1" value="<?= old('days_needed', $leave->days_needed ?? '') ?>" required>
+                            <input type="number" class="form-control" id="days_needed" name="days_needed" min="0.5" step="0.5" value="<?= old('days_needed', $leave->days_needed ?? '') ?>" required>
                         </div>
                         <div class="col-md-4">
                             <label for="start_date"><?= lang('Hr.startDate') ?> <span class="text-danger">*</span></label>
@@ -182,8 +182,8 @@
                     returnDatePicker.clear();
                 }
                 // Auto-fill end and return if days needed is set
-                const days = parseInt(daysNeeded.value, 10);
-                if (!isNaN(days) && days >= 1) {
+                const days = parseFloat(daysNeeded.value);
+                if (!isNaN(days) && days >= 0.5) {
                     autoFillEndAndReturn();
                 }
             }
@@ -214,13 +214,13 @@
     });
     // Auto-fill end and return dates based on start and days needed
     function autoFillEndAndReturn() {
-        const days = parseInt(daysNeeded.value, 10);
-        if (isNaN(days) || days < 1) return;
+        const days = parseFloat(daysNeeded.value);
+        if (isNaN(days) || days < 0.5) return;
         const start = startDatePicker.selectedDates[0];
         if (!start) return;
-        // End date = start + (days - 1)
+        // End date = start + (ceil(days) - 1)
         const end = new Date(start);
-        end.setDate(end.getDate() + days - 1);
+        end.setDate(end.getDate() + Math.ceil(days) - 1);
         endDatePicker.setDate(end);
         // Return date = end + 1
         const returnDate = new Date(end);
@@ -245,20 +245,18 @@
         const dayStatusEl = document.getElementById('dayStatus');
         if (calcDays !== null) {
             calcDaysEl.textContent = calcDays;
-            const neededDays = parseInt(daysNeeded.value) || 0;
+            const neededDays = parseFloat(daysNeeded.value) || 0;
+            const requiredSpan = Math.ceil(neededDays);
             dayStatusEl.style.display = 'inline';
-            if (calcDays > neededDays) {
-                dayStatusEl.innerHTML = ` (Exceeds by ${calcDays - neededDays} days - adjust dates or days needed)`;
+            if (calcDays > requiredSpan) {
+                dayStatusEl.innerHTML = ` (Exceeds by ${calcDays - requiredSpan} days - adjust dates or days needed)`;
                 dayStatusEl.className = 'text-danger fw-bold';
-                //dateInfoEl.className = 'alert alert-danger';
-            } else if (calcDays === neededDays) {
-                dayStatusEl.innerHTML = ' <span class="text-success">✓ Matches requested days</span>';
+            } else if (calcDays === requiredSpan) {
+                dayStatusEl.innerHTML = ' <span class="text-success">✓ Matches required span</span>';
                 dayStatusEl.className = 'text-success fw-bold';
-                //dateInfoEl.className = 'alert alert-success';
             } else {
-                dayStatusEl.innerHTML = ` (Less than requested: ${neededDays - calcDays} days remaining)`;
+                dayStatusEl.innerHTML = ` (Less than required: ${requiredSpan - calcDays} days short)`;
                 dayStatusEl.className = 'text-warning fw-bold';
-                //dateInfoEl.className = 'alert alert-warning';
             }
             dateInfoEl.style.display = 'block';
         } else {
@@ -376,17 +374,18 @@
     // Form validation
     function validateRequest() {
         const typeSelected = leaveType.value.trim() !== '';
-        const daysValue = parseInt(daysNeeded.value, 10);
-        const daysEntered = !isNaN(daysValue) && daysValue > 0;
+        const daysValue = parseFloat(daysNeeded.value);
+        const daysEntered = !isNaN(daysValue) && daysValue >= 0.5;
         const selectedText = leaveType.options[leaveType.selectedIndex]?.text.toLowerCase();
         const isSpecialLeaveType = isSpecialLeave();
         if (!typeSelected || !daysEntered) {
             confirmBtn.disabled = true;
             return;
         }
-        // Additional validation: ensure calculated days match or are <= requested
+        // Additional validation: ensure calculated days do not exceed required span
         const calcDays = calculateDays(startDatePicker.element.value, endDatePicker.element.value);
-        if (calcDays && calcDays > daysValue) {
+        const requiredSpan = Math.ceil(daysValue);
+        if (calcDays && calcDays > requiredSpan) {
             confirmBtn.disabled = true;
             return; // Already shown in UI, but disable submit
         }
@@ -470,4 +469,3 @@
     updateDateCalculation();
     validateRequest();
 </script>
-

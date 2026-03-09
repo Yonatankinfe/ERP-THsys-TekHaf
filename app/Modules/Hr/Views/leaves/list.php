@@ -30,7 +30,7 @@ $userModel = new UserModel();
                 class="btn btn-outline-primary d-flex align-items-center gap-2"
                 role="button">
                 <i data-lucide="plus-circle" class="w-4 h-4"></i>
-                <?= lang('Hr.addBalance') ?>
+                <?= lang('Hr.balance') ?>
             </a>
             <a 
                 href="<?= $adminLink . 'show/' ?>"

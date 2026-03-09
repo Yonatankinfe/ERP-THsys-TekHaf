@@ -97,6 +97,59 @@ class LeaveBalanceModel extends Model
     }
 
     /**
+     * Get employees that HAVE leave balance - UNIQUE per employee (latest record only)
+     *
+     * Now returns **one row per employee** (no duplicates even if they have multiple leave types).
+     * For each employee we take only their **latest** leave balance entry (by highest id).
+     * Keeps the exact same latest-position logic as getEmployeesWithoutBalance().
+     *
+     * @return array Array of objects
+     */
+    public function getEmployeesWithBalance(): array
+    {
+        $db = \Config\Database::connect();
+
+        // === SUBQUERY 1: Latest leave balance per employee (by MAX id) ===
+        $latestBalanceSub = $db->table('leave_balances')
+            ->select('employee_id, MAX(id) as latest_id')
+            ->where('deleted_at IS NULL')
+            ->groupBy('employee_id');
+
+        $latestBalanceSql = $latestBalanceSub->getCompiledSelect();
+
+        // === SUBQUERY 2: Latest active position ===
+        $subQueryPosition = $db->table('employee_positions')
+            ->select('employee_id, MAX(start_date) as max_start_date, MAX(id) as max_id')
+            ->where('end_date IS NULL OR end_date >= CURDATE()')
+            ->groupBy('employee_id');
+
+        $positionSql = $subQueryPosition->getCompiledSelect();
+
+        // === MAIN QUERY ===
+        return $db->table('employees e')
+            ->select(
+                'lb.id, lb.hash_id,lb.current_balance, lb.note, lb.status, ' .
+                'e.id as employee_id, ' .
+                'u.first_name, u.last_name, ' .
+                'CONCAT(u.first_name, " ", u.last_name) as full_name, ' .
+                'p.title as position_title'
+            )
+            ->join('(' . $latestBalanceSql . ') latest_lb', 'e.id = latest_lb.employee_id', 'inner')
+            ->join('leave_balances lb', 'latest_lb.latest_id = lb.id', 'inner')
+            ->join('users u', 'e.user_id = u.id', 'left')
+            ->join('(' . $positionSql . ') latest_ep', 'e.id = latest_ep.employee_id', 'left')
+            ->join('employee_positions ep',
+                'ep.employee_id = latest_ep.employee_id 
+                    AND ep.start_date = latest_ep.max_start_date 
+                    AND ep.id = latest_ep.max_id', 'left')
+            ->join('positions p', 'ep.position_id = p.id', 'left')
+            ->orderBy('u.first_name', 'ASC')
+            ->get()
+            ->getResult();
+    }
+
+
+    /**
      * Reject a renewal request
      *
      * @param object $leaveBalance Leave balance object
@@ -144,6 +197,7 @@ class LeaveBalanceModel extends Model
         return $this->where('hash_id', $hashId)->first();
     }
 
+      
     /**
      * Get the latest balance for an employee
      *

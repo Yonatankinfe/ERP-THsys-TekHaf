@@ -2,9 +2,9 @@
 <div class="modal fade" id="modal" style="display:block;">
     <div class="modal-dialog">
         <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title" id="approvalModalLabel"><?= lang('Jobs.add') ?></h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" onclick="closeModal()"></button>
+            <div class="modal-header border-0">
+                <h5 class="modal-title" id="approvalModalLabel"><?= lang('Hr.add') ?></h5>
+                <button type="button" class="btn-close bg-secondary bg-opacity-10 rounded-circle p-2 m-3 position-absolute top-0 end-0" data-bs-dismiss="modal" aria-label="<?= lang('Branches.close') ?>" onclick="closeModal()"></button>
             </div>
             <form action="<?= $adminLink .'/AddEmployeeEducation' .'/'. esc($employee->hash_id) ?>" method="post">
                 <div class="modal-body">
@@ -61,7 +61,7 @@
             <div id="education-container">
                     <div class="education-entry">
                         <div class="mb-3">
-                            <label for="degree_name" class="form-label"><?= lang('Jobs.degree') ?></label>
+                            <label for="degree_name" class="form-label"><?= lang('Hr.degree') ?></label>
                             <select class="form-select" name="degree_name[]" id="degree_name" required>
                                 <option value=""></option>
                                 <option value="certificate"><?= lang('Hr.certificate') ?></option>
@@ -81,23 +81,23 @@
 
 
         <div class="form-group">
-            <label for="field_of_study"><?= lang('Jobs.fieldOfStudy') ?></label>
+            <label for="field_of_study"><?= lang('Hr.fieldOfStudy') ?></label>
             <input type="text" name="field_of_study[]" placeholder="" required>
         </div>
         <div class="form-group">
-            <label for="institution"><?= lang('Jobs.institution') ?></label>
+            <label for="institution"><?= lang('Hr.institution') ?></label>
             <input type="text" name="institution[]" placeholder="" required>
         </div>
         <div class="form-group">
-            <label for="start_date"><?= lang('Jobs.startDate') ?></label>
+            <label for="start_date"><?= lang('Hr.startDate') ?></label>
             <input type="text" class="start-date" name="start_date[]">
         </div>
         <div class="form-group">
-            <label for="end_date"><?= lang('Jobs.endDate') ?></label>
+            <label for="end_date"><?= lang('Hr.endDate') ?></label>
             <input type="text" class="end-date" name="end_date[]">
         </div>
         <div class="form-group">
-            <label for="cgpa"><?= lang('Jobs.cgpa') ?></label>
+            <label for="cgpa"><?= lang('Hr.cgpa') ?></label>
             <input type="text" name="cgpa[]" placeholder="">
         </div>
     </div>
@@ -115,7 +115,7 @@
             <div id="education-container">
                 <div class="education-entry">
                     <div class="mb-3">
-                        <label for="degree_name" class="form-label"><?= lang('Jobs.degree') ?></label>
+                        <label for="degree_name" class="form-label"><?= lang('Hr.degree') ?></label>
                         <select class="form-select" name="degree_name[]" id="degree_name" required>
                                 <option value="certificate">Certificate</option>
                                 <option value="diploma">Diploma</option>
@@ -185,8 +185,8 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 });
 </script>
-<div class="modal-footer">
-    <button type="submit" class="btn btn-primary rounded-pill"><?= lang('Jobs.save') ?></button>
+<div class="modal-footer border-0">
+    <button type="submit" class="btn btn-primary rounded-pill"><?= lang('Hr.save') ?></button>
     <button type="button" class="btn btn-light rounded-pill" data-bs-dismiss="modal" onclick="closeModal()"><?= lang('Branches.cancel') ?></button>
 </div>
 

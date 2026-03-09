@@ -218,6 +218,19 @@ class EmployeesModel extends Model
     }
 
     /**
+     * get employee user id by using the employee id 
+     * 
+     * @param String $employeeId
+     * @return Array
+     */
+    public function getEmployeeUserIdByEmployeeId($employeeId)
+    {
+            return $this->where('employees.id',$employeeId)->first()->user_id;
+    }
+     
+
+
+    /**
      * Override find to join with users table.
      */
     public function find($id = null)

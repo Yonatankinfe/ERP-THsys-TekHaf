@@ -60,7 +60,7 @@
                         </div>
                     </div>
                     <div class="modal-footer">
-                        <button type="submit" class="btn btn-primary rounded-pill"><?= lang('Jobs.save') ?></button>
+                        <button type="submit" class="btn btn-primary rounded-pill"><?= lang('Hr.save') ?></button>
                         <button type="button" class="btn btn-light rounded-pill" data-bs-dismiss="modal" onclick="closeModal()"><?= lang('Branches.cancel') ?></button>
                     </div>
                 </form>
