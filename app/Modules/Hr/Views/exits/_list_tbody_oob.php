@@ -5,5 +5,5 @@
         </tbody>
     </table>
 
-    <div id="modals-container" hx-swap-oob="true"></div>
+    <div id="modals-container" hx-swap-oob="innerHTML"></div>
 </div>

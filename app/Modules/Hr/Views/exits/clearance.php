@@ -22,13 +22,14 @@
                         hx-get="<?= $adminLink . 'clearance/certificate-modal/' . ($exit['hash_id'] ?? $exit['id']) ?>"
                         hx-target="#modals-container"
                         hx-trigger="click"
-                        hx-swap="innerHTML">
-                        Clearance certificate
+                        hx-swap="innerHTML"
+                        _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
+                       <?= lang('Hr.clearanceCertificate') ?>
                     </button>
                 <?php endif; ?>
 
             
-                    <a href="<?= $adminLink ?>" class="btn btn-outline-secondary">
+                    <a href="<?= $adminLink ?>" class="btn rounded-pill btn-outline-secondary">
                 <i class="bi bi-arrow-left me-1"></i> <?= lang('Hr.backToList') ?>
             </a>
             </div>

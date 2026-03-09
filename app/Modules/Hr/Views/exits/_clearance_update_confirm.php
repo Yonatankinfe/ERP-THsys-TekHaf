@@ -1,6 +1,6 @@
-<div id="modal-backdrop" class="modal-backdrop fade show bg-dark" style="display:block; opacity: .4;" onclick="closeModal()"></div>
+<div id="modal-backdrop" class="modal-backdrop fade bg-dark" style="display:block; opacity: .4;" onclick="closeModal()"></div>
 
-<div class="modal fade show" id="modal" style="display:block;" aria-modal="true" role="dialog">
+<div class="modal fade" id="modal" style="display:block;" aria-modal="true" role="dialog">
     <div class="modal-dialog modal-dialog-centered modal-md">
         <form
             id="clearance-update-confirm-form"
@@ -22,8 +22,8 @@
                             <i class="bi bi-check2-circle"></i>
                         </div>
                         <div>
-                            <h5 class="modal-title mb-0">Confirm update</h5>
-                            <div class="text-muted small">Review the changes before saving.</div>
+                            <h5 class="modal-title mb-0"><?= lang('Hr.clearanceConfirmUpdateTitle') ?></h5>
+                            <div class="text-muted small"><?= lang('Hr.clearanceConfirmUpdateSubtitle') ?></div>
                         </div>
                     </div>
                     <button type="button" class="position-absolute top-0 end-0 p-3 m-3 btn-close bg-secondary bg-opacity-10 rounded-pill" data-bs-dismiss="modal" aria-label="<?= lang('Branches.close') ?>" onclick="closeModal()"></button>
@@ -33,35 +33,35 @@
                     <div class="alert alert-light border d-flex gap-2 mb-3" role="alert">
                         <i class="bi bi-info-circle"></i>
                         <div>
-                            This will update the clearance item status and notes.
+                            <?= lang('Hr.clearanceConfirmUpdateAlert') ?>
                         </div>
                     </div>
 
                     <div class="border rounded-3 p-3 bg-light">
                         <div class="row g-3 align-items-start">
                             <div class="col-12">
-                                <div class="text-muted small">Department</div>
+                                <div class="text-muted small"><?= lang('Hr.clearanceConfirmUpdateDepartment') ?></div>
                                 <div class="fw-semibold">
                                     <?= esc(mb_strtoupper((string) ($item['item_type'] ?? ''))) ?>
                                 </div>
                             </div>
 
                             <div class="col-12">
-                                <div class="text-muted small">Item</div>
+                                <div class="text-muted small"><?= lang('Hr.clearanceConfirmUpdateItem') ?></div>
                                 <div class="fw-semibold">
                                     <?= esc((string) ($item['label'] ?? '')) ?>
                                 </div>
                             </div>
 
                             <div class="col-12">
-                                <div class="text-muted small">New status</div>
+                                <div class="text-muted small"><?= lang('Hr.clearanceConfirmUpdateNewStatus') ?></div>
                                 <div class="fw-semibold">
                                     <?= esc((string) ($status ?? '')) ?>
                                 </div>
                             </div>
 
                             <div class="col-12">
-                                <div class="text-muted small">Notes</div>
+                                <div class="text-muted small"><?= lang('Hr.clearanceConfirmUpdateNotes') ?></div>
                                 <div class="fw-semibold" style="white-space: pre-wrap;">
                                     <?= esc((string) ($notes ?? '')) ?>
                                 </div>
@@ -72,10 +72,10 @@
 
                 <div class="modal-footer border-0 pt-0">
                     <button id="clearance-update-confirm-save-btn" type="submit" class="btn btn-primary rounded-pill px-4">
-                        <span class="btn-label"><?= lang('Hr.save') ?></span>
+                        <span class="btn-label"><?= lang('Hr.confirm') ?></span>
                         <span class="spinner-border spinner-border-sm ms-2 d-none" role="status" aria-hidden="true"></span>
                     </button>
-                    <button type="button" class="btn btn-outline-secondary rounded-pill" data-bs-dismiss="modal" onclick="closeModal()">Cancel</button>
+                    <button type="button" class="btn btn-outline-secondary rounded-pill" data-bs-dismiss="modal" onclick="closeModal()"><?= lang('Hr.cancel') ?></button>
                 </div>
             </div>
         </form>
@@ -97,7 +97,7 @@
                 btn.disabled = true;
                 btn.classList.add('disabled');
                 btn.setAttribute('aria-disabled', 'true');
-                if (label) label.textContent = 'Saving...';
+                if (label) label.textContent = '<?= esc(lang('Hr.saving')) ?>';
                 if (spinner) spinner.classList.remove('d-none');
             } else {
                 btn.disabled = false;

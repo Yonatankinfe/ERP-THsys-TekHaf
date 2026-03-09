@@ -1,6 +1,6 @@
-<div id="modal-backdrop" class="modal-backdrop fade show" style="display:block;" onclick="closeModal()"></div>
+<div id="modal-backdrop" class="modal-backdrop fade" style="display:block;" onclick="closeModal()"></div>
 
-<div class="modal fade show" id="modal" style="display:block;" aria-modal="true" role="dialog">
+<div class="modal fade" id="modal" style="display:block;" aria-modal="true" role="dialog">
     <div class="modal-dialog modal-lg ">
         <form
             method="post"
@@ -16,6 +16,18 @@
                 </div>
 
                 <div class="modal-body">
+                    <?php
+                        $status = strtolower((string) (($exit['status'] ?? null) ?: 'draft'));
+                    ?>
+                    <div class="mb-3">
+                        <ul class="odoo-stepper">
+                            <li class="step <?= $status === 'draft' ? 'active' : '' ?>"><?= lang('Hr.statusDraft') ?></li>
+                            <li class="step <?= $status === 'submitted' ? 'active' : '' ?>"><?= lang('Hr.statusSubmitted') ?></li>
+                            <li class="step <?= $status === 'clearing' ? 'active' : '' ?>"><?= lang('Hr.statusClearing') ?></li>
+                            <li class="step <?= $status === 'completed' ? 'active' : '' ?>"><?= lang('Hr.statusCompleted') ?></li>
+                            <li class="step <?= in_array($status, ['approved', 'rejected'], true) ? 'active' : '' ?>"><?= lang('Hr.statusApproved') ?> / <?= lang('Hr.statusRejected') ?></li>
+                        </ul>
+                    </div>
                     <div class="mb-3">
                         <label class="form-label"><?= lang('Hr.name') ?></label>
                         <div class="form-control-plaintext fw-semibold">
@@ -76,7 +88,7 @@
 
                 <div class="modal-footer border-0">
                     <button type="submit" class="btn btn-primary rounded-pill">
-                        <?= lang('Hr.submitExitRequest') ?>
+                        <?= lang('Hr.submitExitConfirm') ?>
                     </button>
                     <button type="button" class="btn btn-light rounded-pill" data-bs-dismiss="modal" onclick="closeModal()">
                         <?= lang('Hr.cancel') ?>

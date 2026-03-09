@@ -16,7 +16,8 @@
                         hx-get="<?= $adminLink . 'requestExit/' . $employee->hash_id ?>"
                         hx-target="#modals-container"
                         hx-trigger="click"
-                        hx-swap="innerHTML">
+                        hx-swap="innerHTML"
+                        _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
                         <?= lang('Hr.newExitRequest') ?>
                     </button>
                 <?php endif; ?>
@@ -33,7 +34,7 @@
 </x-page-head>
 
 <div class="card">
-    <div class="card-body table-responsive">
+    <div class="card-body table-responsive" style="overflow-x: auto; overflow-y: visible;">
         <table class="table table-striped mb-0">
             <thead>
                 <tr>
