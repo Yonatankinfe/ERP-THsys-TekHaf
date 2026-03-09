@@ -2709,7 +2709,11 @@ class EmployeesController extends AdminController
                 );
         }
 
-        $employee = $this->employeesModel->find($document->employee_id);
+        $employeeId = isset($document->employee_id)
+            ? (int) $document->employee_id
+            : (isset($document->type_id) ? (int) $document->type_id : 0);
+
+        $employee = $employeeId > 0 ? $this->employeesModel->find($employeeId) : null;
         if ($employee === null) {
             return redirect()
                 ->to($this->backLink)
@@ -2769,7 +2773,6 @@ class EmployeesController extends AdminController
     {
         $document = $this->documentsModel
             ->where("hash_id", $hash_id)
-            ->where("document_type", "experience_letter")
             ->first();
 
         if ($document === null) {
@@ -2783,7 +2786,11 @@ class EmployeesController extends AdminController
                 );
         }
 
-        $employee = $this->employeesModel->find($document->employee_id);
+        $employeeId = isset($document->employee_id)
+            ? (int) $document->employee_id
+            : (isset($document->type_id) ? (int) $document->type_id : 0);
+
+        $employee = $employeeId > 0 ? $this->employeesModel->find($employeeId) : null;
         if ($employee === null) {
             return redirect()
                 ->to($this->backLink)
@@ -2826,7 +2833,7 @@ class EmployeesController extends AdminController
         }
 
         helper("form");
-        return $this->render($this->viewPrefix . "_remove_medical_attachment", [
+        return $this->render($this->viewPrefix . "employees/_remove_medical_attachment", [
             "document" => $document,
             "adminLink" => $this->adminLink,
         ]);
@@ -2837,7 +2844,6 @@ class EmployeesController extends AdminController
     {
         $document = $this->documentsModel
             ->where("hash_id", $hash_id)
-            ->where("document_type", "medical_certificate")
             ->first();
 
         if ($document === null) {
@@ -2851,7 +2857,11 @@ class EmployeesController extends AdminController
                 );
         }
 
-        $employee = $this->employeesModel->find($document->employee_id);
+        $employeeId = isset($document->employee_id)
+            ? (int) $document->employee_id
+            : (isset($document->type_id) ? (int) $document->type_id : 0);
+
+        $employee = $employeeId > 0 ? $this->employeesModel->find($employeeId) : null;
         if ($employee === null) {
             return redirect()
                 ->to($this->backLink)
@@ -2892,7 +2902,7 @@ class EmployeesController extends AdminController
         }
 
         helper("form");
-        return $this->render($this->viewPrefix . "_remove_police_attachment", [
+        return $this->render($this->viewPrefix . "employees/_remove_police_attachment", [
             "document" => $document,
             "adminLink" => $this->adminLink,
         ]);
@@ -2903,7 +2913,6 @@ class EmployeesController extends AdminController
     {
         $document = $this->documentsModel
             ->where("hash_id", $hash_id)
-            ->where("document_type", "police_certificate")
             ->first();
 
         if ($document === null) {
@@ -2917,7 +2926,11 @@ class EmployeesController extends AdminController
                 );
         }
 
-        $employee = $this->employeesModel->find($document->employee_id);
+        $employeeId = isset($document->employee_id)
+            ? (int) $document->employee_id
+            : (isset($document->type_id) ? (int) $document->type_id : 0);
+
+        $employee = $employeeId > 0 ? $this->employeesModel->find($employeeId) : null;
         if ($employee === null) {
             return redirect()
                 ->to($this->backLink)

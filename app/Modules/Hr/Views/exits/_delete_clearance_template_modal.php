@@ -1,6 +1,6 @@
-<div id="modal-backdrop" class="modal-backdrop fade show" style="display:block;" onclick="closeModal()"></div>
+<div id="modal-backdrop" class="modal-backdrop fade" style="display:block;" onclick="closeModal()"></div>
 
-<div class="modal fade show" id="modal" style="display:block;" aria-modal="true" role="dialog">
+<div class="modal fade" id="modal" style="display:block;" aria-modal="true" role="dialog">
     <div class="modal-dialog  modal-md">
         <form
             method="post"

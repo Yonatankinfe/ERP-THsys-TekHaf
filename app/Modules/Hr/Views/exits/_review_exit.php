@@ -1,6 +1,6 @@
-<div id="modal-backdrop" class="modal-backdrop fade show" style="display:block;" onclick="closeModal()"></div>
+<div id="modal-backdrop" class="modal-backdrop fade" style="display:block;" onclick="closeModal()"></div>
 
-<div class="modal fade show" id="modal" style="display:block;" aria-modal="true" role="dialog">
+<div class="modal fade" id="modal" style="display:block;" aria-modal="true" role="dialog">
     <div class="modal-dialog modal-xl">
         <form id="review-exit-form" method="post">
             <div class="modal-content">
@@ -51,8 +51,7 @@
                             <li class="step <?= $status === 'submitted' ? 'active' : '' ?>"><?= lang('Hr.statusSubmitted') ?></li>
                             <li class="step <?= $status === 'clearing' ? 'active' : '' ?>"><?= lang('Hr.statusClearing') ?></li>
                             <li class="step <?= $status === 'completed' ? 'active' : '' ?>"><?= lang('Hr.statusCompleted') ?></li>
-                            <li class="step <?= $status === 'approved' ? 'active' : '' ?>"><?= lang('Hr.statusApproved') ?></li>
-                            <li class="step <?= $status === 'rejected' ? 'active' : '' ?>"><?= lang('Hr.statusRejected') ?></li>
+                            <li class="step <?= in_array($status, ['approved', 'rejected'], true) ? 'active' : '' ?>"><?= lang('Hr.statusApproved') ?> / <?= lang('Hr.statusRejected') ?></li>
                         </ul>
                     </div>
                     <div class="mb-3">

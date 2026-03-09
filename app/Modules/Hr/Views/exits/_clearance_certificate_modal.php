@@ -1,5 +1,5 @@
-<div id="modal-backdrop" class="modal-backdrop fade show" style="display:block;"></div>
-<div class="modal fade show" id="modal" style="display:block;">
+<div id="modal-backdrop" class="modal-backdrop fade" style="display:block;"></div>
+<div class="modal fade" id="modal" style="display:block;">
     <div class="modal-dialog modal-xl">
         <div class="modal-content">
             <div class="modal-header d-print-none border-0">

@@ -73,7 +73,7 @@ class ExitsModel extends Model
     public function getExitsForReview(?int $selfEmployeeId = null): array
     {
         $builder = $this
-            ->select("employee_exits.*, CONCAT(COALESCE(users.first_name, ''), ' ', COALESCE(users.last_name, '')) AS employee_name")
+            ->select("employee_exits.*, employees.supervisor_id as supervisor_id, CONCAT(COALESCE(users.first_name, ''), ' ', COALESCE(users.last_name, '')) AS employee_name")
             ->join('employees', 'employees.id = employee_exits.employee_id')
             ->join('users', 'users.id = employees.user_id', 'left');
 

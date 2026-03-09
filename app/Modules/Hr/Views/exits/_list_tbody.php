@@ -57,19 +57,30 @@
             </td>
             <td class="text-end">
                 <?php
+                    $authUser         = function_exists('auth') ? auth()->user() : null;
+                    $currentUserId    = $authUser ? (int) $authUser->id : null;
+                    $isSuperAdmin     = $authUser && $authUser->inGroup('superadmin');
+
                     $currentEmployeeId = $currentEmployeeId ?? null;
                     $ownsExit          = ! empty($currentEmployeeId)
                         && (int) $currentEmployeeId === (int) ($exit['employee_id'] ?? 0);
 
+                    $isSupervisorForExit = ! empty($currentUserId)
+                        && (int) ($exit['supervisor_id'] ?? 0) === (int) $currentUserId;
+
                     $canEdit        = $status === 'draft' && $ownsExit;
                     $canRequest     = $status === 'draft' && $ownsExit;
-                    $canBackToDraft = $status === 'submitted' && $ownsExit;
+                    $canBackToDraft = $status === 'submitted'
+                        && ! $ownsExit
+                        && ($isSuperAdmin || $isSupervisorForExit);
                     $canReview      = ! empty($canReviewAll) || $ownsExit;
                 ?>
-                <div class="btn-group">
-                    <button type="button" class="btn btn-sm btn-light dropdown-toggle" data-bs-toggle="dropdown">
-                        <i class="fas fa-ellipsis-h"></i>
-                    </button>
+                <div class="dropdown">
+                    <button
+                        type="button"
+                        class="btn btn-default btn-sm dropdown-toggle btn-3-dots"
+                        data-bs-toggle="dropdown"
+                        aria-expanded="false"></button>
                     <ul class="dropdown-menu dropdown-menu-end">
                         <?php if ($canEdit): ?>
 
@@ -79,7 +90,8 @@
                                     hx-get="<?= $adminLink . 'edit/' . $exit['id'] ?>"
                                     hx-target="#modals-container"
                                     hx-trigger="click"
-                                    hx-swap="innerHTML">
+                                    hx-swap="innerHTML"
+                                        _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
                                     <?= lang('Hr.edit') ?>
                                 </a>
                             </li>
@@ -94,9 +106,9 @@
                                     hx-get="<?= $adminLink . 'request-confirm/' . $exit['id'] ?>"
                                     hx-target="#modals-container"
                                     hx-trigger="click"
-                                    hx-swap="innerHTML"
-                                >
-                                    Request
+                                 hx-swap="innerHTML"
+                                        _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
+                                    <?= lang('Hr.request') ?>
                                 </a>
                             </li>
                             <li><hr class="dropdown-divider"></li>
@@ -111,7 +123,8 @@
                                     hx-get="<?= $adminLink . 'review/' . $exit['id'] ?>"
                                     hx-target="#modals-container"
                                     hx-trigger="click"
-                                    hx-swap="innerHTML">
+                                    hx-swap="innerHTML"
+                                    _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
                                     <?= lang('Hr.review') ?>
                                 </a>
                             </li>
@@ -136,8 +149,10 @@
                                         hx-get="<?= $adminLink . 'exit-questionnaire/' . ($exit['hash_id'] ?? $exit['id']) ?>"
                                         hx-target="#modals-container"
                                         hx-trigger="click"
-                                        hx-swap="innerHTML">
-                                        Exit Questionnaire
+                                        hx-swap="innerHTML"
+                                        _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
+                                                                           <?= lang('Hr.exitQuestionarie') ?>
+
                                     </a>
                                 </li>
                             <?php endif; ?>
@@ -152,8 +167,9 @@
                                     hx-get="<?= $adminLink . 'back-to-draft-confirm/' . $exit['id'] ?>"
                                     hx-target="#modals-container"
                                     hx-trigger="click"
-                                    hx-swap="innerHTML">
-                                    Back to draft
+                                     hx-swap="innerHTML"
+                                        _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
+                                    <?= lang('Hr.backToDraft') ?>
                                 </a>
                             </li>
                         <?php endif; ?>
@@ -166,7 +182,8 @@
                                 hx-get="<?= $adminLink . 'delete/' . $exit['id'] ?>"
                                 hx-target="#modals-container"
                                 hx-trigger="click"
-                                hx-swap="innerHTML">
+                                 hx-swap="innerHTML"
+                                        _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
                                 <?= lang('Hr.delete') ?>
                             </a>
                         </li>

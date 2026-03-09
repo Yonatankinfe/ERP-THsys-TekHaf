@@ -1,6 +1,6 @@
-<div id="modal-backdrop" class="modal-backdrop fade show" style="display:block;" onclick="closeModal()"></div>
+<div id="modal-backdrop" class="modal-backdrop fade" style="display:block;" onclick="closeModal()"></div>
 
-<div class="modal fade show" id="modal" style="display:block;" aria-modal="true" role="dialog">
+<div class="modal fade" id="modal" style="display:block;" aria-modal="true" role="dialog">
     <div class="modal-dialog modal-lg modal-dialog-centered">
         <form
             id="exit-request-form"
@@ -18,6 +18,23 @@
                 </div>
 
                 <div class="modal-body border-0">
+                    <?php
+                        $status = strtolower((string) (($exit['status'] ?? null) ?: 'draft'));
+                    ?>
+                    <div class="mb-3">
+                        <ul class="odoo-stepper">
+                            <li class="step <?= $status === 'draft' ? 'active' : '' ?>"><?= lang('Hr.statusDraft') ?></li>
+                            <li class="step <?= $status === 'submitted' ? 'active' : '' ?>"><?= lang('Hr.statusSubmitted') ?></li>
+                            <li class="step <?= $status === 'clearing' ? 'active' : '' ?>"><?= lang('Hr.statusClearing') ?></li>
+                            <li class="step <?= $status === 'completed' ? 'active' : '' ?>"><?= lang('Hr.statusCompleted') ?></li>
+                            <li class="step <?= in_array($status, ['approved', 'rejected'], true) ? 'active' : '' ?>"><?= lang('Hr.statusApproved') ?> / <?= lang('Hr.statusRejected') ?></li>
+                        </ul>
+                    </div>
+                    <?php if (! empty($formError ?? null)): ?>
+                        <div class="alert alert-danger">
+                            <?= esc((string) $formError) ?>
+                        </div>
+                    <?php endif; ?>
                     <div class="row g-3 mb-4">
                         <div class="col-md-6">
                             <label for="name"><?= lang('Hr.name') ?></label>
