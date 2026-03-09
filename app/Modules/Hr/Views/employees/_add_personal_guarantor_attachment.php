@@ -4,7 +4,7 @@
 <div class="modal fade" id="modal" style="display:block;">
     <div class="modal-dialog modal-lg">
         <div class="modal-content">
-            <div class="modal-header">
+            <div class="modal-header border-0">
                 <h5 class="modal-title" id="approvalModalLabel">
                     <i class="bi bi-file-earmark-arrow-up me-2"></i> Add
                 </h5>
@@ -59,7 +59,7 @@
                             </div>
                         </div>
                     </div>
-                    <div class="modal-footer">
+                    <div class="modal-footer border-0">
                         <button type="submit" class="btn btn-primary rounded-pill"><?= lang('Hr.save') ?></button>
                         <button type="button" class="btn btn-light rounded-pill" data-bs-dismiss="modal" onclick="closeModal()"><?= lang('Branches.cancel') ?></button>
                     </div>

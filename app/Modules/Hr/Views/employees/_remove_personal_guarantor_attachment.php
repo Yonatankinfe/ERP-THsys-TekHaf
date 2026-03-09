@@ -5,7 +5,7 @@
           <div class="modal-content">
             <div class="modal-header">
               <h5 class="modal-title" id="rejectModalLabel"><?= lang('Jobs.delete') ?></h5>
-              <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="<?= lang('Branches.close') ?>"onclick="closeModal()"></button>
+            <button type="button" class="btn-close bg-secondary bg-opacity-10 rounded-circle p-2 m-3 position-absolute top-0 end-0" data-bs-dismiss="modal" aria-label="<?= lang('Branches.close') ?>" onclick="closeModal()"></button>
             </div>
             <div class="modal-body">
                  Are you sure you want to remove this personal guarantor document?

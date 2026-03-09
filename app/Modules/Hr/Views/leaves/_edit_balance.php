@@ -2,14 +2,14 @@
 <div class="modal fade show" id="modal" style="display:block;" tabindex="-1" aria-labelledby="approveModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-lg"> 
         <div id="import-response"></div>
-        <form action="<?= $adminLink . 'updateLeaveBalance/' . esc($getEmployeeIdByLeaveBalance->hash_id) ?>" 
+        <form 
             method="post" 
             hx-post="<?= $adminLink . 'updateLeaveBalance/' . esc($getEmployeeIdByLeaveBalance->hash_id) ?>"
             hx-target="#import-response"
             hx-swap="innerHTML"
             hx-disabled-elt="this, #importBtn"
             hx-indicator="#import-spinner"
-            class="modal-content shadow-lg border-0 rounded-4" novalidate>
+            class="modal-content shadow-lg border-0 rounded-4">
 
             <?= csrf_field() ?>
 
@@ -30,13 +30,13 @@
                     <label for="currentBalance" class="form-label fw-semibold text-dark"><?= lang('Hr.currentBalance') ?></label>
                     <div class="input-group input-group-lg shadow-sm rounded-3">
                         <input type="number" class="form-control focus-ring" id="currentBalance" name="currentBalance" value="<?= esc($employeeCurrentBalance) ?>" required>
-                        <span class="input-group-text bg-white text-muted border-start-0">Days</span> 
+                        <span class="input-group-text bg-white text-muted border-start-0"><?= lang('Hr.days') ?></span> 
                     </div>
                 </div>
 
                 <div class="mb-2">
                     <label for="updateNote" class="form-label fw-semibold text-dark"><?= lang('Hr.note') ?> <span class="text-muted fw-normal small">(Optional)</span></label>
-                    <textarea class="form-control focus-ring shadow-sm rounded-3" id="updateNote" name="updateNote" rows="3"></textarea>
+                    <textarea class="form-control focus-ring shadow-sm rounded-3" id="updateNote" name="updateNote" rows="3"><?= esc($employeeNote) ?></textarea>
                 </div>
 
             </div>
@@ -49,6 +49,38 @@
         </form>
     </div>
 </div>
+
+<script>
+    // ================== SUCCESS ONLY: Close modal + refresh table ==================
+    document.body.addEventListener('leaveBalanceUpdated', function () {
+        if (typeof closeModal === 'function') {
+            closeModal();
+        }
+        
+        // Refresh table (your existing code)
+        setTimeout(() => {
+            document.dispatchEvent(new CustomEvent('leaveBalanceUpdateTable:refresh'));
+        }, 400);
+    });
+
+    // ================== Re-enable fields after request (no auto-close) ==================
+    document.addEventListener("htmx:afterRequest", function (event) {
+        const form = event.target;
+        if (form && form.tagName === "FORM") {
+            form.querySelectorAll("input, textarea, select, button").forEach(el => {
+                el.disabled = false;
+            });
+        }
+    });
+
+    // ================== Optional: Clear old messages before new request ==================
+    document.addEventListener("htmx:beforeRequest", function () {
+        const responseDiv = document.getElementById("import-response");
+        if (responseDiv) responseDiv.innerHTML = '';
+    });
+</script>
+
+
 <script>
     // Add event listener for `hx:beforeRequest`
     document.addEventListener("htmx:beforeRequest", function (event) {

@@ -860,7 +860,7 @@
             </button>
         </li>
         
-        <?php if (!empty($employee->terminated_date)): ?>
+        <?php if (!empty($employee->employment_status == 'terminated')): ?>
             <li class="nav-item" role="presentation">
                 <button class="nav-link text-danger fw-medium" id="terminated-tab" data-bs-toggle="tab" 
                     data-bs-target="#terminated-tab-pane" type="button" role="tab" aria-controls="terminated-tab-pane" aria-selected="false">

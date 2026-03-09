@@ -431,95 +431,84 @@ class EmployeesController extends AdminController
         );
     }
 
-    //adding work expernace for employee
+    /**
+     * Handles the POST request to add work experience entries for an employee.
+     * Validates the input data, saves each work experience entry, and returns a JSON response indicating success or failure.
+     * 
+     * @param string $hashId The unique hash ID of the employee to which the work experience entries will be added.
+     * @return \CodeIgniter\HTTP\Response JSON response indicating the result of the operation.
+     */
     public function addWorkExperanceEmployee($hashId)
     {
+        // Get employee
         $employee = $this->employeesModel
             ->where("employees.hash_id", $hashId)
             ->first();
 
         if (!$employee) {
-            return redirect()
-                ->to($this->backLink)
-                ->with(
-                    "error",
-                    lang("Bonfire.resourceNotFound", [
-                        lang("Hr.employee"),
-                    ]),
-                );
+            echo alert('danger', lang("Bonfire.resourceNotFound", [lang("Hr.employee")]));
+            exit();
         }
 
         $employeeID = $employee->id;
 
-        // Handle POST request for saving work experience
-        $roles = $this->request->getPost("role");
+        // Get POST arrays
+        $roles        = $this->request->getPost("role");
         $institutions = $this->request->getPost("institution");
-        $startDates = $this->request->getPost("start_date");
-        $endDates = $this->request->getPost("end_date");
+        $startDates   = $this->request->getPost("start_date");
+        $endDates     = $this->request->getPost("end_date");
 
-        // Validate that arrays are not empty and have the same length
+        // Basic validation (arrays must exist and have same length)
         if (
             empty($roles) ||
             count($roles) !== count($institutions) ||
             count($roles) !== count($startDates) ||
             count($roles) !== count($endDates)
         ) {
-            return redirect()
-                ->to($this->adminLink . "edit/" . $employee->hash_id)
-                ->with(
-                    "error",
-                    lang("Bonfire.invalidFormData", [
-                        lang("Hr.workExperience"),
-                    ]),
-                );
+            echo alert('danger', lang("Bonfire.invalidFormData", [lang("Hr.workExperience")]));
+            exit();
         }
 
         $success = true;
-        $errors = [];
+        $errors  = [];
 
-        // Loop through the arrays to save each work experience entry
+        // Loop and save each entry
         for ($i = 0; $i < count($roles); $i++) {
             $data = [
-                "hash_id" => $this->generateUniqueHashId(),
+                "hash_id"     => $this->generateUniqueHashId(),
                 "employee_id" => $employeeID,
-                "job_title" => $roles[$i],
-                "company" => $institutions[$i],
-                "start_date" => !empty($startDates[$i])
-                    ? $startDates[$i]
-                    : null,
-                "end_date" => !empty($endDates[$i]) ? $endDates[$i] : null,
-                "created_at" => date("Y-m-d H:i:s"),
-                "updated_at" => date("Y-m-d H:i:s"),
+                "job_title"   => $roles[$i],
+                "company"     => $institutions[$i],
+                "start_date"  => !empty($startDates[$i]) ? $startDates[$i] : null,
+                "end_date"    => !empty($endDates[$i]) ? $endDates[$i] : null,
+                "created_at"  => date("Y-m-d H:i:s"),
+                "updated_at"  => date("Y-m-d H:i:s"),
             ];
 
-            // Try to insert
             if (!$this->workExperiencesEmployeeModel->insert($data)) {
                 $success = false;
-                $errors[] =
-                    lang("Bonfire.resourceNotSaved", [
-                        lang("Hr.workExperience"),
-                    ]) .
-                    " (Entry " .
-                    ($i + 1) .
-                    ")";
+                $errors[] = lang("Bonfire.resourceNotSaved", [lang("Hr.workExperience")]) . " (Entry " . ($i + 1) . ")";
             }
         }
 
-        // Redirect based on the overall result
-        if ($success) {
-            return redirect()
-                ->to($this->adminLink . "edit/" . $employee->hash_id)
-                ->with(
-                    "message",
-                    lang("Bonfire.resourceSaved", [
-                        lang("Hr.workExperience"),
-                    ]),
-                );
-        } else {
-            return redirect()
-                ->to($this->adminLink . "edit/" . $employee->hash_id)
-                ->with("error", implode("; ", $errors));
-        }
+        
+    if ($success) {
+        session()->setFlashdata(
+            'primary',
+            lang('Bonfire.resourceSaved', [lang('Hr.workExperience')]),
+        );
+
+        return $this->response
+            ->setHeader(
+                'HX-Redirect',
+                $this->adminLink . 'edit/' . $employee->hash_id,
+            )
+            ->setStatusCode(200);
+    }
+
+        // PARTIAL OR FULL ERROR
+        echo alert('danger', implode("; ", $errors) ?: lang("Bonfire.resourceNotSaved", [lang("Hr.workExperience")]));
+        exit();
     }
 
     //adding education for employee from for adding
@@ -619,7 +608,7 @@ class EmployeesController extends AdminController
             ];
 
             // Try to insert
-            if (!$this->educationHistory->insert($data)) {
+            if (!$this->educationHistoryModel->insert($data)) {
                 $success = false;
                 $errors[] =
                     lang("Bonfire.resourceNotSaved", [
@@ -2791,7 +2780,7 @@ class EmployeesController extends AdminController
         }
 
         helper("form");
-        return $this->render($this->viewPrefix . "_remove_medical_attachment", [
+        return $this->render($this->viewPrefix . "employees/_remove_medical_attachment", [
             "document" => $document,
             "adminLink" => $this->adminLink,
         ]);
@@ -2857,7 +2846,7 @@ class EmployeesController extends AdminController
         }
 
         helper("form");
-        return $this->render($this->viewPrefix . "_remove_police_attachment", [
+        return $this->render($this->viewPrefix . "employees/_remove_police_attachment", [
             "document" => $document,
             "adminLink" => $this->adminLink,
         ]);
@@ -2868,7 +2857,6 @@ class EmployeesController extends AdminController
     {
         $document = $this->documentsModel
             ->where("hash_id", $hash_id)
-            ->where("document_type", "police_certificate")
             ->first();
 
         if ($document === null) {
@@ -2925,7 +2913,7 @@ class EmployeesController extends AdminController
 
         helper("form");
         return $this->render(
-            $this->viewPrefix . "_edit_employee_workexperance",
+            $this->viewPrefix . "employees/_edit_employee_workexperance",
             [
                 "workExperience" => $workExperience,
                 "adminLink" => $this->adminLink,
@@ -2947,7 +2935,7 @@ class EmployeesController extends AdminController
 
         helper("form");
         return $this->render(
-            $this->viewPrefix . "_edit_employee_education_history",
+            $this->viewPrefix . "employees/_edit_employee_education_history",
             [
                 "educationHistory" => $educationHistory,
                 "adminLink" => $this->adminLink,
@@ -3049,7 +3037,7 @@ class EmployeesController extends AdminController
 
         helper("form");
         return $this->render(
-            $this->viewPrefix . "_remove_employee_workexperance",
+            $this->viewPrefix . "employees/_remove_employee_workexperance",
             [
                 "workExperience" => $workExperience,
                 "adminLink" => $this->adminLink,
@@ -3106,7 +3094,7 @@ class EmployeesController extends AdminController
 
         helper("form");
         return $this->render(
-            $this->viewPrefix . "_remove_employee_education_history",
+            $this->viewPrefix . "employees/_remove_employee_education_history",
             [
                 "educationHistory" => $educationHistory,
                 "adminLink" => $this->adminLink,

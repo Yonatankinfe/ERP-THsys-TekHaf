@@ -383,18 +383,23 @@ $departmentModel = new DepartmentsModel();
                                 <?php endif; ?>
                             </td>
 
-
-
-                            <td class="text-end px-4 py-2">
-                                <div class="btn-group">
-                                    <a href="<?= $adminLink . 'show/' . esc($employee->hash_id) ?>" class="btn btn-sm btn-light" title="View details">
-                                        <i class="fas fa-eye"></i>
-                                    </a>
-                                    <a href="<?= $adminLink . 'edit/' . esc($employee->hash_id) ?>" class="btn btn-sm btn-light" title="Edit employee">
-                                        <i class="fas fa-pencil-alt"></i>
-                                    </a>
+                            <td class="text-center">
+                                <div class="dropdown">
+                                    <button class="btn btn-default btn-sm dropdown-toggle btn-3-dots" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                    </button>
+                                    <ul class="dropdown-menu">
+                                        <li class="text-first">
+                                            <a href="<?= $adminLink . 'show/' . esc($employee->hash_id) ?>" class="dropdown-item"><?= lang('Departments.show') ?></a>
+                                        </li>
+                                            <li><hr class="dropdown-divider"></li>
+                                        <li class="text-first edit-item">
+                                            <a href="<?= $adminLink . 'edit/' . esc($employee->hash_id) ?>" class="dropdown-item"><?= lang('Departments.edit') ?></a>
+                                        </li>
+                                    </ul>
                                 </div>
                             </td>
+
+                            
                         </tr>
                     <?php endforeach; ?>
                 </tbody>

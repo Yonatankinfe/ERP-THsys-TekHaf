@@ -4,11 +4,11 @@
 <div class="modal fade" id="modal" style="display:block;">
     <div class="modal-dialog modal-lg">
         <div class="modal-content">
-            <div class="modal-header">
+            <div class="modal-header border-0">
                 <h5 class="modal-title" id="approvalModalLabel">
                     <i class="bi bi-file-earmark-arrow-up me-2"></i> Add
                 </h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" onclick="closeModal()"></button>
+                <button type="button" class="btn-close bg-secondary bg-opacity-10 rounded-circle p-2 m-3 position-absolute top-0 end-0" data-bs-dismiss="modal" aria-label="<?= lang('Branches.close') ?>" onclick="closeModal()"></button>
             </div>
             <div class="modal-body">
                 <?php if (session('error')): ?>

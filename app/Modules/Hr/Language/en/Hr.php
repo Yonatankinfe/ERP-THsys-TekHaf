@@ -2280,10 +2280,12 @@ return [
     'locationMode' => 'Location / Mode',
     'addLeaveBalance' => 'Add leave balance',
     'modifyExistingBalances' => 'Modify existing balances',
-    
+    'currentBalance' => 'Current balance',
     'selectMode' => 'Select mode',
+    'noCompletedTrainings' => 'No completed trainings found.',
     'onlineELearning' => 'Online (E-Learning)',
     'inPerson' => 'In person',
+    'completeProfile' => 'Complete profile',
     'hybrid' => 'Hybrid',
     'onTheJob' => 'On-the-Job',
     'trainingProvider' => 'Training provider / Institution',

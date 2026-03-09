@@ -1603,24 +1603,26 @@ class LeavesController extends AdminController
             ->with('message', lang('Bonfire.resourceSaved', [lang('leaves.leave')]));
     }
 
+ 
     /**
-     * Add new leave balance for an employee
+     * Add new leave balance for an employee (HTMX version)
      *
      * @param string $hashId Employee hash ID
-     * @return RedirectResponse
      */
     public function addNewBalance($hashId)
     {
         // Check authorization
         if (!auth()->user()->can('leaves.create')) {
-            return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized'));
+            echo alert('danger', lang('Bonfire.notAuthorized'));
+            exit();
         }
 
         // Get employee
         $employee = $this->employeesModel->getEmployeeByPersonHashID($hashId);
 
         if (!$employee) {
-            return redirect()->to($this->adminLink . 'addLeaveBalance')->with('error', lang('Hr.employeeNotFound'));
+            echo alert('danger', lang('Hr.employeeNotFound'));
+            exit();
         }
 
         // Add new balance through model
@@ -1631,10 +1633,20 @@ class LeavesController extends AdminController
         );
 
         if ($result['success']) {
-            return redirect()->to($this->adminLink . 'addLeaveBalance')->with('message', $result['message']);
+            echo alert('success', $result['message']);
+
+            // Trigger modal close + refresh modify table (same as your update example)
+            echo '<script>
+                setTimeout(() => {
+                    document.body.dispatchEvent(new CustomEvent("leaveBalanceUpdated"));
+                }, 350);
+            </script>';
+
+            return $this->response->setJSON([]);
         }
 
-        return redirect()->back()->with('error', $result['message']);
+        echo alert('danger', $result['message'] ?? lang('Hr.somethingWentWrong'));
+        exit();
     }
 
     /**
@@ -2020,10 +2032,11 @@ class LeavesController extends AdminController
      */
     public function editBalanceFrom($hash_id)
     {
-        $getEmployeeIdByLeaveBalance = $this->leaveBalanceModel->where('hash_id',$hash_id)->first();
+        $getEmployeeIdByLeaveBalance = $this->leaveBalanceModel->getBalanceByHashId($hash_id);
         $employeeId = $getEmployeeIdByLeaveBalance->employee_id;
-        $userID = $this->employeesModel->where('employees.id',$employeeId)->first()->user_id;
+        $userID = $this->employeesModel->getEmployeeUserIdByEmployeeId($employeeId);
         $employeeName = $this->userModel->getUserFullName($userID);
+        $employeeNote = $getEmployeeIdByLeaveBalance->note;
         $employeeCurrentBalance = $getEmployeeIdByLeaveBalance->current_balance;
         
         helper('form');
@@ -2034,6 +2047,7 @@ class LeavesController extends AdminController
             'adminLink' => $this->adminLink,
             'employeeName' => $employeeName,
             'employeeCurrentBalance' => $employeeCurrentBalance,
+            'employeeNote' => $employeeNote,
             'getEmployeeIdByLeaveBalance' => $getEmployeeIdByLeaveBalance,
         ];
 
@@ -2051,9 +2065,7 @@ class LeavesController extends AdminController
     public function updateLeaveBalance($hash_id)
     {
         // 1. Verify the record exists
-        $leaveBalance = $this->leaveBalanceModel
-                             ->where('hash_id', $hash_id)
-                             ->first();
+        $leaveBalance = $this->leaveBalanceModel->getBalanceByHashId($hash_id);
 
         if (!$leaveBalance) {
 
@@ -2074,7 +2086,7 @@ class LeavesController extends AdminController
             exit();
         }*/
 
-                    if (!$this->validate($rules)) {
+        if (!$this->validate($rules)) {
                 
                 $errors = $this->validator->getErrors();
 
@@ -2096,11 +2108,10 @@ class LeavesController extends AdminController
     
          echo alert('success', "Leave balance successfully updated");
 
-         sleep(2); // Optional: Add a short delay before redirecting
-
          return $this->response
-                    ->setJSON([])
-                    ->setHeader('HX-Trigger', 'leaveBalanceUpdateTable:refresh');
+                    ->setJSON([
+                        //'success' => true,
+                    ]);
        
     }
 

@@ -4,15 +4,15 @@
     <form action="<?= $adminLink . 'RemoveMedical/'.esc($document->hash_id) ?>" method="post">
       <?= csrf_field() ?>
       <div class="modal-content">
-        <div class="modal-header">
-          <h5 class="modal-title" id="rejectModalLabel"><?= lang('Jobs.delete') ?></h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="<?= lang('Branches.close') ?>" onclick="closeModal()"></button>
+        <div class="modal-header border-0">
+          <h5 class="modal-title" id="rejectModalLabel"><?= lang('Hr.delete') ?></h5>
+            <button type="button" class="btn-close bg-secondary bg-opacity-10 rounded-circle p-2 m-3 position-absolute top-0 end-0" data-bs-dismiss="modal" aria-label="<?= lang('Branches.close') ?>" onclick="closeModal()"></button>
         </div>
         <div class="modal-body">
           Are you sure you want to remove this medical certificate?
         </div>
-        <div class="modal-footer">
-          <button type="submit" class="btn btn-danger rounded-pill"><?= lang('Jobs.delete') ?></button>
+        <div class="modal-footer border-0">
+          <button type="submit" class="btn btn-danger rounded-pill"><?= lang('Hr.delete') ?></button>
           <button type="button" class="btn btn-light rounded-pill" data-bs-dismiss="modal" onclick="closeModal()"><?= lang('Branches.cancel') ?></button>
         </div>
       </div>

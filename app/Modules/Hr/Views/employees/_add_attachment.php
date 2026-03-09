@@ -3,11 +3,11 @@
 <div id="modal-backdrop" class="modal-backdrop fade" style="display:block;"></div>
 <div class="modal fade" id="modal" style="display:block;">
     <div class="modal-dialog modal-lg"> <div class="modal-content">
-        <div class="modal-header">
+        <div class="modal-header border-0">
             <h5 class="modal-title" id="approvalModalLabel">
                 <i class="bi bi-file-earmark-arrow-up me-2"></i> Add
             </h5>
-            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" onclick="closeModal()"></button>
+            <button type="button" class="btn-close bg-secondary bg-opacity-10 rounded-circle p-2 m-3 position-absolute top-0 end-0" data-bs-dismiss="modal" aria-label="<?= lang('Branches.close') ?>" onclick="closeModal()"></button>
         </div>
             <div class="modal-body">
                 <?php if (session('error')): ?>
@@ -20,7 +20,7 @@
                     <?= csrf_field() ?>
                     <?php
                         $employeeFullName = trim(($employee->first_name ?? '') . ' ' . ($employee->father_name ?? '') . ' ' . ($employee->last_name ?? ''));
-                        $defaultTitle     = trim($employeeFullName . ' - ' . lang('Employees.policeCertificate'));
+                        $defaultTitle     = trim($employeeFullName . ' - ' . lang('Hr.policeCertificate'));
                     ?>
                     <div class="row mb-3">
                         <div class="col-md-8">
@@ -48,8 +48,8 @@
                             <div class="card h-100 text-center p-3">
                                 <div class="card-body">
                                     <i class="bi bi-shield-check fs-1 text-primary"></i>
-                                    <h6 class="card-title mt-3"><?= lang('Employees.policeCertificate') ?></h6>
-                                    <p class="card-text small"><?= lang('Employees.criminalRecordCheck') ?>.</p>
+                                    <h6 class="card-title mt-3"><?= lang('Hr.policeCertificate') ?></h6>
+                                    <p class="card-text small"><?= lang('Hr.criminalRecordCheck') ?>.</p>
                                     <div class="mb-3">
                                         <input type="file" id="police_certificate" name="police_certificate" accept=".pdf" class="form-control" required>
                                     </div>
@@ -58,7 +58,7 @@
                         </div>
                     </div>
                     <div class="modal-footer">
-                        <button type="submit" class="btn btn-primary rounded-pill"><?= lang('Jobs.save') ?></button>
+                        <button type="submit" class="btn btn-primary rounded-pill"><?= lang('Hr.save') ?></button>
                         <button type="button" class="btn btn-light rounded-pill" data-bs-dismiss="modal" onclick="closeModal()"><?= lang('Branches.cancel') ?></button>
                     </div>
                 </form>

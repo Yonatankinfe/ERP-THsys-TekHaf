@@ -197,6 +197,7 @@ class LeaveBalanceModel extends Model
         return $this->where('hash_id', $hashId)->first();
     }
 
+      
     /**
      * Get the latest balance for an employee
      *

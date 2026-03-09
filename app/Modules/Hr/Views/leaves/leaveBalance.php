@@ -210,8 +210,46 @@ if (!empty($employees)) {
                 </table>
                 <!-- DataTable + Filter Script (Add Tab) - Unique IDs -->
             <script>
-            $(document).ready(function() {
-                const tableAdd = $('#employees-table').DataTable({
+            // ================== REFRESH ADD TAB TABLE (employees-table) ON SUCCESS ==================
+            document.body.addEventListener('leaveBalanceUpdated', function () {
+                setTimeout(() => {
+                    const container = $('#list-employees-container');
+                    container.css('opacity', '0.6');
+
+                    $.ajax({
+                        url: window.location.href,
+                        type: 'GET',
+                        dataType: 'html',
+                        success: function (fullPageHTML) {
+                            const tempDiv = document.createElement('div');
+                            tempDiv.innerHTML = fullPageHTML;
+                            const newContainer = tempDiv.querySelector('#list-employees-container');
+
+                            if (newContainer) {
+                                container.html(newContainer.innerHTML);
+                                htmx.process(container[0]);
+                            }
+
+                            reInitAddEmployeesDataTable();
+                            container.css('opacity', '1');
+                        },
+                        error: function () {
+                            container.css('opacity', '1');
+                            console.error('Add table refresh failed');
+                        }
+                    });
+                }, 400);
+            });
+
+            // ================== RE-INIT ADD TAB DATATABLE ==================
+            function reInitAddEmployeesDataTable() {
+                const tableSelector = '#employees-table';
+
+                if ($.fn.DataTable.isDataTable(tableSelector)) {
+                    $(tableSelector).DataTable().destroy();
+                }
+
+                const tableAdd = $(tableSelector).DataTable({
                     "searching": true,
                     "dom": 'lrtip', 
                     "responsive": true,
@@ -221,41 +259,98 @@ if (!empty($employees)) {
                     ],
                 });
 
-                // Real-time search
-                $('#search-filter-add').on('keyup', function() {
+                // Re-attach filters
+                $('#search-filter-add').off('keyup').on('keyup', function() {
                     tableAdd.search(this.value).draw();
                 });
 
-                // Position filter
-                $('#job-title-filter-add').on('change', function() {
+                $('#job-title-filter-add').off('change').on('change', function() {
                     const jobTitle = $(this).val();
                     tableAdd.column(2).search(jobTitle).draw();
                 });
 
-                // Toggle filter panel
                 const filterPanelAdd = $('#filter-panel-add');
-                $('#filter-toggle-button-add').on('click', function(e) {
+                $('#filter-toggle-button-add').off('click').on('click', function(e) {
                     e.stopPropagation();
                     filterPanelAdd.toggleClass('d-none');
                 });
 
-                // Clear filters
-                $('#clear-filters-button-add').on('click', function() {
+                $('#clear-filters-button-add').off('click').on('click', function() {
                     $('#search-filter-add').val('');
                     $('#job-title-filter-add').val('');
                     tableAdd.columns().search('').draw();
                     filterPanelAdd.addClass('d-none');
                 });
+            }
 
-                // Close panel on outside click
-                $(window).on('click', function(e) {
-                    if (!filterPanelAdd.hasClass('d-none') && 
-                        !filterPanelAdd.is(e.target) && 
-                        filterPanelAdd.has(e.target).length === 0 && 
-                        !$('#filter-toggle-button-add').is(e.target)) {
-                        filterPanelAdd.addClass('d-none');
-                    }
+            // ================== EXISTING MODIFY TABLE REFRESH (unchanged) ==================
+            document.body.addEventListener('leaveBalanceUpdateTable:refresh', function () {
+                setTimeout(() => {
+                    const container = $('#list-employees-update-container');
+                    container.css('opacity', '0.6');
+
+                    $.ajax({
+                        url: window.location.href,
+                        type: 'GET',
+                        dataType: 'html',
+                        success: function (fullPageHTML) {
+                            const tempDiv = document.createElement('div');
+                            tempDiv.innerHTML = fullPageHTML;
+                            const newContainer = tempDiv.querySelector('#list-employees-update-container');
+
+                            if (newContainer) {
+                                container.html(newContainer.innerHTML);
+                                htmx.process(container[0]);
+                            }
+
+                            reInitLeaveBalanceDataTable();
+                            container.css('opacity', '1');
+                        },
+                        error: function () {
+                            container.css('opacity', '1');
+                            console.error('Table refresh failed');
+                        }
+                    });
+                }, 350);
+            });
+
+            function reInitLeaveBalanceDataTable() {
+                const tableSelector = '#leaveBalanceUpdateTable';
+
+                if ($.fn.DataTable.isDataTable(tableSelector)) {
+                    $(tableSelector).DataTable().destroy();
+                }
+
+                const table = $(tableSelector).DataTable({
+                    "searching": true,
+                    "dom": 'lrtip',
+                    "responsive": true,
+                    "autoWidth": false,
+                    "pageLength": 25,
+                    "order": [[0, 'asc']]
                 });
+
+                $('#search-filter-balance').off('keyup').on('keyup', function () {
+                    table.search(this.value).draw();
+                });
+
+                $('#position-filter').off('change').on('change', function () {
+                    const val = $(this).val();
+                    table.column(1).search(val ? '^' + $.fn.dataTable.util.escapeRegex(val) + '$' : '', true, false).draw();
+                });
+
+                $('#clear-filters-button-balance').off('click').on('click', function () {
+                    $('#search-filter-balance').val('');
+                    $('#position-filter').val('');
+                    table.columns().search('').draw();
+                    $('#filter-panel-balance').addClass('d-none');
+                });
+            }
+
+            // Initial load
+            $(document).ready(function () {
+                reInitAddEmployeesDataTable();
+                reInitLeaveBalanceDataTable();
             });
             </script>
             </div>
@@ -276,35 +371,7 @@ if (!empty($employees)) {
                                 <span class="input-group-text bg-light border-end-0"><i class="fas fa-search text-muted"></i></span>
                                 <input type="search" id="search-filter-balance" class="form-control border-start-0" 
                                        placeholder="Search by employee name or leave type...">
-                                <button id="filter-toggle-button-balance" class="btn btn-light border" type="button">
-                                    <i class="fas fa-sliders-h"></i>
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Hidden Filter Panel -->
-                    <div id="filter-panel-balance" class="d-none position-absolute top-100 end-0 w-100 w-md-75 w-lg-50 mt-2" style="z-index: 10;">
-                        <div class="card shadow-lg">
-                            <div class="card-body p-4">
-                                <div class="row g-3">
-                                    <!-- Position Filter -->
-                                    <div class="col-md-12">
-                                        <label for="position-filter" class="form-label">Position</label>
-                                        <select id="position-filter" class="form-select">
-                                            <option value="">Any Position</option>
-                                            <?php foreach ($listOfPosition as $position): ?>
-                                                <option value="<?= esc($position->title) ?>">
-                                                    <?= esc(ucwords(str_replace('_', ' ', $position->title))) ?>
-                                                </option>
-                                            <?php endforeach; ?>
-                                        </select>
-                                    </div>
-                                    
-                                </div>
-                                <div class="d-flex justify-content-end gap-2 mt-3">
-                                    <button id="clear-filters-button-balance" class="btn btn-light rounded-pill">Clear</button>
-                                </div>
+                                
                             </div>
                         </div>
                     </div>
@@ -319,11 +386,11 @@ if (!empty($employees)) {
                 <table class="table table-border-1 table-hover align-middle" id="leaveBalanceUpdateTable">
                     <thead>
                         <tr>
-                            <th class="px-3 py-2">Employee</th>
-                            <th class="px-3 py-2">Position</th>
-                            <th class="px-3 py-2 text-center">Current Balance</th>
-                            <th class="px-3 py-2">Note</th>
-                            <th class="px-3 py-2 text-end">Actions</th>
+                            <th class="px-3 py-2"><?= lang('Hr.employee') ?></th>
+                            <th class="px-3 py-2"><?= lang('Hr.position') ?></th>
+                            <th class="px-3 py-2 text-center"><?= lang('Hr.currentBalance') ?></th>
+                            <th class="px-3 py-2"><?= lang('Hr.note') ?></th>
+                            <th class="px-3 py-2 text-end"><?= lang('Hr.actions') ?></th>
                         </tr>
                     </thead>
                     <tbody>
