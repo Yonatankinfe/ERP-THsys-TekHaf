@@ -17,12 +17,63 @@
     </div>
 </x-page-head>
 
+<style>
+    #add-clearance-template-btn[disabled] {
+        opacity: .6;
+        cursor: not-allowed;
+    }
+
+    #add-clearance-template-btn .htmx-indicator {
+        display: none;
+    }
+
+    #add-clearance-template-btn[disabled] .htmx-indicator,
+    #add-clearance-template-btn.htmx-request .htmx-indicator {
+        display: inline-flex;
+    }
+</style>
+
+<script>
+    document.addEventListener('htmx:beforeRequest', function (evt) {
+        var form = evt.target;
+        if (!form || form.id !== 'add-clearance-template-form') {
+            return;
+        }
+
+        var btn = document.getElementById('add-clearance-template-btn');
+        if (btn) {
+            btn.disabled = true;
+        }
+    });
+
+    document.addEventListener('htmx:afterRequest', function (evt) {
+        var form = evt.target;
+        if (!form || form.id !== 'add-clearance-template-form') {
+            return;
+        }
+
+        var btn = document.getElementById('add-clearance-template-btn');
+        if (btn) {
+            btn.disabled = false;
+        }
+    });
+</script>
+
 <div class="card mb-4">
     <div class="card-header">
         <strong><?= lang('Hr.addClearanceTemplate') ?></strong>
     </div>
     <div class="card-body">
-        <form method="post" action="<?= $adminLink . 'clearance-templates/save' ?>" class="row g-3 align-items-end">
+        <form
+            id="add-clearance-template-form"
+            method="post"
+            action="<?= $adminLink . 'clearance/templates/save' ?>"
+            class="row g-3 align-items-end"
+            hx-post="<?= $adminLink . 'clearance/templates/save' ?>"
+            hx-target="this"
+            hx-swap="none"
+            hx-indicator="#add-clearance-template-btn"
+            hx-on::after-request="if (event.detail.successful) { this.reset(); }">
             <?= csrf_field() ?>
             <div class="col-md-2">
                 <label class="form-label" for="item_type_new"><?= lang('Hr.clearanceDepartment') ?></label>
@@ -60,8 +111,11 @@
                 </div>
             </div>
             <div class="col-md-2 text-end">
-                <button type="submit" class="btn btn-primary mt-4">
+                <button id="add-clearance-template-btn" type="submit" class="btn btn-primary mt-4">
                     <?= lang('Hr.add') ?>
+                    <span class="htmx-indicator ms-2" aria-hidden="true">
+                        <span class="spinner-border spinner-border-sm" role="status"></span>
+                    </span>
                 </button>
             </div>
         </form>
@@ -85,68 +139,8 @@
                     <th class="text-end"><?= lang('Hr.actions') ?></th>
                 </tr>
             </thead>
-            <tbody>
-                <?php if (empty($templates)): ?>
-                    <tr>
-                        <td colspan="7" class="text-center text-muted">
-                            <?= lang('Hr.noClearanceTemplates') ?>
-                        </td>
-                    </tr>
-                <?php else: ?>
-                    <?php
-                        $grouped = [];
-                        foreach ($templates as $template) {
-                            $deptKey = (string) ($template['item_type'] ?? '');
-                            if (! array_key_exists($deptKey, $grouped)) {
-                                $grouped[$deptKey] = [];
-                            }
-                            $grouped[$deptKey][] = $template;
-                        }
-                    ?>
-                    <?php foreach ($grouped as $deptName => $items): ?>
-                        <tr class="table-light">
-                            <td colspan="7"><strong><?= esc($deptName !== '' ? $deptName : 'N/B') ?></strong></td>
-                        </tr>
-                        <?php foreach ($items as $template): ?>
-                            <tr>
-                                <td><?= (int) $template['id'] ?></td>
-                                <td><?= esc($template['item_type']) ?></td>
-                                <td><?= esc($template['label']) ?></td>
-                                <td><?= (int) $template['priority'] ?></td>
-                                <td>
-                                    <span class="badge <?= $template['is_required'] ? 'bg-success' : 'bg-secondary' ?>">
-                                        <?= $template['is_required'] ? lang('Hr.yes') : lang('Hr.no') ?>
-                                    </span>
-                                </td>
-                                <td>
-                                    <span class="badge <?= $template['is_active'] ? 'bg-success' : 'bg-secondary' ?>">
-                                        <?= $template['is_active'] ? lang('Hr.yes') : lang('Hr.no') ?>
-                                    </span>
-                                </td>
-                                <td class="text-end">
-                                    <form method="post" action="<?= $adminLink . 'clearance-templates/save' ?>" class="d-inline">
-                                        <?= csrf_field() ?>
-                                        <input type="hidden" name="id" value="<?= (int) $template['id'] ?>">
-                                        <input type="hidden" name="item_type" value="<?= esc($template['item_type']) ?>">
-                                        <input type="hidden" name="label" value="<?= esc($template['label']) ?>">
-                                        <input type="hidden" name="priority" value="<?= (int) $template['priority'] ?>">
-                                        <input type="hidden" name="is_required" value="<?= (int) $template['is_required'] ?>">
-                                        <input type="hidden" name="is_active" value="<?= (int) $template['is_active'] ?>">
-                                    </form>
-                                    <button
-                                        type="button"
-                                        class="btn btn-sm btn-outline-danger ms-1"
-                                        hx-get="<?= $adminLink . 'clearance-templates/delete-modal/' . (int) $template['id'] ?>"
-                                        hx-target="#modals-container"
-                                        hx-trigger="click"
-                                        hx-swap="innerHTML">
-                                        <?= lang('Hr.delete') ?>
-                                    </button>
-                                </td>
-                            </tr>
-                        <?php endforeach; ?>
-                    <?php endforeach; ?>
-                <?php endif; ?>
+            <tbody id="templates-tbody">
+                <?= $this->include('App\Modules\Hr\Views\exits\_clearance_templates_tbody') ?>
             </tbody>
         </table>
     </div>

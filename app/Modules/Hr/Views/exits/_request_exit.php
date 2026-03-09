@@ -1,8 +1,9 @@
 <div id="modal-backdrop" class="modal-backdrop fade show" style="display:block;" onclick="closeModal()"></div>
 
 <div class="modal fade show" id="modal" style="display:block;" aria-modal="true" role="dialog">
-    <div class="modal-dialog modal-lg">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
         <form
+            id="exit-request-form"
             method="post"
             action="<?= esc($action) ?>"
             enctype="multipart/form-data"
@@ -52,10 +53,12 @@
                         <div class="col-md-6">
                             <label for="last_working_date"><?= lang('Hr.lastWorkingDate') ?></label>
                             <input
-                                type="date"
+                                type="text"
                                 class="form-control"
                                 id="last_working_date"
                                 name="last_working_date"
+                                autocomplete="off"
+                                placeholder="YYYY-MM-DD"
                                 value="<?= old('last_working_date', $exit['last_working_date'] ?? '') ?>">
                         </div>
                         <div class="col-12">
@@ -93,8 +96,11 @@
                 </div>
 
                 <div class="modal-footer border-0">
-                    <button type="submit" class="btn btn-primary rounded-pill">
+                    <button id="exit-request-submit-btn" type="submit" class="btn btn-primary rounded-pill">
                         <?= lang('Hr.submitExitRequest') ?>
+                        <span class="htmx-indicator ms-2" aria-hidden="true">
+                            <span class="spinner-border spinner-border-sm" role="status"></span>
+                        </span>
                     </button>
                     <button type="button" class="btn btn-light rounded-pill" data-bs-dismiss="modal" onclick="closeModal()">
                         <?= lang('Hr.cancel') ?>
@@ -105,10 +111,50 @@
     </div>
 </div>
 
+<style>
+    #exit-request-submit-btn[disabled] {
+        opacity: .6;
+        cursor: not-allowed;
+    }
+
+    #exit-request-submit-btn .htmx-indicator {
+        display: none;
+    }
+
+    #exit-request-submit-btn[disabled] .htmx-indicator,
+    #exit-request-submit-btn.htmx-request .htmx-indicator {
+        display: inline-flex;
+    }
+</style>
+
 <script>
     if (typeof lucide !== 'undefined') {
         lucide.createIcons();
     }
+
+    document.addEventListener('htmx:beforeRequest', function (evt) {
+        var form = evt.target;
+        if (!form || form.id !== 'exit-request-form') {
+            return;
+        }
+
+        var btn = document.getElementById('exit-request-submit-btn');
+        if (btn) {
+            btn.disabled = true;
+        }
+    });
+
+    document.addEventListener('htmx:afterRequest', function (evt) {
+        var form = evt.target;
+        if (!form || form.id !== 'exit-request-form') {
+            return;
+        }
+
+        var btn = document.getElementById('exit-request-submit-btn');
+        if (btn) {
+            btn.disabled = false;
+        }
+    });
 
     $(function () {
         if (typeof $.fn.summernote !== 'undefined') {
@@ -124,4 +170,26 @@
             });
         }
     });
+
+    (function () {
+        if (typeof flatpickr === 'undefined') {
+            return;
+        }
+
+        var el = document.getElementById('last_working_date');
+        if (!el) {
+            return;
+        }
+
+        if (el._flatpickr) {
+            el._flatpickr.destroy();
+        }
+
+        flatpickr(el, {
+            enableTime: false,
+            dateFormat: 'Y-m-d',
+            disableMobile: true,
+            allowInput: true,
+        });
+    })();
 </script>

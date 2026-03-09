@@ -460,20 +460,27 @@ $routes->group('hr/exits', static function ($routes) {
     $routes->post('update/(:num)', 'ExitsController::update/$1');
     $routes->get('request-confirm/(:num)', 'ExitsController::confirmRequest/$1');
     $routes->post('request-submit/(:num)', 'ExitsController::submitRequest/$1');
+    $routes->get('back-to-draft-confirm/(:num)', 'ExitsController::confirmBackToDraft/$1');
+    $routes->post('back-to-draft/(:num)', 'ExitsController::backToDraft/$1');
     $routes->get('back-to-draft/(:num)', 'ExitsController::backToDraft/$1');
     $routes->get('review/(:num)', 'ExitsController::review/$1');
     $routes->post('approve/(:num)', 'ExitsController::approve/$1');
     $routes->post('reject/(:num)', 'ExitsController::reject/$1');
     $routes->get('delete/(:num)', 'ExitsController::confirmDelete/$1');
     $routes->post('delete/(:num)', 'ExitsController::delete/$1');
-    $routes->get('clearance/(:any)', 'ExitsController::clearance/$1');
-    $routes->post('clearance/update/(:num)', 'ExitsController::updateClearance/$1');
-    $routes->get('clearance-certificate/(:any)', 'ExitsController::clearanceCertificate/$1');
-    $routes->get('clearance-certificate-modal/(:any)', 'ExitsController::clearanceCertificateModal/$1');
-    $routes->get('clearance-templates', 'ExitsController::clearanceTemplates');
-    $routes->post('clearance-templates/save', 'ExitsController::saveClearanceTemplate');
-    $routes->get('clearance-templates/delete-modal/(:num)', 'ExitsController::confirmDeleteClearanceTemplate/$1');
-    $routes->post('clearance-templates/delete/(:num)', 'ExitsController::deleteClearanceTemplate/$1');
+    // clearance
+    $routes->group('clearance', static function ($routes) {
+        $routes->get('list/(:any)', 'ExitsController::clearanceList/$1');
+        $routes->get('confirmUpdateClearanceByHash/(:any)', 'ExitsController::confirmUpdateClearanceByHash/$1', ['as' => 'show-clearance-update-modal']);
+        $routes->post('update/(:num)', 'ExitsController::updateClearance/$1');
+        $routes->get('certificate-modal/(:segment)', 'ExitsController::clearanceCertificateModal/$1');
+        $routes->get('certificate/(:segment)', 'ExitsController::clearanceCertificate/$1');
+        $routes->get('templates', 'ExitsController::clearanceTemplates');
+        $routes->post('templates/save', 'ExitsController::saveClearanceTemplate');
+        $routes->get('templates/delete-modal/(:num)', 'ExitsController::confirmDeleteClearanceTemplate/$1');
+        $routes->post('templates/delete/(:num)', 'ExitsController::deleteClearanceTemplate/$1');
+    
+    });
     $routes->get('exit-profile/(:any)', 'ExitsController::exitProfile/$1');
     $routes->get('exit-questionnaire/(:any)', 'ExitsController::exitQuestionnaire/$1');
     $routes->post('exit-questionnaire/save/(:any)', 'ExitsController::saveExitQuestionnaire/$1');

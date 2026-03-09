@@ -3115,4 +3115,8 @@ return [
     'exitQuestionnaireLabel'             => 'Exit questionnaire',
     'exitQuestionnaireHelp'              => 'Please provide detailed feedback about your experience, reasons for leaving, and any suggestions.',
     'saveExitQuestionnaire'              => 'Save',
+
+    'exitInterviewConductedAtLabel'       => 'Conducted at',
+    'exitInterviewNotFoundForLatestExit'  => 'No exit interview found for the latest exit request.',
+    'exitRequestNotFoundForEmployee'      => 'No exit request found for this employee.',
 ];

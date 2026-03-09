@@ -834,7 +834,9 @@
 
      <script>
 
-      lucide.createIcons();
+      if (window.lucide && typeof lucide.createIcons === 'function') {
+        lucide.createIcons();
+      }
 
     </script>
 

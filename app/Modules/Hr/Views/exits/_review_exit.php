@@ -2,7 +2,7 @@
 
 <div class="modal fade show" id="modal" style="display:block;" aria-modal="true" role="dialog">
     <div class="modal-dialog modal-xl">
-        <form method="post">
+        <form id="review-exit-form" method="post">
             <div class="modal-content">
                 <div class="modal-header border-0">
                     <h5 class="modal-title"><?= lang('Hr.review') ?></h5>
@@ -192,16 +192,30 @@
                 <div class="modal-footer border-0">
                     <?php if (! empty($canApprove) && ($exit['status'] ?? '') === 'completed'): ?>
                         <button
-                            type="submit"
+                            id="exit-approve-btn"
+                            type="button"
                             class="btn btn-success rounded-pill"
-                            formaction="<?= $adminLink . 'approve/' . $exit['id'] ?>">
+                            hx-post="<?= $adminLink . 'approve/' . $exit['id'] ?>"
+                            hx-include="#review-exit-form"
+                            hx-target="#modals-container"
+                            hx-swap="none">
                             <?= lang('Hr.approve') ?>
+                            <span class="htmx-indicator ms-2" aria-hidden="true">
+                                <span class="spinner-border spinner-border-sm" role="status"></span>
+                            </span>
                         </button>
                         <button
-                            type="submit"
+                            id="exit-reject-btn"
+                            type="button"
                             class="btn btn-danger rounded-pill"
-                            formaction="<?= $adminLink . 'reject/' . $exit['id'] ?>">
+                            hx-post="<?= $adminLink . 'reject/' . $exit['id'] ?>"
+                            hx-include="#review-exit-form"
+                            hx-target="#modals-container"
+                            hx-swap="none">
                             <?= lang('Hr.reject') ?>
+                            <span class="htmx-indicator ms-2" aria-hidden="true">
+                                <span class="spinner-border spinner-border-sm" role="status"></span>
+                            </span>
                         </button>
                     <?php endif; ?>
                     <button type="button" class="btn btn-light rounded-pill" data-bs-dismiss="modal" onclick="closeModal()">
@@ -212,3 +226,69 @@
         </form>
     </div>
 </div>
+
+<style>
+    #exit-approve-btn[disabled],
+    #exit-reject-btn[disabled] {
+        opacity: .6;
+        cursor: not-allowed;
+    }
+
+    #exit-approve-btn .htmx-indicator,
+    #exit-reject-btn .htmx-indicator {
+        display: none;
+    }
+
+    #exit-approve-btn.htmx-request .htmx-indicator,
+    #exit-approve-btn[disabled] .htmx-indicator,
+    #exit-reject-btn.htmx-request .htmx-indicator,
+    #exit-reject-btn[disabled] .htmx-indicator {
+        display: inline-flex;
+    }
+</style>
+
+<script>
+    document.addEventListener('htmx:beforeRequest', function (evt) {
+        var el = evt.target;
+        if (!el) {
+            return;
+        }
+
+        if (el.id !== 'exit-approve-btn' && el.id !== 'exit-reject-btn') {
+            return;
+        }
+
+        var approveBtn = document.getElementById('exit-approve-btn');
+        var rejectBtn = document.getElementById('exit-reject-btn');
+
+        if (approveBtn) {
+            approveBtn.disabled = true;
+        }
+
+        if (rejectBtn) {
+            rejectBtn.disabled = true;
+        }
+    });
+
+    document.addEventListener('htmx:afterRequest', function (evt) {
+        var el = evt.target;
+        if (!el) {
+            return;
+        }
+
+        if (el.id !== 'exit-approve-btn' && el.id !== 'exit-reject-btn') {
+            return;
+        }
+
+        var approveBtn = document.getElementById('exit-approve-btn');
+        var rejectBtn = document.getElementById('exit-reject-btn');
+
+        if (approveBtn) {
+            approveBtn.disabled = false;
+        }
+
+        if (rejectBtn) {
+            rejectBtn.disabled = false;
+        }
+    });
+</script>
