@@ -25,12 +25,7 @@
                 <?php endif; ?>
             </div>
         </div>
-        <div class="col-auto">
-            <div class="badge bg-gradient-primary rounded-pill px-3 py-2 fw-medium shadow-sm">
-                <i class="bi bi-arrow-up-right-circle me-1"></i>
-                <?= esc(ucfirst($job->job_type ?? 'internal')) ?> <?= lang('Hr.promotion') ?>
-            </div>
-        </div>
+
     </div>
 </x-page-head>
 
@@ -91,7 +86,15 @@
                                 </div>
                             </div>
                             <div class="ps-5">
-                                <?= $job->job_summary ?? '<p class="text-muted fst-italic">' . lang('Hr.summaryNotProvided') . '</p>' ?>
+                            <div class="job-summary">
+    <?php if (!empty($job->job_summary)): ?>
+        <?= html_entity_decode(strip_tags($job->job_summary)) ?>
+    <?php else: ?>
+        <p class="text-muted fst-italic"><?= lang('Hr.summaryNotProvided') ?></p>
+    <?php endif; ?>
+</div>
+
+
                             </div>
                         </div>
 
@@ -116,6 +119,7 @@
                 </div>
             </x-admin-box>
 
+
             <!-- Qualifications Card -->
             <x-admin-box class="border-0 shadow-sm">
                 <div class="card-body p-4">
@@ -126,39 +130,46 @@
                         <h3 class="h5 fw-bold mb-0"><?= lang('Hr.qualificationsRequirements') ?></h3>
                     </div>
 
-                    <div class="row g-4">
-                        <?php if (!empty($job->minimum_qualifications)): ?>
-                        <div class="col-12 col-md-6">
-                            <div class="card border-warning border-2 h-100">
-                                <div class="card-header bg-warning bg-opacity-10 border-bottom border-warning border-opacity-25">
-                                    <h4 class="h6 fw-bold text-warning mb-0">
-                                        <i class="bi bi-check-circle me-2"></i>
-                                        <?= lang('Hr.minimumQualifications') ?>
-                                    </h4>
-                                </div>
-                                <div class="card-body">
-                                    <?= $job->minimum_qualifications ?>
-                                </div>
-                            </div>
-                        </div>
-                        <?php endif; ?>
+                <?php
+$hasMinimum = !empty($job->minimum_qualifications);
+$hasPreferred = !empty($job->preferred_qualifications);
+$colClass = ($hasMinimum && $hasPreferred) ? 'col-12 col-md-6' : 'col-12';
+?>
 
-                        <?php if (!empty($job->preferred_qualifications)): ?>
-                        <div class="col-12 col-md-6">
-                            <div class="card border-info border-2 h-100">
-                                <div class="card-header bg-info bg-opacity-10 border-bottom border-info border-opacity-25">
-                                    <h4 class="h6 fw-bold text-info mb-0">
-                                        <i class="bi bi-star me-2"></i>
-                                        <?= lang('Hr.preferredQualifications') ?>
-                                    </h4>
-                                </div>
-                                <div class="card-body">
-                                    <?= $job->preferred_qualifications ?>
-                                </div>
-                            </div>
-                        </div>
-                        <?php endif; ?>
-                    </div>
+<div class="row g-4">
+    <?php if ($hasMinimum): ?>
+    <div class="<?= $colClass ?>">
+        <div class="card border-warning border-2 h-100">
+            <div class="card-header bg-warning bg-opacity-10 border-bottom border-warning border-opacity-25">
+                <h4 class="h6 fw-bold text-warning mb-0">
+                    <i class="bi bi-check-circle me-2"></i>
+                    <?= lang('Hr.minimumQualifications') ?>
+                </h4>
+            </div>
+            <div class="card-body">
+                <?= $job->minimum_qualifications ?>
+            </div>
+        </div>
+    </div>
+    <?php endif; ?>
+
+    <?php if ($hasPreferred): ?>
+    <div class="<?= $colClass ?>">
+        <div class="card border-info border-2 h-100">
+            <div class="card-header bg-info bg-opacity-10 border-bottom border-info border-opacity-25">
+                <h4 class="h6 fw-bold text-info mb-0">
+                    <i class="bi bi-star me-2"></i>
+                    <?= lang('Hr.preferredQualifications') ?>
+                </h4>
+            </div>
+            <div class="card-body">
+                <?= $job->preferred_qualifications ?>
+            </div>
+        </div>
+    </div>
+    <?php endif; ?>
+</div>
+
                 </div>
             </x-admin-box>
         </div>
@@ -223,18 +234,33 @@
                     </div>
                     <h3 class="h5 fw-bold mb-2"><?= lang('Hr.readyToAdvance') ?></h3>
                     <p class="mb-4 opacity-75"><?= lang('Hr.careerJourneyCta') ?></p>
+                    <?php
+                        $statusClosed = ($job->status ?? '') === 'closed';
+                        $dateClosed = ! empty($job->closing_date) && strtotime($job->closing_date) < strtotime(date('Y-m-d'));
+                        $isClosed = $statusClosed || $dateClosed;
+                    ?>
                     
                     <button
                         type="button"
                         class="btn btn-light rounded-pill px-4 py-2 fw-bold text-primary shadow-sm"
-                        hx-get="<?= url_to('promotions-apply-modal', $hashId) ?>"
-                        hx-target="#modals-container"
-                        hx-trigger="click"
-                        hx-swap="innerHTML"
-                        _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop"
+                        <?= $isClosed ? 'disabled' : '' ?>
+                        <?= $isClosed ? 'aria-disabled="true"' : '' ?>
+                        <?= $isClosed ? '' : 'hx-get="' . url_to('promotions-apply-modal', $hashId) . '"' ?>
+                        <?= $isClosed ? '' : 'hx-target="#modals-container"' ?>
+                        <?= $isClosed ? '' : 'hx-trigger="click"' ?>
+                        <?= $isClosed ? '' : 'hx-swap="innerHTML"' ?>
+                        <?= $isClosed ? '' : '_="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop"' ?>
                     >
                         <i class="bi bi-send me-2"></i><?= lang('Hr.applyForPromotion') ?>
                     </button>
+
+                    <?php if ($isClosed): ?>
+                        <?php if ($statusClosed): ?>
+                            <div class="mt-3 small opacity-75">This vacancy is closed.</div>
+                        <?php else: ?>
+                            <div class="mt-3 small opacity-75">The application period for this vacancy has ended.</div>
+                        <?php endif; ?>
+                    <?php endif; ?>
                     
                     <div class="mt-3 small opacity-75">
                         <i class="bi bi-shield-check me-1"></i>

@@ -245,6 +245,9 @@ $departmentModel = new DepartmentsModel();
                           $departmentName = NULL;     
                         }
 
+                        $latestPositionTitle = $employee->position_title ?? null;
+                        $latestPositionDepartment = $employee->position_department_title ?? null;
+
                         $supervisor = $users[$employee->supervisor_id] ?? null;
                         $supervisorFirstName = $supervisor ? ($supervisor->first_name ?? '') : '';
                         $supervisorLastName = $supervisor ? ($supervisor->last_name ?? '') : '';
@@ -345,11 +348,11 @@ $departmentModel = new DepartmentsModel();
 
                             <td class="px-4 py-2">
                                 <div class="fw-medium">
-                                    <?= esc($employee->job_title) ?>
+                                    <?= esc($latestPositionTitle ?: ($employee->job_title ?? '')) ?>
                                 </div>
 
                                 <div class="small text-muted">
-                                    <?= $departmentName ?><br/>
+                                    <?= esc($latestPositionDepartment ?: ($departmentName ?? '')) ?><br/>
                                 </div>
                             </td>
                             <td class="px-4 py-2">

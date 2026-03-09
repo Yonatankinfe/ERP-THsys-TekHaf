@@ -336,6 +336,7 @@ class CompanySettingsController extends AdminController
                 'rules' => 'required|string|min_length[2]',
             ],
             'tin' => 'required|string|min_length[2]',
+            'payment_bank_id' => 'permit_empty|integer',
             'company_trade_name' => [
                 'label' => 'Company trade name',
                 'rules' => 'required|string|min_length[2]'
@@ -384,6 +385,8 @@ class CompanySettingsController extends AdminController
         $generalManagerName = $this->request->getPost('general_manager_name');
         $postalCode = $this->request->getPost('postal_code');
         $address = $this->request->getPost('address');
+        $woreda = $this->request->getPost('woreda');
+        $subcity = $this->request->getPost('subcity');
         $country = $this->request->getPost('country');
         $city = $this->request->getPost('city');
         $region = $this->request->getPost('region');
@@ -392,7 +395,7 @@ class CompanySettingsController extends AdminController
         $VAT = $this->request->getPost('vat');
         $fax = $this->request->getPost('fax');
         $website = $this->request->getPost('website');
-        // $paymentBankId = $this->request->getPost('payment_bank_id');
+        $paymentBankId = $this->request->getPost('payment_bank_id');
         // 3) Check if a row already exists
         $existing = $this->companyModel->first();
 
@@ -408,6 +411,8 @@ class CompanySettingsController extends AdminController
                 'general_manager_name' => $generalManagerName,
                 'postal_code' => $postalCode,
                 'address' => $address,
+                'woreda' => $woreda,
+                'subcity' => $subcity,
                 'country' => $country,
                 'city' => $city,
                 'region' => $region,
@@ -416,7 +421,7 @@ class CompanySettingsController extends AdminController
                 'tin' => $TIN,
                 'vat' => $VAT,
                 'fax' => $fax,
-                // 'payment_bank_id' => $paymentBankId,
+                'payment_bank_id' => $paymentBankId,
             ];
             $this->companyModel->update($existing->id, $data);
         } else {
@@ -431,6 +436,8 @@ class CompanySettingsController extends AdminController
                 'general_manager_name' => $generalManagerName,
                 'postal_code' => $postalCode,
                 'address' => $address,
+                'woreda' => $woreda,
+                'subcity' => $subcity,
                 'country' => $country,
                 'city' => $city,
                 'region' => $region,
@@ -439,7 +446,7 @@ class CompanySettingsController extends AdminController
                 'TIN' => $TIN,
                 'VAT' => $VAT,
                 'fax' => $fax,
-                // 'payment_bank_id' => $paymentBankId,
+                'payment_bank_id' => $paymentBankId,
             ];
             $this->companyModel->insert($data);
         }
@@ -939,7 +946,7 @@ class CompanySettingsController extends AdminController
         }
 
         if ($this->workSettingsModel->update($workSettings->id, $data)) {
-            return redirect()->to($this->workSettingsLink)->with('message', 'Work settings updated successfully');
+            return redirect()->to($this->adminLink)->with('message', 'Work settings updated successfully');
         } else {
             return redirect()->back()->withInput()->with('error', 'Work settings could not be updated');
         }

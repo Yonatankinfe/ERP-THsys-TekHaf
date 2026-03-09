@@ -16,6 +16,7 @@ return [
     'toDate'                => 'To date',
     'apply'                 => 'Apply',
     'currentlyViewing'      => 'Currently viewing',
+    'lastMonth'      => 'Last month',
 
     // Summary cards
     'totalGrossPay'         => 'Total gross pay',
@@ -43,4 +44,5 @@ return [
     // Generic/loading
     'loading'                => 'Loading...',
     'loadingSalaryDistribution' => 'Loading salary distribution...',
+
 ];

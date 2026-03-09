@@ -33,7 +33,6 @@ if ($requisition->approval_status === 'pending_procurement') {
 <button type="button" class="position-absolute top-0 end-0 p-3 m-3 btn-close bg-secondary bg-opacity-10 rounded-pill" data-bs-dismiss="modal" aria-label="Close" onclick="closeModal()"></button>
 </div>
 
-
 <div class="modal-body">
 
 <div class="row justify-content-end">
@@ -44,16 +43,13 @@ if ($requisition->approval_status === 'pending_procurement') {
 </div>
 </div>    
 
- <?= view('App\Modules\Purchasing\Views\purchase_requisitions\_header_info', ['department' => $department, 'requestor' => $requestor, 'approver' => $approver, 'requisition' => $requisition]) ?>
+ <?= view('App\Modules\Purchasing\Views\purchase_requisitions\_header_info', ['requisition' => $requisition]) ?>
 
 <!-- Purchase requisitions Table -->
 <div class="table-responsive">
     <?= view('App\Modules\Purchasing\Views\purchase_requisitions\_items_list', ['items' => $items]) ?>
 </div>
-
-
- <?= view('App\Modules\Purchasing\Views\purchase_requisitions\_footer_info', ['requisition' => $requisition]) ?>
-
+ 
 </div>
 
 
@@ -68,7 +64,6 @@ if ($requisition->approval_status === 'pending_procurement') {
     $buttonValue = lang('Purchasing.btnFinalApprove');
 }
 ?>
-
 
 <input type="hidden" name="hash_id" id="hash_id" value="<?= $requisition->hash_id ?>">
 
@@ -87,6 +82,3 @@ if ($requisition->approval_status === 'pending_procurement') {
 </div>
 </div>
 </div>
-
-
-

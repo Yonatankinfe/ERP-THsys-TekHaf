@@ -20,6 +20,7 @@ class ClientModel extends Model
         'hash_id',
         'user_id',
         'region_id',
+        'customer_status',
         'title',
         'tin',
         'vat',
@@ -41,11 +42,6 @@ class ClientModel extends Model
         'primary_email',
         'secondary_email',
         'notes',
-        'client_id',
-        'item_id',
-        'interest_level',
-        'customer_status',
-        'deleted_at',
     ];
 
     public $validationRules = [];
@@ -168,8 +164,6 @@ class ClientModel extends Model
         }
         return $this->update($id, $data);
     }
-
-
 
     // Update lead customer
     public function updateLeadClient($id, $data)

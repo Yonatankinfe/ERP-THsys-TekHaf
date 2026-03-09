@@ -109,5 +109,14 @@ class Module extends BaseModule
             'permission'      => 'transfers.view',
         ]);
         $sidebar->menu('sidebar')->collection('content')->addItem($item);
+
+           $item    = new MenuItem([
+            'title'           => lang('Hr.exitTitle'),
+            'namedRoute'      => 'exits-list',
+            'fontAwesomeIcon' => 'fa-solid fa-door-open',
+            'permission'      => 'exits.view',
+        ]);
+
+        $sidebar->menu('sidebar')->collection('content')->addItem($item);
     }
 }

@@ -20,8 +20,6 @@ class="back">&larr;
 <a href="<?= url_to('quote-show', $financialDocument->hash_id) ?>" class="d-inline-flex align-items-center btn btn-outline-primary text-decoration-none px-3 rounded-pill"><?= lang('FinancialDocuments.show') ?></a>
 </div>
 <?php endif ?>
-
-
 </div>
 </x-page-head>
 
@@ -42,8 +40,6 @@ class="back">&larr;
 <?php if (! is_null($financialDocument->user_id)) : ?>
     <input type="hidden" name="user_id" value="<?= $financialDocument->user_id ?>">
 <?php endif; ?>
-
-
 
 <div class="card bg-white p-2 p-sm-2 mb-4 border rounded-3 shadow-sm">
   <div class="card-body"> 
@@ -74,10 +70,10 @@ class="back">&larr;
                 </div>
 
             <div class="mb-2 row">
-            <label for="bank_id" class="col-md-4 form-label">Select bank (if applicable)</label>
+            <label for="bank_id" class="col-md-4 form-label"><?= lang('FinancialDocuments.labelBank') ?></label>
             <div class="col-md-8">
             <select name="bank_id" id="bank_id" class="form-control">
-            <option value="">-- No bank --</option>
+            <option value="">-- <?= lang('FinancialDocuments.none') ?> --</option>
             <?php foreach ($banks as $bank): ?>
             <option value="<?= esc($bank->id) ?>" 
             <?= isset($financialDocument->bank_id) && $financialDocument->bank_id == $bank->id ? 'selected' : '' ?>>
@@ -112,12 +108,10 @@ class="back">&larr;
         </div>
 
         </div>
-
     </div>
     
 </div>
 </div>
-
 
 <div class="row mb-3">
 <div class="col-md-5">
@@ -238,8 +232,6 @@ class="back">&larr;
 
 </div>
 
-
-
 <!-- Add New Item Button -->
 <div class="mt-3 text-center">
     <button name="addmore" id='addmore' class="btn btn-light px-4 rounded-pill" type="button"><span class="fas fa-plus me-2"></span><?= lang('FinancialDocuments.labelAddItem') ?></button>
@@ -296,7 +288,7 @@ class="back">&larr;
             <label for="delivery_time" class="col-md-4 form-label">IV. <?= lang('FinancialDocuments.labelDeliveryTime') ?></label>
             <div class="col-md-8">
             <select class="form-select" id="delivery_time" name="delivery_time" required>
-            <option value="">Select delivery</option>
+            <option value=""><?= lang('FinancialDocuments.labelSelectDeliveryTime') ?></option>
             <option value="1_2_days" <?= old('delivery_time', $financialDocument->delivery_time ?? '') == '1_2_days' ? 'selected' : '' ?>>1-2 days</option>
             <option value="2_3_days" <?= old('delivery_time', $financialDocument->delivery_time ?? '') == '2_3_days' ? 'selected' : '' ?>>2-3 days</option>
             <option value="3_5_days" <?= old('delivery_time', $financialDocument->delivery_time ?? '') == '3_5_days' ? 'selected' : '' ?>>3-5 days</option>
@@ -306,7 +298,8 @@ class="back">&larr;
             <option value="2_4_weeks" <?= old('delivery_time', $financialDocument->delivery_time ?? '') == '2_4_weeks' ? 'selected' : '' ?>>2-4 weeks</option>        
             <option value="1_2_months" <?= old('delivery_time', $financialDocument->delivery_time ?? '') == '1_2_months' ? 'selected' : '' ?>>1-2 months</option>
             <option value="2_4_months" <?= old('delivery_time', $financialDocument->delivery_time ?? '') == '2_4_months' ? 'selected' : '' ?>>2-4 months</option>
-             <option value="from_stock" <?= old('delivery_time', $financialDocument->delivery_time ?? '') == 'from_stock' ? 'selected' : '' ?>>From stock</option>
+            <option value="from_stock" <?= old('delivery_time', $financialDocument->delivery_time ?? '') == 'from_stock' ? 'selected' : '' ?>>From Stock, but on First Comes First Served basis.</option>
+             <option value="stock" <?= old('delivery_time', $financialDocument->delivery_time ?? '') == 'stock' ? 'selected' : '' ?>>Stock</option>            
             
             </select>
             </div>
@@ -316,7 +309,7 @@ class="back">&larr;
                     <label for="payment_method" class="col-md-4 form-label">V. <?= lang('FinancialDocuments.labelPaymentMethod') ?></label>
                     <div class="col-md-8">
                         <select class="form-select" aria-label="Payment method" id="payment_method" name="payment_method" required>
-                        <option value="">Select payment method</option>
+                        <option value=""><?= lang('FinancialDocuments.labelSelectPaymentMethod') ?></option>
                         <option value="bank_transfer" <?= old('payment_method', $financialDocument->payment_method ?? '') == 'bank_transfer' ? 'selected' : '' ?>>Bank transfer</option>
                         <option value="cash" <?= old('payment_method', $financialDocument->payment_method ?? '') == 'cash' ? 'selected' : '' ?>>Cash</option>
                         <option value="cheque" <?= old('payment_method', $financialDocument->payment_method ?? '') == 'cheque' ? 'selected' : '' ?>>Cheque</option>
@@ -330,7 +323,7 @@ class="back">&larr;
                     <label for="warranty_period" class="col-md-4 form-label">VI. <?= lang('FinancialDocuments.labelWarrantyPeriod') ?></label>
                     <div class="col-md-8">
                     <select class="form-select" id="warranty_period" name="warranty_period" required>
-                    <option value="">Select warranty period</option>
+                    <option value=""><?= lang('FinancialDocuments.labelSelectWarrantyPeriod') ?></option>
                     <option value="none" <?= old('warranty_period', $financialDocument->warranty_period ?? '') == 'none' ? 'selected' : '' ?>>No warranty</option>
                     <option value="3_months" <?= old('warranty_period', $financialDocument->warranty_period ?? '') == '3_months' ? 'selected' : '' ?>>3 months</option>
                     <option value="6_months" <?= old('warranty_period', $financialDocument->warranty_period ?? '') == '6_months' ? 'selected' : '' ?>>6 months</option>
@@ -357,34 +350,24 @@ class="back">&larr;
                     </div>
                 </div>
            
-
 </div>
 </div>
-
 
 <x-button-container>
 <button type="submit" id="saveProformaBtn" class="btn btn-primary btn-lg px-4 rounded-pill"><?= lang('FinancialDocuments.save') ?></button>
 </x-button-container>
-
 </x-admin-box>
-
 
 </form>
 
-
-
 <?php $this->endSection() ?>
-
-
-
 
 <?php $this->section('scripts') ?>
 
 <?= asset_link('admin/jqueryui/jquery-ui.min.css', 'css') ?>
 <?= asset_link('admin/jqueryui/jquery-ui.min.js', 'js') ?>
  
-
-<script>
+ <script>
 
 <?php
 //$nextFollowUpDate = date('Y-m-d', strtotime("+30 days"));

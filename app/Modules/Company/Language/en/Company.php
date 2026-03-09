@@ -36,6 +36,8 @@ return [
     'region' => 'Region',
     'houseNumber' => 'House number',
     'address' => 'Address',
+    'woreda' => 'Woreda',
+    'subcity' => 'Subcity',
     'contactInformation' => 'Contact information',
     'companyDetails' => 'Company details',
     'location' => 'Location',
@@ -346,7 +348,7 @@ return [
     
     // Documents Tab
     'searchDocuments' => 'Search documents...',
-    'addDocument' => 'Add Document',
+    'addDocument' => 'Upload Document',
     'document' => 'Document',
     'type' => 'Type',
     'uploadedAt' => 'Uploaded at',

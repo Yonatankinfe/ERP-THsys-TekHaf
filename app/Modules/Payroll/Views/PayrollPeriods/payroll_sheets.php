@@ -35,26 +35,12 @@
 <?php $this->endSection() ?>
 
 <?php $this->section('main') ?>
-<div class="container-fluid px-4">
+<x-page-head>
     <!-- Page Header -->
     <div class="d-flex justify-content-between align-items-center mb-4">
-        <div class="flex-grow-1">
-            <nav aria-label="breadcrumb" class="mb-3">
-                <ol class="breadcrumb">
-                    <li class="breadcrumb-item"><a href="<?= $adminLink ?>" class="text-decoration-none"><?= lang('PayrollPeriods.payrollPeriodsTitle') ?></a></li>
-                    <li class="breadcrumb-item active text-muted"><?= $period->getFormattedPeriodName() ?></li>
-                </ol>
-            </nav>
-            
-            <div class="d-flex align-items-center">
-                <div class="bg-light rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 60px; height: 60px;">
-                    <i data-lucide="file-bar-chart" class="text-primary" style="width: 24px; height: 24px;"></i>
-                </div>
-                <div>
-                    <h1 class="h5 mb-1"><?= lang('Payroll.payrollReportsAndSheets') ?></h1>
+       <div>
+            <h1 class="h3 mb-1"><?= lang('Payroll.payrollReportsAndSheets') ?></h1>
                     <p class="text-muted mb-0 small"><?= $period->getFormattedPeriodName() ?> - <?= $period->getDateRange() ?></p>
-                </div>
-            </div>
         </div>
         
         <div class="d-flex gap-2">
@@ -65,7 +51,17 @@
                     hx-swap="innerHTML">
                 <i data-lucide="plus-circle" class="me-1" style="width: 16px; height: 16px;"></i><?= lang('Payroll.generateForBranch') ?>
             </button>
-            <button type="button" class="btn btn-primary rounded-pill" data-bs-toggle="modal" data-bs-target="#exportModal">
+       
+
+            <a class="btn btn-outline-secondary rounded-pill" href="<?= site_url('payroll-sheet/' . $period->hash_id) ?>" target="_blank" rel="noopener noreferrer">
+                                                        <i data-lucide="file-text" class="me-2" style="width: 16px; height: 16px;"></i>
+                                                        Payroll Sheet
+                                                    </a>
+            <button type="button"
+                    class="btn btn-primary rounded-pill"
+                    hx-get="<?= $adminLink ?>export-modal/<?= $period->hash_id ?>"
+                    hx-target="#modals-container"
+                    hx-swap="innerHTML">
                 <i data-lucide="download" class="me-1" style="width: 16px; height: 16px;"></i><?= lang('Payroll.exportToExcel') ?>
             </button>
             <a href="<?= $adminLink ?>" class="btn btn-outline-secondary rounded-pill">
@@ -73,7 +69,7 @@
             </a>
         </div>
     </div>
-
+</x-page-head>
     <!-- Statistics Cards --> 
     <div class="row mb-4">
         <div class="col-md-3">
@@ -198,9 +194,13 @@
                                             <li><a class="dropdown-item" href="#" onclick="openBulkModal('Verified')">
                                                 <i data-lucide="check" class="me-2" style="width: 16px; height: 16px;"></i><?= lang('Payroll.markAsVerified') ?>
                                             </a></li>
+                                                                                                    <li><hr class="dropdown-divider"></li>
+
                                             <li><a class="dropdown-item" href="#" onclick="openBulkModal('Approved')">
                                                 <i data-lucide="check-circle" class="me-2" style="width: 16px; height: 16px;"></i><?= lang('Payroll.markAsApproved') ?>
                                             </a></li>
+                                                                                                    <li><hr class="dropdown-divider"></li>
+
                                             <li><a class="dropdown-item" href="#" onclick="openBulkModal('Paid')">
                                                 <i data-lucide="dollar-sign" class="me-2" style="width: 16px; height: 16px;"></i><?= lang('Payroll.markAsPaid') ?>
                                             </a></li>
@@ -211,6 +211,37 @@
                         </div>
                         
                         <?php if (!empty($sheets)): ?>
+                            <?php
+                                $benefitTotalsByEmployee = [];
+                                foreach (($benefits ?? []) as $benefitRow) {
+                                    $employeeId = $benefitRow->employee_id ?? null;
+                                    if ($employeeId === null) {
+                                        continue;
+                                    }
+
+                                    $amount = (float) ($benefitRow->amount ?? 0);
+                                    if (! isset($benefitTotalsByEmployee[$employeeId])) {
+                                        $benefitTotalsByEmployee[$employeeId] = 0.0;
+                                    }
+                                    $benefitTotalsByEmployee[$employeeId] += $amount;
+                                }
+
+                                usort($sheets, static function ($a, $b) {
+                                    $aFather = trim((string) ($a->last_name ?? ''));
+                                    if ($aFather === '') {
+                                        $aFather = trim((string) ($a->grand_father_name ?? ''));
+                                    }
+                                    $aName = trim((string) (($a->first_name ?? '') . ' ' . $aFather));
+
+                                    $bFather = trim((string) ($b->last_name ?? ''));
+                                    if ($bFather === '') {
+                                        $bFather = trim((string) ($b->grand_father_name ?? ''));
+                                    }
+                                    $bName = trim((string) (($b->first_name ?? '') . ' ' . $bFather));
+
+                                    return strcasecmp($aName, $bName);
+                                });
+                            ?>
                             <div class="table-responsive">
                                 <table class="table table-hover mb-0">
                                     <thead class="table-light">
@@ -223,6 +254,7 @@
                                             <th><?= lang('Payroll.employeeName') ?></th>
                                             <th class="text-end"><?= lang('Payroll.basicSalary') ?></th>
                                             <th class="text-end"><?= lang('Payroll.overtime') ?></th>
+                                            <th class="text-end"><?= lang('Payroll.benefitsAllowances') ?></th>
                                             <th class="text-end"><?= lang('Payroll.grossPay') ?></th>
                                             <th class="text-end"><?= lang('Payroll.totalDeductions') ?></th>
                                             <th class="text-end"><?= lang('Payroll.netPay') ?></th>
@@ -245,7 +277,20 @@
                                                         </div>
                                                         <div>
                                                             <div class="fw-medium">
-                                                                <?php $employeeName = trim(($sheet->first_name ?? '') . ' ' . ($sheet->father_name ?? '') . ' ' . ($sheet->grand_father_name ?? '')); ?>
+                                                                <?php
+                                                                    $fatherPart = trim((string) ($sheet->last_name ?? ''));
+                                                                    $grandPart  = trim((string) ($sheet->grand_father_name ?? ''));
+
+                                                                    $nameParts = [trim((string) ($sheet->first_name ?? ''))];
+                                                                    if ($fatherPart !== '') {
+                                                                        $nameParts[] = $fatherPart;
+                                                                    }
+                                                                    if ($grandPart !== '') {
+                                                                        $nameParts[] = $grandPart;
+                                                                    }
+
+                                                                    $employeeName = trim(implode(' ', array_filter($nameParts, static fn ($p) => $p !== '')));
+                                                                ?>
                                                                 <a href="<?= $adminLink . 'payroll-sheet-details/' . $sheet->hash_id ?>" class="text-decoration-none">
                                                                     <?= esc($employeeName) ?>
                                                                 </a>
@@ -258,6 +303,7 @@
                                                 </td>
                                                 <td class="text-end"><?= number_format($sheet->basic_salary, 2) ?></td>
                                                 <td class="text-end"><?= number_format($sheet->overtime_pay, 2) ?></td>
+                                                <td class="text-end"><?= number_format((float) ($benefitTotalsByEmployee[$sheet->employee_id] ?? 0), 2) ?></td>
                                                 <td class="text-end fw-medium"><?= number_format($sheet->gross_pay, 2) ?></td>
                                                 <td class="text-end text-danger"><?= number_format($sheet->total_deductions, 2) ?></td>
                                                 <td class="text-end fw-bold text-success"><?= number_format($sheet->net_pay, 2) ?></td>
@@ -275,25 +321,89 @@
                                                             <li><a class="dropdown-item" href="#" onclick="viewPayrollSheet('<?= $sheet->hash_id ?>')">
                                                                 <i data-lucide="eye" class="me-2" style="width: 16px; height: 16px;"></i><?= lang('Payroll.viewDetails') ?>
                                                             </a></li>
+                                                            <?php if ($sheet->canEdit() && ($period->status === 'Draft' || $period->status === 'Processing')): ?>
+                                                                    <li><hr class="dropdown-divider"></li>
+
+                                                                <li><a class="dropdown-item" href="#"
+                                                                    hx-get="<?= $adminLink ?>edit-sheet-modal/<?= $sheet->hash_id ?>"
+                                                                    hx-target="#modals-container"
+                                                                    hx-trigger="click"
+                                                                    hx-swap="innerHTML"
+                                                                    _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
+                                                                    <i data-lucide="pencil" class="me-2" style="width: 16px; height: 16px;"></i><?= lang('Bonfire.edit') ?>
+                                                                </a></li>
+                                                            <?php endif; ?>
                                                             <?php if ($period->status === 'Draft' || $period->status === 'Processing'): ?>
-                                                                <li><a class="dropdown-item" href="#" onclick="openRegenerateModal('<?= $sheet->hash_id ?>'); return false;">
+                                                                                                                        <li><hr class="dropdown-divider"></li>
+
+                                                                <li><a class="dropdown-item" href="#"
+                                                                    hx-get="<?= $adminLink ?>regenerate-sheet-modal/<?= $sheet->hash_id ?>"
+                                                                    hx-target="#modals-container"
+                                                                    hx-trigger="click"
+                                                                    hx-swap="innerHTML"
+                                                                    _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
                                                                     <i data-lucide="refresh-cw" class="me-2" style="width: 16px; height: 16px;"></i><?= lang('Payroll.regenerate') ?>
                                                                 </a></li>
                                                             <?php endif; ?>
                                                             <?php if ($sheet->canVerify()): ?>
-                                                                <li><a class="dropdown-item" href="#" onclick="openSingleSheetModal('<?= $sheet->hash_id ?>', 'Verified'); return false;">
+                                                                                                                        <li><hr class="dropdown-divider"></li>
+
+                                                                <li><a class="dropdown-item" href="#"
+                                                                    hx-get="<?= $adminLink ?>verify-sheet-modal/<?= $sheet->hash_id ?>"
+                                                                    hx-target="#modals-container"
+                                                                    hx-trigger="click"
+                                                                    hx-swap="innerHTML"
+                                                                    _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
                                                                     <i data-lucide="check" class="me-2" style="width: 16px; height: 16px;"></i><?= lang('Payroll.markAsVerified') ?>
                                                                 </a></li>
                                                             <?php endif; ?>
                                                             <?php if ($sheet->canApprove()): ?>
-                                                                <li><a class="dropdown-item" href="#" onclick="openSingleSheetModal('<?= $sheet->hash_id ?>', 'Approved'); return false;">
+                                                                                                                        <li><hr class="dropdown-divider"></li>
+
+                                                                <li><a class="dropdown-item" href="#"
+                                                                    hx-get="<?= $adminLink ?>approve-sheet-modal/<?= $sheet->hash_id ?>"
+                                                                    hx-target="#modals-container"
+                                                                    hx-trigger="click"
+                                                                    hx-swap="innerHTML"
+                                                                    _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
                                                                     <i data-lucide="check-circle" class="me-2" style="width: 16px; height: 16px;"></i><?= lang('Payroll.markAsApproved') ?>
                                                                 </a></li>
                                                             <?php endif; ?>
                                                             <?php if ($sheet->canMarkPaid()): ?>
-                                                                <li><a class="dropdown-item" href="#" onclick="openSingleSheetModal('<?= $sheet->hash_id ?>', 'Paid'); return false;">
+                                                                                                                        <li><hr class="dropdown-divider"></li>
+
+                                                                <li><a class="dropdown-item" href="#"
+                                                                    hx-get="<?= $adminLink ?>paid-sheet-modal/<?= $sheet->hash_id ?>"
+                                                                    hx-target="#modals-container"
+                                                                    hx-trigger="click"
+                                                                    hx-swap="innerHTML"
+                                                                    _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
                                                                     <i data-lucide="dollar-sign" class="me-2" style="width: 16px; height: 16px;"></i><?= lang('Payroll.markAsPaid') ?>
                                                                 </a></li>
+                                                            <?php endif; ?>
+
+                                                            <?php if (auth()->user()->can('payroll.delete')): ?>
+                                                                <li><hr class="dropdown-divider"></li>
+
+                                                                <?php if ($sheet->canEdit() && ($period->status === 'Draft' || $period->status === 'Processing')): ?>
+                                                                    <li>
+                                                                        <a class="dropdown-item text-danger" href="#"
+                                                                           hx-get="<?= $adminLink ?>delete-payroll-sheet-modal/<?= $sheet->hash_id ?>"
+                                                                           hx-target="#modals-container"
+                                                                           hx-trigger="click"
+                                                                           hx-swap="innerHTML"
+                                                                           _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop"
+                                                                        >
+                                                                            <i data-lucide="trash-2" class="me-2" style="width: 16px; height: 16px;"></i>Delete
+                                                                        </a>
+                                                                    </li>
+                                                                <?php else: ?>
+                                                                    <li>
+                                                                        <a class="dropdown-item text-danger disabled" href="#" tabindex="-1" aria-disabled="true">
+                                                                            <i data-lucide="trash-2" class="me-2" style="width: 16px; height: 16px;"></i>Delete
+                                                                        </a>
+                                                                    </li>
+                                                                <?php endif; ?>
                                                             <?php endif; ?>
                                                         </ul>
                                                     </div>
@@ -387,87 +497,32 @@
             </div>
         </div>
     </div>
-</div>
-
-<!-- Export Modal -->
-<div class="modal fade" id="exportModal" tabindex="-1" aria-labelledby="exportModalLabel" aria-hidden="true">
-    <div class="modal-dialog">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title" id="exportModalLabel"><?= lang('Payroll.exportModalTitle') ?></h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-            <form id="exportForm" method="GET" action="<?= site_url(ADMIN_AREA . '/payroll/reports/export/' . $period->hash_id) ?>">
-                <div class="modal-body">
-                    <div class="mb-3">
-                        <label for="reportType" class="form-label"><?= lang('Payroll.reportType') ?></label>
-                        <select class="form-select" id="reportType" name="type" required>
-                            <option value="payroll-sheet"><?= lang('Payroll.payrollSheet') ?></option>
-                            <option value="bank-summary"><?= lang('Payroll.bankSummary') ?></option>
-                            <option value="branch-summary"><?= lang('Payroll.branchSummary') ?></option>
-                            <option value="income-tax"><?= lang('Payroll.incomeTax') ?></option>
-                            <option value="pension"><?= lang('Payroll.pension') ?></option>
-                            <option value="provident-fund"><?= lang('Payroll.providentFund') ?></option>
-                            <?php foreach ($benefitTypes ?? [] as $benefitType): ?>
-                                <option value="benefit-<?= preg_replace('/[^a-z0-9]+/', '-', strtolower($benefitType)) ?>"><?= esc($benefitType) ?></option>
-                            <?php endforeach; ?>
-                            <?php foreach ($deductionTypes ?? [] as $deductionType): ?>
-                                <option value="deduction-<?= preg_replace('/[^a-z0-9]+/', '-', strtolower($deductionType)) ?>"><?= esc($deductionType) ?></option>
-                            <?php endforeach; ?>
-                        </select>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label"><?= lang('Payroll.selectBranches') ?></label>
-                        <div class="form-check">
-                            <input class="form-check-input" type="checkbox" id="selectAllBranches" checked>
-                            <label class="form-check-label fw-bold" for="selectAllBranches">
-                                <?= lang('Payroll.allBranches') ?>
-                            </label>
-                        </div>
-                        <hr class="my-2">
-                        <div id="branchCheckboxes" class="" style="max-height: 200px; overflow-y: auto;">
-                            <?php foreach ($branches ?? [] as $branch): ?>
-                                <div class="form-check">
-                                    <input class="form-check-input branch-checkbox" type="checkbox" name="branches[]" value="<?= $branch->id ?>" id="branch-<?= $branch->id ?>">
-                                    <label class="form-check-label" for="branch-<?= $branch->id ?>">
-                                        <?= esc($branch->branch_name) ?>
-                                    </label>
-                                </div>
-                            <?php endforeach; ?>
-                        </div>
-                    </div>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal"><?= lang('Payroll.cancel') ?></button>
-                    <button type="submit" class="btn btn-success">
-                        <i data-lucide="download" class="me-1" style="width: 16px; height: 16px;"></i><?= lang('Payroll.export') ?>
-                    </button>
-                </div>
-            </form>
-        </div>
-    </div>
-</div>
 
 <!-- Container for dynamically loaded modals -->
 <div id="modals-container"></div>
 
 <!-- Generate for Branch Modal Container -->
-<div class="modal fade" id="generateBranchModal" tabindex="-1" aria-labelledby="generateBranchModalLabel" aria-hidden="true">
-    <div id="generateBranchModalContainer"></div>
+<div class="modal fade"  id="generateBranchModal" tabindex="-1" aria-labelledby="generateBranchModalLabel" aria-hidden="true">
+    <div id="generateBranchModalContainer" class="h-100 d-flex align-items-center justify-content-center">></div>
 </div>
 
 <?= view('App\\Modules\\Payroll\\Views\\PayrollPeriods\\_payroll_generation_loader') ?>
 
 <script>
-document.addEventListener('DOMContentLoaded', function() {
-    if (typeof lucide !== 'undefined') {
-        lucide.createIcons();
+function initExportModalHandlers() {
+    const exportForm = document.getElementById('exportForm');
+    if (!exportForm) {
+        return;
     }
-    
-    // Handle "All Branches" checkbox in export modal
+
+    if (exportForm.dataset.handlersBound === '1') {
+        return;
+    }
+    exportForm.dataset.handlersBound = '1';
+
     const selectAllBranches = document.getElementById('selectAllBranches');
     const branchCheckboxes = document.querySelectorAll('.branch-checkbox');
-    
+
     if (selectAllBranches) {
         selectAllBranches.addEventListener('change', function() {
             branchCheckboxes.forEach(checkbox => {
@@ -476,8 +531,7 @@ document.addEventListener('DOMContentLoaded', function() {
             });
         });
     }
-    
-    // Uncheck "All Branches" when individual branch is selected
+
     branchCheckboxes.forEach(checkbox => {
         checkbox.addEventListener('change', function() {
             if (this.checked && selectAllBranches) {
@@ -485,20 +539,70 @@ document.addEventListener('DOMContentLoaded', function() {
             }
         });
     });
-    
-    // Handle export form submission
-    const exportForm = document.getElementById('exportForm');
-    if (exportForm) {
-        exportForm.addEventListener('submit', function(e) {
-            if (selectAllBranches && selectAllBranches.checked) {
-                const input = document.createElement('input');
-                input.type = 'hidden';
-                input.name = 'branches[]';
-                input.value = 'all';
-                this.appendChild(input);
+
+    exportForm.addEventListener('submit', function() {
+        let iframe = document.getElementById('exportDownloadFrame');
+        if (!iframe) {
+            iframe = document.createElement('iframe');
+            iframe.id = 'exportDownloadFrame';
+            iframe.name = 'exportDownloadFrame';
+            iframe.style.display = 'none';
+            document.body.appendChild(iframe);
+        }
+
+        const exportModalEl = document.getElementById('exportModal');
+        const hideAndCleanup = function() {
+            if (!exportModalEl) {
+                return;
             }
-        });
+
+            exportModalEl.addEventListener('hidden.bs.modal', function() {
+                const container = document.getElementById('modals-container');
+                if (container && container.contains(exportModalEl)) {
+                    container.innerHTML = '';
+                }
+            }, { once: true });
+
+            if (window.bootstrap && bootstrap.Modal) {
+                const exportModal = bootstrap.Modal.getOrCreateInstance(exportModalEl);
+                exportModal.hide();
+            }
+        };
+
+        if (iframe.dataset.exportLoadBound !== '1') {
+            iframe.addEventListener('load', function() {
+                hideAndCleanup();
+            });
+            iframe.dataset.exportLoadBound = '1';
+        }
+
+        exportForm.setAttribute('target', 'exportDownloadFrame');
+
+        const submitBtn = exportForm.querySelector('button[type="submit"], input[type="submit"]');
+        if (submitBtn) {
+            submitBtn.disabled = true;
+        }
+
+        if (selectAllBranches && selectAllBranches.checked) {
+            const input = document.createElement('input');
+            input.type = 'hidden';
+            input.name = 'branches[]';
+            input.value = 'all';
+            this.appendChild(input);
+        }
+
+        setTimeout(() => {
+            hideAndCleanup();
+        }, 800);
+    });
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    if (typeof lucide !== 'undefined') {
+        lucide.createIcons();
     }
+
+    initExportModalHandlers();
 });
 
 // After HTMX finishes the generate-payroll request, reload the page so new sheets appear
@@ -507,6 +611,41 @@ if (window.htmx) {
         var info = event.detail && event.detail.pathInfo;
         if (info && info.path && info.path.indexOf('generate-payroll') !== -1) {
             location.reload();
+        }
+    });
+
+    document.body.addEventListener('htmx:afterSwap', function(event) {
+        if (event.target && event.target.id === 'generateBranchModalContainer') {
+            const modalElement = document.getElementById('generateBranchModal');
+            if (modalElement && window.bootstrap && bootstrap.Modal) {
+                const modal = bootstrap.Modal.getOrCreateInstance(modalElement);
+                modal.show();
+            }
+        }
+
+        if (event.target && event.target.id === 'modals-container') {
+            setTimeout(() => {
+                const modal = document.getElementById('modal');
+                const backdrop = document.getElementById('modal-backdrop');
+                if (modal) modal.classList.add('show');
+                if (backdrop) backdrop.classList.add('show');
+
+                const form = document.querySelector('#modals-container form');
+                if (form && form.id === 'regenerateForm') {
+                    form.addEventListener('submit', handleRegenerateFormSubmit);
+                }
+            }, 5);
+
+            const exportModalEl = document.getElementById('exportModal');
+            if (exportModalEl && window.bootstrap && bootstrap.Modal) {
+                const exportModal = bootstrap.Modal.getOrCreateInstance(exportModalEl);
+                exportModal.show();
+                initExportModalHandlers();
+            }
+
+            if (typeof lucide !== 'undefined') {
+                lucide.createIcons();
+            }
         }
     });
 }
@@ -699,35 +838,6 @@ function updateSheetStatus(sheetHashId, newStatus) {
 
 function viewPayrollSheet(sheetHashId) {
     window.location.href = '<?= $adminLink ?>payroll-sheet-details/' + sheetHashId;
-}
-
-function openRegenerateModal(sheetHashId) {
-    fetch('<?= $adminLink ?>regenerate-sheet-modal/' + sheetHashId, {
-        method: 'GET',
-        headers: {
-            'X-Requested-With': 'XMLHttpRequest'
-        }
-    })
-    .then(response => response.text())
-    .then(html => {
-        document.getElementById('modals-container').innerHTML = html;
-        setTimeout(() => {
-            const modal = document.getElementById('modal');
-            const backdrop = document.getElementById('modal-backdrop');
-            if (modal) modal.classList.add('show');
-            if (backdrop) backdrop.classList.add('show');
-            
-            // Attach form submit handler
-            const form = document.querySelector('#modals-container form');
-            if (form) {
-                form.addEventListener('submit', handleRegenerateFormSubmit);
-            }
-        }, 5);
-    })
-    .catch(error => {
-        console.error('Error:', error);
-        alert('An error occurred while loading the modal');
-    });
 }
 
 function handleRegenerateFormSubmit(e) {

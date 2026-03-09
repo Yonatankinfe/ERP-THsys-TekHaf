@@ -77,6 +77,10 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Hr\Controllers'], static
         $routes->get('import-employee-show', 'EmployeesController::importEmployeeShow', ['as' => 'employee-importEmployeeShow']);
         $routes->get('payslip-modal/(:any)', 'EmployeesController::payslipModal/$1');
         $routes->post('generatePayslip/(:any)', 'EmployeesController::generatePayslip/$1');
+        $routes->get('payslip-print/(:any)', 'EmployeesController::payslipPrint/$1');
+
+        // Employee position assignments (position history)
+
         $routes->get('editPositionAssignment/(:num)', 'EmployeesController::editPositionAssignment/$1');
         $routes->post('updatePositionAssignment/(:num)', 'EmployeesController::updatePositionAssignment/$1');
         $routes->get('loadRemovePositionAssignmentModal/(:num)', 'EmployeesController::loadRemovePositionAssignmentModal/$1');
@@ -353,47 +357,71 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Hr\Controllers'], static
 
     //Recruitments
 
-    $routes->group('hr/recruitments', static function ($routes) {
+ $routes->group('hr/recruitments', static function ($routes) {
 
-        $routes->match(['GET', 'POST'], '/', 'RecruitmentsController::list', ['as' => 'recruitments-list']);
-        $routes->post('request-approval/(:any)', 'RecruitmentsController::requestApproval/$1');
-        $routes->post('requestceo/(:any)', 'RecruitmentsController::requestceoApproval/$1');
-        $routes->post('approve/(:any)', 'RecruitmentsController::approve/$1');
-        $routes->post('rejected/(:any)', 'RecruitmentsController::rejected/$1');
-        $routes->post('backtodraft/(:any)', 'RecruitmentsController::backtodraft/$1');
-        $routes->post('rejectedbyHR/(:any)', 'RecruitmentsController::rejectedbyHR/$1');
-        $routes->post('shortlist/(:segment)/(:segment)', 'RecruitmentsController::shortlist/$1/$2');
-        $routes->post('saveExamResult/(:segment)/(:segment)', 'RecruitmentsController::saveExamResult/$1/$2');
-        $routes->post('saveInterviewResult/(:segment)/(:segment)', 'RecruitmentsController::saveInterviewResult/$1/$2');
-        $routes->post('editExam/(:segment)/(:segment)', 'RecruitmentsController::editExam/$1/$2');
-        $routes->post('applicantProfile/(:segment)', 'RecruitmentsController::applicantProfile/$1');
-        $routes->post('editInterview/(:segment)/(:segment)', 'RecruitmentsController::editInterview/$1/$2');
-        $routes->post('backToPendingApplicant/(:segment)/(:segment)', 'RecruitmentsController::backToPendingApplicant/$1/$2');
-        $routes->post('editEducationForApplicant/(:segment)', 'RecruitmentsController::editEducationForApplicant/$1');
-        $routes->post('removeApplicantEducation/(:segment)', 'RecruitmentsController::removeApplicantEducation/$1');
-        $routes->post('editWorkApplicantExperance/(:segment)', 'RecruitmentsController::editWorkApplicantExperance/$1');
-        $routes->post('removeApplicantWorkExperance/(:segment)', 'RecruitmentsController::removeApplicantWorkExperance/$1');
-        $routes->post('search', 'RecruitmentsController::search');
-        $routes->post('save', 'RecruitmentsController::save');
-        $routes->post('delete-batch', 'RecruitmentsController::deleteBatch');
-        $routes->post('validateField/(:any)', 'RecruitmentsController::validateField/$1');
-        $routes->get('new', 'RecruitmentsController::create', ['as' => 'recruitment-new']);
-        $routes->get('show/(:any)', 'RecruitmentsController::show/$1', ['as' => 'recruitment-show']);
-        $routes->get('edit/(:any)', 'RecruitmentsController::edit/$1', ['as' => 'recruitment-edit']);
-        $routes->get('(:num)/delete', 'RecruitmentsController::delete/$1', ['as' => 'recruitment-delete']);
-        $routes->get('shortlistapproval/(:segment)/(:segment)', 'RecruitmentsController::shortListApproval/$1/$2', ['as' => 'recruitment-shortlistapproval']);
-        $routes->get('exam_result/(:segment)/(:segment)', 'RecruitmentsController::examResult/$1/$2', ['as' => 'recruitment-examResult']);
-        $routes->get('interview_result/(:segment)/(:segment)', 'RecruitmentsController::interviewResult/$1/$2', ['as' => 'recruitment-interviewResult']);
-        $routes->get('edit_exam_result/(:segment)/(:segment)', 'RecruitmentsController::editExamResult/$1/$2');
-        $routes->get('editApplicantProfile/(:segment)', 'RecruitmentsController::editApplicantProfile/$1');
-        $routes->get('edit_interview_result/(:segment)/(:segment)', 'RecruitmentsController::editInterviewResult/$1/$2');
-        $routes->get('back_to_pending/(:segment)/(:segment)', 'RecruitmentsController::backToPending/$1/$2');
-        $routes->get('edit_applicant_education/(:segment)', 'RecruitmentsController::editApplicantEducation/$1');
-        $routes->get('remove_applicant_education/(:segment)', 'RecruitmentsController::removeEducationApplicant/$1');
-        $routes->get('edit_applicant_work_experience/(:segment)', 'RecruitmentsController::editApplicantWorkExperience/$1');
-        $routes->get('remove_applicant_work_experience/(:segment)', 'RecruitmentsController::removeApplicantWorkExperience/$1');
-        $routes->get('applicant_to_employee/(:segment)/(:segment)', 'RecruitmentsController::applicantToEmployee/$1/$2');
-    });
+
+$routes->match(['GET', 'POST'], '/', 'RecruitmentsController::list', ['as' => 'recruitments-list']);
+$routes->post('request-approval/(:any)', 'RecruitmentsController::requestApproval/$1');
+$routes->post('requestceo/(:any)', 'RecruitmentsController::requestceoApproval/$1');
+$routes->post('approve/(:any)', 'RecruitmentsController::approve/$1');
+$routes->post('rejected/(:any)', 'RecruitmentsController::rejected/$1');
+$routes->post('backtodraft/(:any)', 'RecruitmentsController::backtodraft/$1');
+$routes->post('rejectedbyHR/(:any)', 'RecruitmentsController::rejectedbyHR/$1');
+$routes->post('shortlist/(:segment)/(:segment)', 'RecruitmentsController::shortlist/$1/$2');
+$routes->post('internal_shortlist/(:segment)/(:segment)', 'RecruitmentsController::internalShortlist/$1/$2');
+
+$routes->post('saveExamResult/(:segment)/(:segment)', 'RecruitmentsController::saveExamResult/$1/$2');
+$routes->post('saveInterviewResult/(:segment)/(:segment)', 'RecruitmentsController::saveInterviewResult/$1/$2');
+
+$routes->post('saveTechnicalExamResult/(:segment)/(:segment)', 'RecruitmentsController::saveTechnicalExamResult/$1/$2');
+$routes->post('editTechnicalExam/(:segment)/(:segment)', 'RecruitmentsController::editTechnicalExam/$1/$2');
+
+$routes->post('editExam/(:segment)/(:segment)', 'RecruitmentsController::editExam/$1/$2');
+$routes->post('applicantProfile/(:segment)', 'RecruitmentsController::applicantProfile/$1');
+$routes->post('editInterview/(:segment)/(:segment)', 'RecruitmentsController::editInterview/$1/$2');
+$routes->post('backToPendingApplicant/(:segment)/(:segment)', 'RecruitmentsController::backToPendingApplicant/$1/$2');
+$routes->post('editEducationForApplicant/(:segment)', 'RecruitmentsController::editEducationForApplicant/$1');
+$routes->post('removeApplicantEducation/(:segment)', 'RecruitmentsController::removeApplicantEducation/$1');
+$routes->post('editWorkApplicantExperance/(:segment)', 'RecruitmentsController::editWorkApplicantExperance/$1');
+$routes->post('removeApplicantWorkExperance/(:segment)', 'RecruitmentsController::removeApplicantWorkExperance/$1');
+
+$routes->post('saveInternalPerformanceResult/(:segment)/(:segment)', 'RecruitmentsController::saveInternalPerformanceResult/$1/$2');
+$routes->post('internal_promote_confirm/(:segment)/(:segment)', 'RecruitmentsController::internalPromoteConfirm/$1/$2');
+
+$routes->post('search', 'RecruitmentsController::search');
+$routes->post('save', 'RecruitmentsController::save');
+$routes->post('delete-batch', 'RecruitmentsController::deleteBatch');
+$routes->post('validateField/(:any)', 'RecruitmentsController::validateField/$1');
+
+$routes->get('new', 'RecruitmentsController::create', ['as' => 'recruitment-new']);
+$routes->get('show/(:any)', 'RecruitmentsController::show/$1', ['as' => 'recruitment-show']);
+$routes->get('edit/(:any)', 'RecruitmentsController::edit/$1', ['as' => 'recruitment-edit']);
+$routes->get('(:num)/delete', 'RecruitmentsController::delete/$1', ['as' => 'recruitment-delete']);
+
+$routes->get('shortlistapproval/(:segment)/(:segment)', 'RecruitmentsController::shortListApproval/$1/$2', ['as' => 'recruitment-shortlistapproval']);
+$routes->get('exam_result/(:segment)/(:segment)', 'RecruitmentsController::examResult/$1/$2', ['as' => 'recruitment-examResult']);
+$routes->get('interview_result/(:segment)/(:segment)', 'RecruitmentsController::interviewResult/$1/$2', ['as' => 'recruitment-interviewResult']);
+$routes->get('edit_exam_result/(:segment)/(:segment)', 'RecruitmentsController::editExamResult/$1/$2');
+
+$routes->get('technical_exam_result/(:segment)/(:segment)', 'RecruitmentsController::technicalExamResult/$1/$2');
+$routes->get('edit_technical_exam_result/(:segment)/(:segment)', 'RecruitmentsController::editTechnicalExamResult/$1/$2');
+
+$routes->get('internal_performance_result/(:segment)/(:segment)', 'RecruitmentsController::internalPerformanceResult/$1/$2');
+$routes->get('internal_promotion_application/(:segment)/(:segment)', 'RecruitmentsController::internalPromotionApplication/$1/$2');
+$routes->get('internal_promote/(:segment)/(:segment)', 'RecruitmentsController::internalPromote/$1/$2');
+
+$routes->get('editApplicantProfile/(:segment)', 'RecruitmentsController::editApplicantProfile/$1');
+$routes->get('edit_interview_result/(:segment)/(:segment)', 'RecruitmentsController::editInterviewResult/$1/$2');
+$routes->get('back_to_pending/(:segment)/(:segment)', 'RecruitmentsController::backToPending/$1/$2');
+$routes->get('edit_applicant_education/(:segment)', 'RecruitmentsController::editApplicantEducation/$1');
+$routes->get('remove_applicant_education/(:segment)', 'RecruitmentsController::removeEducationApplicant/$1');
+$routes->get('edit_applicant_work_experience/(:segment)', 'RecruitmentsController::editApplicantWorkExperience/$1');
+$routes->get('remove_applicant_work_experience/(:segment)', 'RecruitmentsController::removeApplicantWorkExperience/$1');
+$routes->get('applicant_to_employee/(:segment)/(:segment)', 'RecruitmentsController::applicantToEmployee/$1/$2');
+
+
+});
+
 
 
     //Transfers
@@ -427,4 +455,38 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Hr\Controllers'], static
 
     });
 
+    //Exits
+$routes->group('hr/exits', static function ($routes) {
+    $routes->match(['GET', 'POST'], '/', 'ExitsController::list', ['as' => 'exits-list']);
+    $routes->get('requestExit/(:any)', 'ExitsController::requestExit/$1');
+    $routes->post('request-approval/(:any)', 'ExitsController::requestApproval/$1');
+    $routes->get('edit/(:num)', 'ExitsController::edit/$1');
+    $routes->post('update/(:num)', 'ExitsController::update/$1');
+    $routes->get('request-confirm/(:num)', 'ExitsController::confirmRequest/$1');
+    $routes->post('request-submit/(:num)', 'ExitsController::submitRequest/$1');
+    $routes->get('back-to-draft-confirm/(:num)', 'ExitsController::confirmBackToDraft/$1');
+    $routes->post('back-to-draft/(:num)', 'ExitsController::backToDraft/$1');
+    $routes->get('back-to-draft/(:num)', 'ExitsController::backToDraft/$1');
+    $routes->get('review/(:num)', 'ExitsController::review/$1');
+    $routes->post('approve/(:num)', 'ExitsController::approve/$1');
+    $routes->post('reject/(:num)', 'ExitsController::reject/$1');
+    $routes->get('delete/(:num)', 'ExitsController::confirmDelete/$1');
+    $routes->post('delete/(:num)', 'ExitsController::delete/$1');
+    // clearance
+    $routes->group('clearance', static function ($routes) {
+        $routes->get('list/(:any)', 'ExitsController::clearanceList/$1');
+        $routes->get('confirmUpdateClearanceByHash/(:any)', 'ExitsController::confirmUpdateClearanceByHash/$1', ['as' => 'show-clearance-update-modal']);
+        $routes->post('update/(:num)', 'ExitsController::updateClearance/$1');
+        $routes->get('certificate-modal/(:segment)', 'ExitsController::clearanceCertificateModal/$1');
+        $routes->get('certificate/(:segment)', 'ExitsController::clearanceCertificate/$1');
+        $routes->get('templates', 'ExitsController::clearanceTemplates');
+        $routes->post('templates/save', 'ExitsController::saveClearanceTemplate');
+        $routes->get('templates/delete-modal/(:num)', 'ExitsController::confirmDeleteClearanceTemplate/$1');
+        $routes->post('templates/delete/(:num)', 'ExitsController::deleteClearanceTemplate/$1');
+    
+    });
+    $routes->get('exit-profile/(:any)', 'ExitsController::exitProfile/$1');
+    $routes->get('exit-questionnaire/(:any)', 'ExitsController::exitQuestionnaire/$1');
+    $routes->post('exit-questionnaire/save/(:any)', 'ExitsController::saveExitQuestionnaire/$1');
+});
 });

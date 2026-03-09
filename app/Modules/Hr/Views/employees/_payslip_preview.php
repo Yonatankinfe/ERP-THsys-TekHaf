@@ -98,7 +98,11 @@
                 <i data-lucide="arrow-left" class="me-1" style="width:14px;"></i>
                 <?= lang('Hr.payslipBackButton') ?>
             </button>
-            <button type="button" class="btn btn-primary btn-sm" onclick="window.print()">
+            <button
+                type="button"
+                class="btn btn-primary btn-sm"
+                onclick="window.open('<?= $adminLink . 'payslip-print/' . esc($employee->hash_id) . '?start_date=' . urlencode($startDate) . '&end_date=' . urlencode($endDate) ?>', '_blank', 'noopener')"
+            >
                 <i data-lucide="printer" class="me-1" style="width:14px;"></i>
                 <?= lang('Hr.payslipPrintButton') ?>
             </button>

@@ -48,6 +48,10 @@ class RecruitmentsController extends AdminController
     protected $positionsModel;
     protected $levelModel;
     protected $userModel; 
+    protected $promotionApplicationsModel; 
+    protected $employeesModel;
+    protected $departmentModel;
+    protected $recruitment;
     protected $theme       = 'Admin';
     protected $viewPrefix  = 'App\Modules\Hr\Views\\';
     protected $modelPrefix = 'App\Modules\Hr\Models\\';
@@ -75,6 +79,8 @@ class RecruitmentsController extends AdminController
         $this->levelModel = new LevelModel();
         $this->applicationsModel = new ApplicationsModel();
         $this->workExperienceModel = new WorkexperanceModel();
+        $this->promotionApplicationsModel = new PromotionApplicationsModel(); 
+        $this->departmentModel = new DepartmentsModel(); 
     }
 
     /**
@@ -146,7 +152,7 @@ class RecruitmentsController extends AdminController
             'applicants' => $applicants,
             'departmentsModel'=> $this->departmentsModel,
             'jobs' => $jobs,
-            //'pager' => $this->recruitmentsFilter->pager,
+            'pager' => $this->recruitmentsFilter->pager,
             'adminLink' => $this->adminLink,
         ];
 
@@ -165,18 +171,15 @@ class RecruitmentsController extends AdminController
         }
         // Fetch department and requester details
         $userId = auth()->user()->id ?? null;
-        log_message('debug', 'Create: User ID: ' . ($userId ?? 'null'));
 
         $departmentName = 'N/A';
         $requesterName = 'Unknown';
 
         if ($userId) {
             $employee = $this->employeesModel->getEmployeeByUserId($userId);
-            log_message('debug', 'Create: Employee: ' . print_r($employee, true));
 
             if ($employee && $employee->department_id) {
                 $department = $this->departmentModel->find($employee->department_id);
-                log_message('debug', 'Create: Department: ' . print_r($department, true));
                 $departmentName = $department->title ?? 'N/A';
                 $requesterName = ($employee->first_name ?? '') . ' ' . ($employee->last_name ?? '');
             } else {
@@ -302,14 +305,7 @@ class RecruitmentsController extends AdminController
 
         $promotionApplicationsModel = new PromotionApplicationsModel();
 
-        log_message(
-            'debug',
-            'InternalShortlist: start for employee_hash_id={employeeHashId}, job_hash_id={jobHashId}',
-            [
-                'employeeHashId' => $employeeHashId,
-                'jobHashId'      => $jobHashId,
-            ]
-        );
+    
 
         $job = $this->jobsModel->getJobByHashID($jobHashId);
         if (! $job) {
@@ -322,15 +318,7 @@ class RecruitmentsController extends AdminController
                             ->with('error', 'Employee not found.');
         }
 
-        log_message(
-            'debug',
-            'InternalShortlist: resolved job_id={jobId}, posted_date={postedDate}, employee_id={employeeId}',
-            [
-                'jobId'      => $job->id,
-                'postedDate' => (string) ($job->posted_date ?? ''),
-                'employeeId' => $employee->id,
-            ]
-        );
+
 
         $applicationQuery = $this->promotionApplicationsModel->getPromotionApplicationByJobAndEmployee($job->id, $employee->id);
 
@@ -345,27 +333,13 @@ class RecruitmentsController extends AdminController
                             ->with('error', 'Promotion application not found.');
         }
 
-        log_message(
-            'debug',
-            'InternalShortlist: updating promotion_application id={id}, job_id={jobId}, employee_id={employeeId}, applied_at={appliedAt}, old_status={status}',
-            [
-                'id'         => $application->id,
-                'jobId'      => $application->job_id,
-                'employeeId' => $application->employee_id,
-                'appliedAt'  => (string) $application->applied_at,
-                'status'     => $application->status,
-            ]
-        );
+      
 
         $this->promotionApplicationsModel->update($application->id, ['status' => 'approved']);
 
-        log_message(
-            'debug',
-            'InternalShortlist: updated promotion_application id={id} to status=approved',
-            ['id' => $application->id]
-        );
+    
 
-        return redirect()->to(site_url(ADMIN_AREA . '/jobs/show/' . $jobHashId))
+        return redirect()->to(site_url(ADMIN_AREA . '/hr/jobs/show/' . $jobHashId))
                         ->with('message', 'Internal applicant shortlisted successfully.');
     }
 
@@ -420,7 +394,8 @@ class RecruitmentsController extends AdminController
             'formAction'  => $formAction,
             'adminLink'   => $this->adminLink,
         ];
-        $view = $this->viewPrefix . '_internal_promote';
+                $view = $this->viewPrefix . 'recruitments/_internal_promote';
+
         return $this->render($view,$data);
     }
 
@@ -475,7 +450,7 @@ class RecruitmentsController extends AdminController
                 // Close any current assignment by setting an end_date when it's open-ended
                 $currentAssignment = $this->employeePositionsModel->getCurrentAssignment((int) $employee->id);
                 if ($currentAssignment && empty($currentAssignment->end_date)) {
-                    $employeePositionsModel->update((int) $currentAssignment->id, [
+                    $this->employeePositionsModel->update((int) $currentAssignment->id, [
                         'end_date' => date('Y-m-d'),
                     ]);
                 }
@@ -483,13 +458,13 @@ class RecruitmentsController extends AdminController
                 // Determine salary from level if not explicitly set
                 $salary = 0;
                 if (! empty($position->level_id)) {
-                    $level = $levelModel->find((int) $position->level_id);
+                    $level = $this->levelModel->find((int) $position->level_id);
                     if ($level && isset($level->salary)) {
                         $salary = (float) $level->salary;
                     }
                 }
 
-                $employeePositionsModel->insert([
+                $this->employeePositionsModel->insert([
                     'employee_id' => (int) $employee->id,
                     'position_id' => (int) $position->id,
                     'grade_id'    => (int) $position->grade_id,
@@ -506,7 +481,7 @@ class RecruitmentsController extends AdminController
             ]);
         }
 
-        $promotionApplicationsModel->update($application->id, ['status' => 'promoted']);
+        $this->promotionApplicationsModel->update($application->id, ['status' => 'promoted']);
 
         return redirect()->to(site_url(ADMIN_AREA . '/hr/jobs/show/' . $jobHashId))
                         ->with('message', 'Employee promoted for this position.');
@@ -561,9 +536,10 @@ class RecruitmentsController extends AdminController
             'adminLink'   => $this->adminLink,
         ];
 
-        $view = $this->viewPrefix . '_internal_performance';
+        $view = $this->viewPrefix . 'recruitments/_internal_performance';
         return $this->render($view,$data);
     }
+      
 
     /**
      * Display promotion application details for an internal applicant.
@@ -610,7 +586,7 @@ class RecruitmentsController extends AdminController
             'application' => $application,
             'adminLink'   => $this->adminLink,
         ];
-        $view = $this->viewPrefix . '_internal_promotion_application';
+        $view = $this->viewPrefix . 'recruitments/_internal_promotion_application';
         return $this->render($view,$data);
     }
 
@@ -664,7 +640,7 @@ class RecruitmentsController extends AdminController
 
         $updateData['performance_notes'] = $notes !== '' ? $notes : null;
 
-        $promotionApplicationsModel->update($application->id, $updateData);
+        $this->promotionApplicationsModel->update($application->id, $updateData);
 
         return redirect()->to(site_url(ADMIN_AREA . '/hr/jobs/show/' . $jobHashId))
                         ->with('message', 'Performance score updated successfully.');
@@ -752,7 +728,7 @@ class RecruitmentsController extends AdminController
             'adminLink' => $this->adminLink,
         ];
 
-        $view = $this->viewPrefix . 'recruitments/_shortlist';
+        $view = $this->viewPrefix . 'recruitments/recruitments/_shortlist';
 
         return $this->render($view ,$data);
     }
@@ -785,60 +761,6 @@ class RecruitmentsController extends AdminController
             
             $application = $this->applicationsModel->getApplicantApplicationByJobId($applicant['id'], $job->id);
 
-            if (! $application) {
-                return redirect()->to($this->adminLink)->with('error', 'Application not found.');
-            }
-        } else {
-            $employee = $this->employeesModel->getEmployeeByPersonHashID($personHashId);
-            if (! $employee) {
-                return redirect()->to($this->adminLink)->with('error', 'Applicant not found.');
-            }
-        }
-
-        helper('form');
-
-        // For the exam view we only need a hash_id to build the form action
-        $applicantForView = $applicant ?: ['hash_id' => $employee->hash_id];
-
-        $data =  [
-            'applicant'   => $applicantForView,
-            'job'         => $job,
-            'application' => $application,
-            'adminLink'   => $this->adminLink,
-        ];
-
-        $view = $this->viewPrefix . '_exam';
-        return $this->render($view,$data);
-    }
-
-    /**
-     * Display technical exam result form for an applicant.
-     * @return \CodeIgniter\HTTP\RedirectResponse
-     * @param string $jobHashId
-     * @param string $personHashId
-     * 
-     */
-    public function technicalExamResult($jobHashId, $personHashId)
-    {
-        if (! $personHashId || ! $jobHashId) {
-            return redirect()->to($this->adminLink)->with('error', 'Missing applicant or job identifier.');
-        }
-
-        // Fetch job by hash_id
-        $job = $this->jobsModel->getJobByHashID($jobHashId);
-        if (! $job) {
-            return redirect()->to($this->adminLink)->with('error', 'Job not found.');
-        }
-
-        // Try external applicant first
-        $applicant = $this->applicantModel->getApplicantByPersonalHashID($personHashId);
-        $employee = null;
-        $application = null;
-
-        if ($applicant) {
-            // External application must exist (for external applicants)
-            $application = $this->applicationsModel->getApplicantApplicationByJobId($applicant['id'], $job->id);
-
             if (! $application) 
                 {
                     return redirect()->to($this->adminLink)->with('error', 'Application not found.');
@@ -855,6 +777,62 @@ class RecruitmentsController extends AdminController
         // For the exam view we only need a hash_id to build the form action
         $applicantForView = $applicant ?: ['hash_id' => $employee->hash_id];
 
+        $data =  [
+            'applicant'   => $applicantForView,
+            'job'         => $job,
+            'application' => $application,
+            'adminLink'   => $this->adminLink,
+        ];
+
+        $view = $this->viewPrefix . 'recruitments/_exam';
+        return $this->render($view,$data);
+    }
+
+    /**
+     * Display technical exam result form for an applicant.
+     * @return \CodeIgniter\HTTP\RedirectResponse
+     * @param string $jobHashId
+     * @param string $personHashId
+     * 
+     */
+    public function technicalExamResult($jobHashId, $personHashId)
+    {
+
+        if (! $personHashId || ! $jobHashId) {
+            return redirect()->to($this->adminLink)->with('error', 'Missing applicant or job identifier.');
+        }
+
+        // Fetch job by hash_id
+        $job = $this->jobsModel->getJobByHashID($jobHashId);
+        if (! $job) {
+            return redirect()->to($this->adminLink)->with('error', 'Job not found.');
+        }
+
+        // Try external applicant first
+        $applicant = $this->applicantModel->getApplicantByPersonalHashID($personHashId);
+        $employee = null;
+        $application = null;
+
+        if ($applicant) {
+            $application = $this->applicationsModel->getApplicantApplicationByJobId($applicant['id'], $job->id);
+
+            if (! $application) 
+                {
+                    return redirect()->to($this->adminLink)->with('error', 'Application not found.');
+                }
+            } else {
+                $employee = $this->employeesModel->getEmployeeByPersonHashID($personHashId);
+                if (! $employee) {
+                    return redirect()->to($this->adminLink)->with('error', 'Applicant not found.');
+                }
+
+            }
+
+        helper('form');
+
+        // For the exam view we only need a hash_id to build the form action
+        $applicantForView = $applicant ?: ['hash_id' => $employee->hash_id];
+
         $data =[
                 'applicant'   => $applicantForView,
                 'job'         => $job,
@@ -863,7 +841,8 @@ class RecruitmentsController extends AdminController
                 'modalTitle'  => 'Technical Exam',
                 'formAction'  => $this->adminLink . 'saveTechnicalExamResult/' . $applicantForView['hash_id'] . '/' . $jobHashId,
             ];
-        $view = $this->viewPrefix . '_exam';
+        $view = $this->viewPrefix . 'recruitments/_exam';
+
 
         return $this->render($view,$data);
     }
@@ -876,6 +855,7 @@ class RecruitmentsController extends AdminController
      */
     public function editInterviewResult($jobHashId, $personHashId)
     {
+
         if (! $personHashId || ! $jobHashId) {
             return redirect()->to($this->adminLink)->with('error', 'Missing applicant or job identifier.');
         }
@@ -889,7 +869,7 @@ class RecruitmentsController extends AdminController
         $employee     = null;
         $recruitments = null;
 
-         $recruitmentQuery = $this->recruitmentsModel->getJobInterviewByJobId($job->id);
+        $recruitmentQuery = $this->recruitmentsModel->getJobInterviewByJobId($job->id);
 
         if ($applicant) {
             $recruitmentQuery->getApplicantById($applicant['id']);
@@ -904,6 +884,22 @@ class RecruitmentsController extends AdminController
 
         $recruitments = $recruitmentQuery->first();
 
+        if (! $recruitments && $employee) {
+
+            $insertData = [
+                'hash_id'          => $this->generateUniqueHashId(),
+                'employee_id'      => $employee->id,
+                'job_id'           => $job->id,
+                'application_type' => 'internal',
+                'type'             => 'interview',
+                'created_at'       => date('Y-m-d H:i:s'),
+            ];
+
+            $newId = $this->recruitmentsModel->insert($insertData);
+
+            $recruitments = $this->recruitmentsModel->getInterviewForEmployee($employee->id, $job->id);
+        }
+
         if (! $recruitments) {
             return redirect()->to($this->adminLink)->with('error', 'Application not found.');
         }
@@ -919,9 +915,9 @@ class RecruitmentsController extends AdminController
             'adminLink'    => $this->adminLink,
         ];
 
-        $view = $this->viewPrefix . '_edit_interview_result';
+        $view = $this->viewPrefix . 'recruitments/_edit_interview_result';
 
-        return $this->render($view,$data);
+        return $this->render($view, $data);
     }
 
     /**
@@ -932,10 +928,9 @@ class RecruitmentsController extends AdminController
      */
     public function editExamResult($jobHashId, $personHashId)
     {
-        if (! $personHashId || ! $jobHashId) {
+      if (! $personHashId || ! $jobHashId) {
             return redirect()->to($this->adminLink)->with('error', 'Missing applicant or job identifier.');
         }
-
 
         $job = $this->jobsModel->getJobByHashID($jobHashId);
         if (! $job) {
@@ -947,14 +942,30 @@ class RecruitmentsController extends AdminController
         $recruitments = null;
 
         if ($applicant) {
-            $recruitments = $this->recruitmentsModel->getApplicantExam($job->id);
+            $recruitments = $this->recruitmentsModel->getApplicantExam($applicant['id'], $job->id);
         } else {
             $employee = $this->employeesModel->getEmployeeByPersonHashID($personHashId);
             if (! $employee) {
                 return redirect()->to($this->adminLink)->with('error', 'Applicant not found.');
             }
 
-            $recruitments = $this->recruitmentsModel->getEmployeeExam($job->id);
+            $recruitments = $this->recruitmentsModel->getExamForEmployee($employee->id, $job->id);
+        }
+
+        if (! $recruitments && $employee) {
+
+            $insertData = [
+                'hash_id'          => $this->generateUniqueHashId(),
+                'employee_id'      => $employee->id,
+                'job_id'           => $job->id,
+                'application_type' => 'internal',
+                'type'             => 'exam',
+                'created_at'       => date('Y-m-d H:i:s'),
+            ];
+
+            $newId = $this->recruitmentsModel->insert($insertData);
+
+            $recruitments = $this->recruitmentsModel->getExamForEmployee($employee->id, $job->id);
         }
 
         if (! $recruitments) {
@@ -972,9 +983,9 @@ class RecruitmentsController extends AdminController
             'adminLink'    => $this->adminLink,
         ];
 
-        $view = $this->viewPrefix . '_edit_exam_result';
+        $view = $this->viewPrefix . 'recruitments/_edit_exam_result';
 
-        return $this->render($view,$data);
+        return $this->render($view, $data);
     }
 
     /**
@@ -985,7 +996,6 @@ class RecruitmentsController extends AdminController
      */
     public function editExam($personHashId, $jobHashId)
     {
-
         $job = $this->jobsModel->getJobByHashID($jobHashId);
         if (! $job) {
             return redirect()->to($this->adminLink)->with('error', 'Job not found.');
@@ -994,7 +1004,7 @@ class RecruitmentsController extends AdminController
         $applicant = $this->applicantModel->getApplicantByPersonalHashID($personHashId);
         $employee  = null;
 
-        $recruitmentQuery = $this->recruitmentModel->getExamByJobId($job->id);
+        $recruitmentQuery = $this->recruitmentsModel->getExamByJobId($job->id);
 
         if ($applicant) {
             $recruitmentQuery->getApplicantById($applicant['id']);
@@ -1010,7 +1020,7 @@ class RecruitmentsController extends AdminController
         $recruitment = $recruitmentQuery->first();
 
         if (! $recruitment) {
-            return redirect()->to(site_url('admin/hr/jobs/show/'. $jobHashId))->with('error', 'Recruitment record not found.');
+            return redirect()->to(site_url('admin/hr/jobs/show/' . $jobHashId))->with('error', 'Recruitment record not found.');
         }
 
         $data = [
@@ -1020,7 +1030,7 @@ class RecruitmentsController extends AdminController
             'updated_at' => date('Y-m-d H:i:s'),
         ];
 
-        $updated = $this->recruitmentModel->update($recruitment->id, $data);
+        $updated = $this->recruitmentsModel->update($recruitment->id, $data);
 
         if ($updated) {
             return redirect()->to(site_url('admin/hr/jobs/show/'. $jobHashId))->with('message', 'Exam results updated successfully.');
@@ -1038,10 +1048,10 @@ class RecruitmentsController extends AdminController
      */
     public function editTechnicalExamResult($jobHashId, $personHashId)
     {
+
         if (! $personHashId || ! $jobHashId) {
             return redirect()->to($this->adminLink)->with('error', 'Missing applicant or job identifier.');
         }
-
 
         $job = $this->jobsModel->getJobByHashID($jobHashId);
         if (! $job) {
@@ -1053,16 +1063,30 @@ class RecruitmentsController extends AdminController
         $recruitments = null;
 
         if ($applicant) {
-            $recruitments = $this->recruitmentsModel->getApplicantTechnicalExam($job->id);
-
-            
+            $recruitments = $this->recruitmentsModel->getApplicantTechnicalExam($applicant['id'], $job->id);
         } else {
             $employee = $this->employeesModel->getEmployeeByPersonHashID($personHashId);
             if (! $employee) {
                 return redirect()->to($this->adminLink)->with('error', 'Applicant not found.');
             }
 
-            $recruitments = $this->recruitmentsModel->getEmployeeTechnicalExam($job->id);
+            $recruitments = $this->recruitmentsModel->getTechnicalExamForEmployee($employee->id, $job->id);
+        }
+
+        if (! $recruitments && $employee) {
+
+            $insertData = [
+                'hash_id'          => $this->generateUniqueHashId(),
+                'employee_id'      => $employee->id,
+                'job_id'           => $job->id,
+                'application_type' => 'internal',
+                'type'             => 'technical_exam',
+                'created_at'       => date('Y-m-d H:i:s'),
+            ];
+
+            $newId = $this->recruitmentsModel->insert($insertData);
+
+            $recruitments = $this->recruitmentsModel->getTechnicalExamForEmployee($employee->id, $job->id);
         }
 
         if (! $recruitments) {
@@ -1081,7 +1105,7 @@ class RecruitmentsController extends AdminController
             'formAction'   => $this->adminLink . 'editTechnicalExam/' . $applicantForView['hash_id'] . '/' . $jobHashId,
         ];
 
-        $view = $this->viewPrefix . '_edit_exam_result';
+        $view = $this->viewPrefix . 'recruitments/_edit_exam_result';
         return $this->render($view,$data);
     }
 
@@ -1103,7 +1127,7 @@ class RecruitmentsController extends AdminController
         $applicant = $this->applicantModel->getApplicantByPersonalHashID($personHashId);
         $employee  = null;
 
-        $recruitmentQuery = $this->recruitmentModel->getTechnicalExamByJobId($job->id);
+        $recruitmentQuery = $this->recruitmentsModel->getTechnicalExamByJobId($job->id);
 
         if ($applicant) {
             $recruitmentQuery->getApplicantById($applicant['id']);
@@ -1129,7 +1153,7 @@ class RecruitmentsController extends AdminController
             'updated_at' => date('Y-m-d H:i:s'),
         ];
 
-        $updated = $this->recruitmentModel->update($recruitment->id, $data);
+        $updated = $this->recruitmentsModel->update($recruitment->id, $data);
 
         if ($updated) {
             return redirect()->to(site_url('admin/hr/jobs/show/'. $jobHashId))->with('message', 'Technical exam results updated successfully.');
@@ -1155,7 +1179,7 @@ class RecruitmentsController extends AdminController
         $applicant = $this->applicantModel->getApplicantByPersonalHashID($personHashId);
         $employee  = null;
 
-        $recruitmentQuery = $this->recruitmentModel->getInterviewByJobId($job->id);
+        $recruitmentQuery = $this->recruitmentsModel->getInterviewByJobId($job->id);
 
         if ($applicant) {
             $recruitmentQuery->getApplicantById($applicant['id']);
@@ -1184,7 +1208,7 @@ class RecruitmentsController extends AdminController
             'updated_at'      => date('Y-m-d H:i:s'),
         ];
 
-        $updated = $this->recruitmentModel->update($recruitment->id, $data);
+        $updated = $this->recruitmentsModel->update($recruitment->id, $data);
 
         if ($updated) {
             return redirect()->to(site_url('admin/hr/jobs/show/'. $jobHashId))->with('message', 'Interview results updated successfully.');
@@ -1253,9 +1277,8 @@ class RecruitmentsController extends AdminController
         }
 
         
-        $recruitment = $this->recruitmentModel->getApplicantRecruitmentByJobAndApplicant($applicant['id'], $job->id);
+        $recruitment = $this->recruitmentsModel->getApplicantRecruitmentByJobAndApplicant($applicant['id'], $job->id);
 
-        // Fetch the specific application record
         $application = $this->applicationsModel->getApplicationByApplicantAndJob($applicant['id'], $job->id);
         
 
@@ -1273,18 +1296,14 @@ class RecruitmentsController extends AdminController
         $recruitmentUpdated = true;
         if ($recruitment) {
             $recruitmentUpdated = $this->recruitmentModel->update($recruitment->id, $data);
-            if (! $recruitmentUpdated) {
-                log_message('error', 'Failed to update recruitment record for applicant_id: ' . $applicant['id'] . ', job_id: ' . $job->id);
-            }
+          
         }
 
         // Update the application record if it exists
         $applicationUpdated = true;
         if ($application) {
             $applicationUpdated = $this->applicationsModel->update($application->id, $data);
-            if (! $applicationUpdated) {
-                log_message('error', 'Failed to update application record for applicant_id: ' . $applicant['id'] . ', job_id: ' . $job->id);
-            }
+         
         }
 
         if ($recruitmentUpdated && $applicationUpdated) {
@@ -1455,7 +1474,6 @@ class RecruitmentsController extends AdminController
         $applicant = $this->sigingModel->find($applicantID);
         $currentTotalExperience = $applicant['total_work_experience_years'] ?? 0;
 
-        // Recalculate total by subtracting the deleted experience duration
         $newTotalExperience = max(0, $currentTotalExperience - $durationToSubtract);
 
         // Set current timestamp for soft delete
@@ -1602,7 +1620,7 @@ class RecruitmentsController extends AdminController
         
         // Prepare data for update
         $data = [
-            'id' => $applicant['id'], // Include the primary key
+            'id' => $applicant['id'], 
             'date_of_birth' => $dob,
             'address' => $address,
             'gender' => $gender,
@@ -1666,7 +1684,7 @@ class RecruitmentsController extends AdminController
             'application' => $application,
             'adminLink'   => $this->adminLink,
         ];
-        $view = $this->viewPrefix . '_interview';
+        $view = $this->viewPrefix . 'recruitments/_interview';
         return $this->render($view,$data);
     }
 
@@ -1753,7 +1771,7 @@ class RecruitmentsController extends AdminController
             'adminLink' => $this->adminLink,
         ];
     
-        $view = $this->viewPrefix . '_applicant_to_employee';
+        $view = $this->viewPrefix . 'recruitments/_applicant_to_employee';
 
         return $this->render($view,$data);
     }

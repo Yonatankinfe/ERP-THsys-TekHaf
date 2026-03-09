@@ -183,6 +183,25 @@ class PurchaseRequisitionModel extends Model
         return $this->where('hash_id', $hashId)->first();
     }
 
+
+    // Add this method for optimized single requisition loading
+    public function getRequisitionWithRelations($hashId)
+    {
+        return $this->select('purchase_requisitions.*, 
+                              requestor.username as requestor_username,
+                              requestor.first_name as requestor_first_name,
+                              requestor.last_name as requestor_last_name,
+                              approver.username as approver_username,
+                              approver.first_name as approver_first_name,
+                              approver.last_name as approver_last_name,
+                              departments.title as department_name')
+                    ->join('users as requestor', 'requestor.id = purchase_requisitions.requested_by', 'left')
+                    ->join('users as approver', 'approver.id = purchase_requisitions.approved_by', 'left')
+                    ->join('departments', 'departments.id = purchase_requisitions.department_id', 'left')
+                    ->where('purchase_requisitions.hash_id', $hashId)
+                    ->first();
+    }
+
     /**
      * Fetches purchase requisitions with role-based visibility and optional filters.
      * Uses supervisor hierarchy from employees table for approval workflow.

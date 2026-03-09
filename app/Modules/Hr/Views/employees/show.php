@@ -22,8 +22,13 @@
 
 
 <?php
-    $fullName = trim(esc($employee->first_name . ' ' . $employee->last_name . ' '.$employee-> grand_father_name));
-    $jobTitle = esc($employee->job_title ?? 'Job Title Not Set'); // Added job title
+    $fullName = trim(esc($employee->first_name . ' ' . $employee->father_name . ' ' . $employee->last_name));
+    /** @var array $positionHistory */
+    $positionHistory = $positionHistory ?? [];
+    $currentAssignment = ! empty($positionHistory) ? end($positionHistory) : null;
+
+    $jobTitleValue = $currentAssignment->position_title ?? ($employee->job_title ?? null);
+    $jobTitle = esc($jobTitleValue ?? 'Job Title Not Set'); // Added job title
     $initials = !empty($employee->first_name) ? strtoupper(substr($employee->first_name, 0, 1) . substr($employee->father_name, 0, 1)) : 'N/A';
 ?>
 
@@ -109,7 +114,7 @@
                     <i data-lucide="briefcase"></i>
                 </div>
                 <div>
-                    <h4 class="fs-4 text-dark mb-0"><?= esc($employee->job_title) ?></h4>
+                    <h4 class="fs-4 text-dark mb-0"><?= $jobTitle ?></h4>
                     <h5 class="text-muted mb-1 pt-1"><?= lang('Hr.jobTitle') ?></h5>
                 </div>
             </div>
@@ -129,11 +134,6 @@
         </div>
     </div>
 </div>
-<?php
-    /** @var array $positionHistory */
-    $positionHistory = $positionHistory ?? [];
-    $currentAssignment = ! empty($positionHistory) ? end($positionHistory) : null;
-?>
 
 <x-admin-box>
     <div class="row g-4">
@@ -502,10 +502,12 @@
                             </dl>
                             </div>
                         </div>
+
                     </div>
                 </div>
             </div>
 </x-admin-box>
+
 <x-admin-box>
   <div class="col-12">
     <div class="col d-flex justify-content-between align-items-center pb-3">
@@ -860,7 +862,7 @@
             </button>
         </li>
         
-        <?php if (!empty($employee->employment_status == 'terminated')): ?>
+        <?php if (($employee->employment_status ?? null) === 'terminated' || ! empty($latestExit ?? null)): ?>
             <li class="nav-item" role="presentation">
                 <button class="nav-link text-danger fw-medium" id="terminated-tab" data-bs-toggle="tab" 
                     data-bs-target="#terminated-tab-pane" type="button" role="tab" aria-controls="terminated-tab-pane" aria-selected="false">
@@ -1348,14 +1350,88 @@
             </div>
         </div>
         <!-- Termination Tab -->
-        <?php if (!empty($employee->terminated_date)): ?>
+        <?php if (($employee->employment_status ?? null) === 'terminated' || ! empty($latestExit ?? null)): ?>
             <div class="tab-pane fade" id="terminated-tab-pane" role="tabpanel" aria-labelledby="terminated-tab" tabindex="0">
-                <dl class="row mt-4">
-                    <dt class="col-sm-3"><?= lang('Hr.terminationDate') ?></dt>
-                    <dd class="col-sm-9 fw-semibold"><?= esc($employee->terminated_date) ?></dd>
-                    <dt class="col-sm-3"><?= lang('Hr.terminationReason') ?></dt>
-                    <dd class="col-sm-9"><?= !empty($employee->terminated_reason) ? esc($employee->terminated_reason) : 'No reason was provided.' ?></dd>
-                </dl>
+
+                <?php if (($employee->employment_status ?? null) === 'terminated'): ?>
+                    <dl class="row mt-4">
+                        <dt class="col-sm-3"><?= lang('Hr.terminationDate') ?></dt>
+                        <dd class="col-sm-9 fw-semibold"><?= !empty($employee->terminated_date) ? esc($employee->terminated_date) : '-' ?></dd>
+                        <dt class="col-sm-3"><?= lang('Hr.terminationReason') ?></dt>
+                        <dd class="col-sm-9"><?= !empty($employee->terminated_reason) ? esc(trim(strip_tags((string) $employee->terminated_reason))) : 'No reason was provided.' ?></dd>
+                    </dl>
+                <?php endif; ?>
+
+                <div class="mt-4">
+                    <h4 class="fs-6 fw-bold d-flex align-items-center mb-3 text-dark">
+                        <i data-lucide="clipboard-check" class="me-2 text-primary" style="width:18px;"></i>
+                        <?= lang('Hr.exitInterviewTitle') ?>
+                    </h4>
+
+                    <?php
+                        $latestExit = $latestExit ?? null;
+                        $latestExitInterview = $latestExitInterview ?? null;
+                    ?>
+
+                    <?php if (! empty($latestExit)): ?>
+                        <div class="row gy-3 mb-3">
+                            <div class="col-sm-3 profile-info-label"><?= lang('Hr.exitType') ?></div>
+                            <div class="col-sm-9"><?= esc($latestExit['exit_type'] ?? '-') ?></div>
+
+                            <div class="col-sm-3 profile-info-label"><?= lang('Hr.lastWorkingDate') ?></div>
+                            <div class="col-sm-9"><?= esc($latestExit['last_working_date'] ?? '-') ?></div>
+
+                            <div class="col-sm-3 profile-info-label"><?= lang('Hr.status') ?></div>
+                            <div class="col-sm-9"><?= esc($latestExit['status'] ?? '-') ?></div>
+                        </div>
+
+                        <?php if (! empty($latestExitInterview)): ?>
+                            <div class="row gy-3">
+                                <div class="col-sm-3 profile-info-label"><?= lang('Hr.exitInterviewConductedAtLabel') ?></div>
+                                <div class="col-sm-9"><?= esc($latestExitInterview['conducted_at'] ?? '-') ?></div>
+
+                                <div class="col-sm-3 profile-info-label"><?= lang('Hr.exitInterviewReasonLabel') ?></div>
+                                <div class="col-sm-9"><?= esc(trim(strip_tags((string) ($latestExitInterview['reason_for_leaving'] ?? '-')))) ?></div>
+
+                                <div class="col-sm-3 profile-info-label"><?= lang('Hr.exitInterviewFeedbackLabel') ?></div>
+                                <div class="col-sm-9"><?= esc(trim(strip_tags((string) ($latestExitInterview['feedback'] ?? '-')))) ?></div>
+
+                                <div class="col-sm-3 profile-info-label"><?= lang('Hr.exitInterviewIssuesLabel') ?></div>
+                                <div class="col-sm-9"><?= esc(trim(strip_tags((string) ($latestExitInterview['issues_faced'] ?? '-')))) ?></div>
+
+                                <div class="col-sm-3 profile-info-label"><?= lang('Hr.exitInterviewSuggestionsLabel') ?></div>
+                                <div class="col-sm-9"><?= esc(trim(strip_tags((string) ($latestExitInterview['suggestions'] ?? '-')))) ?></div>
+
+                                <div class="col-sm-3 profile-info-label"><?= lang('Hr.exitInterviewSatisfactionLabel') ?></div>
+                                <div class="col-sm-9"><?= esc($latestExitInterview['satisfaction_rating'] ?? '-') ?></div>
+
+                                <div class="col-sm-3 profile-info-label"><?= lang('Hr.exitInterviewAttachmentLabel') ?></div>
+                                <div class="col-sm-9">
+                                    <?php if (! empty($latestExitInterview['attachment_path'] ?? null)): ?>
+                                        <?php
+                                            $storedPath     = (string) $latestExitInterview['attachment_path'];
+                                            $normalizedPath = str_replace('\\', '/', $storedPath);
+                                            if (strpos($normalizedPath, 'public/') === 0) {
+                                                $normalizedPath = substr($normalizedPath, strlen('public/'));
+                                            }
+                                        ?>
+                                        <?php if ($normalizedPath !== ''): ?>
+                                            <a href="<?= base_url($normalizedPath) ?>" target="_blank"><?= esc(basename($normalizedPath)) ?></a>
+                                        <?php else: ?>
+                                            <?= esc($storedPath) ?>
+                                        <?php endif; ?>
+                                    <?php else: ?>
+                                        <span class="text-muted">-</span>
+                                    <?php endif; ?>
+                                </div>
+                            </div>
+                        <?php else: ?>
+                            <div class="text-muted"><?= lang('Hr.exitInterviewNotFoundForLatestExit') ?></div>
+                        <?php endif; ?>
+                    <?php else: ?>
+                        <div class="text-muted"><?= lang('Hr.exitRequestNotFoundForEmployee') ?></div>
+                    <?php endif; ?>
+                </div>
             </div>
         <?php endif; ?>
     </div>
@@ -1376,11 +1452,6 @@
         margin-top: 0.5rem;
     }
 </style>
-
-
-
-
-
 
 
 <?php $this->endSection() ?>

@@ -14,7 +14,7 @@ $regions = $regionsModel->orderBy('title', 'asc')->findAll();
 
 <div class="row mb-3 position-relative">
 <div class="col-12 d-flex justify-content-end pt-3 pb-3">
-    <button id="followed-filter-toggle-button" class="btn btn-light border d-flex align-items-center" type="button" aria-label="Additional Filters">
+    <button id="followed-filter-toggle-button" class="btn btn-light border d-flex align-items-center px-4 rounded-pill" type="button" aria-label="Additional Filters">
         <i class="fas fa-sliders-h me-2"></i> Filters
     </button>
 </div>
@@ -22,7 +22,7 @@ $regions = $regionsModel->orderBy('title', 'asc')->findAll();
 <div id="followed-filter-panel" class="d-none position-absolute top-100 end-0 w-100 w-md-75 w-lg-50 mt-2" style="z-index: 10;">
     <div class="card shadow-lg">
         <div class="card-body p-4">
-            <h5 class="card-title mb-3"><?= lang('Clients.clientTitle') ?> - <?= lang('Clients.labelClientNextFollowUpDate') ?></h5>
+            <h5 class="card-title mb-3"><?= lang('Clients.labelAdvancedSearch') ?> - Followed up</h5>
             <form id="followed-filter-form" method="get" hx-get="<?= $adminLink . 'followedup' ?>" hx-target="#followedUp" hx-swap="innerHTML" autocomplete="off">
                 <div class="row g-3">
 
@@ -104,8 +104,8 @@ $regions = $regionsModel->orderBy('title', 'asc')->findAll();
                     </div>
 
                     <div class="col-12 d-flex justify-content-end gap-2 pt-2">
-                        <button type="button" id="followed-search-filter-clear" class="btn btn-light rounded-pill">Clear</button>
-                        <button type="submit" class="btn btn-primary"><?= lang('Clients.labelSearch') ?></button>
+                        <button type="submit" class="btn btn-primary px-4 rounded-pill"><?= lang('Clients.labelSearch') ?></button>
+                        <button type="button" id="followed-search-filter-clear" class="btn btn-light px-4 rounded-pill"><?= lang('Clients.labelClear') ?></button>
                     </div>
 
                 </div>
@@ -180,19 +180,12 @@ $titleLink = $title;
 $titleLink =
     "<a href='" . url_to('customer-show', $hashId) . "'>" . $title . '</a>';
 
-
 $createdAt = $statusTrackerModel->getLatestCreatedAt('client', $id);
-
 $nextFollowUpDate = $statusTrackerModel->getLatestNextFollowUpDate('client', $id, $createdAt);
-
-
 $status = getFollowUpStatus($nextFollowUpDate);
-
 ?>
 
 <?php
-
-
 echo 
 ' 
 [ 

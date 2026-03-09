@@ -5,7 +5,7 @@
                 <i data-lucide="plus-circle" class="me-2" style="width: 20px; height: 20px;"></i>
                 <?= lang('PayrollPeriods.generateNext') ?>
             </h5>
-            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    <button type="button" class="position-absolute top-0 end-0 p-3 m-3 btn-close bg-secondary bg-opacity-10 rounded-pill" data-bs-dismiss="modal" aria-label="<?= lang('Branches.close') ?>" onclick="closeModal()"></button>
         </div>
         <form id="generateNextPeriodForm" 
               action="<?= $adminLink ?>generate-next" 
@@ -38,16 +38,52 @@
                     </div>
                 </div>
             </div>
-            <div class="modal-footer border-0 d-flex justify-content-center gap-2">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
-                    <i data-lucide="x" class="me-1" style="width: 16px; height: 16px;"></i>
+            <div class="modal-footer border-0 ">
+                <button type="button" class="btn btn-outline-secondary rounded-pill" data-bs-dismiss="modal">
                     <?= lang('PayrollPeriods.cancel') ?>
                 </button>
-                <button type="submit" class="btn btn-success">
-                    <i data-lucide="check" class="me-1" style="width: 16px; height: 16px;"></i>
-                    Confirm & Generate
+                <button type="submit" class="btn btn-primary rounded-pill">
+                    Generate
                 </button>
             </div>
         </form>
     </div>
 </div>
+
+<script>
+    (function () {
+        var form = document.getElementById('generateNextPeriodForm');
+        if (!form) {
+            return;
+        }
+
+        form.addEventListener('submit', function () {
+            try {
+                var body = form.querySelector('.modal-body');
+                if (body) {
+                    body.style.pointerEvents = 'none';
+                    body.style.opacity = '0.7';
+                }
+
+                form.querySelectorAll('input, select, textarea').forEach(function (el) {
+                    try {
+                        el.blur();
+                    } catch (e) {
+                        // ignore
+                    }
+                });
+
+                var submitBtn = form.querySelector('button[type="submit"]');
+                if (submitBtn) {
+                    submitBtn.disabled = true;
+                }
+
+                form.querySelectorAll('button').forEach(function (btn) {
+                    btn.disabled = true;
+                });
+            } catch (e) {
+                // ignore
+            }
+        });
+    })();
+</script>

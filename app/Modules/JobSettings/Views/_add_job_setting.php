@@ -4,7 +4,7 @@
         <div class="modal-content">
             <div class="modal-header">
                 <h5 class="modal-title">Add Job Settings</h5>
-                <button type="button" class="btn-close" onclick="closeModal()" aria-label="Close"></button>
+                <button type="button" class="position-absolute top-0 end-0 p-3 m-3 btn-close bg-secondary bg-opacity-10 rounded-pill" onclick="closeModal()" aria-label="Close"></button>
             </div>
             <form action="<?= site_url(ADMIN_AREA . '/settings/company/job-settings/store') ?>" method="post">
                 <?= csrf_field() ?>

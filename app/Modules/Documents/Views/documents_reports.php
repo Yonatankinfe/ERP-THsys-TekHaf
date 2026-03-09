@@ -7,84 +7,92 @@
 <?php $this->endSection() ?>
 
 <x-page-head>
-    <div class="row align-items-center mb-4">
-        <div class="col">
-            <h2><?= lang('DocumentsReports.pageTitle') ?></h2>
+    <div class="row">
+        <div class="col d-flex align-items-center">
+            <h2 class="mb-0" style="line-height: 38px;"><?= lang('DocumentsReports.pageTitle') ?></h2>
         </div>
         <div class="col-auto">
             <form action="<?= url_to('documents-reports-list') ?>" method="post">
-                <div class="input-group mb-2">
-                    <span class="input-group-text"><i class="fa-solid fa-calendar"></i></span>
-                    <input
-                        type="text"
-                        class="form-control"
-                        name="start_date"
-                        id="start_date"
-                        placeholder="<?= lang('DocumentsReports.startDatePlaceholder') ?>"
-                        required
-                        value="<?= old('start_date', $startDate ?? '') ?>"
-                    >
-                    <span class="input-group-text">to</span>
-                    <input
-                        type="text"
-                        class="form-control"
-                        name="end_date"
-                        id="end_date"
-                        placeholder="<?= lang('DocumentsReports.endDatePlaceholder') ?>"
-                        required
-                        value="<?= old('end_date', $endDate ?? '') ?>"
-                    >
-                </div>
-                <div class="row g-2 mb-2">
-                    <div class="col-md-4">
-                        <select name="document_type_id" class="form-select">
-                            <option value=""><?= lang('DocumentsReports.allDocumentTypes') ?></option>
-                            <?php if (! empty($documentTypes)) : ?>
-                                <?php foreach ($documentTypes as $type) : ?>
-                                    <option
-                                        value="<?= esc($type->id) ?>"
-                                        <?= isset($selectedTypeId) && (int) $selectedTypeId === (int) $type->id ? 'selected' : '' ?>
-                                    >
-                                        <?= esc($type->name) ?>
-                                    </option>
-                                <?php endforeach; ?>
-                            <?php endif; ?>
-                        </select>
+                <?= csrf_field() ?>
+                <div class="d-flex align-items-center gap-2" style="height: 38px;">
+                    <!-- Date range picker -->
+                    <div class="input-group" style="width: auto;">
+                        <span class="input-group-text"><i class="fa-solid fa-calendar"></i></span>
+                        <input 
+                            type="text" 
+                            class="form-control" 
+                            name="start_date" 
+                            id="start_date" 
+                            placeholder="<?= lang('DocumentsReports.startDatePlaceholder') ?>" 
+                            readonly 
+                            required 
+                            value="<?= old('start_date', $startDate ?? '') ?>"
+                            style="width: 120px;"
+                        >
+                        <span class="input-group-text">to</span>
+                        <input 
+                            type="text" 
+                            class="form-control" 
+                            name="end_date" 
+                            id="end_date" 
+                            placeholder="<?= lang('DocumentsReports.endDatePlaceholder') ?>" 
+                            readonly 
+                            required 
+                            value="<?= old('end_date', $endDate ?? '') ?>"
+                            style="width: 120px;"
+                        >
                     </div>
-                    <div class="col-md-4 d-flex align-items-center">
-                        <div class="form-check me-3">
-                            <input
-                                class="form-check-input"
-                                type="checkbox"
-                                name="only_mine"
-                                id="only_mine"
-                                value="1"
-                                <?= ! empty($onlyMine) ? 'checked' : '' ?>
-                            >
-                            <label class="form-check-label" for="only_mine">
-                                <?= lang('DocumentsReports.onlyMyDocuments') ?>
-                            </label>
-                        </div>
-                        <div class="form-check">
-                            <input
-                                class="form-check-input"
-                                type="checkbox"
-                                name="only_pinned"
-                                id="only_pinned"
-                                value="1"
-                                <?= ! empty($onlyPinned) ? 'checked' : '' ?>
-                            >
-                            <label class="form-check-label" for="only_pinned">
-                                <?= lang('DocumentsReports.onlyPinned') ?>
-                            </label>
-                        </div>
+                    
+                    <!-- Document Type Filter -->
+                    <select name="document_type_id" class="form-select" style="width: 160px; height: 38px;">
+                        <option value=""><?= lang('DocumentsReports.allDocumentTypes') ?></option>
+                        <?php if (! empty($documentTypes)) : ?>
+                            <?php foreach ($documentTypes as $type) : ?>
+                                <option 
+                                    value="<?= esc($type->id) ?>"
+                                    <?= isset($selectedTypeId) && (int) $selectedTypeId === (int) $type->id ? 'selected' : '' ?>
+                                >
+                                    <?= esc($type->name) ?>
+                                </option>
+                            <?php endforeach; ?>
+                        <?php endif; ?>
+                    </select>
+                    
+                    <!-- Only Mine Checkbox -->
+                    <div class="form-check form-check-inline mb-0">
+                        <input 
+                            class="form-check-input" 
+                            type="checkbox" 
+                            name="only_mine" 
+                            id="only_mine" 
+                            value="1"
+                            <?= ! empty($onlyMine) ? 'checked' : '' ?>
+                        >
+                        <label class="form-check-label" for="only_mine" style="white-space: nowrap;">
+                            <?= lang('DocumentsReports.onlyMyDocuments') ?>
+                        </label>
                     </div>
-                    <div class="col-md-4 text-md-end mt-2 mt-md-0">
-                        <button type="submit" class="btn btn-primary">
-                            <i class="fa-solid fa-chart-line"></i>
-                            <?= lang('DocumentsReports.generateReport') ?>
-                        </button>
+                    
+                    <!-- Only Pinned Checkbox -->
+                    <div class="form-check form-check-inline mb-0">
+                        <input 
+                            class="form-check-input" 
+                            type="checkbox" 
+                            name="only_pinned" 
+                            id="only_pinned" 
+                            value="1"
+                            <?= ! empty($onlyPinned) ? 'checked' : '' ?>
+                        >
+                        <label class="form-check-label" for="only_pinned" style="white-space: nowrap;">
+                            <?= lang('DocumentsReports.onlyPinned') ?>
+                        </label>
                     </div>
+                    
+                    <!-- Generate Button -->
+                    <button type="submit" class="btn btn-primary" style="white-space: nowrap; height: 38px;">
+                        <i class="fa-solid fa-chart-line"></i> 
+                        <?= lang('DocumentsReports.generateReport') ?>
+                    </button>
                 </div>
             </form>
         </div>

@@ -119,7 +119,56 @@ return [
     'labelPendingSupervisor'       => 'Pending Supervisor',
     'labelPendingProcurement'       => 'Pending Procurement',    
     'statusUpdated'       => 'The store issue voucher status updated successfully.',
-    'formCleared'       => 'Form cleared',       
+    'formCleared'       => 'Form cleared',     
+
+    'editGRV' => 'Edit Goods Receiving',
+    'grvInformation' => 'GRV Information',
+    'receivedItems' => 'Received Items',
+    'labelGRVNumber' => 'GRV Number',
+    'labelDeliveryDate' => 'Delivery Date',
+    'labelDeliveryNoteNumber' => 'Delivery Note Number',
+    'labelCarrierName' => 'Carrier Name',
+    'labelVehicleNumber' => 'Vehicle Number',
+    'labelReceivedBy' => 'Received By',
+    'labelPONumber' => 'Purchase Order Number',
+    'labelOrdered' => 'Ordered',
+    'labelPrevReceived' => 'Prev. Received',
+    'labelRemaining' => 'Remaining',
+    'labelReceivingNow' => 'Receiving Now',
+    'labelAction' => 'Action',
+
+    // Placeholders
+    'enterDeliveryNote' => 'Enter delivery note number',
+    'enterCarrierName' => 'Enter carrier/transporter name',
+    'enterVehicleNumber' => 'Enter vehicle/truck number',
+    'enterNotesPlaceholder' => 'Add any notes about this delivery...',
+
+    // Messages
+    'previousGRVs' => 'Previous GRVs for this PO',
+    'relatedGRVs' => 'Related GRVs',
+    'createGRV' => 'Create GRV',
+    'viewPO' => 'View PO',
+    'saveGRV' => 'Save GRV',
+    'cannotReceiveFromThisPO' => 'Cannot create GRV from this Purchase Order. Status must be "Sent to Vendor".',
+    'allItemsFullyReceived' => 'All items from this Purchase Order have been fully received.',
+    'noItemsToReceive' => 'No items available to receive.',
+    'overDeliveryWarning' => 'Quantity exceeds remaining!',
+    'pleaseReceiveAtLeastOneItem' => 'Please receive at least one item.',
+
+    // Quality & Batch
+    'qualityInspection' => 'Quality Inspection',
+    'batchLotTracking' => 'Batch/Lot Tracking',
+    'optional' => 'Optional',
+    'qualityInspectionNote' => 'Quality inspection can be performed after saving. Items will be marked as "Pending Inspection".',
+    'batchLotNote' => 'Batch and lot numbers can be assigned after saving the GRV.',
+
+    // Status Labels
+    'statusDraft' => 'Draft',
+    'statusPendingInspection' => 'Pending Inspection',
+    'statusInspected' => 'Inspected',
+    'statusPosted' => 'Posted to Inventory',
+    'statusRejected' => 'Rejected',
+
 
     // Store Issue Vouchers (SIV) Lang
     'storeIssueVouchersTitle' => 'Store Issues',
@@ -308,6 +357,7 @@ return [
     'workOrderId'       => 'Work order ID',
     'items'         => 'Items',
     'memo'         => 'Memo',
+    
     'requestApproval'              => 'Request Approval',
     'labelVerifyAndForward'              => 'Verify & Forward',
     'labelFinalApprove'              => 'Final Approve',
@@ -406,5 +456,13 @@ return [
     'vatAmount' => 'VAT amount',
     'grandTotal' => 'Grand total',
     'taxRate' => 'Tax rate',
+    'approvedTitlePo' => 'This Purchase Order has been approved',
+    'approvedInstructions' => 'To make changes, please create a new revision or contact your supervisor.',
+    
+    // Optional: If you want more detailed messages
+    'approvedSubtitlePo' => 'Approved PO - View Only',
+    'approvedDescriptionPo' => 'This purchase order has been finalized and approved for processing. No further edits are allowed to maintain audit integrity.',
+    'itemsToBeReceived'       => 'Items to be received',
+    'approveAddStock' => 'Approve (Add Stock)',
     //''       => '',
 ];

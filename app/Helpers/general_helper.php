@@ -71,6 +71,14 @@ if (!function_exists('getApprovalBadge')) {
             'approved' => 'bg-success text-bg-success',
             'approved_by_procurement' => 'bg-success text-bg-success',
             'declined' => 'bg-danger text-bg-danger',
+            'rejected' => 'bg-danger text-bg-danger',
+            'cancelled' => 'bg-danger text-bg-danger',
+            'pending_inspection' => 'bg-warning text-bg-warning',
+            'inspected' => 'bg-success text-bg-success',
+            'posted' => 'bg-success text-bg-success',
+            'received' => 'bg-primary text-bg-primary',
+            'checked' => 'bg-primary text-bg-primary',
+            
  ];
 
 
@@ -90,6 +98,15 @@ if (!function_exists('getApprovalBadge')) {
             'issued' => ['bg-info', 'fas fa-truck-loading'],
             'rejected' => ['bg-danger', 'fas fa-times-circle'],
             'declined' => ['bg-danger', 'fas fa-ban'],
+            'received' => ['bg-primary', 'fas fa-truck-arrow-right'],
+            'checked' => ['bg-primary', 'fas fa-check'],
+            'cancelled' => ['bg-danger', 'fas fa-ban'],
+            'pending_inspection' => [
+                'bg-warning text-dark',
+                'fas fa-user-check',
+            ],
+            'inspected' => ['bg-success', 'fas fa-check-circle'],
+            'posted' => ['bg-success', 'fas fa-check-circle'],          
 
         ];
 
@@ -513,8 +530,6 @@ if (!function_exists('formatDuration')) {
 
     /**
      * 
-     *
-     
      */
     if (!function_exists('renderStepper')) {
         function renderStepper($currentStatus, $type = 'purchase_requisitions')
@@ -522,11 +537,15 @@ if (!function_exists('formatDuration')) {
             $workflows = [
                 'proformas' => [
                     'draft' => 'Draft',
-                    'pending' => 'Pending',
-                    //'pending_supervisor'  => 'Pending Supervisor',
+                    'pending' => 'Pending Supervisor',
                     'approved' => 'Approved',
                     'rejected' => 'Rejected',
                 ],
+                'sales_invoices' => [
+                    'draft' => 'Draft',
+                    'pending' => 'Pending',
+                    'approved' => 'Approved',
+                    ],                
 
                 'store_requisitions' => [
                     'draft' => 'Draft',

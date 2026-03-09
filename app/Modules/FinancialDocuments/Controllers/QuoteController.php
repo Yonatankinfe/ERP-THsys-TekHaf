@@ -12,6 +12,7 @@ use Bonfire\Core\AdminController;
 use CodeIgniter\I18n\Time;
 use App\Modules\FinancialDocuments\Entities\FinancialDocument;
 use Bonfire\Users\Models\UserModel;
+use App\Modules\Hr\Models\EmployeesModel;
 use App\Modules\Regions\Models\RegionsModel;
 use App\Modules\Clients\Models\ClientModel;
 use App\Modules\Banks\Models\BanksModel;
@@ -28,7 +29,9 @@ class QuoteController extends AdminController
 {
     protected $invoiceFilter;
     protected $financialDocumentModel;
+    protected $empModel;
     protected $adminLink;
+    protected $backLink;
     protected $salesRepFirstName;
     protected $salesRepLastName;
     protected $approvalStatus;
@@ -51,7 +54,12 @@ class QuoteController extends AdminController
         $this->invoiceFilter = model(
             $this->modelPrefix . 'FinancialDocumentFilter',
         );
+
+        $this->financialDocumentModel = new FinancialDocumentModel();
+        $this->empModel = new EmployeesModel(); 
+
         $this->adminLink = site_url(ADMIN_AREA . '/proformas/');
+        $this->backLink = site_url(ADMIN_AREA . '/proformas');
         $this->salesRepFirstName = 0;
         $this->salesRepLastName = 0;
         $this->financialDocumentType = 'quote';
@@ -61,9 +69,8 @@ class QuoteController extends AdminController
         $this->validUntilDefault = date('Y-m-d', strtotime('+7 days'));
     }
 
-    /*
-
-
+    /**
+     * Displays a list of quotes.
     */
     public function list()
     {
@@ -77,7 +84,6 @@ class QuoteController extends AdminController
         $creators_list = $financialDocumentModel->getCreatorsWithNames();
 
         $users = new UserModel();
-
         $user = $users->find($userId);
 
         $groups = setting('AuthGroups.groups');
@@ -135,10 +141,9 @@ class QuoteController extends AdminController
         $salesRepLastName = esc($user->last_name);
 
         $view = $this->request->is('post')
-            ? $this->viewPrefix . '_table'
-            : $this->viewPrefix . 'quote_list';
-
-        return $this->render($view, [
+            ? $this->viewPrefix . 'quotes/_table'
+            : $this->viewPrefix . 'quotes/list';
+        $data = [
             'financialDocuments' => $financialDocuments,
             'salesRepFirstName' => $salesRepFirstName,
             'salesRepLastName ' => $salesRepLastName,
@@ -148,7 +153,8 @@ class QuoteController extends AdminController
             'creators_list' => $creators_list,
             'groups' => $groups,
             'itsMe' => $itsMe,
-        ]);
+        ];
+        return $this->render($view, $data);
     }
 
     /**
@@ -187,14 +193,18 @@ class QuoteController extends AdminController
 
         $offerValidityOptions = $financialDocumentModel->getOfferValidityOptions();
 
-        return $this->render($this->viewPrefix . 'quote_form', [
+        $view = $this->viewPrefix . 'quotes/form';
+        $data = [
             'financialDocument' => $financialDocument,
             'hash_id' => $hash_id,
             'reference_number' => $referenceNumber,
             'offerValidityOptions' => $offerValidityOptions,
             'banks' => $banks,
             'adminLink' => $this->adminLink,
-        ]);
+            'backLink' => $this->backLink,
+        ];
+        
+        return $this->render($view, $data);
     }
 
     /**
@@ -234,6 +244,9 @@ class QuoteController extends AdminController
                 );
         }
 
+        // We check if the current user is assigned as the supervisor for the document creator
+        $supervisor = $this->empModel->checkIsSupervisor($financialDocument->user_id, $currentUserId);
+
         $user = $userModel->find($currentUserId);
         $groups = setting('AuthGroups.groups');
         asort($groups);
@@ -244,7 +257,7 @@ class QuoteController extends AdminController
 
         if (
             !$user->inGroup('admin', 'superadmin', 'marketing', 'manager', 'general_manager') &&
-            !$itsMe
+            !$itsMe && !$supervisor
         ) {
             return redirect()
                 ->to(ADMIN_AREA)
@@ -328,16 +341,20 @@ class QuoteController extends AdminController
 
         helper('form');
 
-        return $this->render($this->viewPrefix . 'quote_show', [
+        $view = $this->viewPrefix . 'quotes/show';
+        $data = [
             'hash_id'              => $hash_id,
             'financialDocument'    => $financialDocument,
             'items'                => $items,
             'agent'                => $agent,
             'approver'             => $approver,
+            'supervisor'           => $supervisor,
             'client'               => $client,
-            'adminLink'            => $this->adminLink,
+            'adminLink'            => $this->adminLink, 
+            'backLink'             => $this->backLink,
             'proformaAttachments'  => $proformaAttachments,
-        ]);
+        ];
+        return $this->render($view, $data);
     }
 
     /**
@@ -450,7 +467,9 @@ class QuoteController extends AdminController
         $offerValidityOptions = $financialDocumentModel->getOfferValidityOptions();
 
         helper('form');
-        return $this->render($this->viewPrefix . 'quote_form', [
+
+        $view = $this->viewPrefix . 'quotes/form';
+        $data = [
             'hash_id' => $hash_id,
             'reference_number' => $referenceNumber,
             'financialDocument' => $financialDocument,
@@ -460,7 +479,9 @@ class QuoteController extends AdminController
             'banks' => $banks,
             'offerValidityOptions' => $offerValidityOptions,
             'adminLink' => $this->adminLink,
-        ]);
+            'backLink' => $this->backLink,
+        ];
+        return $this->render($view, $data);
     }
 
 
@@ -927,7 +948,7 @@ class QuoteController extends AdminController
     }
 
     /**
-     * Display the "print invoice" form.
+     * Display the "print quote" form.
      */
     public function print($hashId)
     {
@@ -1010,7 +1031,8 @@ class QuoteController extends AdminController
 
         helper('form');
 
-        return $this->render($this->viewPrefix . 'quote_print', [
+        $view = $this->viewPrefix . 'quotes/print';
+        $data = [
             'hash_id' => $hash_id,
             'financialDocument' => $financialDocument,
             'items' => $items,
@@ -1018,7 +1040,9 @@ class QuoteController extends AdminController
             'approver' => $approver,
             'client' => $client,
             'adminLink' => $this->adminLink,
-        ]);
+        ];
+
+        return $this->render($view, $data);
     }
 
     /**
@@ -1153,6 +1177,10 @@ class QuoteController extends AdminController
         return $inputSlug;
     }
 
+
+    /**
+     * Flatten an array of objects into a flat array of values.
+     */
     private function flattenArray($array, $key)
     {
         $result = [];
@@ -1178,8 +1206,7 @@ class QuoteController extends AdminController
             $groups = setting('AuthGroups.groups');
             asort($groups);
 
-            $searchTerm = $this->request->getGet('term');
-            // $searchTerm = $this->request->getPost('company_name');
+            $searchTerm = $this->request->getGet('term');            
             $clientModel = new ClientModel();
 
             if (
@@ -1342,7 +1369,9 @@ class QuoteController extends AdminController
     }
 
     
-
+    /**
+     * Get TinyMCE configuration
+     */
     private function getTinyMCE()
     {
         $viewMeta = service('viewMeta');
@@ -1360,7 +1389,9 @@ class QuoteController extends AdminController
         $viewMeta->addRawScript($script);
     }
 
-    //
+    /**
+     * Generate unique hash id
+     */
     public function generateUniqueHashId()
     {
         // Generate 16 random bytes of binary data
@@ -1372,7 +1403,9 @@ class QuoteController extends AdminController
         return $hashId;
     }
 
-    // Generate reference number
+    /**
+     * Generate reference number
+     */
     public function generateReferenceNumber($type = 'quote')
     {
         $db = \Config\Database::connect();
@@ -1424,8 +1457,9 @@ class QuoteController extends AdminController
         return $invoiceNumber;
     }
 
-    // lastReference
-
+    /**
+     * Generate next reference number
+     */
     private function generateNextReferenceNumber($lastReference)
     {
         $currentYear = date('Y');
@@ -1492,18 +1526,18 @@ class QuoteController extends AdminController
         $agent = $userModel->find($financialDocument->user_id);
         $client = $clientModel->find($financialDocument->client_id);
 
-        helper('form');
-        return $this->render(
-            $this->viewPrefix . 'quote_form_approval_request',
-            [
-                'hash_id' => $hash_id,
-                'financialDocument' => $financialDocument,
-                'items' => $items,
-                'agent' => $agent,
-                'client' => $client,
-                'adminLink' => $this->adminLink,
-            ],
-        );
+        helper('form');        
+        $view = $this->viewPrefix . 'quotes/form_approval_request';
+        $data = [
+            'hash_id' => $hash_id,
+            'financialDocument' => $financialDocument,
+            'items' => $items,
+            'agent' => $agent,
+            'client' => $client,
+            'adminLink' => $this->adminLink,
+        ];
+
+        return $this->render($view, $data);
     }
 
 
@@ -1545,22 +1579,20 @@ class QuoteController extends AdminController
         $client = $clientModel->find($financialDocument->client_id);
 
         helper('form');
-        return $this->render(
-            $this->viewPrefix . 'quote_form_return_to_draft_request',
-            [
-                'hash_id' => $hash_id,
-                'financialDocument' => $financialDocument,
-                'items' => $items,
-                'agent' => $agent,
-                'client' => $client,
-                'adminLink' => $this->adminLink,
-            ],
-        );
+
+        $view = $this->viewPrefix . 'quotes/form_return_to_draft_request';
+        $data = [
+            'hash_id' => $hash_id,
+            'financialDocument' => $financialDocument,
+            'items' => $items,
+            'agent' => $agent,
+            'client' => $client,
+            'adminLink' => $this->adminLink,
+        ];
+
+        return $this->render($view, $data);
     }
 
-    /**
-     * Change draft quote to pending
-     */
     /**
      * Change draft quote to pending
      */
@@ -1630,9 +1662,6 @@ class QuoteController extends AdminController
                         'redirect' => $this->adminLink,
                     ]);
 
-
-
-
             } else {
                 log_message('error', 'Failed to update proforma invoice ID: ' . $id);
                 return $this->response
@@ -1653,9 +1682,7 @@ class QuoteController extends AdminController
         }
     }
 
-
-
-/**
+    /**
      * Change draft quote to pending
      */
     public function approvalRequestQuote()
@@ -1721,15 +1748,7 @@ class QuoteController extends AdminController
         $userModel = new UserModel();
         $clientModel = new ClientModel();
         $financialDocumentItemModel = new FinancialDocumentItemModel();
-
-        /* $financialDocument = $financialDocumentModel
-            ->where('hash_id', $hashId)
-            ->first();
-
-            */
-
         $financialDocument = $financialDocumentModel->getQuoteByHashId($hashId);
-
         $user = $userModel->find($currentUserId);
 
         if (!$financialDocument || $financialDocument->type !== 'quote') {
@@ -1753,14 +1772,17 @@ class QuoteController extends AdminController
         $client = $clientModel->find($financialDocument->client_id);
 
         helper('form');
-        return $this->render($this->viewPrefix . 'quote_form_approval', [
+        $view = $this->viewPrefix . 'quotes/form_approval';
+        $data = [
             'hash_id' => $hash_id,
             'financialDocument' => $financialDocument,
             'items' => $items,
             'agent' => $agent,
             'client' => $client,
             'adminLink' => $this->adminLink,
-        ]);
+        ];
+
+        return $this->render($view, $data);
     }
 
     /**
@@ -1773,12 +1795,6 @@ class QuoteController extends AdminController
         $financialDocumentModel = $financialDocumentModel = model(
             $this->modelPrefix . 'FinancialDocumentModel',
         );
-
-        /*$financialDocument = $financialDocumentModel
-            ->where('hash_id', $hashId)
-            ->first();
-
-            */
 
         $financialDocument = $financialDocumentModel->getQuoteByHashId($hashId);
 

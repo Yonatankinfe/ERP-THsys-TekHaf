@@ -25,12 +25,12 @@ class SearchProvider extends BranchesModel implements SearchProviderInterface
             $query->joinMetaInfo(Branche::class, 'branches');
         }
 
-        $query->like('first_name', $term, 'right', true, true)
-            ->orlike('middle_name', $term, 'right', true, true)
-            ->orLike('last_name', $term, 'right', true, true)
-            ->orlike('employee_code', $term, 'right', true, true)
-            ->orlike('national_id_number', $term, 'right', true, true)
-            ->orlike('telephone_number', $term, 'right', true, true);
+        $query->like('branch_name', $term, 'right', true, true)
+            ->orlike('description', $term, 'right', true, true)
+            ->orLike('phone_number', $term, 'right', true, true)
+            ->orlike('email', $term, 'right', true, true)
+            ->orlike('address', $term, 'right', true, true)
+            ->orlike('postal_code', $term, 'right', true, true);
             
 
         if (! empty($searchInMeta)) {
@@ -40,7 +40,7 @@ class SearchProvider extends BranchesModel implements SearchProviderInterface
             }
         }
 
-        $query->orderBy('first_name', 'asc');
+        $query->orderBy('branch_name', 'asc');
 
         return $query->findAll($limit);
     }

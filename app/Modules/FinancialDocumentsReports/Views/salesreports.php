@@ -131,6 +131,41 @@
 
 </x-admin-box>
 
+
+<x-admin-box>
+<h5><i class="fas fa-table fa-fw mr-1"></i> Sales analysis: <?= $client->title ?? 'No data' ?></h5>
+
+<table class="table table-hover">
+        <thead>
+            <tr style="background-color: #f2f2f2;">
+                <th style="padding: 10px; text-align: left;">Item Category</th>
+                <th style="padding: 10px; text-align: right;">Sales Amount (ETB)</th>
+                <th style="padding: 10px; text-align: right;">Percentage</th>
+            </tr>
+        </thead>
+        <tbody>
+            <?php 
+            $totalSum = array_sum(array_column($salesDataByCategory, 'total_sales'));
+            foreach($salesDataByCategory as $row): 
+                $percentage = ($row['total_sales'] / $totalSum) * 100;
+            ?>
+            <tr>
+                <td style="padding: 8px;"><?= mb_strtoupper(str_replace('_', ' ', $row['category'])) ?></td>
+                <td style="padding: 8px; text-align: right;"><?= number_format($row['total_sales'], 2) ?></td>
+                <td style="padding: 8px; text-align: right;"><?= number_format($percentage, 2) ?>%</td>
+            </tr>
+            <?php endforeach; ?>
+        </tbody>
+        <tfoot>
+            <tr style="font-weight: bold; background-color: #eee;">
+                <td style="padding: 10px;">TOTAL</td>
+                <td style="padding: 10px; text-align: right;"><?= number_format($totalSum, 2) ?></td>
+                <td style="padding: 10px; text-align: right;">100.00%</td>
+            </tr>
+        </tfoot>
+    </table>
+    </x-admin-box>
+
 </div>
 
 
@@ -142,6 +177,17 @@
 <div class="d-md-flex">
 <div class="p-1 flex-fill" style="overflow: hidden">              
 <div id="sales_by_customer_donut_chart" style="min-height: 420px; width: 100%;"></div>                        
+</div>
+</div>
+</x-admin-box>
+
+<x-admin-box>
+    <h5><i class="fas fa-chart-pie fa-fw mr-1"></i> Sales analysis: <?= $client->title ?? 'No data' ?></h5>
+
+<!-- sales_by_client_pie_chart  -->
+<div class="d-md-flex">
+<div class="p-1 flex-fill" style="overflow: hidden">              
+<div id="sales_by_client_pie_chart" style="min-height: 420px; width: 100%;"></div>                        
 </div>
 </div>
 
@@ -496,7 +542,31 @@
 
     </script>
 
+<script type="text/javascript">
+        google.charts.load('current', {'packages':['corechart']});
+        google.charts.setOnLoadCallback(drawSalesByClientChart);
 
+        function drawSalesByClientChart() {
+            var data = google.visualization.arrayToDataTable([
+                ['Category', 'Sales Amount'],
+                <?php foreach($salesDataByCategory as $row): ?>
+                    ['<?= mb_strtoupper($row['category']) ?>', <?= strtoupper($row['total_sales']) ?>],
+                <?php endforeach; ?>
+            ]);
+
+          var options = {
+              title: '',
+              pieHole: 0.4,
+            // This ensures the legend follows the same sorted order as the slices
+            legend: { position: 'right', alignment: 'center' },
+            // Optional: keeps the largest slice at the top
+            pieStartAngle: 0
+          };
+
+            var chart = new google.visualization.PieChart(document.getElementById('sales_by_client_pie_chart'));
+            chart.draw(data, options);
+        }
+    </script>
 
 
 

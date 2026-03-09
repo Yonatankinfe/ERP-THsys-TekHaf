@@ -28,6 +28,8 @@ use App\Modules\Hr\Models\GradeModel;
 use App\Modules\Hr\Models\LevelModel;
 use App\Modules\Hr\Models\PositionsModel;
 use App\Modules\Hr\Models\EmployeePositionsModel;
+use App\Modules\Hr\Models\ExitsModel;
+use App\Modules\Hr\Models\ExitInterviewsModel;
 use Bonfire\Users\Models\UserModel;
 use App\Modules\Branches\Models\BranchesModel;
 use App\Modules\Departments\Models\DepartmentsModel;
@@ -167,7 +169,7 @@ class EmployeesController extends AdminController
         }
 
         //$this->employeesFilter->filter($this->request->getGet('filters'));
-        $employees = $this->employeesModel->findAll();
+        $employees = $this->employeesModel->findAllWithLatestPosition();
 
 
         $userIds = array_filter(array_column($employees, "user_id"));
@@ -1325,6 +1327,35 @@ class EmployeesController extends AdminController
 
         $employeeJobTitle = $this->employeesModel->getLatestPositionTitle($emplyeeID);
 
+        $latestExit        = null;
+        $latestExitInterview = null;
+
+        try {
+            $exitsModel = new ExitsModel();
+            $latestExit = $exitsModel
+                ->where('employee_id', (int) $employee->id)
+                ->orderBy('requested_at', 'DESC')
+                ->first();
+
+            if (! $latestExit) {
+                $latestExit = $exitsModel
+                    ->where('employee_id', (int) $employee->id)
+                    ->orderBy('id', 'DESC')
+                    ->first();
+            }
+
+            if ($latestExit && ! empty($latestExit['id'])) {
+                $exitInterviewsModel = new ExitInterviewsModel();
+                $latestExitInterview = $exitInterviewsModel
+                    ->where('employee_exit_id', (int) $latestExit['id'])
+                    ->orderBy('id', 'DESC')
+                    ->first();
+            }
+        } catch (\Throwable $e) {
+            $latestExit          = null;
+            $latestExitInterview = null;
+        }
+
         $view = $this->viewPrefix . "employees/show";
         $data = [
             "policeDocument" => $policeDocument,
@@ -1347,6 +1378,8 @@ class EmployeesController extends AdminController
             'employeeJobTitle' => $employeeJobTitle,
             'employeeLoans' => $employeeLoans,
             'employeeLoanStats' => $employeeLoanStats,
+            'latestExit' => $latestExit,
+            'latestExitInterview' => $latestExitInterview,
         ];
 
         return $this->render($view, $data);
@@ -1435,6 +1468,47 @@ class EmployeesController extends AdminController
         $company      = $companyModel->first();
 
         return $this->render($this->viewPrefix . 'employees/_payslip_preview', [
+            'employee'  => $employee,
+            'company'   => $company,
+            'sheets'    => $sheets,
+            'startDate' => $startDate,
+            'endDate'   => $endDate,
+            'adminLink' => $this->adminLink,
+        ]);
+    }
+
+    public function payslipPrint(string $hashId)
+    {
+        $employeesModel = model($this->modelPrefix . 'EmployeesModel');
+        $employee       = $employeesModel->where('employees.hash_id', $hashId)->first();
+
+        if (! $employee) {
+            return $this->response->setStatusCode(404)->setBody('Employee not found');
+        }
+
+        $startDate = $this->request->getGet('start_date');
+        $endDate   = $this->request->getGet('end_date');
+
+        if (empty($startDate) || empty($endDate)) {
+            return redirect()->to($this->adminLink . 'show/' . esc($hashId))->with('error', 'Invalid date range.');
+        }
+
+        $db = \Config\Database::connect();
+
+        $builder = $db->table('payroll_sheets ps')
+            ->select('ps.*, pp.period_name, pp.start_date, pp.end_date')
+            ->join('payroll_periods pp', 'pp.id = ps.payroll_period_id')
+            ->where('ps.employee_id', $employee->id)
+            ->where('pp.start_date >=', $startDate)
+            ->where('pp.end_date <=', $endDate)
+            ->orderBy('pp.start_date', 'ASC');
+
+        $sheets = $builder->get()->getResult();
+
+        $companyModel = new CompanyModel();
+        $company      = $companyModel->first();
+
+        return $this->render($this->viewPrefix . 'employees/_payslip_print', [
             'employee'  => $employee,
             'company'   => $company,
             'sheets'    => $sheets,
@@ -2663,7 +2737,11 @@ class EmployeesController extends AdminController
                 );
         }
 
-        $employee = $this->employeesModel->find($document->employee_id);
+        $employeeId = isset($document->employee_id)
+            ? (int) $document->employee_id
+            : (isset($document->type_id) ? (int) $document->type_id : 0);
+
+        $employee = $employeeId > 0 ? $this->employeesModel->find($employeeId) : null;
         if ($employee === null) {
             return redirect()
                 ->to($this->backLink)
@@ -2723,7 +2801,6 @@ class EmployeesController extends AdminController
     {
         $document = $this->documentsModel
             ->where("hash_id", $hash_id)
-            ->where("document_type", "experience_letter")
             ->first();
 
         if ($document === null) {
@@ -2737,7 +2814,11 @@ class EmployeesController extends AdminController
                 );
         }
 
-        $employee = $this->employeesModel->find($document->employee_id);
+        $employeeId = isset($document->employee_id)
+            ? (int) $document->employee_id
+            : (isset($document->type_id) ? (int) $document->type_id : 0);
+
+        $employee = $employeeId > 0 ? $this->employeesModel->find($employeeId) : null;
         if ($employee === null) {
             return redirect()
                 ->to($this->backLink)
@@ -2791,7 +2872,6 @@ class EmployeesController extends AdminController
     {
         $document = $this->documentsModel
             ->where("hash_id", $hash_id)
-            ->where("document_type", "medical_certificate")
             ->first();
 
         if ($document === null) {
@@ -2805,7 +2885,11 @@ class EmployeesController extends AdminController
                 );
         }
 
-        $employee = $this->employeesModel->find($document->employee_id);
+        $employeeId = isset($document->employee_id)
+            ? (int) $document->employee_id
+            : (isset($document->type_id) ? (int) $document->type_id : 0);
+
+        $employee = $employeeId > 0 ? $this->employeesModel->find($employeeId) : null;
         if ($employee === null) {
             return redirect()
                 ->to($this->backLink)
@@ -2870,7 +2954,11 @@ class EmployeesController extends AdminController
                 );
         }
 
-        $employee = $this->employeesModel->find($document->employee_id);
+        $employeeId = isset($document->employee_id)
+            ? (int) $document->employee_id
+            : (isset($document->type_id) ? (int) $document->type_id : 0);
+
+        $employee = $employeeId > 0 ? $this->employeesModel->find($employeeId) : null;
         if ($employee === null) {
             return redirect()
                 ->to($this->backLink)
@@ -3628,22 +3716,31 @@ class EmployeesController extends AdminController
         $reason       = $postData['position_reason'] ?? null;
         $assignmentId = $postData['employee_position_id'] ?? null;
 
-        if (empty($positionId) || empty($gradeId) || empty($levelId)) {
-            log_message(
-                'info',
-                '[PAYROLL][POSITION] Skipping persistEmployeePosition for employee ID '
-                . $employeeId
-                . ' because one of position_id/grade_id/level_id is empty.'
-            );
+        if ($startDate === '') {
+            $startDate = null;
+        }
+        if ($endDate === '') {
+            $endDate = null;
+        }
+        if (empty($startDate)) {
+            $startDate = $postData['hire_date'] ?? date('Y-m-d');
+        }
+
+        if (empty($positionId) || empty($gradeId)) {
+       
             return;
         }
 
-        if ($salary === null || $salary === '') {
+        if (($salary === null || $salary === '') && ! empty($levelId)) {
             $levelModel = new LevelModel();
             $level      = $levelModel->find($levelId);
             if ($level) {
                 $salary = $level->salary;
             }
+        }
+
+        if (empty($levelId)) {
+            $levelId = null;
         }
 
         $assignmentData = [
@@ -3669,24 +3766,23 @@ class EmployeesController extends AdminController
                     ((int) $currentAssignment->level_id !== (int) $levelId);
 
                 if ($coreChanged) {
-                    log_message(
-                        'info',
-                        '[PAYROLL][POSITION] Core position fields changed, inserting new assignment for employee ID '
-                        . $employeeId
-                        . ' with data: '
-                        . json_encode($assignmentData)
-                    );
-                    $employeePositionsModel->insert($assignmentData);
+                    $previousEndDate = $endDate ?: $startDate;
+                    $previousEndDate = $previousEndDate ?: date('Y-m-d');
+
+            
+
+                    $employeePositionsModel->update($assignmentId, [
+                        'end_date' => $previousEndDate,
+                    ]);
+
+                    $newAssignmentData = $assignmentData;
+                    $newAssignmentData['start_date'] = $startDate;
+                    $newAssignmentData['end_date']   = null;
+
+               
+                    $employeePositionsModel->insert($newAssignmentData);
                 } else {
-                    log_message(
-                        'info',
-                        '[PAYROLL][POSITION] Core position unchanged, updating existing assignment ID '
-                        . $assignmentId
-                        . ' for employee ID '
-                        . $employeeId
-                        . ' with data: '
-                        . json_encode($assignmentData)
-                    );
+                
                     $employeePositionsModel->update($assignmentId, $assignmentData);
                 }
             } else {
@@ -3702,13 +3798,7 @@ class EmployeesController extends AdminController
                 $employeePositionsModel->insert($assignmentData);
             }
         } else {
-            log_message(
-                'info',
-                '[PAYROLL][POSITION] No employee_position_id provided, inserting new assignment for employee ID '
-                . $employeeId
-                . ' with data: '
-                . json_encode($assignmentData)
-            );
+       
             $employeePositionsModel->insert($assignmentData);
         }
     }

@@ -1,9 +1,7 @@
 <?php $this->extend('master') ?>
-
 <?php $this->section('main') ?>
 
 <x-page-head>
-    <x-module-title><i data-lucide="briefcase"></i></x-module-title>
     <h2><?= lang('JobSettings.moduleTitle') ?></h2>
 </x-page-head>
 
@@ -62,7 +60,7 @@
             </div>
 
             <div class="table-responsive">
-                <table class="table table-borderless table-hover align-middle">
+                <table class="table table-hover align-middle">
                     <thead>
                         <tr>
                             <th><?= lang('JobSettings.code') ?></th>
@@ -88,9 +86,7 @@
                                     <td><?= esc(mb_strimwidth($grade->description ?? '', 0, 80, '...')) ?></td>
                                     <td class="text-end">
                                         <div class="dropdown">
-                                            <button class="btn btn-sm btn-light dropdown-toggle" type="button" data-bs-toggle="dropdown">
-                                                <i class="fas fa-ellipsis-h"></i>
-                                            </button>
+                                            <button class="btn btn-default btn-sm dropdown-toggle btn-3-dots" type="button" data-bs-toggle="dropdown"></button>
                                             <ul class="dropdown-menu dropdown-menu-end">
                                                 <li>
                                                     <a class="dropdown-item" href="#"
@@ -99,9 +95,10 @@
                                                         hx-trigger="click"
                                                         hx-swap="innerHTML"
                                                         _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                                        <i class="fas fa-eye me-2"></i><?= lang('JobSettings.showGrade') ?>
+                                                        <i class="fas fa-eye me-2"></i><?= lang('JobSettings.showDetails') ?>
                                                     </a>
                                                 </li>
+                                                <li><hr class="dropdown-divider"></li>
                                                 <li>
                                                     <a class="dropdown-item" href="#"
                                                         hx-get="<?= $gradesLink . 'edit/' . esc($grade->hash_id) ?>"
@@ -112,6 +109,7 @@
                                                         <i class="fas fa-pencil-alt me-2"></i><?= lang('JobSettings.editGrade') ?>
                                                     </a>
                                                 </li>
+                                                <li><hr class="dropdown-divider"></li>
                                                 <li>
                                                     <a class="dropdown-item text-danger" href="#"
                                                         hx-get="<?= $gradesLink . 'delete/' . esc($grade->hash_id) ?>"
@@ -277,8 +275,91 @@
                 </button>
             </div>
 
+            <?php $hasPositionsData = ! empty($positions); ?>
+            <?php
+                $positionsDepartments = [];
+                $positionsGrades      = [];
+
+                if ($hasPositionsData) {
+                    foreach ($positions as $p) {
+                        $department = trim((string) ($p->department ?? ''));
+                        if ($department !== '') {
+                            $positionsDepartments[] = $department;
+                        }
+
+                        $gradeCode = trim((string) ($p->grade_code ?? ''));
+                        if ($gradeCode !== '') {
+                            $positionsGrades[] = $gradeCode;
+                        }
+                    }
+
+                    $positionsDepartments = array_values(array_unique($positionsDepartments));
+                    $positionsGrades      = array_values(array_unique($positionsGrades));
+                    sort($positionsDepartments);
+                    sort($positionsGrades);
+                }
+            ?>
+
+            <!-- Search and Filter Section - Only show if there's data -->
+            <?php if ($hasPositionsData): ?>
+                <div class="col-md-16 pt-3 pb-3">
+                    <div class="position-relative">
+                        <div class="d-flex justify-content-end">
+                            <div class="position-relative w-100 w-sm-50 w-lg-40">
+                                <div class="input-group">
+                                    <span class="input-group-text bg-light border-end-0"><i class="fas fa-search text-muted"></i></span>
+                                    <input type="search" id="positions-search-filter" class="form-control border-start-0" placeholder="Search positions...">
+                                    <button id="positions-filter-toggle-button" class="btn btn-light border" type="button">
+                                        <i class="fas fa-sliders-h"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="positions-filter-panel" class="d-none position-absolute top-100 end-0 w-100 w-md-75 w-lg-50 mt-2" style="z-index: 10;">
+                            <div class="card shadow-lg">
+                                <div class="card-body p-4">
+                                    <h5 class="card-title mb-3">Filter Options</h5>
+                                    <div class="row g-3">
+                                        <div class="col-md-6">
+                                            <label for="positions-status-filter" class="form-label">Status</label>
+                                            <select id="positions-status-filter" class="form-select">
+                                                <option value="">All Statuses</option>
+                                                <option value="Active">Active</option>
+                                                <option value="Inactive">Inactive</option>
+                                            </select>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label for="positions-department-filter" class="form-label">Department</label>
+                                            <select id="positions-department-filter" class="form-select">
+                                                <option value="">All Departments</option>
+                                                <?php foreach ($positionsDepartments as $department): ?>
+                                                    <option value="<?= esc($department) ?>"><?= esc($department) ?></option>
+                                                <?php endforeach; ?>
+                                            </select>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label for="positions-grade-filter" class="form-label">Grade</label>
+                                            <select id="positions-grade-filter" class="form-select">
+                                                <option value="">All Grades</option>
+                                                <?php foreach ($positionsGrades as $gradeCode): ?>
+                                                    <option value="<?= esc($gradeCode) ?>"><?= esc($gradeCode) ?></option>
+                                                <?php endforeach; ?>
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div class="d-flex justify-content-end gap-2 pt-4">
+                                        <button id="positions-clear-filters-button" class="btn btn-light px-4 rounded-pill">Clear filters</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            <?php endif; ?>
+
             <div class="table-responsive">
-                <table class="table table-borderless table-hover align-middle">
+                <table class="table table-hover align-middle" id="positions-table">
                     <thead>
                         <tr>
                             <th><?= lang('JobSettings.name') ?></th>
@@ -315,7 +396,7 @@
                                         <?php if ($position->level_number): ?>
                                             Level <?= esc($position->level_number) ?>
                                         <?php else: ?>
-                                            <span class="text-muted">—</span>
+                                            <span class="text-muted"> </span>
                                         <?php endif; ?>
                                     </td>
                                     <td><?= esc($position->department ?? '—') ?></td>
@@ -327,10 +408,10 @@
                                         <?php endif; ?>
                                     </td>
                                     <td class="text-end">
+
+
                                         <div class="dropdown">
-                                            <button class="btn btn-sm btn-light dropdown-toggle" type="button" data-bs-toggle="dropdown">
-                                                <i class="fas fa-ellipsis-h"></i>
-                                            </button>
+                                            <button class="btn btn-default btn-sm dropdown-toggle btn-3-dots" type="button"  data-bs-toggle="dropdown" aria-expanded="false"></button>
                                             <ul class="dropdown-menu dropdown-menu-end">
                                                 <li>
                                                     <a class="dropdown-item" href="#"
@@ -339,9 +420,10 @@
                                                         hx-trigger="click"
                                                         hx-swap="innerHTML"
                                                         _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                                        <i class="fas fa-eye me-2"></i><?= lang('JobSettings.showPosition') ?>
+                                                        <i class="fas fa-eye me-2"></i><?= lang('JobSettings.showDetails') ?>
                                                     </a>
                                                 </li>
+                                                <li><hr class="dropdown-divider"></li>
                                                 <li>
                                                     <a class="dropdown-item" href="#"
                                                         hx-get="<?= $positionsLink . 'edit/' . esc($position->hash_id) ?>"
@@ -352,6 +434,7 @@
                                                         <i class="fas fa-pencil-alt me-2"></i><?= lang('JobSettings.editPosition') ?>
                                                     </a>
                                                 </li>
+                                                <li><hr class="dropdown-divider"></li>
                                                 <li>
                                                     <a class="dropdown-item text-danger" href="#"
                                                         hx-get="<?= $positionsLink . 'delete/' . esc($position->hash_id) ?>"
@@ -374,6 +457,77 @@
         </div>
     </div>
 </x-admin-box>
+
+<?php $this->endSection() ?>
+
+<?php $this->section('scripts') ?>
+<script>
+    $(document).ready(function() {
+        const table = $('#positions-table');
+        if (!table.length) {
+            return;
+        }
+
+        const hasData = table.find('tbody tr:not(:has(td[colspan]))').length > 0;
+        if (!hasData) {
+            table.addClass('no-datatables');
+            return;
+        }
+
+        const positionsTable = table.DataTable({
+            "searching": true,
+            "dom": 'lrtip',
+            "responsive": true,
+            "autoWidth": false,
+            "pageLength": 10,
+            "columnDefs": [
+                {"orderable": false, "targets": 5}
+            ]
+        });
+
+        const filterToggleButton = $('#positions-filter-toggle-button');
+        const filterPanel = $('#positions-filter-panel');
+        const clearButton = $('#positions-clear-filters-button');
+
+        $('#positions-search-filter').on('keyup', function() {
+            positionsTable.search(this.value).draw();
+        });
+
+        $('#positions-status-filter').on('change', function() {
+            positionsTable.column(4).search(this.value).draw();
+        });
+
+        $('#positions-department-filter').on('change', function() {
+            positionsTable.column(3).search(this.value).draw();
+        });
+
+        $('#positions-grade-filter').on('change', function() {
+            positionsTable.column(1).search(this.value).draw();
+        });
+
+        filterToggleButton.on('click', function(event) {
+            event.stopPropagation();
+            filterPanel.toggleClass('d-none');
+        });
+
+        clearButton.on('click', function() {
+            $('#positions-search-filter').val('');
+            $('#positions-status-filter').val('');
+            $('#positions-department-filter').val('');
+            $('#positions-grade-filter').val('');
+            positionsTable.search('').columns().search('').draw();
+            filterPanel.addClass('d-none');
+        });
+
+        $(window).on('click', function(event) {
+            const isClickInsidePanel = filterPanel.is(event.target) || filterPanel.has(event.target).length > 0;
+            const isClickOnToggleButton = filterToggleButton.is(event.target) || filterToggleButton.has(event.target).length > 0;
+            if (!filterPanel.hasClass('d-none') && !isClickInsidePanel && !isClickOnToggleButton) {
+                filterPanel.addClass('d-none');
+            }
+        });
+    });
+</script>
 
 <?php $this->endSection() ?>
 

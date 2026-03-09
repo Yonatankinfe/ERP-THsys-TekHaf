@@ -24,6 +24,3 @@
         <x-button onclick="return confirm('<?= lang('Bonfire.deleteSelectedConfirm', [lang('Pages.pagesAccusative')]) ?>')" color="outline-danger"><?= lang('Pages.deleteSelected') ?></x-button>
     <?php endif ?>
 </form>
-<div class="text-center">
-    <?= $pager->links('default', 'bonfire_full_hx') ?>
-</div>

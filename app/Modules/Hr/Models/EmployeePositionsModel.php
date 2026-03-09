@@ -18,6 +18,7 @@ class EmployeePositionsModel extends Model
         'salary',
         'start_date',
         'end_date',
+        'is_current',
         'reason',
     ];
     protected $useTimestamps    = true;
@@ -39,7 +40,10 @@ class EmployeePositionsModel extends Model
             ->join('grades', 'grades.id = employee_positions.grade_id', 'left')
             ->join('levels', 'levels.id = employee_positions.level_id', 'left')
             ->where('employee_positions.employee_id', $employeeId)
-            ->orderBy('employee_positions.start_date', 'DESC')
+            ->groupStart()
+                ->where('employee_positions.end_date', null)
+                ->orWhere('employee_positions.end_date', '0000-00-00')
+            ->groupEnd()
             ->orderBy('employee_positions.id', 'DESC')
             ->first();
     }
@@ -59,6 +63,13 @@ class EmployeePositionsModel extends Model
         ->orderBy('employee_positions.id', 'ASC')
         ->findAll();
 }
+
+    public function getLatestByEmployeeId(int $employeeId): ?object
+    {
+        return $this->where('employee_id', $employeeId)
+            ->orderBy('start_date', 'DESC')
+            ->first();
+    }
 }
 
 
