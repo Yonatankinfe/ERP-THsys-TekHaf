@@ -1524,11 +1524,12 @@ public function getQuotesByUser2($userId)
         // Filter by ID
         $builder->where('financial_documents.hash_id', $hashId);
 
-        return $builder->get()->getRow(); // Fetch a single result
+        return $builder->get()->getRow();
     }
 
-
-
+    /**
+     * 
+    */
     public function getCreatorsWithNames(string $type = 'quote')
     {
         return $this->db->table('financial_documents fd')
@@ -1542,5 +1543,24 @@ public function getQuotesByUser2($userId)
             ->getResultArray();
     }    
 
+    /**
+     * 
+     */
+    public function getSalesByCategory($clientId)
+    {
+            $categories = array('cash_sales_invoice', 'credit_sales_invoice', 'sales_invoice');
+
+            return $this->db->table('financial_document_items fdi')
+                ->select('items.category_type as category, SUM(fd.grand_total_amount) as total_sales')
+                ->join('financial_documents fd', 'fd.id = fdi.financial_document_id')
+                ->join('items', 'items.id = fdi.item_id')
+                ->where('fd.client_id', $clientId)
+                ->whereIn('fd.type', $categories)
+                ->where('fd.deleted_at', null) // Ensure we don't count deleted invoices                
+                ->groupBy('items.category_type')
+                ->orderBy('total_sales', 'DESC')
+                ->get()
+                ->getResultArray();
+    }
 
 }

@@ -13,6 +13,7 @@ use Bonfire\Core\AdminController; // Assuming Bonfire AdminController is the bas
 use CodeIgniter\I18n\Time; // Imported but not directly used in this snippet
 use App\Modules\FinancialDocumentsReports\Models\FinancialDocumentsReportModel;
 use App\Modules\FinancialDocuments\Models\FinancialDocumentModel;
+use App\Modules\FinancialDocuments\Models\FinancialDocumentItemModel;
 
 /**
  * Class SalesReportsController
@@ -34,6 +35,8 @@ class SalesReportsController extends AdminController
      * (Note: This property is declared but instantiated directly in the 'list' method.)
      */
     protected $reportModel;
+    protected $fdModel;
+    protected $fdItemModel;    
 
     /**
      * @var string The name of the theme used for rendering views in the admin area.
@@ -68,7 +71,10 @@ class SalesReportsController extends AdminController
     ) {
         parent::initController($request, $response, $logger);
         /** user code below */
+
         // Sets the base URL for admin-area links related to sales reports.
+        $this->fdModel = new FinancialDocumentModel();
+        $this->fdItemModel = new FinancialDocumentItemModel();        
         $this->adminLink = site_url(ADMIN_AREA . '/sales-reports/');
     }
 
@@ -229,11 +235,15 @@ class SalesReportsController extends AdminController
             ];
         }
 
+        $clientId = 1178;
+        $salesDataByCategory = $this->fdModel->getSalesByCategory($clientId);
+
+        $db = \Config\Database::connect();
+        $client = $db->table('clients')->select('title')->where('id', $clientId)->get()->getRow();
+
         // Define the view to be rendered.
         $view = $this->viewPrefix . 'salesreports';
-
-        // Render the view, passing all compiled report data.
-        return $this->render($view, [
+        $data = [
             'past7DaysCount' => $past7DaysCount,
             'past30DaysCount' => $past30DaysCount,
             'past90DaysCount' => $past90DaysCount,
@@ -252,11 +262,17 @@ class SalesReportsController extends AdminController
             'topPerformingProductsByCategory' => $topPerformingProductsByCategory,
             'salesAmountsPerCategory' => $salesAmountsPerCategory,
             'salesAmountsPerCustomer' => $salesAmountsPerCustomer,
-            'startDate' => $startDate, // The active start date for the report.
-            'endDate' => $endDate,     // The active end date for the report.
-            'today' => $today,         // Today's date.
-            'rangeLabel' => $rangeLabel, // Label indicating the selected date range.
-            'adminLink' => $this->adminLink, // Base admin link for this section.
-        ]);
+            'client' => $client,
+            'salesDataByCategory' => $salesDataByCategory,
+            'startDate' => $startDate,
+            'endDate' => $endDate,
+            'today' => $today,
+            'rangeLabel' => $rangeLabel,
+            'adminLink' => $this->adminLink,
+        ];
+        
+
+        // Render the view, passing all compiled report data.
+        return $this->render($view, $data);
     }
 }

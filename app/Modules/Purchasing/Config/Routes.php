@@ -138,10 +138,7 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Purchasing\Controllers']
         //$routes->post('approve/(:segment)', 'PurchaseOrderController::approve/$1', ['as' => 'purchaseorder-approve']);
         $routes->post('reject/(:segment)', 'PurchaseOrderController::reject/$1', ['as' => 'purchaseorder-reject']);
         $routes->post('send-to-vendor/(:segment)', 'PurchaseOrderController::sendToVendor/$1', ['as' => 'purchaseorder-send']);
-        $routes->post('cancel/(:segment)', 'PurchaseOrderController::cancel/$1', ['as' => 'purchaseorder-cancel']);  
-
-
-
+        $routes->post('cancel/(:segment)', 'PurchaseOrderController::cancel/$1', ['as' => 'purchaseorder-cancel']);
     });
 
     // --- Goods Receiving Vouchers Routes ---

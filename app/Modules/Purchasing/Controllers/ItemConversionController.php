@@ -93,8 +93,6 @@ class ItemConversionController extends AdminController
 
     }
 
-
-
         $results = $this->itemsMasterModel->searchItems($query, null, 20);
 
         $view = $this->viewPrefix . 'purchase_requisitions/partials/item_search_results';
@@ -104,8 +102,6 @@ class ItemConversionController extends AdminController
         ];
 
         return $this->render($view, $data);
-
-
 
     }
 
@@ -147,9 +143,9 @@ class ItemConversionController extends AdminController
         $this->prItemsModel->update($prItemId, $updateData);
 
         // Create alias for future matching (learning system)
-        if ($prItem->description !== $masterItem->title) {
-            $this->createItemAlias($itemId, $prItem->description);
-        }
+        // if ($prItem->description !== $masterItem->title) {
+        //     $this->createItemAlias($itemId, $prItem->description);
+        // }
 
         // Update item usage stats
         $this->itemsMasterModel->updateUsageStats($itemId);
@@ -195,7 +191,7 @@ class ItemConversionController extends AdminController
             $validationRules = [
                 'item_name' => [
                     'label' => 'Item name',
-                    'rules' => 'required|min_length[4]|max_length[250]',
+                    'rules' => 'required|min_length[3]|max_length[250]',
                 ],
                 'item_class' => [
                     'label' => 'Item class',
@@ -315,10 +311,11 @@ class ItemConversionController extends AdminController
             
             $this->prItemsModel->update($prItemId, $updateData);
             
-            // Create alias
-            if ($prItem->description !== $itemName) {
-                $this->createItemAlias($newItemId, $prItem->description);
-            }
+            // Create alias            
+        //   if ($prItem->description !== $itemName) {
+        //         $this->createItemAlias($newItemId, $prItem->description);
+        //     }
+            
             
             // Commit transaction
             $db->transComplete();
