@@ -1,8 +1,14 @@
 <div id="modal-backdrop" class="modal-backdrop fade show" style="display:block;" onclick="closeModal()"></div>
 
 <div class="modal fade show" id="modal" style="display:block;" aria-modal="true" role="dialog">
-    <div class="modal-dialog modal-lg">
-        <form method="post" action="<?= $adminLink . 'request-submit/' . (int) ($exit['id'] ?? 0) ?>">
+    <div class="modal-dialog modal-lg ">
+        <form
+            method="post"
+            action="<?= $adminLink . 'request-submit/' . (int) ($exit['id'] ?? 0) ?>"
+            hx-post="<?= $adminLink . 'request-submit/' . (int) ($exit['id'] ?? 0) ?>"
+            hx-target="this"
+            hx-swap="none">
+            <?= csrf_field() ?>
             <div class="modal-content">
                 <div class="modal-header border-0">
                     <h5 class="modal-title"><?= lang('Hr.exitApplicationForm') ?></h5>

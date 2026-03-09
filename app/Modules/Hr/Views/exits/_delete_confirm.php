@@ -2,7 +2,13 @@
 
 <div class="modal fade show" id="modal" style="display:block;" aria-modal="true" role="dialog">
     <div class="modal-dialog modal-dialog-centered">
-        <form action="<?= $adminLink . 'delete/' . esc($exit['id']) ?>" method="post">
+        <form
+            action="<?= $adminLink . 'delete/' . esc($exit['id']) ?>"
+            method="post"
+            hx-post="<?= $adminLink . 'delete/' . esc($exit['id']) ?>"
+            hx-target="#modals-container"
+            hx-swap="none">
+            <?= csrf_field() ?>
             <div class="modal-content">
                 <div class="modal-header border-0">
                     <h5 class="modal-title"><?= lang('Hr.delete') ?></h5>
