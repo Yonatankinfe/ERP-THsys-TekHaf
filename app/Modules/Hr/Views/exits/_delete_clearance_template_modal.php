@@ -2,7 +2,12 @@
 
 <div class="modal fade show" id="modal" style="display:block;" aria-modal="true" role="dialog">
     <div class="modal-dialog  modal-md">
-        <form method="post" action="<?= $adminLink . 'clearance-templates/delete/' . (int) ($template['id'] ?? 0) ?>">
+        <form
+            method="post"
+            action="<?= $adminLink . 'clearance/templates/delete/' . (int) ($template['id'] ?? 0) ?>"
+            hx-post="<?= $adminLink . 'clearance/templates/delete/' . (int) ($template['id'] ?? 0) ?>"
+            hx-target="#modals-container"
+            hx-swap="none">
             <?= csrf_field() ?>
             <div class="modal-content">
                 <div class="modal-header border-0">

@@ -86,6 +86,11 @@ class DepartmentsModel extends Model
                     ->first();
     }
     
+    public function getDepartmentsByHeadEmployeeId(int $employeeId): array
+    {
+        return $this->where('employee_id', $employeeId)->findAll();
+    }
+    
     /**
      * get department by hash id
      */

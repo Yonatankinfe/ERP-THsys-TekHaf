@@ -28,6 +28,8 @@ use App\Modules\Hr\Models\GradeModel;
 use App\Modules\Hr\Models\LevelModel;
 use App\Modules\Hr\Models\PositionsModel;
 use App\Modules\Hr\Models\EmployeePositionsModel;
+use App\Modules\Hr\Models\ExitsModel;
+use App\Modules\Hr\Models\ExitInterviewsModel;
 use Bonfire\Users\Models\UserModel;
 use App\Modules\Branches\Models\BranchesModel;
 use App\Modules\Departments\Models\DepartmentsModel;
@@ -1297,6 +1299,35 @@ class EmployeesController extends AdminController
 
         $employeeJobTitle = $this->employeesModel->getLatestPositionTitle($emplyeeID);
 
+        $latestExit        = null;
+        $latestExitInterview = null;
+
+        try {
+            $exitsModel = new ExitsModel();
+            $latestExit = $exitsModel
+                ->where('employee_id', (int) $employee->id)
+                ->orderBy('requested_at', 'DESC')
+                ->first();
+
+            if (! $latestExit) {
+                $latestExit = $exitsModel
+                    ->where('employee_id', (int) $employee->id)
+                    ->orderBy('id', 'DESC')
+                    ->first();
+            }
+
+            if ($latestExit && ! empty($latestExit['id'])) {
+                $exitInterviewsModel = new ExitInterviewsModel();
+                $latestExitInterview = $exitInterviewsModel
+                    ->where('employee_exit_id', (int) $latestExit['id'])
+                    ->orderBy('id', 'DESC')
+                    ->first();
+            }
+        } catch (\Throwable $e) {
+            $latestExit          = null;
+            $latestExitInterview = null;
+        }
+
         $view = $this->viewPrefix . "employees/show";
         $data = [
             "policeDocument" => $policeDocument,
@@ -1319,6 +1350,8 @@ class EmployeesController extends AdminController
             'employeeJobTitle' => $employeeJobTitle,
             'employeeLoans' => $employeeLoans,
             'employeeLoanStats' => $employeeLoanStats,
+            'latestExit' => $latestExit,
+            'latestExitInterview' => $latestExitInterview,
         ];
 
         return $this->render($view, $data);

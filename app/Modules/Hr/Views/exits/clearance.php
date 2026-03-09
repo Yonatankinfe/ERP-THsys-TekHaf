@@ -19,7 +19,7 @@
                     <button
                         type="button"
                         class="btn btn-outline-secondary rounded-pill"
-                        hx-get="<?= $adminLink . 'clearance-certificate-modal/' . ($exit['hash_id'] ?? $exit['id']) ?>"
+                        hx-get="<?= $adminLink . 'clearance/certificate-modal/' . ($exit['hash_id'] ?? $exit['id']) ?>"
                         hx-target="#modals-container"
                         hx-trigger="click"
                         hx-swap="innerHTML">
@@ -50,66 +50,21 @@
                 </tr>
             </thead>
             <tbody>
-                <?php if (empty($clearances)): ?>
-                    <tr>
-                        <td colspan="5" class="text-center text-muted">
-                            <?= lang('Hr.noClearanceItems') ?>
-                        </td>
-                    </tr>
-                <?php else: ?>
-                    <?php foreach ($clearances as $item): ?>
-                        <tr>
-                            <td><?= esc(strtoupper($item['item_type'])) ?></td>
-                            <td><?= (int) ($item['priority'] ?? 1) ?></td>
-                            <td><?= esc($item['label']) ?></td>
-                            <td>
-                                <?php
-                                    $status     = (string) ($item['status'] ?? '');
-                                    $statusKey  = strtolower(trim($status));
-                                    $badgeClass = match ($statusKey) {
-                                        'completed' => 'bg-success',
-                                        'waived'    => 'bg-warning text-dark',
-                                        'pending'   => 'bg-secondary',
-                                        default     => 'bg-secondary',
-                                    };
-                                ?>
-                                <span class="badge <?= esc($badgeClass) ?>">
-                                    <?= esc($status) ?>
-                                </span>
-                            </td>
-                            <td><?= esc($item['notes'] ?? '') ?></td>
-                            <td class="text-end">
-                                <?php
-                                    $itemTypeUpper = mb_strtoupper((string) ($item['item_type'] ?? ''));
-                                    $canUpdateItem = ! empty($canUpdateAll) || (! empty($headDeptTitles) && in_array($itemTypeUpper, $headDeptTitles, true));
-                                ?>
-
-                                <form method="post" action="<?= $adminLink . 'clearance/update/' . $item['id'] ?>" class="d-inline-flex align-items-center gap-2">
-                                    <?= csrf_field() ?>
-                                    <select name="status" class="form-select form-select-sm" <?= $canUpdateItem ? '' : 'disabled' ?>>
-                                        <option value="pending" <?= $item['status'] === 'pending' ? 'selected' : '' ?>>pending</option>
-                                        <option value="completed" <?= $item['status'] === 'completed' ? 'selected' : '' ?>>completed</option>
-                                        <option value="waived" <?= $item['status'] === 'waived' ? 'selected' : '' ?>>waived</option>
-                                    </select>
-                                    <input
-                                        type="text"
-                                        name="notes"
-                                        class="form-control form-control-sm"
-                                        value="<?= esc($item['notes'] ?? '') ?>"
-                                        placeholder="<?= lang('Hr.clearanceNotesPlaceholder') ?>"
-                                        <?= $canUpdateItem ? '' : 'disabled' ?>
-                                    >
-                                    <button type="submit" class="btn btn-sm btn-primary" <?= $canUpdateItem ? '' : 'disabled' ?>>
-                                        <?= lang('Hr.update') ?>
-                                    </button>
-                                </form>
-                            </td>
-                        </tr>
-                    <?php endforeach; ?>
-                <?php endif; ?>
+                <?= $this->include('App\Modules\Hr\Views\exits\_clearance_tbody') ?>
             </tbody>
         </table>
     </div>
 </div>
+
+<div id="modals-container"></div>
+
+<script>
+    function closeModal() {
+        var container = document.getElementById('modals-container');
+        if (container) {
+            container.innerHTML = '';
+        }
+    }
+</script>
 
 <?php $this->endSection() ?>
