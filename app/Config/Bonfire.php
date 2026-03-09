@@ -91,6 +91,7 @@ class Bonfire extends BonfireBonfire
         'documents-list' => 30,
         'disciplines-list' => 31,
         'grievances-list' => 32,
+        'exits-list' => 33,
         'qpmmetrics-list' => 33,     
         'pages-list' => 34,
         'user-list' => 35,
