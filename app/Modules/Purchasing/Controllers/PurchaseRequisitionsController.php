@@ -53,10 +53,8 @@ class PurchaseRequisitionsController extends AdminController
         $this->departmentModel = new DepartmentsModel();
         $this->userModel = new UserModel();
         $this->poModel = new PurchaseOrderModel();
-
-        $this->now = date('Y-m-d H:i:s');
         $this->today = date('Y-m-d');
-
+        $this->now = date('Y-m-d H:i:s');
         $this->adminLink = site_url(
             ADMIN_AREA . '/purchasing/purchase-requisitions/',
         );
@@ -80,7 +78,6 @@ class PurchaseRequisitionsController extends AdminController
             ],
         );
     }
-
 
     /**
      * Fetches Purchase Requisitions data for DataTables.
@@ -113,7 +110,6 @@ class PurchaseRequisitionsController extends AdminController
             );
 
             $referenceNumber = 'PR-' . esc($record->reference_number);
-
             $referenceNumberLink =
     "<a href='" . url_to('purchaserequisition-show', $hashId) . "'>" . $referenceNumber . '</a>';
 
@@ -143,14 +139,11 @@ class PurchaseRequisitionsController extends AdminController
                 $editLink = null;
             }
 
-
             $buttons =
                 "<div class='dropdown'><button class='btn btn-default btn-sm dropdown-toggle btn-3-dots' type='button' data-bs-toggle='dropdown' aria-expanded='false'></button><ul class='dropdown-menu'>" .
-                $showLink .
-                
+                $showLink .                
                 $editLink .
                 '</ul></div>';
-
 
             $dataSet[] = [
                 $referenceNumberLink,
@@ -163,11 +156,8 @@ class PurchaseRequisitionsController extends AdminController
                 $buttons,
             ];
         }
-
         return $this->response->setJSON(['data' => $dataSet]);
     }
-
-
 
     /**
      * Fetches and displays a list of all purchase requisitions.
@@ -250,7 +240,6 @@ class PurchaseRequisitionsController extends AdminController
      */
     public function getFreeTextItems()
     {
-
         $freeTextItems = $this->prItemModel->getItemsWithoutValidId();
         $view = $this->viewPrefix . 'purchase_requisitions/free_text_items_list';
         $data = [
@@ -308,8 +297,7 @@ class PurchaseRequisitionsController extends AdminController
         // Extract the number part from the reference number
         $referenceNumber = $this->prModel->generateNextReferenceNumber(
             $lastReferenceNumber,
-        );        
-
+        );
 
         $view = $this->viewPrefix . 'purchase_requisitions/form';
         $data = [
@@ -323,7 +311,6 @@ class PurchaseRequisitionsController extends AdminController
             ];
         
         return $this->render($view, $data);
-
     }
 
     /**
@@ -403,7 +390,6 @@ class PurchaseRequisitionsController extends AdminController
         
         return $this->render($view, $data);
     }
-
 
 
     /**
@@ -718,7 +704,6 @@ class PurchaseRequisitionsController extends AdminController
 
         return $this->render($view, $data);
     }
-
     
 
     /**
@@ -727,7 +712,6 @@ class PurchaseRequisitionsController extends AdminController
      * Method Name: submitForApproval
      * Purpose: Changes the requisition's status from 'draft' to 'pending'. This name clearly shows what the user is doing.
      */
-
     public function submitForApproval()
     {
         // Your code to change the status to 'pending'
@@ -842,7 +826,6 @@ class PurchaseRequisitionsController extends AdminController
         $items = $this->prItemModel->getItemsForRequisition(
             $requisition->id,
         );
-
         
         return $this->render(
             $this->viewPrefix .
@@ -857,11 +840,12 @@ class PurchaseRequisitionsController extends AdminController
         );
     }
 
-
+    /**
+     * Approve requisition
+     */
     public function approveRequisition()
     {
         // Your code to change the status to 'approved'
-
         $hashId = $this->request->getPost('hash_id');
         $requisition = $this->prModel->getRequisitionsByHashId(
             $hashId,
@@ -1090,6 +1074,68 @@ class PurchaseRequisitionsController extends AdminController
             ]);
         }
     }
+
+
+    /**
+     * Converts a Purchase Requisition to a Purchase Order
+     * 
+     * This method automates the conversion process when a Procurement Officer initiates
+     * the conversion from the user interface. It handles the core business logic
+     * of transforming a purchase requisition (internal inventory request) into a 
+     * purchase order (external procurement request).
+     * 
+     * Workflow:
+     * 1. Accepts a Purchase Requisition ID as input
+     * 2. Delegates the conversion logic to the PurchaseRequisitionModel
+     * 3. Handles success/error responses with appropriate user feedback
+     * 4. Redirects to the appropriate views based on outcome
+     * 
+     * @param int $prId The ID of the Purchase Requisition to be converted
+     * @return \CodeIgniter\HTTP\RedirectResponse Redirects to appropriate page with flash message
+     * 
+     * @throws \Exception If the model operation fails (handled by error redirect)
+     * 
+     * Usage Scenario:
+     * - Procurement Officer reviews a Purchase Requisition and determines items need to be purchased
+     * - Procurement Officer clicks "Convert to Purchase Order" button
+     * - This method is invoked via the corresponding route
+     * - System creates a new Purchase Order with items from the Purchase Requisition
+     * - User is redirected to edit the new PO for final review and submission
+     */
+    public function convertPo(int $prId)
+    {
+        
+        $prId = intval($prId);
+        // 1. Load the models
+        $prModel = model($this->modelPrefix . 'PurchaseRequisitionModel');
+        $poModel = model($this->modelPrefix . 'PurchaseOrderModel');
+        $srModel = model($this->modelPrefix . 'StoreRequisitionModel');
+
+
+        // 2. Security Check: Make sure the PR exists and is Approved
+        $pr = $prModel->find($prId);
+        if (!$pr || $pr->approval_status !== 'approved') {
+            return redirect()->back()->with('error', 'Only approved purchase requisitions can be converted to purchase orders.');
+        }
+
+        // 3. Logic Check: Don't convert if it was already converted
+        if ($pr->is_converted_to_po == 1) {
+            return redirect()->back()->with('error', 'This purchase requisition has already been converted to a purchase order.');
+        }
+
+        // 4. Run the conversion
+        $newPoHashId = $poModel->createFromPurchaseRequisition($prId);
+
+        if ($newPoHashId) {
+            // Redirect the procurement_officer to the new PO so they can check it
+            return redirect()->to(site_url("admin/purchasing/purchase-orders/edit/$newPoHashId"))
+                             ->with('message', 'PR successfully converted to PO Draft.');
+        }
+
+        return redirect()->back()->with('error', 'Unable to convert. Please try again.');
+    }    
+
+    
 
     /**
      * Autocomplete item search for use in dynamic form fields.

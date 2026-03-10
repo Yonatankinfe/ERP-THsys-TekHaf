@@ -91,6 +91,10 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Purchasing\Controllers']
         $routes->post('returnToDraft', 'PurchaseRequisitionsController::returnToDraft');   
         $routes->post('approveRequisition', 'PurchaseRequisitionsController::approveRequisition');
         $routes->post('approve', 'PurchaseRequisitionsController::approve');
+        
+        // Route to convert a Purchase Requisition to a Purchase Order
+        $routes->get('convert-po/(:num)', 'PurchaseRequisitionsController::convertPo/$1', ['as' => 'purchase-requisition-convert-po']);
+                
     });
 
     // Purchase Orders Master Routes ---

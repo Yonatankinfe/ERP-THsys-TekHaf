@@ -168,6 +168,23 @@ class PurchaseRequisitionModel extends Model
         return $data;
     }
 
+
+    /**
+     * Retrieve an pr by its ID.
+     *
+     * This method queries the database to find a single record
+     * that matches the provided ID. If found, it returns
+     * the sr; otherwise, it returns null.
+     *
+     * @param string $id The ID of the pr to retrieve.
+     * @return object|null The retrieved sr object or null if not found.
+     */
+    public function getPRsById(int $id)
+    {
+        return $this->where('id', $id)->first();
+    }    
+
+
     /**
      * Retrieve an requisition by its hash ID.
      *
