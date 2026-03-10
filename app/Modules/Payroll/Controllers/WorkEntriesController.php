@@ -37,6 +37,29 @@ class WorkEntriesController extends AdminController
         $this->adminLink = site_url(ADMIN_AREA . '/payroll/work-entries/');
     }
 
+    protected function renderIndexForPeriod(int $year, int $month)
+    {
+        $workEntries  = $this->workEntriesModel->getCalendarEntriesByMonth($year, $month);
+        $stats        = $this->workEntriesModel->getWorkEntriesStats();
+        $calendarData = $this->organizeEntriesForCalendar($workEntries, $year, $month);
+
+        $departmentsModel = model(DepartmentsModel::class);
+        $departments      = $departmentsModel->getActiveDepartments();
+
+        $view = $this->viewPrefix . 'index';
+        $data = [
+            'workEntries'  => $workEntries,
+            'calendarData' => $calendarData,
+            'stats'        => $stats,
+            'currentYear'  => $year,
+            'currentMonth' => $month,
+            'adminLink'    => $this->adminLink,
+            'departments'  => $departments,
+        ];
+
+        return $this->render($view, $data);
+    }
+
     public function index()
     {
         if (! auth()->user()->can('payroll.list')) {
@@ -327,7 +350,9 @@ class WorkEntriesController extends AdminController
                 ]);
             }
 
-            return redirect()->back()->with('error', $message);
+            return redirect()
+                ->to($this->adminLink)
+                ->with('error', $message);
         }
 
         $approvedCount = 0;
