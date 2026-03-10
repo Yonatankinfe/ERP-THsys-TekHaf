@@ -37,6 +37,13 @@ class Module extends BaseModule
             'url'        => ADMIN_AREA . '/payroll/work-entries',
             'permission' => 'payroll.view',
         ]));
+
+        $sidebar->menu('sidebar')->collection('content')->addItem(new MenuItem([
+            'title'      => 'Work Entries',
+            'url'        => ADMIN_AREA . '/payroll/work-entries',
+            'fontAwesomeIcon' => 'fas fa-calendar-check',
+            'permission' => 'payroll.list',
+        ]));
         
         $payrollCollection->addItem(new MenuItem([
             'title'      => 'Banks',
