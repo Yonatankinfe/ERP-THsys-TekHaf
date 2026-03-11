@@ -121,7 +121,7 @@ hx-swap='innerHTML' _='on htmx:afterOnLoad wait 10ms then add .show to #modal th
       </div>
     </div>
 
-    <?= view('App\Modules\Purchasing\Views\purchase_orders\_header_info', ['supplier' => $supplier, 'record' => $record, 'requestor' => $requestor, 'approver' => $approver, 'record' => $record]) ?>
+    <?= view('App\Modules\Purchasing\Views\purchase_orders\_header_info', ['record' => $record]) ?>
 
 </x-admin-box>
 

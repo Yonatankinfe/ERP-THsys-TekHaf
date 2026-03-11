@@ -2,35 +2,35 @@
   <div class="col-md-6">
     <h6><?= mb_strtoupper(lang('Purchasing.labelOrderedTo')) ?></h6>
 
-<?php if (!empty($supplier)): ?>
+<?php if (!empty($record)): ?>
     <p>
         <?php 
         // Check if it's an array or object and access appropriately
-        if (is_array($supplier)) {
-            echo mb_strtoupper($supplier['name'] ?? 'N/A') . '<br>';
+        if (is_array($record)) {
+            echo mb_strtoupper($record['supplier_name'] ?? 'N/A') . '<br>';
         } else {
-            echo mb_strtoupper($supplier->name ?? 'N/A') . '<br>';
+            echo mb_strtoupper($record->supplier_name ?? 'N/A') . '<br>';
         }
         
         // TIN
-        if (is_array($supplier)) {
-            if (!empty($supplier['tin'])) echo 'TIN: ' . $supplier['tin'] . '<br>';
+        if (is_array($record)) {
+            if (!empty($record['supplier_tin'])) echo 'TIN: ' . $record['supplier_tin'] . '<br>';
         } else {
-            if (!empty($supplier->tin)) echo 'TIN: ' . $supplier->tin . '<br>';
+            if (!empty($record->supplier_tin)) echo 'TIN: ' . $record->supplier_tin . '<br>';
         }
         
         // Phone
-        if (is_array($supplier)) {
-            echo 'Tel: ' . ($supplier['phone'] ?? '') . '<br>';
+        if (is_array($record)) {
+            echo 'Tel: ' . ($record['supplier_phone'] ?? '') . '<br>';
         } else {
-            echo 'Tel: ' . ($supplier->phone ?? '') . '<br>';
+            echo 'Tel: ' . ($record->supplier_phone ?? '') . '<br>';
         }
         
         // Email
-        if (is_array($supplier)) {
-            if (!empty($supplier['primary_email'])) echo 'Email: ' . $supplier['primary_email'];
+        if (is_array($record)) {
+            if (!empty($record['supplier_primary_email'])) echo 'Email: ' . $record['supplier_primary_email'];
         } else {
-            if (!empty($supplier->primary_email)) echo 'Email: ' . $supplier->primary_email;
+            if (!empty($record->supplier_primary_email)) echo 'Email: ' . $record->supplier_primary_email;
         }
         ?>
     </p>
@@ -54,9 +54,9 @@
         <?php endif ?>
     </p>
     
-    <?php if($record->approval_status === 'approved' &&  isset($approver)): ?>
+    <?php if($record->approval_status === 'approved' &&  isset($record)): ?>
 
-     <p class="mb-1"><?= lang('Purchasing.labelApprovedBy') ?><?= lang('Purchasing.colon') ?> <?= $approver->first_name ?> <?= $approver->last_name ?></p>
+     <p class="mb-1"><?= lang('Purchasing.labelApprovedBy') ?><?= lang('Purchasing.colon') ?> <?= $record->approver_first_name ?> <?= $record->approver_last_name ?></p>
      <p class="mb-1"><?= lang('Purchasing.labelApprovedAt') ?><?= lang('Purchasing.colon') ?> <?= $record->approved_at ?></p>
 
    <?php endif ?>
