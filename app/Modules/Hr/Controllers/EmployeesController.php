@@ -1040,60 +1040,62 @@ class EmployeesController extends AdminController
             $annualType = $this->leaveTypeModel->getAnnualleave();
 
             if ($annualType) {
+                $hireDate    = new \DateTime($employee->hire_date);
+                $hireMonth   = (int) $hireDate->format('m');
+                $hireYear    = (int) $hireDate->format('Y');
 
-                $hireDate = new \DateTime($employee->hire_date);
-                $currentDate = new \DateTime();
-                $tenure = $currentDate->diff($hireDate);
-                $tenureYears = $tenure->y;
+                $renewalMonth = (int) $annualType->renewed_date; // 1–12
 
-                
-                $hireYear = (int) $hireDate->format('Y');
-                $currentYear = (int) $currentDate->format('Y');
+                // Find the NEXT renewal date on or after hire date
+                // If hire month <= renewal month in same year, renewal is this year
+                // Otherwise, renewal is next year
+                if ($hireMonth <= $renewalMonth) {
+                    $nextRenewalYear = $hireYear;
+                } else {
+                    $nextRenewalYear = $hireYear + 1;
+                }
 
-                if ($hireYear < $currentYear) {
+                $nextRenewalDate = new \DateTime("{$nextRenewalYear}-{$renewalMonth}-01");
+
+                // Total months in a cycle
+                $totalMonths = 12;
+
+                // Months from hire month to next renewal month (inclusive of renewal, exclusive of hire)
+                // i.e. how many months the employee will WORK before first renewal
+                if ($hireMonth <= $renewalMonth) {
+                    $monthsRemaining = $renewalMonth - $hireMonth;
+                } else {
+                    $monthsRemaining = (12 - $hireMonth) + $renewalMonth;
+                }
+
+                // If hired exactly on renewal month → full balance
+                if ($monthsRemaining === 0) {
                     $balance = $annualType->quantity;
-                } 
-                elseif($hireYear == $currentYear)
-                {
-                    $hire_month = (int) $hireDate->format('m');
-                    $renewal_month = (int) $annualType->renewed_date; // Assuming renewal_month is a property of $annualType (integer 1-12)
+                } else {
+                    $balance = $annualType->quantity * ($monthsRemaining / $totalMonths);
 
-                    if ($hire_month < $renewal_month) {
-                        $months_remaining = $renewal_month - $hire_month;
-                    } else {
-                        $months_remaining = 12 - ($hire_month - $renewal_month);
-                    }
-                   $balance = $annualType->quantity * ($months_remaining / 12);
+                    // Custom rounding: round normally except .5 stays as .5
+                    $integerPart = floor($balance);
+                    $frac        = $balance - $integerPart;
 
-                    // Custom rounding logic
-                    $integer_part = floor($balance);
-                    $frac = $balance - $integer_part;
                     if ($frac > 0.5) {
                         $balance = ceil($balance);
                     } elseif ($frac < 0.5) {
                         $balance = floor($balance);
                     } else {
-                        // frac == 0.5, leave as .5
-                        $balance = $integer_part + 0.5;
+                        $balance = $integerPart + 0.5; // keep .5
                     }
                 }
-                
-                else {
-
-                    $balance = $annualType->quantity;
-                }
-                
 
                 // Insert leave balance
                 $leaveData = [
-                    'employee_id'    => $employee->id,
+                    'employee_id'     => $employee->id,
                     'hash_id'         => $this->generateUniqueHashId(),
-                    'leave_type_id'  => $annualType->id,
+                    'leave_type_id'   => $annualType->id,
                     'current_balance' => $balance,
-                    'data'           => $employee->hire_date, // Optional, can store JSON if needed
-                    'note'           => 'Initial annual leave balance',
-                    'status'         => 'active', // Assume a default status
-                    //'created_by'     => auth()->user()->id,
+                    'data'            => $employee->hire_date,
+                    'note'            => 'Initial annual leave balance',
+                    'status'          => 'active',
                 ];
 
                 $this->leaveBalanceModel->insert($leaveData);

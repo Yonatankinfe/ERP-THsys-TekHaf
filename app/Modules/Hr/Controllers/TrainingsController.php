@@ -249,7 +249,7 @@ class TrainingsController extends AdminController
 
         $data = [
             'id'     => $training->id,     // ensure this matches your PK
-            'status' => 'pending'
+            'status' => 'scheduled'
         ];
 
         if ($this->trainingsModel->save($data)) {
@@ -786,7 +786,7 @@ class TrainingsController extends AdminController
 
                     $docData = [
                         'hash_id'         => $this->generateUniqueHashId(),
-                        'document_number' => 'TR-CO-' . date('Y') . '-' . str_pad($training->id, 4, '0', STR_PAD_LEFT),
+                        'document_number' => 'TR-CO-' . date('Y') . '-' . mt_rand(1000, 9999),
                         'document_type'   => '', // Course Outline
                         'type_id'       => '6',
                         'path'            => 'uploads/documents/training/' . $newName,
@@ -836,7 +836,7 @@ class TrainingsController extends AdminController
 
                         $docData = [
                             'hash_id'         => $this->generateUniqueHashId(),
-                            'document_number' => 'TR-TD-' . date('Y') . '-' . str_pad($training->id, 4, '0', STR_PAD_LEFT) . '-' . count($uploadedDocumentIds),
+                            'document_number' => 'TR-TD-' . date('Y') . '-' . str_pad($training->id, 4, '0', STR_PAD_LEFT) . '-' . mt_rand(1000, 9999),
                             'document_type'   => '', // Trainer Documents
                             'type_id'       => '7',
                             'path'            => 'uploads/documents/training/' . $newName,
