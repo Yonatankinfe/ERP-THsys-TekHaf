@@ -89,7 +89,21 @@
                             <option value=""><?= lang('Hr.exitInterviewSelectRating') ?></option>
                             <?php for ($i = 1; $i <= 5; $i++): ?>
                                 <option value="<?= $i ?>" <?= $satisfactionRating === $i ? 'selected' : '' ?>>
-                                    <?= $i ?> - <?= $i === 1 ? lang('Hr.satisfactionVeryLow') : ($i === 5 ? lang('Hr.satisfactionVeryHigh') : '') ?>
+                                    <?php
+                                        $ratingLabel = '';
+                                        if ($i === 1) {
+                                            $ratingLabel = lang('Hr.satisfactionVeryLow') ?? 'Very low';
+                                        } elseif ($i === 2) {
+                                            $ratingLabel = 'Low';
+                                        } elseif ($i === 3) {
+                                            $ratingLabel = 'Medium';
+                                        } elseif ($i === 4) {
+                                            $ratingLabel = 'High';
+                                        } elseif ($i === 5) {
+                                            $ratingLabel = lang('Hr.satisfactionVeryHigh') ?? 'Very high';
+                                        }
+                                    ?>
+                                    <?= $i ?> - <?= esc($ratingLabel) ?>
                                 </option>
                             <?php endfor; ?>
                         </select>
