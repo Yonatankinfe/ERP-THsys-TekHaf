@@ -23,6 +23,7 @@
                         <ul class="odoo-stepper">
                             <li class="step <?= $status === 'draft' ? 'active' : '' ?>"><?= lang('Hr.statusDraft') ?></li>
                             <li class="step <?= $status === 'submitted' ? 'active' : '' ?>"><?= lang('Hr.statusSubmitted') ?></li>
+                            <li class="step <?= in_array($status, ['interview_pending', 'interview_completed'], true) ? 'active' : '' ?>"><?= lang('Hr.statusExitInterview') ?></li>
                             <li class="step <?= $status === 'clearing' ? 'active' : '' ?>"><?= lang('Hr.statusClearing') ?></li>
                             <li class="step <?= $status === 'completed' ? 'active' : '' ?>"><?= lang('Hr.statusCompleted') ?></li>
                             <li class="step <?= in_array($status, ['approved', 'rejected'], true) ? 'active' : '' ?>"><?= lang('Hr.statusApproved') ?> / <?= lang('Hr.statusRejected') ?></li>

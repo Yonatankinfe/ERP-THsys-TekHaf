@@ -825,7 +825,8 @@ class AuthGroups extends BonfireAuthGroups
             'trainings.*',
             'transfers.*',
             'documents.*',
-            'loans.*'
+            'loans.*',
+            'exits.*'
 
         ],
         'admin' => [
