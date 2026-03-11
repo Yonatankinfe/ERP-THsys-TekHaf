@@ -44,8 +44,11 @@
                 </div>
 
                 <div class="modal-footer border-top-0">
-                    <button type="submit" class="btn btn-primary rounded-pill">
-                        <?= lang('WorkEntries.save') ?>
+                    <button id="mass-approve-submit-btn" type="submit" class="btn btn-primary rounded-pill">
+                        <span class="mass-approve-btn-text"><?= lang('WorkEntries.save') ?></span>
+                        <span class="htmx-indicator ms-2" aria-hidden="true">
+                            <span class="spinner-border spinner-border-sm" role="status"></span>
+                        </span>
                     </button>
                     <button type="button" class="btn btn-light rounded-pill" onclick="closeModal()"><?= lang('WorkEntries.cancel') ?></button>
                 </div>
@@ -53,3 +56,33 @@
         </div>
     </div>
 </div>
+
+<style>
+    #mass-approve-submit-btn.is-loading {
+        cursor: progress;
+    }
+
+    #mass-approve-submit-btn .htmx-indicator {
+        display: none;
+    }
+
+    #mass-approve-submit-btn.is-loading .htmx-indicator,
+    #mass-approve-submit-btn.htmx-request .htmx-indicator {
+        display: inline-flex;
+    }
+</style>
+
+<script>
+    document.addEventListener('submit', function (evt) {
+        var form = evt.target;
+        if (!form || form.action.indexOf('mass-approve') === -1) {
+            return;
+        }
+
+        var btn = document.getElementById('mass-approve-submit-btn');
+        if (btn) {
+            btn.disabled = true;
+            btn.classList.add('is-loading');
+        }
+    });
+</script>

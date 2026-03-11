@@ -120,6 +120,7 @@ class EmployeePdfService
             ->first();
 
         $nextNumber = random_int(10000, 99999);
+        
 
         $documentNumber = $prefix . sprintf("%03d", $nextNumber);
 

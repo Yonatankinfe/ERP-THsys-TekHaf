@@ -44,8 +44,9 @@
             "block-insecure": false
         },
         "allow-plugins": {
-            "php-http/discovery": true
-        }
+        "php-http/discovery": true
+    }      
+
     },
     "scripts": {
         "test": "phpunit"

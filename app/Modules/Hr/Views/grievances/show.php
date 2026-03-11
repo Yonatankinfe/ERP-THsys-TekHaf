@@ -122,12 +122,7 @@
                             <span class="text-truncate">+251<?= ' '.esc($employee->cell_phone) ?></span>
                         </div>
 
-                        <div class="d-flex flex-column">
-                            <div class="d-flex align-items-center gap-2 text-muted small">
-                                <i class="bi bi-briefcase text-info"></i>
-                                <span class="text-truncate"><?= esc($employee->job_title ?? 'N/A') ?></span>
-                            </div>
-                        </div>
+                        
                         
                         <div class="d-flex align-items-center gap-2 text-muted small">
                             <i class="bi bi-building text-info"></i>
