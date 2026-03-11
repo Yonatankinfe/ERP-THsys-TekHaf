@@ -86,7 +86,7 @@ class EmployeePdfService
             'companyTelephone'   => '+251 ' . htmlspecialchars($company->telephone_number ?? 'Not Provided'),
             'companyEmail'       => htmlspecialchars($company->email ?? 'Not Provided'),
             'generalManager'     => htmlspecialchars($company->general_manager_name ?? 'General Manager'),
-            'companyLogo'        => FCPATH . 'assets/img/Africa-Insurance-Company-AIC-Logo.jpg',
+            'companyLogo'        => FCPATH . 'assets/img/companyLogo.png',
             'generatedDate'      => date('Y-m-d'),
             'effectiveDate'      => !empty($employee->status_updated_at)
                 ? date('Y-m-d', strtotime($employee->status_updated_at))
@@ -106,7 +106,7 @@ class EmployeePdfService
         $prefix = $prefixes[$type];
 
         $document = $this->documentsModel
-            ->where('employee_id', $employeeId)
+            ->where('type_id', $employeeId)
             ->where('document_type', $type)
             ->first();
 
@@ -119,9 +119,8 @@ class EmployeePdfService
             ->orderBy('id', 'DESC')
             ->first();
 
-        $nextNumber = $last
-            ? (int)str_replace($prefix, '', $last->document_number) + 1
-            : 1;
+        $nextNumber = random_int(10000, 99999);
+        
 
         $documentNumber = $prefix . sprintf("%03d", $nextNumber);
 
@@ -167,7 +166,7 @@ class EmployeePdfService
         $pdf->SetCreator(PDF_CREATOR);
         $pdf->SetAuthor($data['companyName']);
         $pdf->SetTitle($config['title']);
-        $pdf->SetHeaderData('', 20, $data['companyName'], "{$data['companyAddress']}\n{$data['companyTelephone']} | {$data['companyEmail']}");
+        //$pdf->SetHeaderData('', 20, $data['companyName'], "{$data['companyAddress']}\n{$data['companyTelephone']} | {$data['companyEmail']}");
         $pdf->setHeaderFont([PDF_FONT_NAME_MAIN, '', 10]);
         $pdf->setFooterFont([PDF_FONT_NAME_DATA, '', 8]);
         $pdf->SetMargins(20, 30, 20);
@@ -176,26 +175,74 @@ class EmployeePdfService
         $pdf->SetAutoPageBreak(true, 15);
         $pdf->AddPage();
 
-        // Logo
-        if (file_exists($data['companyLogo'])) {
-            $pdf->Image($data['companyLogo'], 10, 10, 20, 20, 'JPG', '', 'T', false, 300, 'L');
-        }
+        // Dynamic document type for bottom middle cell (matches your "LETTERFORM" example)
+        $letterForm = ($type === 'offer_letter') 
+            ? 'OFFER LETTER' 
+            : 'PERMANENT EMPLOYMENT LETTER';
 
-        // Date & Document Number
-        $dateHtml = "<p style='text-align: right; font-size: 10pt;'>
-            Date: <u>{$data['generatedDate']}</u><br/>
-            Document number: <u>$documentNumber</u>
-        </p>";
-        $pdf->writeHTMLCell(60, 20, 140, 60, $dateHtml, 0, 1, false, true, 'R');
+        // Get page number aliases
+        $numPageAlias = $pdf->getAliasNumPage();
+        $totalPagesAlias = $pdf->getAliasNbPages();
 
-        // Greeting
+        // Custom header table (exactly 3 columns, 2 rows, matches your image)
+        $headerHtml = '
+        <table border="1" cellpadding="5" cellspacing="0" style="width:100%; border-collapse:collapse; border:1px solid #000000;">
+            <tr>
+                <!-- Column 1: Logo (replaces "TH") -->
+                <td width="17%" style="text-align:center; vertical-align:middle; background-color:#f0f0f0; border:1px solid #000000; height:52px;">
+                    ' . (file_exists($data['companyLogo']) 
+                        ? '<img src="' . $data['companyLogo'] . '" width="58" height="48" style="margin:auto;" />' 
+                        : '<strong style="font-size:28pt; color:#333;">TH</strong>') . '
+                </td>
+                
+                <!-- Column 2: Company name -->
+                <td width="53%" style="text-align:center; vertical-align:middle; border:1px solid #000000; font-size:11.5pt; font-weight:bold;">
+                    Company Name:<br>
+                    <span style="font-size:13pt;">' . $data['companyName'] . '</span>
+                </td>
+                
+                <!-- Column 3: Document number + Page (top-right cell) -->
+                <td width="30%" style="text-align:center; vertical-align:top; border:1px solid #000000; font-size:9.5pt; line-height:1.3;">
+                    Document number: <strong>' . htmlspecialchars($documentNumber) . '</strong><br>
+                    Page: Page ' . $numPageAlias . ' of ' . $totalPagesAlias . '
+                </td>
+            </tr>
+            
+            <tr>
+                <!-- Column 1 bottom: TITLE -->
+                <td width="17%" style="text-align:center; vertical-align:middle; background-color:#f0f0f0; border:1px solid #000000; font-size:10pt; font-weight:bold;">
+                    TITLE
+                </td>
+                
+                <!-- Column 2 bottom: LETTERFORM (dynamic) -->
+                <td width="53%" style="text-align:center; vertical-align:middle; border:1px solid #000000; font-size:13.5pt; font-weight:bold;">
+                    ' . $letterForm . '
+                </td>
+                
+                <!-- Column 3 bottom: empty -->
+                <td width="30%" style="border:1px solid #000000;"></td>
+            </tr>
+        </table>
+        ';
+
+        $pdf->writeHTML($headerHtml, true, false, true, false, '');
+
+        // === Place Date right below the table (right-aligned, only date now) ===
+        $pdf->SetY($pdf->GetY() + 6);
+        $dateHtml = '<p style="text-align:right; font-size:10pt;">
+            Date: <u>' . $data['generatedDate'] . '</u>
+        </p>';
+        $pdf->writeHTMLCell(70, 15, 135, $pdf->GetY(), $dateHtml, 0, 1, false, true, 'R');
+
+        // === Move the rest of the content down (updated Y positions) ===
+        // Greeting (was at y=80)
         $greetingHtml = "<p><strong>Dear {$data['employeeName']},</strong><br>
             <u><strong>{$data['placeOfAssignment']}</strong></u></p>";
-        $pdf->writeHTMLCell(60, 20, 20, 80, $greetingHtml, 0, 1, false, true, 'L');
+        $pdf->writeHTMLCell(80, 20, 20, $pdf->GetY() + 12, $greetingHtml, 0, 1, false, true, 'L');
 
-        // Subject
+        // Subject (was at y=100)
         $subjectHtml = "<h4 style='text-align:center;'>Subject: <u>{$config['subject']}</u></h4>";
-        $pdf->writeHTMLCell(170, 5, 20, 100, $subjectHtml, 0, 1, false, true, 'C');
+        $pdf->writeHTMLCell(170, 5, 20, $pdf->GetY() + 8, $subjectHtml, 0, 1, false, true, 'C');
 
         // Body
         if ($type === 'offer_letter') {

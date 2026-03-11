@@ -52,10 +52,10 @@
                 <label class="small text-muted"><?= lang('Hr.supervisor') ?></label>
                 <p class="fw-medium mb-0"><?= esc($supervisorFullNameStr) ?: 'N/A' ?></p>
               </div>
-              <div class="col-md-6">
+              <!-- <div class="col-md-6">
                 <label class="small text-muted"><?= lang('Hr.approvedBy') ?></label>
                 <p class="fw-medium mb-0"><?= esc($transfer->approved_by) ?: 'N/A' ?></p>
-              </div>
+              </div> -->
               
             </div>
           </div>
