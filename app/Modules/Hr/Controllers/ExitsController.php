@@ -89,7 +89,7 @@ class ExitsController extends AdminController
         $employeesModel = $this->employeesModel;
         $userModel      = $this->userModel;
 
-        $canReviewAll = $user && $user->can('exits.approve');
+        $canReviewAll = $user && ($user->can('exits.approve') || $user->inGroup('superadmin'));
 
         if ($canReviewAll) {
             $selfEmployee = $employeesModel->getEmployeeByUserId((int) $user->id);
