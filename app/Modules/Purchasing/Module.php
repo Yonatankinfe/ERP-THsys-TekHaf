@@ -73,8 +73,7 @@ class Module extends BaseModule
             'fontAwesomeIcon' => 'fas fa-industry',
             'permission'      => 'suppliers.list',
         ]);
-        $sidebar->menu('sidebar')->collection('content')->addItem($suppliers);                        
-             
+        $sidebar->menu('sidebar')->collection('content')->addItem($suppliers);           
 
 
     }
