@@ -72,7 +72,8 @@ class Bonfire extends BonfireBonfire
         'grv-list' => 7,
         'store-issue-vouchers-list' => 8,
         'stocktransfer-list' => 15,
-        'leaves-list' => 16,
+        'payroll-work-entries-list' => 16,
+        'leaves-list' => 17,
 
         // HR modules
         'jobs-list' => 17,
