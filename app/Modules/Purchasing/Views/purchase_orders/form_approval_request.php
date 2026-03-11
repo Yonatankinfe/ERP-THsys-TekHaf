@@ -44,7 +44,7 @@ if ($record->approval_status === 'pending_procurement') {
 </div>
 </div>    
 
- <?= view('App\Modules\Purchasing\Views\purchase_orders\_header_info', ['supplier' => $supplier, 'requestor' => $requestor, 'approver' => $approver, 'record' => $record]) ?>
+ <?= view('App\Modules\Purchasing\Views\purchase_orders\_header_info', ['record' => $record]) ?>
 
 <!-- Purchase requisitions Table -->
 <div class="table-responsive">

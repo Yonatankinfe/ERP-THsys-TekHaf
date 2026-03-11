@@ -126,6 +126,29 @@ class PurchaseOrderModel extends Model
         return $this->where('hash_id', $hashId)->first();
     }
 
+    // Add this method for optimized single order loading
+    public function getOrderWithRelations($hashId)
+    {
+        return $this->select('purchase_orders.*, 
+                              requestor.username as requestor_username,
+                              requestor.first_name as requestor_first_name,
+                              requestor.last_name as requestor_last_name,
+                              approver.username as approver_username,
+                              approver.first_name as approver_first_name,
+                              approver.last_name as approver_last_name,
+                              suppliers.name as supplier_name,
+                              suppliers.tin as supplier_tin,
+                              suppliers.phone as supplier_phone,
+                              suppliers.primary_email as supplier_primary_email')
+                    ->join('users as requestor', 'requestor.id = purchase_orders.created_by', 'left')
+                    ->join('users as approver', 'approver.id = purchase_orders.approved_by', 'left')
+                    ->join('suppliers', 'suppliers.id = purchase_orders.supplier_id', 'left')
+                    ->where('purchase_orders.hash_id', $hashId)
+                    ->first();
+    }
+
+
+
     /**
      * Fetches inventory transaction history with optional filters.
      *

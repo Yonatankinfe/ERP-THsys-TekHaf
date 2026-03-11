@@ -314,9 +314,7 @@ class PurchaseOrderController extends AdminController
                 ->with('error', lang('Bonfire.notAuthorized'));
         }
 
-        $record = $this->poModel->getOrdersByHashId(
-            $hashId,
-        );
+        $record = $this->poModel->getOrderWithRelations($hashId);
 
         if ($record === null) {
             return redirect()
@@ -336,15 +334,6 @@ class PurchaseOrderController extends AdminController
         // Requisition information
         $requisition = $this->prModel->find($record->purchase_requisition_id);
 
-        // Requested by fullname
-        $requestor = $this->userModel->find($record->created_by);
-
-        // Get approved by information
-        $approver = $this->userModel->find($record->approved_by);
-
-        //  Get supplier details
-        $supplier = $this->supplierModel->find($record->supplier_id);
-
         //  Get user details
         $user = $this->userModel->find($currentUserId);
 
@@ -356,9 +345,6 @@ class PurchaseOrderController extends AdminController
             'record' => $record,
             'items' => $items,
             'requisition' => $requisition,
-            'requestor' => $requestor,
-            'approver' => $approver,
-            'supplier' => $supplier,
             'user' => $user,
             'company' => $company,
             'adminLink' => $this->adminLink,
@@ -798,9 +784,6 @@ class PurchaseOrderController extends AdminController
         }
     }
 
-
-
-
     /**
      * Load modal for draft requisition to pending for approval
      */
@@ -808,7 +791,7 @@ class PurchaseOrderController extends AdminController
     {
         $currentUserId = intval(auth()->id());
 
-        $record = $this->poModel->getOrdersByHashId(
+        $record = $this->poModel->getOrderWithRelations(
                     $hashId,
                 );
 
@@ -827,18 +810,6 @@ class PurchaseOrderController extends AdminController
             $record->id,
         );
 
-        // Requested by fullname
-        $requestor = $this->userModel->find($record->submitted_by);
-
-        // Get approved by information
-        $approver = $this->userModel->find($record->approved_by);
-
-        //  Get department details
-        //$department = $this->departmentModel->find($record->department_id);
-
-        //  Get supplier details
-        $supplier = $this->supplierModel->find($record->supplier_id);        
-
         return $this->render(
             $this->viewPrefix .
                 'purchase_orders/' .
@@ -846,20 +817,11 @@ class PurchaseOrderController extends AdminController
             [
                 'hashId' => $hashId,
                 'record' => $record,
-                'items' => $items,
-                'requestor' => $requestor,
-                'approver' => $approver,
-                //'department' => $department,
-                'supplier' => $supplier,
+                'items' => $items,                               
                 'adminLink' => $this->adminLink,
             ],
         );
     }
-
-
-
-
-
 
     /**
      * Load modal for draft order to pending for approval
@@ -1037,7 +999,7 @@ class PurchaseOrderController extends AdminController
     {
         $currentUserId = intval(auth()->id());
 
-        $record = $this->poModel->getOrdersByHashId(
+        $record = $this->poModel->getOrderWithRelations(
             $hashId,
         );
 
@@ -1056,45 +1018,30 @@ class PurchaseOrderController extends AdminController
             $record->id,
         );
 
-        // Requisition information
+        // Purchase requisition information
         $requisition = $this->prModel->find($record->purchase_requisition_id);
-
-        // Requestor information
-        $requestor = $this->userModel->find($record->created_by);
-
-        // Approver information
-        $approver = $this->userModel->find($record->approved_by);
-
-        // Supplier information
-        $supplier = $this->supplierModel->find($record->supplier_id);
-
-        return $this->render(
+        $view = 
             $this->viewPrefix .
                 'purchase_orders/' .
-                'form_return_to_draft',
-            [
+                'form_return_to_draft';
+               
+        $data =  [
                 'hashId' => $hashId,
                 'record' => $record,
                 'items' => $items,
                 'requisition' => $requisition,
-                'requestor' => $requestor,                
-                'approver' => $approver,
-                'supplier' => $supplier,
                 'adminLink' => $this->adminLink,
-            ],
-        );
-    }
+                ];
+
+        return $this->render($view, $data);
+        }
 
    
-        /*
-
-        */
+        /**
+         * 
+         */
         public function approve()
         {
-            // Possible PO States: 'draft', 'pending_procurement', 'pending_gm', 'approved', 'rejected'
-            // 'draft','pending_approval','approved','issued','partially_received','received','closed','cancelled'
-
-            // 'draft','pending_procurement','pending_gm','approved','issued','partially_received','received','closed','rejected'
             
             $hashId = $this->request->getPost('hash_id');
 

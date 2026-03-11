@@ -23,7 +23,7 @@
 
 <div id="response-container"></div>
 
- <?= view('App\Modules\Purchasing\Views\purchase_orders\_header_info', ['supplier' => $supplier, 'requisition' => $requisition, 'requestor' => $requestor, 'approver' => $approver, 'record' => $record]) ?>
+ <?= view('App\Modules\Purchasing\Views\purchase_orders\_header_info', ['requisition' => $requisition, 'record' => $record]) ?>
 
 <!-- Purchase orders Table -->
 <div class="table-responsive">
