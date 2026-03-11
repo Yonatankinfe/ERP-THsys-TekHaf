@@ -21,12 +21,39 @@
                 $statusRaw = (string) ($exit['status'] ?? '');
                 $status    = strtolower($statusRaw);
 
+                if ($status === '') {
+                    $requestedAt = trim((string) ($exit['requested_at'] ?? ''));
+                    $status      = $requestedAt !== '' ? 'interview_pending' : 'draft';
+                    $statusRaw   = $status;
+                }
+
+                $statusLabel = $statusRaw;
+                if ($status === 'submitted') {
+                    $statusLabel = lang('Hr.statusSubmitted') ?? 'Submitted';
+                } elseif ($status === 'interview_pending') {
+                    $statusLabel = lang('Hr.statusExitInterviewPending') ?? 'Interview pending';
+                } elseif ($status === 'interview_completed') {
+                    $statusLabel = lang('Hr.statusExitInterviewCompleted') ?? 'Interview completed';
+                }
+
+                if (trim((string) $statusLabel) === '') {
+                    if ($status !== '') {
+                        $statusLabel = ucwords(str_replace(['_', '-'], ' ', $status));
+                    } else {
+                        $statusLabel = 'N/B';
+                    }
+                }
+
                 switch ($status) {
                     case 'draft':
                         $statusClass = 'bg-secondary';
                         break;
                     case 'submitted':
+                    case 'interview_pending':
                         $statusClass = 'bg-warning text-dark';
+                        break;
+                    case 'interview_completed':
+                        $statusClass = 'bg-success';
                         break;
                     case 'clearing':
                     case 'in_clearance':
@@ -52,7 +79,7 @@
             ?>
             <td>
                 <span class="badge <?= esc($statusClass) ?>">
-                    <?= esc($statusRaw) ?>
+                    <?= esc($statusLabel) ?>
                 </span>
             </td>
             <td class="text-end">
@@ -70,7 +97,7 @@
 
                     $canEdit        = $status === 'draft' && $ownsExit;
                     $canRequest     = $status === 'draft' && $ownsExit;
-                    $canBackToDraft = $status === 'submitted'
+                    $canBackToDraft = $status === 'interview_pending'
                         && ! $ownsExit
                         && ($isSuperAdmin || $isSupervisorForExit);
                     $canReview      = ! empty($canReviewAll) || $ownsExit;
@@ -128,33 +155,31 @@
                                     <?= lang('Hr.review') ?>
                                 </a>
                             </li>
-                        <?php endif; ?>
 
-                        <?php if (! empty($canReviewAll) && $status !== 'draft'): ?>
-                            <li><hr class="dropdown-divider"></li>
+                            <?php if (! empty($canReviewAll) && $status !== 'draft'): ?>
 
-                            <li>
-                                <a
-                                    class="dropdown-item"
-                                    href="<?= $adminLink . 'clearance/list/' . ($exit['hash_id'] ?? $exit['id']) ?>">
-                                    <?= lang('Hr.clearance') ?>
-                                </a>
-                            </li>
-                            <?php if ($status !== 'approved'): ?>
                                 <li><hr class="dropdown-divider"></li>
 
                                 <li>
                                     <a
                                         class="dropdown-item"
-                                        hx-get="<?= $adminLink . 'exit-questionnaire/' . ($exit['hash_id'] ?? $exit['id']) ?>"
+                                        hx-get="<?= $adminLink . 'exit-interview/' . ($exit['hash_id'] ?? $exit['id']) ?>"
                                         hx-target="#modals-container"
                                         hx-trigger="click"
                                         hx-swap="innerHTML"
                                         _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                                                           <?= lang('Hr.exitQuestionarie') ?>
-
+                                        <?= lang('Hr.statusExitInterview') ?>
                                     </a>
                                 </li>
+                                
+                                <?php if (in_array($status, ['interview_completed', 'clearing', 'completed', 'approved'], true)): ?>
+                                    <li><hr class="dropdown-divider"></li>
+                                    <li>
+                                        <a class="dropdown-item" href="<?= $adminLink . 'clearance/list/' . ($exit['hash_id'] ?? $exit['id']) ?>">
+                                            <?= lang('Hr.clearance') ?>
+                                        </a>
+                                    </li>
+                                <?php endif; ?>
                             <?php endif; ?>
                         <?php endif; ?>
 

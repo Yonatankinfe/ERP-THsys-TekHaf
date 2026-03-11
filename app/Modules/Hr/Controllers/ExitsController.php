@@ -8,6 +8,7 @@ use App\Modules\Documents\Models\DocumentsModel as SystemDocumentsModel;
 use App\Modules\Hr\Models\ExitsModel;
 use App\Modules\Hr\Models\ExitClearancesModel;
 use App\Modules\Hr\Models\ExitClearanceTemplatesModel;
+use App\Modules\Hr\Models\ExitInterviewsModel;
 use App\Modules\Hr\Models\ExitQuestionAnswersModel;
 use App\Modules\Departments\Models\DepartmentsModel;
 use App\Modules\Hr\Models\LeaveBalanceModel;
@@ -714,7 +715,7 @@ class ExitsController extends AdminController
         }
 
         $updateData = [
-            'status'       => 'submitted',
+            'status'       => 'interview_pending',
             'requested_at' => date('Y-m-d H:i:s'),
             'updated_by'   => $user->id,
         ];
@@ -819,8 +820,8 @@ class ExitsController extends AdminController
             return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized') ?? 'Not authorized');
         }
 
-        if (($exit['status'] ?? '') !== 'submitted') {
-            return redirect()->to($this->adminLink)->with('error', 'Only submitted exit requests can be moved back to draft.');
+        if (($exit['status'] ?? '') !== 'interview_pending') {
+            return redirect()->to($this->adminLink)->with('error', 'Only exit requests pending interview can be moved back to draft.');
         }
 
         $view = $this->viewPrefix . '_back_to_draft_confirm';
@@ -883,8 +884,8 @@ class ExitsController extends AdminController
             return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized') ?? 'Not authorized');
         }
 
-        if (($exit['status'] ?? '') !== 'submitted') {
-            return redirect()->to($this->adminLink)->with('error', 'Only submitted exit requests can be moved back to draft.');
+        if (($exit['status'] ?? '') !== 'interview_pending') {
+            return redirect()->to($this->adminLink)->with('error', 'Only exit requests pending interview can be moved back to draft.');
         }
 
         $updateData = [
@@ -1035,6 +1036,34 @@ class ExitsController extends AdminController
             }
         }
 
+        $exitInterviewConductedByName = null;
+        $exitInterviewConductedAt     = null;
+        try {
+            $exitInterviewsModel = new ExitInterviewsModel();
+            $latestInterview = $exitInterviewsModel
+                ->where('employee_exit_id', (int) $id)
+                ->orderBy('id', 'DESC')
+                ->first();
+
+            if ($latestInterview) {
+                $exitInterviewConductedAt = $latestInterview['conducted_at'] ?? null;
+
+                $conductedById = (int) ($latestInterview['conducted_by'] ?? 0);
+                if ($conductedById > 0) {
+                    $conductedByUser = $userModel->find($conductedById);
+                    if ($conductedByUser) {
+                        $firstName = trim($conductedByUser->first_name ?? '');
+                        $lastName  = trim($conductedByUser->last_name ?? '');
+                        $fullName  = trim($firstName . ' ' . $lastName);
+                        $exitInterviewConductedByName = $fullName !== '' ? $fullName : 'N/B';
+                    }
+                }
+            }
+        } catch (\Throwable $e) {
+            $exitInterviewConductedByName = null;
+            $exitInterviewConductedAt     = null;
+        }
+
         $view = $this->viewPrefix . '_review_exit';
         $data = [
             'adminLink'      => $this->adminLink,
@@ -1042,6 +1071,8 @@ class ExitsController extends AdminController
             'employeeName'   => $employeeName,
             'clearances'     => $clearances,
             'approvedByName' => $approvedByName,
+            'exitInterviewConductedByName' => $exitInterviewConductedByName,
+            'exitInterviewConductedAt'     => $exitInterviewConductedAt,
             'canApprove'     => $user->inGroup('superadmin') || $isSupervisor,
         ];
 
@@ -1218,6 +1249,10 @@ class ExitsController extends AdminController
         }
 
         $exitId = (int) ($exit['id'] ?? 0);
+
+        if (($exit['status'] ?? '') === 'interview_pending') {
+            return redirect()->to($this->adminLink)->with('error', 'Exit interview must be completed before clearance.');
+        }
 
         $this->ensureDefaultClearances($exitId);
 
@@ -1958,7 +1993,13 @@ class ExitsController extends AdminController
             ->orderBy('created_at', 'DESC')
             ->first();
 
-        $employeeLeaves = $leavesModel->where('employee_id', $employee->id)->orderBy('submitted_at', 'DESC')->findAll();
+        $employeeLeaves = $leavesModel
+            ->select('leaves.*, leave_types.name as leave_type_name')
+            ->join('leave_types', 'leave_types.id = leaves.leave_type_id', 'left')
+            ->where('leaves.employee_id', $employee->id)
+            ->where('leaves.status', 'approved')
+            ->orderBy('leaves.submitted_at', 'DESC')
+            ->findAll();
 
         $activeLoans = $loansModel->getActiveLoans($employee->id);
 
@@ -1988,7 +2029,19 @@ class ExitsController extends AdminController
             if ($sheet) {
                 $payrollSummary = [
                     'basic_salary'      => $sheet['basic_salary'] ?? null,
+                    'overtime_pay'      => $sheet['overtime_pay'] ?? null,
+                    'commission'        => $sheet['commission_and_incentive'] ?? null,
+                    'pension_employee'  => $sheet['pension_employee_amount'] ?? null,
+                    'pension_employer'  => $sheet['pension_employer_amount'] ?? null,
+                    'provident_total'   => $sheet['provident_fund_total_deposited'] ?? null,
                     'gross_pay'         => $sheet['gross_pay'] ?? null,
+                    'absence_deduction' => $sheet['absence_deduction'] ?? null,
+                    'income_tax'        => $sheet['income_tax'] ?? null,
+                    'cost_sharing'      => $sheet['cost_sharing'] ?? null,
+                    'life_insurance'    => $sheet['life_insurance'] ?? null,
+                    'labour_union'      => $sheet['labour_union'] ?? null,
+                    'penalty'           => $sheet['penalty'] ?? null,
+                    'other_deductions'  => $sheet['other_deductions'] ?? null,
                     'total_deductions'  => $sheet['total_deductions'] ?? null,
                     'net_pay'           => $sheet['net_pay'] ?? null,
                     'status'            => $sheet['status'] ?? null,
@@ -2332,7 +2385,7 @@ class ExitsController extends AdminController
             return;
         }
 
-        if (in_array($exit['status'], ['approved', 'rejected'], true)) {
+        if (in_array($exit['status'], ['approved', 'rejected', 'interview_pending'], true)) {
             return;
         }
 
@@ -2354,6 +2407,15 @@ class ExitsController extends AdminController
         if (! $user) {
             return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized') ?? 'Not authorized to submit exit questionnaires.');
         }
+
+        $hxHeader = $this->request->getHeaderLine('HX-Request');
+        if ($hxHeader === '') {
+            $hxHeader = $this->request->getHeaderLine('Hx-Request');
+        }
+        $isHtmx = ($hxHeader !== '' && strtolower($hxHeader) !== 'false')
+            || $this->request->hasHeader('HX-Request')
+            || $this->request->hasHeader('Hx-Request')
+            || (isset($_SERVER['HTTP_HX_REQUEST']) && strtolower((string) $_SERVER['HTTP_HX_REQUEST']) === 'true');
 
         $exit = $this->findExitByHashOrRedirect($hashId, __FUNCTION__);
 
@@ -2407,11 +2469,148 @@ class ExitsController extends AdminController
             $this->exitQuestionAnswersModel->insert($data);
         }
 
-        $redirectHash = (string) ($exit['hash_id'] ?? '');
-        if ($redirectHash === '') {
-            $redirectHash = (string) $exitId;
+        if ($this->request->isAJAX() || $isHtmx) {
+            return $this->response
+                ->setHeader('HX-Redirect', (string) $this->adminLink)
+                ->setBody('');
         }
 
-        return redirect()->to($this->adminLink . 'exit-profile/' . $redirectHash)->with('primary', 'Exit questionnaire saved.');
+        return redirect()->to($this->adminLink)->with('primary', 'Exit questionnaire saved.');
+    }
+
+    public function exitInterview(string $hashId)
+    {
+        $user = auth()->user();
+
+        if (! $user) {
+            return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized') ?? 'Not authorized to view exit interviews.');
+        }
+
+        $exit = $this->findExitByHashOrRedirect($hashId, __FUNCTION__);
+
+        if (! is_array($exit)) {
+            return $exit;
+        }
+
+        $employeesModel = $this->employeesModel;
+        $userModel      = $this->userModel;
+
+        $employee = $employeesModel->find($exit['employee_id'] ?? null);
+
+        if (! $employee) {
+            return redirect()->to($this->adminLink)->with('error', 'Employee record not found for this exit.');
+        }
+
+        $canReviewAll = $user->can('exits.approve');
+
+        if (! $canReviewAll) {
+            return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized') ?? 'Not authorized to fill this exit interview.');
+        }
+
+        $employeeUser = $userModel->find($employee->user_id ?? null);
+        $employeeName = 'N/B';
+        if ($employeeUser) {
+            $firstName    = trim($employeeUser->first_name ?? '');
+            $lastName     = trim($employeeUser->last_name ?? '');
+            $employeeName = trim($firstName . ' ' . $lastName) ?: 'N/B';
+        }
+
+        $interviewsModel = new ExitInterviewsModel();
+        $interview = $interviewsModel
+            ->where('employee_exit_id', (int) ($exit['id'] ?? 0))
+            ->orderBy('id', 'DESC')
+            ->first();
+
+        helper('form');
+
+        $view = $this->viewPrefix . '_exit_interview_modal';
+        $data = [
+            'adminLink'     => $this->adminLink,
+            'exit'          => $exit,
+            'employee'      => $employee,
+            'employeeName'  => $employeeName,
+            'interview'     => $interview,
+        ];
+
+        return $this->render($view, $data);
+    }
+
+    public function saveExitInterview(int $id)
+    {
+        $user = auth()->user();
+
+        if (! $user || ! $user->can('exits.approve')) {
+            return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized') ?? 'Not authorized to submit exit interviews.');
+        }
+
+        $hxHeader = $this->request->getHeaderLine('HX-Request');
+        if ($hxHeader === '') {
+            $hxHeader = $this->request->getHeaderLine('Hx-Request');
+        }
+        $isHtmx = ($hxHeader !== '' && strtolower($hxHeader) !== 'false')
+            || $this->request->hasHeader('HX-Request')
+            || $this->request->hasHeader('Hx-Request')
+            || (isset($_SERVER['HTTP_HX_REQUEST']) && strtolower((string) $_SERVER['HTTP_HX_REQUEST']) === 'true');
+
+        $exit = $this->exitsModel->find($id);
+
+        if (! $exit) {
+            return redirect()->to($this->adminLink)->with('error', 'Exit request not found.');
+        }
+
+        $exitId = (int) ($exit['id'] ?? 0);
+
+        $interviewsModel = new ExitInterviewsModel();
+        $existing        = $interviewsModel
+            ->where('employee_exit_id', $exitId)
+            ->orderBy('id', 'DESC')
+            ->first();
+
+        $attachmentPath = $existing['attachment_path'] ?? null;
+        $attachmentFile = $this->request->getFile('attachment_file');
+
+        if ($attachmentFile && $attachmentFile->isValid() && ! $attachmentFile->hasMoved()) {
+            $newName    = $attachmentFile->getRandomName();
+            $uploadPath = FCPATH . 'uploads/documents/exit_interviews';
+
+            if (! is_dir($uploadPath)) {
+                mkdir($uploadPath, 0777, true);
+            }
+
+            if ($attachmentFile->move($uploadPath, $newName)) {
+                $attachmentPath = 'uploads/documents/exit_interviews/' . $newName;
+            }
+        }
+
+        $data = [
+            'employee_exit_id'    => $exitId,
+            'conducted_by'        => (int) $user->id,
+            'conducted_at'        => date('Y-m-d H:i:s'),
+            'reason_for_leaving'  => (string) $this->request->getPost('reason_for_leaving'),
+            'feedback'            => (string) $this->request->getPost('feedback'),
+            'issues_faced'        => (string) $this->request->getPost('issues_faced'),
+            'suggestions'         => (string) $this->request->getPost('suggestions'),
+            'satisfaction_rating' => (int) ($this->request->getPost('satisfaction_rating') ?? 0),
+            'attachment_path'     => $attachmentPath,
+        ];
+
+        if ($existing) {
+            $interviewsModel->update((int) $existing['id'], $data);
+        } else {
+            $interviewsModel->insert($data);
+        }
+
+        $this->exitsModel->update($exitId, [
+            'status'     => 'interview_completed',
+            'updated_by' => (int) $user->id,
+        ]);
+
+        if ($this->request->isAJAX() || $isHtmx) {
+            return $this->response
+                ->setHeader('HX-Redirect', (string) $this->adminLink)
+                ->setBody('');
+        }
+
+        return redirect()->to($this->adminLink)->with('primary', 'Exit interview saved.');
     }
 }

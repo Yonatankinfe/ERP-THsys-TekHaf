@@ -10,7 +10,12 @@
                 </div>
                 <div class="modal-body">
                     <?php
-                        $status = strtolower((string) ($exit['status'] ?? 'draft'));
+                        $status = strtolower(trim((string) ($exit['status'] ?? '')));
+
+                        if ($status === '') {
+                            $requestedAt = trim((string) ($exit['requested_at'] ?? ''));
+                            $status      = $requestedAt !== '' ? 'interview_pending' : 'draft';
+                        }
                     ?>
                     <?php
                         $exitStatusRaw = (string) ($exit['status'] ?? '');
@@ -21,7 +26,11 @@
                                 $exitStatusClass = 'bg-secondary';
                                 break;
                             case 'submitted':
+                            case 'interview_pending':
                                 $exitStatusClass = 'bg-warning text-dark';
+                                break;
+                            case 'interview_completed':
+                                $exitStatusClass = 'bg-success';
                                 break;
                             case 'clearing':
                             case 'in_clearance':
@@ -48,7 +57,8 @@
                     <div class="mb-3">
                         <ul class="odoo-stepper">
                             <li class="step <?= $status === 'draft' ? 'active' : '' ?>"><?= lang('Hr.statusDraft') ?></li>
-                            <li class="step <?= $status === 'submitted' ? 'active' : '' ?>"><?= lang('Hr.statusSubmitted') ?></li>
+                            <li class="step <?= in_array($status, ['submitted', 'interview_pending'], true) ? 'active' : '' ?>"><?= lang('Hr.statusSubmitted') ?></li>
+                            <li class="step <?= in_array($status, [ 'interview_completed'], true) ? 'active' : '' ?>"><?= lang('Hr.statusExitInterview') ?></li>
                             <li class="step <?= $status === 'clearing' ? 'active' : '' ?>"><?= lang('Hr.statusClearing') ?></li>
                             <li class="step <?= $status === 'completed' ? 'active' : '' ?>"><?= lang('Hr.statusCompleted') ?></li>
                             <li class="step <?= in_array($status, ['approved', 'rejected'], true) ? 'active' : '' ?>"><?= lang('Hr.statusApproved') ?> / <?= lang('Hr.statusRejected') ?></li>
@@ -84,6 +94,22 @@
                             </div>
                         </div>
                     <?php endif; ?>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label"><?= lang('Hr.statusExitInterview') ?></label>
+                            <div class="form-control-plaintext">
+                                <?php if (! empty($exitInterviewConductedByName) || ! empty($exitInterviewConductedAt)): ?>
+                                    <span class="fw-semibold"><?= esc($exitInterviewConductedByName ?? 'N/B') ?></span>
+                                    <?php if (! empty($exitInterviewConductedAt)): ?>
+                                        <span class="text-muted small">(<?= esc($exitInterviewConductedAt) ?>)</span>
+                                    <?php endif; ?>
+                                <?php else: ?>
+                                    <span class="text-muted">Not completed</span>
+                                <?php endif; ?>
+                            </div>
+                        </div>
+                    </div>
                     <div class="row g-3 mb-3">
                         <div class="col-md-4">
                             <label class="form-label"><?= lang('Hr.exitType') ?></label>

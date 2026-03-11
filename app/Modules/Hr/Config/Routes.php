@@ -488,5 +488,7 @@ $routes->group('hr/exits', static function ($routes) {
     $routes->get('exit-profile/(:any)', 'ExitsController::exitProfile/$1');
     $routes->get('exit-questionnaire/(:any)', 'ExitsController::exitQuestionnaire/$1');
     $routes->post('exit-questionnaire/save/(:any)', 'ExitsController::saveExitQuestionnaire/$1');
+    $routes->get('exit-interview/(:any)', 'ExitsController::exitInterview/$1');
+    $routes->post('exit-interview/(:num)', 'ExitsController::saveExitInterview/$1');
 });
 });
