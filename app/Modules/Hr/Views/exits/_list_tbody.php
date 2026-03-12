@@ -23,17 +23,21 @@
 
                 if ($status === '') {
                     $requestedAt = trim((string) ($exit['requested_at'] ?? ''));
-                    $status      = $requestedAt !== '' ? 'interview_pending' : 'draft';
+                    $status      = $requestedAt !== '' ? 'pending_approval' : 'draft';
                     $statusRaw   = $status;
                 }
 
                 $statusLabel = $statusRaw;
                 if ($status === 'submitted') {
                     $statusLabel = lang('Hr.statusSubmitted') ?? 'Submitted';
+                } elseif ($status === 'pending_approval') {
+                    $statusLabel = lang('Hr.statusPendingApproval') ?? 'Pending approval';
                 } elseif ($status === 'interview_pending') {
                     $statusLabel = lang('Hr.statusExitInterviewPending') ?? 'Interview pending';
                 } elseif ($status === 'interview_completed') {
                     $statusLabel = lang('Hr.statusExitInterviewCompleted') ?? 'Interview completed';
+                } elseif ($status === 'terminated') {
+                    $statusLabel = lang('Hr.statusTerminated') ?? 'Terminated';
                 }
 
                 if (trim((string) $statusLabel) === '') {
@@ -49,22 +53,27 @@
                         $statusClass = 'bg-secondary';
                         break;
                     case 'submitted':
-                    case 'interview_pending':
+                        $statusClass = 'bg-info text-dark';
+                        break;
+                    case 'pending_approval':
                         $statusClass = 'bg-warning text-dark';
+                        break;
+                    case 'interview_pending':
+                        $statusClass = 'bg-primary';
                         break;
                     case 'interview_completed':
                         $statusClass = 'bg-success';
                         break;
                     case 'clearing':
                     case 'in_clearance':
-                        $statusClass = 'bg-info text-dark';
+                        $statusClass = 'bg-light text-dark border';
                         break;
                     case 'completed':
                     case 'cleared':
-                        $statusClass = 'bg-primary';
+                        $statusClass = 'bg-purple';
                         break;
-                    case 'approved':
-                        $statusClass = 'bg-success';
+                    case 'terminated':
+                        $statusClass = 'bg-dark';
                         break;
                     case 'rejected':
                     case 'declined':
@@ -96,7 +105,8 @@
                         && (int) ($exit['supervisor_id'] ?? 0) === (int) $currentUserId;
 
                     $canEdit        = $status === 'draft' && $ownsExit;
-                    $canRequest     = $status === 'draft' && $ownsExit;
+                    $canRequest     = $status === 'draft' && ($ownsExit || $isSuperAdmin);
+                    $canApproveExit  = $status === 'pending_approval' && ($isSuperAdmin || $isSupervisorForExit);
                     $canBackToDraft = $status === 'interview_pending'
                         && ! $ownsExit
                         && ($isSuperAdmin || $isSupervisorForExit);
@@ -122,10 +132,11 @@
                                     <?= lang('Hr.edit') ?>
                                 </a>
                             </li>
+                                                        <li><hr class="dropdown-divider"></li>
+
                         <?php endif; ?>
 
                         <?php if ($canRequest): ?>
-                            <li><hr class="dropdown-divider"></li>
 
                             <li>
                                 <a
@@ -172,7 +183,7 @@
                                     </a>
                                 </li>
                                 
-                                <?php if (in_array($status, ['interview_completed', 'clearing', 'completed', 'approved'], true)): ?>
+                                <?php if (in_array($status, ['interview_completed', 'clearing', 'completed', 'terminated'], true)): ?>
                                     <li><hr class="dropdown-divider"></li>
                                     <li>
                                         <a class="dropdown-item" href="<?= $adminLink . 'clearance/list/' . ($exit['hash_id'] ?? $exit['id']) ?>">
@@ -181,6 +192,36 @@
                                     </li>
                                 <?php endif; ?>
                             <?php endif; ?>
+                        <?php endif; ?>
+
+                        <?php if ($canApproveExit): ?>
+                            <li><hr class="dropdown-divider"></li>
+                            <li>
+                                <a
+                                    class="dropdown-item"
+                                    href="#"
+                                    hx-target="#modals-container"
+                                    hx-get="<?= $adminLink . 'approve-confirm/' . $exit['id'] ?>"
+                                    hx-trigger="click"
+                                    hx-swap="innerHTML"
+                                    _="on htmx:afterOnLoad if #modal != null wait 5ms then add .show to #modal end if #modal-backdrop != null wait 5ms then add .show to #modal-backdrop end">
+                                    <?= lang('Hr.approve') ?>
+                                </a>
+                            </li>
+                                                        <li><hr class="dropdown-divider"></li>
+
+                            <li>
+                                <a
+                                    class="dropdown-item"
+                                    href="#"
+                                    hx-get="<?= $adminLink . 'back-to-draft-confirm/' . $exit['id'] ?>"
+                                    hx-target="#modals-container"
+                                    hx-trigger="click"
+                                    hx-swap="innerHTML"
+                                    _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
+                                    <?= lang('Hr.backToDraft') ?>
+                                </a>
+                            </li>
                         <?php endif; ?>
 
                         <?php if ($canBackToDraft): ?>
@@ -218,3 +259,10 @@
         </tr>
     <?php endforeach; ?>
 <?php endif; ?>
+
+<style>
+    .badge.bg-purple {
+        background-color: #6f42c1 !important;
+        color: #fff !important;
+    }
+</style>

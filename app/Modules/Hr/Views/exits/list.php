@@ -10,10 +10,10 @@
         </div>
         <div class="col-auto">
             <div class="d-flex align-items-center gap-2">
-                <?php if (! empty($employee)): ?>
+                <?php if (! empty($employee) || (function_exists('auth') && auth()->user() && auth()->user()->inGroup('superadmin'))): ?>
                     <button
                         class="btn btn-primary rounded-pill"
-                        hx-get="<?= $adminLink . 'requestExit/' . $employee->hash_id ?>"
+                        hx-get="<?= $adminLink . 'requestExit/' . (! empty($employee->hash_id) ? $employee->hash_id : '0') ?>"
                         hx-target="#modals-container"
                         hx-trigger="click"
                         hx-swap="innerHTML"

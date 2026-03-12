@@ -1,6 +1,6 @@
-<div id="modal-backdrop" class="modal-backdrop fade" style="display:block;" onclick="closeModal()"></div>
+<div id="modal-backdrop" class="modal-backdrop fade show" style="display:block;" onclick="closeModal()"></div>
 
-<div class="modal fade" id="modal" style="display:block;" aria-modal="true" role="dialog">
+<div class="modal fade show" id="modal" style="display:block;" aria-modal="true" role="dialog">
     <div class="modal-dialog modal-lg modal-dialog-centered">
         <form
             id="exit-request-form"
@@ -24,11 +24,12 @@
                     <div class="mb-3">
                         <ul class="odoo-stepper">
                             <li class="step <?= $status === 'draft' ? 'active' : '' ?>"><?= lang('Hr.statusDraft') ?></li>
-                            <li class="step <?= in_array($status, ['submitted', 'interview_pending'], true) ? 'active' : '' ?>"><?= lang('Hr.statusSubmitted') ?></li>
+                            <li class="step <?= in_array($status, ['submitted', 'pending_approval', 'interview_pending'], true) ? 'active' : '' ?>"><?= lang('Hr.statusSubmitted') ?></li>
+                            <li class="step <?= $status === 'pending_approval' ? 'active' : '' ?>"><?= lang('Hr.statusPendingApproval') ?></li>
                             <li class="step <?= in_array($status, ['interview_pending', 'interview_completed'], true) ? 'active' : '' ?>"><?= lang('Hr.statusExitInterview') ?></li>
                             <li class="step <?= $status === 'clearing' ? 'active' : '' ?>"><?= lang('Hr.statusClearing') ?></li>
                             <li class="step <?= $status === 'completed' ? 'active' : '' ?>"><?= lang('Hr.statusCompleted') ?></li>
-                            <li class="step <?= in_array($status, ['approved', 'rejected'], true) ? 'active' : '' ?>"><?= lang('Hr.statusApproved') ?> / <?= lang('Hr.statusRejected') ?></li>
+                            <li class="step <?= in_array($status, ['terminated', 'rejected'], true) ? 'active' : '' ?>"><?= lang('Hr.statusTerminated') ?> / <?= lang('Hr.statusRejected') ?></li>
                         </ul>
                     </div>
                     <?php if (! empty($formError ?? null)): ?>
@@ -39,13 +40,41 @@
                     <div class="row g-3 mb-4">
                         <div class="col-md-6">
                             <label for="name"><?= lang('Hr.name') ?></label>
-                            <input
-                                type="text"
-                                class="form-control"
-                                id="name"
-                                name="name"
-                                readonly
-                                value="<?= old('name', $fullName ?? '') ?>">
+                            <?php if (! empty($canSelectEmployee ?? null)): ?>
+                                <?php
+                                    $selectedEmployeeHashId = old('employee_hash_id', $selectedEmployeeHashId ?? ($employee->hash_id ?? ''));
+                                ?>
+                                <input type="hidden" name="employee_hash_id" id="employee_hash_id" value="<?= esc($selectedEmployeeHashId) ?>">
+                                <select class="form-select employee-search" id="employee_select" name="employee_select">
+                                    <option value="">Select Employee</option>
+                                    <?php foreach (($employees ?? []) as $emp): ?>
+                                        <?php
+                                            $empFirst = trim((string) ($emp->first_name ?? ''));
+                                            $empLast  = trim((string) ($emp->last_name ?? ''));
+                                            $empName  = trim($empFirst . ' ' . $empLast);
+                                            $empCode  = trim((string) ($emp->employee_code ?? ''));
+                                            $label    = $empName;
+                                            if ($empCode !== '') {
+                                                $label .= ' (' . $empCode . ')';
+                                            }
+                                        ?>
+                                        <option
+                                            value="<?= esc($emp->hash_id ?? '') ?>"
+                                            <?= $selectedEmployeeHashId === ($emp->hash_id ?? '') ? 'selected' : '' ?>
+                                            data-employee-code="<?= esc($empCode) ?>">
+                                            <?= esc($label) ?>
+                                        </option>
+                                    <?php endforeach; ?>
+                                </select>
+                            <?php else: ?>
+                                <input
+                                    type="text"
+                                    class="form-control"
+                                    id="name"
+                                    name="name"
+                                    readonly
+                                    value="<?= old('name', $fullName ?? '') ?>">
+                            <?php endif; ?>
                         </div>
                         <div class="col-md-6">
                             <label for="exit_type"><?= lang('Hr.exitType') ?></label>
@@ -185,6 +214,22 @@
                     ['insert', ['link']],
                     ['view', ['fullscreen', 'codeview']]
                 ]
+            });
+        }
+
+        var employeeSelect = document.getElementById('employee_select');
+        if (employeeSelect && typeof TomSelect !== 'undefined' && !employeeSelect.tomselect) {
+            new TomSelect(employeeSelect, {
+                controlClass: 'ts-control form-control',
+                copyClassesToDropdown: false,
+                allowEmptyOption: true,
+                create: false,
+                onChange: function (value) {
+                    var hidden = document.getElementById('employee_hash_id');
+                    if (hidden) {
+                        hidden.value = value || '';
+                    }
+                }
             });
         }
     });
