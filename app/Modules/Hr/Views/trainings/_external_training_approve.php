@@ -1,7 +1,7 @@
 <div id="modal-backdrop" class="modal-backdrop fade" style="display:block;"></div>
 <div class="modal fade" id="modal" style="display:block;">
   <div class="modal-dialog">
-        <form id="rejectForm" method="post" action="<?= $adminLink . 'requestPendingEmployee/' . esc($training->hash_id) ?>">
+        <form id="rejectForm" method="post" action="<?= $adminLink . 'schedulePendingExternalRequest/' . esc($training->hash_id) ?>">
           <div class="modal-content">
             <div class="modal-header border-0">
               <h5 class="modal-title" id="rejectModalLabel"><?= lang('Hr.approve') ?></h5>

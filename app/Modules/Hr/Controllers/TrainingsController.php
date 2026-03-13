@@ -90,20 +90,21 @@ class TrainingsController extends AdminController
             // Check if this employee is a Department Head
             $deptHead = $this->departmentsModel->getDepartmentByHeadEmployeeId($employee->id);
             $isDepartmentHead = !empty($deptHead);
-            
+            $deptName = $deptHead ? $deptHead->title : null;
         }
 
         // === Rest of your existing logic (stats, calendar, etc.) ===
         $allTrainings = $this->trainingsModel->findAll();
+        $trainingByCurrentUser = $this->trainingsModel->getTraningByUserId($userId);
         $scheduledCount = $this->trainingsModel->getTrainingsCountByStatusByWeekly($status = 'scheduled');
         $requestedCount = $this->trainingsModel->getTrainingsCountByStatusAndUser('pending', $userId);
         $requestedCountTab = $this->trainingsModel->getTrainingsCountByStatusAndUser('draft', $userId) +
         $this->trainingsModel->getTrainingsCountByStatusAndUser('pending', $userId);
-        $totalTaken = $this->trainingsModel->getTrainingsCountByStatus('completed');
+        $totalTaken = $this->trainingsModel->getTrainingsCountByStatusAndUser('pending', $userId);
 
         // Calendar Events ...
         $calendarEvents = [];
-        foreach ($allTrainings as $t) {
+        foreach ($trainingByCurrentUser as $t) {
             if ($t->start_date) {
                 $event = [
                     'id'    => $t->id,
@@ -152,6 +153,7 @@ class TrainingsController extends AdminController
             'requestedCountTab' => $requestedCountTab,
             'adminLink'        => $this->adminLink,
             'deptHead'       => $deptHead,
+            'deptName'          => $deptName,
             'employees'       => $employees,
             'departments'     => $departments,
             'isDepartmentHead' => $isDepartmentHead ?? false
@@ -249,7 +251,7 @@ class TrainingsController extends AdminController
 
         $data = [
             'id'     => $training->id,     // ensure this matches your PK
-            'status' => 'scheduled'
+            'status' => 'pending'
         ];
 
         if ($this->trainingsModel->save($data)) {
@@ -982,6 +984,7 @@ class TrainingsController extends AdminController
         }
 
         $attendees = $this->trainingAttendeeModel->getSelectedFieldsAttendeesByTrainingId($training->id);
+        $getTrainingDetails = $this->trainingAttendeeModel->getTraningDetails($training->id);
         $trainerUserID = null; 
         $trainerName   = null;
 
@@ -1009,6 +1012,7 @@ class TrainingsController extends AdminController
         $data =[
             'training'   => $training,
             'attendees'  => $attendees,
+            'getTrainingDetails' => $getTrainingDetails,
             'trainerUserID' => $trainerUserID,
             'trainerName'   => $trainerName ?? null,
             'attachments' => $attachments,
@@ -1658,6 +1662,8 @@ class TrainingsController extends AdminController
         }
 
         $training = $this->trainingsModel->getTrainingByHashId($hashId);
+        $trainingID = $training->id ?? null;
+        $traningAttendees = $this->trainingAttendeeModel->getTraningAttendeesByTrainingId($trainingID);
 
         if (!$training) {
             log_message('error', "No training founded: '{$hashId}'");
@@ -1665,6 +1671,7 @@ class TrainingsController extends AdminController
 
         $data = [
             'training'   => $training,
+            'traningAttendees' => $traningAttendees,
             'adminLink'  => $this->adminLink,
         ];
 
@@ -2083,6 +2090,34 @@ class TrainingsController extends AdminController
 
         return redirect()->to($this->adminLink.'requestShow/'.$hash_id)->with('message', lang('Hr.trainingUpdated'));
 
+
+    }
+
+    /**
+     * Schedule a pending external training request.
+     * 
+     * @param string $hash_id The hash ID of the training to schedule.
+     * @return RedirectResponse
+     */
+    public function schedulePendingExternalRequest($hash_id)
+    {
+        
+        $training = $this->trainingsModel->getTraningByHashId($hash_id);
+
+        if (! $training) {
+            return redirect()->to($this->adminLink)->with('error', lang('Hr.trainingNotFound'));
+        }
+
+        $data = [
+            'id'     => $training->id,     // ensure this matches your PK
+            'status' => 'scheduled', // new status
+        ];
+
+        if ($this->trainingsModel->save($data)) {
+            return redirect()->to($this->adminLink)->with('success', 'Training requested successfully schulduled.');
+        }
+
+        return redirect()->to($this->adminLink)->with('error', 'Failed to request training. Please try again.');
 
     }
 

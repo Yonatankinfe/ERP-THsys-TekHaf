@@ -45,6 +45,7 @@ use CodeIgniter\I18n\Time;
 use DateTime;
 use DateInterval;
 use TCPDF;
+use Andegna\DateTime as EthiopianDateTime;
 use App\Services\EmployeePdfService;
 
 /**
@@ -543,100 +544,108 @@ class EmployeesController extends AdminController
     }
 
     //adding employee eduction
-    public function addEmployeeEducation($hashId)
+   public function addEmployeeEducation($hashId)
     {
+        $isHtmx = $this->request->getHeaderLine('HX-Request') === 'true';
+
         $employee = $this->employeesModel
             ->where("employees.hash_id", $hashId)
             ->first();
 
         if (!$employee) {
-            return redirect()
-                ->to($this->backLink)
-                ->with(
-                    "error",
-                    lang("Bonfire.resourceNotFound", [
-                        lang("Hr.employee"),
-                    ]),
-                );
+            if ($isHtmx) {
+                echo alert('danger', lang("Bonfire.resourceNotFound", [lang("Hr.employee")]));
+                exit();
+            }
+            return redirect()->back()->with('error', lang("Bonfire.resourceNotFound", [lang("Hr.employee")]));
         }
 
         $employeeID = $employee->id;
 
         // Get form data as arrays
-        $degrees = $this->request->getPost("degree_name");
-        $fieldsOfStudy = $this->request->getPost("field_of_study");
-        $institutions = $this->request->getPost("institution");
-        $startDates = $this->request->getPost("start_date");
-        $endDates = $this->request->getPost("end_date");
-        $cgpas = $this->request->getPost("cgpa");
+        $degrees       = $this->request->getPost("degree_name")       ?? [];
+        $fieldsOfStudy = $this->request->getPost("field_of_study")    ?? [];
+        $institutions  = $this->request->getPost("institution")       ?? [];
+        $startDates    = $this->request->getPost("start_date")        ?? [];
+        $endDates      = $this->request->getPost("end_date")          ?? [];
+        $cgpas         = $this->request->getPost("cgpa")              ?? [];
 
-        // Validate that arrays are not empty and have the same length
+        // Basic array length & presence validation
+        $count = count($degrees);
         if (
-            empty($degrees) ||
-            count($degrees) !== count($fieldsOfStudy) ||
-            count($degrees) !== count($institutions) ||
-            count($degrees) !== count($startDates) ||
-            count($degrees) !== count($endDates) ||
-            count($degrees) !== count($cgpas)
+            $count === 0 ||
+            $count !== count($fieldsOfStudy) ||
+            $count !== count($institutions) ||
+            $count !== count($startDates) ||
+            $count !== count($endDates) ||
+            $count !== count($cgpas)
         ) {
-            return redirect()
-                ->to($this->adminLink . "edit/" . $employee->hash_id)
-                ->with(
-                    "error",
-                    lang("Bonfire.invalidFormData", [
-                        lang("Hr.education"),
-                    ]),
-                );
+            if ($isHtmx) {
+                echo alert('danger', lang("Bonfire.invalidFormData", [lang("Hr.education")]));
+                exit();
+            }
+            return redirect()->back()->with('error', lang("Bonfire.invalidFormData", [lang("Hr.education")]));
         }
 
         $success = true;
-        $errors = [];
+        $errors  = [];
 
-        // Loop through the arrays to save each education entry
-        for ($i = 0; $i < count($degrees); $i++) {
+        for ($i = 0; $i < $count; $i++) {
+            // Skip completely empty rows (optional – prevents saving blank entries)
+            if (empty($degrees[$i]) && empty($fieldsOfStudy[$i]) && empty($institutions[$i])) {
+                continue;
+            }
+
             $data = [
-                "hash_id" => $this->generateUniqueHashId(),
-                "employee_id" => $employeeID,
-                "degree_name" => $degrees[$i],
-                "field_of_study" => $fieldsOfStudy[$i],
-                "institution" => $institutions[$i],
-                "start_date" => !empty($startDates[$i])
-                    ? $startDates[$i]
-                    : null,
-                "end_date" => !empty($endDates[$i]) ? $endDates[$i] : null,
-                "cgpa" => !empty($cgpas[$i]) ? $cgpas[$i] : null,
-                "created_at" => date("Y-m-d H:i:s"),
-                "updated_at" => date("Y-m-d H:i:s"),
+                "hash_id"      => $this->generateUniqueHashId(),
+                "employee_id"  => $employeeID,
+                "degree_name"  => $degrees[$i]       ?? null,
+                "field_of_study" => $fieldsOfStudy[$i] ?? null,
+                "institution"  => $institutions[$i]  ?? null,
+                "start_date"   => !empty($startDates[$i])   ? $startDates[$i]   : null,
+                "end_date"     => !empty($endDates[$i])     ? $endDates[$i]     : null,
+                "cgpa"         => !empty($cgpas[$i])        ? $cgpas[$i]        : null,
+                "created_at"   => date("Y-m-d H:i:s"),
+                "updated_at"   => date("Y-m-d H:i:s"),
             ];
 
-            // Try to insert
             if (!$this->educationHistoryModel->insert($data)) {
                 $success = false;
-                $errors[] =
-                    lang("Bonfire.resourceNotSaved", [
-                        lang("Hr.education"),
-                    ]) .
-                    " (Entry " .
-                    ($i + 1) .
-                    ")";
+                $errors[] = lang("Bonfire.resourceNotSaved", [lang("Hr.education")]) . " (Entry " . ($i + 1) . ")";
             }
         }
 
-        // Redirect based on the overall result
+        $editUrl = $this->adminLink . "edit/" . $employee->hash_id;
+
         if ($success) {
+            if ($isHtmx) {
+                echo alert('primary', 'Education history added successfully.');
+                // Matches your save() method pattern
+                echo '<script>
+                    setTimeout(() => {
+                        window.location.href = "' . $editUrl . '";
+                    }, 1100);
+                </script>';
+                exit();
+            }
+
+            // Non-HTMX fallback
             return redirect()
-                ->to($this->adminLink . "edit/" . $employee->hash_id)
-                ->with(
-                    "message",
-                    lang("Bonfire.resourceSaved", [
-                        lang("Hr.education"),
-                    ]),
-                );
-        } else {
-            return redirect()
-                ->to($this->adminLink . "edit/" . $employee->hash_id)
-                ->with("error", implode("; ", $errors));
+                ->to($editUrl)
+                ->with('message', 'Education history added successfully.');
         }
+
+        // Failure
+        $errorMsg = implode("; ", $errors) ?: lang("Bonfire.resourceNotSaved", [lang("Hr.education")]);
+
+        if ($isHtmx) {
+            echo alert('danger', $errorMsg);
+            exit();
+        }
+
+        return redirect()
+            ->to($editUrl)
+            ->with('error', $errorMsg);
     }
 
     /**
@@ -1106,7 +1115,7 @@ class EmployeesController extends AdminController
         $successMsg = lang("Bonfire.resourceSaved", [lang("Hr.employee")]);
 
         if ($isHtmx) {
-            echo alert('success', $successMsg);
+            echo alert('primary', $successMsg);
             // This forces a FULL page load (prevents HTMX from injecting the edit page inside the new page)
             echo '<script>
                 setTimeout(() => {
@@ -1849,7 +1858,7 @@ class EmployeesController extends AdminController
                 $message .= " Errors: " . implode('; ', $errorMessages);
             }
 
-            echo alert('success', $message);
+            echo alert('primary', $message);
 
         } catch (\Exception $e) {
             echo alert('warning', $message);  
@@ -2161,6 +2170,7 @@ class EmployeesController extends AdminController
         ]);
 
     }
+    
     // medical attachment form employee
     public function medicalAttachment($hash_id)
     {
@@ -3144,14 +3154,10 @@ class EmployeesController extends AdminController
         $employee = $workExperience->employee_id;
         $employee = $this->employeesModel->find($employee);
         if ($workExperience === null) {
-            return redirect()
-                ->to($this->backLink)
-                ->with(
-                    "error",
-                    lang("Bonfire.resourceNotFound", [
-                        lang("Hr.employee"),
-                    ]),
-                );
+            echo alert('danger', lang("Bonfire.resourceNotFound", [
+                                lang("Hr.employee"),
+                             ]),
+                        );
         }
 
         // Update the deleted_at column instead of deleting
@@ -3161,13 +3167,19 @@ class EmployeesController extends AdminController
             ->update();
 
         if ($updated) {
-            return redirect()
-                ->to($this->adminLink . "edit/" . $employee->hash_id)
-                ->with("message", "work experience deleted successfully");
+           
+
+            echo alert('primary', "Education history deleted successfully");
+            return $this->response->setHeader(
+                        'HX-Redirect',
+                        $this->adminLink . "edit/" . $employee->hash_id,
+                    )
+            ->setStatusCode(200);
+
+
         } else {
-            return redirect()
-                ->to($this->adminLink . "edit/" . $employee->hash_id)
-                ->with("message", "work experience deletion failed");
+            echo alert('danger', "Education history deletion failed");
+            exist();
         }
     }
 
@@ -3192,40 +3204,68 @@ class EmployeesController extends AdminController
         );
     }
 
-    public function removeEmployeeEducationHistory($hash_id)
+   public function removeEmployeeEducationHistory($hash_id)
     {
+        $isHtmx = $this->request->getHeaderLine('HX-Request') === 'true';
+
         $educationHistory = $this->educationHistoryModel
             ->where("hash_id", $hash_id)
             ->first();
 
-        $employee = $educationHistory->employee_id;
-        $employee = $this->employeesModel->find($employee);
         if ($educationHistory === null) {
-            return redirect()
-                ->to($this->backLink)
-                ->with(
-                    "error",
-                    lang("Bonfire.resourceNotFound", [
-                        lang("Hr.employee"),
-                    ]),
-                );
+            if ($isHtmx) {
+                echo alert('danger', lang("Bonfire.resourceNotFound", [lang("Hr.educationHistory") ?? "record"]));
+                exit();
+            }
+            // non-HTMX fallback (optional)
+            return redirect()->to($this->adminLink)->with('error', 'Resource not found');
         }
 
-        // Update the deleted_at column instead of deleting
+        $employee = $this->employeesModel->find($educationHistory->employee_id);
+
+        if (!$employee) {
+            if ($isHtmx) {
+                echo alert('danger', "Employee not found.");
+                exit();
+            }
+            return redirect()->to($this->adminLink)->with('error', 'Employee not found');
+        }
+
+        // Soft delete
         $updated = $this->educationHistoryModel
             ->where("id", $educationHistory->id)
             ->set(["deleted_at" => $this->now])
             ->update();
 
         if ($updated) {
+            $editUrl = $this->adminLink . "edit/" . $employee->hash_id;
+
+            if ($isHtmx) {
+                echo alert('primary', 'Education history deleted successfully.');
+                // Same JS redirect pattern you already use in save()
+                echo '<script>
+                    setTimeout(() => {
+                        window.location.href = "' . $editUrl . '";
+                    }, 1100);
+                </script>';
+                exit();
+            }
+
+            // non-HTMX fallback
             return redirect()
-                ->to($this->adminLink . "edit/" . $employee->hash_id)
-                ->with("message", "Education history deleted successfully");
-        } else {
-            return redirect()
-                ->to($this->adminLink . "edit/" . $employee->hash_id)
-                ->with("message", "Education history deletion failed");
+                ->to($editUrl)
+                ->with('message', 'Education history deleted successfully.');
         }
+
+        // Failed case
+        if ($isHtmx) {
+            echo alert('danger', 'Failed to delete education history.');
+            exit();
+        }
+
+        return redirect()
+            ->to($this->adminLink . "edit/" . $employee->hash_id)
+            ->with('error', 'Failed to delete education history.');
     }
 
     /**

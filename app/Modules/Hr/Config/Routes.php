@@ -308,6 +308,7 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Hr\Controllers'], static
         $routes->get('backtodraftform/(:any)', 'TrainingsController::backToDraftForm/$1', ['as' => 'training-backtodraftform']);
         $routes->get('rejectedform/(:any)?', 'TrainingsController::rejectedForm/$1', ['as' => 'training-rejectedform']);
         $routes->get('externalTrainingApproveFrom/(:any)', 'TrainingsController::externalTrainingApproveFrom/$1');
+        $routes->post('schedulePendingExternalRequest/(:any)', 'TrainingsController::schedulePendingExternalRequest/$1');
         $routes->get('(:num)/delete', 'TrainingsController::delete/$1', ['as' => 'training-delete']);
         $routes->post('save', 'TrainingsController::save');
         $routes->post('saveAttendeeEvaluation/', 'TrainingsController::saveAttendeeEvaluation');
