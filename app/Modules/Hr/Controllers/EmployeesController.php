@@ -443,14 +443,17 @@ class EmployeesController extends AdminController
      */
     public function addWorkExperanceEmployee($hashId)
     {
+        $isHtmx = $this->request->getHeaderLine('HX-Request') === 'true';
         // Get employee
         $employee = $this->employeesModel
             ->where("employees.hash_id", $hashId)
             ->first();
 
         if (!$employee) {
-            echo alert('danger', lang("Bonfire.resourceNotFound", [lang("Hr.employee")]));
-            exit();
+            if ($isHtmx) {
+                 echo alert('danger', lang("Bonfire.resourceNotFound", [lang("Hr.employee")]));
+                 exit();
+            }
         }
 
         $employeeID = $employee->id;
@@ -494,12 +497,24 @@ class EmployeesController extends AdminController
             }
         }
 
+        $editUrl = $this->adminLink . "edit/" . $employee->hash_id;
+
+
         
     if ($success) {
-        session()->setFlashdata(
-            'primary',
-            lang('Bonfire.resourceSaved', [lang('Hr.workExperience')]),
-        );
+
+        if ($isHtmx) {
+                echo alert('primary', 'Work experience history added successfully.');
+                // Matches your save() method pattern
+                echo '<script>
+                    setTimeout(() => {
+                        window.location.href = "' . $editUrl . '";
+                    }, 1100);
+                </script>';
+                exit();
+            }
+
+        
 
         return $this->response
             ->setHeader(
@@ -510,8 +525,10 @@ class EmployeesController extends AdminController
     }
 
         // PARTIAL OR FULL ERROR
-        echo alert('danger', implode("; ", $errors) ?: lang("Bonfire.resourceNotSaved", [lang("Hr.workExperience")]));
-        exit();
+         if ($isHtmx) {
+            echo alert('danger', "Error adding work experience: ");
+            exit();
+        }
     }
 
     //adding education for employee from for adding
@@ -2575,6 +2592,8 @@ class EmployeesController extends AdminController
     //attachment for employee
     public function attachment($hash_id)
     {
+        $isHtmx = $this->request->getHeaderLine('HX-Request') === 'true';
+
         // Load Employee model
         $employee = $this->employeesModel
             ->where("employees.hash_id", $hash_id)
@@ -2582,6 +2601,10 @@ class EmployeesController extends AdminController
 
         // Fetch employee by hash_id
         if (!$employee) {
+            if ($isHtmx) {
+                echo alert('danger', "Invalid employee ID.");
+                exit();
+            }
             return redirect()
                 ->to($this->backLink)
                 ->with("error", "Invalid employee ID.");
@@ -2599,6 +2622,10 @@ class EmployeesController extends AdminController
                     : null;
                 // Validate PDF only
                 if ($file->getMimeType() !== "application/pdf") {
+                    if ($isHtmx) {
+                        echo alert('danger', "Only PDF files are allowed for " . str_replace("_", " ", $type) . ".");
+                        exit();
+                    }
                     return redirect()
                         ->to($this->backLink)
                         ->withInput()
@@ -2647,6 +2674,10 @@ class EmployeesController extends AdminController
                         ": " .
                         $file->getErrorString(),
                     );
+                    if ($isHtmx) {
+                        echo alert('danger', "Failed to upload " . str_replace("_", " ", $type) . ".");
+                        exit();
+                    }
                     return redirect()
                         ->to($this->backLink)
                         ->withInput()
@@ -2688,6 +2719,10 @@ class EmployeesController extends AdminController
                         ": " .
                         json_encode($this->documentsModel->errors()),
                     );
+                    if ($isHtmx) {
+                        echo alert('danger', "Failed to save document details for " . str_replace("_", " ", $type) . ".");
+                        exit();
+                    }
                     return redirect()
                         ->to($this->backLink)
                         ->withInput()
@@ -2700,9 +2735,22 @@ class EmployeesController extends AdminController
                 }
             }
         }
+        
+        $editUrl = $this->adminLink . "edit/" . $employee->hash_id;
+         if ($isHtmx) {
+            echo alert('primary', "Documents uploaded successfully.");
+            // Same JS redirect pattern you already use in save()
+            echo '<script>
+                setTimeout(() => {
+                    window.location.href = "' . $editUrl . '";
+                }, 1100);
+            </script>';
+            exit();
+        }
+
 
         return redirect()
-            ->to($this->adminLink . "edit/" . $employee->hash_id)
+            ->to($editUrl)
             ->with(
                 "message",
                 lang("Bonfire.resourceSaved", [lang("Hr.employee")]),
@@ -2951,11 +2999,17 @@ class EmployeesController extends AdminController
     //remove police  document
     public function removePolice($hash_id)
     {
+        $isHtmx = $this->request->getHeaderLine('HX-Request') === 'true';
+
         $document = $this->documentsModel
             ->where("hash_id", $hash_id)
             ->first();
 
         if ($document === null) {
+            if ($isHtmx) {
+                echo alert('danger', lang("Bonfire.resourceNotFound", [lang("Hr.document")]));
+                exit();
+            }
             return redirect()
                 ->to($this->backLink)
                 ->with(
@@ -2972,6 +3026,10 @@ class EmployeesController extends AdminController
 
         $employee = $employeeId > 0 ? $this->employeesModel->find($employeeId) : null;
         if ($employee === null) {
+            if ($isHtmx) {
+                echo alert('danger', lang("Bonfire.resourceNotFound", [lang("Hr.employee")]));
+                exit();
+            }
             return redirect()
                 ->to($this->backLink)
                 ->with(
@@ -2989,10 +3047,28 @@ class EmployeesController extends AdminController
             ->update();
 
         if ($updated) {
+
+            $editUrl = $this->adminLink . "edit/" . $employee->hash_id;
+
+            if($isHtmx) {
+                echo alert('primary', 'Police certificate deleted successfully.');
+                // Matches your delete() method pattern
+                echo '<script>
+                    setTimeout(() => {
+                        window.location.href = "' . $editUrl . '";
+                    }, 1100);
+                </script>';
+                exit();
+            }
+
             return redirect()
                 ->to($this->adminLink . "edit/" . $employee->hash_id)
                 ->with("message", "Police certificate deleted successfully");
         } else {
+            if($isHtmx) {
+                echo alert('danger', "Police certificate deletion failed");
+                exit();
+            }
             return redirect()
                 ->to($this->adminLink . "edit/" . $employee->hash_id)
                 ->with("error", "Police certificate deletion failed");
@@ -3044,12 +3120,19 @@ class EmployeesController extends AdminController
     }
     public function editEducationForApplicant($hash_id)
     {
+
+        $isHtmx = $this->request->getHeaderLine('HX-Request') === 'true';
+
         $educationHistory = $this->educationHistoryModel
             ->where("hash_id", $hash_id)
             ->first();
         $employee = $educationHistory->employee_id;
         $employee = $this->employeesModel->find($employee);
         if ($educationHistory === null) {
+            if ($isHtmx) {
+                echo alert('danger', lang("Bonfire.resourceNotFound", [lang("Hr.employee")]));
+                exit();
+            }
             return redirect()
                 ->to($this->backLink)
                 ->with(
@@ -3069,12 +3152,30 @@ class EmployeesController extends AdminController
             "cgpa" => $this->request->getPost("cgpa"),
             "end_date" => $this->request->getPost("end_date"),
         ];
+
+        $editUrl = $this->adminLink . "edit/" . $employee->hash_id;
+
         if ($this->educationHistoryModel->save($data)) {
+            if ($isHtmx) {
+                echo alert('primary', 'Education history added successfully.');
+                // Matches your save() method pattern
+                echo '<script>
+                    setTimeout(() => {
+                        window.location.href = "' . $editUrl . '";
+                    }, 1100);
+                </script>';
+                exit();
+            }
             return redirect()
                 ->to($this->adminLink . "edit/" . $employee->hash_id)
-                ->with("success", "Education history updated successfully");
+                ->with("primary", "Education history updated successfully");
         } else {
             $errors = $this->educationHistoryModel->errors();
+
+             if ($isHtmx) {
+                echo alert('danger', "Education history updated unsuccessfully");
+                exit();
+            }
             return redirect()
                 ->to($this->adminLink . "edit/" . $employee->hash_id)
                 ->with("error", "Education history updated unsuccessfully");
@@ -3084,6 +3185,8 @@ class EmployeesController extends AdminController
     // edit work expernace for employee
     public function editWorkExperanceEmployee($hash_id)
     {
+        $isHtmx = $this->request->getHeaderLine('HX-Request') === 'true';
+
         $workExperanceModel = new EmployeesWorkExperienceModel();
         $workExperience = $workExperanceModel
             ->where("hash_id", $hash_id)
@@ -3092,6 +3195,10 @@ class EmployeesController extends AdminController
         $employee = $this->employeesModel->find($employee);
 
         if ($workExperience === null) {
+            if ($isHtmx) {
+                echo alert('danger', lang("Bonfire.resourceNotFound", [lang("Hr.employee")]));
+                exit();
+            }
             return redirect()
                 ->to($this->backLink)
                 ->with(
@@ -3111,12 +3218,31 @@ class EmployeesController extends AdminController
             "end_date" => $this->request->getPost("end_date"),
         ];
 
+        $editUrl = $this->adminLink . "edit/" . $employee->hash_id;
+
+
         if ($workExperanceModel->save($data)) {
+            if ($isHtmx) {
+                echo alert('primary', 'Work experience updated successfully.');
+                // Matches your save() method pattern
+                echo '<script>
+                    setTimeout(() => {
+                        window.location.href = "' . $editUrl . '";
+                    }, 1100);
+                </script>';
+                exit();
+            }
             return redirect()
                 ->to($this->adminLink . "edit/" . $employee->hash_id)
-                ->with("success", "Work experience updated successfully");
+                ->with("primary", "Work experience updated successfully");
         } else {
             $errors = $workExperanceModel->errors();
+
+                if ($isHtmx) {
+                    echo alert('danger', "Work experience updated unsuccessfully");
+                    exit();
+                }
+
             return redirect()
                 ->to($this->adminLink . "edit/" . $employee->hash_id)
                 ->with("error", "Work experience updated unsuccessfully");
@@ -3147,17 +3273,29 @@ class EmployeesController extends AdminController
 
     public function removeEmployeeWorkExperience($hash_id)
     {
+        $isHtmx = $this->request->getHeaderLine('HX-Request') === 'true';
+
         $workExperience = $this->workExperiencesEmployeeModel
             ->where("hash_id", $hash_id)
             ->first();
 
         $employee = $workExperience->employee_id;
         $employee = $this->employeesModel->find($employee);
+
         if ($workExperience === null) {
-            echo alert('danger', lang("Bonfire.resourceNotFound", [
-                                lang("Hr.employee"),
-                             ]),
-                        );
+            if ($isHtmx) {
+                echo alert('danger', lang("Bonfire.resourceNotFound", [lang("Hr.workExperience") ?? "record"]));
+                exit();
+            }
+            return redirect()
+                ->to($this->backLink)
+                ->with(
+                    "error",
+                    lang("Bonfire.resourceNotFound", [
+                        lang("Hr.workExperience"),
+                    ]),
+                );
+           
         }
 
         // Update the deleted_at column instead of deleting
@@ -3168,18 +3306,33 @@ class EmployeesController extends AdminController
 
         if ($updated) {
            
+            $editUrl = $this->adminLink . "edit/" . $employee->hash_id;
 
-            echo alert('primary', "Education history deleted successfully");
-            return $this->response->setHeader(
-                        'HX-Redirect',
-                        $this->adminLink . "edit/" . $employee->hash_id,
-                    )
-            ->setStatusCode(200);
+            if ($isHtmx) {
+                echo alert('primary', 'Work experience deleted successfully.');
+                // Same JS redirect pattern you already use in save()
+                echo '<script>
+                    setTimeout(() => {
+                        window.location.href = "' . $editUrl . '";
+                    }, 1100);
+                </script>';
+                exit();
+            }
+
+
+            return redirect()
+                ->to($editUrl)
+                ->with('message', 'Work experience deleted successfully.');
 
 
         } else {
-            echo alert('danger', "Education history deletion failed");
-            exist();
+            if ($isHtmx) {
+                echo alert('danger', 'Failed to delete work experience.');
+                exit();
+            }
+            return redirect()
+                ->to($this->adminLink . "edit/" . $employee->hash_id)
+                ->with('error', 'Failed to delete work experience.');
         }
     }
 
@@ -3902,7 +4055,7 @@ class EmployeesController extends AdminController
             ) {
                 if ($this->request->isAJAX()) {
                     return $this->response->setJSON([
-                        "success" => true,
+                        "primary" => true,
                         "message" => "Bank account updated successfully",
                     ]);
                 }
@@ -3912,7 +4065,7 @@ class EmployeesController extends AdminController
             } else {
                 if ($this->request->isAJAX()) {
                     return $this->response->setJSON([
-                        "success" => false,
+                        "primary" => false,
                         "error" =>
                             "Failed to update bank account: " .
                             implode(", ", $this->employeeBankModel->errors()),
@@ -3930,7 +4083,7 @@ class EmployeesController extends AdminController
             if ($this->employeeBankModel->insert($data)) {
                 if ($this->request->isAJAX()) {
                     return $this->response->setJSON([
-                        "success" => true,
+                        "primary" => true,
                         "message" => "Bank account added successfully",
                     ]);
                 }
@@ -3940,7 +4093,7 @@ class EmployeesController extends AdminController
             } else {
                 if ($this->request->isAJAX()) {
                     return $this->response->setJSON([
-                        "success" => false,
+                        "primary" => false,
                         "error" =>
                             "Failed to add bank account: " .
                             implode(", ", $this->employeeBankModel->errors()),
@@ -3989,7 +4142,7 @@ class EmployeesController extends AdminController
         if (!$employee) {
             if ($this->request->isAJAX()) {
                 return $this->response->setJSON([
-                    "success" => false,
+                    "primary" => false,
                     "error" => "Invalid employee ID.",
                 ]);
             }
@@ -4009,7 +4162,7 @@ class EmployeesController extends AdminController
         if ($this->employeeBenefitModel->insert($data)) {
             if ($this->request->isAJAX()) {
                 return $this->response->setJSON([
-                    "success" => true,
+                    "primary" => true,
                     "message" => "Benefit added successfully",
                 ]);
             }
@@ -4023,7 +4176,7 @@ class EmployeesController extends AdminController
             implode(", ", $this->employeeBenefitModel->errors());
         if ($this->request->isAJAX()) {
             return $this->response->setJSON([
-                "success" => false,
+                "primary" => false,
                 "error" => $errorMessage,
             ]);
         }
@@ -4061,7 +4214,7 @@ class EmployeesController extends AdminController
         if (!$employee) {
             if ($this->request->isAJAX()) {
                 return $this->response->setJSON([
-                    "success" => false,
+                    "primary" => false,
                     "error" => "Invalid employee ID.",
                 ]);
             }
@@ -4082,7 +4235,7 @@ class EmployeesController extends AdminController
             if ($this->vehicleAssignmentModel->insert($data)) {
                 if ($this->request->isAJAX()) {
                     return $this->response->setJSON([
-                        "success" => true,
+                        "primary" => true,
                         "message" => "Vehicle assigned successfully",
                     ]);
                 }
@@ -4096,7 +4249,7 @@ class EmployeesController extends AdminController
                     : "Failed to assign vehicle";
                 if ($this->request->isAJAX()) {
                     return $this->response->setJSON([
-                        "success" => false,
+                        "primary" => false,
                         "error" => $errorMessage,
                     ]);
                 }
@@ -4107,7 +4260,7 @@ class EmployeesController extends AdminController
         } catch (\Exception $e) {
             if ($this->request->isAJAX()) {
                 return $this->response->setJSON([
-                    "success" => false,
+                    "primary" => false,
                     "error" => $e->getMessage(),
                 ]);
             }
@@ -4135,7 +4288,7 @@ class EmployeesController extends AdminController
                 $hashId,
             );
             return $this->response->setJSON([
-                "success" => false,
+                "primary" => false,
                 "message" => "Employee not found",
             ]);
         }
@@ -4172,7 +4325,7 @@ class EmployeesController extends AdminController
                 "[GET_BENEFITS] Employee not found for hash ID: " . $hashId,
             );
             return $this->response->setJSON([
-                "success" => false,
+                "primary" => false,
                 "message" => "Employee not found",
             ]);
         }
@@ -4208,7 +4361,7 @@ class EmployeesController extends AdminController
                 $hashId,
             );
             return $this->response->setJSON([
-                "success" => false,
+                "primary" => false,
                 "message" => "Employee not found",
             ]);
         }
@@ -4288,7 +4441,7 @@ class EmployeesController extends AdminController
 {
     if (! $this->request->isAJAX()) {
         return $this->response->setJSON([
-            "success" => false,
+            "primary" => false,
             "message" => "Invalid request",
         ]);
     }
@@ -4298,7 +4451,7 @@ class EmployeesController extends AdminController
 
     if (! $employeeHashId && ! $employeeId) {
         return $this->response->setJSON([
-            "success" => false,
+            "primary" => false,
             "message" => "Employee identifier is required",
         ]);
     }
@@ -4319,7 +4472,7 @@ class EmployeesController extends AdminController
 
     if (! $employee) {
         return $this->response->setJSON([
-            "success" => false,
+            "primary" => false,
             "message" => "Employee not found",
         ]);
     }
@@ -4339,7 +4492,7 @@ class EmployeesController extends AdminController
 
     if ($updated) {
         return $this->response->setJSON([
-            "success" => true,
+            "primary" => true,
             "message" => "Payroll settings saved successfully",
         ]);
     }
@@ -4347,7 +4500,7 @@ class EmployeesController extends AdminController
     $errors = $this->employeesModel->errors();
 
     return $this->response->setJSON([
-        "success" => false,
+        "primary" => false,
         "message" => "Failed to save payroll settings",
         "errors" => $errors,
     ]);
@@ -4527,13 +4680,13 @@ class EmployeesController extends AdminController
                 ->update()
         ) {
             return $this->response->setJSON([
-                "success" => true,
+                "primary" => true,
                 "message" => "Vehicle returned successfully",
             ]);
         }
 
         return $this->response->setJSON([
-            "success" => false,
+            "primary" => false,
             "message" => "Failed to return vehicle",
         ]);
     }
@@ -4577,7 +4730,7 @@ class EmployeesController extends AdminController
         if (!$employee) {
             if ($this->request->isAJAX()) {
                 return $this->response->setJSON([
-                    "success" => false,
+                    "primary" => false,
                     "error" => "Invalid employee ID.",
                 ]);
             }
@@ -4598,7 +4751,7 @@ class EmployeesController extends AdminController
         if ($this->employeeDeductionModel->insert($data)) {
             if ($this->request->isAJAX()) {
                 return $this->response->setJSON([
-                    "success" => true,
+                    "primary" => true,
                     "message" => "Deduction added successfully",
                 ]);
             }
@@ -4612,7 +4765,7 @@ class EmployeesController extends AdminController
             implode(", ", $this->employeeDeductionModel->errors());
         if ($this->request->isAJAX()) {
             return $this->response->setJSON([
-                "success" => false,
+                "primary" => false,
                 "error" => $errorMessage,
             ]);
         }
@@ -4639,7 +4792,7 @@ class EmployeesController extends AdminController
                     $hashId,
                 );
                 return $this->response->setJSON([
-                    "success" => false,
+                    "primary" => false,
                     "message" => "Employee not found",
                 ]);
             }
@@ -4671,7 +4824,7 @@ class EmployeesController extends AdminController
                 "[GET_DEDUCTIONS] Stack trace: " . $e->getTraceAsString(),
             );
             return $this->response->setJSON([
-                "success" => false,
+                "primary" => false,
                 "message" => "Error loading deductions: " . $e->getMessage(),
             ]);
         }
@@ -4709,7 +4862,7 @@ class EmployeesController extends AdminController
 
             if (! $employee) {
                 return $this->response->setJSON([
-                    "success" => false,
+                    "primary" => false,
                     "message" => "Employee not found",
                 ]);
             }
@@ -4739,12 +4892,12 @@ class EmployeesController extends AdminController
             }
 
             return $this->response->setJSON([
-                "success"  => true,
+                "primary"  => true,
                 "employee" => $payrollSettings,
             ]);
         } catch (\Exception $e) {
             return $this->response->setJSON([
-                "success" => false,
+                "primary" => false,
                 "message" => "Error loading payroll settings.",
             ]);
         }
@@ -4771,7 +4924,7 @@ class EmployeesController extends AdminController
                 $hashId,
             );
             return $this->response->setJSON([
-                "success" => false,
+                "primary" => false,
                 "message" => "Employee not found",
             ]);
         }
@@ -4787,7 +4940,7 @@ class EmployeesController extends AdminController
         );
 
         return $this->response->setJSON([
-            "success" => true,
+            "primary" => true,
             "employee" => [
                 "id" => $employee->id,
                 "hash_id" => $employee->hash_id,

@@ -2527,6 +2527,7 @@ return [
     'grandfathersName' => "Grandfather's name",
     'emailAddress' => 'Email address',
     'save' => 'Save',
+    'fieldOfstudy' => 'Field of study',
     'dateOfBirth' => 'Date of birth',
     'reenterPassword' => 'Re-enter password',
     'previous' => 'Previous',
