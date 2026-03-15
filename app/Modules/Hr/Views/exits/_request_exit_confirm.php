@@ -1,7 +1,7 @@
 <div id="modal-backdrop" class="modal-backdrop fade" style="display:block;" onclick="closeModal()"></div>
 
 <div class="modal fade" id="modal" style="display:block;" aria-modal="true" role="dialog">
-    <div class="modal-dialog modal-lg ">
+    <div class="modal-dialog modal-xl ">
         <form
             method="post"
             action="<?= $adminLink . 'request-submit/' . (int) ($exit['id'] ?? 0) ?>"
@@ -22,11 +22,12 @@
                     <div class="mb-3">
                         <ul class="odoo-stepper">
                             <li class="step <?= $status === 'draft' ? 'active' : '' ?>"><?= lang('Hr.statusDraft') ?></li>
-                            <li class="step <?= $status === 'submitted' ? 'active' : '' ?>"><?= lang('Hr.statusSubmitted') ?></li>
+                            <li class="step <?= in_array($status, ['submitted', 'pending_approval', 'interview_pending'], true) ? 'active' : '' ?>"><?= lang('Hr.statusSubmitted') ?></li>
+                            <li class="step <?= $status === 'pending_approval' ? 'active' : '' ?>"><?= lang('Hr.statusPendingApproval') ?></li>
                             <li class="step <?= in_array($status, ['interview_pending', 'interview_completed'], true) ? 'active' : '' ?>"><?= lang('Hr.statusExitInterview') ?></li>
                             <li class="step <?= $status === 'clearing' ? 'active' : '' ?>"><?= lang('Hr.statusClearing') ?></li>
                             <li class="step <?= $status === 'completed' ? 'active' : '' ?>"><?= lang('Hr.statusCompleted') ?></li>
-                            <li class="step <?= in_array($status, ['approved', 'rejected'], true) ? 'active' : '' ?>"><?= lang('Hr.statusApproved') ?> / <?= lang('Hr.statusRejected') ?></li>
+                            <li class="step <?= in_array($status, ['terminated', 'rejected'], true) ? 'active' : '' ?>"><?= lang('Hr.statusTerminated') ?> / <?= lang('Hr.statusRejected') ?></li>
                         </ul>
                     </div>
                     <div class="mb-3">

@@ -77,7 +77,7 @@ class WorkEntriesModel extends Model
             ],
             'status' => [
                 'label' => 'Status',
-                'rules' => 'required|in_list[Logged,Approved,Rejected]',
+                'rules' => 'required|in_list[Logged,Approved,Rejected,Onhold]',
             ],
         ];
     }
