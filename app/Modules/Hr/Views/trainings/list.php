@@ -89,7 +89,7 @@
                         href="<?= $adminLink . 'department/' . $deptHead->hash_id ?>"
                         class="btn btn-outline-primary d-flex align-items-center gap-2">
                         <i data-lucide="users" class="w-4 h-4"></i>
-                        <?= lang('Hr.department') ?>
+                        <?= $deptName ?> <?= lang('Hr.department') ?>
                     </a>
                 <?php endif; ?>
 

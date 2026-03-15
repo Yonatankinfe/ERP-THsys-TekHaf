@@ -37,7 +37,7 @@
             </a>
             <h2 class="mb-0 fw-bold">
                 <i class="fas fa-building me-2 text-primary"></i>
-                <?= esc($department->name) ?> <?= lang('Hr.department') ?>
+                <?= esc($department->title) ?>
             </h2>
             <p class="text-muted"><?= lang('Hr.departmentOverview') ?></p>
         </div>

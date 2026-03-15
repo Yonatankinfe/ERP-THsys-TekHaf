@@ -17,13 +17,14 @@ use Bonfire\Users\Models\UserModel;
     <div class="row align-items-center mb-3">
         <div class="col">
             <a href="<?= site_url(ADMIN_AREA . '/hr/trainings') ?>" class="text-decoration-none text-secondary small mb-2 d-inline-block">
-                <i class="fas fa-arrow-left me-1"></i> Back to Dashboard
+                <i class="fas fa-arrow-left me-1"></i> <?= lang('Trainings.backToDashboard') ?>
             </a>
             <h2 class="fw-bold mb-0"><?= lang('Trainings.requestTraining') ?></h2>
-            <p class="text-muted">Create a new training session for <strong><?= esc($department->name) ?></strong> department.</p>
+            <p class="text-muted"><?= lang('Trainings.createTrainingSession', ['department' => esc($department->name)]) ?></p>
         </div>
     </div>
 </x-page-head>
+
 <form action="<?= $adminLink . '/saveRequestDepartment' ?>" method="post" id="trainingForm">
     <?= csrf_field() ?>
 
@@ -32,82 +33,82 @@ use Bonfire\Users\Models\UserModel;
         <div class="p-3">
             <h5 class="fw-bold text-dark mb-4 d-flex align-items-center">
                 <span class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center me-2 shadow-sm" style="width: 24px; height: 24px; font-size: 12px;">1</span>
-                Training Essentials
+                <?= lang('Trainings.trainingEssentials') ?>
             </h5>
             
             <div class="row g-4">
                 <div class="col-md-8">
                     <label class="form-label fw-bold text-secondary small">
-                        Course Name <span class="text-danger">*</span>
+                        <?= lang('Trainings.courseName') ?> <span class="text-danger"><?= lang('Trainings.required') ?></span>
                     </label>
-                    <input type="text" name="title" class="form-control rounded-3 px-3 py-2" placeholder="e.g., Advanced Project Management" required>
+                    <input type="text" name="title" class="form-control rounded-3 px-3 py-2" placeholder="<?= lang('Trainings.courseNamePlaceholder') ?>" required>
                 </div>
 
                 <div class="col-md-4">
-                    <label class="form-label fw-bold text-secondary small">Training Category</label>
+                    <label class="form-label fw-bold text-secondary small"><?= lang('Trainings.trainingCategory') ?></label>
                     <select name="type" class="form-select rounded-3 px-3 py-2">
-                        <option value="internal">Internal Workshop</option>
-                        <option value="external">External Course</option>
-                        <option value="online">Online / Webinar</option>
+                        <option value="internal"><?= lang('Trainings.internalWorkshop') ?></option>
+                        <option value="external"><?= lang('Trainings.externalCourse') ?></option>
+                        <option value="online"><?= lang('Trainings.onlineWebinar') ?></option>
                     </select>
                 </div>
                 
                 <div class="col-12">
-                    <label class="form-label fw-bold text-secondary small">Learning Strategy <span class="text-danger">*</span></label>
+                    <label class="form-label fw-bold text-secondary small"><?= lang('Trainings.learningStrategy') ?> <span class="text-danger"><?= lang('Trainings.required') ?></span></label>
                     <div class="input-group">
                         <span class="input-group-text bg-light border-end-0"><i class="fas fa-project-diagram text-muted"></i></span>
                         <select name="strategy" class="form-select border-start-0 ps-0" required>
-                            <option value="" selected disabled>Select a strategy...</option>
-                            <optgroup label="On the Job Training">
-                                <option value="Observation/Demonstration">Observation / Demonstration</option>
-                                <option value="Delegation">Delegation</option>
-                                <option value="Coaching">Coaching</option>
-                                <option value="Mentoring">Mentoring</option>
+                            <option value="" selected disabled><?= lang('Trainings.selectStrategy') ?></option>
+                            <optgroup label="<?= lang('Trainings.onTheJobTraining') ?>">
+                                <option value="Observation/Demonstration"><?= lang('Trainings.observationDemonstration') ?></option>
+                                <option value="Delegation"><?= lang('Trainings.delegation') ?></option>
+                                <option value="Coaching"><?= lang('Trainings.coaching') ?></option>
+                                <option value="Mentoring"><?= lang('Trainings.mentoring') ?></option>
                             </optgroup>
-                            <optgroup label="Self-Managed Learning">
-                                <option value="E-Learning">E-Learning</option>
-                                <option value="Reading">Reading / Self-Study</option>
-                                <option value="Further Education">Further Education</option>
+                            <optgroup label="<?= lang('Trainings.selfManagedLearning') ?>">
+                                <option value="E-Learning"><?= lang('Trainings.eLearning') ?></option>
+                                <option value="Reading"><?= lang('Trainings.readingSelfStudy') ?></option>
+                                <option value="Further Education"><?= lang('Trainings.furtherEducation') ?></option>
                             </optgroup>
-                            <optgroup label="Tutor-Led">
-                                <option value="Training Course">Training Course / Workshop</option>
-                                <option value="Seminar">Seminar / Conference</option>
+                            <optgroup label="<?= lang('Trainings.tutorLed') ?>">
+                                <option value="Training Course"><?= lang('Trainings.trainingCourseWorkshop') ?></option>
+                                <option value="Seminar"><?= lang('Trainings.seminarConference') ?></option>
                             </optgroup>
                         </select>
                     </div>
                 </div>
 
                 <div class="col-md-6">
-                    <label class="form-label fw-bold text-secondary small">Start Date <span class="text-danger">*</span></label>
+                    <label class="form-label fw-bold text-secondary small"><?= lang('Trainings.startDate') ?> <span class="text-danger"><?= lang('Trainings.required') ?></span></label>
                     <div class="input-group">
                         <span class="input-group-text bg-white"><i class="far fa-calendar-alt"></i></span>
-                        <input type="text" name="start_date" id="start_date" class="form-control date-picker" placeholder="Select start date" required>
+                        <input type="text" name="start_date" id="start_date" class="form-control date-picker" placeholder="<?= lang('Trainings.selectStartDate') ?>" required>
                     </div>
                 </div>
                 <div class="col-md-6">
-                    <label class="form-label fw-bold text-secondary small">End Date <span class="text-danger">*</span></label>
+                    <label class="form-label fw-bold text-secondary small"><?= lang('Trainings.endDate') ?> <span class="text-danger"><?= lang('Trainings.required') ?></span></label>
                     <div class="input-group">
                         <span class="input-group-text bg-white"><i class="far fa-calendar-check"></i></span>
-                        <input type="text" name="end_date" id="end_date" class="form-control date-picker" placeholder="Select end date" required>
+                        <input type="text" name="end_date" id="end_date" class="form-control date-picker" placeholder="<?= lang('Trainings.selectEndDate') ?>" required>
                     </div>
                 </div>
             </div>
         </div>
-   
+    </x-admin-box>
 
     <!-- Step 2: Tabs (Justification + Details) -->
     <div class="mt-4">
-       
+        <x-admin-box>
             <div class="p-3">
                 <ul class="nav nav-underline mb-3 border-bottom" id="trainingTabs" role="tablist">
                     <li class="nav-item" role="presentation">
                         <button class="nav-link active fw-normal" id="justification-tab" data-bs-toggle="tab" data-bs-target="#justification-pane" type="button">
-                            <i class="fas fa-pen me-1"></i> Justification
+                            <i class="fas fa-pen me-1"></i> <?= lang('Trainings.justificationIcon') ?>
                         </button>
                     </li>
                     <li class="nav-item" role="presentation">
                         <button class="nav-link fw-normal" id="details-tab" data-bs-toggle="tab" data-bs-target="#details-pane" type="button">
-                            <i class="fas fa-info-circle me-1"></i> Planning Details
+                            <i class="fas fa-info-circle me-1"></i> <?= lang('Trainings.detailsIcon') ?>
                         </button>
                     </li>
                 </ul>
@@ -115,11 +116,11 @@ use Bonfire\Users\Models\UserModel;
                 <div class="tab-content mt-3">
                     <div class="tab-pane fade show active" id="justification-pane">
                         <div class="mb-3">
-                            <label class="form-label text-secondary small fw-bold">Training Objective / Business Case</label>
-                            <textarea name="justification" id="justificationTextarea" class="form-control" rows="5" placeholder="Explain why this training is required..." required></textarea>
+                            <label class="form-label text-secondary small fw-bold"><?= lang('Trainings.trainingObjective') ?></label>
+                            <textarea name="justification" id="justificationTextarea" class="form-control" rows="5" placeholder="<?= lang('Trainings.justificationPlaceholder') ?>" required></textarea>
                             <div class="form-text text-end mt-2">
-                                <span id="charCount">0</span>/100 characters 
-                                <span id="charWarning" class="text-danger ms-2">Minimum 100 characters required</span>
+                                <span id="charCount">0</span>/100 <?= lang('Trainings.characters', ['count' => '']) ?> 
+                                <span id="charWarning" class="text-danger ms-2"><?= lang('Trainings.minCharsRequired') ?></span>
                             </div>
                         </div>
                     </div>
@@ -127,35 +128,35 @@ use Bonfire\Users\Models\UserModel;
                     <div class="tab-pane fade" id="details-pane">
                         <div class="row g-3">
                             <div class="col-md-6">
-                                <label class="form-label text-secondary small fw-bold">Plan Type</label>
+                                <label class="form-label text-secondary small fw-bold"><?= lang('Trainings.planType') ?></label>
                                 <select name="plan_type" class="form-select">
-                                    <option value="" selected disabled>Select Type...</option>
-                                    <option value="short_term">Short-term</option>
-                                    <option value="long_term">Long-term</option>
+                                    <option value="" selected disabled><?= lang('Trainings.selectType') ?></option>
+                                    <option value="short_term"><?= lang('Trainings.shortTerm') ?></option>
+                                    <option value="long_term"><?= lang('Trainings.longTerm') ?></option>
                                 </select>
                             </div>
                             <div class="col-md-6">
-                                <label class="form-label text-secondary small fw-bold">Location / Mode</label>
+                                <label class="form-label text-secondary small fw-bold"><?= lang('Trainings.locationMode') ?></label>
                                 <select name="mode" class="form-select">
-                                    <option value="" selected disabled>Select Mode...</option>
-                                    <option value="Online">Online (E-Learning)</option>
-                                    <option value="In-Person">In-Person</option>
-                                    <option value="Hybrid">Hybrid</option>
-                                    <option value="On-the-Job">On-the-Job</option>
+                                    <option value="" selected disabled><?= lang('Trainings.selectMode') ?></option>
+                                    <option value="Online"><?= lang('Trainings.online') ?></option>
+                                    <option value="In-Person"><?= lang('Trainings.inPerson') ?></option>
+                                    <option value="Hybrid"><?= lang('Trainings.hybrid') ?></option>
+                                    <option value="On-the-Job"><?= lang('Trainings.onTheJob') ?></option>
                                 </select>
                             </div>
                             <div class="col-md-8">
-                                <label class="form-label text-secondary small fw-bold">Training Provider / Institution</label>
+                                <label class="form-label text-secondary small fw-bold"><?= lang('Trainings.trainingProvider') ?></label>
                                 <div class="input-group">
                                     <span class="input-group-text"><i class="fas fa-building"></i></span>
-                                    <input type="text" name="provider" class="form-control" placeholder="e.g. Udemy, Internal HR, External Vendor">
+                                    <input type="text" name="provider" class="form-control" placeholder="<?= lang('Trainings.providerPlaceholder') ?>">
                                 </div>
                             </div>
                             <div class="col-md-4">
-                                <label class="form-label text-secondary small fw-bold">Estimated Cost (ETB)</label>
+                                <label class="form-label text-secondary small fw-bold"><?= lang('Trainings.estimatedCost') ?></label>
                                 <div class="input-group">
-                                    <span class="input-group-text">ETB</span>
-                                    <input type="number" name="estimated_cost" class="form-control" placeholder="0.00" step="0.01">
+                                    <span class="input-group-text"><?= lang('Trainings.etb') ?></span>
+                                    <input type="number" name="estimated_cost" class="form-control" placeholder="<?= lang('Trainings.costPlaceholder') ?>" step="0.01">
                                 </div>
                             </div>
                         </div>
@@ -172,10 +173,10 @@ use Bonfire\Users\Models\UserModel;
                 <div class="d-flex justify-content-between align-items-center mb-4">
                     <h5 class="fw-bold text-dark mb-0 d-flex align-items-center">
                         <span class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center me-2 shadow-sm" style="width: 24px; height: 24px; font-size: 12px;">3</span>
-                        Select Participants from <?= esc($department->name) ?>
+                        <?= lang('Trainings.selectParticipants', ['department' => esc($department->name)]) ?>
                     </h5>
                     <div class="position-relative" style="width: 300px;">
-                        <input type="text" id="tableSearch" class="form-control rounded-3 ps-5" placeholder="Search employees...">
+                        <input type="text" id="tableSearch" class="form-control rounded-3 ps-5" placeholder="<?= lang('Trainings.searchEmployees') ?>">
                         <i class="fas fa-search position-absolute top-50 start-0 translate-middle-y ms-3 text-muted"></i>
                     </div>
                 </div>
@@ -188,9 +189,9 @@ use Bonfire\Users\Models\UserModel;
                                     <th class="text-center py-3 border-bottom text-secondary text-uppercase small" style="width: 50px;">
                                         <input class="form-check-input" type="checkbox" id="selectAll">
                                     </th>
-                                    <th class="py-3 border-bottom text-secondary text-uppercase small fw-bold">Employee</th>
-                                    <th class="py-3 border-bottom text-secondary text-uppercase small fw-bold">Job Title</th>
-                                    <th class="py-3 border-bottom text-secondary text-uppercase small fw-bold">Employee Code</th>
+                                    <th class="py-3 border-bottom text-secondary text-uppercase small fw-bold"><?= lang('Trainings.employee') ?></th>
+                                    <th class="py-3 border-bottom text-secondary text-uppercase small fw-bold"><?= lang('Trainings.jobTitle') ?></th>
+                                    <th class="py-3 border-bottom text-secondary text-uppercase small fw-bold"><?= lang('Trainings.employeeCode') ?></th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -213,7 +214,7 @@ use Bonfire\Users\Models\UserModel;
                                                     </div>
                                                     <div>
                                                         <div class="fw-bold text-dark"><?= esc($emp->first_name . ' ' . $emp->last_name) ?></div>
-                                                        <div class="small text-muted"><?= esc($emp->employee_code ?? 'N/A') ?></div>
+                                                        <div class="small text-muted"><?= esc($emp->employee_code ?? lang('Trainings.na')) ?></div>
                                                     </div>
                                                 </div>
                                             </td>
@@ -224,7 +225,7 @@ use Bonfire\Users\Models\UserModel;
                                 <?php else: ?>
                                     <tr>
                                         <td colspan="4" class="text-center py-4 text-muted">
-                                            No employees found in this department.
+                                            <?= lang('Trainings.noEmployeesFound') ?>
                                         </td>
                                     </tr>
                                 <?php endif; ?>
@@ -240,12 +241,12 @@ use Bonfire\Users\Models\UserModel;
     <div id="stickyFooter" class="position-fixed start-50 translate-middle-x bg-dark text-white rounded-pill shadow-lg d-flex align-items-center gap-4 px-4 py-3 z-3" 
          style="bottom: 30px; opacity: 0; pointer-events: none; transition: all 0.3s ease;">
         <div class="d-flex flex-column lh-1">
-            <span class="fw-bold fs-6 mb-1"><span id="countDisplay">0</span> Employees Selected</span>
-            <small class="text-white-50" style="font-size: 0.75rem;">Ready to request training</small>
+            <span class="fw-bold fs-6 mb-1"><span id="countDisplay">0</span> <?= lang('Trainings.employeesSelected', ['count' => '']) ?></span>
+            <small class="text-white-50" style="font-size: 0.75rem;"><?= lang('Trainings.readyToRequest') ?></small>
         </div>
         <div class="d-flex gap-2">
-            <button type="button" class="btn btn-outline-light rounded-pill px-4 btn-sm fw-bold" onclick="clearSelection()">Cancel</button>
-            <button type="submit" class="btn btn-primary rounded-pill px-4 btn-sm fw-bold shadow">Submit Request</button>
+            <button type="button" class="btn btn-outline-light rounded-pill px-4 btn-sm fw-bold" onclick="clearSelection()"><?= lang('Trainings.cancel') ?></button>
+            <button type="submit" class="btn btn-primary rounded-pill px-4 btn-sm fw-bold shadow"><?= lang('Trainings.submitRequest') ?></button>
         </div>
     </div>
 </form>
@@ -347,9 +348,12 @@ use Bonfire\Users\Models\UserModel;
         if (!start || !end) return;
 
         const diff = Math.ceil((new Date(end) - new Date(start)) / (1000 * 60 * 60 * 24)) + 1;
-        const display = diff === 1 ? 'Duration: 1 day' : `Duration: ${diff} days`;
-        // You can insert this wherever you want to show duration
-        console.log(display);
+        // You can display this duration message if needed
+        if (diff === 1) {
+            console.log(<?= json_encode(lang('Trainings.durationDay')) ?>);
+        } else {
+            console.log(<?= json_encode(lang('Trainings.durationDays')) ?>.replace('{days}', diff));
+        }
     }
 </script>
 <?php $this->endSection() ?>

@@ -11,8 +11,7 @@
                 <button type="button" class="btn-close bg-secondary bg-opacity-10 rounded-circle p-2 m-3 position-absolute top-0 end-0" data-bs-dismiss="modal" aria-label="<?= lang('Branches.close') ?>" onclick="closeModal()"></button>
             </div>
             
-            <form 
-                method="post" 
+            <form method="post" 
                 hx-post="<?= $adminLink . '/AddWorkExperanceEmployee/' . esc($employee->hash_id) ?>"
                 hx-target="#import-response"
                 hx-swap="innerHTML"

@@ -3,9 +3,10 @@
 <div id="modal-backdrop" class="modal-backdrop fade" style="display:block;"></div>
 <div class="modal fade" id="modal" style="display:block;">
     <div class="modal-dialog modal-lg"> <div class="modal-content">
+        <div id="import-response"></div>
         <div class="modal-header border-0">
             <h5 class="modal-title" id="approvalModalLabel">
-                <i class="bi bi-file-earmark-arrow-up me-2"></i> Add
+                <i class="bi bi-file-earmark-arrow-up me-2"></i><?= lang('Hr.add') ?>
             </h5>
             <button type="button" class="btn-close bg-secondary bg-opacity-10 rounded-circle p-2 m-3 position-absolute top-0 end-0" data-bs-dismiss="modal" aria-label="<?= lang('Branches.close') ?>" onclick="closeModal()"></button>
         </div>
@@ -16,7 +17,14 @@
                 <?php if (session('message')): ?>
                     <div class="alert alert-success"><?= session('message') ?></div>
                 <?php endif; ?>
-                <form action="<?= $adminLink . 'attachment/' . esc($employee->hash_id) ?>" method="post" enctype="multipart/form-data" autocomplete="off">
+                <form method="post" 
+                    hx-post="<?= $adminLink . 'attachment/' . esc($employee->hash_id) ?>"
+                    hx-target="#import-response"
+                    enctype="multipart/form-data"
+                    hx-encoding="multipart/form-data"
+                    hx-swap="innerHTML"
+                    hx-disabled-elt="this, #saveWorkBtn"
+                    class="modal-content  border-0">
                     <?= csrf_field() ?>
                     <?php
                         $employeeFullName = trim(($employee->first_name ?? '') . ' ' . ($employee->father_name ?? '') . ' ' . ($employee->last_name ?? ''));
@@ -24,13 +32,13 @@
                     ?>
                     <div class="row mb-3">
                         <div class="col-md-8">
-                            <label class="form-label">Title</label>
+                            <label class="form-label"><?= lang('Hr.title') ?></label>
                             <input type="text" name="title" class="form-control" value="<?= esc($defaultTitle) ?>">
                         </div>
                         <div class="col-md-4">
-                            <label class="form-label">Document Type</label>
+                            <label class="form-label"><?= lang('Hr.documentType') ?></label>
                             <select name="document_type_id" class="form-select" required>
-                                <option value="">Select type</option>
+                                <option value=""><?= lang('Hr.selectType') ?></option>
                                 <?php if (! empty($documentTypes)) : ?>
                                     <?php foreach ($documentTypes as $type) : ?>
                                         <option value="<?= esc($type->id) ?>"><?= esc($type->name) ?></option>
@@ -40,7 +48,7 @@
                         </div>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label">Description</label>
+                        <label class="form-label"><?= lang('Hr.description') ?></label>
                         <textarea name="description" rows="2" class="form-control"></textarea>
                     </div>
                     <div class="row">
@@ -58,7 +66,7 @@
                         </div>
                     </div>
                     <div class="modal-footer">
-                        <button type="submit" class="btn btn-primary rounded-pill"><?= lang('Hr.save') ?></button>
+                        <button type="submit" id="saveWorkBtn" class="btn btn-primary rounded-pill"><?= lang('Hr.save') ?></button>
                         <button type="button" class="btn btn-light rounded-pill" data-bs-dismiss="modal" onclick="closeModal()"><?= lang('Branches.cancel') ?></button>
                     </div>
                 </form>
@@ -71,6 +79,45 @@
             </div>
         </div>
     </div>
+<script>
+    // Add event listener for `hx:beforeRequest`
+    document.addEventListener("htmx:beforeRequest", function (event) {
+        const form = event.target; // The form being submitted
+        if (form.tagName === "FORM") {
+            // Disable all inputs in the form
+            form.querySelectorAll("input, textarea, select, button").forEach(el => el.disabled = true);
+
+                
+        }
+    });
+
+    // Add event listener for `hx:afterRequest`
+    document.addEventListener("htmx:afterRequest", function (event) {
+        const form = event.target; // The form being submitted
+        if (form.tagName === "FORM") {
+            // Re-enable all inputs in the form
+            form.querySelectorAll("input, textarea, select, button").forEach(el => el.disabled = false);
+            
+                if (typeof closeModal === 'function') {
+                    closeModal();
+                    }
+        }
+    });
+
+    // Optionally handle errors using `htmx:responseError`
+    document.addEventListener("htmx:responseError", function (event) {
+        const form = event.target; // The form being submitted
+        if (form.tagName === "FORM") {
+            // Re-enable all inputs if there's an error
+            form.querySelectorAll("input, textarea, select, button").forEach(el => el.disabled = false);
+
+
+        }
+        
+        alert("An error occurred: " + event.detail.xhr.statusText);
+    });
+</script>
+
 
 
 

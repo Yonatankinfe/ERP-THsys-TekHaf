@@ -321,6 +321,17 @@ $user = new UserModel();
     <?php endif; ?>
 </x-admin-box>
 
+<x-admin-box>
+    <?=
+        $getTrainingDetails->seating_arrangement.' '.$getTrainingDetails->training_hall.' '.
+        $getTrainingDetails->refreshments.' '.	
+        $getTrainingDetails->lunch.' '.
+        $getTrainingDetails->certificate.' '.		
+        $getTrainingDetails->photography.' '.		
+        $getTrainingDetails->place;
+    
+    ?>
+</x-admin-box>
 <!-- Attachments -->
 <x-admin-box>
     <?php

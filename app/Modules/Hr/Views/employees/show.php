@@ -1,5 +1,23 @@
 <?php $this->extend('master') ?>
 <?php $this->section('main') ?>
+<?php
+    use Andegna\DateTime as EthiopianDateTime;
+    use Andegna\Constants;
+?>
+
+<?php
+
+function toEthiopian($gregorianDate) {
+    if (empty($gregorianDate)) return '';
+    try {
+        $greg = new \DateTime($gregorianDate);
+        $eth  = new EthiopianDateTime($greg);
+        return $eth->format('j F Y') . ' ዓ.ም.';   // e.g. "12 መጋቢት 2016 ዓ.ም."
+    } catch (\Exception $e) {
+        return '';
+    }
+}
+?>
 
 <x-page-head>
     <div class="row align-items-center">
@@ -142,7 +160,15 @@
             <div class="row gy-3">
                 <?php if (!empty($employee->date_of_birth)): ?>
                     <div class="col-sm-3 profile-info-label"><?= lang('Hr.dateOfBirth') ?></div>
-                    <div class="col-sm-9"><?= esc($employee->date_of_birth) ?></div>
+                    <div class="col-sm-9">
+                        <?= esc($employee->date_of_birth) ?>
+                        <?php $ethDOB = toEthiopian($employee->date_of_birth); ?>
+                        <?php if ($ethDOB): ?>
+                            <div class="mt-1 small">
+                                <?= esc($ethDOB) ?>
+                            </div>
+                        <?php endif; ?>
+                    </div>
                 <?php endif; ?>
 
                 <?php if (!empty($employee->gender)): ?>
@@ -296,8 +322,21 @@
                                 <dl class="row">
                                     <dt class="col-sm-5"><?= lang('Hr.employeeCode') ?></dt>
                                     <dd class="col-sm-7"><?= esc($employee->employee_code ?? '-') ?></dd>
-                                    <dt class="col-sm-5"><?= lang('Hr.hireDate') ?></dt>
-                                    <dd class="col-sm-7"><?= esc($employee->hire_date ?? '-') ?></dd>
+                                    <dt class="col-sm-5"><?= lang('Hr.hireDate') ?>
+                                </dt>
+                                    <dd class="col-sm-7">
+                                        <?php if (!empty($employee->hire_date)): ?>
+                                            <?= esc($employee->hire_date) ?>
+                                            <?php $ethHire = toEthiopian($employee->hire_date); ?>
+                                            <?php if ($ethHire): ?>
+                                                <div class="mt-1 small">
+                                                    <?= esc($ethHire) ?>
+                                                </div>
+                                            <?php endif; ?>
+                                        <?php else: ?>
+                                            <span class="text-muted">-</span>
+                                        <?php endif; ?>
+                                    </dd>
                                     
                                     <?php if (!empty($employee->job_code) || !empty($employee->grade)): ?>
                                         <dt class="col-sm-5"><?= lang('Hr.jobCodeGrade') ?></dt>
@@ -511,7 +550,7 @@
 <x-admin-box>
   <div class="col-12">
     <div class="col d-flex justify-content-between align-items-center pb-3">
-        <h3 class="fs-5 fw-semibold text-dark mt-4 mb-3 border-bottom pb-2"><?= lang('Hr.workExperience') ?></h3>        
+        <h3 class="fs-5 fw-semibold text-dark mt-4 mb-3 pb-2"><?= lang('Hr.workExperience') ?></h3>        
         
     </div>
     <?php if (!empty($workExperiencesEmployee)): ?>
@@ -541,7 +580,7 @@
 </div>
 
 <div class="col-12">
-    <h3 class="fs-5 fw-semibold text-dark mt-4 mb-3 border-bottom pb-2"><?= lang('Hr.education') ?></h3>
+    <h3 class="fs-5 fw-semibold text-dark mt-4 mb-3  pb-2"><?= lang('Hr.education') ?></h3>
     <?php if (!empty($educationHistory)): ?>
         <?php foreach ($educationHistory as $education): ?>
             <div class="row align-items-start g-3 py-3 rounded hover-bg-light">

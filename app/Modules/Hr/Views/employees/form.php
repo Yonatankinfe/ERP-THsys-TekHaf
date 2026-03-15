@@ -1,6 +1,10 @@
 <?php $this->extend('master') ?>
 <?php $this->section('main') ?>
 <?php
+    use Andegna\DateTime as EthiopianDateTime;
+    use Andegna\Constants;
+?>
+<?php
 if (!is_null($employee->id ?? null)) {
     $fullName = trim(esc($employee->first_name . ' ' . $employee->father_name . ' ' . $employee->last_name));
     $jobTitle = esc($employee->job_title ?? 'Job Title Not Set'); // Added job title
@@ -51,30 +55,33 @@ if (!is_null($employee->id ?? null)) {
             border-color: var(--bs-primary) !important; /* Uses Bootstrap's primary color for the focus line */
         }
     </style>
-   
-        
-
+    
     <div class="row">
         <div class='col-md-1'>
 
         </div>
-       <div class='col-md-4'>
+       <div class="col-md-4">
+            
             <input type="text" id="first_name" name="first_name" 
                 class="form-control border-0 shadow-none px-3 fw-bold"
-                placeholder="First name"  
+                placeholder="<?= lang('Hr.firstName') ?>"
                 value="<?= old('first_name', $user->first_name ?? '') ?>" required>
         </div>
-         <div class='col-md-3'>
+
+        <div class="col-md-3">
+            
             <input type="text" id="last_name" name="last_name" 
                 class="form-control border-0 shadow-none px-3 fw-bold"
-                placeholder="Father name"  
+                placeholder="<?= lang('Hr.fatherName') ?>"
                 value="<?= old('last_name', $user->last_name ?? '') ?>" required>
         </div>
-            <div class='col-md-3'> 
+
+        <div class="col-md-3">
+            
             <input type="text" id="grand_father_name" name="grand_father_name" 
                 class="form-control border-0 shadow-none px-3 fw-bold"
-                placeholder="Grand father name"  
-                value="<?= old('grand_father_name', $employee->grand_father_name ?? '----') ?>">
+                placeholder="<?= lang('Hr.grandFatherName') ?>"
+                value="<?= old('grand_father_name', $employee->grand_father_name ?? '----') ?>" required>
         </div>
     </div>
 
@@ -298,7 +305,7 @@ if (!is_null($employee->id ?? null)) {
                     </div>
                 </div>
                 <div class="col-md-6">
-                    <label for="department_id" class=""><?= lang('Hr.department') ?></label>
+                    <label for="department_id" class=""><?= lang('Hr.department') ?><span class="text-danger"> *</span></label>
                     <div class="line-input-group d-flex align-items-center border-bottom">
                         <i class="bi bi-buildings fs-5 text-secondary me-3"></i>
                         <select name="department_id" id="department_id" class="form-select border-0 shadow-none px-0">
@@ -313,7 +320,7 @@ if (!is_null($employee->id ?? null)) {
                 </div>
 
                 <div class="col-md-6">
-                    <label for="select_supervisor"><?= lang('Hr.Supervisor') ?> <span class="text-danger">*</span></label>
+                    <label for="select_supervisor"><?= lang('Hr.Supervisor') ?> </label>
                     <input type="hidden" id="supervisor_id" name="supervisor_id" value="<?= old('supervisor_id', '') ?>">
                     <div class="dropdown">
                         <button class="btn btn-light border w-100 text-start d-flex justify-content-between align-items-center" type="button" id="select_supervisor" data-bs-toggle="dropdown" aria-expanded="false">
@@ -363,7 +370,7 @@ if (!is_null($employee->id ?? null)) {
                 </div> 
 
                 <div class="col-md-6">
-                    <label for="branch_id" class=""><?= lang('Hr.branch') ?></label>
+                    <label for="branch_id" class=""><?= lang('Hr.branch') ?><span class="text-danger"> *</span></label>
                     <div class="line-input-group d-flex align-items-center border-bottom">
                         <i class="bi bi-geo-alt fs-5 text-secondary me-3"></i>
                         <select name="branch_id" id="branch_id" class="form-select border-0 shadow-none px-0">
@@ -377,7 +384,7 @@ if (!is_null($employee->id ?? null)) {
                     </div>
                 </div>                
 
-            <!-- Hire Date Display -->
+                <!-- Hire Date Display -->
                 <div class="col-md-6">
                     <label for="hire_date" class=""><?= lang('Hr.hireDate') ?></label>
                     <div class="line-input-group d-flex align-items-center border-bottom">
@@ -417,10 +424,29 @@ if (!is_null($employee->id ?? null)) {
                         </div>
                     </div>
                     <input type="hidden" id="hire_date" name="hire_date" value="<?= esc($hireDate) ?>">
+
+                    <!-- Ethiopian Calendar Display (only shows if hire date exists) -->
+                    <?php if (!empty($hireDate)): ?>
+                        <?php
+                            // Convert Gregorian → Ethiopian using the library you requested
+                            $gregorian = new \DateTime($hireDate);
+                            $ethDate   = new EthiopianDateTime($gregorian);
+                            
+                            $ethiopianFormatted = $ethDate->format('j F Y') . ' ዓ.ም.';
+                        ?>
+                        <div class="mt-3">
+                            <small class="text-muted d-flex align-items-center gap-2">
+                                <i class="bi bi-calendar3 "></i>
+                                <?= lang('Hr.hireDateEthiopian') ?? 'ቀጠሮ ቀን (ኢትዮጵያ)' ?>:
+                            </small>
+                            <div class="mt-1">
+                                <?= esc($ethiopianFormatted) ?>
+                            </div>
+                        </div>
+                    <?php endif; ?>
                 </div>
-
-
-
+                
+        
                 <div class="col-md-6">
                     <label for="placeOfAssignment" class=""><?= lang('Hr.placeOfAssignment') ?></label>
                     <div class="line-input-group d-flex align-items-center border-bottom">
@@ -598,12 +624,12 @@ if (!is_null($employee->id ?? null)) {
                 </div>
 
                 <div class="col-md-6">
-                    <label for="nationality" class=""><?= lang('Hr.nationality') ?> *</label>
+                    <label for="nationality" class=""><?= lang('Hr.nationality') ?></label>
                     <div class="line-input-group d-flex align-items-center border-bottom">
                         <i class="bi bi-flag fs-5 text-secondary me-3"></i>
                         <input type="text" id="nationality" class="form-control border-0 shadow-none px-0" 
                             name="nationality"  
-                            value="<?= old('nationality', $employee->nationality ?? '') ?>" />
+                            value="<?= old('nationality', $employee->nationality ?? 'Ethiopia') ?>" />
                     </div>
                 </div>
 
@@ -2141,7 +2167,7 @@ document.addEventListener('DOMContentLoaded', function() {
     <div class="col-12">
         <!-- Section Header -->
         <div class="col d-flex justify-content-between align-items-center pb-3">
-            <h3 class="fs-5 fw-semibold text-dark mt-4 mb-3 border-bottom pb-2"><?= lang('Hr.attachments') ?></h3>
+            <h3 class="fs-5 fw-semibold text-dark mt-4 mb-3 border-0 pb-2"><?= lang('Hr.attachments') ?></h3>
         </div>
 
         <?php
@@ -2974,24 +3000,64 @@ document.addEventListener('DOMContentLoaded', function() {
 
 
 <script>
-document.addEventListener('DOMContentLoaded', function () {
-    const maritalStatusSelect = document.getElementById('marital_status');
-    const spouseDetails = document.getElementById('spouse-details');
+    document.addEventListener('DOMContentLoaded', function () {
+        const maritalStatusSelect = document.getElementById('marital_status');
+        const spouseDetails = document.getElementById('spouse-details');
 
-    function toggleSpouseDetails() {
-        if (maritalStatusSelect.value === 'single') {
-            spouseDetails.classList.add('d-none');
-        } else {
-            spouseDetails.classList.remove('d-none');
+        function toggleSpouseDetails() {
+            if (maritalStatusSelect.value === 'single') {
+                spouseDetails.classList.add('d-none');
+            } else {
+                spouseDetails.classList.remove('d-none');
+            }
         }
-    }
 
-    // Run on page load
-    toggleSpouseDetails();
+        // Run on page load
+        toggleSpouseDetails();
 
-    // Run on select change
-    maritalStatusSelect.addEventListener('change', toggleSpouseDetails);
-});
+        // Run on select change
+        maritalStatusSelect.addEventListener('change', toggleSpouseDetails);
+    });
+</script>
+
+
+<script>
+    // Add event listener for `hx:beforeRequest`
+    document.addEventListener("htmx:beforeRequest", function (event) {
+        const form = event.target; // The form being submitted
+        if (form.tagName === "FORM") {
+            // Disable all inputs in the form
+            form.querySelectorAll("input, textarea, select, button").forEach(el => el.disabled = true);
+
+                
+        }
+    });
+
+    // Add event listener for `hx:afterRequest`
+    document.addEventListener("htmx:afterRequest", function (event) {
+        const form = event.target; // The form being submitted
+        if (form.tagName === "FORM") {
+            // Re-enable all inputs in the form
+            form.querySelectorAll("input, textarea, select, button").forEach(el => el.disabled = false);
+            
+                if (typeof closeModal === 'function') {
+                    closeModal();
+                    }
+        }
+    });
+
+    // Optionally handle errors using `htmx:responseError`
+    document.addEventListener("htmx:responseError", function (event) {
+        const form = event.target; // The form being submitted
+        if (form.tagName === "FORM") {
+            // Re-enable all inputs if there's an error
+            form.querySelectorAll("input, textarea, select, button").forEach(el => el.disabled = false);
+
+
+        }
+        
+        alert("An error occurred: " + event.detail.xhr.statusText);
+    });
 </script>
 
 

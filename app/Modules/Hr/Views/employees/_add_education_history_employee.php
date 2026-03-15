@@ -6,7 +6,13 @@
                 <h5 class="modal-title" id="approvalModalLabel"><?= lang('Hr.add') ?></h5>
                 <button type="button" class="btn-close bg-secondary bg-opacity-10 rounded-circle p-2 m-3 position-absolute top-0 end-0" data-bs-dismiss="modal" aria-label="<?= lang('Branches.close') ?>" onclick="closeModal()"></button>
             </div>
-            <form action="<?= $adminLink .'/AddEmployeeEducation' .'/'. esc($employee->hash_id) ?>" method="post">
+            <div id="modal-response"></div>
+            <form 
+                hx-post="<?= $adminLink .'/AddEmployeeEducation' .'/'. esc($employee->hash_id) ?>"
+                hx-target="#modal-response"
+                hx-swap="innerHTML"
+                hx-disabled-elt="#submitBtn"
+                hx-indicator="#loading-spinner">
                 <div class="modal-body">
                     <style>
                         .work-entry {
@@ -186,7 +192,7 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 </script>
 <div class="modal-footer border-0">
-    <button type="submit" class="btn btn-primary rounded-pill"><?= lang('Hr.save') ?></button>
+    <button type="submit" id='submitBtn' class="btn btn-primary rounded-pill"><?= lang('Hr.save') ?></button>
     <button type="button" class="btn btn-light rounded-pill" data-bs-dismiss="modal" onclick="closeModal()"><?= lang('Branches.cancel') ?></button>
 </div>
 
@@ -212,4 +218,42 @@ flatpickr(".start-date", {
     },
   });
 
+</script>
+<script>
+    // Add event listener for `hx:beforeRequest`
+    document.addEventListener("htmx:beforeRequest", function (event) {
+        const form = event.target; // The form being submitted
+        if (form.tagName === "FORM") {
+            // Disable all inputs in the form
+            form.querySelectorAll("input, textarea, select, button").forEach(el => el.disabled = true);
+
+                
+        }
+    });
+
+    // Add event listener for `hx:afterRequest`
+    document.addEventListener("htmx:afterRequest", function (event) {
+        const form = event.target; // The form being submitted
+        if (form.tagName === "FORM") {
+            // Re-enable all inputs in the form
+            form.querySelectorAll("input, textarea, select, button").forEach(el => el.disabled = false);
+            
+                if (typeof closeModal === 'function') {
+                    closeModal();
+                    }
+        }
+    });
+
+    // Optionally handle errors using `htmx:responseError`
+    document.addEventListener("htmx:responseError", function (event) {
+        const form = event.target; // The form being submitted
+        if (form.tagName === "FORM") {
+            // Re-enable all inputs if there's an error
+            form.querySelectorAll("input, textarea, select, button").forEach(el => el.disabled = false);
+
+
+        }
+        
+        alert("An error occurred: " + event.detail.xhr.statusText);
+    });
 </script>
