@@ -729,12 +729,47 @@ class EmployeesController extends AdminController
             $userData["email"] = $randomEmail;
         }
 
+        $validation = \Config\Services::validation();  
+
         $userRules = [
-            "first_name"        => "required|min_length[2]|max_length[255]",
-            "last_name"         => "required|min_length[2]|max_length[255]",
-            "grand_father_name" => "required|min_length[2]|max_length[255]",
-            "primary_email"     => "permit_empty|valid_email",
+            "first_name"        => [
+                'label' => 'First name',
+                'rules' => 'required|min_length[2]|max_length[255]',
+            ],
+            "last_name"         => [
+                'label' => 'Father name',
+                'rules' => 'required|min_length[2]|max_length[255]',
+            ],
+            "grand_father_name" => [
+                'label' => 'Grand father name',
+                'rules' => 'required|min_length[2]|max_length[255]',
+            ],
+            "primary_email"     => [
+                'label' => 'Email',
+                'rules' => 'permit_empty|valid_email',
+            ],         
+            'department_id' => [
+                'label' => 'Department name',
+                'rules' => 'required|is_natural_no_zero',
+            ],
+             'branch_id' => [
+                'label' => 'Branch name',
+                'rules' => 'required|is_natural_no_zero',
+            ],             
+            'hire_date' => [
+                'label' => 'Hire date',
+                'rules' => 'required',
+            ],
         ];
+
+        if (!$this->validate($userRules)) {
+            foreach ($validation->getErrors() as $message) {
+                echo alert('danger', "$message");
+            }
+            exit();
+        }        
+
+              
 
         if ($employeeId === null) {
             $userData["username"] = $this->generateUniqueUsername(
