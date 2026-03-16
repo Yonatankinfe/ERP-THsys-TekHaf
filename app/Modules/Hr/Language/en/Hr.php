@@ -1786,7 +1786,6 @@ return [
     //Personnels
     'requestApproval'  => 'Request approval',
     'branchTitle'       => 'Personnel requests',
-    'branch'            => 'branch',
     'position_title' => 'Position title',
     'position_type' => 'Position type',
     'requested_by' => 'Requested by',
@@ -2137,7 +2136,6 @@ return [
     'date' => 'Date',
     'type' => 'Type',
     'target' => 'Target',
-    'branch' => 'Branch',
     'dept' => 'Dept',
     'noTrainingsToday' => 'No trainings scheduled for today',
     'noTrainingsThisWeek' => 'No trainings scheduled this week',
@@ -2431,7 +2429,6 @@ return [
     //Jobs
     'selectPosition' => 'Select position',
     'branchTitle'       => 'Personnel requests',
-    'branch'            => 'branch',
     'position_title' => 'Position title',
     'position_type' => 'Position type',
     'requested_by' => 'Requested by',
@@ -2776,7 +2773,6 @@ return [
 
     //Recruitments
     'branchTitle'       => 'Personnel requests',
-    'branch'            => 'branch',
     'position_title' => 'Position title',
     'position_type' => 'Position type',
     'requested_by' => 'Requested by',
