@@ -331,11 +331,11 @@ class EmployeesController extends AdminController
         );
         $personalGuarantorDocument = $this->findLatestDocumentByPrefix(
             $allEmployeeDocuments,
-            'PG/AI/'
+            'PG/TH/'
         );
         $experienceDocuments = $this->findAllDocumentsByPrefix(
             $allEmployeeDocuments,
-            'EL/AI/'
+            'EL/TH/'
         );
 
 
@@ -2400,11 +2400,18 @@ class EmployeesController extends AdminController
     //adding personal guarantor document for employee
     public function personalGuarantorAttachment($hash_id)
     {
+        $isHtmx = $this->request->getHeaderLine('HX-Request') === 'true';
+
+    
         $employee = $this->employeesModel
             ->where("employees.hash_id", $hash_id)
             ->first();
 
         if (!$employee) {
+            if ($isHtmx) {
+                echo alert('danger', "Invalid employee ID.");
+                exit();
+            }
             return redirect()
                 ->to($this->backLink)
                 ->with("error", "Invalid employee ID.");
@@ -2418,6 +2425,10 @@ class EmployeesController extends AdminController
                 ? auth()->id()
                 : null;
             if ($file->getMimeType() !== "application/pdf") {
+                if ($isHtmx) {
+                    echo alert('danger', "Only PDF files are allowed for personal guarantor document.");
+                    exit();
+                }
                 return redirect()
                     ->to($this->backLink)
                     ->withInput()
@@ -2436,15 +2447,9 @@ class EmployeesController extends AdminController
 
             $lastDocument = $this->documentsModel->getLatestDocumentByType("PG/AI/");
 
-            $nextNumber = $lastDocument
-                ? (int) preg_replace(
-                    "/^PG\/AI\//",
-                    "",
-                    $lastDocument->document_number,
-                ) + 1
-                : 1;
+            $nextNumber =  random_int(1, 999);
 
-            $documentNumber = "PG/AI/" . sprintf("%03d", $nextNumber);
+            $documentNumber = "PG/TH/" . sprintf("%03d", $nextNumber);
 
             $uploadPath =
                 ROOTPATH . "public/uploads/documents/personal_guarantor";
@@ -2459,6 +2464,10 @@ class EmployeesController extends AdminController
                     "Failed to upload file for personal guarantor: " .
                     $file->getErrorString(),
                 );
+                if ($isHtmx) {
+                    echo alert('danger', "Failed to upload personal guarantor document.");
+                    exit();
+                }
                 return redirect()
                     ->to($this->backLink)
                     ->withInput()
@@ -2496,6 +2505,10 @@ class EmployeesController extends AdminController
                     "Failed to save document details for personal guarantor: " .
                     json_encode($this->documentsModel->errors()),
                 );
+                if ($isHtmx) {
+                    echo alert('danger', "Failed to save document details for personal guarantor document.");
+                    exit();
+                }
                 return redirect()
                     ->to($this->backLink)
                     ->withInput()
@@ -2505,7 +2518,16 @@ class EmployeesController extends AdminController
                     );
             }
         }
-
+        if ($isHtmx) {
+            echo alert('primary', 'Personal guarantor document uploaded successfully.');
+            // Matches your delete() method pattern
+            echo '<script>
+                setTimeout(() => {
+                    window.location.href = "' . $this->adminLink . 'edit/' . $employee->hash_id . '";
+                }, 1100);
+            </script>';
+            exit();
+        }
         return redirect()
             ->to($this->adminLink . "edit/" . $employee->hash_id)
             ->with(
@@ -2543,11 +2565,16 @@ class EmployeesController extends AdminController
     //Adding expernace document for employee form
     public function experienceAttachment($hash_id)
     {
+        $isHtmx = $this->request->getHeaderLine('HX-Request') === 'true';
         $employee = $this->employeesModel
             ->where("employees.hash_id", $hash_id)
             ->first();
 
         if (!$employee) {
+            if ($isHtmx) {
+                echo alert('danger', "Invalid employee ID.");
+                exit();
+            }
             return redirect()
                 ->to($this->backLink)
                 ->with("error", "Invalid employee ID.");
@@ -2561,6 +2588,10 @@ class EmployeesController extends AdminController
                 ? auth()->id()
                 : null;
             if ($file->getMimeType() !== "application/pdf") {
+                if ($isHtmx) {
+                    echo alert('danger', "Only PDF files are allowed for experience letter.");
+                    exit();
+                }
                 return redirect()
                     ->to($this->backLink)
                     ->withInput()
@@ -2579,15 +2610,9 @@ class EmployeesController extends AdminController
 
             $lastDocument = $this->documentsModel->getLatestDocumentByType("EL/AI/");
 
-            $nextNumber = $lastDocument
-                ? (int) preg_replace(
-                    "/^EL\/AI\//",
-                    "",
-                    $lastDocument->document_number,
-                ) + 1
-                : 1;
+            $nextNumber = random_int(1, 999);
 
-            $documentNumber = "EL/AI/" . sprintf("%03d", $nextNumber);
+            $documentNumber = "EL/TH/" . sprintf("%03d", $nextNumber);
 
             $uploadPath =
                 ROOTPATH . "public/uploads/documents/experience_letter";
@@ -2602,6 +2627,10 @@ class EmployeesController extends AdminController
                     "Failed to upload file for experience letter: " .
                     $file->getErrorString(),
                 );
+                if ($isHtmx) {
+                    echo alert('danger', "Failed to upload experience letter.");
+                    exit();
+                }
                 return redirect()
                     ->to($this->backLink)
                     ->withInput()
@@ -2636,6 +2665,10 @@ class EmployeesController extends AdminController
                     "Failed to save document details for experience letter: " .
                     json_encode($this->documentsModel->errors()),
                 );
+                if($isHtmx) {
+                    echo alert('danger', "Failed to save document details for experience letter.");
+                    exit();
+                }
                 return redirect()
                     ->to($this->backLink)
                     ->withInput()
@@ -2645,7 +2678,17 @@ class EmployeesController extends AdminController
                     );
             }
         }
-
+        
+        if ($isHtmx) {
+            echo alert('primary', 'Experience letter uploaded successfully.');
+            // Matches your delete() method pattern
+            echo '<script>
+                setTimeout(() => {
+                    window.location.href = "' . $this->adminLink . 'edit/' . $employee->hash_id . '";
+                }, 1100);
+            </script>';
+            exit();
+        }
         return redirect()
             ->to($this->adminLink . "edit/" . $employee->hash_id)
             ->with(
@@ -2848,12 +2891,18 @@ class EmployeesController extends AdminController
     //remove employee personal document in edit
     public function removePersonalGuarantor($hash_id)
     {
+         $isHtmx = $this->request->getHeaderLine('HX-Request') === 'true';
+
         $document = $this->documentsModel
             ->where("hash_id", $hash_id)
-            ->where("document_type", "personal_guarantor")
+            //->where("document_type", "personal_guarantor")
             ->first();
 
         if ($document === null) {
+            if ($isHtmx) {
+                echo alert('danger', lang("Bonfire.resourceNotFound", [lang("Hr.document")]));
+                exit();
+            }
             return redirect()
                 ->to($this->backLink)
                 ->with(
@@ -2864,12 +2913,16 @@ class EmployeesController extends AdminController
                 );
         }
 
-        $employeeId = isset($document->employee_id)
-            ? (int) $document->employee_id
+        $employeeId = isset($document->type_id)
+            ? (int) $document->type_id
             : (isset($document->type_id) ? (int) $document->type_id : 0);
 
         $employee = $employeeId > 0 ? $this->employeesModel->find($employeeId) : null;
         if ($employee === null) {
+            if ($isHtmx) {
+                echo alert('danger', lang("Bonfire.resourceNotFound", [lang("Hr.employee")]));
+                exit();
+            }
             return redirect()
                 ->to($this->backLink)
                 ->with(
@@ -2889,6 +2942,16 @@ class EmployeesController extends AdminController
             ->update();
 
         if ($updated) {
+            if ($isHtmx) {
+                    echo alert('primary', 'Personal guarantor document deleted successfully.');
+                    // Matches your delete() method pattern
+                    echo '<script>
+                        setTimeout(() => {
+                            window.location.href = "' . $this->adminLink . 'edit/' . $employee->hash_id . '";
+                        }, 1100);
+                    </script>';
+                    exit();
+                }
             return redirect()
                 ->to($this->adminLink . "edit/" . $employee->hash_id)
                 ->with(
@@ -2896,6 +2959,10 @@ class EmployeesController extends AdminController
                     "Personal guarantor document deleted successfully",
                 );
         } else {
+            if ($isHtmx) {
+                    echo alert('danger', "Personal guarantor document deletion failed.");
+                    exit();
+                }
             return redirect()
                 ->to($this->adminLink . "edit/" . $employee->hash_id)
                 ->with("error", "Personal guarantor document deletion failed");
@@ -2926,11 +2993,16 @@ class EmployeesController extends AdminController
     //remove employee experience document
     public function removeExperience($hash_id)
     {
+        $isHtmx = $this->request->getHeaderLine('HX-Request') === 'true';
         $document = $this->documentsModel
             ->where("hash_id", $hash_id)
             ->first();
 
         if ($document === null) {
+            if ($isHtmx) {
+                echo alert('danger', lang("Bonfire.resourceNotFound", [lang("Hr.document")]));
+                exit();
+            }
             return redirect()
                 ->to($this->backLink)
                 ->with(
@@ -2947,6 +3019,10 @@ class EmployeesController extends AdminController
 
         $employee = $employeeId > 0 ? $this->employeesModel->find($employeeId) : null;
         if ($employee === null) {
+            if ($isHtmx) {
+                echo alert('danger', lang("Bonfire.resourceNotFound", [lang("Hr.employee")]));
+                exit();
+            }
             return redirect()
                 ->to($this->backLink)
                 ->with(
@@ -2966,10 +3042,24 @@ class EmployeesController extends AdminController
             ->update();
 
         if ($updated) {
+            if ($isHtmx) {
+                    echo alert('primary', 'Experience letter deleted successfully.');
+                    // Matches your delete() method pattern
+                    echo '<script>
+                        setTimeout(() => {
+                            window.location.href = "' . $this->adminLink . 'edit/' . $employee->hash_id . '";
+                        }, 1100);
+                    </script>';
+                    exit();
+                }
             return redirect()
                 ->to($this->adminLink . "edit/" . $employee->hash_id)
                 ->with("message", "Experience letter deleted successfully");
         } else {
+            if ($isHtmx) {
+                    echo alert('danger', "Experience letter deletion failed.");
+                    exit();
+                }
             return redirect()
                 ->to($this->adminLink . "edit/" . $employee->hash_id)
                 ->with("error", "Experience letter deletion failed");
