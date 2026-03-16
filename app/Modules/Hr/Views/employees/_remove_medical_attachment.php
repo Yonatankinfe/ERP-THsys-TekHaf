@@ -1,7 +1,13 @@
 <div id="modal-backdrop" class="modal-backdrop fade" style="display:block;"></div>
 <div class="modal fade" id="modal" style="display:block;">
   <div class="modal-dialog">
-    <form action="<?= $adminLink . 'RemoveMedical/'.esc($document->hash_id) ?>" method="post">
+    <div id="modal-response"></div>
+     <form 
+        hx-post="<?= $adminLink . 'RemoveMedical/' .esc($document->hash_id) ?>"
+        hx-target="#modal-response"
+        hx-swap="innerHTML"
+        hx-disabled-elt="#deleteBtn"
+        hx-indicator="#loading-spinner">
       <?= csrf_field() ?>
       <div class="modal-content">
         <div class="modal-header border-0">
@@ -12,10 +18,24 @@
           Are you sure you want to remove this medical certificate?
         </div>
         <div class="modal-footer border-0">
-          <button type="submit" class="btn btn-danger rounded-pill"><?= lang('Hr.delete') ?></button>
-          <button type="button" class="btn btn-light rounded-pill" data-bs-dismiss="modal" onclick="closeModal()"><?= lang('Branches.cancel') ?></button>
+          <button type="submit" id="deleteBtn" class="btn btn-danger rounded-pill">
+              <span id="loading-spinner" class="spinner-border spinner-border-sm me-2" style="display:none;"></span>
+              <?= lang('Hr.delete') ?>
+          </button>
+          <button type="button" class="btn btn-light rounded-pill" onclick="closeModal()">
+              <?= lang('Branches.cancel') ?>
+          </button>
         </div>
       </div>
     </form>
   </div>
 </div>
+<script>
+document.addEventListener("htmx:beforeRequest", function () {
+    document.getElementById('loading-spinner').style.display = 'inline-block';
+});
+
+document.addEventListener("htmx:afterRequest", function () {
+    document.getElementById('loading-spinner').style.display = 'none';
+});
+</script>

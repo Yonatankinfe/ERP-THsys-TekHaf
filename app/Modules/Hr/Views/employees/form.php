@@ -34,7 +34,8 @@ if (!is_null($employee->id ?? null)) {
         hx-swap="innerHTML"
         hx-encoding="multipart/form-data"
         hx-disabled-elt="#saveBtn"
-        hx-indicator="#save-spinner">   
+        hx-indicator="#save-spinner"
+        novalidate>   
         <?= csrf_field() ?>
 
 
@@ -426,7 +427,7 @@ if (!is_null($employee->id ?? null)) {
                     <input type="hidden" id="hire_date" name="hire_date" value="<?= esc($hireDate) ?>">
 
                     <!-- Ethiopian Calendar Display (only shows if hire date exists) -->
-                    <?php if (!empty($hireDate)): ?>
+                    <?php if (!empty($hireDate) && $hireDate !== '0000-00-00'): ?>
                         <?php
                             // Convert Gregorian → Ethiopian using the library you requested
                             $gregorian = new \DateTime($hireDate);
