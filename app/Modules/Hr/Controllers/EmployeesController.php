@@ -304,7 +304,7 @@ class EmployeesController extends AdminController
 
         $policeDocument = $this->documentsModel->getDocument(
             $emplyeeID,
-            "police_certificate");
+            "Employee");
         $employeeDocumentsByOwner = $this->documentsService->getDocumentsFor(
             'employees',
             $emplyeeID
@@ -323,11 +323,11 @@ class EmployeesController extends AdminController
 
         $policeDocument = $this->findLatestDocumentByPrefix(
             $allEmployeeDocuments,
-            'PC/AI/'
+            'PC/TH/'
         );
         $medicalDocument = $this->findLatestDocumentByPrefix(
             $allEmployeeDocuments,
-            'MC/AI/'
+            'MC/TH/'
         );
         $personalGuarantorDocument = $this->findLatestDocumentByPrefix(
             $allEmployeeDocuments,
@@ -733,33 +733,35 @@ class EmployeesController extends AdminController
 
         $userRules = [
             "first_name"        => [
-                'label' => 'First name',
-                'rules' => 'required|min_length[2]|max_length[255]',
+                "label" => "First name",
+                "rules" => "required|min_length[2]|max_length[255]",
             ],
             "last_name"         => [
-                'label' => 'Father name',
-                'rules' => 'required|min_length[2]|max_length[255]',
+                "label" => "Last name",
+                "rules" => "required|min_length[2]|max_length[255]",
             ],
             "grand_father_name" => [
-                'label' => 'Grand father name',
-                'rules' => 'required|min_length[2]|max_length[255]',
+                "label" => "Grand father name",
+                "rules" => "required|min_length[2]|max_length[255]",
             ],
             "primary_email"     => [
-                'label' => 'Email',
-                'rules' => 'permit_empty|valid_email',
-            ],         
+                "label" => "Primary email",
+                "rules" => "required|valid_email|max_length[255]",
+            ],
+
+             'branch_id' => [
+                'label' => 'Branch name',
+                'rules' => 'required|is_natural_no_zero',
+            ],            
             'department_id' => [
                 'label' => 'Department name',
                 'rules' => 'required|is_natural_no_zero',
             ],
-             'branch_id' => [
-                'label' => 'Branch name',
-                'rules' => 'required|is_natural_no_zero',
-            ],             
             'hire_date' => [
                 'label' => 'Hire date',
-                'rules' => 'required',
-            ],
+                'rules' => 'required|valid_date',
+            ]
+           
         ];
 
         if (!$this->validate($userRules)) {
@@ -767,9 +769,7 @@ class EmployeesController extends AdminController
                 echo alert('danger', "$message");
             }
             exit();
-        }        
-
-              
+        }
 
         if ($employeeId === null) {
             $userData["username"] = $this->generateUniqueUsername(
@@ -782,7 +782,9 @@ class EmployeesController extends AdminController
 
             if (!$this->validate($userRules)) {
                 if ($isHtmx) {
-                    echo alert('danger', implode('<br>', $this->validator->getErrors()));
+                    foreach ($this->validate($userRules)->getErrors() as $message) {
+                        echo alert('danger', "$message");
+                    }
                     exit();
                 }
                 return redirect()
@@ -847,7 +849,10 @@ class EmployeesController extends AdminController
 
             if ($user) {
                 if (!$this->validate($userRules)) {
-                    echo alert('danger', $this->validator->getErrors());
+                    foreach ($validate->getErrors() as $message) {
+                        echo alert('danger', "$message");
+                    }
+                    //echo alert('danger', $this->validator->getErrors());
                     exit();
                   
                 }
@@ -978,6 +983,7 @@ class EmployeesController extends AdminController
         $validation->setRules(array_merge($this->employeesModel->validationRules, $employee->validationRules('meta'), [
             'branch_id'     => 'required|is_natural_no_zero',
             'department_id' => 'required|is_natural_no_zero',
+            'hire_date' => 'required',
         ]));
 
         if (!$validation->run($employee->toArray())) {
@@ -992,6 +998,9 @@ class EmployeesController extends AdminController
                     }
                     elseif ($field === 'department_id') {
                         $friendlyMessage = 'Department is required.';
+                    }
+                    elseif ($field === 'hire_date') {
+                        $friendlyMessage = 'Hire date is required.';
                     }
                     // You can add more custom messages here if needed
 
@@ -2258,11 +2267,17 @@ class EmployeesController extends AdminController
     // medical attachment form employee
     public function medicalAttachment($hash_id)
     {
+        $isHtmx = $this->request->getHeaderLine('HX-Request') === 'true';
+
         $employee = $this->employeesModel
             ->where("employees.hash_id", $hash_id)
             ->first();
 
         if (!$employee) {
+            if ($isHtmx) {
+                echo alert('danger', lang("Bonfire.resourceNotFound", [lang("Hr.document")]));
+                exit();
+            }
             return redirect()
                 ->to($this->backLink)
                 ->with("error", "Invalid employee ID.");
@@ -2276,6 +2291,10 @@ class EmployeesController extends AdminController
                 ? auth()->id()
                 : null;
             if ($file->getMimeType() !== "application/pdf") {
+                if ($isHtmx) {
+                    echo alert('danger', "Only PDF files are allowed for medical certificate.");
+                    exit();
+                }
                 return redirect()
                     ->to($this->backLink)
                     ->withInput()
@@ -2294,15 +2313,9 @@ class EmployeesController extends AdminController
 
             $lastDocument = $this->documentsModel->getLatestDocumentByType("MC/AI/");
 
-            $nextNumber = $lastDocument
-                ? (int) preg_replace(
-                    "/^MC\/AI\//",
-                    "",
-                    $lastDocument->document_number,
-                ) + 1
-                : 1;
+            $nextNumber =   random_int(1, 999);
 
-            $documentNumber = "MC/AI/" . sprintf("%03d", $nextNumber);
+            $documentNumber = "MC/TH/" . sprintf("%03d", $nextNumber);
 
             $uploadPath =
                 ROOTPATH . "public/uploads/documents/medical_certificate";
@@ -2317,6 +2330,10 @@ class EmployeesController extends AdminController
                     "Failed to upload file for medical certificate: " .
                     $file->getErrorString(),
                 );
+                if ($isHtmx) {
+                    echo alert('danger', "Failed to upload medical certificate.");
+                    exit();
+                }
                 return redirect()
                     ->to($this->backLink)
                     ->withInput()
@@ -2353,6 +2370,10 @@ class EmployeesController extends AdminController
                     "Failed to save document details for medical certificate: " .
                     json_encode($this->documentsModel->errors()),
                 );
+                if ($isHtmx) {
+                    echo alert('danger', "Failed to save document details for medical certificate.");
+                    exit();
+                }
                 return redirect()
                     ->to($this->backLink)
                     ->withInput()
@@ -2362,7 +2383,16 @@ class EmployeesController extends AdminController
                     );
             }
         }
-
+        if ($isHtmx) {
+                    echo alert('primary', 'Medical certificate deleted successfully.');
+                    // Matches your delete() method pattern
+                    echo '<script>
+                        setTimeout(() => {
+                            window.location.href = "' . $this->adminLink . 'edit/' . $employee->hash_id . '";
+                        }, 1100);
+                    </script>';
+                    exit();
+                }
         return redirect()
             ->to($this->adminLink . "edit/" . $employee->hash_id)
             ->with(
@@ -2716,13 +2746,15 @@ class EmployeesController extends AdminController
 
                 $nextNumber = $lastDocument
                     ? (int) preg_replace(
-                        "/^PC\/AI\//",
+                        "/^PC\/TH\//",
                         "",
                         $lastDocument->document_number,
                     ) + 1
                     : 1;
+                
+                 $nextNumber =   random_int(1, 999);
 
-                $documentNumber = "PC/AI/" . sprintf("%03d", $nextNumber);
+                $documentNumber = "PC/TH/" . sprintf("%03d", $nextNumber);
 
                 // Define upload path
                 $uploadPath = ROOTPATH . "public/uploads/documents/" . $type;
@@ -2837,7 +2869,7 @@ class EmployeesController extends AdminController
 
         helper("form");
         return $this->render(
-            $this->viewPrefix . "_remove_personal_guarantor_attachment",
+            $this->viewPrefix . "employees/_remove_personal_guarantor_attachment",
             [
                 "document" => $document,
                 "adminLink" => $this->adminLink,
@@ -2997,11 +3029,16 @@ class EmployeesController extends AdminController
     //remove employee medical document
     public function removeMedical($hash_id)
     {
+        $isHtmx = $this->request->getHeaderLine('HX-Request') === 'true';
         $document = $this->documentsModel
             ->where("hash_id", $hash_id)
             ->first();
 
         if ($document === null) {
+            if ($isHtmx) {
+                echo alert('danger', lang("Bonfire.resourceNotFound", [lang("Hr.document")]));
+                exit();
+            }
             return redirect()
                 ->to($this->backLink)
                 ->with(
@@ -3012,12 +3049,16 @@ class EmployeesController extends AdminController
                 );
         }
 
-        $employeeId = isset($document->employee_id)
-            ? (int) $document->employee_id
+        $employeeId = isset($document->type_id)
+            ? (int) $document->type_id
             : (isset($document->type_id) ? (int) $document->type_id : 0);
 
         $employee = $employeeId > 0 ? $this->employeesModel->find($employeeId) : null;
         if ($employee === null) {
+            if ($isHtmx) {
+                echo alert('danger', lang("Bonfire.resourceNotFound", [lang("Hr.employee")]));
+                exit();
+            }
             return redirect()
                 ->to($this->backLink)
                 ->with(
@@ -3035,10 +3076,24 @@ class EmployeesController extends AdminController
             ->update();
 
         if ($updated) {
+                if ($isHtmx) {
+                    echo alert('primary', 'Medical certificate deleted successfully.');
+                    // Matches your delete() method pattern
+                    echo '<script>
+                        setTimeout(() => {
+                            window.location.href = "' . $this->adminLink . 'edit/' . $employee->hash_id . '";
+                        }, 1100);
+                    </script>';
+                    exit();
+                }
             return redirect()
                 ->to($this->adminLink . "edit/" . $employee->hash_id)
                 ->with("message", "Medical certificate deleted successfully");
         } else {
+            if ($isHtmx) {
+                echo alert('danger', "Medical certificate deletion failed");
+                exit();
+            }
             return redirect()
                 ->to($this->adminLink . "edit/" . $employee->hash_id)
                 ->with("error", "Medical certificate deletion failed");
@@ -3087,8 +3142,8 @@ class EmployeesController extends AdminController
                 );
         }
 
-        $employeeId = isset($document->employee_id)
-            ? (int) $document->employee_id
+        $employeeId = isset($document->type_id)
+            ? (int) $document->type_id
             : (isset($document->type_id) ? (int) $document->type_id : 0);
 
         $employee = $employeeId > 0 ? $this->employeesModel->find($employeeId) : null;
