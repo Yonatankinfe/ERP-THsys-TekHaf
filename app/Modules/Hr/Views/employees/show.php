@@ -158,7 +158,7 @@ function toEthiopian($gregorianDate) {
         <div class="col-12">
             <h3 class="fs-5 fw-semibold text-dark mb-3 border-bottom pb-2"><?= lang('Hr.personalInformation') ?></h3>
             <div class="row gy-3">
-                <?php if (!empty($employee->date_of_birth)): ?>
+                <?php if (!empty($employee->date_of_birth) && $employee->date_of_birth !== '0000-00-00'): ?>
                     <div class="col-sm-3 profile-info-label"><?= lang('Hr.dateOfBirth') ?></div>
                     <div class="col-sm-9">
                         <?= esc($employee->date_of_birth) ?>
@@ -325,7 +325,7 @@ function toEthiopian($gregorianDate) {
                                     <dt class="col-sm-5"><?= lang('Hr.hireDate') ?>
                                 </dt>
                                     <dd class="col-sm-7">
-                                        <?php if (!empty($employee->hire_date)): ?>
+                                        <?php if (!empty($employee->hire_date) && $employee->hire_date !== '0000-00-00'): ?>
                                             <?= esc($employee->hire_date) ?>
                                             <?php $ethHire = toEthiopian($employee->hire_date); ?>
                                             <?php if ($ethHire): ?>

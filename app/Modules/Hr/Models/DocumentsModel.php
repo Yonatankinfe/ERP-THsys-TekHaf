@@ -79,12 +79,15 @@ class DocumentsModel extends Model
      * @param string $documentType
      * @return object|null
      */
-    public function getDocument(int $emplyeeID, string $documentType): ?object 
+    public function getDocument(int $type_id, string $documentType): ?object 
     {
         return $this->where('document_type', $documentType)
+                    ->where('type_id', $type_id)
                     ->where('deleted_at', null)
                     ->first();
-    }
+    } 
+
+            
 
     public function getEmployeePersonalGuarantorDocument(int $employeeId): ?object
     {
