@@ -24,7 +24,7 @@ class Module extends BaseModule
             'fontAwesomeIcon' => 'fas fa-box',
             'permission'      => 'storerequisitions.list',
         ]);        
-        $sidebar->menu('sidebar')->collection('content')->addItem($storeRequisitions);        
+        $sidebar->menu('sidebar')->collection('content')->addItem($storeRequisitions);
 
         // Purchase Requisitions
         $purchaseRequisitions    = new MenuItem([

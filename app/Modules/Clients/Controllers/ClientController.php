@@ -341,6 +341,15 @@ public function save()
     if ($clientId !== null && $isSalesPerson) {
         // Get the client's current status
         $customerStatus = $client->customer_status;
+        $client->hash_id = $clientHashId;
+        
+        // Assigned HashId
+        if (!empty($client->hash_id)) {
+            $client->hash_id = $clientHashId;
+        } else {
+            // Generate a new hash_id
+            $client->hash_id = $this->generateUniqueHashId();
+        }
         
         // Remove restricted fields from post data
         $restrictedFields = ['title', 'phone'];
@@ -376,7 +385,13 @@ public function save()
         // For admins or new clients, proceed normally
         $client->fill($postData);
 
-        $client->hash_id = $this->generateUniqueHashId();
+                // Assigned HashId
+        if (!empty($client->hash_id)) {
+            $client->hash_id = $clientHashId;
+        } else {
+            // Generate a new hash_id
+            $client->hash_id = $this->generateUniqueHashId();
+        }
         
         $phoneValues = [
             'phone' => trim((string) ($client->phone ?? '')),
