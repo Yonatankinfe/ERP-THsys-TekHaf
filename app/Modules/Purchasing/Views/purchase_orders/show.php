@@ -59,7 +59,6 @@ hx-swap='innerHTML' _='on htmx:afterOnLoad wait 10ms then add .show to #modal th
 
 <?php endif ?>
 
-
 <!-- class="btn btn-primary text-decoration-none mb-1 me-1" -->
 <?php if (auth()->user()->can('purchaseorders.edit') && $record->approval_status === 'draft'): ?>
 <a class="d-inline-flex align-items-center btn btn-primary text-decoration-none px-3 rounded-pill me-1" href="<?= url_to('purchaseorder-edit', $record->hash_id) ?>"><?= lang('Purchasing.edit') ?></a>
@@ -90,7 +89,6 @@ hx-swap='innerHTML' _='on htmx:afterOnLoad wait 10ms then add .show to #modal th
 <?php endif; ?>    
 
 </div>
-
 </div>
 </x-page-head>
 
@@ -102,14 +100,12 @@ hx-swap='innerHTML' _='on htmx:afterOnLoad wait 10ms then add .show to #modal th
 <?php endif ?>
 </div>
 </div>
-
 <x-admin-box>
 
 <!-- Header Section -->
     <div class="d-flex justify-content-between align-items-center mb-2">
       <div>
-        <h2><?= ucfirst(lang('Purchasing.purchaseOrder')) ?></h2>
-        
+        <h2><?= ucfirst(lang('Purchasing.purchaseOrder')) ?></h2>        
       </div>
       <div class="text-end">
         <h5><?= $company->company_name ?? '' ?></h5>
@@ -187,8 +183,6 @@ hx-swap='innerHTML' _='on htmx:afterOnLoad wait 10ms then add .show to #modal th
     });
 
 </script>
-
-
 
 <script>
 document.addEventListener('htmx:afterRequest', function (event) {

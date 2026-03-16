@@ -618,7 +618,7 @@ class AuthGroups extends BonfireAuthGroups
         'storerequisitions.generate_pr'=> 'Can generate a Purchase requisition from an approved Store Requisition',
         'storerequisitions.settings' => 'Can manage store requisition settings in admin area',    
 
-        /*
+        /*        
         |--------------------------------------------------------------------------
         | Purchase Requisitions (PR) Permissions
         |--------------------------------------------------------------------------
