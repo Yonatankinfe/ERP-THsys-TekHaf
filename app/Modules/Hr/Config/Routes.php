@@ -20,6 +20,7 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Hr\Controllers'], static
         $routes->get('hr/employees/(:num)/delete', 'EmployeesController::delete/$1', ['as' => 'employee-delete']);
         $routes->post('attachment/(:any)', 'EmployeesController::attachment/$1');
         $routes->post('delete-batch', 'EmployeesController::deleteBatch');
+        $routes->get('get-employees-data', 'EmployeesController::getEmployeesData');
         $routes->post('validateField/(:any)', 'EmployeesController::validateField/$1');
         $routes->post('AddWorkExperanceEmployee/(:any)', 'EmployeesController::addWorkExperanceEmployee/$1');
         $routes->post('AddEmployeeEducation/(:any)', 'EmployeesController::addEmployeeEducation/$1');

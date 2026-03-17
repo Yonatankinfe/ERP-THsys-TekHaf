@@ -208,6 +208,199 @@ class EmployeesModel extends Model
     }
 
     /**
+     * Backend search + filter for DataTables (server-filtered).
+     * Searches EVERY field shown on the Employee Show page + training details.
+     */
+    public function getFilteredEmployeesForDatatable(
+        string $tab = 'all',
+        string $search = '',
+        ?string $jobTitle = null,
+        ?string $gender = null,
+        ?string $status = null,
+        ?string $pension = null,
+        ?string $hireFrom = null,
+        ?string $hireTo = null,
+        ?string $birthFrom = null,
+        ?string $birthTo = null,
+        string $salaryOp = '=',
+        float $salaryAmt = 0,
+        ?string $isSupervisor = null
+    ): array
+    {
+        $builder = $this->builder();
+
+        // === SELECT + ALL JOINS ===
+        $builder->select('
+            employees.*, 
+            ep.position_id as current_position_id,
+            p.title as position_title, 
+            d.title as position_department_title,
+            supervisor.first_name as supervisor_first_name,
+            supervisor.last_name as supervisor_last_name,
+            dept.title as department_name,
+            u.first_name as user_first_name,
+            u.last_name as user_last_name
+        ');
+
+        // Latest position subquery
+        $builder->join(
+            '(SELECT employee_id, MAX(id) AS latest_employee_position_id 
+            FROM employee_positions 
+            GROUP BY employee_id) AS lep',
+            'lep.employee_id = employees.id',
+            'left'
+        );
+        $builder->join('employee_positions ep', 'ep.id = lep.latest_employee_position_id', 'left');
+        $builder->join('positions p', 'p.id = ep.position_id', 'left');
+        $builder->join('departments d', 'd.id = p.department', 'left');
+
+        // Employee's own department
+        $builder->join('departments dept', 'dept.id = employees.department_id', 'left');
+
+        // Supervisor
+        $builder->join('users supervisor', 'supervisor.id = employees.supervisor_id', 'left');
+
+        // Employee name from users table
+        $builder->join('users u', 'u.id = employees.user_id', 'left');
+
+        // === DEFAULT SORT: ASCENDING BY EMPLOYEE NAME ===
+        $builder->orderBy('u.first_name', 'ASC');
+        // Tab filter
+        if ($tab === 'probation') {
+            $builder->where('employees.employment_status', 'probation');
+        }
+
+        // Simple filters
+        if ($jobTitle)     $builder->where('COALESCE(p.title, employees.job_title)', $jobTitle);
+        if ($gender)       $builder->where('employees.gender', $gender);
+        if ($status)       $builder->where('employees.employment_status', $status);
+        if ($pension)      $builder->where('employees.is_under_pension', $pension);
+        if ($isSupervisor) $builder->where('employees.supervisor', $isSupervisor);
+
+        // Date ranges
+        if ($hireFrom)  $builder->where('employees.hire_date >=', $hireFrom);
+        if ($hireTo)    $builder->where('employees.hire_date <=', $hireTo);
+        if ($birthFrom) $builder->where('employees.date_of_birth >=', $birthFrom);
+        if ($birthTo)   $builder->where('employees.date_of_birth <=', $birthTo);
+
+        // Salary
+        if ($salaryAmt > 0) {
+            switch ($salaryOp) {
+                case '>':  $builder->where('employees.basic_salary >', $salaryAmt); break;
+                case '>=': $builder->where('employees.basic_salary >=', $salaryAmt); break;
+                case '<':  $builder->where('employees.basic_salary <', $salaryAmt); break;
+                case '<=': $builder->where('employees.basic_salary <=', $salaryAmt); break;
+                default:   $builder->where('employees.basic_salary', $salaryAmt);
+            }
+        }
+
+        // === GLOBAL SEARCH ===
+        if ($search !== '') {
+            $like = '%' . $this->db->escapeLikeString($search) . '%';
+            $builder->groupStart();
+
+            $builder->orLike('u.first_name', $search)
+                    ->orLike('u.last_name', $search)
+                    ->orLike('employees.grand_father_name', $search)
+                    ->orLike('CONCAT(u.first_name, " ", u.last_name)', $search)
+                    ->orLike('CONCAT(u.first_name, " ", u.last_name," ",employees.grand_father_name)', $search)
+                    ->orLike('CONCAT(u.first_name," ",employees.grand_father_name)', $search)
+                    ->orLike('employees.employee_code', $search)
+                    ->orLike('employees.gender', $search)
+                    ->orLike('employees.date_of_birth', $search)
+                    ->orLike('employees.telephone_number', $search)
+                    ->orLike('employees.tin_number', $search)
+                    ->orLike('employees.notes', $search)
+                    ->orLike('employees.supervisor', $search)
+                    ->orLike('employees.language', $search)
+                    ->orLike('employees.secondary_email', $search)
+                    ->orLike('employees.taxable_allowance', $search)
+                    ->orLike('employees.orientation', $search)
+                    ->orLike('employees.induction', $search)
+                    ->orLike('employees.hash_id', $search)
+                    ->orLike('employees.cell_phone', $search)
+                    ->orLike('employees.national_id_number', $search)
+                    ->orLike('employees.company_id_number', $search)
+                    ->orLike('employees.file_number', $search)
+                    ->orLike('employees.place_of_assignment', $search)
+                    ->orLike('employees.nationality', $search)
+                    ->orLike('employees.marital_status', $search)
+                    ->orLike('employees.physical_status', $search)
+                    ->orLike('employees.postal_address', $search)
+                    ->orLike('employees.spouse_first_name', $search)
+                    ->orLike('employees.spouse_middle_name', $search)
+                    ->orLike('employees.spouse_last_name', $search)
+                    ->orLike('employees.spouse_city', $search)
+                    ->orLike('employees.spouse_woreda_kebele', $search)
+                    ->orLike('employees.spouse_home_number', $search)
+                    ->orLike('employees.spouse_pobox', $search)
+                    ->orLike('employees.spouse_telephone_number', $search)
+                    ->orLike('employees.is_under_pension', $search)
+                    ->orLike('employees.terminated_date', $search)
+                    ->orLike('employees.terminated_reason', $search)
+                    ->orLike('employees.place_of_birth_region', $search)
+                    ->orLike('employees.contract_working_days', $search)
+                    ->orLike('employees.place_of_birth_city', $search)
+                    ->orLike('employees.residual_city', $search)
+                    ->orLike('employees.residual_woreda_kebele',$search)
+                    ->orLike('employees.residual_home_number',$search)
+                    ->orLike('employees.residual_region',$search)
+                    ->orLike('employees.place_of_birth_woreda_kebele',$search)
+                    ->orLike('employees.incident_ref_first_name', $search)
+                    ->orLike('employees.incident_ref_middle_name', $search)
+                    ->orLike('employees.incident_ref_last_name', $search)
+                    ->orLike('employees.incident_ref_city', $search)
+                    ->orLike('employees.incident_ref_woreda_kebele', $search)
+                    ->orLike('employees.incident_ref_home_number', $search)
+                    ->orLike('employees.incident_ref_pobox', $search)
+                    ->orLike('employees.incident_ref_telephone_number', $search)
+
+
+                    // TRAINING DETAILS
+                    ->orWhere("EXISTS (
+                        SELECT 1 
+                        FROM training_attendees ta 
+                        JOIN training t ON t.id = ta.training_id 
+                        WHERE ta.employee_user_id = employees.user_id 
+                        AND t.name LIKE {$this->db->escape($like)}
+                    )");
+
+            $builder->groupEnd();
+        }
+
+        $rows = $builder->get()->getResultObject();
+
+        // Format data for frontend
+        foreach ($rows as $row) {
+            $tenureString = 'N/A';
+            if (!empty($row->hire_date) && $row->hire_date !== '0000-00-00') {
+                $hireDate = new \DateTime($row->hire_date);
+                $diff = $hireDate->diff(new \DateTime('today'));
+                $tenureString = trim(
+                    ($diff->y ? $diff->y . ' year' . ($diff->y > 1 ? 's' : '') : '') . ' ' .
+                    ($diff->m ? $diff->m . ' month' . ($diff->m > 1 ? 's' : '') : '')
+                );
+                if (!$tenureString) $tenureString = 'Less than a month';
+            }
+
+            $row->full_name          = trim(($row->user_first_name ?? '') . ' ' . ($row->user_last_name ?? ''));
+            $row->initials           = !empty($row->user_first_name) 
+                ? strtoupper(substr($row->user_first_name, 0, 1) . substr($row->user_last_name ?? '', 0, 1)) 
+                : 'N/A';
+
+            $row->supervisor_name    = trim(($row->supervisor_first_name ?? '') . ' ' . ($row->supervisor_last_name ?? ''));
+            $row->job_title_display  = $row->position_title ?? $row->job_title ?? '';
+            $row->department_display = $row->position_department_title ?? $row->department_name ?? '';
+            $row->tenure             = $tenureString;
+            $row->hire_date_formatted = !empty($row->hire_date) 
+                ? date('M j, Y', strtotime($row->hire_date)) 
+                : 'N/A';
+        }
+
+        return $rows;
+    }
+
+    /**
      * leave active count 
      * 
      * @return Int

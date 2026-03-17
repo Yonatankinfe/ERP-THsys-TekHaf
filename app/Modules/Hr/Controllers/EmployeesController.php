@@ -164,65 +164,69 @@ class EmployeesController extends AdminController
     public function list()
     {
         if (!auth()->user()->can("employees.list")) {
-            return redirect()
-                ->to(ADMIN_AREA)
-                ->with("error", lang("Bonfire.notAuthorized"));
+            return redirect()->to(ADMIN_AREA)->with("error", lang("Bonfire.notAuthorized"));
         }
 
-        //$this->employeesFilter->filter($this->request->getGet('filters'));
-        $employees = $this->employeesModel->findAllWithLatestPosition();
+        // Keep only what we need for stats & dropdowns (very fast)
+        $employeesForStats = $this->employeesModel->findAllWithLatestPosition();
 
-
-        $userIds = array_filter(array_column($employees, "user_id"));
-        $users = $this->usersModel->whereIn("id", $userIds)->findAll();
-
-        $usersById = [];
-        if (!empty($employees)) {
-            $userIds = array_filter(array_column($employees, "user_id"));
-
-            if (!empty($userIds)) {
-                $users = $this->usersModel->whereIn("id", $userIds)->findAll();
-
-                foreach ($users as $user) {
-                    $usersById[$user->id ?? $user["id"]] = $user;
-                }
-            }
-        }
+        $uniqueJobTitles = array_unique(array_column($employeesForStats, 'job_title'));
+        $underPensionCount = count(array_filter($employeesForStats, fn($e) => $e->is_under_pension === 'Yes'));
 
         $counts = $this->employeesModel->getEmploymentStatusCounts();
 
-        $employeeStatusCounts = $counts["active_or_probation"];
-        $terminatedEmployeeCount = $counts["terminated"];
-        $activeEmployeeCount = $counts["active"];
-        $suspendedEmployeeCount = $counts["suspended"];
-        $probationEmployeeCount = $counts["probation"];
+        $data = [
+            "employeeStatusCounts"     => $counts["active_or_probation"],
+            "terminatedEmployeeCount"  => $counts["terminated"],
+            "activeEmployeeCount"      => $counts["active"],
+            "probationEmployeeCount"   => $counts["probation"],
+            "suspendedEmployeeCount"   => $counts["suspended"],
+            "underPensionCount"        => $underPensionCount,
+            "uniqueJobTitles"          => $uniqueJobTitles,
+            "adminLink"                => $this->adminLink,
+            "backLink"                 => $this->backLink,
+        ];
 
         $view = $this->request->hasHeader("HX-Request")
             ? $this->viewPrefix . "employees/_table"
             : $this->viewPrefix . "employees/list";
 
-        $data = [
-            "headers" => [
-                "id" => lang("Hr.id"),
-                "title" => lang("Hr.title"),
-                "excerpt" => lang("Hr.excerpt"),
-                "category" => lang("Hr.category"),
-                "updated_at" => lang("Hr.updated"),
-            ],
-            "showSelectAll" => true,
-            "employeeStatusCounts" => $employeeStatusCounts,
-            "terminatedEmployeeCount" => $terminatedEmployeeCount,
-            "activeEmployeeCount" => $activeEmployeeCount,
-            "probationEmployeeCount" => $probationEmployeeCount,
-            "suspendedEmployeeCount" => $suspendedEmployeeCount,
-            "employees" => $employees,
-            "users" => $usersById ?? "N/A",
-            "pager" => $this->employeesFilter->pager,
-            "adminLink" => $this->adminLink,
-            "backLink" => $this->backLink,
-        ];
-
         return $this->render($view, $data);
+    }
+
+    /**
+     * AJAX endpoint for both tables (All Employees + Probation).
+     * Called by DataTables ajax.
+     */
+    public function getEmployeesData()
+    {
+        if (!auth()->user()->can("employees.list")) {
+            return $this->response->setJSON(['error' => 'Unauthorized'])->setStatusCode(403);
+        }
+
+        $tab          = $this->request->getVar('tab') ?? 'all';
+        $search       = trim($this->request->getVar('search') ?? '');
+        $jobTitle     = $this->request->getVar('job_title');
+        $gender       = $this->request->getVar('gender');
+        $status       = $this->request->getVar('status');
+        $pension      = $this->request->getVar('pension');
+        $hireFrom     = $this->request->getVar('hire_from');
+        $hireTo       = $this->request->getVar('hire_to');
+        $birthFrom    = $this->request->getVar('birth_from');
+        $birthTo      = $this->request->getVar('birth_to');
+        $salaryOp     = $this->request->getVar('salary_op') ?? '=';
+        $salaryAmt    = (float) $this->request->getVar('salary_amt');
+        $isSupervisor = $this->request->getVar('is_supervisor');
+
+        $result = $this->employeesModel->getFilteredEmployeesForDatatable(
+            $tab, $search, $jobTitle, $gender, $status, $pension,
+            $hireFrom, $hireTo, $birthFrom, $birthTo,
+            $salaryOp, $salaryAmt, $isSupervisor
+        );
+
+        return $this->response->setJSON([
+            'data' => $result   // DataTables expects 'data' key when dataSrc is not changed
+        ]);
     }
 
     /**
@@ -744,11 +748,6 @@ class EmployeesController extends AdminController
                 "label" => "Grand father name",
                 "rules" => "required|min_length[2]|max_length[255]",
             ],
-            "primary_email"     => [
-                "label" => "Primary email",
-                "rules" => "required|valid_email|max_length[255]",
-            ],
-
              'branch_id' => [
                 'label' => 'Branch name',
                 'rules' => 'required|is_natural_no_zero',
