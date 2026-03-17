@@ -35,6 +35,9 @@
                     $totalTax = 0;
                     
                     foreach ($sheets as $index => $sheet): 
+                        if (!empty($isPrint ?? false) && (($sheet->status ?? '') === 'Onhold')) {
+                            continue;
+                        }
                         $totalGross += $sheet->gross_pay;
                         $totalTaxable += $sheet->taxable_income;
                         $totalTax += $sheet->income_tax;
@@ -56,7 +59,13 @@
 
                                     $employeeName = trim(implode(' ', array_filter($nameParts, static fn ($p) => $p !== '')));
                                 ?>
-                                <?= esc($employeeName) ?>
+                                <?php $isOnhold = (($sheet->status ?? '') === 'Onhold'); ?>
+                                <span class="<?= $isOnhold ? 'text-warning fw-semibold' : '' ?>">
+                                    <?= esc($employeeName) ?>
+                                </span>
+                                <?php if ($isOnhold && empty($isPrint ?? false)): ?>
+                                    <span class="badge rounded-pill bg-warning text-dark ms-1" style="font-size: 0.65rem; line-height: 1; padding: 0.15rem 0.35rem;">!</span>
+                                <?php endif; ?>
                             </td>
                             <td><?= esc($sheet->tin_number ?? lang('Payroll.na')) ?></td>
                             <td><?= esc($sheet->branch_name ?? lang('Payroll.na')) ?></td>

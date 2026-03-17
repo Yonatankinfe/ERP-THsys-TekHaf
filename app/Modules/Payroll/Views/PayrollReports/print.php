@@ -14,6 +14,97 @@
             background-color: #ffffff;
         }
 
+        .termination-clearance-form {
+            max-width: 1000px;
+            margin: 0 auto;
+            background-color: #fff;
+            color: #000;
+            font-family: 'Times New Roman', serif;
+        }
+
+        .invoice-container {
+            font-family: 'Times New Roman', serif;
+            color: #000000;
+            margin: 0 auto 12pt auto;
+        }
+
+        .invoice-table {
+            border-collapse: collapse;
+            width: 100%;
+            mso-padding-alt: 0pt 5.4pt 0pt 5.4pt;
+        }
+
+        .invoice-table td {
+            padding: 0pt 5.3858267716535435pt;
+        }
+
+        .bg-white {
+            background-color: #ffffff;
+        }
+
+        .bg-gray {
+            background-color: #cccccc;
+        }
+
+        .company-logo {
+            max-width: 100%;
+        }
+
+        .border-all {
+            border: 2.25pt solid #000000;
+        }
+
+        .border-left {
+            border-left: 2.25pt solid #000000;
+        }
+
+        .border-right {
+            border-right: 2.25pt solid #000000;
+        }
+
+        .border-top {
+            border-top: 2.25pt solid #000000;
+        }
+
+        .border-bottom {
+            border-bottom: 2.25pt solid #000000;
+        }
+
+        .company-name {
+            font-size: 14pt;
+            font-weight: bold;
+        }
+
+        .document-title {
+            font-size: 14pt;
+            font-weight: bold;
+            text-align: center;
+        }
+
+        .text-right {
+            text-align: right;
+        }
+
+        .text-justify {
+            text-align: justify;
+        }
+
+        .margin-top-0 {
+            margin-top: 0pt;
+        }
+
+        .margin-bottom-0 {
+            margin-bottom: 0pt;
+        }
+
+        .margin-top-3 {
+            margin-top: 3pt;
+        }
+
+        .margin-top-10 {
+            margin-top: 10pt;
+        }
+
         .print-wrapper {
             max-width: 1000px;
             margin: 0 auto;
@@ -161,7 +252,7 @@
     </style>
 </head>
 <body>
-    <div class="container-fluid py-3 print-wrapper">
+    <div class="container-fluid py-3 termination-clearance-form print-wrapper">
         <?php
             $addressLine = '';
             if (! empty($company)) {
@@ -200,36 +291,65 @@
                     : '';
                 $periodText = trim($formattedName . ($dateRange !== '' ? (' - ' . $dateRange) : ''));
             }
+
+            $companyName = trim((string) ($company->company_name ?? ''));
+            $companyName = $companyName !== '' ? $companyName : 'Company';
         ?>
 
-        <div class="d-flex align-items-start justify-content-between gap-3">
-            <div class="flex-grow-1">
-                <div class="brand-block text-center">
-                    <div class="brand-name">
-                        <?= esc($company->company_name ?? 'COMPANY') ?>
-                    </div>
-                    <div class="brand-subtitle">SERVICES &amp; CONSULTING</div>
-                    <?php if ($contactLine !== ''): ?>
-                        <div class="brand-contact">
-                            <?= $contactLine ?>
-                        </div>
-                    <?php endif; ?>
-                </div>
+        <div class="invoice-container">
+            <table class="invoice-table">
+                <tr style="height:60.75pt;">
+                    <td width="108" class="bg-white border-left border-top border-bottom">
+                        <p class="margin-top-0 margin-bottom-0">
+                            <b>
+                                <img class="company-logo" width="62" height="68" src="data:image/png;base64, iVBORw0KGgoAAAANSUhEUgAAAD4AAABECAYAAADZeIbjAAAABmJLR0QA/wD/AP+gvaeTAAAACXBI
+WXMAAA7EAAAOxAGVKw4bAAACu0lEQVR4nO2bSa7iMBCGP2dEYst9mgtwhNebFkfgNn0MDoC4DntE
+iBTeogntBxkcx6PglxBK5KG+VMWplEHcbjfeUdn9+w/wy6chDvUbQNw9/pd/8FFKCMGEyBUAiT1z
+3EgIodUvanBdaIgYfA40RAo+FxoiBDcBDZGBm4KGyMBN6gP+bgoa3OQ9/axgwW1CQ6DgtqEhQHAX
+0BAYuCtoCAjcJTQEAu4aGgIA9wENnsF9QYNHcJ/Q4AlcFdpmBdg5eAjQ4Bg8FGhwCB4SNDgCDw0a
+HIAnyfgUq9XKKTT830KyIlVPn04nY2OpyprHdcO7K0JsPPOtgKsYmuf5C3RXP1uJjnFwVUOv1+to
+v2hKT7rh7RoaDILrQhdFoT3WHBlZ1U16OpoERtc7Ub+d+TZ+jrTB0zQ1aYdzaYGnaUrTNKZtGZTp
+e3/y4uYjvG0seJM87uM3cbbm9F5lHVI0pSdThpZlGU/pyZShQggul4uRsYY0G7woCi/3/lzNBq+q
+yoQdzjULPEZPt9ICjzW8ZWmBxxresiYnMLY97SqSJqWsKqViVcN1AE1elKAzN5v6gL+bPuDvpgzU
+VsumaUjTdLRtW6ho28mFC7mv/M+h5+JG33lVDdnYjpkAbLdbkiQZ/QBKbeR28oTtucfk9+Ou/bOx
+R+fQRVGxLwPY7XZ8fX09Tq7XawAOh0PvRMfjUbnuJmd6Jp7FqpEg2/8yRtcf7p7DtWvSKSHf16c9
+3zTND5ihOc7nM8vl8nGsYaOAGTspfVd9aLekrmvyPH/po5IRtpKhxzS0U+N0Ve/aJ5siGaS9gLoL
+oLbHp9yrcrh3qS/U+1TXNVmWPdpVVUVZlpNstO5xlY1CFcn9suynvxaLxeTxtMGFEJ0fWTK0qTer
+vjH3+/2kcax5XCWJUNXQ4tfOs9lsJo0pTL7jxqS3zdW/ARQI+i1UDtdNAAAAAElFTkSuQmCC" alt="Logo" />
+                            </b>
+                        </p>
+                    </td>
+                    <td width="354" class="bg-gray border-left border-top border-bottom">
+                        <p class="margin-top-0 margin-bottom-0">&nbsp;</p>
+                        <p class="margin-top-0 margin-bottom-0"><b>Company Name:</b></p>
+                        <p class="text-center margin-top-0 margin-bottom-0"><span class="company-name"><?= esc($companyName) ?></span></p>
+                    </td>
+                    <td width="222" colspan="2" class="bg-white border-left border-top border-right" style="border-bottom:0.49997480314960635pt solid #000000;">
+                        <p class="margin-top-0 margin-bottom-0">Report: <?= esc($title ?? 'Payroll Report') ?></p>
+                        <?php if ($periodText !== ''): ?>
+                            <p class="margin-top-0 margin-bottom-0">Period: <?= esc($periodText) ?></p>
+                        <?php endif; ?>
+                    </td>
+                </tr>
+                <tr style="height:20.699971653543308pt;">
+                    <td width="108" class="bg-white border-all">
+                        <p class="text-center margin-top-0 margin-bottom-0">Title:</p>
+                    </td>
+                    <td width="354" class="bg-white border-all">
+                        <p class="text-center margin-top-0 margin-bottom-0 document-title"><?= esc($title ?? 'Payroll Report') ?></p>
+                    </td>
+                    <td width="114" class="bg-white border-all">
+                        <p class="text-center margin-top-0 margin-bottom-0">Revision No.00&nbsp;</p>
+                    </td>
+                    <td width="108" class="bg-white border-all">
+                        <p class="text-center margin-top-0 margin-bottom-0">Page 1 of 1</p>
+                    </td>
+                </tr>
+            </table>
+        </div>
 
-                <?php if ($periodText !== '' || $periodYear !== '' || $periodLabel !== ''): ?>
-                    <div class="period-line">
-                        <div>
-                            <strong>Period:</strong>
-                            <?= esc($periodText !== '' ? $periodText : '-') ?>
-                        </div>
-                      
-                    </div>
-                <?php endif; ?>
-            </div>
-
-            <div class="no-print ms-3">
-                <button type="button" class="btn btn-outline-secondary btn-sm" onclick="window.close()">Close</button>
-            </div>
+        <div class="no-print d-flex justify-content-end mb-2">
+            <button type="button" class="btn btn-outline-secondary btn-sm" onclick="window.close()">Close</button>
         </div>
 
 

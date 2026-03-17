@@ -20,7 +20,7 @@
                 </div>
                 <div>
                     <h1 class="h3 mb-1"><?= lang('PayrollPeriods.payrollSheetDetails') ?></h1>
-                    <p class="text-muted mb-0"><?= esc($employee->employee_code) ?> - <?= esc(trim(($employee->first_name ?? '') . ' ' . ($employee->father_name ?? '') . ' ' . ($employee->grand_father_name ?? ''))) ?></p>
+                    <p class="text-muted mb-0"><?= esc($employee->employee_code) ?> - <?= esc(trim(($employee->first_name ?? '') . ' ' . ($employee->last_name ?? '') . ' ' . ($employee->grand_father_name ?? ''))) ?></p>
                 </div>
             </div>
         </div>
@@ -55,7 +55,7 @@
                             </div>
                             <div class="mb-3">
                                 <label class="form-label text-muted small mb-1"><?= lang('PayrollPeriods.fullName') ?></label>
-                                <div class="fw-medium"><?= esc(trim(($employee->first_name ?? '') . ' ' . ($employee->father_name ?? '') . ' ' . ($employee->grand_father_name ?? ''))) ?></div>
+                                <div class="fw-medium"><?= esc(trim(($employee->first_name ?? '') . ' ' . ($employee->last_name ?? '') . ' ' . ($employee->grand_father_name ?? ''))) ?></div>
                             </div>
                             <div class="mb-3">
                                 <label class="form-label text-muted small mb-1"><?= lang('PayrollPeriods.email') ?></label>

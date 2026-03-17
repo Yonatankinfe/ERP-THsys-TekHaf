@@ -64,7 +64,7 @@ class PayrollSheetsModel extends Model
         'payroll_period_id' => 'required|integer',
         'employee_id' => 'required|integer',
         'basic_salary' => 'required|decimal',
-        'status' => 'required|in_list[Draft,Verified,Approved,Paid]',
+        'status' => 'required|in_list[Draft,Onhold,Verified,Approved,Paid]',
         'prepared_by' => 'required|integer',
     ];
 
@@ -83,7 +83,7 @@ class PayrollSheetsModel extends Model
         ],
         'status' => [
             'required' => 'Status is required',
-            'in_list' => 'Status must be one of: Draft, Verified, Approved, Paid'
+            'in_list' => 'Status must be one of: Draft, Onhold, Verified, Approved, Paid'
         ],
         'prepared_by' => [
             'required' => 'Prepared by is required',
@@ -145,7 +145,8 @@ class PayrollSheetsModel extends Model
                 $newStatus = $data['data']['status'];
                 
                 $allowedTransitions = [
-                    'Draft' => ['Verified'],
+                    'Draft' => ['Verified', 'Onhold'],
+                    'Onhold' => ['Draft', 'Verified'],
                     'Verified' => ['Approved', 'Draft'],
                     'Approved' => ['Paid'],
                     'Paid' => []
@@ -250,6 +251,7 @@ class PayrollSheetsModel extends Model
             'total_net_pay' => 0,
             'status_counts' => [
                 'Draft' => 0,
+                'Onhold' => 0,
                 'Verified' => 0,
                 'Approved' => 0,
                 'Paid' => 0
@@ -260,7 +262,15 @@ class PayrollSheetsModel extends Model
             $stats['total_gross_pay'] += $sheet->gross_pay;
             $stats['total_deductions'] += $sheet->total_deductions;
             $stats['total_net_pay'] += $sheet->net_pay;
-            $stats['status_counts'][$sheet->status]++;
+
+            $status = trim((string) ($sheet->status ?? ''));
+            if ($status === '') {
+                $status = 'Draft';
+            }
+            if (! array_key_exists($status, $stats['status_counts'])) {
+                $stats['status_counts'][$status] = 0;
+            }
+            $stats['status_counts'][$status]++;
         }
 
         return $stats;
@@ -271,7 +281,7 @@ class PayrollSheetsModel extends Model
      */
     public function bulkUpdateStatus(array $sheetIds, string $newStatus, int $userId): bool
     {
-        $allowedStatuses = ['Draft', 'Verified', 'Approved', 'Paid'];
+        $allowedStatuses = ['Draft', 'Onhold', 'Verified', 'Approved', 'Paid'];
         
         if (!in_array($newStatus, $allowedStatuses)) {
             throw new \InvalidArgumentException("Invalid status: {$newStatus}");
@@ -321,7 +331,8 @@ class PayrollSheetsModel extends Model
             ->join('users prepared', 'prepared.id = ps.prepared_by', 'left')
             ->join('users verified', 'verified.id = ps.verified_by', 'left')
             ->join('users approved', 'approved.id = ps.approved_by', 'left')
-            ->where('ps.payroll_period_id', $periodId);
+            ->where('ps.payroll_period_id', $periodId)
+            ->where('ps.status !=', 'Onhold');
 
         if (! empty($branchIds) && ! in_array('all', $branchIds, true)) {
             $builder->whereIn('e.branch_id', $branchIds);

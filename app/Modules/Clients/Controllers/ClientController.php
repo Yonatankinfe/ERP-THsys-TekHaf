@@ -1011,10 +1011,17 @@ public function save()
 
         $users = new UserModel();
         $user = $users->find($userId);
+
         $groups = setting('AuthGroups.groups');
         asort($groups);
 
-        $agents = $users->orderBy('first_name', 'asc')->findAll();
+        $agents = $users
+            ->select('users.*')
+            ->join('clients', 'clients.user_id = users.id', 'inner')
+            ->where('clients.user_id >', 0)
+            ->groupBy('users.id')
+            ->orderBy('users.first_name', 'asc')
+            ->findAll();
 
         $regionsModel = new RegionsModel();
         $regions = $regionsModel->orderBy('title', 'asc')->findAll();
@@ -1100,7 +1107,13 @@ public function save()
         $groups = setting('AuthGroups.groups');
         asort($groups);
 
-        $agents = $users->orderBy('first_name', 'asc')->findAll();
+        $agents = $users
+            ->select('users.*')
+            ->join('clients', 'clients.user_id = users.id', 'inner')
+            ->where('clients.user_id >', 0)
+            ->groupBy('users.id')
+            ->orderBy('users.first_name', 'asc')
+            ->findAll();
         $user = $users->find($userId);
 
         $filters = $this->request->getGet('filters') ?? [];
@@ -1187,9 +1200,10 @@ public function save()
             $customersFollowedUp = array_filter($customersFollowedUp, function (
                 $row,
             ) {
-                $status = (string) ($row->status ?? '');
+                $statusRaw = (string) ($row->status ?? '');
+                $statusKey = strtolower(trim($statusRaw));
 
-                return !in_array($status, ['failed', 'completed'], true);
+                return !in_array($statusKey, ['failed', 'completed'], true);
             });
 
             $customersFollowedUp = array_values($customersFollowedUp);
@@ -1293,8 +1307,8 @@ public function save()
                 }
 
                 if ($statusFilter !== '') {
-                    $rowStatus = (string) ($row->status ?? '');
-                    if ($rowStatus !== $statusFilter) {
+                    $rowStatusKey = strtolower(trim((string) ($row->status ?? '')));
+                    if ($rowStatusKey !== strtolower(trim($statusFilter))) {
                         return false;
                     }
                 }
@@ -1349,7 +1363,13 @@ public function save()
         $users = new UserModel();
         $statusTrackerModel = new StatusTrackerModel();
 
-        $agents = $users->orderBy('first_name', 'asc')->findAll();
+        $agents = $users
+            ->select('users.*')
+            ->join('clients', 'clients.user_id = users.id', 'inner')
+            ->where('clients.user_id >', 0)
+            ->groupBy('users.id')
+            ->orderBy('users.first_name', 'asc')
+            ->findAll();
 
         $regionsModel = new RegionsModel();
         $regions = $regionsModel->orderBy('title', 'asc')->findAll();
