@@ -744,10 +744,6 @@ class EmployeesController extends AdminController
                 "label" => "Grand father name",
                 "rules" => "required|min_length[2]|max_length[255]",
             ],
-            "primary_email"     => [
-                "label" => "Primary email",
-                "rules" => "required|valid_email|max_length[255]",
-            ],
 
              'branch_id' => [
                 'label' => 'Branch name',

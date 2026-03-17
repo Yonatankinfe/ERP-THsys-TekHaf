@@ -18,10 +18,7 @@
 </div>
 </x-page-head>
 
-
-
-
- <!-- Tabs -->
+<!-- Tabs -->
 <ul class="nav nav-tabs nav-fill" id="customerTabs" role="tablist" style="margin-bottom: -2px;">
     
     <li class="nav-item" role="presentation">
@@ -37,7 +34,6 @@
             <?= lang('Clients.followedUp') ?>
         </button>
     </li>
-
 
     <li class="nav-item" role="presentation">
         <button class="nav-link" id="unFollowed-tab" data-bs-toggle="tab" data-bs-target="#unFollowed" type="button" role="tab" aria-controls="unFollowed" aria-selected="false"
