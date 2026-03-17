@@ -62,10 +62,23 @@ class PayrollGenerationService
             'blocked' => false,
         ];
 
+        log_message(
+            'critical',
+            'PayrollGenerationService: start generatePayrollForPeriod period_id={periodId} {start}..{end} prepared_by={preparedBy} branch_id={branchId}',
+            [
+                'periodId'    => $period->id,
+                'start'       => $period->start_date->format('Y-m-d'),
+                'end'         => $period->end_date->format('Y-m-d'),
+                'preparedBy'  => $preparedBy,
+                'branchId'    => $branchId,
+            ]
+        );
+
         $db = \Config\Database::connect();
 
         $today = new \DateTimeImmutable('today');
         $periodStart = new \DateTimeImmutable($period->start_date->format('Y-m-d'));
+        $periodEndInclusive = new \DateTimeImmutable($period->end_date->format('Y-m-d'));
         $isFuturePeriod = $periodStart > $today;
 
         $workEntriesBuilder = $db->table('work_entries')
@@ -82,38 +95,61 @@ class PayrollGenerationService
 
         $approvedEntriesCount = (int) $workEntriesBuilder->countAllResults();
 
+        log_message(
+            'critical',
+            'PayrollGenerationService: approvedEntriesCount={count} in range {start}..{end} branch_id={branchId}',
+            [
+                'count'    => $approvedEntriesCount,
+                'start'    => $period->start_date->format('Y-m-d'),
+                'end'      => $period->end_date->format('Y-m-d'),
+                'branchId' => $branchId,
+            ]
+        );
+
         if ($isFuturePeriod) {
             $results['blocked'] = true;
             $results['messages'][] = 'This payroll period is in the future.';
             if ($approvedEntriesCount === 0) {
                 $results['messages'][] = 'No approved work entry for this month, contact the HR.';
             }
+
+            log_message(
+                'critical',
+                'PayrollGenerationService: blocked future period period_id={periodId} approvedEntriesCount={count}',
+                [
+                    'periodId' => $period->id,
+                    'count'    => $approvedEntriesCount,
+                ]
+            );
             return $results;
         }
 
         if ($approvedEntriesCount === 0) {
             $results['blocked'] = true;
             $results['messages'][] = 'No approved work entry for this month, contact the HR.';
+
+            log_message(
+                'critical',
+                'PayrollGenerationService: blocked no approved work entries period_id={periodId}',
+                ['periodId' => $period->id]
+            );
             return $results;
         }
 
         $builder = $db->table('employees')
+            ->distinct()
             ->select('employees.*')
-            ->where('employees.deleted_at IS NULL');
+            ->join('work_entries', 'work_entries.employee_id = employees.id', 'inner')
+            ->where('employees.deleted_at IS NULL')
+            ->where('work_entries.date >=', $period->start_date->format('Y-m-d'))
+            ->where('work_entries.date <=', $period->end_date->format('Y-m-d'));
 
-        $builder
-            ->groupStart()
-                ->where('employees.employment_status IS NULL')
-                ->orWhere('employees.employment_status', '')
-                ->orWhereNotIn('employees.employment_status', ['terminated', 'suspended'])
-            ->groupEnd();
-        
         if ($branchId !== null && $branchId > 0) {
             $builder->where('employees.branch_id', $branchId);
         }
-        
+
         $employeesData = $builder->get()->getResultArray();
-            
+
         $employees = [];
         foreach ($employeesData as $employeeData) {
             $employees[] = new \App\Modules\Hr\Entities\Employee($employeeData);
@@ -121,66 +157,348 @@ class PayrollGenerationService
 
         if (empty($employees)) {
             $branchMsg = $branchId ? " in the selected branch" : "";
-            $results['messages'][] = "No active employees found{$branchMsg}";
+            $results['messages'][] = "No employees with work entries found{$branchMsg}";
+
+            log_message(
+                'critical',
+                'PayrollGenerationService: no employees with work entries found period_id={periodId} branch_id={branchId}',
+                [
+                    'periodId'  => $period->id,
+                    'branchId'  => $branchId,
+                ]
+            );
             return $results;
         }
 
         // Process each employee
         foreach ($employees as $employee) {
             try {
+                log_message(
+                    'critical',
+                    'PayrollGenerationService: employee loop employee_id={employeeId} employee_code={employeeCode}',
+                    [
+                        'employeeId'   => $employee->id,
+                        'employeeCode' => $employee->employee_code,
+                    ]
+                );
+
                 if ($this->payrollSheetsModel->existsForEmployeeInPeriod($employee->id, $period->id)) {
                     $results['messages'][] = "Payroll already exists for employee {$employee->employee_code}";
+
+                    log_message(
+                        'critical',
+                        'PayrollGenerationService: skip existsForEmployeeInPeriod employee_id={employeeId} period_id={periodId}',
+                        [
+                            'employeeId' => $employee->id,
+                            'periodId'   => $period->id,
+                        ]
+                    );
+                    continue;
+                }
+
+                $hasApprovedOrOnholdWorkEntries = (bool) $db->table('work_entries')
+                    ->select('id')
+                    ->where('employee_id', $employee->id)
+                    ->where('date >=', $period->start_date->format('Y-m-d'))
+                    ->where('date <=', $period->end_date->format('Y-m-d'))
+                    ->whereIn('status', ['Approved', 'Onhold'])
+                    ->limit(1)
+                    ->get()
+                    ->getRowArray();
+
+                if (! $hasApprovedOrOnholdWorkEntries) {
+                    $results['messages'][] = "Skipped employee {$employee->employee_code}: no approved/onhold work entries for this period.";
+
+                    log_message(
+                        'critical',
+                        'PayrollGenerationService: skip no approved/onhold work entries employee_id={employeeId} period_id={periodId}',
+                        [
+                            'employeeId' => $employee->id,
+                            'periodId'   => $period->id,
+                        ]
+                    );
                     continue;
                 }
 
                 $payrollSheet = $this->generatePayrollForEmployee($employee, $period, $preparedBy);
-                
+
                 if ($payrollSheet) {
                     $results['success']++;
                     $results['messages'][] = "Generated payroll for employee {$employee->employee_code}";
+
+                    log_message(
+                        'critical',
+                        'PayrollGenerationService: generated payroll employee_id={employeeId} period_id={periodId}',
+                        [
+                            'employeeId' => $employee->id,
+                            'periodId'   => $period->id,
+                        ]
+                    );
                 } else {
                     $results['errors']++;
                     $results['messages'][] = "Failed to generate payroll for employee {$employee->employee_code}";
+
+                    log_message(
+                        'critical',
+                        'PayrollGenerationService: generatePayrollForEmployee returned null/false employee_id={employeeId} period_id={periodId}',
+                        [
+                            'employeeId' => $employee->id,
+                            'periodId'   => $period->id,
+                        ]
+                    );
                 }
             } catch (\Exception $e) {
                 $results['errors']++;
                 $results['messages'][] = "Error generating payroll for employee {$employee->employee_code}: " . $e->getMessage();
+
+                log_message(
+                    'critical',
+                    'PayrollGenerationService: exception employee_id={employeeId} period_id={periodId} message={message}',
+                    [
+                        'employeeId' => $employee->id,
+                        'periodId'   => $period->id,
+                        'message'    => $e->getMessage(),
+                    ]
+                );
             }
         }
 
         return $results;
     }
 
-    /**
-     * Generate payroll sheet for a specific employee
-     */
     public function generatePayrollForEmployee($employee, PayrollPeriod $period, int $preparedBy): ?object
     {
-        $basicSalary = (float) $employee->basic_salary;
-        
+        $basicSalary = (float) ($employee->basic_salary ?? 0);
         if ($basicSalary <= 0) {
             throw new \Exception("Employee {$employee->employee_code} has no basic salary set");
         }
 
-        // Calculate all components
-        $overtimePay = $this->calculateOvertimePay($employee->id, $period);
-        $absenceCalculation = $this->calculateAbsenceDeduction($employee->id, $period, $basicSalary);
+        $periodStart = new \DateTimeImmutable($period->start_date->format('Y-m-d'));
+        $periodEndInclusive = new \DateTimeImmutable($period->end_date->format('Y-m-d'));
+
+        $employmentStart = $periodStart;
+        $hireDate = trim((string) ($employee->hire_date ?? ''));
+        if (in_array($hireDate, ['0000-00-00', '0000-00-00 00:00:00'], true)) {
+            $hireDate = '';
+        }
+        if ($hireDate !== '') {
+            try {
+                $hireDateObj = new \DateTimeImmutable($hireDate);
+                if ($hireDateObj > $employmentStart) {
+                    $employmentStart = $hireDateObj;
+                }
+            } catch (\Throwable $e) {
+                log_message(
+                    'critical',
+                    'PayrollGenerationService: invalid hire_date employee_id={employeeId} employee_code={employeeCode} hire_date={hireDate} message={message}',
+                    [
+                        'employeeId'   => $employee->id,
+                        'employeeCode' => $employee->employee_code,
+                        'hireDate'     => $hireDate,
+                        'message'      => $e->getMessage(),
+                    ]
+                );
+                $hireDate = '';
+            }
+        }
+
+        $employmentEndInclusive = $periodEndInclusive;
+        $terminatedDate = trim((string) ($employee->terminated_date ?? ''));
+        if (in_array($terminatedDate, ['0000-00-00', '0000-00-00 00:00:00'], true)) {
+            $terminatedDate = '';
+        }
+        if ($terminatedDate !== '') {
+            try {
+                $terminatedDateObj = new \DateTimeImmutable($terminatedDate);
+                if (isset($hireDateObj) && $terminatedDateObj < $hireDateObj) {
+                    log_message(
+                        'critical',
+                        'PayrollGenerationService: terminated_date earlier than hire_date; ignoring termination employee_id={employeeId} employee_code={employeeCode} hire_date={hireDate} terminated_date={terminatedDate}',
+                        [
+                            'employeeId'     => $employee->id,
+                            'employeeCode'   => $employee->employee_code,
+                            'hireDate'       => $hireDate,
+                            'terminatedDate' => $terminatedDate,
+                        ]
+                    );
+                    $terminatedDate = '';
+                    unset($terminatedDateObj);
+                } elseif ($terminatedDateObj < $employmentEndInclusive) {
+                    $employmentEndInclusive = $terminatedDateObj;
+                }
+            } catch (\Throwable $e) {
+                log_message(
+                    'critical',
+                    'PayrollGenerationService: invalid terminated_date employee_id={employeeId} employee_code={employeeCode} terminated_date={terminatedDate} message={message}',
+                    [
+                        'employeeId'     => $employee->id,
+                        'employeeCode'   => $employee->employee_code,
+                        'terminatedDate' => $terminatedDate,
+                        'message'        => $e->getMessage(),
+                    ]
+                );
+                $terminatedDate = '';
+            }
+        }
+
+        log_message(
+            'critical',
+            'PayrollGenerationService: employment window computed employee_id={employeeId} employee_code={employeeCode} hire_date={hireDate} terminated_date={terminatedDate} period={start}..{end} effective={employmentStart}..{employmentEnd}',
+            [
+                'employeeId'       => $employee->id,
+                'employeeCode'     => $employee->employee_code,
+                'hireDate'         => $hireDate,
+                'terminatedDate'   => $terminatedDate,
+                'start'            => $periodStart->format('Y-m-d'),
+                'end'              => $periodEndInclusive->format('Y-m-d'),
+                'employmentStart'  => $employmentStart->format('Y-m-d'),
+                'employmentEnd'    => $employmentEndInclusive->format('Y-m-d'),
+            ]
+        );
+
+        if ($employmentStart > $employmentEndInclusive) {
+            log_message(
+                'critical',
+                'PayrollGenerationService: employee outside employment window employee_id={employeeId} period={start}..{end} employment={employmentStart}..{employmentEnd}',
+                [
+                    'employeeId'       => $employee->id,
+                    'employeeCode'     => $employee->employee_code,
+                    'hireDate'         => $hireDate,
+                    'terminatedDate'   => $terminatedDate,
+                    'start'            => $periodStart->format('Y-m-d'),
+                    'end'              => $periodEndInclusive->format('Y-m-d'),
+                    'employmentStart'  => $employmentStart->format('Y-m-d'),
+                    'employmentEnd'    => $employmentEndInclusive->format('Y-m-d'),
+                ]
+            );
+
+            return null;
+        }
+
+        $db = \Config\Database::connect();
+        $hasApprovedWorkEntriesInWindow = (bool) $db->table('work_entries')
+            ->select('id')
+            ->where('employee_id', $employee->id)
+            ->where('date >=', $employmentStart->format('Y-m-d'))
+            ->where('date <=', $employmentEndInclusive->format('Y-m-d'))
+            ->where('status', 'Approved')
+            ->limit(1)
+            ->get()
+            ->getRowArray();
+
+        $hasOnholdWorkEntriesInWindow = (bool) $db->table('work_entries')
+            ->select('id')
+            ->where('employee_id', $employee->id)
+            ->where('date >=', $employmentStart->format('Y-m-d'))
+            ->where('date <=', $employmentEndInclusive->format('Y-m-d'))
+            ->where('status', 'Onhold')
+            ->limit(1)
+            ->get()
+            ->getRowArray();
+
+        $shouldMarkPayrollOnhold = (! $hasApprovedWorkEntriesInWindow) && $hasOnholdWorkEntriesInWindow;
+
+        if (! $hasApprovedWorkEntriesInWindow && ! $hasOnholdWorkEntriesInWindow) {
+            log_message(
+                'critical',
+                'PayrollGenerationService: skip no approved/onhold work entries within employment window employee_id={employeeId} employee_code={employeeCode} employment={employmentStart}..{employmentEnd}',
+                [
+                    'employeeId'      => $employee->id,
+                    'employeeCode'    => $employee->employee_code,
+                    'employmentStart' => $employmentStart->format('Y-m-d'),
+                    'employmentEnd'   => $employmentEndInclusive->format('Y-m-d'),
+                ]
+            );
+            return null;
+        }
+
+        $hasUnhiredOrTerminatedDaysInPeriod = (bool) $db->table('work_entries')
+            ->select('id')
+            ->where('employee_id', $employee->id)
+            ->where('date >=', $periodStart->format('Y-m-d'))
+            ->where('date <=', $periodEndInclusive->format('Y-m-d'))
+            ->whereIn('employment_status', ['Unhired', 'Terminated'])
+            ->limit(1)
+            ->get()
+            ->getRowArray();
+
+        $expectedWorkingDays = 30;
+        $workedDays = 0;
+        $dailyRate = $expectedWorkingDays > 0 ? ($basicSalary / $expectedWorkingDays) : 0.0;
+
+        if (! $hasUnhiredOrTerminatedDaysInPeriod) {
+            $proratedBasicSalary = $basicSalary;
+            $standardWorkingHours = $this->calculateStandardWorkingHours($period);
+
+            log_message(
+                'critical',
+                'PayrollGenerationService: full basic salary (no Unhired/Terminated days) employee_id={employeeId} employee_code={employeeCode} basicSalary={basicSalary} period={start}..{end}',
+                [
+                    'employeeId'   => $employee->id,
+                    'employeeCode' => $employee->employee_code,
+                    'basicSalary'  => $basicSalary,
+                    'start'        => $periodStart->format('Y-m-d'),
+                    'end'          => $periodEndInclusive->format('Y-m-d'),
+                ]
+            );
+        } else {
+            $workedDays = (int) ($db->table('work_entries')
+                ->select('COUNT(DISTINCT work_entries.date) AS days', false)
+                ->where('work_entries.employee_id', $employee->id)
+                ->where('work_entries.date >=', $employmentStart->format('Y-m-d'))
+                ->where('work_entries.date <=', $employmentEndInclusive->format('Y-m-d'))
+                ->where('work_entries.employment_status', 'Active')
+                ->whereIn('work_entries.status', ['Approved', 'Onhold'])
+                ->get()
+                ->getRow('days') ?? 0);
+
+            $earnedBasicSalary = $dailyRate * $workedDays;
+            $proratedBasicSalary = $earnedBasicSalary;
+            $standardWorkingHours = $this->calculateStandardWorkingHours($period) * min(1, ($workedDays / $expectedWorkingDays));
+
+            log_message(
+                'critical',
+                'PayrollGenerationService: work-entry proration (Unhired/Terminated present) employee_id={employeeId} employee_code={employeeCode} basicSalary={basicSalary} expectedWorkingDays={expectedWorkingDays} workedDays={workedDays} dailyRate={dailyRate} earnedBasicSalary={earnedBasicSalary} employment={employmentStart}..{employmentEnd}',
+                [
+                    'employeeId'          => $employee->id,
+                    'employeeCode'        => $employee->employee_code,
+                    'basicSalary'         => $basicSalary,
+                    'expectedWorkingDays' => $expectedWorkingDays,
+                    'workedDays'          => $workedDays,
+                    'dailyRate'           => $dailyRate,
+                    'earnedBasicSalary'   => $earnedBasicSalary,
+                    'employmentStart'     => $employmentStart->format('Y-m-d'),
+                    'employmentEnd'       => $employmentEndInclusive->format('Y-m-d'),
+                ]
+            );
+        }
+
+        $overtimePay = $this->calculateOvertimePay(
+            $employee->id,
+            $employmentStart,
+            $employmentEndInclusive,
+            $standardWorkingHours
+        );
+
         $taxableBenefits = $this->calculateTaxableBenefits($employee->id, $period);
 
-        // Gross pay calculation
-        $grossPay = $basicSalary - $absenceCalculation['absence_deduction'] + $overtimePay + $taxableBenefits;
-        
-        // Social security contributions
-        $pensionCalculation = $this->calculatePensionContributions($employee, $basicSalary);
-        $providentFundCalculation = $this->calculateProvidentFundContributions($employee, $basicSalary);
+        $absenceCalculation = $this->calculateAbsenceDeduction(
+            $employee->id,
+            $employmentStart,
+            $employmentEndInclusive,
+            $basicSalary,
+            $expectedWorkingDays
+        );
 
-        // Taxable income (after pension and provident fund deductions)
-        // $taxableIncome = $grossPay - $pensionCalculation['employee_amount'] - $providentFundCalculation['employee_share_amount'];
+        $pensionCalculation = $this->calculatePensionContributions($employee, $proratedBasicSalary);
+        $providentFundCalculation = $this->calculateProvidentFundContributions($employee, $proratedBasicSalary);
+
+        $grossPay = $proratedBasicSalary - $absenceCalculation['absence_deduction'] + $overtimePay + $taxableBenefits;
+
         $taxableIncome = $grossPay;
         $incomeTax = $this->calculateIncomeTax($taxableIncome);
         $otherDeductions = $this->calculateOtherDeductions($employee->id, $period);
 
-        // Total deductions
         $totalDeductions = $pensionCalculation['employee_amount'] + 
                           $providentFundCalculation['employee_share_amount'] + 
                           $incomeTax + 
@@ -233,7 +551,7 @@ class PayrollGenerationService
             'total_deductions' => $totalDeductions,
             'net_pay' => $netPay,
             'taxable_income' => $taxableIncome,
-            'status' => 'Draft',
+            'status' => $shouldMarkPayrollOnhold ? 'Onhold' : 'Draft',
             'prepared_by' => $preparedBy,
         ];
 
@@ -267,24 +585,29 @@ class PayrollGenerationService
     /**
      * Calculate absence deduction based on work entries
      */
-    protected function calculateAbsenceDeduction(int $employeeId, PayrollPeriod $period, float $basicSalary): array
+    protected function calculateAbsenceDeduction(
+        int $employeeId,
+        \DateTimeImmutable $startDate,
+        \DateTimeImmutable $endDateInclusive,
+        float $basicSalary,
+        int $expectedWorkingDays
+    ): array
     {
         $workEntries = $this->workEntriesModel
             ->where('employee_id', $employeeId)
-            ->where('date >=', $period->start_date->format('Y-m-d'))
-            ->where('date <=', $period->end_date->format('Y-m-d'))
+            ->where('date >=', $startDate->format('Y-m-d'))
+            ->where('date <=', $endDateInclusive->format('Y-m-d'))
             ->findAll();
 
         if (empty($workEntries)) {
             return [
                 'absence_days' => 0,
                 'absence_deduction' => 0,
-                'expected_working_days' => 30,
-                'actual_working_days' => 30
+                'expected_working_days' => $expectedWorkingDays,
+                'actual_working_days' => $expectedWorkingDays,
             ];
         }
 
-        $expectedWorkingDays = 30;
         $absentDays = 0;
         
         // Count working days and absences
@@ -315,12 +638,17 @@ class PayrollGenerationService
     /**
      * Calculate overtime pay with different rates for different overtime types
      */
-    protected function calculateOvertimePay(int $employeeId, PayrollPeriod $period): float
+    protected function calculateOvertimePay(
+        int $employeeId,
+        \DateTimeImmutable $startDate,
+        \DateTimeImmutable $endDateInclusive,
+        float $standardWorkingHours
+    ): float
     {
         $workEntries = $this->workEntriesModel
             ->where('employee_id', $employeeId)
-            ->where('date >=', $period->start_date->format('Y-m-d'))
-            ->where('date <=', $period->end_date->format('Y-m-d'))
+            ->where('date >=', $startDate->format('Y-m-d'))
+            ->where('date <=', $endDateInclusive->format('Y-m-d'))
             ->where('status', 'Approved')
             ->findAll();
 
@@ -340,7 +668,9 @@ class PayrollGenerationService
             return 0;
         }
 
-        $standardWorkingHours = $this->calculateStandardWorkingHours($period);
+        if ($standardWorkingHours <= 0) {
+            return 0;
+        }
         $hourlyRate = $employeeData['basic_salary'] / $standardWorkingHours;
 
         $totalOvertimePay = 0;
@@ -380,6 +710,28 @@ class PayrollGenerationService
         }
 
         return $totalOvertimePay;
+    }
+
+    protected function calculateExpectedWorkingDaysInRange(\DateTimeImmutable $startDate, \DateTimeImmutable $endDateInclusive): int
+    {
+        $workingDays = $this->companyWorkSettingsModel->getWorkingDaysArray();
+        if (empty($workingDays)) {
+            return 0;
+        }
+
+        $interval = new \DateInterval('P1D');
+        $endExclusive = $endDateInclusive->modify('+1 day');
+        $period = new \DatePeriod($startDate, $interval, $endExclusive);
+
+        $count = 0;
+        foreach ($period as $date) {
+            $dayOfWeek = $date->format('D');
+            if (in_array($dayOfWeek, $workingDays, true)) {
+                $count++;
+            }
+        }
+
+        return $count;
     }
 
     /**

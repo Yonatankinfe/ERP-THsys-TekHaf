@@ -198,6 +198,14 @@ var unfollowedLocationInput = document.getElementById('unfollowed_filters_locati
 var unfollowedCreatedFromInput = document.getElementById('unfollowed_filters_created_from');
 var unfollowedCreatedToInput = document.getElementById('unfollowed_filters_created_to');
 
+if (unfollowedAgentSelect && typeof TomSelect !== 'undefined' && !unfollowedAgentSelect.tomselect) {
+    new TomSelect(unfollowedAgentSelect, {
+        controlClass: 'ts-control form-control',
+        copyClassesToDropdown: false,
+        allowEmptyOption: true,
+    });
+}
+
 if (unfollowedFilterToggleButton && unfollowedFilterPanel) {
     unfollowedFilterToggleButton.addEventListener('click', function() {
         if (unfollowedFilterPanel.classList.contains('d-none')) {
@@ -262,7 +270,11 @@ if (unfollowedSearchClearButton) {
             unfollowedRegionSelect.value = '';
         }
         if (unfollowedAgentSelect) {
-            unfollowedAgentSelect.value = '';
+            if (unfollowedAgentSelect.tomselect) {
+                unfollowedAgentSelect.tomselect.setValue('', true);
+            } else {
+                unfollowedAgentSelect.value = '';
+            }
         }
         if (unfollowedLocationInput) {
             unfollowedLocationInput.value = '';

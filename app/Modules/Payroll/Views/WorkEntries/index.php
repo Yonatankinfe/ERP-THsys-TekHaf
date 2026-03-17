@@ -399,6 +399,47 @@ function loadMassApproveModal() {
         });
 }
 
+function loadEmployeeApproveModal(employeeId) {
+    const month = document.getElementById('calendarMonth').value;
+    const year  = document.getElementById('calendarYear').value;
+
+    fetch('<?= $adminLink ?>employee-approve-modal?employee_id=' + employeeId + '&year=' + year + '&month=' + month)
+        .then(response => response.text())
+        .then(html => {
+            const container = document.getElementById('modals-container');
+            container.innerHTML = html;
+
+            const scripts = container.querySelectorAll('script');
+            scripts.forEach(script => {
+                const newScript = document.createElement('script');
+                if (script.src) {
+                    newScript.src = script.src;
+                } else {
+                    newScript.textContent = script.textContent;
+                }
+                document.body.appendChild(newScript);
+                script.remove();
+            });
+
+            if (typeof lucide !== 'undefined') {
+                lucide.createIcons();
+            }
+
+            const modal = document.getElementById('modal');
+            const backdrop = document.getElementById('modal-backdrop');
+            if (modal) {
+                modal.classList.add('show');
+            }
+            if (backdrop) {
+                backdrop.classList.add('show');
+            }
+        })
+        .catch(error => {
+            console.error('Error loading modal:', error);
+            showToast('Error loading modal', 'error');
+        });
+}
+
 function showWorkEntry(hashId) {
     window.location.href = '<?= $adminLink ?>show/' + hashId;
 }

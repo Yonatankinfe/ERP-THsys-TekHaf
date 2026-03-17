@@ -40,7 +40,8 @@ foreach ($sheets as $sheet) {
         $bankGroups[$bankName]['employees'][] = [
             'name' => trim(implode(' ', array_filter($nameParts, static fn ($p) => $p !== ''))),
             'account_number' => $empBank->account_number,
-            'net_pay' => $sheet->net_pay
+            'net_pay' => $sheet->net_pay,
+            'status' => (string) ($sheet->status ?? '')
         ];
         
         $bankGroups[$bankName]['total'] += $sheet->net_pay;
@@ -98,11 +99,15 @@ foreach ($sheets as $sheet) {
                             $rows = [];
                             foreach ($bankGroups as $bankName => $group) {
                                 foreach ($group['employees'] as $emp) {
+                                    if (($emp['status'] ?? '') === 'Onhold') {
+                                        continue;
+                                    }
                                     $rows[] = [
                                         'bank' => (string) $bankName,
                                         'name' => (string) ($emp['name'] ?? ''),
                                         'account' => (string) ($emp['account_number'] ?? ''),
                                         'net_pay' => (float) ($emp['net_pay'] ?? 0),
+                                        'status' => (string) ($emp['status'] ?? ''),
                                     ];
                                 }
                             }
@@ -150,7 +155,15 @@ foreach ($sheets as $sheet) {
                             ?>
                             <tr>
                                 <td><?= $sn++ ?></td>
-                                <td><?= esc($r['name'] ?? '') ?></td>
+                                <td>
+                                    <?php $isOnhold = (($r['status'] ?? '') === 'Onhold'); ?>
+                                    <span class="<?= $isOnhold ? 'text-warning fw-semibold' : '' ?>">
+                                        <?= esc($r['name'] ?? '') ?>
+                                    </span>
+                                    <?php if ($isOnhold): ?>
+                                        <span class="badge rounded-pill bg-warning text-dark ms-1" style="font-size: 0.65rem; line-height: 1; padding: 0.15rem 0.35rem;">!</span>
+                                    <?php endif; ?>
+                                </td>
                                 <td><?= esc($r['bank'] ?? '') ?></td>
                                 <td><?= esc($r['account'] ?? '') ?></td>
                                 <td class="text-end"><?= number_format($netPay, 2) ?></td>
@@ -196,7 +209,15 @@ foreach ($sheets as $sheet) {
                                 <?php foreach ($group['employees'] as $emp): ?>
                                     <tr>
                                         <td><?= $counter++ ?></td>
-                                        <td><?= esc($emp['name']) ?></td>
+                                        <td>
+                                            <?php $isOnhold = (($emp['status'] ?? '') === 'Onhold'); ?>
+                                            <span class="<?= $isOnhold ? 'text-warning fw-semibold' : '' ?>">
+                                                <?= esc($emp['name']) ?>
+                                            </span>
+                                            <?php if ($isOnhold): ?>
+                                                <span class="badge rounded-pill bg-warning text-dark ms-1" style="font-size: 0.65rem; line-height: 1; padding: 0.15rem 0.35rem;">!</span>
+                                            <?php endif; ?>
+                                        </td>
                                         <td><code><?= esc($emp['account_number']) ?></code></td>
                                         <td class="text-end"><?= number_format($emp['net_pay'], 2) ?></td>
                                     </tr>

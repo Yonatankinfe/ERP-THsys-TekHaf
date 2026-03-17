@@ -26,7 +26,7 @@
                 
                 <div class="d-flex flex-column gap-2 text-end">
                     <div class="d-flex gap-2 justify-content-end">
-                        <?php if ($workEntry->status === 'Logged'): ?>
+                        <?php if ($workEntry->status === 'Logged' && ($workEntry->employment_status ?? 'Active') === 'Active'): ?>
                             <form action="<?= url_to('payroll-work-entries-approve', $workEntry->hash_id) ?>" method="post" class="d-inline">
                                 <?= csrf_field() ?>
                                 <button type="submit" class="btn btn-success btn-sm">
@@ -40,9 +40,32 @@
                                 </button>
                             </form>
                         <?php endif; ?>
-                        <a href="<?= url_to('payroll-work-entries-edit', $workEntry->hash_id) ?>" class="btn btn-primary btn-sm">
-                            <i data-lucide="edit-2" class="me-1" style="width: 16px; height: 16px;"></i><?= lang('WorkEntries.edit') ?>
-                        </a>
+                        <?php
+                            $canEdit = true;
+                            $employmentStatus = strtolower(trim((string) ($employee->employment_status ?? '')));
+                            if ($employmentStatus === 'terminated') {
+                                $canEdit = false;
+                            }
+
+                            $entryEmploymentStatus = strtolower(trim((string) ($workEntry->employment_status ?? 'active')));
+                            if (in_array($entryEmploymentStatus, ['unhired', 'terminated'], true)) {
+                                $canEdit = false;
+                            }
+
+                            $hireDate = trim((string) ($employee->hire_date ?? ''));
+                            if ($canEdit && $hireDate !== '' && ! in_array($hireDate, ['0000-00-00', '0000-00-00 00:00:00'], true)) {
+                                $hireTs = strtotime($hireDate);
+                                $entryTs = strtotime((string) ($workEntry->date ?? ''));
+                                if ($hireTs !== false && $entryTs !== false && $entryTs < $hireTs) {
+                                    $canEdit = false;
+                                }
+                            }
+                        ?>
+                        <?php if ($canEdit): ?>
+                            <a href="<?= url_to('payroll-work-entries-edit', $workEntry->hash_id) ?>" class="btn btn-primary btn-sm">
+                                <i data-lucide="edit-2" class="me-1" style="width: 16px; height: 16px;"></i><?= lang('WorkEntries.edit') ?>
+                            </a>
+                        <?php endif; ?>
                         <a href="<?= url_to('payroll-work-entries-list') ?>" class="btn btn-outline-secondary btn-sm">
                             <i data-lucide="arrow-left" class="me-1" style="width: 16px; height: 16px;"></i><?= lang('WorkEntries.back') ?>
                         </a>
@@ -346,7 +369,7 @@
                             <label class="form-label text-muted small mb-2"><?= lang('WorkEntries.approvedBy') ?></label>
                             <div class="d-flex align-items-center gap-2">
                                 <i data-lucide="user-check" class="text-success" style="width: 16px; height: 16px;"></i>
-                                <span class="fw-medium"><?= esc($workEntry->approved_by) ?></span>
+                                <span class="fw-medium"><?= esc($approvedByName ?? $workEntry->approved_by) ?></span>
                             </div>
                         </div>
                         <?php endif; ?>

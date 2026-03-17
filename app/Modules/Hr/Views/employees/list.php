@@ -257,7 +257,7 @@ $departmentModel = new DepartmentsModel();
                         ?>
                         <?php
                     // --- Prepare Employee Data ---
-                    $fullName = trim(esc($employee->first_name . ' ' . $employee->father_name . ' ' . $employee->last_name));
+                    $fullName = trim((string) ($employee->first_name . ' ' . $employee->father_name . ' ' . $employee->last_name));
                     $initials = !empty($employee->first_name) ? strtoupper(substr($employee->first_name, 0, 1) . substr($employee->father_name, 0, 1)) : 'N/A';
                     
                     // --- Calculate Tenure ---
@@ -288,7 +288,7 @@ $departmentModel = new DepartmentsModel();
                                     <div>
                                         <div class="fw-medium">
                                             <a href="<?= $adminLink . 'show/' . esc($employee->hash_id) ?>" class="text-dark text-decoration-none">
-                                                <?= $fullName ?>
+                                                <?= esc(mb_strtoupper((string) $fullName, 'UTF-8')) ?>
                                             </a>
                                         </div>
                                         <div class="small text-muted">
@@ -362,7 +362,7 @@ $departmentModel = new DepartmentsModel();
                                 <div class="small text-muted"><?= $tenureString ?></div>
                             </td>
                             <td class="px-4 py-2">
-                                <?= $supervisorFullName ?>
+                                <?= esc(mb_strtoupper((string) $supervisorFullName, 'UTF-8')) ?>
                             </td>
                             <td class="px-4 py-2">
                                 <?php if ($employee->is_under_pension === 'Yes') : ?>
@@ -475,7 +475,7 @@ $departmentModel = new DepartmentsModel();
                                 <?php if ($employee->employment_status === 'probation') : ?>
                                     <?php
                                     // Prepare Employee Data
-                                    $fullName = trim(esc($employee->first_name . ' ' . $employee->father_name . ' ' . $employee->last_name));
+                                    $fullName = trim((string) ($employee->first_name . ' ' . $employee->father_name . ' ' . $employee->last_name));
                                     $initials = !empty($employee->first_name) ? strtoupper(substr($employee->first_name, 0, 1) . substr($employee->father_name, 0, 1)) : 'N/A';
 
                                     // Calculate Tenure
@@ -500,12 +500,13 @@ $departmentModel = new DepartmentsModel();
                                                 <div>
                                                     <div class="fw-medium">
                                                         <a href="<?= $adminLink . 'show/' . esc($employee->hash_id) ?>" class="text-dark text-decoration-none">
-                                                            <?= $fullName ?>
+                                                            <?= esc(mb_strtoupper((string) $fullName, 'UTF-8')) ?>
                                                         </a>
                                                     </div>
                                                     <div class="small text-muted">
                                                         +251 <?= esc($employee->cell_phone) ?>
                                                         <?= esc($employee->email) ?>
+
                                                     </div>
                                                 </div>
                                             </div>

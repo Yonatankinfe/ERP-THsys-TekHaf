@@ -120,6 +120,7 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Payroll\Controllers'], s
             $routes->get('/', 'WorkEntriesController::index', ['as' => 'payroll-work-entries-list']);
             $routes->get('generate-modal', 'WorkEntriesController::loadGenerateModal', ['as' => 'payroll-work-entries-generate-modal']);
             $routes->get('mass-approve-modal', 'WorkEntriesController::massApproveModal', ['as' => 'payroll-work-entries-mass-approve-modal']);
+            $routes->get('employee-approve-modal', 'WorkEntriesController::employeeApproveModal', ['as' => 'payroll-work-entries-employee-approve-modal']);
             $routes->post('generate', 'WorkEntriesController::generateEntries', ['as' => 'payroll-work-entries-generate']);
             $routes->get('show/(:segment)', 'WorkEntriesController::show/$1', ['as' => 'payroll-work-entries-show']);
             $routes->get('edit/(:segment)', 'WorkEntriesController::edit/$1', ['as' => 'payroll-work-entries-edit']);
@@ -127,6 +128,7 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Payroll\Controllers'], s
             $routes->post('approve/(:segment)', 'WorkEntriesController::approve/$1', ['as' => 'payroll-work-entries-approve']);
             $routes->post('reject/(:segment)', 'WorkEntriesController::reject/$1', ['as' => 'payroll-work-entries-reject']);
             $routes->post('mass-approve', 'WorkEntriesController::massApprove', ['as' => 'payroll-work-entries-mass-approve']);
+            $routes->post('employee-bulk-update-status', 'WorkEntriesController::employeeBulkUpdateStatus', ['as' => 'payroll-work-entries-employee-bulk-update-status']);
             $routes->get('delete/(:segment)', 'WorkEntriesController::delete/$1', ['as' => 'payroll-work-entries-delete']);
             $routes->get('ajax-calendar', 'WorkEntriesController::ajaxCalendar');
 

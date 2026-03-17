@@ -313,7 +313,7 @@ class DepartmentsModel extends Model
  * @param int $id
  * @return string|null
  */
-public function getDepartmentsName($id)
+   public function getDepartmentsName($id)
     {
         $department = $this->find($id);
 

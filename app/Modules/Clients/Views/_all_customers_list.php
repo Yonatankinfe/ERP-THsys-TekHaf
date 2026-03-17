@@ -244,6 +244,14 @@ var filterForm = document.getElementById('clients-filter-form');
 var agentSelect = document.getElementById('filters_agent_id');
 var searchClearButton = document.getElementById('search-filter-clear');
 
+if (agentSelect && typeof TomSelect !== 'undefined' && !agentSelect.tomselect) {
+    new TomSelect(agentSelect, {
+        controlClass: 'ts-control form-control',
+        copyClassesToDropdown: false,
+        allowEmptyOption: true,
+    });
+}
+
 var allCustomersTable = new DataTable('#allCustomersDatatable', {
     columns: [
         { title: '<?= lang('Clients.labelClientNameOrPerson') ?>' },
@@ -303,7 +311,11 @@ if (searchClearButton) {
             regionSelect.value = '';
         }
         if (agentSelect) {
-            agentSelect.value = '';
+            if (agentSelect.tomselect) {
+                agentSelect.tomselect.setValue('', true);
+            } else {
+                agentSelect.value = '';
+            }
         }
         if (locationInput) {
             locationInput.value = '';

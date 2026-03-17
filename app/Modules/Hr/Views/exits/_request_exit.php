@@ -1,7 +1,7 @@
 <div id="modal-backdrop" class="modal-backdrop fade show" style="display:block;" onclick="closeModal()"></div>
 
 <div class="modal fade show" id="modal" style="display:block;" aria-modal="true" role="dialog">
-    <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable modal-fullscreen-sm-down">
         <form
             id="exit-request-form"
             method="post"
@@ -17,12 +17,24 @@
                     <button type="button" class="position-absolute top-0 end-0 p-3 m-3 btn-close bg-secondary bg-opacity-10 rounded-pill" data-bs-dismiss="modal" aria-label="<?= lang('Branches.close') ?>" onclick="closeModal()"></button>
                 </div>
 
-                <div class="modal-body border-0">
+                <div class="modal-body">
+                    <style>
+                        @media (max-width: 576px) {
+                            .odoo-stepper {
+                                flex-wrap: nowrap;
+                            }
+                            .odoo-stepper .step {
+                                min-width: 90px;
+                                padding: 8px 12px 8px 20px;
+                                font-size: 0.85rem;
+                            }
+                        }
+                    </style>
                     <?php
                         $status = strtolower((string) (($exit['status'] ?? null) ?: 'draft'));
                     ?>
-                    <div class="mb-3">
-                        <ul class="odoo-stepper">
+                    <div class="mb-3 overflow-auto" style="max-width: 100%;">
+                        <ul class="odoo-stepper flex-nowrap" style="min-width: max-content;">
                             <li class="step <?= $status === 'draft' ? 'active' : '' ?>"><?= lang('Hr.statusDraft') ?></li>
                             <li class="step <?= in_array($status, ['submitted', 'pending_approval', 'interview_pending'], true) ? 'active' : '' ?>"><?= lang('Hr.statusSubmitted') ?></li>
                             <li class="step <?= $status === 'pending_approval' ? 'active' : '' ?>"><?= lang('Hr.statusPendingApproval') ?></li>
