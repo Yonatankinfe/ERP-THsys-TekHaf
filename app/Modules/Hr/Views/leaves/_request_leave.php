@@ -1,7 +1,7 @@
 
 <div id="modal-backdrop" class="modal-backdrop fade" style="display:block;"></div>
 <div class="modal fade" id="modal" style="display:block;">
-    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
         <form id="rejectForm" method="post" action="<?= $adminLink . 'request-approval/' . esc($employee->hash_id) ?>" enctype="multipart/form-data">
             <div class="modal-content">
                 <div class="modal-header border-0">

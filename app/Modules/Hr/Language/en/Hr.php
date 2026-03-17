@@ -2528,6 +2528,8 @@ return [
     'dateOfBirth' => 'Date of birth',
     'reenterPassword' => 'Re-enter password',
     'previous' => 'Previous',
+    'filterOptions' => 'Filter options',
+    'daysLeft' => 'Days left',
     'next' => 'Next',
     'createAccount' => 'Create your account',
     'back' => 'Back',
