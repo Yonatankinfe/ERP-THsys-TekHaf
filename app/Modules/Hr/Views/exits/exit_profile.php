@@ -172,27 +172,9 @@
             <div class="card-body pt-3">
                 <?php if ($payrollSummary): ?>
                     <div class="vstack gap-2">
-                        <div class="d-flex justify-content-between border-bottom pb-2">
+                        <div class="d-flex justify-content-between">
                             <span class="text-muted"><?= lang('Hr.exitProfileBasicSalary') ?></span>
                             <span class="fw-medium"><?= esc($payrollSummary['basic_salary'] ?? 0) ?></span>
-                        </div>
-                        <div class="d-flex justify-content-between border-bottom pb-2">
-                            <span class="text-muted"><?= lang('Hr.exitProfileGrossPay') ?></span>
-                            <span class="fw-medium text-success"><?= esc($payrollSummary['gross_pay'] ?? 0) ?></span>
-                        </div>
-                        <div class="d-flex justify-content-between border-bottom pb-2">
-                            <span class="text-muted"><?= lang('Hr.exitProfileTotalDeductions') ?></span>
-                            <span class="fw-medium text-danger"><?= esc($payrollSummary['total_deductions'] ?? 0) ?></span>
-                        </div>
-                        <div class="d-flex justify-content-between border-bottom pb-2">
-                            <span class="text-muted"><?= lang('Hr.exitProfileNetPayLabel') ?></span>
-                            <span class="fw-bold text-dark"><?= esc($payrollSummary['net_pay'] ?? 0) ?></span>
-                        </div>
-                        <div class="d-flex justify-content-between">
-                            <span class="text-muted"><?= lang('Hr.status') ?></span>
-                            <span class="badge bg-<?= ($payrollSummary['status'] ?? '') === 'Paid' ? 'success' : 'secondary' ?> bg-opacity-10 text-<?= ($payrollSummary['status'] ?? '') === 'Paid' ? 'success' : 'secondary' ?>">
-                                <?= esc($payrollSummary['status'] ?? '') ?>
-                            </span>
                         </div>
                     </div>
                 <?php else: ?>
@@ -204,39 +186,35 @@
 
                 <?php if (! empty($paidPayrolls ?? [])): ?>
                     <hr class="my-3">
-                    <h6 class="text-muted mb-2"><?= lang('Hr.exitProfilePaidPayrollsHeading') ?></h6>
+                    <h6 class="text-muted mb-2">
+                        <?= lang('Hr.exitProfilePaidPayrollsHeading') ?>
+                        <span class="small text-muted">(<?= count($paidPayrolls) ?>)</span>
+                    </h6>
                     <div class="table-responsive">
                         <table class="table table-sm table-hover align-middle mb-0">
                             <thead class="table-light">
                                 <tr>
-                                    <th class="border-0"><?= lang('Hr.exitProfilePayrollPeriod') ?></th>
-                                    <th class="border-0"><?= lang('Hr.exitProfilePayrollDates') ?></th>
-                                    <th class="border-0 text-end"><?= lang('Hr.exitProfilePayrollNetPay') ?></th>
-                                    <th class="border-0 text-end"><?= lang('Hr.exitProfilePayrollGross') ?></th>
-                                    <th class="border-0 text-end"><?= lang('Hr.exitProfilePayrollDeductions') ?></th>
+                                    <th class="border-0"><?= lang('Hr.month') ?? 'Month' ?></th>
+                                    <th class="border-0 text-end"><?= lang('Hr.exitProfilePayrollNetPay') ?? 'Amount Paid' ?></th>
                                 </tr>
                             </thead>
                             <tbody>
                                 <?php foreach ($paidPayrolls as $sheet): ?>
                                     <tr>
-                                        <td>
-                                            <div class="fw-semibold">
-                                                <?= esc($sheet['period_name'] ?? '') ?>
-                                            </div>
-                                        </td>
-                                        <td class="small">
-                                            <?= esc($sheet['start_date'] ?? '') ?>
-                                            &ndash;
-                                            <?= esc($sheet['end_date'] ?? '') ?>
+                                        <td class="small text-muted">
+                                            <?php
+                                                $monthLabel = '';
+                                                if (! empty($sheet['start_date'])) {
+                                                    $ts = strtotime((string) $sheet['start_date']);
+                                                    if ($ts) {
+                                                        $monthLabel = date('M Y', $ts);
+                                                    }
+                                                }
+                                            ?>
+                                            <?= esc($monthLabel) ?>
                                         </td>
                                         <td class="text-end fw-semibold text-dark">
                                             <?= esc($sheet['net_pay'] ?? 0) ?>
-                                        </td>
-                                        <td class="text-end text-success">
-                                            <?= esc($sheet['gross_pay'] ?? 0) ?>
-                                        </td>
-                                        <td class="text-end text-danger">
-                                            <?= esc($sheet['total_deductions'] ?? 0) ?>
                                         </td>
                                     </tr>
                                 <?php endforeach; ?>
@@ -387,13 +365,13 @@
                                     <tr>
                                         <td>
                                             <span class="badge bg-light text-dark">
-                                                <?= esc($leave->leave_type_id ?? '') ?>
+                                                <?= esc($leave->leave_type_name ?? ($leave->leave_type_id ?? '')) ?>
                                             </span>
                                         </td>
                                         <td class="small"><?= esc($leave->start_date ?? '') ?></td>
                                         <td class="small"><?= esc($leave->end_date ?? '') ?></td>
                                         <td>
-                                            <span class="badge bg-<?= ($leave->status ?? '') === 'Approved' ? 'success' : (($leave->status ?? '') === 'Pending' ? 'warning' : 'secondary') ?> bg-opacity-10 text-<?= ($leave->status ?? '') === 'Approved' ? 'success' : (($leave->status ?? '') === 'Pending' ? 'warning' : 'secondary') ?>">
+                                            <span class="badge bg-success bg-opacity-10 text-success">
                                                 <?= esc($leave->status ?? '') ?>
                                             </span>
                                         </td>
@@ -404,9 +382,9 @@
                     </div>
                     <?php if (count($employeeLeaves) > 6): ?>
                         <div class="text-center mt-3">
-                            <small class="text-muted">
-                                <?= lang('Hr.exitProfileShowingSixOf') ?> <?= count($employeeLeaves) ?> <?= lang('Hr.exitProfileRecordsWord') ?>
-                            </small>
+                            <a class="btn btn-sm btn-outline-secondary" href="<?= site_url(ADMIN_AREA . '/hr/leaves') ?>">
+                                <?= lang('Hr.viewAll') ?? 'View All' ?>
+                            </a>
                         </div>
                     <?php endif; ?>
                 <?php else: ?>

@@ -1908,6 +1908,16 @@ class PayrollPeriodsController extends AdminController
         
         try {
             $sheets = $this->payrollSheetsModel->getWithDetails($period->id);
+
+            $sheets = array_values(array_filter($sheets, static function ($sheet) {
+                $status = '';
+                if (is_object($sheet)) {
+                    $status = (string) ($sheet->status ?? '');
+                } elseif (is_array($sheet)) {
+                    $status = (string) ($sheet['status'] ?? '');
+                }
+                return $status !== 'Onhold';
+            }));
             
             if (empty($sheets)) {
                 return redirect()->to($this->adminLink . 'show/' . $hashId)

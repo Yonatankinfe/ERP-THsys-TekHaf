@@ -748,6 +748,7 @@ class EmployeesController extends AdminController
                 "label" => "Grand father name",
                 "rules" => "required|min_length[2]|max_length[255]",
             ],
+
              'branch_id' => [
                 'label' => 'Branch name',
                 'rules' => 'required|is_natural_no_zero',
@@ -2210,6 +2211,32 @@ class EmployeesController extends AdminController
         $signatoryName  = $company->general_manager_name ?? 'HR Manager';
         $signatoryTitle = 'General Manager';
 
+        $companyLogoUrl = '';
+        if ($company && ! empty($company->logo)) {
+            $normalizedLogo = str_replace('\\', '/', trim((string) $company->logo, "\\/"));
+            if (strpos($normalizedLogo, 'public/') === 0) {
+                $normalizedLogo = substr($normalizedLogo, strlen('public/'));
+            }
+
+            if ($normalizedLogo !== '') {
+                $companyLogoUrl = base_url($normalizedLogo);
+            }
+        }
+
+        $companyAddressParts = array_filter([
+            $company->address ?? null,
+            $company->subcity ?? null,
+            $company->woreda ?? null,
+            $company->city ?? null,
+            $company->region ?? null,
+            $company->country ?? null,
+        ], static fn ($v) => trim((string) $v) !== '');
+        $companyAddress = implode(', ', array_map('trim', array_map('strval', $companyAddressParts)));
+
+        $companyPhone = trim((string) ($company->telephone_number ?? ''));
+        $companyEmail = trim((string) ($company->email ?? ''));
+        $companyWebsite = trim((string) ($company->website ?? ''));
+
         return $this->render($this->viewPrefix . '/employees/_work_experience_letter_modal', [
             'adminLink'                => $this->adminLink,
             'employee'                 => $employee,
@@ -2227,6 +2254,12 @@ class EmployeesController extends AdminController
             'employeePronounPossessive'=> $employeePronounPossessive,
             'signatoryName'            => $signatoryName,
             'signatoryTitle'           => $signatoryTitle,
+            'company'                  => $company,
+            'companyLogoUrl'           => $companyLogoUrl,
+            'companyAddress'           => $companyAddress,
+            'companyPhone'             => $companyPhone,
+            'companyEmail'             => $companyEmail,
+            'companyWebsite'           => $companyWebsite,
         ]);
 
     }

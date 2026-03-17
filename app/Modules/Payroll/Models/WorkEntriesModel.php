@@ -3,6 +3,8 @@
 namespace App\Modules\Payroll\Models;
 
 use App\Modules\Payroll\Entities\WorkEntry;
+use App\Modules\Company\Models\CompanyWorkSettingsModel;
+use App\Modules\Hr\Models\EmployeesModel;
 use CodeIgniter\Model;
 
 class WorkEntriesModel extends Model
@@ -39,6 +41,7 @@ class WorkEntriesModel extends Model
         'calculated_hours',
         'calculated_overtime_hours',
         'status',
+        'employment_status',
         'approved_by',
         'approved_at',
         'created_at',
@@ -77,7 +80,11 @@ class WorkEntriesModel extends Model
             ],
             'status' => [
                 'label' => 'Status',
-                'rules' => 'required|in_list[Logged,Approved,Rejected]',
+                'rules' => 'required|in_list[Logged,Approved,Rejected,Onhold]',
+            ],
+            'employment_status' => [
+                'label' => 'Employment Status',
+                'rules' => 'permit_empty|in_list[Active,Unhired,Terminated]',
             ],
         ];
     }
@@ -91,8 +98,8 @@ class WorkEntriesModel extends Model
      */
     public function generateWorkEntries(string $startDate, string $endDate): bool
     {
-        $employeesModel = model('App\\Modules\\Hr\\Models\\EmployeesModel');
-        $workSettingsModel = model('App\Modules\Company\Models\CompanyWorkSettingsModel');
+        $employeesModel = new EmployeesModel();
+        $workSettingsModel = new CompanyWorkSettingsModel();
         
         $employees = $employeesModel->findAll();
         
@@ -103,17 +110,80 @@ class WorkEntriesModel extends Model
             return false;
         }
 
-        $start = new \DateTime($startDate);
-        $end = new \DateTime($endDate);
-        $end->modify('+1 day'); 
-        
+        try {
+            $start = new \DateTime($startDate);
+            $endInclusive = new \DateTime($endDate);
+        } catch (\Throwable $e) {
+            return false;
+        }
+
+        $currentMonthYear = (new \DateTime('now'))->format('Y-m');
+        if ($start->format('Y-m') !== $currentMonthYear || $endInclusive->format('Y-m') !== $currentMonthYear) {
+            return false;
+        }
+
         $interval = new \DateInterval('P1D');
-        $period = new \DatePeriod($start, $interval, $end);
 
         foreach ($employees as $employee) {
+            $employeeStart = clone $start;
+            $employeeEndInclusive = clone $endInclusive;
+
+            $hireDateObj = null;
+            $terminatedDateObj = null;
+
+            $hireDate = trim((string) ($employee->hire_date ?? ''));
+            if (in_array($hireDate, ['0000-00-00', '0000-00-00 00:00:00'], true)) {
+                $hireDate = '';
+            }
+            if ($hireDate !== '') {
+                try {
+                    $hireDateObj = new \DateTime($hireDate);
+                } catch (\Throwable $e) {
+                    $hireDate = '';
+                    $hireDateObj = null;
+                }
+            }
+
+            $terminatedDate = trim((string) ($employee->terminated_date ?? ''));
+            if (in_array($terminatedDate, ['0000-00-00', '0000-00-00 00:00:00'], true)) {
+                $terminatedDate = '';
+            }
+            if ($terminatedDate !== '') {
+                try {
+                    $terminatedDateObj = new \DateTime($terminatedDate);
+                    if ($hireDateObj instanceof \DateTime && $terminatedDateObj < $hireDateObj) {
+                        $terminatedDate = '';
+                        $terminatedDateObj = null;
+                    }
+                } catch (\Throwable $e) {
+                    $terminatedDate = '';
+                    $terminatedDateObj = null;
+                }
+            }
+
+            if ($terminatedDateObj instanceof \DateTime) {
+                if ($terminatedDateObj->format('Y-m') !== $currentMonthYear) {
+                    continue;
+                }
+            } elseif (strtolower(trim((string) ($employee->employment_status ?? ''))) === 'terminated') {
+                continue;
+            }
+
+            $employeeEndExclusive = clone $employeeEndInclusive;
+            $employeeEndExclusive->modify('+1 day');
+
+            $period = new \DatePeriod($employeeStart, $interval, $employeeEndExclusive);
+
             foreach ($period as $date) {
                 $dateString = $date->format('Y-m-d');
                 $dayOfWeek = $date->format('D');
+
+                $employmentStatus = 'Active';
+                if ($hireDateObj instanceof \DateTime && $date < $hireDateObj) {
+                    $employmentStatus = 'Unhired';
+                } elseif ($terminatedDateObj instanceof \DateTime && $date > $terminatedDateObj) {
+                    $employmentStatus = 'Terminated';
+                }
                 
                 $existing = $this->where([
                     'employee_id' => $employee->id,
@@ -121,6 +191,15 @@ class WorkEntriesModel extends Model
                 ])->first();
                 
                 if ($existing) {
+                    $existingEmploymentStatus = trim((string) ($existing->employment_status ?? ''));
+                    if ($existingEmploymentStatus === '') {
+                        $existingEmploymentStatus = 'Active';
+                    }
+                    if ($existingEmploymentStatus !== $employmentStatus) {
+                        $this->where('id', $existing->id)
+                            ->set(['employment_status' => $employmentStatus])
+                            ->update();
+                    }
                     continue; 
                 }
 
@@ -142,6 +221,15 @@ class WorkEntriesModel extends Model
                       $defaultClockOut = $dayWorkTimes['end_time'];
                       
                       $actualWorkHours = $expectedHours;
+                  }
+
+                  if ($employmentStatus !== 'Active') {
+                      $defaultClockIn = null;
+                      $defaultClockOut = null;
+                      $expectedHours = 0;
+                      $actualWorkHours = 0;
+                      $isWorkingDay = false;
+                      $isWeekend = false;
                   }
                   
                   $workEntry = [
@@ -171,6 +259,7 @@ class WorkEntriesModel extends Model
                       'calculated_hours' => $actualWorkHours, 
                       'calculated_overtime_hours' => 0,
                       'status' => 'Logged',
+                      'employment_status' => $employmentStatus,
                       'approved_by' => null,
                       'approved_at' => null
                   ];

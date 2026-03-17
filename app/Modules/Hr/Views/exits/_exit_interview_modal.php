@@ -2,15 +2,33 @@
 
 <div class="modal fade" id="modal" style="display:block;">
     <div class="modal-dialog modal-lg">
-        <form method="post" action="<?= $adminLink . 'exit-interview/' . $exit['id'] ?>" enctype="multipart/form-data">
-            <div class="modal-content">
-                <div class="modal-header border-0">
-                    <h5 class="modal-title"><?= lang('Hr.exitInterviewTitle') ?></h5>
+        <div class="modal-content">
+            <div class="modal-header border-0">
+                <h5 class="modal-title"><?= lang('Hr.exitInterviewTitle') ?></h5>
                 <button type="button" class="btn-close" onclick="closeModal()" aria-label="<?= lang('Company.close') ?>"></button>
-                </div>
+            </div>
+
+            <?php
+                $exitStatusKey = strtolower(trim((string) ($exit['status'] ?? '')));
+            ?>
+
+            <form
+                method="post"
+                action="<?= $adminLink . 'exit-interview/' . (int) ($exit['id'] ?? 0) ?>"
+                hx-post="<?= $adminLink . 'exit-interview/' . (int) ($exit['id'] ?? 0) ?>"
+                hx-target="#modals-container"
+                hx-swap="none"
+                hx-encoding="multipart/form-data"
+                enctype="multipart/form-data"
+                <?= $exitStatusKey === 'pending_approval' ? 'onsubmit="return false;"' : '' ?>>
+                <?= csrf_field() ?>
 
                 <div class="modal-body">
-                    <?= csrf_field() ?>
+                    <?php if ($exitStatusKey === 'pending_approval'): ?>
+                        <div class="alert alert-warning">
+                            <?= lang('Hr.exitInterviewPendingApprovalWarning') ?>
+                        </div>
+                    <?php endif; ?>
 
                     <div class="mb-3">
                         <label class="form-label"><?= lang('Hr.name') ?></label>
@@ -89,7 +107,21 @@
                             <option value=""><?= lang('Hr.exitInterviewSelectRating') ?></option>
                             <?php for ($i = 1; $i <= 5; $i++): ?>
                                 <option value="<?= $i ?>" <?= $satisfactionRating === $i ? 'selected' : '' ?>>
-                                    <?= $i ?> - <?= $i === 1 ? lang('Hr.satisfactionVeryLow') : ($i === 5 ? lang('Hr.satisfactionVeryHigh') : '') ?>
+                                    <?php
+                                        $ratingLabel = '';
+                                        if ($i === 1) {
+                                            $ratingLabel = lang('Hr.satisfactionVeryLow') ?? 'Very low';
+                                        } elseif ($i === 2) {
+                                            $ratingLabel = 'Low';
+                                        } elseif ($i === 3) {
+                                            $ratingLabel = 'Medium';
+                                        } elseif ($i === 4) {
+                                            $ratingLabel = 'High';
+                                        } elseif ($i === 5) {
+                                            $ratingLabel = lang('Hr.satisfactionVeryHigh') ?? 'Very high';
+                                        }
+                                    ?>
+                                    <?= $i ?> - <?= esc($ratingLabel) ?>
                                 </option>
                             <?php endfor; ?>
                         </select>
@@ -124,18 +156,16 @@
                                 <?php endif; ?>
                             </small>
                         <?php endif; ?>
-                    </div>
                 </div>
 
                 <div class="modal-footer border-0">
-                    <button type="submit" class="btn btn-primary rounded-pill">
+                    <button type="submit" class="btn btn-primary rounded-pill" <?= $exitStatusKey === 'pending_approval' ? 'disabled' : '' ?>>
                         <?= lang('Hr.saveExitInterview') ?>
                     </button>
                     <button type="button" class="btn btn-light rounded-pill" data-bs-dismiss="modal" onclick="closeModal()">
                         <?= lang('Hr.cancel') ?>
                     </button>
                 </div>
-            </div>
-        </form>
+            </form>
     </div>
 </div>

@@ -37,6 +37,29 @@ class WorkEntriesController extends AdminController
         $this->adminLink = site_url(ADMIN_AREA . '/payroll/work-entries/');
     }
 
+    protected function renderIndexForPeriod(int $year, int $month)
+    {
+        $workEntries  = $this->workEntriesModel->getCalendarEntriesByMonth($year, $month);
+        $stats        = $this->workEntriesModel->getWorkEntriesStats();
+        $calendarData = $this->organizeEntriesForCalendar($workEntries, $year, $month);
+
+        $departmentsModel = model(DepartmentsModel::class);
+        $departments      = $departmentsModel->getActiveDepartments();
+
+        $view = $this->viewPrefix . 'index';
+        $data = [
+            'workEntries'  => $workEntries,
+            'calendarData' => $calendarData,
+            'stats'        => $stats,
+            'currentYear'  => $year,
+            'currentMonth' => $month,
+            'adminLink'    => $this->adminLink,
+            'departments'  => $departments,
+        ];
+
+        return $this->render($view, $data);
+    }
+
     public function index()
     {
         if (! auth()->user()->can('payroll.list')) {
@@ -113,10 +136,26 @@ class WorkEntriesController extends AdminController
         $employeesModel = model(EmployeesModel::class);
         $employee       = $employeesModel->find($workEntry->employee_id);
 
+        $approvedByName = null;
+        if (! empty($workEntry->approved_by)) {
+            $db = \Config\Database::connect();
+            $approver = $db->table('users')
+                ->select('first_name, last_name, username')
+                ->where('id', (int) $workEntry->approved_by)
+                ->get()
+                ->getRowArray();
+
+            if (! empty($approver)) {
+                $fullName = trim((string) (($approver['first_name'] ?? '') . ' ' . ($approver['last_name'] ?? '')));
+                $approvedByName = $fullName !== '' ? $fullName : ($approver['username'] ?? null);
+            }
+        }
+
         $view = $this->viewPrefix . 'show';
         $data = [
             'workEntry' => $workEntry,
             'employee' => $employee,
+            'approvedByName' => $approvedByName,
             'adminLink' => $this->adminLink,
         ];
 
@@ -278,6 +317,96 @@ class WorkEntriesController extends AdminController
         ]);
     }
 
+    public function employeeApproveModal()
+    {
+        if (! auth()->user()->can('payroll.edit')) {
+            return $this->response->setStatusCode(403)->setBody(lang('Bonfire.notAuthorized'));
+        }
+
+        $employeeId = (int) ($this->request->getGet('employee_id') ?? 0);
+        $year       = (int) ($this->request->getGet('year') ?? date('Y'));
+        $month      = (int) ($this->request->getGet('month') ?? date('n'));
+
+        if ($employeeId <= 0) {
+            return $this->response->setStatusCode(400)->setBody('Employee is required.');
+        }
+
+        if ($month < 1 || $month > 12) {
+            $month = (int) date('n');
+        }
+
+        $db = db_connect();
+        $employeeRow = $db->table('employees')
+            ->select("employees.id, employees.employee_code, employees.employee_number, users.first_name, users.last_name")
+            ->join('users', 'users.id = employees.user_id', 'left')
+            ->where('employees.id', $employeeId)
+            ->get()
+            ->getRowArray();
+
+        if (! $employeeRow) {
+            return $this->response->setStatusCode(404)->setBody('Employee not found.');
+        }
+
+        $employeeName = trim((string) ($employeeRow['first_name'] ?? '') . ' ' . (string) ($employeeRow['last_name'] ?? ''));
+        $monthName    = date('F', mktime(0, 0, 0, $month, 1));
+
+        return view($this->viewPrefix . '_employee_approve_modal', [
+            'adminLink'     => $this->adminLink,
+            'employeeId'    => $employeeId,
+            'employeeName'  => $employeeName,
+            'year'          => $year,
+            'month'         => $month,
+            'monthName'     => $monthName,
+        ]);
+    }
+
+    public function employeeBulkUpdateStatus()
+    {
+        if (! auth()->user()->can('payroll.edit')) {
+            return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized'));
+        }
+
+        $employeeId = (int) $this->request->getPost('employee_id');
+        $year       = (int) $this->request->getPost('year');
+        $month      = (int) $this->request->getPost('month');
+        $status     = trim((string) $this->request->getPost('status'));
+
+        if ($employeeId <= 0 || $year <= 0 || $month <= 0) {
+            return redirect()->to($this->adminLink)->with('error', 'Employee, year and month are required.');
+        }
+
+        if (! in_array($status, ['Approved', 'Onhold'], true)) {
+            return redirect()->to($this->adminLink)->with('error', 'Invalid status.');
+        }
+
+        $baseDate  = sprintf('%04d-%02d-01', $year, $month);
+        $startDate = date('Y-m-01', strtotime($baseDate));
+        $endDate   = date('Y-m-t', strtotime($baseDate));
+
+        $db = db_connect();
+        $builder = $db->table('work_entries');
+        $builder->set('status', $status);
+
+        if ($status === 'Approved') {
+            $builder
+                ->set('approved_by', auth()->user()->id)
+                ->set('approved_at', date('Y-m-d H:i:s'));
+        } else {
+            $builder
+                ->set('approved_by', null)
+                ->set('approved_at', null);
+        }
+
+        $builder
+            ->where('employee_id', $employeeId)
+            ->where('date >=', $startDate)
+            ->where('date <=', $endDate)
+            ->update();
+
+        return redirect()->to($this->adminLink . '?year=' . $year . '&month=' . $month)
+            ->with('message', 'Work entries updated successfully.');
+    }
+
     /**
      * Mass approve work entries
      */
@@ -327,7 +456,9 @@ class WorkEntriesController extends AdminController
                 ]);
             }
 
-            return redirect()->back()->with('error', $message);
+            return redirect()
+                ->to($this->adminLink)
+                ->with('error', $message);
         }
 
         $approvedCount = 0;

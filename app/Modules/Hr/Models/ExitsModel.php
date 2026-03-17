@@ -70,14 +70,16 @@ class ExitsModel extends Model
      *
      * - Always excludes draft exits, except when it's the current user's own exit.
      */
-    public function getExitsForReview(?int $selfEmployeeId = null): array
+    public function getExitsForReview(?int $selfEmployeeId = null, bool $includeDrafts = false): array
     {
         $builder = $this
             ->select("employee_exits.*, employees.supervisor_id as supervisor_id, CONCAT(COALESCE(users.first_name, ''), ' ', COALESCE(users.last_name, '')) AS employee_name")
             ->join('employees', 'employees.id = employee_exits.employee_id')
             ->join('users', 'users.id = employees.user_id', 'left');
 
-        if (! empty($selfEmployeeId)) {
+        if ($includeDrafts) {
+            // no filtering
+        } elseif (! empty($selfEmployeeId)) {
             $builder = $builder
                 ->groupStart()
                     ->where('employee_exits.status !=', 'draft')

@@ -26,7 +26,23 @@
                         data-department="<?= esc($employee['department_id'] ?? '') ?>"
                         data-department-name="<?= esc($employee['department_name'] ?? '') ?>">
                         <td class="px-4 py-2 align-middle">
-                            <div class="fw-medium"><?= esc($employee['name']) ?></div>
+                            <?php
+                                $hasOnhold = false;
+                                foreach (($employee['entries'] ?? []) as $entryRow) {
+                                    if (is_object($entryRow) && (($entryRow->status ?? null) === 'Onhold')) {
+                                        $hasOnhold = true;
+                                        break;
+                                    }
+                                }
+                            ?>
+                            <a class="fw-medium position-relative d-inline-block text-primary text-decoration-underline" role="button" tabindex="0" style="cursor: pointer;" onclick="loadEmployeeApproveModal('<?= esc($employee['id']) ?>')" title="Click to view/approve this employee's work entries">
+                                <?= esc(mb_strtoupper((string) ($employee['name'] ?? ''), 'UTF-8')) ?>
+                                <?php if ($hasOnhold): ?>
+                                    <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-warning text-dark" style="font-size: 0.6rem; line-height: 1; padding: 1px 4px;">
+                                        !
+                                    </span>
+                                <?php endif; ?>
+                            </a>
                             <div class="text-muted small">
                                 <?= esc($employee['employee_code'] ?? $employee['employee_number'] ?? lang('WorkEntries.noId')) ?>
                             </div>
@@ -80,6 +96,10 @@
                                                 <div class="position-absolute top-0 start-0">
                                                     <span class="badge bg-success rounded-pill" style="font-size: 0.6rem; padding: 1px 4px;">✓</span>
                                                 </div>
+                                            <?php elseif (($entry->status ?? null) === 'Onhold'): ?>
+                                                <div class="position-absolute top-0 start-0">
+                                                    <span class="badge bg-warning text-dark rounded-pill" style="font-size: 0.6rem; padding: 1px 4px;">!</span>
+                                                </div>
                                             <?php endif; ?>
                                         <?php else: ?>
                                             <!-- Weekend/Holiday - Now Clickable for Overtime -->
@@ -101,6 +121,10 @@
                                                 <?php if (($entry->status ?? null) === 'Approved'): ?>
                                                     <div class="position-absolute top-0 start-0">
                                                         <span class="badge bg-success rounded-pill" style="font-size: 0.6rem; padding: 1px 4px;">✓</span>
+                                                    </div>
+                                                <?php elseif (($entry->status ?? null) === 'Onhold'): ?>
+                                                    <div class="position-absolute top-0 start-0">
+                                                        <span class="badge bg-warning text-dark rounded-pill" style="font-size: 0.6rem; padding: 1px 4px;">!</span>
                                                     </div>
                                                 <?php endif; ?>
                                             </div>

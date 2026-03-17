@@ -8,6 +8,7 @@ use App\Modules\Documents\Models\DocumentsModel as SystemDocumentsModel;
 use App\Modules\Hr\Models\ExitsModel;
 use App\Modules\Hr\Models\ExitClearancesModel;
 use App\Modules\Hr\Models\ExitClearanceTemplatesModel;
+use App\Modules\Hr\Models\ExitInterviewsModel;
 use App\Modules\Hr\Models\ExitQuestionAnswersModel;
 use App\Modules\Departments\Models\DepartmentsModel;
 use App\Modules\Hr\Models\LeaveBalanceModel;
@@ -88,13 +89,13 @@ class ExitsController extends AdminController
         $employeesModel = $this->employeesModel;
         $userModel      = $this->userModel;
 
-        $canReviewAll = $user && $user->can('exits.approve');
+        $canReviewAll = $user && ($user->can('exits.approve') || $user->inGroup('superadmin'));
 
         if ($canReviewAll) {
             $selfEmployee = $employeesModel->getEmployeeByUserId((int) $user->id);
             $selfEmployeeId = $selfEmployee ? (int) $selfEmployee->id : null;
 
-            $exits = $this->exitsModel->getExitsForReview($selfEmployeeId);
+            $exits = $this->exitsModel->getExitsForReview($selfEmployeeId, $user->inGroup('superadmin'));
 
             $view = $this->viewPrefix . 'list';
             $data = [
@@ -139,12 +140,94 @@ class ExitsController extends AdminController
         return $this->render($view, $data);
     }
 
+    public function confirmApprove(int $id)
+    {
+        $user = auth()->user();
+
+        $employeesModel = $this->employeesModel;
+
+        $hxHeader = $this->request->getHeaderLine('HX-Request');
+        if ($hxHeader === '') {
+            $hxHeader = $this->request->getHeaderLine('Hx-Request');
+        }
+        $isHtmx = ($hxHeader !== '' && strtolower($hxHeader) !== 'false')
+            || $this->request->hasHeader('HX-Request')
+            || $this->request->hasHeader('Hx-Request')
+            || (isset($_SERVER['HTTP_HX_REQUEST']) && strtolower((string) $_SERVER['HTTP_HX_REQUEST']) === 'true');
+
+        if (! $user) {
+            if ($this->request->isAJAX() || $isHtmx) {
+                helper('alert');
+                return $this->response->setBody(alert('danger', lang('Bonfire.notAuthorized') ?? 'Not authorized'));
+            }
+            return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized') ?? 'Not authorized');
+        }
+
+        $exit = $this->exitsModel->find($id);
+
+        if (! $exit) {
+            if ($this->request->isAJAX() || $isHtmx) {
+                helper('alert');
+                return $this->response->setBody(alert('danger', 'Exit request not found.'));
+            }
+            return redirect()->to($this->adminLink)->with('error', 'Exit request not found.');
+        }
+
+        $employee = $employeesModel->find($exit['employee_id']);
+        $isSupervisor = false;
+        if ($employee && ! empty($employee->supervisor_id)) {
+            $isSupervisor = (int) $employee->supervisor_id === (int) $user->id;
+        }
+
+        $canApproveAll = $user->can('exits.approve') || $user->inGroup('superadmin');
+
+        if (! $canApproveAll && ! $isSupervisor) {
+            if ($this->request->isAJAX() || $isHtmx) {
+                helper('alert');
+                return $this->response->setBody(alert('danger', lang('Bonfire.notAuthorized') ?? 'Not authorized'));
+            }
+            return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized') ?? 'Not authorized');
+        }
+
+        if (($exit['status'] ?? '') !== 'pending_approval') {
+            if ($this->request->isAJAX() || $isHtmx) {
+                helper('alert');
+                return $this->response->setBody(alert('danger', 'Only exit requests pending approval can be approved.'));
+            }
+            return redirect()->to($this->adminLink)->with('error', 'Only exit requests pending approval can be approved.');
+        }
+
+        $view = $this->viewPrefix . '_approve_confirm_modal';
+        $data = [
+            'adminLink' => $this->adminLink,
+            'exit'      => $exit,
+        ];
+
+        return $this->render($view, $data);
+    }
+
     public function requestExit(string $hashId)
     {
         $employeesModel = $this->employeesModel;
         $userModel      = $this->userModel;
 
-        $employee = $employeesModel->getEmployeeByHashID($hashId);
+        $currentUser = auth()->user();
+        $canSelectEmployee = $currentUser
+            && ($currentUser->inGroup('superadmin') || $currentUser->inGroup('hr_manager'));
+
+        $targetEmployeeHashId = $hashId;
+        if ($canSelectEmployee && ($targetEmployeeHashId === '' || $targetEmployeeHashId === '0')) {
+            $selfEmployee = $employeesModel->getEmployeeByUserId((int) $currentUser->id);
+            if ($selfEmployee && ! empty($selfEmployee->hash_id)) {
+                $targetEmployeeHashId = (string) $selfEmployee->hash_id;
+            }
+        }
+        $postedEmployeeHashId = trim((string) $this->request->getPost('employee_hash_id'));
+        if ($canSelectEmployee && $postedEmployeeHashId !== '') {
+            $targetEmployeeHashId = $postedEmployeeHashId;
+        }
+
+        $employee = $employeesModel->getEmployeeByHashID($targetEmployeeHashId);
 
         if (! $employee) {
             return redirect()->to($this->adminLink)->with('error', 'Employee not found.');
@@ -166,6 +249,21 @@ class ExitsController extends AdminController
             'action'    => $this->adminLink . 'request-approval/' . $employee->hash_id,
         ];
 
+        if ($canSelectEmployee) {
+            $db = db_connect();
+            $employees = $db->table('employees')
+                ->select('employees.id, employees.hash_id, employees.employee_code, users.first_name, users.last_name')
+                ->join('users', 'users.id = employees.user_id', 'left')
+                ->whereIn('employees.employment_status', ['active', 'probation'])
+                ->orderBy('users.first_name', 'ASC')
+                ->get()
+                ->getResult();
+
+            $data['canSelectEmployee'] = true;
+            $data['employees']         = $employees;
+            $data['selectedEmployeeHashId'] = $targetEmployeeHashId;
+        }
+
         return $this->render($view, $data);
     }
 
@@ -174,7 +272,9 @@ class ExitsController extends AdminController
         $employeesModel = $this->employeesModel;
 
         $user        = auth()->user();
-        $canReviewAll = $user && $user->can('exits.approve');
+        $canReviewAll = $user && ($user->can('exits.approve') || $user->inGroup('superadmin'));
+
+        $canSelectEmployee = $user && ($user->inGroup('superadmin') || $user->inGroup('hr_manager'));
 
         $hxHeader = $this->request->getHeaderLine('HX-Request');
         if ($hxHeader === '') {
@@ -185,7 +285,13 @@ class ExitsController extends AdminController
             || $this->request->hasHeader('Hx-Request')
             || (isset($_SERVER['HTTP_HX_REQUEST']) && strtolower((string) $_SERVER['HTTP_HX_REQUEST']) === 'true');
 
-        $employee = $employeesModel->getEmployeeByHashID($hashId);
+        $targetEmployeeHashId = $hashId;
+        $postedEmployeeHashId = trim((string) $this->request->getPost('employee_hash_id'));
+        if ($canSelectEmployee && $postedEmployeeHashId !== '') {
+            $targetEmployeeHashId = $postedEmployeeHashId;
+        }
+
+        $employee = $employeesModel->getEmployeeByHashID($targetEmployeeHashId);
 
         if (! $employee) {
             return redirect()->to($this->adminLink)->with('error', 'Employee not found.');
@@ -286,6 +392,18 @@ class ExitsController extends AdminController
                     $fullName = 'N/B';
                 }
 
+                $employees = [];
+                if ($canSelectEmployee) {
+                    $db = db_connect();
+                    $employees = $db->table('employees')
+                        ->select('employees.id, employees.hash_id, employees.employee_code, users.first_name, users.last_name')
+                        ->join('users', 'users.id = employees.user_id', 'left')
+                        ->whereIn('employees.employment_status', ['active', 'probation'])
+                        ->orderBy('users.first_name', 'ASC')
+                        ->get()
+                        ->getResult();
+                }
+
                 helper('form');
                 $view = $this->viewPrefix . '_request_exit';
                 $data = [
@@ -293,7 +411,10 @@ class ExitsController extends AdminController
                     'fullName'  => $fullName,
                     'adminLink' => $this->adminLink,
                     'formError' => $message,
-                    'action'    => $this->adminLink . 'request-approval/' . $employee->hash_id,
+                    'action'    => $this->adminLink . 'request-approval/' . $targetEmployeeHashId,
+                    'canSelectEmployee' => $canSelectEmployee,
+                    'employees'         => $employees,
+                    'selectedEmployeeHashId' => $targetEmployeeHashId,
                     'exit'      => [
                         'exit_type'         => $this->request->getPost('exit_type') ?: 'resignation',
                         'last_working_date' => '',
@@ -339,7 +460,7 @@ class ExitsController extends AdminController
             }
 
             $exits = $canReviewAll
-                ? $this->exitsModel->getExitsForReview($currentEmployeeId)
+                ? $this->exitsModel->getExitsForReview($currentEmployeeId, $user->inGroup('superadmin'))
                 : $this->exitsModel->getExitsForEmployee((int) $employee->id);
 
             $view = $this->viewPrefix . '_list_tbody_oob';
@@ -372,6 +493,8 @@ class ExitsController extends AdminController
         $user           = auth()->user();
         $employeesModel = $this->employeesModel;
         $userModel      = $this->userModel;
+
+        $canReviewAll = $user && ($user->can('exits.approve') || $user->inGroup('superadmin'));
 
         $hxHeader = $this->request->getHeaderLine('HX-Request');
         if ($hxHeader === '') {
@@ -406,7 +529,12 @@ class ExitsController extends AdminController
             return redirect()->to($this->adminLink)->with('error', 'Exit request not found.');
         }
 
-        $employeeUser = $userModel->find($employee->user_id);
+        $exitEmployee = $employee;
+        if ($canReviewAll && ! empty($exit['employee_id'] ?? null)) {
+            $exitEmployee = $employeesModel->getEmployeeById((int) $exit['employee_id']);
+        }
+
+        $employeeUser = $userModel->find($exitEmployee->user_id);
         $firstName    = trim($employeeUser->first_name ?? '');
         $lastName     = trim($employeeUser->last_name ?? '');
         $fullName     = trim($firstName . ' ' . $lastName);
@@ -419,7 +547,7 @@ class ExitsController extends AdminController
 
         $view = $this->viewPrefix . '_request_exit';
         $data = [
-            'employee'  => $employee,
+            'employee'  => $exitEmployee,
             'fullName'  => $fullName,
             'adminLink' => $this->adminLink,
             'exit'      => $exit,
@@ -612,6 +740,8 @@ class ExitsController extends AdminController
         $employeesModel = $this->employeesModel;
         $userModel      = $this->userModel;
 
+        $canReviewAll = $user && ($user->can('exits.approve') || $user->inGroup('superadmin'));
+
         $hxHeader = $this->request->getHeaderLine('HX-Request');
         if ($hxHeader === '') {
             $hxHeader = $this->request->getHeaderLine('Hx-Request');
@@ -627,7 +757,9 @@ class ExitsController extends AdminController
             return redirect()->to($this->adminLink)->with('error', 'No employee record found for current user.');
         }
 
-        $exit = $this->exitsModel->findExitForEmployee($id, (int) $employee->id);
+        $exit = $canReviewAll
+            ? $this->exitsModel->find($id)
+            : $this->exitsModel->findExitForEmployee($id, (int) $employee->id);
 
         if (! $exit) {
             if ($this->request->isAJAX() || $isHtmx) {
@@ -649,7 +781,12 @@ class ExitsController extends AdminController
             return redirect()->to($this->adminLink)->with('error', 'Only draft exit requests can be submitted.');
         }
 
-        $employeeUser = $userModel->find($employee->user_id);
+        $exitEmployee = $employee;
+        if ($canReviewAll && ! empty($exit['employee_id'] ?? null)) {
+            $exitEmployee = $employeesModel->getEmployeeById((int) $exit['employee_id']);
+        }
+
+        $employeeUser = $userModel->find($exitEmployee->user_id);
         $firstName    = trim($employeeUser->first_name ?? '');
         $lastName     = trim($employeeUser->last_name ?? '');
         $fullName     = trim($firstName . ' ' . $lastName);
@@ -660,7 +797,7 @@ class ExitsController extends AdminController
 
         $view = $this->viewPrefix . '_request_exit_confirm';
         $data = [
-            'employee'  => $employee,
+            'employee'  => $exitEmployee,
             'fullName'  => $fullName,
             'adminLink' => $this->adminLink,
             'exit'      => $exit,
@@ -691,7 +828,9 @@ class ExitsController extends AdminController
             return redirect()->to($this->adminLink)->with('error', 'No employee record found for current user.');
         }
 
-        $exit = $this->exitsModel->findExitForEmployee($id, (int) $employee->id);
+        $exit = $canReviewAll
+            ? $this->exitsModel->find($id)
+            : $this->exitsModel->findExitForEmployee($id, (int) $employee->id);
 
         if (! $exit) {
             if ($this->request->isAJAX() || $isHtmx) {
@@ -714,7 +853,7 @@ class ExitsController extends AdminController
         }
 
         $updateData = [
-            'status'       => 'submitted',
+            'status'       => 'pending_approval',
             'requested_at' => date('Y-m-d H:i:s'),
             'updated_by'   => $user->id,
         ];
@@ -730,7 +869,12 @@ class ExitsController extends AdminController
         }
 
         if ($this->request->isAJAX() || $isHtmx) {
-            $employeeUser = $this->userModel->find($employee->user_id);
+            $exitEmployee = $employee;
+            if ($canReviewAll && ! empty($exit['employee_id'] ?? null)) {
+                $exitEmployee = $employeesModel->getEmployeeById((int) $exit['employee_id']);
+            }
+
+            $employeeUser = $this->userModel->find($exitEmployee->user_id);
             $firstName    = trim($employeeUser->first_name ?? '');
             $lastName     = trim($employeeUser->last_name ?? '');
             $employeeFullName = trim($firstName . ' ' . $lastName);
@@ -742,7 +886,7 @@ class ExitsController extends AdminController
             $currentEmployeeId = $employee ? (int) $employee->id : null;
 
             $exits = $canReviewAll
-                ? $this->exitsModel->getExitsForReview($currentEmployeeId)
+                ? $this->exitsModel->getExitsForReview($currentEmployeeId, $user->inGroup('superadmin'))
                 : $this->exitsModel->getExitsForEmployee((int) $employee->id);
 
             $view = $this->viewPrefix . '_list_tbody_oob';
@@ -775,6 +919,8 @@ class ExitsController extends AdminController
         $user           = auth()->user();
         $employeesModel = $this->employeesModel;
 
+        $canReviewAll = $user && ($user->can('exits.approve') || $user->inGroup('superadmin'));
+
         $hxHeader = $this->request->getHeaderLine('HX-Request');
         if ($hxHeader === '') {
             $hxHeader = $this->request->getHeaderLine('Hx-Request');
@@ -805,11 +951,30 @@ class ExitsController extends AdminController
         $exitEmployee = $employeesModel->getEmployeeById((int) ($exit['employee_id'] ?? 0));
         $isSupervisor = $exitEmployee
             && ! empty($exitEmployee->supervisor_id)
-            && (int) $exitEmployee->supervisor_id === (int) $user->id;
+            && (
+                (int) $exitEmployee->supervisor_id === (int) $user->id
+                || (int) $exitEmployee->supervisor_id === (int) $employee->id
+            );
         $isSuperAdmin = $user->inGroup('superadmin');
         $ownsExit     = $exitEmployee && (int) $exitEmployee->id === (int) $employee->id;
 
-        if ($ownsExit || (! $isSuperAdmin && ! $isSupervisor)) {
+        if (! in_array(($exit['status'] ?? ''), ['pending_approval', 'interview_pending'], true)) {
+            return redirect()->to($this->adminLink)->with('error', 'Only exit requests pending approval or pending interview can be moved back to draft.');
+        }
+
+        if ($ownsExit && ! $canReviewAll && ! $isSuperAdmin) {
+            if (($exit['status'] ?? '') !== 'pending_approval') {
+                if ($this->request->isAJAX() || $isHtmx) {
+                    helper('alert');
+                    return $this->response
+                        ->setStatusCode(403)
+                        ->setBody(alert('danger', lang('Bonfire.notAuthorized') ?? 'Not authorized'));
+                }
+                return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized') ?? 'Not authorized');
+            }
+        }
+
+        if (! $canReviewAll && ! $isSuperAdmin && ! $isSupervisor && ! $ownsExit) {
             if ($this->request->isAJAX() || $isHtmx) {
                 helper('alert');
                 return $this->response
@@ -819,11 +984,7 @@ class ExitsController extends AdminController
             return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized') ?? 'Not authorized');
         }
 
-        if (($exit['status'] ?? '') !== 'submitted') {
-            return redirect()->to($this->adminLink)->with('error', 'Only submitted exit requests can be moved back to draft.');
-        }
-
-        $view = $this->viewPrefix . '_back_to_draft_confirm';
+        $view = $this->viewPrefix . '_back_to_draft_confirm_modal';
         $data = [
             'adminLink' => $this->adminLink,
             'exit'      => $exit,
@@ -837,7 +998,7 @@ class ExitsController extends AdminController
         $user           = auth()->user();
         $employeesModel = $this->employeesModel;
 
-        $canReviewAll = $user && $user->can('exits.approve');
+        $canReviewAll = $user && ($user->can('exits.approve') || $user->inGroup('superadmin'));
 
         $employee = $employeesModel->getEmployeeByUserId((int) $user->id);
 
@@ -869,11 +1030,30 @@ class ExitsController extends AdminController
         $exitEmployee = $employeesModel->getEmployeeById((int) ($exit['employee_id'] ?? 0));
         $isSupervisor = $exitEmployee
             && ! empty($exitEmployee->supervisor_id)
-            && (int) $exitEmployee->supervisor_id === (int) $user->id;
+            && (
+                (int) $exitEmployee->supervisor_id === (int) $user->id
+                || (int) $exitEmployee->supervisor_id === (int) $employee->id
+            );
         $isSuperAdmin = $user->inGroup('superadmin');
         $ownsExit     = $exitEmployee && (int) $exitEmployee->id === (int) $employee->id;
 
-        if ($ownsExit || (! $isSuperAdmin && ! $isSupervisor)) {
+        if (! in_array(($exit['status'] ?? ''), ['pending_approval', 'interview_pending'], true)) {
+            return redirect()->to($this->adminLink)->with('error', 'Only exit requests pending approval or pending interview can be moved back to draft.');
+        }
+
+        if ($ownsExit && ! $canReviewAll && ! $isSuperAdmin) {
+            if (($exit['status'] ?? '') !== 'pending_approval') {
+                if ($this->request->isAJAX() || $isHtmx) {
+                    helper('alert');
+                    return $this->response
+                        ->setStatusCode(403)
+                        ->setBody(alert('danger', lang('Bonfire.notAuthorized') ?? 'Not authorized'));
+                }
+                return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized') ?? 'Not authorized');
+            }
+        }
+
+        if (! $canReviewAll && ! $isSuperAdmin && ! $isSupervisor && ! $ownsExit) {
             if ($this->request->isAJAX() || $isHtmx) {
                 helper('alert');
                 return $this->response
@@ -881,10 +1061,6 @@ class ExitsController extends AdminController
                     ->setBody(alert('danger', lang('Bonfire.notAuthorized') ?? 'Not authorized'));
             }
             return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized') ?? 'Not authorized');
-        }
-
-        if (($exit['status'] ?? '') !== 'submitted') {
-            return redirect()->to($this->adminLink)->with('error', 'Only submitted exit requests can be moved back to draft.');
         }
 
         $updateData = [
@@ -922,7 +1098,16 @@ class ExitsController extends AdminController
                 'currentEmployeeId' => $currentEmployeeId,
             ];
 
-            return view($view, $data);
+            $body = (string) view($view, $data);
+
+            if (stripos($body, 'id="modals-container"') === false) {
+                $body .= '<div id="modals-container" hx-swap-oob="innerHTML"></div>';
+            }
+
+            helper('alert');
+            $body .= alert('primary', lang('Hr.successfullConvertedToDraft') ?? 'Exit request moved back to draft.');
+
+            return $this->response->setBody($body);
         }
 
         return redirect()->to($this->adminLink)->with('primary', 'Exit request moved back to draft.');
@@ -1035,6 +1220,34 @@ class ExitsController extends AdminController
             }
         }
 
+        $exitInterviewConductedByName = null;
+        $exitInterviewConductedAt     = null;
+        try {
+            $exitInterviewsModel = new ExitInterviewsModel();
+            $latestInterview = $exitInterviewsModel
+                ->where('employee_exit_id', (int) $id)
+                ->orderBy('id', 'DESC')
+                ->first();
+
+            if ($latestInterview) {
+                $exitInterviewConductedAt = $latestInterview['conducted_at'] ?? null;
+
+                $conductedById = (int) ($latestInterview['conducted_by'] ?? 0);
+                if ($conductedById > 0) {
+                    $conductedByUser = $userModel->find($conductedById);
+                    if ($conductedByUser) {
+                        $firstName = trim($conductedByUser->first_name ?? '');
+                        $lastName  = trim($conductedByUser->last_name ?? '');
+                        $fullName  = trim($firstName . ' ' . $lastName);
+                        $exitInterviewConductedByName = $fullName !== '' ? $fullName : 'N/B';
+                    }
+                }
+            }
+        } catch (\Throwable $e) {
+            $exitInterviewConductedByName = null;
+            $exitInterviewConductedAt     = null;
+        }
+
         $view = $this->viewPrefix . '_review_exit';
         $data = [
             'adminLink'      => $this->adminLink,
@@ -1042,7 +1255,10 @@ class ExitsController extends AdminController
             'employeeName'   => $employeeName,
             'clearances'     => $clearances,
             'approvedByName' => $approvedByName,
-            'canApprove'     => $user->inGroup('superadmin') || $isSupervisor,
+            'exitInterviewConductedByName' => $exitInterviewConductedByName,
+            'exitInterviewConductedAt'     => $exitInterviewConductedAt,
+            'canApproveExit'     => $user->can('exits.approve') || $user->inGroup('superadmin') || $isSupervisor,
+            'canTerminateExit'   => $user->can('exits.approve') || $user->inGroup('superadmin'),
         ];
 
         return $this->render($view, $data);
@@ -1219,6 +1435,10 @@ class ExitsController extends AdminController
 
         $exitId = (int) ($exit['id'] ?? 0);
 
+        if (in_array(($exit['status'] ?? ''), ['pending_approval', 'interview_pending'], true)) {
+            return redirect()->to($this->adminLink)->with('error', 'Exit interview must be completed before clearance.');
+        }
+
         $this->ensureDefaultClearances($exitId);
 
         $employeesModel = $this->employeesModel;
@@ -1339,24 +1559,20 @@ class ExitsController extends AdminController
             return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized') ?? 'Not authorized to approve exit requests.');
         }
 
-        $this->ensureDefaultClearances((int) $id);
-
-        $pendingRequired = $this->exitClearancesModel->countPendingRequired((int) $id);
-
-        if ($pendingRequired > 0) {
+        if (($exit['status'] ?? '') !== 'pending_approval') {
             if ($this->request->isAJAX() || $isHtmx) {
                 helper('alert');
                 return $this->response
                     ->setStatusCode(400)
-                    ->setBody(alert('danger', 'You cannot approve this exit while required clearance items are still pending.'));
+                    ->setBody(alert('danger', 'Only exit requests pending approval can be approved.'));
             }
-            return redirect()->to($this->adminLink)->with('error', 'You cannot approve this exit while required clearance items are still pending.');
+            return redirect()->to($this->adminLink)->with('error', 'Only exit requests pending approval can be approved.');
         }
 
         $comment = (string) $this->request->getPost('approval_comment');
 
         $update = [
-            'status'           => 'approved',
+            'status'           => 'interview_pending',
             'approved_by'      => $user->id,
             'approved_at'      => date('Y-m-d H:i:s'),
             'approval_comment' => $comment !== '' ? $comment : $exit['approval_comment'],
@@ -1400,8 +1616,117 @@ class ExitsController extends AdminController
             ]);
         }
 
+        if ($this->request->isAJAX() || $isHtmx) {
+            $selfEmployee   = $employeesModel->getEmployeeByUserId((int) $user->id);
+            $selfEmployeeId = $selfEmployee ? (int) $selfEmployee->id : null;
+            $exits          = $this->exitsModel->getExitsForReview($selfEmployeeId, $user->inGroup('superadmin'));
+
+            $canReviewAll = $user->can('exits.approve') || $user->inGroup('superadmin');
+
+            $view = $this->viewPrefix . '_list_tbody_oob';
+            $data = [
+                'employee'          => $selfEmployee,
+                'employeeFullName'  => null,
+                'exits'             => $exits,
+                'adminLink'         => $this->adminLink,
+                'canReviewAll'      => $canReviewAll,
+                'currentEmployeeId' => $selfEmployeeId,
+            ];
+
+            $body = (string) view($view, $data);
+
+            if (stripos($body, 'id="modals-container"') === false) {
+                $body .= '<div id="modals-container" hx-swap-oob="innerHTML"></div>';
+            }
+
+            helper('alert');
+            $body .= alert('primary', 'Exit request approved.');
+
+            return $this->response->setBody($body);
+        }
+
+        return redirect()->to($this->adminLink)->with('primary', 'Exit request approved.');
+    }
+
+    public function terminate(int $id)
+    {
+        $user = auth()->user();
+
         $employeesModel = $this->employeesModel;
         $userModel      = $this->userModel;
+
+        $hxHeader = $this->request->getHeaderLine('HX-Request');
+        if ($hxHeader === '') {
+            $hxHeader = $this->request->getHeaderLine('Hx-Request');
+        }
+        $isHtmx = ($hxHeader !== '' && strtolower($hxHeader) !== 'false')
+            || $this->request->hasHeader('HX-Request')
+            || $this->request->hasHeader('Hx-Request')
+            || (isset($_SERVER['HTTP_HX_REQUEST']) && strtolower((string) $_SERVER['HTTP_HX_REQUEST']) === 'true');
+
+        if (! $user || (! $user->can('exits.approve') && ! $user->inGroup('superadmin'))) {
+            if ($this->request->isAJAX() || $isHtmx) {
+                helper('alert');
+                return $this->response
+                    ->setStatusCode(403)
+                    ->setBody(alert('danger', lang('Bonfire.notAuthorized') ?? 'Not authorized to terminate exit requests.'));
+            }
+            return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized') ?? 'Not authorized to terminate exit requests.');
+        }
+
+        $exit = $this->exitsModel->find($id);
+
+        if (! $exit) {
+            if ($this->request->isAJAX() || $isHtmx) {
+                helper('alert');
+                return $this->response
+                    ->setStatusCode(404)
+                    ->setBody(alert('danger', 'Exit request not found.'));
+            }
+            return redirect()->to($this->adminLink)->with('error', 'Exit request not found.');
+        }
+
+        if (($exit['status'] ?? '') !== 'completed') {
+            if ($this->request->isAJAX() || $isHtmx) {
+                helper('alert');
+                return $this->response
+                    ->setStatusCode(400)
+                    ->setBody(alert('danger', 'Only completed exits can be terminated.'));
+            }
+            return redirect()->to($this->adminLink)->with('error', 'Only completed exits can be terminated.');
+        }
+
+        $this->ensureDefaultClearances((int) $id);
+        $pendingRequired = $this->exitClearancesModel->countPendingRequired((int) $id);
+        if ($pendingRequired > 0) {
+            if ($this->request->isAJAX() || $isHtmx) {
+                helper('alert');
+                return $this->response
+                    ->setStatusCode(400)
+                    ->setBody(alert('danger', 'You cannot terminate this exit while required clearance items are still pending.'));
+            }
+            return redirect()->to($this->adminLink)->with('error', 'You cannot terminate this exit while required clearance items are still pending.');
+        }
+
+        $comment = (string) $this->request->getPost('approval_comment');
+
+        $update = [
+            'status'           => 'terminated',
+            'approved_by'      => $user->id,
+            'approved_at'      => date('Y-m-d H:i:s'),
+            'approval_comment' => $comment !== '' ? $comment : $exit['approval_comment'],
+            'updated_by'       => $user->id,
+        ];
+
+        if (! $this->exitsModel->update($id, $update)) {
+            if ($this->request->isAJAX() || $isHtmx) {
+                helper('alert');
+                return $this->response
+                    ->setStatusCode(500)
+                    ->setBody(alert('danger', 'Failed to terminate exit request.'));
+            }
+            return redirect()->to($this->adminLink)->with('error', 'Failed to terminate exit request.');
+        }
 
         $employeeId = (int) ($exit['employee_id'] ?? 0);
 
@@ -1419,7 +1744,7 @@ class ExitsController extends AdminController
             }
 
             if (! empty($update['approval_comment'])) {
-                $parts[] = 'Approval comment: ' . $update['approval_comment'];
+                $parts[] = 'Comment: ' . $update['approval_comment'];
             }
 
             $terminatedReason = trim(implode(' | ', $parts));
@@ -1451,7 +1776,7 @@ class ExitsController extends AdminController
         if ($this->request->isAJAX() || $isHtmx) {
             $selfEmployee   = $employeesModel->getEmployeeByUserId((int) $user->id);
             $selfEmployeeId = $selfEmployee ? (int) $selfEmployee->id : null;
-            $exits          = $this->exitsModel->getExitsForReview($selfEmployeeId);
+            $exits          = $this->exitsModel->getExitsForReview($selfEmployeeId, $user->inGroup('superadmin'));
 
             $canReviewAll = $user->can('exits.approve') || $user->inGroup('superadmin');
 
@@ -1472,12 +1797,12 @@ class ExitsController extends AdminController
             }
 
             helper('alert');
-            $body .= alert('primary', 'Exit request approved.');
+            $body .= alert('primary', 'Exit request terminated.');
 
             return $this->response->setBody($body);
         }
 
-        return redirect()->to($this->adminLink)->with('primary', 'Exit request approved.');
+        return redirect()->to($this->adminLink)->with('primary', 'Exit request terminated.');
     }
 
     public function reject(int $id)
@@ -1498,7 +1823,6 @@ class ExitsController extends AdminController
             if ($this->request->isAJAX() || $isHtmx) {
                 helper('alert');
                 return $this->response
-                    ->setStatusCode(403)
                     ->setBody(alert('danger', lang('Bonfire.notAuthorized') ?? 'Not authorized to reject exit requests.'));
             }
             return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized') ?? 'Not authorized to reject exit requests.');
@@ -1510,6 +1834,8 @@ class ExitsController extends AdminController
             return redirect()->to($this->adminLink)->with('error', 'Exit request not found.');
         }
 
+        $canApproveAll = $user->can('exits.approve') || $user->inGroup('superadmin');
+
         $isSupervisor = false;
         $employeeForExitId = (int) ($exit['employee_id'] ?? 0);
         if ($employeeForExitId > 0) {
@@ -1519,16 +1845,35 @@ class ExitsController extends AdminController
             }
         }
 
-        $canApproveAll = $user->inGroup('superadmin');
+        $status = (string) ($exit['status'] ?? '');
 
-        if (! $canApproveAll && ! $isSupervisor) {
+        if ($status === 'completed') {
+            if (! $canApproveAll) {
+                if ($this->request->isAJAX() || $isHtmx) {
+                    helper('alert');
+                    return $this->response
+                        ->setBody(alert('danger', lang('Bonfire.notAuthorized') ?? 'Not authorized to reject exit requests.'));
+                }
+                return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized') ?? 'Not authorized to reject exit requests.');
+            }
+        } else {
+            if (! $canApproveAll && ! $isSupervisor) {
+                if ($this->request->isAJAX() || $isHtmx) {
+                    helper('alert');
+                    return $this->response
+                        ->setBody(alert('danger', lang('Bonfire.notAuthorized') ?? 'Not authorized to reject exit requests.'));
+                }
+                return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized') ?? 'Not authorized to reject exit requests.');
+            }
+        }
+
+        if (! in_array($status, ['pending_approval', 'completed'], true)) {
             if ($this->request->isAJAX() || $isHtmx) {
                 helper('alert');
                 return $this->response
-                    ->setStatusCode(403)
-                    ->setBody(alert('danger', lang('Bonfire.notAuthorized') ?? 'Not authorized to reject exit requests.'));
+                    ->setBody(alert('danger', 'Only exit requests pending approval or completed can be rejected.'));
             }
-            return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized') ?? 'Not authorized to reject exit requests.');
+            return redirect()->to($this->adminLink)->with('error', 'Only exit requests pending approval or completed can be rejected.');
         }
 
         $comment = (string) $this->request->getPost('approval_comment');
@@ -1554,7 +1899,7 @@ class ExitsController extends AdminController
         if ($this->request->isAJAX() || $isHtmx) {
             $selfEmployee   = $employeesModel->getEmployeeByUserId((int) $user->id);
             $selfEmployeeId = $selfEmployee ? (int) $selfEmployee->id : null;
-            $exits          = $this->exitsModel->getExitsForReview($selfEmployeeId);
+            $exits          = $this->exitsModel->getExitsForReview($selfEmployeeId, $user->inGroup('superadmin'));
 
             $canReviewAll = $user->can('exits.approve') || $user->inGroup('superadmin');
 
@@ -1589,7 +1934,7 @@ class ExitsController extends AdminController
         $employeesModel = $this->employeesModel;
         $userModel      = $this->userModel;
 
-        $canReviewAll = $user && $user->can('exits.approve');
+        $canReviewAll = $user->can('exits.approve') || $user->inGroup('superadmin');
 
         $hxHeader = $this->request->getHeaderLine('HX-Request');
         if ($hxHeader === '') {
@@ -1633,7 +1978,7 @@ class ExitsController extends AdminController
             if ($canReviewAll) {
                 $selfEmployee   = $employeesModel->getEmployeeByUserId((int) $user->id);
                 $selfEmployeeId = $selfEmployee ? (int) $selfEmployee->id : null;
-                $exits          = $this->exitsModel->getExitsForReview($selfEmployeeId);
+                $exits          = $this->exitsModel->getExitsForReview($selfEmployeeId, $user->inGroup('superadmin'));
 
                 $view = $this->viewPrefix . '_list_tbody_oob';
                 $data = [
@@ -1707,7 +2052,7 @@ class ExitsController extends AdminController
             || $this->request->hasHeader('Hx-Request')
             || (isset($_SERVER['HTTP_HX_REQUEST']) && strtolower((string) $_SERVER['HTTP_HX_REQUEST']) === 'true');
 
-        if (! $user || ! $user->can('exits.approve')) {
+        if (! $user || ! ($user->can('exits.approve') || $user->inGroup('superadmin'))) {
             return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized') ?? 'Not authorized to manage exit clearances.');
         }
 
@@ -1890,7 +2235,7 @@ class ExitsController extends AdminController
         $user           = auth()->user();
         $employeesModel = $this->employeesModel;
 
-        $canReviewAll = $user && $user->can('exits.approve');
+        $canReviewAll = $user->can('exits.approve') || $user->inGroup('superadmin');
 
         $employee = $employeesModel->getEmployeeByUserId((int) $user->id);
 
@@ -1958,7 +2303,13 @@ class ExitsController extends AdminController
             ->orderBy('created_at', 'DESC')
             ->first();
 
-        $employeeLeaves = $leavesModel->where('employee_id', $employee->id)->orderBy('submitted_at', 'DESC')->findAll();
+        $employeeLeaves = $leavesModel
+            ->select('leaves.*, leave_types.name as leave_type_name')
+            ->join('leave_types', 'leave_types.id = leaves.leave_type_id', 'left')
+            ->where('leaves.employee_id', $employee->id)
+            ->where('leaves.status', 'approved')
+            ->orderBy('leaves.submitted_at', 'DESC')
+            ->findAll();
 
         $activeLoans = $loansModel->getActiveLoans($employee->id);
 
@@ -1988,7 +2339,19 @@ class ExitsController extends AdminController
             if ($sheet) {
                 $payrollSummary = [
                     'basic_salary'      => $sheet['basic_salary'] ?? null,
+                    'overtime_pay'      => $sheet['overtime_pay'] ?? null,
+                    'commission'        => $sheet['commission_and_incentive'] ?? null,
+                    'pension_employee'  => $sheet['pension_employee_amount'] ?? null,
+                    'pension_employer'  => $sheet['pension_employer_amount'] ?? null,
+                    'provident_total'   => $sheet['provident_fund_total_deposited'] ?? null,
                     'gross_pay'         => $sheet['gross_pay'] ?? null,
+                    'absence_deduction' => $sheet['absence_deduction'] ?? null,
+                    'income_tax'        => $sheet['income_tax'] ?? null,
+                    'cost_sharing'      => $sheet['cost_sharing'] ?? null,
+                    'life_insurance'    => $sheet['life_insurance'] ?? null,
+                    'labour_union'      => $sheet['labour_union'] ?? null,
+                    'penalty'           => $sheet['penalty'] ?? null,
+                    'other_deductions'  => $sheet['other_deductions'] ?? null,
                     'total_deductions'  => $sheet['total_deductions'] ?? null,
                     'net_pay'           => $sheet['net_pay'] ?? null,
                     'status'            => $sheet['status'] ?? null,
@@ -2332,7 +2695,7 @@ class ExitsController extends AdminController
             return;
         }
 
-        if (in_array($exit['status'], ['approved', 'rejected'], true)) {
+        if (in_array($exit['status'], ['terminated', 'rejected', 'pending_approval', 'interview_pending'], true)) {
             return;
         }
 
@@ -2354,6 +2717,15 @@ class ExitsController extends AdminController
         if (! $user) {
             return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized') ?? 'Not authorized to submit exit questionnaires.');
         }
+
+        $hxHeader = $this->request->getHeaderLine('HX-Request');
+        if ($hxHeader === '') {
+            $hxHeader = $this->request->getHeaderLine('Hx-Request');
+        }
+        $isHtmx = ($hxHeader !== '' && strtolower($hxHeader) !== 'false')
+            || $this->request->hasHeader('HX-Request')
+            || $this->request->hasHeader('Hx-Request')
+            || (isset($_SERVER['HTTP_HX_REQUEST']) && strtolower((string) $_SERVER['HTTP_HX_REQUEST']) === 'true');
 
         $exit = $this->findExitByHashOrRedirect($hashId, __FUNCTION__);
 
@@ -2407,11 +2779,175 @@ class ExitsController extends AdminController
             $this->exitQuestionAnswersModel->insert($data);
         }
 
-        $redirectHash = (string) ($exit['hash_id'] ?? '');
-        if ($redirectHash === '') {
-            $redirectHash = (string) $exitId;
+        if ($this->request->isAJAX() || $isHtmx) {
+            return $this->response
+                ->setHeader('HX-Redirect', (string) $this->adminLink)
+                ->setBody('');
         }
 
-        return redirect()->to($this->adminLink . 'exit-profile/' . $redirectHash)->with('primary', 'Exit questionnaire saved.');
+        return redirect()->to($this->adminLink)->with('primary', 'Exit questionnaire saved.');
+    }
+
+    public function exitInterview(string $hashId)
+    {
+        $user = auth()->user();
+
+        if (! $user) {
+            return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized') ?? 'Not authorized to view exit interviews.');
+        }
+
+        $exit = $this->findExitByHashOrRedirect($hashId, __FUNCTION__);
+
+        if (! is_array($exit)) {
+            return $exit;
+        }
+
+        $employeesModel = $this->employeesModel;
+        $userModel      = $this->userModel;
+
+        $employee = $employeesModel->find($exit['employee_id'] ?? null);
+
+        if (! $employee) {
+            return redirect()->to($this->adminLink)->with('error', 'Employee record not found for this exit.');
+        }
+
+        $canReviewAll = $user->can('exits.approve');
+
+        if (! $canReviewAll) {
+            return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized') ?? 'Not authorized to fill this exit interview.');
+        }
+
+        $employeeUser = $userModel->find($employee->user_id ?? null);
+        $employeeName = 'N/B';
+        if ($employeeUser) {
+            $firstName    = trim($employeeUser->first_name ?? '');
+            $lastName     = trim($employeeUser->last_name ?? '');
+            $employeeName = trim($firstName . ' ' . $lastName) ?: 'N/B';
+        }
+
+        $interviewsModel = new ExitInterviewsModel();
+        $interview = $interviewsModel
+            ->where('employee_exit_id', (int) ($exit['id'] ?? 0))
+            ->orderBy('id', 'DESC')
+            ->first();
+
+        helper('form');
+
+        $view = $this->viewPrefix . '_exit_interview_modal';
+        $data = [
+            'adminLink'     => $this->adminLink,
+            'exit'          => $exit,
+            'employee'      => $employee,
+            'employeeName'  => $employeeName,
+            'interview'     => $interview,
+        ];
+
+        return $this->render($view, $data);
+    }
+
+    public function saveExitInterview(int $id)
+    {
+        $user = auth()->user();
+
+        if (! $user || ! $user->can('exits.approve')) {
+            return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized') ?? 'Not authorized to submit exit interviews.');
+        }
+
+        $hxHeader = $this->request->getHeaderLine('HX-Request');
+        if ($hxHeader === '') {
+            $hxHeader = $this->request->getHeaderLine('Hx-Request');
+        }
+        $isHtmx = ($hxHeader !== '' && strtolower($hxHeader) !== 'false')
+            || $this->request->hasHeader('HX-Request')
+            || $this->request->hasHeader('Hx-Request')
+            || (isset($_SERVER['HTTP_HX_REQUEST']) && strtolower((string) $_SERVER['HTTP_HX_REQUEST']) === 'true');
+
+        $exit = $this->exitsModel->find($id);
+
+        if (! $exit) {
+            return redirect()->to($this->adminLink)->with('error', 'Exit request not found.');
+        }
+
+        $exitId = (int) ($exit['id'] ?? 0);
+
+        $interviewsModel = new ExitInterviewsModel();
+        $existing        = $interviewsModel
+            ->where('employee_exit_id', $exitId)
+            ->orderBy('id', 'DESC')
+            ->first();
+
+        $attachmentPath = $existing['attachment_path'] ?? null;
+        $attachmentFile = $this->request->getFile('attachment_file');
+
+        if ($attachmentFile && $attachmentFile->isValid() && ! $attachmentFile->hasMoved()) {
+            $newName    = $attachmentFile->getRandomName();
+            $uploadPath = FCPATH . 'uploads/documents/exit_interviews';
+
+            if (! is_dir($uploadPath)) {
+                mkdir($uploadPath, 0777, true);
+            }
+
+            if ($attachmentFile->move($uploadPath, $newName)) {
+                $attachmentPath = 'uploads/documents/exit_interviews/' . $newName;
+            }
+        }
+
+        $data = [
+            'employee_exit_id'    => $exitId,
+            'conducted_by'        => (int) $user->id,
+            'conducted_at'        => date('Y-m-d H:i:s'),
+            'reason_for_leaving'  => (string) $this->request->getPost('reason_for_leaving'),
+            'feedback'            => (string) $this->request->getPost('feedback'),
+            'issues_faced'        => (string) $this->request->getPost('issues_faced'),
+            'suggestions'         => (string) $this->request->getPost('suggestions'),
+            'satisfaction_rating' => (int) ($this->request->getPost('satisfaction_rating') ?? 0),
+            'attachment_path'     => $attachmentPath,
+        ];
+
+        if ($existing) {
+            $interviewsModel->update((int) $existing['id'], $data);
+        } else {
+            $interviewsModel->insert($data);
+        }
+
+        $this->exitsModel->update($exitId, [
+            'status'     => 'interview_completed',
+            'updated_by' => (int) $user->id,
+        ]);
+
+        if ($this->request->isAJAX() || $isHtmx) {
+            $employeesModel = $this->employeesModel;
+            $selfEmployee   = $employeesModel->getEmployeeByUserId((int) $user->id);
+            $selfEmployeeId = $selfEmployee ? (int) $selfEmployee->id : null;
+
+            $canReviewAll = $user->can('exits.approve') || $user->inGroup('superadmin');
+
+            $exits = $canReviewAll
+                ? $this->exitsModel->getExitsForReview($selfEmployeeId, $user->inGroup('superadmin'))
+                : ($selfEmployeeId ? $this->exitsModel->getExitsForEmployee((int) $selfEmployeeId) : []);
+
+            $view = $this->viewPrefix . '_list_tbody_oob';
+            $data = [
+                'employee'          => $selfEmployee,
+                'employeeFullName'  => null,
+                'exits'             => $exits,
+                'adminLink'         => $this->adminLink,
+                'canReviewAll'      => $canReviewAll,
+                'currentEmployeeId' => $selfEmployeeId,
+            ];
+
+            $body = (string) view($view, $data);
+
+            if (stripos($body, 'id="modals-container"') === false) {
+                $body .= '<div id="modals-container" hx-swap-oob="innerHTML"></div>';
+            }
+
+            helper('alert');
+            $body .= alert('primary', 'Exit interview saved.');
+
+            return $this->response->setBody($body);
+        }
+
+        return redirect()->to($this->adminLink)->with('primary', 'Exit interview saved.');
     }
 }

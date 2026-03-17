@@ -470,7 +470,9 @@ $routes->group('hr/exits', static function ($routes) {
     $routes->post('back-to-draft/(:num)', 'ExitsController::backToDraft/$1');
     $routes->get('back-to-draft/(:num)', 'ExitsController::backToDraft/$1');
     $routes->get('review/(:num)', 'ExitsController::review/$1');
+    $routes->get('approve-confirm/(:num)', 'ExitsController::confirmApprove/$1');
     $routes->post('approve/(:num)', 'ExitsController::approve/$1');
+    $routes->post('terminate/(:num)', 'ExitsController::terminate/$1');
     $routes->post('reject/(:num)', 'ExitsController::reject/$1');
     $routes->get('delete/(:num)', 'ExitsController::confirmDelete/$1');
     $routes->post('delete/(:num)', 'ExitsController::delete/$1');
@@ -490,5 +492,7 @@ $routes->group('hr/exits', static function ($routes) {
     $routes->get('exit-profile/(:any)', 'ExitsController::exitProfile/$1');
     $routes->get('exit-questionnaire/(:any)', 'ExitsController::exitQuestionnaire/$1');
     $routes->post('exit-questionnaire/save/(:any)', 'ExitsController::saveExitQuestionnaire/$1');
+    $routes->get('exit-interview/(:any)', 'ExitsController::exitInterview/$1');
+    $routes->post('exit-interview/(:num)', 'ExitsController::saveExitInterview/$1');
 });
 });

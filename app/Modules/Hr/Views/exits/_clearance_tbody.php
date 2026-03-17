@@ -7,7 +7,7 @@
 <?php else: ?>
     <?php
         $exitHash = trim((string) ($exit['hash_id'] ?? ''));
-        $exitApproved = strtolower(trim((string) ($exit['status'] ?? ''))) === 'approved';
+        $exitApproved = strtolower(trim((string) ($exit['status'] ?? ''))) === 'terminated';
     ?>
 
     <?php foreach ($clearances as $item): ?>

@@ -9,6 +9,19 @@ use App\Modules\Payroll\Models\PayrollSheetsModel;
 
 class PublicPayrollErcaController extends BaseController
 {
+    private function filterOutOnholdSheets(array $sheets): array
+    {
+        return array_values(array_filter($sheets, static function ($sheet) {
+            $status = '';
+            if (is_object($sheet)) {
+                $status = (string) ($sheet->status ?? '');
+            } elseif (is_array($sheet)) {
+                $status = (string) ($sheet['status'] ?? '');
+            }
+            return $status !== 'Onhold';
+        }));
+    }
+
     private function renderErca(string $hashId, string $title)
     {
         $payrollPeriodsModel = model(PayrollPeriodsModel::class);
@@ -22,6 +35,7 @@ class PublicPayrollErcaController extends BaseController
 
         $selectedBranchId = (int) ($this->request->getGet('branch_id') ?? 0);
         $sheets = $payrollSheetsModel->getWithDetails($period->id, $selectedBranchId > 0 ? $selectedBranchId : null);
+        $sheets = $this->filterOutOnholdSheets($sheets);
         $company = $companyModel->first();
 
         return view('App\\Modules\\Payroll\\Views\\Public\\erca_template', [
@@ -46,6 +60,7 @@ class PublicPayrollErcaController extends BaseController
 
         $selectedBranchId = (int) ($this->request->getGet('branch_id') ?? 0);
         $sheets = $payrollSheetsModel->getWithDetails($period->id, $selectedBranchId > 0 ? $selectedBranchId : null);
+        $sheets = $this->filterOutOnholdSheets($sheets);
         $company = $companyModel->first();
 
         return view('App\\Modules\\Payroll\\Views\\Public\\erca_income_tax_details', [
@@ -80,6 +95,7 @@ class PublicPayrollErcaController extends BaseController
 
         $selectedBranchId = (int) ($this->request->getGet('branch_id') ?? 0);
         $sheets = $payrollSheetsModel->getWithDetails($period->id, $selectedBranchId > 0 ? $selectedBranchId : null);
+        $sheets = $this->filterOutOnholdSheets($sheets);
         $company = $companyModel->first();
 
         return view('App\\Modules\\Payroll\\Views\\Public\\erca_pension_tax_summary', [
@@ -104,6 +120,7 @@ class PublicPayrollErcaController extends BaseController
 
         $selectedBranchId = (int) ($this->request->getGet('branch_id') ?? 0);
         $sheets = $payrollSheetsModel->getWithDetails($period->id, $selectedBranchId > 0 ? $selectedBranchId : null);
+        $sheets = $this->filterOutOnholdSheets($sheets);
         $company = $companyModel->first();
 
         return view('App\\Modules\\Payroll\\Views\\Public\\erca_pension_tax_details', [

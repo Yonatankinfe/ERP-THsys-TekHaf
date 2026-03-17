@@ -34,6 +34,7 @@ class WorkEntry extends Entity
         'calculated_hours'          => null,
         'calculated_overtime_hours' => null,
         'status'                    => 'Logged',
+        'employment_status'         => 'Active',
         'approved_by'               => null,
         'approved_at'               => null,
         'created_at'                => null,
@@ -67,6 +68,7 @@ class WorkEntry extends Entity
         'normal_days'               => 'float',
         'calculated_hours'          => 'float',
         'calculated_overtime_hours' => 'float',
+        'employment_status'         => 'string',
         'approved_by'               => '?integer',
     ];
 
@@ -88,6 +90,8 @@ class WorkEntry extends Entity
                 return 'bg-success';
             case 'Rejected':
                 return 'bg-danger';
+            case 'Onhold':
+                return 'bg-secondary';
             case 'Logged':
             default:
                 return 'bg-warning';
@@ -161,6 +165,7 @@ class WorkEntry extends Entity
         'Approved' => '#198754', 
         'Rejected' => '#dc3545', 
         'Logged'   => '#0d6efd', 
+        'Onhold'   => '#6c757d',
         'Pending'  => '#ffc107',
         default    => '#6c757d', 
     };
@@ -172,6 +177,7 @@ public function getStatusIcon(): string
         'Approved' => 'check-circle',
         'Rejected' => 'x-circle',
         'Logged'   => 'clock',
+        'Onhold'   => 'pause-circle',
         'Pending'  => 'alert-circle',
         default    => 'help-circle',
     };
@@ -183,6 +189,7 @@ public function getStatusAlertClass(): string
         'Approved' => 'success',
         'Rejected' => 'danger',
         'Logged'   => 'primary',
+        'Onhold'   => 'secondary',
         'Pending'  => 'warning',
         default    => 'secondary',
     };

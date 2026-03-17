@@ -304,6 +304,7 @@ class AuthGroups extends BonfireAuthGroups
 
         'exits.view'                => 'Can view exit requests',
         'exits.approve'             => 'Can review/approve/reject exit requests',
+        
 
 
         'trainings.list'          => 'Can view list of trainings',
@@ -617,7 +618,7 @@ class AuthGroups extends BonfireAuthGroups
         'storerequisitions.generate_pr'=> 'Can generate a Purchase requisition from an approved Store Requisition',
         'storerequisitions.settings' => 'Can manage store requisition settings in admin area',    
 
-        /*
+        /*        
         |--------------------------------------------------------------------------
         | Purchase Requisitions (PR) Permissions
         |--------------------------------------------------------------------------
@@ -825,7 +826,8 @@ class AuthGroups extends BonfireAuthGroups
             'trainings.*',
             'transfers.*',
             'documents.*',
-            'loans.*'
+            'loans.*',
+            'exits.*'
 
         ],
         'admin' => [
@@ -871,6 +873,7 @@ class AuthGroups extends BonfireAuthGroups
             'storerequisitions.*',
             'purchaserequisitions.*',
             'documents.*',
+            'exits.*'
             
         ],
         'developer' => [
@@ -895,7 +898,8 @@ class AuthGroups extends BonfireAuthGroups
             'storerequisitions.list',
             'storerequisitions.view',   
             'purchaserequisitions.list',
-            'purchaserequisitions.view',                      
+            'purchaserequisitions.view',     
+            'exits.*'                 
         ],
         'user' => [],
 
@@ -1269,7 +1273,8 @@ class AuthGroups extends BonfireAuthGroups
             'leaves.edit',
             'leaves.list',
             'leaves.view',
-            'departments.*'
+            'departments.*',
+            'exits.*'
         ],
         'hr_manager' => ['admin.access', 'me.edit', 'me.security'],
         'humanresources' => ['admin.access', 'me.edit', 'me.security'],

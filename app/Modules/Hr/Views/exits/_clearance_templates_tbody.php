@@ -51,7 +51,8 @@
                         hx-get="<?= $adminLink . 'clearance/templates/delete-modal/' . (int) $template['id'] ?>"
                         hx-target="#modals-container"
                         hx-trigger="click"
-                        hx-swap="innerHTML">
+                        hx-swap="innerHTML"
+                        _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
                         <?= lang('Hr.delete') ?>
                     </button>
                 </td>

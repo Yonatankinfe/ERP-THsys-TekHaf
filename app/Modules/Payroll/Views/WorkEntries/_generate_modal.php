@@ -26,20 +26,22 @@
                     <div class="row mt-2">
                         <div class="col-md-6 mb-3">
                             <label for="start_date" class="form-label"><?= lang('WorkEntries.startDate') ?> <span class="text-danger">*</span></label>
-                            <input type="date" 
+                            <input type="text" 
                                    class="form-control" 
                                    id="start_date" 
                                    name="start_date" 
                                    value="<?= isset($startDate) ? esc($startDate) : date('Y-m-01') ?>"
+                                   placeholder="YYYY-MM-DD"
                                    required>
                         </div>
                         <div class="col-md-6 mb-3">
                             <label for="end_date" class="form-label"><?= lang('WorkEntries.endDate') ?> <span class="text-danger">*</span></label>
-                            <input type="date" 
+                            <input type="text" 
                                    class="form-control" 
                                    id="end_date" 
                                    name="end_date" 
                                    value="<?= isset($endDate) ? esc($endDate) : date('Y-m-t') ?>"
+                                   placeholder="YYYY-MM-DD"
                                    required>
                         </div>
                     </div>
@@ -131,6 +133,43 @@
     const endDateInput = document.getElementById('end_date');
     const generateBtn = document.getElementById('generateBtn');
     const generateBtnText = document.getElementById('generateBtnText');
+
+    let startPicker = null;
+    let endPicker = null;
+
+    if (typeof flatpickr !== 'undefined') {
+        const today = new Date();
+        const minDate = new Date(today.getFullYear(), today.getMonth(), 1);
+        const maxDate = new Date(today.getFullYear(), today.getMonth() + 1, 0);
+
+        startPicker = flatpickr(startDateInput, {
+            dateFormat: 'Y-m-d',
+            allowInput: true,
+            defaultDate: startDateInput.value || null,
+            minDate,
+            maxDate,
+            onChange: function(selectedDates) {
+                if (selectedDates && selectedDates[0] && endPicker) {
+                    endPicker.set('minDate', selectedDates[0]);
+                }
+                validateDates();
+            },
+        });
+
+        endPicker = flatpickr(endDateInput, {
+            dateFormat: 'Y-m-d',
+            allowInput: true,
+            defaultDate: endDateInput.value || null,
+            minDate,
+            maxDate,
+            onChange: function(selectedDates) {
+                if (selectedDates && selectedDates[0] && startPicker) {
+                    startPicker.set('maxDate', selectedDates[0]);
+                }
+                validateDates();
+            },
+        });
+    }
     
     function validateDates() {
         const startDate = new Date(startDateInput.value);
@@ -147,7 +186,7 @@
     
     startDateInput.addEventListener('change', validateDates);
     endDateInput.addEventListener('change', validateDates);
-    
+
     form.addEventListener('submit', function(e) {
         if (!validateDates()) {
             e.preventDefault();
@@ -163,37 +202,67 @@
     const today = new Date();
     const currentMonth = new Date(today.getFullYear(), today.getMonth(), 1);
     const nextMonth = new Date(today.getFullYear(), today.getMonth() + 1, 0);
-    
+
     // Quick selection functions
     window.setCurrentMonth = function() {
         const firstDay = new Date(today.getFullYear(), today.getMonth(), 1);
         const lastDay = new Date(today.getFullYear(), today.getMonth() + 1, 0);
-        
-        startDateInput.value = firstDay.toISOString().split('T')[0];
-        endDateInput.value = lastDay.toISOString().split('T')[0];
+
+        const firstDayStr = firstDay.toISOString().split('T')[0];
+        const lastDayStr = lastDay.toISOString().split('T')[0];
+        if (startPicker) {
+            startPicker.setDate(firstDayStr, true);
+        } else {
+            startDateInput.value = firstDayStr;
+        }
+        if (endPicker) {
+            endPicker.setDate(lastDayStr, true);
+        } else {
+            endDateInput.value = lastDayStr;
+        }
         validateDates();
     };
-    
+
     window.setNextMonth = function() {
         const firstDay = new Date(today.getFullYear(), today.getMonth() + 1, 1);
         const lastDay = new Date(today.getFullYear(), today.getMonth() + 2, 0);
-        
-        startDateInput.value = firstDay.toISOString().split('T')[0];
-        endDateInput.value = lastDay.toISOString().split('T')[0];
+
+        const firstDayStr = firstDay.toISOString().split('T')[0];
+        const lastDayStr = lastDay.toISOString().split('T')[0];
+        if (startPicker) {
+            startPicker.setDate(firstDayStr, true);
+        } else {
+            startDateInput.value = firstDayStr;
+        }
+        if (endPicker) {
+            endPicker.setDate(lastDayStr, true);
+        } else {
+            endDateInput.value = lastDayStr;
+        }
         validateDates();
     };
-    
+
     window.setCurrentWeek = function() {
         const startOfWeek = new Date(today);
         const day = startOfWeek.getDay();
         const diff = startOfWeek.getDate() - day + (day === 0 ? -6 : 1); 
         startOfWeek.setDate(diff);
-        
+
         const endOfWeek = new Date(startOfWeek);
         endOfWeek.setDate(startOfWeek.getDate() + 6);
-        
-        startDateInput.value = startOfWeek.toISOString().split('T')[0];
-        endDateInput.value = endOfWeek.toISOString().split('T')[0];
+
+        const startOfWeekStr = startOfWeek.toISOString().split('T')[0];
+        const endOfWeekStr = endOfWeek.toISOString().split('T')[0];
+        if (startPicker) {
+            startPicker.setDate(startOfWeekStr, true);
+        } else {
+            startDateInput.value = startOfWeekStr;
+        }
+        if (endPicker) {
+            endPicker.setDate(endOfWeekStr, true);
+        } else {
+            endDateInput.value = endOfWeekStr;
+        }
         validateDates();
     };
 })();

@@ -191,17 +191,17 @@
                                             <?= lang('Payroll.bulkActions') ?>
                                         </button>
                                         <ul class="dropdown-menu">
-                                            <li><a class="dropdown-item" href="#" onclick="openBulkModal('Verified')">
+                                            <li id="bulk-action-verified"><a class="dropdown-item" href="#" onclick="openBulkModal('Verified')">
                                                 <i data-lucide="check" class="me-2" style="width: 16px; height: 16px;"></i><?= lang('Payroll.markAsVerified') ?>
                                             </a></li>
-                                                                                                    <li><hr class="dropdown-divider"></li>
-
-                                            <li><a class="dropdown-item" href="#" onclick="openBulkModal('Approved')">
+                                            <li id="bulk-divider-verified"><hr class="dropdown-divider"></li>
+                                            <li id="bulk-action-approved"><a class="dropdown-item" href="#" onclick="openBulkModal('Approved')">
                                                 <i data-lucide="check-circle" class="me-2" style="width: 16px; height: 16px;"></i><?= lang('Payroll.markAsApproved') ?>
                                             </a></li>
-                                                                                                    <li><hr class="dropdown-divider"></li>
 
-                                            <li><a class="dropdown-item" href="#" onclick="openBulkModal('Paid')">
+                                            <li id="bulk-divider-approved"><hr class="dropdown-divider"></li>
+
+                                            <li id="bulk-action-paid"><a class="dropdown-item" href="#" onclick="openBulkModal('Paid')">
                                                 <i data-lucide="dollar-sign" class="me-2" style="width: 16px; height: 16px;"></i><?= lang('Payroll.markAsPaid') ?>
                                             </a></li>
                                         </ul>
@@ -272,8 +272,13 @@
                                                 <?php endif; ?>
                                                 <td>
                                                     <div class="d-flex align-items-center">
-                                                        <div class="bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 40px; height: 40px;">
-                                                            <i data-lucide="user" class="text-primary" style="width: 20px; height: 20px;"></i>
+                                                        <div class="<?= ($sheet->status === 'Onhold') ? 'bg-warning bg-opacity-10' : 'bg-primary bg-opacity-10' ?> rounded-circle d-flex align-items-center justify-content-center me-3 position-relative" style="width: 40px; height: 40px;">
+                                                            <i data-lucide="user" class="<?= ($sheet->status === 'Onhold') ? 'text-warning' : 'text-primary' ?>" style="width: 20px; height: 20px;"></i>
+                                                            <?php if ($sheet->status === 'Onhold'): ?>
+                                                                <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-warning text-dark" style="font-size: 0.65rem; line-height: 1; padding: 0.15rem 0.35rem;">
+                                                                    !
+                                                                </span>
+                                                            <?php endif; ?>
                                                         </div>
                                                         <div>
                                                             <div class="fw-medium">
@@ -291,8 +296,8 @@
 
                                                                     $employeeName = trim(implode(' ', array_filter($nameParts, static fn ($p) => $p !== '')));
                                                                 ?>
-                                                                <a href="<?= $adminLink . 'payroll-sheet-details/' . $sheet->hash_id ?>" class="text-decoration-none">
-                                                                    <?= esc($employeeName) ?>
+                                                                <a href="<?= $adminLink . 'payroll-sheet-details/' . $sheet->hash_id ?>" class="text-decoration-none <?= ($sheet->status === 'Onhold') ? 'text-warning fw-semibold' : '' ?>">
+                                                                    <?= esc(mb_strtoupper((string) $employeeName, 'UTF-8')) ?>
                                                                 </a>
                                                             </div>
                                                             <div class="text-muted small">
@@ -314,86 +319,93 @@
                                                 </td>
                                                 <td class="text-center">
                                                     <div class="dropdown">
-                                                        <button class="btn btn-outline-secondary btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown">
-                                                            <i data-lucide="more-horizontal" style="width: 16px; height: 16px;"></i>
-                                                        </button>
-                                                        <ul class="dropdown-menu">
-                                                            <li><a class="dropdown-item" href="#" onclick="viewPayrollSheet('<?= $sheet->hash_id ?>')">
-                                                                <i data-lucide="eye" class="me-2" style="width: 16px; height: 16px;"></i><?= lang('Payroll.viewDetails') ?>
-                                                            </a></li>
+                                                        <button
+                                                            type="button"
+                                                            class="btn btn-default btn-sm dropdown-toggle btn-3-dots"
+                                                            id="actionsDropdown<?= $sheet->id ?>"
+                                                            data-bs-toggle="dropdown"
+                                                            aria-expanded="false"></button>
+                                                        <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="actionsDropdown<?= $sheet->id ?>">
+                                                            <li>
+                                                                <a class="dropdown-item" href="#" onclick="viewPayrollSheet('<?= $sheet->hash_id ?>')">
+                                                                    <i data-lucide="eye" class="me-2" style="width: 16px; height: 16px;"></i><?= lang('Payroll.viewDetails') ?>
+                                                                </a>
+                                                            </li>
                                                             <?php if ($sheet->canEdit() && ($period->status === 'Draft' || $period->status === 'Processing')): ?>
-                                                                    <li><hr class="dropdown-divider"></li>
-
-                                                                <li><a class="dropdown-item" href="#"
-                                                                    hx-get="<?= $adminLink ?>edit-sheet-modal/<?= $sheet->hash_id ?>"
-                                                                    hx-target="#modals-container"
-                                                                    hx-trigger="click"
-                                                                    hx-swap="innerHTML"
-                                                                    _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                                                    <i data-lucide="pencil" class="me-2" style="width: 16px; height: 16px;"></i><?= lang('Bonfire.edit') ?>
-                                                                </a></li>
+                                                                <li><hr class="dropdown-divider"></li>
+                                                                <li>
+                                                                    <a class="dropdown-item" href="#"
+                                                                        hx-get="<?= $adminLink ?>edit-sheet-modal/<?= $sheet->hash_id ?>"
+                                                                        hx-target="#modals-container"
+                                                                        hx-trigger="click"
+                                                                        hx-swap="innerHTML"
+                                                                        _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
+                                                                        <i data-lucide="pencil" class="me-2" style="width: 16px; height: 16px;"></i><?= lang('Bonfire.edit') ?>
+                                                                    </a>
+                                                                </li>
                                                             <?php endif; ?>
                                                             <?php if ($period->status === 'Draft' || $period->status === 'Processing'): ?>
-                                                                                                                        <li><hr class="dropdown-divider"></li>
-
-                                                                <li><a class="dropdown-item" href="#"
-                                                                    hx-get="<?= $adminLink ?>regenerate-sheet-modal/<?= $sheet->hash_id ?>"
-                                                                    hx-target="#modals-container"
-                                                                    hx-trigger="click"
-                                                                    hx-swap="innerHTML"
-                                                                    _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                                                    <i data-lucide="refresh-cw" class="me-2" style="width: 16px; height: 16px;"></i><?= lang('Payroll.regenerate') ?>
-                                                                </a></li>
+                                                                <li><hr class="dropdown-divider"></li>
+                                                                <li>
+                                                                    <a class="dropdown-item" href="#"
+                                                                        hx-get="<?= $adminLink ?>regenerate-sheet-modal/<?= $sheet->hash_id ?>"
+                                                                        hx-target="#modals-container"
+                                                                        hx-trigger="click"
+                                                                        hx-swap="innerHTML"
+                                                                        _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
+                                                                        <i data-lucide="refresh-cw" class="me-2" style="width: 16px; height: 16px;"></i><?= lang('Payroll.regenerate') ?>
+                                                                    </a>
+                                                                </li>
                                                             <?php endif; ?>
                                                             <?php if ($sheet->canVerify()): ?>
-                                                                                                                        <li><hr class="dropdown-divider"></li>
-
-                                                                <li><a class="dropdown-item" href="#"
-                                                                    hx-get="<?= $adminLink ?>verify-sheet-modal/<?= $sheet->hash_id ?>"
-                                                                    hx-target="#modals-container"
-                                                                    hx-trigger="click"
-                                                                    hx-swap="innerHTML"
-                                                                    _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                                                    <i data-lucide="check" class="me-2" style="width: 16px; height: 16px;"></i><?= lang('Payroll.markAsVerified') ?>
-                                                                </a></li>
+                                                                <li><hr class="dropdown-divider"></li>
+                                                                <li>
+                                                                    <a class="dropdown-item" href="#"
+                                                                        hx-get="<?= $adminLink ?>verify-sheet-modal/<?= $sheet->hash_id ?>"
+                                                                        hx-target="#modals-container"
+                                                                        hx-trigger="click"
+                                                                        hx-swap="innerHTML"
+                                                                        _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
+                                                                        <i data-lucide="check" class="me-2" style="width: 16px; height: 16px;"></i><?= lang('Payroll.markAsVerified') ?>
+                                                                    </a>
+                                                                </li>
                                                             <?php endif; ?>
                                                             <?php if ($sheet->canApprove()): ?>
-                                                                                                                        <li><hr class="dropdown-divider"></li>
-
-                                                                <li><a class="dropdown-item" href="#"
-                                                                    hx-get="<?= $adminLink ?>approve-sheet-modal/<?= $sheet->hash_id ?>"
-                                                                    hx-target="#modals-container"
-                                                                    hx-trigger="click"
-                                                                    hx-swap="innerHTML"
-                                                                    _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                                                    <i data-lucide="check-circle" class="me-2" style="width: 16px; height: 16px;"></i><?= lang('Payroll.markAsApproved') ?>
-                                                                </a></li>
+                                                                <li><hr class="dropdown-divider"></li>
+                                                                <li>
+                                                                    <a class="dropdown-item" href="#"
+                                                                        hx-get="<?= $adminLink ?>approve-sheet-modal/<?= $sheet->hash_id ?>"
+                                                                        hx-target="#modals-container"
+                                                                        hx-trigger="click"
+                                                                        hx-swap="innerHTML"
+                                                                        _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
+                                                                        <i data-lucide="check-circle" class="me-2" style="width: 16px; height: 16px;"></i><?= lang('Payroll.markAsApproved') ?>
+                                                                    </a>
+                                                                </li>
                                                             <?php endif; ?>
                                                             <?php if ($sheet->canMarkPaid()): ?>
-                                                                                                                        <li><hr class="dropdown-divider"></li>
-
-                                                                <li><a class="dropdown-item" href="#"
-                                                                    hx-get="<?= $adminLink ?>paid-sheet-modal/<?= $sheet->hash_id ?>"
-                                                                    hx-target="#modals-container"
-                                                                    hx-trigger="click"
-                                                                    hx-swap="innerHTML"
-                                                                    _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                                                    <i data-lucide="dollar-sign" class="me-2" style="width: 16px; height: 16px;"></i><?= lang('Payroll.markAsPaid') ?>
-                                                                </a></li>
+                                                                <li><hr class="dropdown-divider"></li>
+                                                                <li>
+                                                                    <a class="dropdown-item" href="#"
+                                                                        hx-get="<?= $adminLink ?>paid-sheet-modal/<?= $sheet->hash_id ?>"
+                                                                        hx-target="#modals-container"
+                                                                        hx-trigger="click"
+                                                                        hx-swap="innerHTML"
+                                                                        _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
+                                                                        <i data-lucide="dollar-sign" class="me-2" style="width: 16px; height: 16px;"></i><?= lang('Payroll.markAsPaid') ?>
+                                                                    </a>
+                                                                </li>
                                                             <?php endif; ?>
-
                                                             <?php if (auth()->user()->can('payroll.delete')): ?>
                                                                 <li><hr class="dropdown-divider"></li>
-
                                                                 <?php if ($sheet->canEdit() && ($period->status === 'Draft' || $period->status === 'Processing')): ?>
                                                                     <li>
                                                                         <a class="dropdown-item text-danger" href="#"
-                                                                           hx-get="<?= $adminLink ?>delete-payroll-sheet-modal/<?= $sheet->hash_id ?>"
-                                                                           hx-target="#modals-container"
-                                                                           hx-trigger="click"
-                                                                           hx-swap="innerHTML"
-                                                                           _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop"
-                                                                        >
+                                                                            hx-get="<?= $adminLink ?>delete-payroll-sheet-modal/<?= $sheet->hash_id ?>"
+                                                                            hx-target="#modals-container"
+                                                                            hx-trigger="click"
+                                                                            hx-swap="innerHTML"
+                                                                            _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
                                                                             <i data-lucide="trash-2" class="me-2" style="width: 16px; height: 16px;"></i>Delete
                                                                         </a>
                                                                     </li>
@@ -662,6 +674,12 @@ function showGenerateBranchLoader() {
     return true;
 }
 
+const bulkAllowedCurrentStatuses = {
+    'Verified': ['Draft'],
+    'Approved': ['Verified'],
+    'Paid': ['Approved'],
+};
+
 function selectAll() {
     const checkboxes = document.querySelectorAll('.sheet-checkbox');
     const selectAllCheckbox = document.getElementById('selectAllCheckbox');
@@ -669,13 +687,56 @@ function selectAll() {
     
     checkboxes.forEach(cb => cb.checked = !allChecked);
     selectAllCheckbox.checked = !allChecked;
+    updateBulkActionsVisibility();
 }
+
+function updateBulkActionsVisibility() {
+    const selectedCheckboxes = document.querySelectorAll('.sheet-checkbox:checked');
+    const statuses = Array.from(selectedCheckboxes).map(cb => (cb.dataset.status || '').trim());
+
+    const canMarkAll = (targetStatus) => {
+        if (statuses.length === 0) {
+            return false;
+        }
+
+        const allowed = bulkAllowedCurrentStatuses[targetStatus] || [];
+        return statuses.every(s => allowed.includes(s));
+    };
+
+    const showVerified = canMarkAll('Verified');
+    const showApproved = canMarkAll('Approved');
+    const showPaid = canMarkAll('Paid');
+
+    const setVisible = (id, visible) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.classList.toggle('d-none', !visible);
+    };
+
+    setVisible('bulk-action-verified', showVerified);
+    setVisible('bulk-action-approved', showApproved);
+    setVisible('bulk-action-paid', showPaid);
+
+    setVisible('bulk-divider-verified', showVerified && (showApproved || showPaid));
+    setVisible('bulk-divider-approved', showApproved && showPaid);
+}
+
+document.addEventListener('change', function (e) {
+    if (e.target && e.target.classList && e.target.classList.contains('sheet-checkbox')) {
+        updateBulkActionsVisibility();
+    }
+});
+
+document.addEventListener('DOMContentLoaded', function () {
+    updateBulkActionsVisibility();
+});
 
 function toggleSelectAll() {
     const selectAllCheckbox = document.getElementById('selectAllCheckbox');
     const checkboxes = document.querySelectorAll('.sheet-checkbox');
     
     checkboxes.forEach(cb => cb.checked = selectAllCheckbox.checked);
+    updateBulkActionsVisibility();
 }
 
 function getSelectedSheetIds() {
@@ -692,13 +753,7 @@ function openBulkModal(status) {
     }
 
     // Enforce status precedence for bulk actions
-    const allowedCurrentStatuses = {
-        'Verified': ['Draft'],
-        'Approved': ['Verified'],
-        'Paid': ['Approved'],
-    };
-
-    const allowed = allowedCurrentStatuses[status] || [];
+    const allowed = bulkAllowedCurrentStatuses[status] || [];
     const invalid = Array.from(selectedCheckboxes).filter(cb => !allowed.includes(cb.dataset.status));
 
     if (invalid.length > 0) {

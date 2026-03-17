@@ -220,6 +220,14 @@ var followedStatusSelect = document.getElementById('followed_filters_status');
 var followedDateFromInput = document.getElementById('followed_filters_date_from');
 var followedDateToInput = document.getElementById('followed_filters_date_to');
 
+if (followedAgentSelect && typeof TomSelect !== 'undefined' && !followedAgentSelect.tomselect) {
+    new TomSelect(followedAgentSelect, {
+        controlClass: 'ts-control form-control',
+        copyClassesToDropdown: false,
+        allowEmptyOption: true,
+    });
+}
+
 if (followedFilterToggleButton && followedFilterPanel) {
     followedFilterToggleButton.addEventListener('click', function() {
         if (followedFilterPanel.classList.contains('d-none')) {
@@ -310,7 +318,11 @@ if (followedSearchClearButton) {
             followedRegionSelect.value = '';
         }
         if (followedAgentSelect) {
-            followedAgentSelect.value = '';
+            if (followedAgentSelect.tomselect) {
+                followedAgentSelect.tomselect.setValue('', true);
+            } else {
+                followedAgentSelect.value = '';
+            }
         }
         if (followedStatusSelect) {
             followedStatusSelect.value = '';

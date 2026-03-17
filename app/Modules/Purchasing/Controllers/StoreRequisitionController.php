@@ -1568,11 +1568,7 @@ class StoreRequisitionController extends AdminController
         }
 
         return redirect()->back()->with('error', 'Unable to convert. Please try again.');
-    }    
-
-
-
-
+    }
 
     /**
      * Autocomplete item search for use in dynamic form fields.
