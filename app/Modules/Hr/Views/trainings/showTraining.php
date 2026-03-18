@@ -89,7 +89,7 @@ $user = new UserModel();
                             <i data-lucide="clipboard-list"></i>
                         </div>
                         <div>
-                            <label class="d-block text-muted small fw-bold text-uppercase mb-1"><?= lang('Hr.trainingName') ?></label>
+                            <label class="d-block text-muted small fw-bold text-uppercase mb-1"><?= lang('Hr.name') ?></label>
                             <h5 class="text-dark fw-bold mb-0"><?= esc($training->name) ?></h5>
                         </div>
                     </div>
@@ -188,7 +188,11 @@ $user = new UserModel();
                         </div>
                         <div>
                             <label class="d-block text-muted small fw-bold text-uppercase mb-1"><?= lang('Hr.plan') ?></label>
-                            <p class="mb-0 text-dark"><?= esc($training->plan) ?></p>
+                            <?php
+                                $planText = str_replace('_', ' ', $training->plan);
+                                $planText = ucfirst($planText);
+                            ?>
+                            <p class="mb-0 text-dark"><?= esc($planText) ?></p>
                         </div>
                     </div>
                 </div>
@@ -322,15 +326,71 @@ $user = new UserModel();
 </x-admin-box>
 
 <x-admin-box>
-    <?=
-        $getTrainingDetails->seating_arrangement.' '.$getTrainingDetails->training_hall.' '.
-        $getTrainingDetails->refreshments.' '.	
-        $getTrainingDetails->lunch.' '.
-        $getTrainingDetails->certificate.' '.		
-        $getTrainingDetails->photography.' '.		
-        $getTrainingDetails->place;
-    
+    <div class="d-flex justify-content-between align-items-center mb-4 pb-3 border-bottom">
+        <h5 class="fw-bold text-dark mb-0 d-flex align-items-center">
+            <i data-lucide="map-pin" class="text-primary me-2"></i>
+            <?= lang('Hr.venueSetup') ?>
+        </h5>
+    </div>
+
+    <?php
+    // 1. Group items in an array for cleaner code
+    $venueItems = [
+        ['icon' => 'fas fa-chair text-primary', 'label' => lang('Hr.seatingArrangement'), 'val' => $getTrainingDetails->seating_arrangement],
+        ['icon' => 'fas fa-building text-secondary', 'label' => lang('Hr.trainingHall'), 'val' => $getTrainingDetails->training_hall],
+        ['icon' => 'fas fa-coffee text-success', 'label' => lang('Hr.refreshments'), 'val' => $getTrainingDetails->refreshments],
+        ['icon' => 'fas fa-utensils text-warning', 'label' => lang('Hr.lunch'), 'val' => $getTrainingDetails->lunch],
+        ['icon' => 'fas fa-certificate text-info', 'label' => lang('Hr.certificate'), 'val' => $getTrainingDetails->certificate],
+        ['icon' => 'fas fa-camera text-danger', 'label' => lang('Hr.photography'), 'val' => $getTrainingDetails->photography],
+        ['icon' => 'fas fa-map-marker-alt text-primary', 'label' => lang('Hr.place'), 'val' => $getTrainingDetails->place],
+    ];
+
+    // 2. Filter out NULL or empty strings, BUT keep '0' so we can display "No"
+    $activeItems = array_filter($venueItems, function($item) {
+        return isset($item['val']) && $item['val'] !== '';
+    });
     ?>
+
+    <?php if (empty($activeItems)): ?>
+        <div class="text-center py-5 text-muted bg-light rounded-3 border">
+            <div class="d-inline-flex align-items-center justify-content-center bg-white rounded-circle shadow-sm mb-3" style="width: 80px; height: 80px;">
+                <i class="fas fa-map-marked-alt text-muted" style="font-size: 2rem; opacity: 0.5;"></i>
+            </div>
+            <p class="mb-0 fw-semibold fs-5"><?= lang('Hr.venueAndSetup') ?></p>
+            <small class="text-secondary">No setup details have been configured yet.</small>
+        </div>
+    <?php else: ?>
+        <div class="row g-3">
+            <?php foreach ($activeItems as $item): ?>
+                <div class="col-12 col-md-6">
+                    <div class="d-flex align-items-center justify-content-between p-3 border rounded-3 bg-light transition-all">
+                        
+                        <div class="d-flex align-items-center gap-3">
+                            <div class="bg-white shadow-sm rounded-circle d-flex align-items-center justify-content-center" style="width: 40px; height: 40px;">
+                                <i class="<?= $item['icon'] ?>"></i>
+                            </div>
+                            <strong class="text-dark mb-0"><?= $item['label'] ?></strong>
+                        </div>
+
+                        <div class="ms-2 text-end">
+                            <?php if ($item['val'] === '1' || $item['val'] === 1): ?>
+                                <span class="badge bg-success text-white rounded-pill px-3 py-2 shadow-sm">
+                                    <i class="fas fa-check me-1"></i> Yes
+                                </span>
+                            <?php elseif ($item['val'] === '0' || $item['val'] === 0): ?>
+                                <span class="badge bg-danger text-white rounded-pill px-3 py-2 shadow-sm">
+                                    <i class="fas fa-times me-1"></i> No
+                                </span>
+                            <?php else: ?>
+                                <span class="text-dark fw-medium"><?= esc($item['val']) ?></span>
+                            <?php endif; ?>
+                        </div>
+
+                    </div>
+                </div>
+            <?php endforeach; ?>
+        </div>
+    <?php endif; ?>
 </x-admin-box>
 <!-- Attachments -->
 <x-admin-box>
