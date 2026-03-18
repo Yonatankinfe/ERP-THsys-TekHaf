@@ -127,9 +127,7 @@ $documents_links = [
 </a>
 
 
-<div class="pt-3">
-
-    
+<div class="pt-3">    
     
     <!-- Dashboard -->
     <ul class="nav flex-column">
