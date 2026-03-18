@@ -1089,7 +1089,8 @@ class TrainingsController extends AdminController
 
         // Get all attendees with names and employee code
         $attendees = $this->trainingAttendeeModel->getSelectedFieldsAttendeesByTrainingIdAndUser($training->id);
-
+        $traningVenueAndRefreshmentDetails = $this->trainingAttendeeModel->where('training_id', $training->id)->first();
+        //$traningVenueAndRefreshmentDetails = $this->trainingAttendeeModel->getTraningVenueAndRefreshmentDetails($training->id);
         // Get all employees
         $employeesResult = $this->userModel->getEmployeesByUserIDList();
 
@@ -1097,6 +1098,7 @@ class TrainingsController extends AdminController
 
         $data = [
             'training' => $training,
+            'traningVenueAndRefreshmentDetails' => $traningVenueAndRefreshmentDetails,
             'attendees' => $attendees,
             'employeesResult' => $employeesResult,
             'adminLink' => $this->adminLink,
@@ -2045,19 +2047,20 @@ class TrainingsController extends AdminController
         return $this->render($view, $data);
     }
 
-    /**
+   /**
      * Re-schedule a training session.
      * @param string $hash_id
      * @return \CodeIgniter\HTTP\RedirectResponse
      */
-    public function reScheduleTraning($hash_id){
-
+    public function reScheduleTraning($hash_id)
+    {
         $training = $this->trainingsModel->getTraningByHashId($hash_id);
 
         if (! $training) {
             return redirect()->to($this->adminLink)->with('error', lang('Hr.trainingNotFound'));
         }
 
+        // ================== ONLY update the real training fields ==================
         $postData = $this->request->getPost([
             'name', 'strategy', 'start_date', 'end_date',
             'justification', 'plan_type', 'mode', 'provider', 'estimated_cost'
@@ -2067,30 +2070,46 @@ class TrainingsController extends AdminController
             return redirect()->back()->withInput()->with('error', lang('Hr.updateFailed'));
         }
 
-        // Handle attendees
+        // ================== CAPTURE VENUE + SERVICES (these go to attendees) ==================
+        $venueData = [
+            'place'              => $this->request->getPost('place'),
+            'seating_arrangement'=> $this->request->getPost('seating_arrangement'),
+            'refreshments'       => $this->request->getPost('refreshments') !== null ? 1 : 0,
+            'lunch'              => $this->request->getPost('lunch') !== null ? 1 : 0,
+            'certificate'        => $this->request->getPost('certificate') !== null ? 1 : 0,
+            'photography'        => $this->request->getPost('photography') !== null ? 1 : 0,
+        ];
+
+        // ================== HANDLE ATTENDEES ==================
         $userIds = $this->request->getPost('user_ids') ?? [];
 
-        // Hard delete existing attendees directly via DB to bypass callbacks
+        // Hard delete existing
         $this->trainingAttendeeModel->deleteTrainingAttendeesByTrainingId($training->id);
 
-
-        // Insert new attendees
+        // Re-insert with NEW venue details
         foreach ($userIds as $userId) {
             $attendeeData = [
-                'hash_id' => bin2hex(random_bytes(16)),
-                'training_id' => $training->id,
+                'hash_id'          => bin2hex(random_bytes(16)),
+                'training_id'      => $training->id,
                 'employee_user_id' => $userId,
-                'status'          => 'scheduled',
-                'place'           => $training->location ?? $postData['mode'] ?? null,
-                'created_at'      => date('Y-m-d H:i:s'),
-                'updated_at'      => date('Y-m-d H:i:s'),
+                'status'           => 'scheduled',
+
+                // ←←← THESE ARE NOW SAVED CORRECTLY ←←←
+                'place'            => $venueData['place'],
+                'seating_arrangement' => $venueData['seating_arrangement'],
+                'refreshments'     => $venueData['refreshments'],
+                'lunch'            => $venueData['lunch'],
+                'certificate'      => $venueData['certificate'],
+                'photography'      => $venueData['photography'],
+
+                'created_at'       => date('Y-m-d H:i:s'),
+                'updated_at'       => date('Y-m-d H:i:s'),
             ];
             $this->trainingAttendeeModel->insert($attendeeData);
         }
 
-        return redirect()->to($this->adminLink.'requestShow/'.$hash_id)->with('message', lang('Hr.trainingUpdated'));
-
-
+        return redirect()->to($this->adminLink.'requestShow/'.$hash_id)
+                        ->with('message', lang('Hr.trainingUpdated'));
     }
 
     /**

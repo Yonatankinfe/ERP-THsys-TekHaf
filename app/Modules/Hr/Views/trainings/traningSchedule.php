@@ -48,7 +48,7 @@ use Bonfire\Users\Models\UserModel;
                         <i data-lucide="clipboard-list"></i>
                     </div>
                     <div>
-                        <label class="d-block text-muted small fw-bold text-uppercase mb-1"><?= lang('Hr.trainingName') ?></label>
+                        <label class="d-block text-muted small fw-bold text-uppercase mb-1"><?= lang('Hr.name') ?></label>
                         <h5 class="text-dark fw-bold mb-0"><?= esc($training->name) ?></h5>
                     </div>
                 </div>
@@ -141,7 +141,13 @@ use Bonfire\Users\Models\UserModel;
                     </div>
                     <div>
                         <label class="d-block text-muted small fw-bold text-uppercase mb-1"><?= lang('Hr.plan') ?></label>
-                        <p class="mb-0 text-dark"><?= esc($training->plan) ?></p>
+                        <p class="mb-0 text-dark">
+                            <?php
+                                $planText = str_replace('_', ' ', $training->plan);
+                                $planText = ucfirst($planText);
+                            ?>    
+                            <?= esc($planText) ?>
+                        </p>
                     </div>
                 </div>
             </div>

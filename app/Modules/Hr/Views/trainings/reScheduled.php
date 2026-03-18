@@ -162,7 +162,113 @@ use Bonfire\Users\Models\UserModel;
             </div>
         </x-admin-box>
     </div>
+    <x-admin-box>
+    <!-- Venue & Setup for External -->
+    <div class="col-lg-7">
+        <div class="card border-0 h-100">
+            <div class="card-body p-4">
+                <h5 class="card-title fw-bold text-dark mb-4 d-flex align-items-center">
+                    <i data-lucide="map-pin" class="text-success me-2"></i> <?= lang('Hr.venueSetup') ?>
+                </h5>
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label small fw-bold text-secondary"><?= lang('Hr.placeLocation') ?></label>
+                        <input type="text" 
+                            class="form-control" 
+                            name="place" 
+                            placeholder="<?= lang('Hr.locationPlaceholder') ?>"
+                            value="<?= htmlspecialchars($traningVenueAndRefreshmentDetails->place ?? '') ?>">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-bold text-secondary"><?= lang('Hr.seatingArrangement') ?></label>
+                        <select class="form-select" name="seating_arrangement">
+                            <option value="<?= lang('Hr.uShape') ?>" 
+                                    <?= ($traningVenueAndRefreshmentDetails->seating_arrangement ?? '') === lang('Hr.uShape') ? 'selected' : '' ?>>
+                                <?= lang('Hr.uShape') ?>
+                            </option>
+                            <option value="<?= lang('Hr.classroom') ?>" 
+                                    <?= ($traningVenueAndRefreshmentDetails->seating_arrangement ?? '') === lang('Hr.classroom') ? 'selected' : '' ?>>
+                                <?= lang('Hr.classroom') ?>
+                            </option>
+                            <option value="<?= lang('Hr.theater') ?>" 
+                                    <?= ($traningVenueAndRefreshmentDetails->seating_arrangement ?? '') === lang('Hr.theater') ? 'selected' : '' ?>>
+                                <?= lang('Hr.theater') ?>
+                            </option>
+                            <option value="<?= lang('Hr.roundTables') ?>" 
+                                    <?= ($traningVenueAndRefreshmentDetails->seating_arrangement ?? '') === lang('Hr.roundTables') ? 'selected' : '' ?>>
+                                <?= lang('Hr.roundTables') ?>
+                            </option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
 
+    <div class="col-lg-12">
+        <div class="card border-0 shadow-sm bg-body-tertiary h-100">
+            <div class="card-body p-4">
+                <h5 class="card-title fw-bold text-dark mb-4 d-flex align-items-center">
+                    <i data-lucide="coffee" class="text-warning me-2"></i> <?= lang('Hr.services') ?>
+                </h5>
+                <div class="row g-3">
+                <!-- Refreshments -->
+                <div class="col-6">
+                    <div class="form-check form-switch p-3 bg-white border rounded d-flex justify-content-between align-items-center h-100">
+                        <label class="form-check-label fw-medium cursor-pointer" for="checkRefreshment2"><?= lang('Hr.refreshments') ?></label>
+                        <input class="form-check-input m-0" 
+                            type="checkbox" 
+                            role="switch" 
+                            id="checkRefreshment2" 
+                            name="refreshments"
+                            <?= !empty($traningVenueAndRefreshmentDetails->refreshments) ? 'checked' : '' ?>>
+                    </div>
+                </div>
+
+                <!-- Lunch -->
+                <div class="col-6">
+                    <div class="form-check form-switch p-3 bg-white border rounded d-flex justify-content-between align-items-center h-100">
+                        <label class="form-check-label fw-medium cursor-pointer" for="checkLunch2"><?= lang('Hr.lunchProvided') ?></label>
+                        <input class="form-check-input m-0" 
+                            type="checkbox" 
+                            role="switch" 
+                            id="checkLunch2" 
+                            name="lunch"
+                            <?= !empty($traningVenueAndRefreshmentDetails->lunch) ? 'checked' : '' ?>>
+                    </div>
+                </div>
+
+                <!-- Certificates -->
+                <div class="col-6">
+                    <div class="form-check form-switch p-3 bg-white border rounded d-flex justify-content-between align-items-center h-100">
+                        <label class="form-check-label fw-medium cursor-pointer" for="checkCert2"><?= lang('Hr.printCertificates') ?></label>
+                        <input class="form-check-input m-0" 
+                            type="checkbox" 
+                            role="switch" 
+                            id="checkCert2" 
+                            name="certificate"
+                            <?= !empty($traningVenueAndRefreshmentDetails->certificate) ? 'checked' : '' ?>>
+                    </div>
+                </div>
+
+                <!-- Photography -->
+                <div class="col-6">
+                    <div class="form-check form-switch p-3 bg-white border rounded d-flex justify-content-between align-items-center h-100">
+                        <label class="form-check-label fw-medium cursor-pointer" for="checkPhoto2"><?= lang('Hr.photographer') ?></label>
+                        <input class="form-check-input m-0" 
+                            type="checkbox" 
+                            role="switch" 
+                            id="checkPhoto2" 
+                            name="photography"
+                            <?= !empty($traningVenueAndRefreshmentDetails->photography) ? 'checked' : '' ?>>
+                    </div>
+                </div>
+            </div>
+            </div>
+        </div>
+    </div>
+
+    </x-admin-box>
     <!-- Step 3: Select Participants (Department Employees) -->
     <div class="mt-4">
         <x-admin-box>

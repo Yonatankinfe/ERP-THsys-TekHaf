@@ -295,6 +295,9 @@ use Bonfire\Users\Models\UserModel;
                                 <?php elseif ($attendee->status === 'not_attended'): ?>
                                     <span class="badge bg-danger"><?= lang('Hr.notAttended') ?></span>
 
+                                 <?php elseif ($attendee->status === 'scheduled'): ?>
+                                    <span class="badge bg-success"><?= lang('Hr.scheduled') ?></span>
+
                                 <?php else: ?>
                                     <span class="badge bg-secondary">
                                         <?= esc($attendee->status ?: lang('Hr.ceoPending')) ?>
