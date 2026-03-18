@@ -9,6 +9,19 @@ use App\Modules\Payroll\Models\PayrollSheetsModel;
 
 class PublicPayrollSheetController extends BaseController
 {
+    private function filterOutOnholdSheets(array $sheets): array
+    {
+        return array_values(array_filter($sheets, static function ($sheet) {
+            $status = '';
+            if (is_object($sheet)) {
+                $status = (string) ($sheet->status ?? '');
+            } elseif (is_array($sheet)) {
+                $status = (string) ($sheet['status'] ?? '');
+            }
+            return $status !== 'Onhold';
+        }));
+    }
+
     public function show(string $hashId)
     {
         $payrollPeriodsModel = model(PayrollPeriodsModel::class);
@@ -21,6 +34,7 @@ class PublicPayrollSheetController extends BaseController
 
         $selectedBranchId = (int) ($this->request->getGet('branch_id') ?? 0);
         $sheets = $payrollSheetsModel->getWithDetails($period->id, $selectedBranchId > 0 ? $selectedBranchId : null);
+        $sheets = $this->filterOutOnholdSheets($sheets);
 
         $branchesModel = model(BranchesModel::class);
         $branches = $branchesModel->getBranchesForDropdown();
