@@ -77,6 +77,47 @@ class DepartmentsModel extends Model
     }
 
     /**
+     * Get active departments + employee counts for the filter dropdown
+     * (including "No Assigned" for department_id IS NULL)
+     */
+    public function getDepartmentsWithEmployeeCounts()
+    {
+        $activeDepts = $this->getActiveDepartmentsForDropdown();
+
+        $counts = $this->db->table('employees')
+            ->select('department_id, COUNT(*) as employee_count')
+            ->where('deleted_at', null)
+            ->groupBy('department_id')
+            ->get()
+            ->getResultArray();
+
+        $countMap = [];
+        foreach ($counts as $row) {
+            $key = ($row['department_id'] === null) ? 'null' : $row['department_id'];
+            $countMap[$key] = (int) $row['employee_count'];
+        }
+
+        $noAssignedCount = $countMap['null'] ?? 0;
+
+        $departmentsList = [];
+        foreach ($activeDepts as $dept) {
+            $count = $countMap[$dept['id']] ?? 0;
+            $departmentsList[] = [
+                'id'      => $dept['id'],
+                'display' => $dept['title'] . ' (' . $count . ')'
+            ];
+        }
+
+        // "No Assigned" always at the end
+        $departmentsList[] = [
+            'id'      => 'unassigned',
+            'display' => 'No Assigned (' . $noAssignedCount . ')'
+        ];
+
+        return $departmentsList;
+    }
+
+    /**
      * get department by head employee id
      * @return Department|null
      */

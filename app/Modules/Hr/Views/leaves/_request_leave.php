@@ -1,7 +1,8 @@
 
 <div id="modal-backdrop" class="modal-backdrop fade" style="display:block;"></div>
 <div class="modal fade" id="modal" style="display:block;">
-    <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-dialog modal-xl  modal-dialog-scrollable modal-fullscreen-sm-down">
+
         <form id="rejectForm" method="post" action="<?= $adminLink . 'request-approval/' . esc($employee->hash_id) ?>" enctype="multipart/form-data">
             <div class="modal-content">
                 <div class="modal-header border-0">
@@ -9,6 +10,29 @@
                     <button type="button" class="position-absolute top-0 end-0 p-3 m-3 btn-close bg-secondary bg-opacity-10 rounded-pill" data-bs-dismiss="modal" aria-label="<?= lang('Hr.close') ?>" onclick="closeModal()"></button>
                 </div>
                 <div class="modal-body">
+                    <style>
+                        @media (max-width: 576px) {
+                            .odoo-stepper {
+                                flex-wrap: nowrap;
+                            }
+                            .odoo-stepper .step {
+                                min-width: 90px;
+                                padding: 8px 12px 8px 20px;
+                                font-size: 0.85rem;
+                            }
+                        }
+                    </style>
+                    <?php
+                        $status = strtolower((string) (($leave->status ?? null) ?: 'draft'));
+                    ?>
+                    <div class="mb-3 overflow-auto" style="max-width: 100%;">
+                        <ul class="odoo-stepper flex-nowrap" style="min-width: max-content;">
+                            <li class="step <?= $status === 'draft' ? 'active' : '' ?>"><?= lang('Hr.statusDraft') ?></li>
+                            <li class="step <?= in_array($status, ['pending', 'pending', 'pending'], true) ? 'active' : '' ?>"><?= lang('Hr.pending') ?></li>
+                            <li class="step <?= $status === 'approval' ? 'active' : '' ?>"><?= lang('Hr.approvalOrReject') ?></li>
+                        </ul>
+                    </div>
+                    
                     <div class="row g-3 mb-4">
                         <div class="col-md-6">
                             <label for="name"><?= lang('Hr.name') ?> <span class="text-danger">*</span></label>

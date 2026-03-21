@@ -10,6 +10,30 @@
                 </div>
 
                 <div class="modal-body">
+                    
+                    <style>
+                        @media (max-width: 576px) {
+                            .odoo-stepper {
+                                flex-wrap: nowrap;
+                            }
+                            .odoo-stepper .step {
+                                min-width: 90px;
+                                padding: 8px 12px 8px 20px;
+                                font-size: 0.85rem;
+                            }
+                        }
+                    </style>
+                    <?php
+                        $status = strtolower((string) (($leave->status ?? null) ?: 'draft'));
+                    ?>
+                    <div class="mb-3 overflow-auto" style="max-width: 100%;">
+                        <ul class="odoo-stepper flex-nowrap" style="min-width: max-content;">
+                            <li class="step <?= $status === 'draft' ? 'active' : '' ?>"><?= lang('Hr.statusDraft') ?></li>
+                            <li class="step <?= in_array($status, ['pending', 'pending', 'pending'], true) ? 'active' : '' ?>"><?= lang('Hr.pending') ?></li>
+                            <li class="step <?= $status === 'approval' ? 'active' : '' ?>"><?= lang('Hr.approvalOrReject') ?></li>
+                        </ul>
+                    </div>
+
                     <div class="row g-3 mb-4">
                         <div class="col-md-6">
                             <label for="name"><?= lang('Hr.name') ?> <span class="text-danger">*</span></label>

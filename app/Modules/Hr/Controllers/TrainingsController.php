@@ -1718,7 +1718,7 @@ class TrainingsController extends AdminController
                     'end'   => $t->end_date && $t->end_date !== '0000-00-00'
                         ? date('Y-m-d', strtotime($t->end_date . ' +1 day'))
                         : null,
-                    'url'   => site_url(ADMIN_AREA . '/trainings/requestShow/' . $t->hash_id),
+                    'url'   => site_url(ADMIN_AREA . '/hr/trainings/requestShow/' . $t->hash_id),
                 ];
 
                 $color = match ($t->status) {
@@ -2012,7 +2012,7 @@ class TrainingsController extends AdminController
                     'end'   => !empty($t->end_date) && $t->end_date !== '0000-00-00'
                         ? date('Y-m-d', strtotime($t->end_date . ' +1 day'))
                         : null,
-                    'url'   => site_url(ADMIN_AREA . '/trainings/requestShow/' . ($t->hash_id ?? '')),
+                    'url'   => site_url(ADMIN_AREA . '/hr/trainings/requestShow/' . ($t->hash_id ?? '')),
                 ];
 
                 $event['backgroundColor'] = $event['borderColor'] = match ($t->status) {
