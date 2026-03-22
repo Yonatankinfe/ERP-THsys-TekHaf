@@ -58,4 +58,17 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Items\Controllers'], sta
     $routes->get('items/spec-parameters/(:num)', 'SpecificationParameterController::edit/$1', ['as' => 'spec-parameter-edit']);
     $routes->get('items/spec-parameters/(:num)/delete', 'SpecificationParameterController::delete/$1', ['as' => 'spec-parameter-delete']);
     $routes->post('items/spec-parameters/validateField/(:any)', 'SpecificationParameterController::validateField/$1');
+
+
+    // Items Adjustment Routes
+    $routes->group('items/adjustment', static function ($routes) {
+        $routes->match(['GET', 'POST'], '/', 'ItemsAdjustmentController::list', ['as' => 'items-adjustment-list']);    
+        $routes->get('create', 'ItemsAdjustmentController::create', ['as' => 'items-adjustment-create']);
+        $routes->post('store', 'ItemsAdjustmentController::store', ['as' => 'items-adjustment-store']);
+        $routes->get('history/(:num)', 'ItemsAdjustmentController::history/$1', ['as' => 'items-adjustment-history']);
+        $routes->get('get-stock/(:num)', 'ItemsAdjustmentController::getItemStock/$1', ['as' => 'items-adjustment-getStock']);
+        $routes->get('searchItem', 'ItemsAdjustmentController::searchItem');
+        $routes->get('get-data', 'ItemsAdjustmentController::getItemAdjustmentData');
+});
+
 });

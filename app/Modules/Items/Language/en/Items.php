@@ -19,6 +19,8 @@ return [
     'excerpt'           => 'Excerpt',
     'updated'           => 'Updated',
     'itemsClassByCat'   => 'Items classified by category',
+    'itemName'          => 'Item name',
+    
     // filter           
     'headingCategory'   => 'Category',
     'headingCreated'    => 'Created',
@@ -58,6 +60,7 @@ return [
     'author_email'  => 'Author email',
     'itemTitle2'  => 'Title',
     'itemCode'  => 'Code',
+    'itemCode2'          => 'Item code',
     'itemDescription'  => 'Description',
     'itemQuantity'  => 'Quantity',
     'itemQuantityOnHand'  => 'Qty on hand',
@@ -173,4 +176,50 @@ return [
 
     'codeAlreadyExists'         => 'This code is already in use. Could belong to a current or a deleted item.',
     'titleAlreadyExists'         => 'This title is already in use. Could belong to a current or a deleted item.',
+
+ // Items Adjustment
+    'adjustmentTitle' => 'Item adjustment',
+    'adjustmentCreate' => 'Create item adjustment',
+    'adjustmentHistory' => 'Adjustment history',
+    'adjustmentSuccess' => 'Item adjusted successfully!',
+    'adjustmentSuccessDetail' => 'Item "{0}" stock adjusted. New stock: {1}',
+    'adjustmentFailed' => 'Failed to adjust stock',
+    'adjustmentDate' => 'Adjustment date',
+    'adjustmentType' => 'Adjustment type',
+    'adjustmentList' => 'Adjustment list',
+    'date' => 'Date',
+    'new' => 'New',
+    'create' => 'Create',
+    'newAdjustment' => 'New adjustment',
+    
+    // Adjustment Types
+    'typeAdd' => 'Add stock',
+    'typeSubtract' => 'Subtract stock',
+    'typeSet' => 'Set stock',
+    'type' => 'type',
+    
+    // Fields
+    'selectItem' => 'Select item',
+    'quantity' => 'Quantity',
+    'reason' => 'Reason',
+    'reasonToAdjust' => 'Reason to adjust',
+    'notes' => 'Notes',
+    'referenceNo' => 'Reference no.',
+    'previousStock' => 'Previous stock',
+    'newStock' => 'New stock',
+    'adjustedBy' => 'Adjusted by',
+    'saveAdjustment' => 'Save adjustment',
+    'save' => 'Save',
+    'search'    => 'Search',
+    'createdAt'    => 'Created at',
+    
+    // Messages
+    'itemNotFound' => 'Item not found',
+    'noAdjustments' => 'No adjustments found',
+    
+    // Buttons
+    'adjustStock' => 'Adjust stock',
+    'adjustAnother' => 'Adjust another item',
+    'viewHistory' => 'View history',
+
 ];

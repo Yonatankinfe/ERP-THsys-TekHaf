@@ -565,7 +565,6 @@ class AuthGroups extends BonfireAuthGroups
         'parts.delete' => 'Can delete existing parts',
         'parts.settings' => 'Can manage parts settings in admin area',
 
-
         // Maintenance reports module related permissions:
         'maintenancereport.list' => 'Can view list of maintenance reports',
         'maintenancereport.view' => 'Can view maintenance reports details',
@@ -574,7 +573,6 @@ class AuthGroups extends BonfireAuthGroups
         'maintenancereport.delete' => 'Can delete existing maintenance reports',
         'maintenancereport.settings' => 'Can manage maintenance reports settings in admin area',
 
-
         // Inventory reports module related permissions:
         'inventoryreport.list' => 'Can view list of inventory reports',
         'inventoryreport.view' => 'Can view inventory reports details',
@@ -582,7 +580,6 @@ class AuthGroups extends BonfireAuthGroups
         'inventoryreport.edit' => 'Can edit existing inventory reports',
         'inventoryreport.delete' => 'Can delete existing inventory reports',
         'inventoryreport.settings' => 'Can manage inventory reports settings in admin area',
-
         
         /*
         |--------------------------------------------------------------------------
@@ -649,8 +646,7 @@ class AuthGroups extends BonfireAuthGroups
         'purchaseorders.approve' => 'Can approve a pending purchase order',
         'purchaseorders.send' => 'Can send purchase orders to vendors',
         'purchaseorders.reject' => 'Can reject a pending purchase order',
-        'purchaseorders.settings' => 'Can manage purchase order settings in admin area',
-        
+        'purchaseorders.settings' => 'Can manage purchase order settings in admin area',        
         
         /*
         |--------------------------------------------------------------------------
@@ -728,6 +724,20 @@ class AuthGroups extends BonfireAuthGroups
         'stocktransfer.approve' => 'Can approve a stock transfer voucher',
         'stocktransfer.reject' => 'Can reject a stock transfer voucher',
         'stocktransfer.settings' => 'Can manage stock transfer voucher settings in admin area',
+
+        /*
+        |--------------------------------------------------------------------------
+        | Items Adjustment Permissions
+        |--------------------------------------------------------------------------
+        | These are permissions for managing the items adjustment, including creation,
+        | editing, and the deleting.
+        */         
+        'itemsadjustment.list' => 'Can view list of items adjustments',
+        'itemsadjustment.view' => 'Can view items adjustment details',
+        'itemsadjustment.create' => 'Can create new items adjustments',
+        'itemsadjustment.edit' => 'Can edit existing items adjustments',
+        'itemsadjustment.delete' => 'Can delete existing items adjustments',
+        'itemsadjustment.settings' => 'Can manage items adjustments settings in admin area',        
 
         /*
         |--------------------------------------------------------------------------
@@ -814,6 +824,7 @@ class AuthGroups extends BonfireAuthGroups
             'warehouselocations.*',
             'stocktransfer.*',
             'suppliers.*',
+            'itemsadjustment.*',
             'employees.*',
             'jobs.*',
             'personnels.*',
@@ -1090,7 +1101,10 @@ class AuthGroups extends BonfireAuthGroups
             'storerequisitions.view',   
             'purchaserequisitions.list',
             'purchaserequisitions.view',
-            'purchaserequisitions.settings',                     
+            'purchaserequisitions.settings',  
+            'itemsadjustment.list',
+            'itemsadjustment.view',
+            'warehouselocations.list',                   
         ],
         'finance' => [
             'admin.access',
@@ -1130,6 +1144,9 @@ class AuthGroups extends BonfireAuthGroups
             'purchaserequisitions.list',
             'purchaserequisitions.view',
             'purchaserequisitions.settings',
+            'itemsadjustment.list',
+            'itemsadjustment.view',
+            'warehouselocations.list', 
 
         ],
         'finance_payroll' => [
@@ -1148,7 +1165,10 @@ class AuthGroups extends BonfireAuthGroups
             'salesreports.*',
             'purchaserequisitions.list',
             'purchaserequisitions.view',
-            'purchaserequisitions.settings',            
+            'purchaserequisitions.settings',  
+            'itemsadjustment.list',
+            'itemsadjustment.view',
+            'warehouselocations.list',           
         ],
         'procurement' => [
             'admin.access',
@@ -1170,7 +1190,8 @@ class AuthGroups extends BonfireAuthGroups
             'storeissuevouchers.*',
             'warehouselocations.*',
             'stocktransfer.*',
-            'suppliers.*',            
+            'suppliers.*',   
+            'itemsadjustment.*',         
                    
         ],
         'procurement_manager' => [
@@ -1193,7 +1214,9 @@ class AuthGroups extends BonfireAuthGroups
             'storeissuevouchers.*',
             'warehouselocations.*',
             'stocktransfer.*',
-            'suppliers.*',            
+            'suppliers.*',  
+            'stocktransfer.*',
+            'itemsadjustment.*',            
                    
         ],
         'procurement_officer' => [
@@ -1257,6 +1280,7 @@ class AuthGroups extends BonfireAuthGroups
             'storeissuevouchers.*',
             'warehouselocations.*',
             'stocktransfer.*',
+            'itemadjustment.*',
             'suppliers.*',
             'leaves.create',
             'leaves.edit',
@@ -1492,10 +1516,7 @@ class AuthGroups extends BonfireAuthGroups
             'purchaserequisitions.list',
             'purchaserequisitions.view',
             'purchaserequisitions.settings',
-
         ],
-
-
 
     ];
 }

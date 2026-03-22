@@ -53,8 +53,10 @@ $inventory_links = [
     lang('Items.itemTitle') => 'items',
     lang('Parts.partTitle') => 'parts',
     lang('VehiclesIdentification.vehicleTitle') => 'tractors',
+    //lang('Items.warehouseLocationsTitle') => 'inventory/warehouse-locations',
+    lang('Inventory.stockTransferVoucherTitle') => 'inventory/stock-transfer',
+    lang('Items.adjustmentTitle') => 'items/adjustment',
 ];
-
 
 $vehicle_links = [
     lang('Vehicles.vehicleTitle') => 'vehicles',
