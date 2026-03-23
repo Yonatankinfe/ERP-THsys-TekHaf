@@ -92,6 +92,7 @@ class EmployeesController extends AdminController
     protected $vehicleAssignmentModel;
     protected $employeeBenefitModel;
     protected $employeeBankModel;
+    protected $positionModel;
     protected $pensionRulesModel;
     protected $benefitTypeModel;
     protected $date;
@@ -154,6 +155,7 @@ class EmployeesController extends AdminController
         $this->benefitTypeModel = new BenefitTypesModel();
         $this->UserIdentityModel = new UserIdentityModel();
         $this->documentTypeModel = new DocumentTypeModel();
+        $this->positionModel = new PositionsModel();
     }
 
     /**
@@ -170,10 +172,10 @@ class EmployeesController extends AdminController
         // Keep only what we need for stats & dropdowns (very fast)
         $employeesForStats = $this->employeesModel->findAllWithLatestPosition();
 
-        $uniqueJobTitles = array_unique(array_column($employeesForStats, 'job_title'));
         $underPensionCount = count(array_filter($employeesForStats, fn($e) => $e->is_under_pension === 'Yes'));
-
         $counts = $this->employeesModel->getEmploymentStatusCounts();
+        $positionsWithCounts = $this->positionModel->getPositionsWithEmployeeCounts();
+        $branchesWithCounts = $this->branchesModel->getBranchesWithEmployeeCounts();
 
         $data = [
             "employeeStatusCounts"     => $counts["active_or_probation"],
@@ -182,7 +184,8 @@ class EmployeesController extends AdminController
             "probationEmployeeCount"   => $counts["probation"],
             "suspendedEmployeeCount"   => $counts["suspended"],
             "underPensionCount"        => $underPensionCount,
-            "uniqueJobTitles"          => $uniqueJobTitles,
+            "positionsWithCounts"      => $positionsWithCounts,
+            "branchesWithCounts"       => $branchesWithCounts,   // ← NEW
             "adminLink"                => $this->adminLink,
             "backLink"                 => $this->backLink,
         ];
@@ -217,11 +220,13 @@ class EmployeesController extends AdminController
         $salaryOp     = $this->request->getVar('salary_op') ?? '=';
         $salaryAmt    = (float) $this->request->getVar('salary_amt');
         $isSupervisor = $this->request->getVar('is_supervisor');
+        $department   = $this->request->getVar('department');
+        $branch       = $this->request->getVar('branch');
 
         $result = $this->employeesModel->getFilteredEmployeesForDatatable(
             $tab, $search, $jobTitle, $gender, $status, $pension,
             $hireFrom, $hireTo, $birthFrom, $birthTo,
-            $salaryOp, $salaryAmt, $isSupervisor
+            $salaryOp, $salaryAmt, $isSupervisor,$department,$branch
         );
 
         return $this->response->setJSON([

@@ -124,6 +124,46 @@ class BranchesModel extends Model
     }
 
     /**
+     * Get approved branches + employee counts for the filter dropdown
+     * (including "Not Assigned" for branch_id IS NULL or 0)
+     */
+    public function getBranchesWithEmployeeCounts()
+    {
+        $approvedBranches = $this->getApprovedBranches();
+
+        $counts = $this->db->table('employees')
+            ->select('branch_id, COUNT(*) as employee_count')
+            ->where('deleted_at', null)
+            ->groupBy('branch_id')
+            ->get()->getResultArray();
+
+        $countMap = [];
+        foreach ($counts as $row) {
+            $key = ($row['branch_id'] === null || $row['branch_id'] == 0) ? 'null' : $row['branch_id'];
+            $countMap[$key] = (int)$row['employee_count'];
+        }
+
+        $noAssignedCount = $countMap['null'] ?? 0;
+
+        $list = [];
+        foreach ($approvedBranches as $branch) {
+            $count = $countMap[$branch->id] ?? 0;
+            $list[] = [
+                'id'      => $branch->id,
+                'display' => trim($branch->branch_name ?? 'Unnamed') . ' (' . $count . ')'
+            ];
+        }
+
+        // Not Assigned
+        $list[] = [
+            'id'      => 'unassigned',
+            'display' => 'Not Assigned (' . $noAssignedCount . ')'
+        ];
+
+        return $list;
+    }
+
+    /**
      * Get the name (branch_name) of a branch by its ID
      *
      * @param int $id

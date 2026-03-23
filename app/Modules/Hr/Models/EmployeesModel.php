@@ -224,7 +224,9 @@ class EmployeesModel extends Model
         ?string $birthTo = null,
         string $salaryOp = '=',
         float $salaryAmt = 0,
-        ?string $isSupervisor = null
+        ?string $isSupervisor = null,
+        $department = null,
+        $branch = null
     ): array
     {
         $builder = $this->builder();
@@ -271,7 +273,20 @@ class EmployeesModel extends Model
         }
 
         // Simple filters
-        if ($jobTitle)     $builder->where('COALESCE(p.title, employees.job_title)', $jobTitle);
+        if (!empty($jobTitle)) {
+            if ($jobTitle === 'unassigned') {
+                $builder->where('ep.position_id IS NULL');
+            } else {
+                $builder->where('ep.position_id', (int)$jobTitle);
+            }
+        }        
+        if (!empty($branch)) {
+            if ($branch === 'unassigned') {
+                $builder->where('employees.branch_id IS NULL OR employees.branch_id = 0');
+            } else {
+                $builder->where('employees.branch_id', (int)$branch);
+            }
+        }
         if ($gender)       $builder->where('employees.gender', $gender);
         if ($status)       $builder->where('employees.employment_status', $status);
         if ($pension)      $builder->where('employees.is_under_pension', $pension);
@@ -282,7 +297,13 @@ class EmployeesModel extends Model
         if ($hireTo)    $builder->where('employees.hire_date <=', $hireTo);
         if ($birthFrom) $builder->where('employees.date_of_birth >=', $birthFrom);
         if ($birthTo)   $builder->where('employees.date_of_birth <=', $birthTo);
-
+        if (!empty($department)) {
+            if ($department === 'unassigned') {
+                $builder->where('department_id IS NULL');
+            } else {
+                $builder->where('department_id', $department);
+            }
+        }
         // Salary
         if ($salaryAmt > 0) {
             switch ($salaryOp) {

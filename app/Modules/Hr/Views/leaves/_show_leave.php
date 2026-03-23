@@ -1,12 +1,58 @@
 <div id="modal-backdrop" class="modal-backdrop fade" style="display:block;"></div>
 <div class="modal fade" id="modal" style="display:block;" tabindex="-1" aria-labelledby="leaveDetailsModalLabel" aria-modal="true" role="dialog">
 <div class="modal-dialog modal-lg modal-dialog-scrollable modal-dialog-centered">
+
             <div class="modal-content">
             <div class="modal-header border-0">
                 <h5 class="modal-title" id="leaveDetailsModalLabel"><?= lang('Hr.requestDetails') ?></h5>
                 <button type="button" class="position-absolute top-0 end-0 p-3 m-3 btn-close bg-secondary bg-opacity-10 rounded-pill" data-bs-dismiss="modal" aria-label="<?= lang('Branches.close') ?>" onclick="closeModal()"></button>
             </div>
             <div class="modal-body border-0">
+                
+                 <style>
+                        @media (max-width: 576px) {
+                            .odoo-stepper {
+                                flex-wrap: nowrap;
+                            }
+                            .odoo-stepper .step {
+                                min-width: 90px;
+                                padding: 8px 12px 8px 20px;
+                                font-size: 0.85rem;
+                            }
+                        }
+                    </style>
+                    <?php
+                        $status = strtolower((string) (($leave->status ?? null) ?: 'draft'));
+                    ?>
+                    <div class="mb-3 overflow-auto" style="max-width: 100%;">
+                        <ul class="odoo-stepper flex-nowrap" style="min-width: max-content;">
+                            
+                            <li class="step <?= $status === 'draft' ? 'active' : '' ?>">
+                                <?= lang('Hr.statusDraft') ?>
+                            </li>
+
+                            <li class="step <?= $status === 'pending' ? 'active' : '' ?>">
+                                <?= lang('Hr.pending') ?>
+                            </li>
+
+                            <?php if ($status === 'approved'): ?>
+                                <li class="step active">
+                                    <?= lang('Hr.approved') ?>
+                                </li>
+
+                            <?php elseif ($status === 'rejected'): ?>
+                                <li class="step active">
+                                    <?= lang('Hr.rejected') ?>
+                                </li>
+
+                            <?php else: ?>
+                                <li class="step">
+                                    <?= lang('Hr.approvalOrReject') ?>
+                                </li>
+                            <?php endif; ?>
+
+                        </ul>
+                    </div>
                 
                 <div class="card shadow-sm border-0 mb-4">
                     <div class="card-body">

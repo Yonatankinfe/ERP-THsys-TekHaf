@@ -45,6 +45,53 @@ class PositionsModel extends Model
     }
 
     /**
+     * Get active positions + employee counts for the filter dropdown
+     * (including "Not Assigned")
+     */
+    public function getPositionsWithEmployeeCounts(): array
+    {
+        // Current assignments count (only active employees)
+        $counts = $this->db->table('employee_positions ep')
+            ->select('ep.position_id, COUNT(DISTINCT ep.employee_id) as emp_count')
+            ->join('employees e', 'e.id = ep.employee_id AND e.deleted_at IS NULL', 'inner')
+            ->where('ep.end_date IS NULL OR ep.end_date = "0000-00-00"')
+            ->groupBy('ep.position_id')
+            ->get()->getResultArray();
+
+        $countMap = [];
+        foreach ($counts as $row) {
+            $countMap[$row['position_id']] = (int)$row['emp_count'];
+        }
+
+        // Active positions
+        $activePositions = $this->getActivePositions();
+
+        $list = [];
+        foreach ($activePositions as $pos) {
+            $count = $countMap[$pos->id] ?? 0;
+            $list[] = [
+                'id'      => $pos->id,
+                'display' => trim($pos->title) . ' (' . $count . ')'
+            ];
+        }
+
+        // Not Assigned
+        $totalEmployees = $this->db->table('employees')
+            ->where('deleted_at', null)
+            ->countAllResults();
+
+        $assignedCount = array_sum($countMap);
+        $unassignedCount = $totalEmployees - $assignedCount;
+
+        $list[] = [
+            'id'      => 'unassigned',
+            'display' => 'Not Assigned (' . $unassignedCount . ')'
+        ];
+
+        return $list;
+    }
+
+    /**
      * Get all the postision that are active
      * 
      * @param Array
