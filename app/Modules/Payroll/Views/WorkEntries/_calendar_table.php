@@ -66,22 +66,22 @@
                                             <?php if ($entry->getAttendanceStatus() === 'Present'): ?>
                                                 <div class="bg-success rounded" style="width: 30px; height: 20px; margin: 0 auto;" 
                                                      title="<?= lang('WorkEntries.presentHours', ['hours' => number_format($entry->getTotalHours(), 1)]) ?>"
-                                                     onclick="showWorkEntry('<?= $entry->hash_id ?>')">
+                                                     onclick="openWorkEntryModal('<?= $entry->hash_id ?>')">
                                                 </div>
                                             <?php elseif ($entry->getAttendanceStatus() === 'Clocked In'): ?>
                                                 <div class="bg-info rounded" style="width: 30px; height: 20px; margin: 0 auto;" 
                                                      title="<?= lang('WorkEntries.clockedIn') ?>"
-                                                     onclick="showWorkEntry('<?= $entry->hash_id ?>')">
+                                                     onclick="openWorkEntryModal('<?= $entry->hash_id ?>')">
                                                 </div>
                                             <?php elseif ($entry->absent): ?>
                                                 <div class="bg-danger rounded" style="width: 30px; height: 20px; margin: 0 auto;" 
                                                      title="<?= lang('WorkEntries.absent') ?>"
-                                                     onclick="showWorkEntry('<?= $entry->hash_id ?>')">
+                                                     onclick="openWorkEntryModal('<?= $entry->hash_id ?>')">
                                                 </div>
                                             <?php else: ?>
                                                 <div class="bg-secondary rounded" style="width: 30px; height: 20px; margin: 0 auto;" 
                                                      title="<?= lang('WorkEntries.notClocked') ?>"
-                                                     onclick="showWorkEntry('<?= $entry->hash_id ?>')">
+                                                     onclick="openWorkEntryModal('<?= $entry->hash_id ?>')">
                                                 </div>
                                             <?php endif; ?>
                                             
@@ -103,7 +103,7 @@
                                             <?php endif; ?>
                                         <?php else: ?>
                                             <!-- Weekend/Holiday - Now Clickable for Overtime -->
-                                            <div class="position-relative" style="cursor: pointer;" onclick="showWorkEntry('<?= $entry->hash_id ?>')">
+                                            <div class="position-relative" style="cursor: pointer;" onclick="openWorkEntryModal('<?= $entry->hash_id ?>')">
                                                 <div class="bg-light border rounded" style="width: 30px; height: 20px; margin: 0 auto; display: flex; align-items: center; justify-content: center;" 
                                                      title="<?= $entry->is_holiday ? lang('WorkEntries.holiday') : lang('WorkEntries.weekend') ?> - Click to add overtime">
                                                     <span class="text-muted" style="font-size: 0.75rem; font-weight: 600;">

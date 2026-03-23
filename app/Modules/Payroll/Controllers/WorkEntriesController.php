@@ -201,6 +201,42 @@ class WorkEntriesController extends AdminController
         return $this->render($view, $data);
     }
 
+    public function editModal($hashId)
+    {
+        if (! auth()->user()->can('payroll.edit')) {
+            return $this->response->setStatusCode(403)->setBody(lang('Bonfire.notAuthorized'));
+        }
+
+        $workEntry = $this->workEntriesModel->findByHashId($hashId);
+
+        if ($workEntry === null) {
+            return $this->response->setStatusCode(404)->setBody('Work entry not found.');
+        }
+
+        $companyModel  = model('App\Modules\Company\Models\CompanyWorkSettingsModel');
+        $workSettings  = $companyModel->first();
+        $companyWorkSettings = [
+            'daily_work_hours' => $workSettings->daily_work_hours ?? 8,
+            'break_hours' => $workSettings->break_hours ?? 1,
+            'work_start_time' => $workSettings->work_start_time ?? '08:30',
+            'work_end_time' => $workSettings->work_end_time ?? '17:30',
+        ];
+
+        $employeesModel = model(EmployeesModel::class);
+        $employee       = $employeesModel->find($workEntry->employee_id);
+
+        helper('form');
+
+        return view($this->viewPrefix . '_edit_modal', [
+            'workEntriesView' => $this->viewPrefix,
+            'workEntry' => $workEntry,
+            'employee' => $employee,
+            'adminLink' => $this->adminLink,
+            'companyWorkSettings' => $companyWorkSettings,
+            'errors' => [],
+        ]);
+    }
+
     /**
      * Save work entry changes
      */
@@ -210,17 +246,30 @@ class WorkEntriesController extends AdminController
         $hashId = $this->request->getPost('hash_id');
         $currentUrl = $this->adminLink . ($hashId ? 'edit/' . $hashId : '');
 
+        $isHtmx = $this->request->hasHeader('HX-Request');
+
+
         if (! auth()->user()->can('payroll.edit')) {
+            if ($isHtmx) {
+                return $this->response->setStatusCode(403)->setBody(lang('Bonfire.notAuthorized'));
+            }
+
             return redirect()->to($currentUrl)->with('error', lang('Bonfire.notAuthorized'));
         }
+
 
         $workEntry = $workEntryId !== null
             ? $this->workEntriesModel->find($workEntryId)
             : new WorkEntry();
 
         if ($workEntry === null) {
+            if ($isHtmx) {
+                return $this->response->setStatusCode(404)->setBody('Work entry not found.');
+            }
+
             return redirect()->to($currentUrl)->withInput()->with('error', 'Work entry not found.');
         }
+
 
         $allowedFields = [
             'clock_in', 'clock_out', 'work_time', 'overtime_time',
@@ -234,24 +283,88 @@ class WorkEntriesController extends AdminController
             
             if (in_array($field, ['absent', 'is_weekend', 'is_holiday'])) {
                 $workEntry->{$field} = $value ? 1 : 0;
-            }
-            elseif ($value !== null) {
+            } elseif ($value !== null) {
                 $workEntry->{$field} = $value;
             }
         }
+
+        $normalOvertime  = (float) ($workEntry->normal_days_overtime ?? 0);
+        $nightOvertime   = (float) ($workEntry->night_overtime ?? 0);
+        $weekendOvertime = (float) ($workEntry->weekend_overtime ?? 0);
+        $holidayOvertime = (float) ($workEntry->holiday_overtime ?? 0);
+
+        $totalOvertime = $normalOvertime + $nightOvertime + $weekendOvertime + $holidayOvertime;
+
+        if ((int) ($workEntry->absent ?? 0) === 1) {
+            $totalOvertime = 0.0;
+            $workEntry->normal_days_overtime = 0;
+            $workEntry->night_overtime = 0;
+            $workEntry->weekend_overtime = 0;
+            $workEntry->holiday_overtime = 0;
+        }
+
+        $workEntry->calculated_overtime_hours = $totalOvertime;
+        $workEntry->overtime_time = $totalOvertime;
 
         $validation = Services::validation();
         $validation->setRules($this->workEntriesModel->validationRules);
 
         if (! $validation->run($workEntry->toArray())) {
+            if ($isHtmx) {
+                $companyModel  = model('App\\Modules\\Company\\Models\\CompanyWorkSettingsModel');
+                $workSettings  = $companyModel->first();
+                $companyWorkSettings = [
+                    'daily_work_hours' => $workSettings->daily_work_hours ?? 8,
+                    'break_hours' => $workSettings->break_hours ?? 1,
+                    'work_start_time' => $workSettings->work_start_time ?? '08:30',
+                    'work_end_time' => $workSettings->work_end_time ?? '17:30',
+                ];
+
+                $employeesModel = model(EmployeesModel::class);
+                $employee       = $employeesModel->find($workEntry->employee_id);
+
+                helper('form');
+
+                return $this->response
+                    ->setStatusCode(422)
+                    ->setBody(view($this->viewPrefix . '_edit_modal', [
+                        'workEntriesView' => $this->viewPrefix,
+                        'workEntry' => $workEntry,
+                        'employee' => $employee,
+                        'adminLink' => $this->adminLink,
+                        'companyWorkSettings' => $companyWorkSettings,
+                        'errors' => $validation->getErrors(),
+                    ]));
+            }
+
             return redirect()->to($currentUrl)->withInput()->with('errors', $validation->getErrors());
         }
 
         if ($this->workEntriesModel->save($workEntry)) {
+            if ($isHtmx) {
+                $entryDate = $workEntry->date ?? null;
+                $year  = $entryDate ? (int) date('Y', strtotime($entryDate)) : (int) date('Y');
+                $month = $entryDate ? (int) date('n', strtotime($entryDate)) : (int) date('n');
+
+                return $this->response
+                    ->setHeader('HX-Trigger', json_encode([
+                        'closeModal' => true,
+                        'refreshWorkEntriesCalendar' => [
+                            'year' => $year,
+                            'month' => $month,
+                        ],
+                    ]))
+                    ->setStatusCode(204);
+            }
+
             return redirect()->to($this->adminLink)->with('message', 'Work entry updated successfully.');
-        } else {
-            return redirect()->to($currentUrl)->withInput()->with('error', 'Failed to update work entry.');
         }
+
+        if ($isHtmx) {
+            return $this->response->setStatusCode(500)->setBody('Failed to update work entry.');
+        }
+
+        return redirect()->to($currentUrl)->withInput()->with('error', 'Failed to update work entry.');
     }
 
     /**

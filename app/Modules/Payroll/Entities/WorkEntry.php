@@ -61,6 +61,7 @@ class WorkEntry extends Entity
         'work_time'                 => 'float',
         'overtime_time'             => 'float',
         'normal_days_overtime'      => 'float',
+        'night_overtime'            => 'float',
         'weekend_overtime'          => 'float',
         'holiday_overtime'          => 'float',
         'is_weekend'                => 'boolean',
