@@ -124,6 +124,7 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Payroll\Controllers'], s
             $routes->post('generate', 'WorkEntriesController::generateEntries', ['as' => 'payroll-work-entries-generate']);
             $routes->get('show/(:segment)', 'WorkEntriesController::show/$1', ['as' => 'payroll-work-entries-show']);
             $routes->get('edit/(:segment)', 'WorkEntriesController::edit/$1', ['as' => 'payroll-work-entries-edit']);
+            $routes->get('edit-modal/(:segment)', 'WorkEntriesController::editModal/$1', ['as' => 'payroll-work-entries-edit-modal']);
             $routes->post('save', 'WorkEntriesController::save', ['as' => 'payroll-work-entries-save']);
             $routes->post('approve/(:segment)', 'WorkEntriesController::approve/$1', ['as' => 'payroll-work-entries-approve']);
             $routes->post('reject/(:segment)', 'WorkEntriesController::reject/$1', ['as' => 'payroll-work-entries-reject']);

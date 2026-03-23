@@ -325,24 +325,35 @@ function loadGenerateModal() {
         .then(response => response.text())
         .then(html => {
             const container = document.getElementById('modals-container');
+
+            document.querySelectorAll('#modal, #modal-backdrop').forEach(function (el) {
+                el.remove();
+            });
+
             container.innerHTML = html;
-            
+
             const scripts = container.querySelectorAll('script');
             scripts.forEach(script => {
-                const newScript = document.createElement('script');
                 if (script.src) {
-                    newScript.src = script.src;
-                } else {
-                    newScript.textContent = script.textContent;
+                    script.remove();
+                    return;
                 }
+
+                if (script.textContent && script.textContent.indexOf('function newXHR') !== -1) {
+                    script.remove();
+                    return;
+                }
+
+                const newScript = document.createElement('script');
+                newScript.textContent = script.textContent;
                 document.body.appendChild(newScript);
                 script.remove();
             });
-            
+
             if (typeof lucide !== 'undefined') {
                 lucide.createIcons();
             }
-            
+
             const modal = document.getElementById('modal');
             const backdrop = document.getElementById('modal-backdrop');
             if (modal) {
@@ -366,16 +377,27 @@ function loadMassApproveModal() {
         .then(response => response.text())
         .then(html => {
             const container = document.getElementById('modals-container');
+
+            document.querySelectorAll('#modal, #modal-backdrop').forEach(function (el) {
+                el.remove();
+            });
+
             container.innerHTML = html;
 
             const scripts = container.querySelectorAll('script');
             scripts.forEach(script => {
-                const newScript = document.createElement('script');
                 if (script.src) {
-                    newScript.src = script.src;
-                } else {
-                    newScript.textContent = script.textContent;
+                    script.remove();
+                    return;
                 }
+
+                if (script.textContent && script.textContent.indexOf('function newXHR') !== -1) {
+                    script.remove();
+                    return;
+                }
+
+                const newScript = document.createElement('script');
+                newScript.textContent = script.textContent;
                 document.body.appendChild(newScript);
                 script.remove();
             });
@@ -407,16 +429,27 @@ function loadEmployeeApproveModal(employeeId) {
         .then(response => response.text())
         .then(html => {
             const container = document.getElementById('modals-container');
+
+            document.querySelectorAll('#modal, #modal-backdrop').forEach(function (el) {
+                el.remove();
+            });
+
             container.innerHTML = html;
 
             const scripts = container.querySelectorAll('script');
             scripts.forEach(script => {
-                const newScript = document.createElement('script');
                 if (script.src) {
-                    newScript.src = script.src;
-                } else {
-                    newScript.textContent = script.textContent;
+                    script.remove();
+                    return;
                 }
+
+                if (script.textContent && script.textContent.indexOf('function newXHR') !== -1) {
+                    script.remove();
+                    return;
+                }
+
+                const newScript = document.createElement('script');
+                newScript.textContent = script.textContent;
                 document.body.appendChild(newScript);
                 script.remove();
             });
@@ -438,6 +471,21 @@ function loadEmployeeApproveModal(employeeId) {
             console.error('Error loading modal:', error);
             showToast('Error loading modal', 'error');
         });
+}
+
+function openWorkEntryModal(hashId) {
+    if (typeof htmx === 'undefined') {
+        return showWorkEntry(hashId);
+    }
+
+    document.querySelectorAll('#modal, #modal-backdrop').forEach(function (el) {
+        el.remove();
+    });
+
+    htmx.ajax('GET', '<?= $adminLink ?>edit-modal/' + hashId, {
+        target: '#modals-container',
+        swap: 'innerHTML'
+    });
 }
 
 function showWorkEntry(hashId) {
@@ -556,12 +604,18 @@ function loadImportModal() {
 
             const scripts = container.querySelectorAll('script');
             scripts.forEach(script => {
-                const newScript = document.createElement('script');
                 if (script.src) {
-                    newScript.src = script.src;
-                } else {
-                    newScript.textContent = script.textContent;
+                    script.remove();
+                    return;
                 }
+
+                if (script.textContent && script.textContent.indexOf('function newXHR') !== -1) {
+                    script.remove();
+                    return;
+                }
+
+                const newScript = document.createElement('script');
+                newScript.textContent = script.textContent;
                 document.body.appendChild(newScript);
                 script.remove();
             });
@@ -719,6 +773,26 @@ document.body.addEventListener('htmx:afterSwap', function (event) {
     if (backdrop) {
         backdrop.classList.add('show');
     }
+});
+
+document.body.addEventListener('refreshWorkEntriesCalendar', function (ev) {
+    const detail = ev.detail || {};
+
+    if (detail.month) {
+        const monthSelect = document.getElementById('calendarMonth');
+        if (monthSelect) {
+            monthSelect.value = detail.month;
+        }
+    }
+
+    if (detail.year) {
+        const yearSelect = document.getElementById('calendarYear');
+        if (yearSelect) {
+            yearSelect.value = detail.year;
+        }
+    }
+
+    loadCalendarData();
 });
 
 function showWorkEntryGenerationLoader() {
