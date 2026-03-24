@@ -193,7 +193,7 @@ $displayIndex = (int) $i;
 if ($displayIndex <= 4) {
     continue;
 }
-$tin = (string) ($sheet->tin_number ?? ($sheet->employee_code ?? ''));
+$tin = (string) ($sheet->tin_number ?? '');
 $fullName = trim((string) (($sheet->first_name ?? '') . ' ' . ($sheet->last_name ?? '') . ' ' . ($sheet->grand_father_name ?? '')));
 $hireDate = '';
 $basicSalary = (float) ($sheet->basic_salary ?? 0);
