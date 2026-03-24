@@ -4,13 +4,13 @@
     <div class="modal-dialog modal-lg modal-dialog-scrollable modal-dialog-centered">
         <div class="modal-content">
 
-            <div class="modal-header border-0 pb-0 pt-4 px-4">
-                <h4 class="modal-title fw-bold text-dark fs-4" id="approveModalLabel"><?= lang('Hr.updateBalance') ?></h4>
-                <button type="button" class="btn-close bg-secondary bg-opacity-10 rounded-circle p-2 m-3 position-absolute top-0 end-0" 
+            <div class="modal-header border-bottom-0">
+                <h5 class="modal-title" id="approveModalLabel"><?= lang('Hr.updateBalance') ?></h5>
+                <button type="button" class="position-absolute top-0 end-0 p-3 m-3 btn-close bg-secondary bg-opacity-10 rounded-pill" 
                         data-bs-dismiss="modal" aria-label="<?= lang('Branches.close') ?>" onclick="closeModal()"></button>
             </div>
 
-            <div class="modal-body px-4 pt-4 pb-2">
+            <div class="modal-body px-4 pb-4">
                 <div id="modal-response"></div>
 
                 <form 
@@ -18,9 +18,8 @@
                     hx-target="#modal-response"
                     hx-swap="innerHTML"
                     hx-disabled-elt="#submitBtn"
-                    hx-indicator="#loading-spinner"
-                    class="modal-content shadow-lg border-0 rounded-4"> 
-
+                    hx-indicator="#loading-spinner"> 
+                    
                     <?= csrf_field() ?>
 
                     <div class="mb-4 p-3 bg-light rounded-3 border border-light-subtle">
@@ -29,21 +28,21 @@
                         <input type="hidden" name="employeeName" value="<?= esc($employeeName) ?>">
                     </div>
 
-                    <div class="mb-4">
+                    <div class="mb-3">
                         <label for="currentBalance" class="form-label fw-semibold text-dark"><?= lang('Hr.currentBalance') ?></label>
-                        <div class="input-group input-group-lg shadow-sm rounded-3">
-                            <input type="number" class="form-control focus-ring" id="currentBalance" name="currentBalance" value="<?= esc($employeeCurrentBalance) ?>" required>
+                        <div class="input-group">
+                            <input type="number" class="form-control" id="currentBalance" name="currentBalance" value="<?= esc($employeeCurrentBalance) ?>" required>
                             <span class="input-group-text bg-white text-muted border-start-0"><?= lang('Hr.days') ?></span> 
                         </div>
                     </div>
 
-                    <div class="mb-2">
-                        <label for="updateNote" class="form-label fw-semibold text-dark"><?= lang('Hr.note') ?> <span class="text-muted fw-normal small">(Optional)</span></label>
-                        <textarea class="form-control focus-ring shadow-sm rounded-3" id="updateNote" name="updateNote" rows="3"><?= esc($employeeNote) ?></textarea>
+                    <div class="form-floating mb-3">
+                        <textarea class="form-control" id="updateNote" name="updateNote" style="height: 100px"><?= esc($employeeNote) ?></textarea>
+                        <label for="updateNote"><?= lang('Hr.note') ?> <span class="text-muted fw-normal small">(Optional)</span></label>
                     </div>
 
                     <div class="modal-footer border-0">
-                        <button type="submit" id="submitBtn" class="btn btn-primary rounded-pill">
+                        <button type="submit" id="submitBtn" class="btn btn-primary rounded-pill border-0">
                             <span id="loading-spinner" class="htmx-indicator spinner-border spinner-border-sm ms-2" role="status"></span>
                             <?= lang('Hr.update') ?>
                         </button>
