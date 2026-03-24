@@ -707,7 +707,7 @@ class StoreRequisitionController extends AdminController
         $isSupervisor = intval($requisition->approver_supervisor_id) === $currentUserId;
 
         // 3. Update the condition to allow Admin, Superadmin, the Requester, OR the Supervisor
-        if (!$user->inGroup('superadmin', 'general_manager', 'procurement_manager', 'procurement_officer', 'store_keeper') && !$itsMe && !$isSupervisor) {
+        if (!$user->inGroup('superadmin', 'general_manager', 'procurement_manager', 'procurement_officer', 'store_keeper', 'marketing') && !$itsMe && !$isSupervisor) {
             return redirect()
                 ->to(ADMIN_AREA)
                 ->with('error', lang('Bonfire.notAuthorized'));

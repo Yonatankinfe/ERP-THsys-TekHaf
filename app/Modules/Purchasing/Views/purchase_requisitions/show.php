@@ -31,7 +31,7 @@ class="back">&larr;
 <?php endif; ?>
 
 <!-- Click "Convert to Purchase Order (PO)" button -->
-<?php if (auth()->user()->inGroup('procurement_officer') && $requisition->approval_status === 'approved' && !$requisition->is_converted_to_po): ?>
+<?php if (auth()->user()->inGroup('procurement', 'procurement_manager', 'procurement_officer') && $requisition->approval_status === 'approved' && !$requisition->is_converted_to_po): ?>
     <a href="<?= url_to('purchase-requisition-convert-po', intval($requisition->id)) ?>" 
        onclick="convertPO(event, this.href)"
        class="d-inline-flex align-items-center btn btn-outline-danger text-decoration-none px-3 rounded-pill me-1">

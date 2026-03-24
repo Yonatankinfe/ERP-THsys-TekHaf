@@ -1744,6 +1744,7 @@ class PurchaseOrderModel extends Model
                 'item_code' => $item->code,
                 'item_description' => $item->description,
                 'quantity' => $item->quantity,
+                'ordered_qty' => $item->quantity,
                 'unit_of_measure' => $item->unit_of_measure,
 
                 // Optional fields to consider adding:
