@@ -1605,24 +1605,36 @@ class LeavesController extends AdminController
 
  
     /**
-     * Add new leave balance for an employee (HTMX version)
+     * Add new leave balance for an employee (HTMX + regular form fallback)
      *
      * @param string $hashId Employee hash ID
      */
     public function addNewBalance($hashId)
     {
+        $isHtmx = $this->request->getHeaderLine('HX-Request') === 'true';
+
         // Check authorization
         if (!auth()->user()->can('leaves.create')) {
-            echo alert('danger', lang('Bonfire.notAuthorized'));
-            exit();
+            if ($isHtmx) {
+                echo alert('danger', lang('Bonfire.notAuthorized'));
+                exit();
+            }
+            return redirect()
+                ->back()
+                ->with('error', lang('Bonfire.notAuthorized'));
         }
 
         // Get employee
         $employee = $this->employeesModel->getEmployeeByPersonHashID($hashId);
 
         if (!$employee) {
-            echo alert('danger', lang('Hr.employeeNotFound'));
-            exit();
+            if ($isHtmx) {
+                echo alert('danger', lang('Hr.employeeNotFound'));
+                exit();
+            }
+            return redirect()
+                ->back()
+                ->with('error', lang('Hr.employeeNotFound'));
         }
 
         // Add new balance through model
@@ -1632,21 +1644,39 @@ class LeavesController extends AdminController
             auth()->user()->id
         );
 
+        $editUrl = $this->adminLink . 'addLeaveBalance';
+
         if ($result['success']) {
-            echo alert('success', $result['message']);
+            if ($isHtmx) {
+                // HTMX response – matches your work experience / medical attachment pattern
+                echo alert('primary', $result['message']);
 
-            // Trigger modal close + refresh modify table (same as your update example)
-            echo '<script>
-                setTimeout(() => {
-                    document.body.dispatchEvent(new CustomEvent("leaveBalanceUpdated"));
-                }, 350);
-            </script>';
+                // Full page refresh (standard pattern in your other modals)
+                echo '<script>
+                    setTimeout(() => {
+                        window.location.href = "' . $editUrl . '";
+                    }, 1100);
+                </script>';
 
-            return $this->response->setJSON([]);
+                exit(); // Stop here so HTMX only receives alert + redirect script
+            }
+
+            // Non-HTMX fallback
+            return redirect()
+                ->to($editUrl)
+                ->with('message', $result['message'] ?? lang('Bonfire.resourceSaved'));
         }
 
-        echo alert('danger', $result['message'] ?? lang('Hr.somethingWentWrong'));
-        exit();
+        // Failure case
+        if ($isHtmx) {
+            echo alert('danger', $result['message'] ?? lang('Hr.somethingWentWrong'));
+            exit();
+        }
+
+        return redirect()
+            ->back()
+            ->withInput()
+            ->with('error', $result['message'] ?? lang('Hr.somethingWentWrong'));
     }
 
     /**
@@ -2054,47 +2084,74 @@ class LeavesController extends AdminController
         return $this->render($view,$data);
     }
 
-    /**
-     * update leave balance for an employee 
-     * current_balance field will be updated with the new balance provided by the administrator. 
-     * This method ensures that the leave balance is accurately maintained and reflects any changes made by the administrator.
-     * 
-     * @param string $hash_id Employee hash ID
-     * @return RedirectResponse
+        /**
+     * Update leave balance for an employee (HTMX + regular form fallback)
+     *
+     * @param string $hash_id Leave balance record hash ID
      */
     public function updateLeaveBalance($hash_id)
     {
+        $isHtmx = $this->request->getHeaderLine('HX-Request') === 'true';
+
+        // Check authorization (matches the pattern used in addNewBalance)
+        if (!auth()->user()->can('leaves.edit')) {
+            if ($isHtmx) {
+                echo alert('danger', lang('Bonfire.notAuthorized'));
+                exit();
+            }
+            return redirect()
+                ->back()
+                ->with('error', lang('Bonfire.notAuthorized'));
+        }
+
         // 1. Verify the record exists
         $leaveBalance = $this->leaveBalanceModel->getBalanceByHashId($hash_id);
 
         if (!$leaveBalance) {
-
-            echo alert('danger', "Leave balance record not found.");
-            exit();
+            if ($isHtmx) {
+                echo alert('danger', lang('Hr.employeeNotFound')); // or "Leave balance record not found."
+                exit();
+            }
+            return redirect()
+                ->back()
+                ->with('error', "Leave balance record not found.");
         }
+
+        // Get employee for redirect URL (standard in all your other modals)
+        $employee = $this->employeesModel->find($leaveBalance->employee_id ?? null);
+        if (!$employee) {
+            if ($isHtmx) {
+                echo alert('danger', lang('Hr.employeeNotFound'));
+                exit();
+            }
+            return redirect()
+                ->back()
+                ->with('error', lang('Hr.employeeNotFound'));
+        }
+
+        $editUrl = $this->adminLink . 'addLeaveBalance';
 
         helper('form');
 
         // 2. Validation
         $rules = [
             'currentBalance' => 'required|numeric|greater_than_equal_to[0]',
-            'updateNote'            => 'permit_empty|max_length[500]'
+            'updateNote'     => 'permit_empty|max_length[500]'
         ];
-        /*  if (!$this->validate($rules)) {
-           
-            echo alert('danger', $this->validator->getErrors());
-            exit();
-        }*/
 
         if (!$this->validate($rules)) {
-                
-                $errors = $this->validator->getErrors();
+            $errorMsg = implode('<br>', array_values($this->validator->getErrors()));
 
-                foreach ($errors as $field => $message) {
-                    echo alert('danger', "$field: $message");
-                }
+            if ($isHtmx) {
+                echo alert('danger', $errorMsg);
                 exit();
-            }  
+            }
+
+            return redirect()
+                ->back()
+                ->withInput()
+                ->with('error', $errorMsg);
+        }
 
         // 3. Prepare update data
         $updateData = [
@@ -2105,15 +2162,26 @@ class LeavesController extends AdminController
         // 4. Perform the update
         $this->leaveBalanceModel->update($leaveBalance->id, $updateData);
 
-    
-         echo alert('success', "Leave balance successfully updated");
+        // SUCCESS
+        if ($isHtmx) {
+            // Matches your work experience / medical attachment / addNewBalance pattern exactly
+            echo alert('primary', "Leave balance successfully updated");
 
-         return $this->response
-                    ->setJSON([
-                        //'success' => true,
-                    ]);
-       
+            echo '<script>
+                setTimeout(() => {
+                    window.location.href = "' . $editUrl . '";
+                }, 1100);
+            </script>';
+
+            exit(); // Stop here – HTMX only receives alert + redirect script
+        }
+
+        // Non-HTMX fallback
+        return redirect()
+            ->to($editUrl)
+            ->with('message', "Leave balance successfully updated");
     }
+
 
     /**
      * Approve a leave request
