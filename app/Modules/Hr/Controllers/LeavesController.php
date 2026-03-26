@@ -844,12 +844,24 @@ class LeavesController extends AdminController
         return $this->leavesModel->checkRenewalEligibility($employeeId, $leaveBalance, $annualLeaveType);
     }
 
+    /**
+     * Process leave request submission (HTMX + regular form fallback)
+     *
+     * @param string $hash_id The hash ID of the employee requesting leave
+     * @return \CodeIgniter\HTTP\RedirectResponse|string
+     */
     public function requestApproval($hash_id)
     {
+        $isHtmx = $this->request->getHeaderLine('HX-Request') === 'true';
+
         $userId = auth()->user()->id;
         $employee = $this->employeesModel->getEmployeeByPersonHashID($hash_id);
-        
+
         if (!$employee) {
+            if ($isHtmx) {
+                echo alert('danger', lang('Hr.employeeNotFound'));
+                exit();
+            }
             return redirect()->to($this->adminLink)->with('error', lang('Hr.employeeNotFound'));
         }
 
@@ -858,58 +870,81 @@ class LeavesController extends AdminController
         $leaveTypeId = $this->request->getPost('leave_type');
         $askedDays = $this->request->getPost('days_needed');
 
-        // Check if the leave type is annual leave
         $leaveType = $this->leaveTypeModel->find($leaveTypeId);
-        
+
         $employeeUser = $this->userModel->find($employee->user_id);
         $employeeName = $employeeUser
             ? trim(($employeeUser->first_name ?? '') . ' ' . ($employeeUser->last_name ?? ''))
             : 'N/A';
 
         $leaveTypeDisplayName = $leaveType->name ?? 'Leave';
-        
+
         // Prepare leave data
         $leaveData = [
-            'hash_id' => $this->leavesModel->generateUniqueHashId(),
-            'employee_id' => $employee->id,
-            'leave_type_id' => $leaveTypeId,
-            'days_needed' => $askedDays,
-            'start_date' => $this->request->getPost('start_date'),
-            'end_date' => $this->request->getPost('end_date'),
-            'return_date' => $this->request->getPost('return_date'),
-            'phone_number' => $this->request->getPost('phone_number'),
-            'city' => $this->request->getPost('city'),
-            'reason' => $this->request->getPost('reason'),
-            'kebele_wereda' => $this->request->getPost('kebele_wereda'),
-            'house_number' => $this->request->getPost('house_number'),
-            'status' => 'draft',
-            'approver_id' => $employee->supervisor_id,
-            'updated_by' => $userId,
+            'hash_id'          => $this->leavesModel->generateUniqueHashId(),
+            'employee_id'      => $employee->id,
+            'leave_type_id'    => $leaveTypeId,
+            'days_needed'      => $askedDays,
+            'start_date'       => $this->request->getPost('start_date'),
+            'end_date'         => $this->request->getPost('end_date'),
+            'return_date'      => $this->request->getPost('return_date'),
+            'phone_number'     => $this->request->getPost('phone_number'),
+            'city'             => $this->request->getPost('city'),
+            'reason'           => $this->request->getPost('reason'),
+            'kebele_wereda'    => $this->request->getPost('kebele_wereda'),
+            'house_number'     => $this->request->getPost('house_number'),
+            'status'           => 'draft',
+            'approver_id'      => $employee->supervisor_id,
+            'updated_by'       => $userId,
         ];
 
         if (!$this->leavesModel->insertLeave($leaveData)) {
+            if ($isHtmx) {
+                echo alert('danger', lang('Hr.leaveRequestFailed'));
+                exit();
+            }
             return redirect()->to($this->adminLink)->with('error', lang('Hr.leaveRequestFailed'));
         }
 
         $leaveId = $this->leavesModel->getInsertID();
 
         // Determine if special leave type
-        $leaveTypeName = strtolower($leaveType->name);
+        $leaveTypeName = strtolower($leaveType->name ?? '');
         $specialLeaves = ['sick leave', 'court leave', 'exam leave'];
         $isSpecial = in_array($leaveTypeName, $specialLeaves);
 
         if ($isSpecial) {
             $result = $this->handleSpecialLeaveDocuments($leaveId, $leaveTypeName, $employeeName, $leaveTypeDisplayName);
-            
+
             if (!$result['success']) {
-                // Rollback leave insert
+                // Rollback
                 $this->leavesModel->delete($leaveId);
+
+                if ($isHtmx) {
+                    echo alert('danger', $result['message']);
+                    exit();
+                }
                 return redirect()->to($this->adminLink)->with('error', $result['message']);
             }
         }
 
+        // SUCCESS
+        if ($isHtmx) {
+            echo alert('primary', lang('Hr.leaveRequestSaveToDraft'));
+
+            echo '<script>
+                setTimeout(() => {
+                    window.location.href = "' . $this->adminLink . '";
+                }, 1100);
+            </script>';
+
+            exit(); // Important – stop output here for HTMX
+        }
+
+        // Regular (non-HTMX) fallback
         return redirect()->to($this->adminLink)->with('message', lang('Hr.leaveRequestSaveToDraft'));
     }
+
 
     /**
      * Display the leave plan creation form
@@ -1092,9 +1127,14 @@ class LeavesController extends AdminController
      */
     public function requestApprovalLeave($hash_id)
     {
+        $isHtmx = $this->request->getHeaderLine('HX-Request') === 'true';
         $leave = $this->leavesModel->getLeaveByHashId($hash_id);
 
         if (!$leave) {
+            if ($isHtmx) {
+                echo alert('danger', lang('Hr.leaveNotFound'));
+                exit();
+            }
             return redirect()->to($this->adminLink)->with('error', lang('Hr.leaveNotFound'));
         }
 
@@ -1102,8 +1142,23 @@ class LeavesController extends AdminController
         $updated = $this->leavesModel->updateToPending($hash_id);
 
         if ($updated) {
+            if ($isHtmx) {
+                echo alert('primary', lang('Hr.leaveRequestSubmitted'));
+
+                echo '<script>
+                    setTimeout(() => {
+                        window.location.href = "' . $this->adminLink . '";
+                    }, 1100);
+                </script>';
+
+                exit(); // Important – stop output here for HTMX
+            }
             return redirect()->to($this->adminLink)->with('message', lang('Hr.leaveRequestSubmitted'));
         } else {
+            if ($isHtmx) {
+                echo alert('danger', lang('Hr.leaveRequestFailed'));
+                exit();
+            }
             return redirect()->to($this->adminLink)->with('error', lang('Hr.leaveRequestFailed'));
         }
     }
@@ -2084,7 +2139,7 @@ class LeavesController extends AdminController
         return $this->render($view,$data);
     }
 
-        /**
+    /**
      * Update leave balance for an employee (HTMX + regular form fallback)
      *
      * @param string $hash_id Leave balance record hash ID
