@@ -816,11 +816,9 @@ class StoreRequisitionController extends AdminController
 
         $type = 'store_requisitions';
         $validation = \Config\Services::validation();
-
         
         $srId = $this->request->getPost('id');
         $hashId = $this->request->getPost('hash_id');
-
 
         $currentUrl = $this->adminLink . ($hashId ?: 'new');
 

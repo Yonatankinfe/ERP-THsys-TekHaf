@@ -182,7 +182,7 @@ class="back">&larr;
 
             <div class="col-md-2 mb-2">
                 <input type="hidden" placeholder="Id" class="form-control itemid" name="itemid[]" id="itemid_1" readonly>
-                <input type="text" class="form-control itemcode" name="itemcode[]" id="itemcode_1" placeholder="<?= lang('Purchasing.labelCode') ?>">
+                <input type="text" class="form-control itemcode" name="itemcode[]" id="itemcode_1" placeholder="<?= lang('Purchasing.searchCode') ?>">
             </div>            
 
             <div class="col-md-4 mb-2">                
