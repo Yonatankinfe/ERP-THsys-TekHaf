@@ -171,6 +171,54 @@ function toEthiopian($gregorianDate) {
                     </div>
                 <?php endif; ?>
 
+                <!-- Hire Date (now directly below Date of Birth) -->
+                <?php if (!empty($employee->hire_date) && $employee->hire_date !== '0000-00-00'): ?>
+                    <div class="col-sm-3 profile-info-label"><?= lang('Hr.hireDate') ?></div>
+                    <div class="col-sm-9">
+                        <?= esc($employee->hire_date) ?>
+                        <?php $ethHire = toEthiopian($employee->hire_date); ?>
+                        <?php if ($ethHire): ?>
+                            <div class="mt-1 small">
+                                <?= esc($ethHire) ?>
+                            </div>
+                        <?php endif; ?>
+                    </div>
+                <?php endif; ?>
+
+                <!-- Employee Code -->
+                <div class="col-sm-3 profile-info-label"><?= lang('Hr.employeeCode') ?></div>
+                <div class="col-sm-9"><?= esc($employee->employee_code ?? '-') ?></div>
+
+                <!-- Grade (using current assignment) -->
+                <?php if (! empty($currentAssignment)): ?>
+                    <?php
+                        $gradeCode = $currentAssignment->grade_code ?? '';
+                        $gradeName = $currentAssignment->grade_name ?? '';
+                        $gradeText = trim($gradeCode . ' ' . $gradeName);
+                    ?>
+                    <?php if ($gradeText !== ''): ?>
+                        <div class="col-sm-3 profile-info-label"><?= lang('Hr.Grade') ?></div>
+                        <div class="col-sm-9"><?= esc($gradeText) ?></div>
+                    <?php endif; ?>
+                <?php endif; ?>
+
+                <!-- Supervisor Name -->
+                <?php if (!empty($employee->supervisor)): ?>
+                    <div class="col-sm-3 profile-info-label"><?= lang('Hr.supervisor') ?></div>
+                    <div class="col-sm-9">
+                        <?= esc($employee->supervisor) ?>
+                    </div>
+                <?php endif; ?>
+
+                <?php if (!empty($employee->supervisor_id)): ?>
+                    <div class="col-sm-3 profile-info-label"><?= lang('Hr.supervisorId') ?></div>
+                    <div class="col-sm-9">
+                        <?php if (!empty($employee->supervisor_id)): ?>
+                            <?= esc(ucfirst($supervisor)) ?>
+                        <?php endif; ?>
+                    </div>
+                <?php endif; ?>
+
                 <?php if (!empty($employee->gender)): ?>
                     <div class="col-sm-3 profile-info-label"><?= lang('Hr.gender') ?></div>
                     <div class="col-sm-9"><?= esc(ucfirst($employee->gender)) ?></div>
@@ -250,20 +298,25 @@ function toEthiopian($gregorianDate) {
                                 <dd class="col-sm-7"><?= esc($employee->contract_working_days) ?></dd>
                             <?php endif; ?>
 
-                            <?php if (isset($employee->is_under_pension)): ?>
-                                <dt class="col-sm-5"><?= lang('Hr.underPension') ?></dt>
-                                <dd class="col-sm-7">
-                                    <?php if ($employee->is_under_pension): ?>
-                                        <span class="badge fs-base bg-success-subtle text-success-emphasis rounded-pill">
-                                            <i data-lucide="check" class="me-1" style="width:1em;"></i> <?= lang('Hr.yes') ?>
-                                        </span>
-                                    <?php else: ?>
-                                        <span class="badge fs-base bg-secondary-subtle text-secondary-emphasis rounded-pill">
-                                            <i data-lucide="x" class="me-1" style="width:1em;"></i>  <?= lang('Hr.no') ?>
-                                        </span>
-                                    <?php endif; ?>
-                                </dd>
-                            <?php endif; ?>
+                            <?php if (isset($employee->pension_rule_code)): ?>
+                            <dt class="col-sm-5"><?= lang('Hr.underPension') ?></dt>
+                            <dd class="col-sm-7">
+                                <?php
+                                // Check if pension_rule_code has meaningful value (not empty, not null, not whitespace only)
+                                $has_pension = !empty(trim($employee->pension_rule_code ?? ''));
+                                ?>
+                                
+                                <?php if ($has_pension): ?>
+                                    <span class="badge fs-base bg-success-subtle text-success-emphasis rounded-pill">
+                                        <i data-lucide="check" class="me-1" style="width:1em;"></i> <?= lang('Hr.yes') ?>
+                                    </span>
+                                <?php else: ?>
+                                    <span class="badge fs-base bg-danger-subtle text-secondary-emphasis rounded-pill">
+                                        <i data-lucide="x" class="me-1" style="width:1em;"></i> <?= lang('Hr.no') ?>
+                                    </span>
+                                <?php endif; ?>
+                            </dd>
+                        <?php endif; ?>
                         </dl>
                     </div>
 

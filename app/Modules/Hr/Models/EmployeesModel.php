@@ -289,7 +289,13 @@ class EmployeesModel extends Model
         }
         if ($gender)       $builder->where('employees.gender', $gender);
         if ($status)       $builder->where('employees.employment_status', $status);
-        if ($pension)      $builder->where('employees.is_under_pension', $pension);
+        if ($pension) {
+                if ($pension === 'Yes') {
+                    $builder->where("employees.pension_rule_code IS NOT NULL AND TRIM(employees.pension_rule_code) != ''");
+                } elseif ($pension === 'No') {
+                    $builder->where("employees.pension_rule_code IS NULL OR TRIM(employees.pension_rule_code) = ''");
+                }
+            }        
         if ($isSupervisor) $builder->where('employees.supervisor', $isSupervisor);
 
         // Date ranges
@@ -356,7 +362,7 @@ class EmployeesModel extends Model
                     ->orLike('employees.spouse_home_number', $search)
                     ->orLike('employees.spouse_pobox', $search)
                     ->orLike('employees.spouse_telephone_number', $search)
-                    ->orLike('employees.is_under_pension', $search)
+                    ->orLike('employees.pension_rule_code', $search)
                     ->orLike('employees.terminated_date', $search)
                     ->orLike('employees.terminated_reason', $search)
                     ->orLike('employees.place_of_birth_region', $search)
