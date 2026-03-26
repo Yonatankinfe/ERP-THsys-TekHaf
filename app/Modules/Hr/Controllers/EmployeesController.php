@@ -172,7 +172,9 @@ class EmployeesController extends AdminController
         // Keep only what we need for stats & dropdowns (very fast)
         $employeesForStats = $this->employeesModel->findAllWithLatestPosition();
 
-        $underPensionCount = count(array_filter($employeesForStats, fn($e) => $e->is_under_pension === 'Yes'));
+        $underPensionCount = count(array_filter($employeesForStats, fn($e) => 
+                !empty($e->pension_rule_code) && trim($e->pension_rule_code) !== ''
+            ));        
         $counts = $this->employeesModel->getEmploymentStatusCounts();
         $positionsWithCounts = $this->positionModel->getPositionsWithEmployeeCounts();
         $branchesWithCounts = $this->branchesModel->getBranchesWithEmployeeCounts();

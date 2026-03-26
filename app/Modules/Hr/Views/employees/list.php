@@ -94,7 +94,7 @@ $departmentModel = new DepartmentsModel();
         <!-- ==================== ALL EMPLOYEES TAB ==================== -->
         <div class="tab-pane fade show active" id="all-employees-pane">
             
-            <div class="col-12 pt-3 pb-3" x-data="{ open: false }">
+            <div class="col-12 pb-2" x-data="{ open: false }">
                 <div class="d-flex justify-content-end">
                     <button id="filter-toggle-button" class="btn btn-light border d-flex align-items-center px-4 rounded-pill" type="button" @click="open = !open">
                         <i class="fas fa-sliders-h me-2"></i> Filters
@@ -376,7 +376,7 @@ $(document).ready(function() {
             { data: null, render: renderEmployeeName },
             { data: null, render: renderJobAndDept },
             { data: null, render: renderHireTenure },
-            { data: null, render: renderSupervisorName },
+            { data: null, render: renderSupervisorName, searchable: false },
             { data: null, render: renderPension },
             { data: null, render: renderStatus },
             { data: null, render: renderActions }
@@ -550,8 +550,9 @@ function renderHireTenure(data, type, row) {
 }
 
 function renderPension(data, type, row) {
-    return row.is_under_pension === 'Yes' 
-        ? `<span class="badge bg-secondary-subtle text-secondary-emphasis rounded-pill">Yes</span>`
+    const hasValue = row.pension_rule_code && String(row.pension_rule_code).trim() !== '';
+    return hasValue
+        ? `<span class="badge bg-success-subtle text-secondary-emphasis rounded-pill">Yes</span>`
         : `<span class="badge bg-secondary-subtle text-secondary-emphasis rounded-pill">No</span>`;
 }
 
@@ -564,7 +565,10 @@ function renderStatus(data, type, row) {
         case 'suspended': badge = 'bg-warning-subtle text-warning-emphasis'; break;
         default:          badge = 'bg-light text-dark';
     }
-    return `<span class="badge ${badge} rounded-pill">${row.employment_status}</span>`;
+    
+    const statusText = (row.employment_status || '').toUpperCase();
+    
+    return `<span class="badge ${badge} rounded-pill">${statusText}</span>`;
 }
 
 function renderSupervisorBadge(data, type, row) {

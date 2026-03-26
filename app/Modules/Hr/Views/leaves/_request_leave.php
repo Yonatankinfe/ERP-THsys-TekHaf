@@ -1,4 +1,3 @@
-
 <div id="modal-backdrop" class="modal-backdrop fade" style="display:block;"></div>
 <div class="modal fade" id="modal" style="display:block;">
     <div class="modal-dialog modal-xl  modal-dialog-scrollable modal-fullscreen-sm-down">
@@ -406,13 +405,12 @@
             confirmBtn.disabled = true;
             return;
         }
-        // Additional validation: ensure calculated days do not exceed required span
-        const calcDays = calculateDays(startDatePicker.element.value, endDatePicker.element.value);
-        const requiredSpan = Math.ceil(daysValue);
-        if (calcDays && calcDays > requiredSpan) {
-            confirmBtn.disabled = true;
-            return; // Already shown in UI, but disable submit
-        }
+
+        // === REMOVED BLOCK ===
+        // The check that disabled the button when calculated days > days_needed has been removed.
+        // The warning message will still appear in the UI (red text above the form),
+        // but the "Request" button will stay enabled so the employee can submit.
+
         const selectedLeaveType = leaveTypes.find(type => type.id == leaveType.value);
         // Handle maternity leave logic
         if (selectedText.includes('maternity')) {
