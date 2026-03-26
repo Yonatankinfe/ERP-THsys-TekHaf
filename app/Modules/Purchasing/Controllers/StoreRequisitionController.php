@@ -1003,11 +1003,13 @@ class StoreRequisitionController extends AdminController
             foreach ($itemIds as $key => $itemId) {
                 $itemNoted = $itemRemark[$key] ?? '';
 
+                $itemCodeKey = !empty($itemId) ? $itemCode[$key] : null;
+
                 $itemData = [
                     'store_requisition_id' => $srId,
                     //'item_type' => $itemType,
                     'item_id' => $itemId,
-                    'code' => $itemCode[$key],
+                    'code' => $itemCodeKey,
                     'description' => $itemDescription[$key],
                     'quantity' => $itemQuantity[$key],
                     'unit_of_measure' => $itemUnitOfMeasure[$key],

@@ -107,7 +107,7 @@ class AuthGroups extends BonfireAuthGroups
                 'Have access to personnel data, including employee records, onboarding, and performance management tools. HR users manage sensitive information related to employees and work closely with management to support hiring, training, and employee engagement efforts.',
         ],
         'hr_manager' => [
-            'title' => 'Human Resources (HR)',
+            'title' => 'Human Resources (HR) Manager',
             'description' =>
                 'Have access to personnel data, including employee records, onboarding, and performance management tools. HR users manage sensitive information related to employees and work closely with management to support hiring, training, and employee engagement efforts.',
         ],
@@ -191,7 +191,13 @@ class AuthGroups extends BonfireAuthGroups
             'title' => 'Store Keeper',
             'description' =>
                 'The Store Keeper team is responsible for managing inventory, receiving and inspecting incoming goods, maintaining accurate stock records, organizing storage, and ensuring the timely issuance and distribution of materials.',
-        ],               
+        ], 
+        
+        'store_controller' => [
+            'title' => 'Store Controller',
+            'description' =>
+                'The Store Controller team is responsible for overseeing inventory accuracy through regular audits, analyzing stock levels to prevent shortages or overstocking, reconciling physical counts with system records, and optimizing warehouse workflows to ensure efficient supply chain operations.',
+        ],                       
     ];
 
     /**
@@ -654,7 +660,7 @@ class AuthGroups extends BonfireAuthGroups
         |--------------------------------------------------------------------------
         | These are permissions for managing the goods receiving vouchers, including creation,
         | editing, and approval/rejection workflows.
-        */            
+        */        
             
         'goodsreceiving.list' => 'Can view list of goods receiving vouchers',
         'goodsreceiving.view' => 'Can view details of a goods receiving voucher',
@@ -765,7 +771,23 @@ class AuthGroups extends BonfireAuthGroups
         'loans.create' => 'Can create new loans',
         'loans.edit' => 'Can edit existing loans',
         'loans.delete' => 'Can delete existing loans',
-        'loans.settings' => 'Can manage loans settings in admin area',        
+        'loans.settings' => 'Can manage loans settings in admin area',
+
+        /*
+        |--------------------------------------------------------------------------
+        | Work entries Permissions
+        |--------------------------------------------------------------------------
+        | These are permissions for managing the loans, including creation,
+        | editing, and the deleting.
+        */
+        'workentries.list'          => 'Can view list of workentries',
+        'workentries.view'          => 'Can view workentries details',
+        'workentries.create'        => 'Can create new workentries',
+        'workentries.edit'          => 'Can edit existing workentries',
+        'workentries.delete'        => 'Can delete existing workentries',
+        'workentries.settings'      => 'Can manage workentries settings in admin area',
+        'workentries.approve'       => 'Can approve workentries',
+        'workentries.reject'        => 'Can reject workentries',
 
     ];
 
@@ -778,6 +800,7 @@ class AuthGroups extends BonfireAuthGroups
      * This defines group-level permissions.
      */
     public array $matrix = [
+
         'superadmin' => [
             'admin.*',
             'groups.*',
@@ -839,7 +862,6 @@ class AuthGroups extends BonfireAuthGroups
             'documents.*',
             'loans.*',
             'exits.*'
-
         ],
         'admin' => [
             'admin.access',
@@ -1250,7 +1272,29 @@ class AuthGroups extends BonfireAuthGroups
             'leaves.edit',
             'leaves.list',
             'leaves.view',
-        ],        
+        ],   
+
+        'store_controller' => [
+            'me.*',
+            'items.*',
+            'parts.*',
+            'warehouselocations.*',
+            'storerequisitions.*',
+            'purchaserequisitions.*',
+            'purchaseorders.*',
+            'goodsreceiving.*',
+            'storeissuevouchers.*',
+            'stocktransfer.*',
+            'itemsadjustment.*',
+            'suppliers.*',
+            'inventoryreport.*',
+            'reports.*',
+            'branches.list',
+            'branches.view',
+            'departments.list',
+            'departments.view',
+        ],
+
         'store_keeper' => [
             'admin.access',
             'me.security',
@@ -1288,19 +1332,45 @@ class AuthGroups extends BonfireAuthGroups
             'leaves.view',
         ],
         'employee_user' => [
-            'admin.*',
-            'groups.*',
-            'users.*',
-            'beta.*',
-            'widgets.*',
-            'leaves.create',
-            'leaves.edit',
-            'leaves.list',
-            'leaves.view',
-            'departments.*',
+            'admin.access', 
+            'me.edit', 
+            'me.security',
+            'storerequisitions.*',
+            'leaves.*',
+            'performances.view',
+            'performances.list',
+            'payroll.view',
+            'payroll.list',
+            'trainings.view',
+            'trainings.list',
+            'documents.*',
+            'loans.*',
             'exits.*'
-        ],
-        'hr_manager' => ['admin.access', 'me.edit', 'me.security'],
+        ],        
+        'hr_manager' => [
+            'admin.access', 
+            'me.edit', 
+            'me.security',
+            'departments.*',
+            'employees.*',
+            'jobs.*',
+            'personnels.*',
+            'leaves.*',
+            'recruitments.*',
+            'disciplines.*',
+            'grievances.*',
+            'performances.*',
+            'payroll.list',
+            'payroll.view',
+            'trainings.*',
+            'transfers.*',
+            'documents.*',
+            'loans.*',
+            'exits.*',
+            'reports.*',
+            'branches.*',
+            'storerequisitions.*',
+            ],
         'humanresources' => ['admin.access', 'me.edit', 'me.security'],
         'hr_payroll' => ['admin.access', 'me.edit', 'me.security'],
 
@@ -1327,7 +1397,7 @@ class AuthGroups extends BonfireAuthGroups
             'storerequisitions.edit',
             'storerequisitions.list',
             'storerequisitions.settings',
-            'storerequisitions.view',            
+            'storerequisitions.view',
             'purchaserequisitions.list',
             'purchaserequisitions.view',
             'purchaserequisitions.settings',            
