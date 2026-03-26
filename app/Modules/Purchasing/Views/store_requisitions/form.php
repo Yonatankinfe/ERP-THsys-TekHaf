@@ -137,7 +137,7 @@ class="back">&larr;
 
             <div class="col-md-2 mb-2">
             <input type="hidden" class="itemid" name="itemid[<?= esc($index) ?>]" id="itemid_<?= $index + 1 ?>" value="<?= esc($item->item_id ?? '') ?>" placeholder="Item ID" readonly>
-            <input type="text" class="form-control itemcode" name="itemcode[<?= esc($index) ?>]" id="itemcode_<?= $index + 1 ?>" placeholder="<?= lang('Purchasing.labelMaterialCode') ?>" value="<?= esc($item->code ?? '') ?>">
+            <input type="text" class="form-control itemcode" name="itemcode[<?= esc($index) ?>]" id="itemcode_<?= $index + 1 ?>" placeholder="<?= lang('Purchasing.searchCode') ?>" value="<?= esc($item->code ?? '') ?>">
             </div>                
 
             <div class="col-md-4 mb-2">                    
@@ -151,6 +151,7 @@ class="back">&larr;
 
                 <option value="PCS" <?= ($current_uom == 'PCS') ? 'selected' : '' ?>>PCS</option>
                 <option value="KG" <?= ($current_uom == 'KG') ? 'selected' : '' ?>>KG</option>
+                <option value="REEM" <?= ($current_uom == 'REEM') ? 'selected' : '' ?>>REEM</option>
                 <option value="METER" <?= ($current_uom == 'METER') ? 'selected' : '' ?>>METER</option>
                 <option value="PACKET" <?= ($current_uom == 'PACKET') ? 'selected' : '' ?>>PACKET</option>
                 <option value="SET" <?= ($current_uom == 'SET') ? 'selected' : '' ?>>SET</option>
@@ -248,59 +249,64 @@ class="back">&larr;
 
 <script>
 
-    $(document).ready(function () {
-    $(document).on("keydown", ".itemcode", function () {   
+$(document).ready(function () {
+    // 1. Initialize Autocomplete on focus/keydown for dynamic rows
+    $(document).on("keydown", ".itemcode", function () {
+        var id = this.id;
+        var splitid = id.split("_");
+        var index = splitid[1];
 
-    var id = this.id;
-    var splitid = id.split("_");
-    var index = splitid[1];
-    $("#" + id).autocomplete({
-      source: function (request, response) {
-        $.ajax({
-          url: "<?= $adminLink . 'searchItems/' ?>",
-          type: "GET",
-          dataType: "json",
-          data: {
-            term: request.term,
-            request: 1,
-          },
-          success: function (data) {
-            response(data);
-          },
-        });
-      },
-
-      select: function (event, ui) {
-        $(this).val(ui.item.label); // display the selected text
-        var searchTerm = ui.item.code; // selected id to input
-        // AJAX
-        $.ajax({
-          url: "<?= $adminLink . 'getItemDetails/' ?>",
-          type: "GET",
-          data: { searchTerm: searchTerm, request: 2 },
-          dataType: "json",
-          success: function (response) {
-            var len = response.length;
-            if (len > 0) {
-            var id = response[0]["id"];
-            var itemid = response[0]["itemid"];
-            var itemcode = response[0]["itemcode"];
-            var itemdescription = response[0]["itemdescription"];
-            var itemunitofmeasure = response[0]["itemunitofmeasure"];
-
-            document.getElementById("itemid_" + index).value = itemid;
-            document.getElementById("itemcode_" + index).value = itemcode;
-            document.getElementById("itemdescription_" + index).value = itemdescription;             
-            document.getElementById("itemunitofmeasure_" + index).value = itemunitofmeasure;           
-            
+        $(this).autocomplete({
+            source: function (request, response) {
+                $.ajax({
+                    url: "<?= $adminLink . 'searchItems/' ?>",
+                    type: "GET",
+                    dataType: "json",
+                    data: { term: request.term, request: 1 },
+                    success: function (data) {
+                        response(data);
+                    },
+                });
+            },
+            select: function (event, ui) {
+                // When a valid item is picked from the list
+                $("#itemcode_" + index).val(ui.item.code);
+                
+                // Fetch full details via AJAX
+                $.ajax({
+                    url: "<?= $adminLink . 'getItemDetails/' ?>",
+                    type: "GET",
+                    data: { searchTerm: ui.item.code, request: 2 },
+                    dataType: "json",
+                    success: function (res) {
+                        if (res.length > 0) {
+                            $("#itemid_" + index).val(res[0].itemid);
+                            $("#itemcode_" + index).val(res[0].itemcode);
+                            $("#itemdescription_" + index).val(res[0].itemdescription);
+                            $("#itemunitofmeasure_" + index).val(res[0].itemunitofmeasure);
+                        }
+                    },
+                });
+                return false;
+            },
+            change: function (event, ui) {
+                /**
+                 * LOGIC: If ui.item is null, the user typed a code that 
+                 * wasn't selected from the autocomplete list.
+                 */
+                if (!ui.item) {
+                    // Clear the hidden ID so the Controller knows it's NULL
+                    $("#itemid_" + index).val(""); 
+                    
+                    // Optional: Clear UOM if it must come from the master table
+                    $("#itemunitofmeasure_" + index).val("");
+                    
+                    // Leave itemdescription as is so they can type "Free Text"
+                    console.log("No match found - itemid set to NULL for row " + index);
+                }
             }
-          },
         });
-        return false;
-      },
     });
-  });
-
 });
 
 </script>

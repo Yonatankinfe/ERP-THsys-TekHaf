@@ -30,8 +30,22 @@ class="back">&larr;
 <!-- New start here -->
 <?php if ($requisition->approval_status === 'pending_supervisor'): ?>
 
-    <?php if ($user->inGroup('superadmin', 'general_manager')): ?>
+    <?php if ($user->inGroup('procurement_manager', 'procurement')): ?>
+         <a  class='btn btn-primary text-decoration-none px-3 rounded-pill mb-1 me-1'
+        hx-get='<?= url_to('show-store-requisition-form-return-to-draft', $requisition->hash_id) ?>' 
+        hx-target='#modals-container' 
+        hx-trigger='click' 
+        hx-swap='innerHTML' _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop'
+        data-bs-toggle="tooltip" data-bs-placement="bottom" data-bs-title="Send back for corrections. This will allow the creator to edit again.">
+        <?= lang('Purchasing.labelReturnToDraft') ?>
+        </a>
+      
 
+    <?php endif; ?>
+
+    <?php if ($user->inGroup('general_manager')): ?>
+
+    
         <a  class='btn btn-primary text-decoration-none px-3 rounded-pill mb-1 me-1'
         hx-get='<?= url_to('show-store-requisition-form-return-to-draft', $requisition->hash_id) ?>' 
         hx-target='#modals-container' 
@@ -40,6 +54,7 @@ class="back">&larr;
         data-bs-toggle="tooltip" data-bs-placement="bottom" data-bs-title="Send back for corrections. This will allow the creator to edit again.">
         <?= lang('Purchasing.labelReturnToDraft') ?>
         </a>
+      
 
         <button type="submit" name="status" value="pending_procurement" 
         class='btn btn-primary text-decoration-none px-3 rounded-pill mb-1 me-1'
@@ -78,7 +93,7 @@ class="back">&larr;
 <!-- Final approval -->
 <?php if (
     auth()->user()->can('storerequisitions.approve') && 
-    $user->inGroup('superadmin', 'procurement_manager') &&
+    $user->inGroup('procurement_manager') &&
     $requisition->approval_status === 'pending_procurement'
 ): ?>
 
