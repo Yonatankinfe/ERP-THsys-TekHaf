@@ -162,9 +162,9 @@ class="back">&larr;
 <label for="item_type" class="form-label"><?= lang('Purchasing.labelItemCategory') ?></label>
 
 <select class="form-select" id="item_type" name="item_type" required>
+  <option value="consumable" <?= isset($record->item_type) && $record->item_type == 'consumable' ? 'selected' : '' ?>>Consumable</option>
     <option value="raw_material" <?= isset($record->item_type) && $record->item_type == 'raw_material' ? 'selected' : '' ?>>Raw Material</option>
-    <option value="finished_good" <?= isset($record->item_type) && $record->item_type == 'finished_good' ? 'selected' : '' ?>>Finished Goods</option>
-    <option value="consumable" <?= isset($record->item_type) && $record->item_type == 'consumable' ? 'selected' : '' ?>>Consumable</option>
+    <option value="finished_good" <?= isset($record->item_type) && $record->item_type == 'finished_good' ? 'selected' : '' ?>>Finished Goods</option>    
     <option value="equipment" <?= isset($record->item_type) && $record->item_type == 'equipment' ? 'selected' : '' ?>>Equipment</option>
     <option value="service" <?= isset($record->item_type) && $record->item_type == 'service' ? 'selected' : '' ?>>Service</option>
 </select>
@@ -225,7 +225,7 @@ class="back">&larr;
 
             <div class="col-md-2 mb-2">
                 <input type="hidden" class="itemid" name="itemid[]" id="itemid_<?= $index + 1 ?>" value="<?= esc($item->item_id ?? '') ?>" placeholder="Item ID" readonly>
-                <input type="text" class="form-control itemcode" name="itemcode[]" id="itemcode_<?= $index + 1 ?>" placeholder="<?= lang('Purchasing.labelCode') ?>" value="<?= esc($item->item_code ?? '') ?>" <?= $readonlyAttr ?> required>
+                <input type="text" class="form-control itemcode" name="itemcode[]" id="itemcode_<?= $index + 1 ?>" placeholder="<?= lang('Purchasing.searchCode') ?>" value="<?= esc($item->item_code ?? '') ?>" <?= $readonlyAttr ?> required>
 
                 <?php if (isset($item->pr_item_id)): ?>
                 <input type="hidden" class="form-control pritemid" name="pritemid[]" id="pritemid<?= $index + 1 ?>" placeholder="PR item id" value="<?= esc($item->pr_item_id ?? '0') ?>">
@@ -285,7 +285,7 @@ class="back">&larr;
             <div class="col-md-2 mb-2">
                 <input type="hidden" class="itemid" name="itemid[]" id="itemid_1" placeholder="Item ID" readonly>
                 <input type="hidden" class="pritemid" name="pritemid[]" id="pritemid_1" placeholder="PR item id" value="0">
-                <input type="text" class="form-control itemcode" name="itemcode[]" id="itemcode_1" placeholder="<?= lang('Purchasing.labelCode') ?>">
+                <input type="text" class="form-control itemcode" name="itemcode[]" id="itemcode_1" placeholder="<?= lang('Purchasing.searchCode') ?>">
             </div>
 
             <div class="col-md-3 mb-2">                
@@ -573,7 +573,7 @@ $(document).ready(function () {
         "<div class='col-md-1 mb-2 d-flex align-items-center justify-content-center'>" +
         "<span class='cursor-move text-muted'><span class='fas fa-grip-vertical'></span></span>" +
         "</div>" +
-        "<div class='form-group col-md-2 mb-2'><input required type='text' placeholder='<?= lang('Purchasing.labelCode') ?>' class='form-control itemcode' name='itemcode[]' id='itemcode_" +
+        "<div class='form-group col-md-2 mb-2'><input required type='text' placeholder='<?= lang('Purchasing.searchCode') ?>' class='form-control itemcode' name='itemcode[]' id='itemcode_" +
       index +
       "'></div><div class='form-group col-md-3 mb-2'>" +
         "<input required type='text' placeholder='<?= lang('Purchasing.labelDescription') ?>' class='form-control itemdescription' name='itemdescription[]' id='itemdescription_" + index + "'>" +

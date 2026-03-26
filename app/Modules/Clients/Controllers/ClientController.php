@@ -156,6 +156,7 @@ class ClientController extends AdminController
                 'admin',
                 'superadmin',
                 'manager',
+                'general_manager',
                 'marketing',
                 'customersupport',
             ) &&
@@ -657,6 +658,7 @@ public function save()
                 'admin',
                 'superadmin',
                 'manager',
+                'general_manager',
                 'marketing',
                 'customersupport',
             ) &&
@@ -868,6 +870,7 @@ public function save()
                 'admin',
                 'superadmin',
                 'manager',
+                'general_manager',
                 'marketing',
                 'customersupport',
             ) &&
@@ -1031,8 +1034,11 @@ public function save()
                 'admin',
                 'superadmin',
                 'manager',
+                'general_manager',
                 'marketing',
                 'customersupport',
+                'financemanager',
+                'finance',
             ) &&
             !$itsMe
         ) {
@@ -1048,8 +1054,11 @@ public function save()
                 'admin',
                 'superadmin',
                 'manager',
+                'general_manager',
                 'marketing',
                 'customersupport',
+                'financemanager',
+                'finance',
             )
         ) {
             $clientFilter->where('user_id', $userId);
@@ -1064,8 +1073,11 @@ public function save()
                 'admin',
                 'superadmin',
                 'manager',
+                'general_manager',
                 'marketing',
                 'customersupport',
+                'financemanager',
+                'finance',
             )
         ) {
             $result = $users->where('id', 1)->first();
@@ -1127,6 +1139,7 @@ public function save()
                 'admin',
                 'superadmin',
                 'manager',
+                'general_manager',
                 'marketing',
                 'customersupport',
             ) &&
@@ -1142,6 +1155,7 @@ public function save()
                 'admin',
                 'superadmin',
                 'manager',
+                'general_manager',
                 'marketing',
                 'customersupport',
                 'after_sales',
@@ -1388,6 +1402,7 @@ public function save()
                 'admin',
                 'superadmin',
                 'manager',
+                'general_manager',
                 'marketing',
                 'customersupport',
             ) &&
@@ -1403,6 +1418,7 @@ public function save()
                 'admin',
                 'superadmin',
                 'manager',
+                'general_manager',
                 'marketing',
                 'customersupport',
             )

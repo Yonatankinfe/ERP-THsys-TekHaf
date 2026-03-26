@@ -201,7 +201,7 @@ class="back">&larr;
 
             <div class="col-md-2 mb-2">
             <input type="hidden" class="itemid" name="itemid[<?= esc($index) ?>]" id="itemid_<?= $index + 1 ?>" value="<?= esc($item->item_id ?? '') ?>" placeholder="Item ID" readonly>
-            <input type="text" class="form-control itemcode" name="itemcode[<?= esc($index) ?>]" id="itemcode_<?= $index + 1 ?>" placeholder="<?= lang('Purchasing.labelMaterialCode') ?>" value="<?= esc($item->code ?? '') ?>">
+            <input type="text" class="form-control itemcode" name="itemcode[<?= esc($index) ?>]" id="itemcode_<?= $index + 1 ?>" placeholder="<?= lang('Purchasing.searchCode') ?>" value="<?= esc($item->code ?? '') ?>">
             </div>                
 
             <div class="col-md-4 mb-2">                    
@@ -236,7 +236,7 @@ class="back">&larr;
 
             <div class="col-md-2 mb-2">
                 <input type="hidden" placeholder="Id" class="form-control itemid" name="itemid[]" id="itemid_1" readonly>
-                <input type="text" class="form-control itemcode" name="itemcode[]" id="itemcode_1" placeholder="<?= lang('Purchasing.labelCode') ?>">
+                <input type="text" class="form-control itemcode" name="itemcode[]" id="itemcode_1" placeholder="<?= lang('Purchasing.searchCode') ?>">
 
             </div>            
 

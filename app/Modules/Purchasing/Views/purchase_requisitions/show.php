@@ -45,7 +45,7 @@ class="back">&larr;
     <a data-bs-toggle="tooltip" 
        data-bs-placement="bottom" 
        data-bs-title="Permanently delete this Purchase Requisition" 
-       class="d-inline-flex align-items-center btn btn-outline-danger text-decoration-none px-3 rounded-pill me-1"
+       class="d-inline-flex align-items-center btn btn-outline-danger text-decoration-none px-3 rounded-pill me-1 d-none"
        onclick="deletePR(event, '<?= url_to('purchaserequisition-delete', $requisition->hash_id) ?>')">
         <?= lang('Purchasing.deletePr') ?>
     </a>
