@@ -296,6 +296,8 @@ class PurchaseRequisitionModel extends Model
         } elseif ($user->inGroup('procurement_manager', 'procurement_officer')) {
             // Procurement Manager: Sees PRs from their stage onwards
             $builder->whereIn('pr.approval_status', [
+                'draft',
+                'pending',
                 'pending_procurement',
                 'pending_gm',
                 'approved',
