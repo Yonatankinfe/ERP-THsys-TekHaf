@@ -87,18 +87,18 @@
                                             
                                             <!-- Overtime Indicator -->
                                             <?php if ($entry->calculated_overtime_hours > 0): ?>
-                                                <div class="position-absolute top-0 end-0">
-                                                    <span class="badge bg-warning rounded-pill" style="font-size: 0.6rem; padding: 1px 4px;">OT</span>
+                                                <div class="position-absolute top-0 end-0" style="pointer-events: none;">
+                                                    <span class="badge bg-warning rounded-pill" style="font-size: 0.6rem; padding: 1px 4px; pointer-events: none;">OT</span>
                                                 </div>
                                             <?php endif; ?>
 
                                             <?php if (($entry->status ?? null) === 'Approved'): ?>
-                                                <div class="position-absolute top-0 start-0">
-                                                    <span class="badge bg-success rounded-pill" style="font-size: 0.6rem; padding: 1px 4px;">✓</span>
+                                                <div class="position-absolute top-0 start-0" style="pointer-events: none;">
+                                                    <span class="badge bg-success rounded-pill" style="font-size: 0.6rem; padding: 1px 4px; pointer-events: none;">✓</span>
                                                 </div>
                                             <?php elseif (($entry->status ?? null) === 'Onhold'): ?>
-                                                <div class="position-absolute top-0 start-0">
-                                                    <span class="badge bg-warning text-dark rounded-pill" style="font-size: 0.6rem; padding: 1px 4px;">!</span>
+                                                <div class="position-absolute top-0 start-0" style="pointer-events: none;">
+                                                    <span class="badge bg-warning text-dark rounded-pill" style="font-size: 0.6rem; padding: 1px 4px; pointer-events: none;">!</span>
                                                 </div>
                                             <?php endif; ?>
                                         <?php else: ?>
@@ -113,18 +113,18 @@
                                                 
                                                 <!-- Overtime Indicator for Weekend/Holiday -->
                                                 <?php if ($entry->calculated_overtime_hours > 0): ?>
-                                                    <div class="position-absolute top-0 end-0">
-                                                        <span class="badge bg-warning rounded-pill" style="font-size: 0.6rem; padding: 1px 4px;">OT</span>
+                                                    <div class="position-absolute top-0 end-0" style="pointer-events: none;">
+                                                        <span class="badge bg-warning rounded-pill" style="font-size: 0.6rem; padding: 1px 4px; pointer-events: none;">OT</span>
                                                     </div>
                                                 <?php endif; ?>
 
                                                 <?php if (($entry->status ?? null) === 'Approved'): ?>
-                                                    <div class="position-absolute top-0 start-0">
-                                                        <span class="badge bg-success rounded-pill" style="font-size: 0.6rem; padding: 1px 4px;">✓</span>
+                                                    <div class="position-absolute top-0 start-0" style="pointer-events: none;">
+                                                        <span class="badge bg-success rounded-pill" style="font-size: 0.6rem; padding: 1px 4px; pointer-events: none;">✓</span>
                                                     </div>
                                                 <?php elseif (($entry->status ?? null) === 'Onhold'): ?>
-                                                    <div class="position-absolute top-0 start-0">
-                                                        <span class="badge bg-warning text-dark rounded-pill" style="font-size: 0.6rem; padding: 1px 4px;">!</span>
+                                                    <div class="position-absolute top-0 start-0" style="pointer-events: none;">
+                                                        <span class="badge bg-warning text-dark rounded-pill" style="font-size: 0.6rem; padding: 1px 4px; pointer-events: none;">!</span>
                                                     </div>
                                                 <?php endif; ?>
                                             </div>
