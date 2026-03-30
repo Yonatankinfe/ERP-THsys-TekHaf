@@ -329,10 +329,10 @@ use Bonfire\Users\Models\UserModel;
                         <!-- Course Outline - Always Required -->
                         <div class="col-md-12 mb-4">
                             <label class="form-label small fw-bold text-secondary">
-                                <?= lang('Hr.courseOutline') ?> <span class="text-danger">*</span>
+                                <?= lang('Hr.courseOutline') ?> 
                             </label>
                             <input type="file" name="course_outline" id="course_outline" 
-                                class="form-control" accept=".pdf,.doc,.docx" required>
+                                class="form-control" accept=".pdf,.doc,.docx">
                             <small class="text-muted d-block mt-2">
                                 <?= lang('Hr.courseOutlineHelp') ?>
                             </small>
