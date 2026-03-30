@@ -37,12 +37,13 @@
                 _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop'>
                 <?= lang('Purchasing.requestForApproval') ?>
             </button>
-                        
+
             <?php if (auth()->user()->can('storerequisitions.edit')): ?>
                 <a class="btn btn-primary text-decoration-none rounded-pill me-1" href="<?= url_to('storerequisition-edit', $requisition->hash_id) ?>">
                     <?= lang('Purchasing.edit') ?>
                 </a>
-            <?php endif; ?>            
+            <?php endif; ?>        
+
         <?php endif; ?>
 
         <?php if ($requisition->approval_status === 'pending_supervisor'): ?>
@@ -79,7 +80,7 @@
         <?php if ($requisition->approval_status === 'pending_gm'): ?>
             <?php if ($user->inGroup('general_manager') && auth()->user()->can('storerequisitions.approve')): ?>
                 <a class='btn btn-outline-secondary rounded-pill me-1' 
-                    hx-get='<?= url_to('show-requisition-form-return-to-draft', $requisition->hash_id) ?>' 
+                    hx-get='<?= url_to('show-store-requisition-form-return-to-draft', $requisition->hash_id) ?>' 
                     hx-target='#modals-container' hx-swap='innerHTML'
                     _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop'>
                     <?= lang('Purchasing.labelReturnToDraft') ?>   
