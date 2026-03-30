@@ -1003,7 +1003,6 @@ class ItemModel extends Model
      * @param
      * @return
      */
-
     public function generateItemCode()
     {
         $prefix = 'ITM';
