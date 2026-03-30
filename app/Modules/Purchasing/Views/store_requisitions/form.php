@@ -102,14 +102,11 @@ class="back">&larr;
 
 <div class="mb-3">
 <label for="memos" class="form-label"><?= lang('Purchasing.memo') ?></label>
-<input type="text" class="form-control" id="memos" name="memos" placeholder="<?= lang('Purchasing.memo') ?>" value="<?= old('memos', $requisition->memos ?? '') ?>">
+<input type="text" class="form-control" id="notes" name="notes" placeholder="<?= lang('Purchasing.memo') ?>" value="<?= old('notes', $requisition->notes ?? '') ?>">
 </div> 
 
-
 </div> 
-
 </div>
-
 </x-admin-box>
 
 <x-admin-box>
@@ -141,7 +138,7 @@ class="back">&larr;
             </div>                
 
             <div class="col-md-4 mb-2">                    
-            <input type="text" class="form-control itemdescription" name="itemdescription[<?= esc($index) ?>]" id="itemdescription_<?= $index + 1 ?>" placeholder="<?= lang('Purchasing.labelItemDescription') ?>" value="<?= esc($item->description ?? '') ?>" required>               
+            <input type="text" class="form-control itemdescription" name="itemdescription[<?= esc($index) ?>]" id="itemdescription_<?= $index + 1 ?>" placeholder="<?= lang('Purchasing.labelItemDescription') ?>" value="<?= esc($item->description ?? '') ?>" onblur="this.value=this.value.toUpperCase()" required>               
             </div>
 
             <div class="col-md-2 mb-2">            
@@ -193,6 +190,7 @@ class="back">&larr;
                 <select class="form-control itemunitofmeasure" name="itemunitofmeasure[]" id="itemunitofmeasure_1">
                     <option value="PCS">PCS</option>
                     <option value="KG">KG</option>
+                    <option value="REEM">REEM</option>
                     <option value="METER">METER</option>
                     <option value="PACKET">PACKET</option>
                     <option value="SET">SET</option>
@@ -205,8 +203,7 @@ class="back">&larr;
 
             <div class="col-md-2 mb-2">
                 <input type="number" class="form-control itemquantity" name="itemquantity[]" id="itemquantity_1" placeholder="<?= lang('Purchasing.labelQuantity') ?>" value="1" min="1" required>
-            </div>          
-
+            </div>
 
             <div class="col-md-1 mb-2"> </div>
         </div>
@@ -242,7 +239,6 @@ class="back">&larr;
 <?php $this->endSection() ?>
 
 <?php $this->section('scripts') ?>
-
 
 <?= asset_link('admin/jqueryui/jquery-ui.min.css', 'css') ?>
 <?= asset_link('admin/jqueryui/jquery-ui.min.js', 'js') ?>
@@ -299,7 +295,7 @@ $(document).ready(function () {
                     $("#itemid_" + index).val(""); 
                     
                     // Optional: Clear UOM if it must come from the master table
-                    $("#itemunitofmeasure_" + index).val("");
+                    $("#itemunitofmeasure_" + index).val("PCS");
                     
                     // Leave itemdescription as is so they can type "Free Text"
                     console.log("No match found - itemid set to NULL for row " + index);
@@ -308,18 +304,15 @@ $(document).ready(function () {
         });
     });
 });
-
 </script>
 
 <script>
 
 <?php
-
 $today = date('Y-m-d', strtotime("today"));
 $startDate = date('Y-m-d', strtotime("-5 years"));
 $endDate = date('Y-m-d', strtotime("today"));
 $endDateForDueDate = date('Y-m-d', strtotime("+60 days"));
-
 ?>
 
 flatpickr("#request_date", {

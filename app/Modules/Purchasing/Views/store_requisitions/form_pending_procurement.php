@@ -34,15 +34,12 @@
 </div>
 
 
- <?= view('App\Modules\Purchasing\Views\store_requisitions\_header_info', ['department' => $department, 'requestor' => $requestor, 'approver' => $approver, 'requisition' => $requisition]) ?>
+ <?= view('App\Modules\Purchasing\Views\store_requisitions\_header_info', ['requisition' => $requisition, 'supervisor' => $supervisor]) ?>
 
 <!-- Store requisitions Table -->
 <div class="table-responsive">
     <?= view('App\Modules\Purchasing\Views\store_requisitions\_items_list', ['items' => $items]) ?>
 </div>
-
-
- <?= view('App\Modules\Purchasing\Views\store_requisitions\_footer_info', ['requisition' => $requisition]) ?>
 
 </div>
 
@@ -58,6 +55,3 @@
 </div>
 </div>
 </div>
-
-
-
