@@ -952,6 +952,11 @@ class EmployeesController extends AdminController
 
         $employee->fill($postData);
 
+        $employmentStatus = strtolower(trim((string) ($employee->employment_status ?? '')));
+        if ($employmentStatus === 'active' || $employmentStatus === 'probation') {
+            $employee->terminated_date = null;
+        }
+
         if (empty($employee->hash_id)) {
             $employee->hash_id         = $this->generateUniqueHashId();
             $employee->grand_father_name = $postData["grand_father_name"] ?? '---'; // Ensure required field is set

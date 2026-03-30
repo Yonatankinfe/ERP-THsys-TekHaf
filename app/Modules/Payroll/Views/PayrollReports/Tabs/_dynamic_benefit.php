@@ -1,4 +1,18 @@
 <div class="p-4">
+    <style>
+        @media print {
+            .table-responsive {
+                overflow: visible !important;
+            }
+            table.table {
+                font-size: 0.8rem;
+            }
+            table.table td,
+            table.table th {
+                padding: 0.25rem 0.4rem;
+            }
+        }
+    </style>
     <div class="d-flex justify-content-between align-items-center mb-3">
         <h5 class="mb-0"><?= esc($benefitName) ?> Summary</h5>
         <?php if (empty($isPrint ?? false)): ?>
