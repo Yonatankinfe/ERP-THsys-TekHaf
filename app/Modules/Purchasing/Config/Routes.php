@@ -88,7 +88,8 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Purchasing\Controllers']
         $routes->get('duplicate/(:num)', 'PurchaseRequisitionsController::duplicate/$1', ['as' => 'purchaserequisition-duplicate']);
 
         // Request for approval (Change from draft pending)
-        $routes->get('showRequisitionFormSubmitForApproval/(:any)', 'PurchaseRequisitionsController::showRequisitionFormSubmitForApproval/$1', ['as' => 'show-requisition-form-submit-for-approval']); 
+        $routes->get('showPRFormSubmitForApproval/(:any)', 'PurchaseRequisitionsController::showPRFormSubmitForApproval/$1', ['as' => 'show-pr-form-submit-for-approval']); 
+
         $routes->get('showReturnToDraftForm/(:any)', 'PurchaseRequisitionsController::showReturnToDraftForm/$1', ['as' => 'show-requisition-form-return-to-draft']);
         $routes->get('showRequisitionFormForApproveRequisition/(:any)', 'PurchaseRequisitionsController::showRequisitionFormForApproveRequisition/$1', ['as' => 'show-requisition-form-approve-requisition']);
         $routes->post('submitForApproval', 'PurchaseRequisitionsController::submitForApproval'); 

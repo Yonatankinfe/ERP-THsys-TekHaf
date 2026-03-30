@@ -193,6 +193,11 @@ class ItemConversionController extends AdminController
                     'label' => 'Item name',
                     'rules' => 'required|min_length[3]|max_length[250]',
                 ],
+                /*'item_code' => [
+                    'label' => 'Item code',
+                    'rules' => 'required|min_length[4]',
+                ], 
+                */              
                 'item_class' => [
                     'label' => 'Item class',
                     'rules' => 'required|in_list[' . implode(',', array_keys($this->itemsMasterModel->itemTypes)) . ']',

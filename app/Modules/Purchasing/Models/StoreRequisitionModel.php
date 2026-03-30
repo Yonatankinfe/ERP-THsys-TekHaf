@@ -105,13 +105,14 @@ class StoreRequisitionModel extends Model
      * @param array $filters An associative array of filters (e.g., 'request_date', 'end_date', 'transaction_type', 'item_search').
      * @return array Of objects representing transaction records.
      */
+
     /**
      * Fetches SR with optional filters and Role-Based Access Control.
      */
     public function getSRsByFilters(array $filters = [])
     {
-        $currentUserId = auth()->id();
-        $user = auth()->user();
+        $currentUser = auth()->user();
+        $currentUserId = intval(auth()->id());
 
         $builder = $this->db
             ->table('store_requisitions as sr')
@@ -144,25 +145,19 @@ class StoreRequisitionModel extends Model
         // Scenario 1: Always show the user's own requests (even drafts)
         $builder->where('sr.requested_by_user_id', $currentUserId);
 
-        // Scenario 2, 3, & 4: Logic for others (No drafts allowed)
+        // 2. OR show others' requests if they aren't drafts
         $builder->orGroupStart();
         $builder->where('sr.approval_status !=', 'draft');
 
         $builder->groupStart();
-        if (
-            $user->inGroup(
-                'superadmin',
-                'general_manager',
-                'procurement_manager',
-                //'procurement_officer',
-            )
-        ) {
-            // Scenarios 3 & 4: Admin sees all non-drafts
+        if ($currentUser->can('storerequisitions.all_access')) {
+            // High-level roles see ALL non-draft records
             $builder->where('1=1');
-        } elseif ($user->inGroup('store_keeper')) {
+        } elseif ($currentUser->inGroup('store_keeper')) {
+            // Store keepers only see what they can fulfill
             $builder->whereIn('sr.approval_status', ['approved', 'converted_to_pr', 'converted_to_po']);            
         } else {
-            // Scenario 2: Supervisor sees their staff's non-drafts
+            // Everyone else (Supervisors) only sees their direct reports
             $builder->where('emp.supervisor_id', $currentUserId);
         }
         $builder->groupEnd();

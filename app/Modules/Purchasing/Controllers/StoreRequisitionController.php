@@ -84,7 +84,7 @@ class StoreRequisitionController extends AdminController
         $requisitions7Days = $this->srModel->getRequisitionsLast7Days();
         $requisitions30Days = $this->srModel->getRequisitionsLast30Days();
 
-        $view = $this->viewPrefix . 'store_requisitions/' . 'list';
+        $view = $this->viewPrefix . 'store_requisitions/list';
 
         $data = [                
                 'requisitionsToday' => $requisitionsToday,
@@ -163,21 +163,24 @@ class StoreRequisitionController extends AdminController
     public function getRequisitionsTableData()
     {
         $itsMe = auth()->user()->can('storerequisitions.list') && auth()->id() > 0;
+
+        $currentUser = auth()->user();
         $currentUserId = intval(auth()->id());
 
         $user = $this->userModel->find($currentUserId);
-
         $groups = setting('AuthGroups.groups');
-        asort($groups);
+        asort($groups);        
 
-        if (
-            !$user->inGroup('admin', 'superadmin', 'general_manager', 'manager', 'procurement', 'procurement_manager', 'procurement_officer') &&
-            !$itsMe
-        ) {
+        $hasListPermission = $currentUser->can('storerequisitions.list');
+        $hasAllAccess      = $currentUser->can('storerequisitions.all_access');        
+
+        // Check if user has the specific permission OR is the owner (itsMe)
+        if (!$hasListPermission && !$hasAllAccess && !$itsMe) {
             return redirect()
                 ->to(ADMIN_AREA)
                 ->with('error', lang('Bonfire.notAuthorized'));
         }
+
 
         $request = service('request');
 
@@ -250,7 +253,7 @@ class StoreRequisitionController extends AdminController
             }
 
             // Show link
-            if (auth()->user()->can('storerequisitions.view')) {
+            if ($currentUser->can('storerequisitions.view')) {
                 $showLink =
                     "<li><a class='dropdown-item' href='" .
                     url_to('storerequisition-show', $hashId) .
@@ -260,8 +263,7 @@ class StoreRequisitionController extends AdminController
             }
 
             // Edit link
-            if (
-                auth()->user()->can('storerequisitions.edit') &&
+            if ($currentUser->can('storerequisitions.edit') &&
                 $record->approval_status === 'draft'
             ) {
                 $editLink =
@@ -308,7 +310,9 @@ class StoreRequisitionController extends AdminController
     public function getPendingRequisitionsTableData()
     {
         $itsMe = auth()->user()->can('storerequisitions.list') && auth()->id() > 0;
-        $currentUserId = intval(auth()->id());
+        
+        $currentUser = auth()->user();
+        $currentUserId = intval(auth()->id());        
 
         $user = $this->userModel->find($currentUserId);
 
@@ -557,6 +561,7 @@ class StoreRequisitionController extends AdminController
                 ->with('error', lang('Bonfire.notAuthorized'));
         }
 
+        $currentUser = auth()->user();
         $currentUserId = intval(auth()->id());
 
         $user = $this->userModel->find($currentUserId);
@@ -667,8 +672,15 @@ class StoreRequisitionController extends AdminController
      */
     public function show($hashId)
     {
+
+        $currentUser = auth()->user();
+        $currentUserId = intval(auth()->id());
+
+        $hasViewPermission = $currentUser->can('storerequisitions.view');
+        $hasEditPermission = $currentUser->can('storerequisitions.edit');
+        $hasAllAccess      = $currentUser->can('storerequisitions.all_access');
         
-        if (!auth()->user()->can('storerequisitions.view')) {
+        if (!$hasViewPermission) {
             return redirect()
                 ->back()
                 ->with('error', lang('Bonfire.notAuthorized'));
@@ -686,22 +698,19 @@ class StoreRequisitionController extends AdminController
                     ]),
                 );
         }
+        
 
-        $currentUserId = intval(auth()->id());
-        $user = $this->userModel->find($currentUserId);
         $groups = setting('AuthGroups.groups');
         asort($groups);
 
         // 1. Check if the logged-in user is the one who created the request
-        $itsMe =
-            auth()->user()->can('storerequisitions.edit') &&
-            intval($requisition->requested_by_user_id) === $this->authId;
+        $itsMe = $hasViewPermission && intval($requisition->requested_by_user_id) === $this->authId;
 
         // 2. Check if the logged-in user is the assigned supervisor for this request
         $isSupervisor = $this->employeeModel->checkIsSupervisor($requisition->requested_by_user_id, $this->authId);
 
         // 3. Update the condition to allow Admin, Superadmin, the Requester, OR the Supervisor
-        if (!$user->inGroup('superadmin', 'general_manager', 'procurement_manager', 'procurement_officer', 'store_controller', 'store_keeper', 'marketing') && !$itsMe && !$isSupervisor) {
+        if (!$hasAllAccess && !$itsMe && !$isSupervisor) {
             return redirect()
                 ->to(ADMIN_AREA)
                 ->with('error', lang('Bonfire.notAuthorized'));
@@ -732,11 +741,10 @@ class StoreRequisitionController extends AdminController
         $supervisor = $this->employeeModel->getSupervisorWithUserDetails($requisition->requested_by_user_id);
 
         // THE COMPANY information
-        $company = $this->companyModel->first();        
+        $company = $this->companyModel->first();
 
-        return $this->render(
-            $this->viewPrefix . 'store_requisitions/' . 'show',
-            [
+        $view = $this->viewPrefix . 'store_requisitions/show';
+        $data = [
                 'hashId' => $hashId,
                 'requisition' => $requisition,
                 'items' => $items,
@@ -747,8 +755,9 @@ class StoreRequisitionController extends AdminController
                 'isSupervisor' => $isSupervisor,
                 'adminLink' => $this->adminLink,
                 'backLink' => $this->backLink,
-            ],
-        );
+            ];
+
+        return $this->render($view, $data);
     }    
 
     /**
@@ -804,7 +813,15 @@ class StoreRequisitionController extends AdminController
 
         $currentUrl = $this->adminLink . ($hashId ?: 'new');
 
-        if (!auth()->user()->can('storerequisitions.edit')) {
+        $currentUser = auth()->user();
+        $currentUserId = intval(auth()->id());
+
+        $hasViewPermission = $currentUser->can('storerequisitions.view');
+        $hasEditPermission = $currentUser->can('storerequisitions.edit');
+        $hasAllAccess      = $currentUser->can('storerequisitions.all_access');
+
+
+        if (!$hasEditPermission) {
             return redirect()
                 ->to($currentUrl)
                 ->with('error', lang('Bonfire.notAuthorized'));
@@ -1205,15 +1222,6 @@ class StoreRequisitionController extends AdminController
             $requisition->id,
         );
 
-        // Requested by fullname
-        //$requestor = $this->userModel->find($requisition->requested_by);
-
-        // Get approved by information
-        //$approver = $this->userModel->find($requisition->approved_by);
-
-        //  Get department details
-       // $department = $this->departmentModel->find($requisition->department_id);
-
         // THE SUPERVISOR information
         $supervisor = $this->employeeModel->getSupervisorWithUserDetails($requisition->requested_by_user_id);
 
@@ -1225,8 +1233,6 @@ class StoreRequisitionController extends AdminController
                 'hashId' => $hashId,
                 'requisition' => $requisition,
                 'items' => $items,
-                //'requestor' => $requestor,
-                //'approver' => $approver,
                 'supervisor' => $supervisor,
                 'adminLink' => $this->adminLink,
             ],
