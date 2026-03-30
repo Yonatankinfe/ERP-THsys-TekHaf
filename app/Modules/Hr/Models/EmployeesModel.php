@@ -926,8 +926,40 @@ public function findByNameSimple(string $name): ?object
 
         // 2. Get the supervisor's information
         // We look for the employee whose ID matches the staff's supervisor_id
-        return $this->where('id', $staff->supervisor_id)->first();
+        //return $this->where('id', $staff->supervisor_id)->first();
+        //return $this->where($this->table . '.id', $staff->supervisor_id)->first();
+        return $this->find($staff->supervisor_id);
     } 
+
+
+    /**
+     * Get the supervisor details including user information
+     * 
+     * @param int $userId The user_id from the employees table
+     * @return object|null Returns supervisor with user details
+     */
+    public function getSupervisorWithUserDetails($userId)
+    {
+        // Get employee with supervisor information
+        $staff = $this->select('employees.*, supervisor_employee.id as supervisor_employee_id, supervisor_employee.user_id as supervisor_user_id')
+            ->join('employees as supervisor_employee', 'supervisor_employee.id = employees.supervisor_id', 'left')
+            ->where('employees.user_id', $userId)
+            ->first();
+        
+        if (!$staff || empty($staff->supervisor_id)) {
+            return null;
+        }
+        
+        // Get supervisor's employee record with user details
+        $supervisor = $this->db->table('employees')
+            ->select('employees.*, users.id as user_id, users.first_name , users.last_name')
+            ->join('users', 'users.id = employees.user_id', 'left')
+            ->where('employees.user_id', $staff->supervisor_id)
+            ->get()
+            ->getFirstRow();
+        
+        return $supervisor;
+    }    
     
     /**
      * Checks if a specific user is the supervisor of another user.

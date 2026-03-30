@@ -1604,7 +1604,6 @@ class AuthGroups extends BonfireAuthGroups
             'purchaserequisitions.view',
             'purchaserequisitions.settings',                       
         ],
-
         'mechanic' => [
             'admin.access', 
             'me.edit', 
