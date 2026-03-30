@@ -1506,24 +1506,15 @@ class StoreRequisitionController extends AdminController
             $requisition->id,
         );
 
-        // Requested by fullname
-        $requestor = $this->userModel->find($requisition->requested_by);
-
-        // Get approved by information
-        $approver = $this->userModel->find($requisition->approved_by);
-
-        //  Get department details
-        $department = $this->departmentModel->find($requisition->department_id);
+       $supervisor = $this->employeeModel->getSupervisorWithUserDetails($requisition->requested_by_user_id);
 
         return $this->render(
-            $this->viewPrefix . 'store_requisitions/' . 'form_return_to_draft',
+            $this->viewPrefix . 'store_requisitions/form_return_to_draft',
             [
                 'hashId' => $hashId,
                 'requisition' => $requisition,
                 'items' => $items,
-                'requestor' => $requestor,
-                'approver' => $approver,
-                'department' => $department,
+                'supervisor' => $supervisor,
                 'adminLink' => $this->adminLink,
             ],
         );
