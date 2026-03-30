@@ -331,6 +331,7 @@ class WorkEntriesController extends AdminController
                         'workEntriesView' => $this->viewPrefix,
                         'workEntry' => $workEntry,
                         'employee' => $employee,
+                    
                         'adminLink' => $this->adminLink,
                         'companyWorkSettings' => $companyWorkSettings,
                         'errors' => $validation->getErrors(),

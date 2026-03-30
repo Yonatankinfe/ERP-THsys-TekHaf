@@ -99,6 +99,27 @@ font-family: "Bookman Old Style";
 </style>
 <body>
     <div class="container-fluid py-3 px-3">
+        <div class="mb-3">
+            <div class="fw-bold" style="font-size: 1.1rem;">
+                Payroll Sheet
+            </div>
+            <div class="text-muted" style="font-size: 1.9rem;">
+                <?php
+                $periodLabel = '';
+                if (isset($period) && is_object($period)) {
+                    if (method_exists($period, 'getFormattedPeriodName')) {
+                        $periodLabel = (string) $period->getFormattedPeriodName();
+                    } elseif (! empty($period->period_name)) {
+                        $periodLabel = (string) $period->period_name;
+                    } elseif (! empty($period->start_date) && ! empty($period->end_date)) {
+                        $periodLabel = (string) ($period->start_date . ' - ' . $period->end_date);
+                    }
+                }
+                echo esc($periodLabel);
+                ?>
+            </div>
+        </div>
+
         <div class="d-flex flex-wrap justify-content-start align-items-end gap-2 mb-3">
             <div>
                 <?php
@@ -231,7 +252,6 @@ font-family: "Bookman Old Style";
                                 <td><?= (int) $index + 1 ?></td>
                                 <td>
                                     <div><?= esc(trim((string) (($sheet->first_name ?? '') . ' ' . ($sheet->last_name ?? '') . ' ' . ($sheet->grand_father_name ?? '')))) ?></div>
-                                    <div class="text-muted" style="font-size: 0.72rem;"><?= esc($branchName) ?></div>
                                 </td>
                                 <td class="text-end" data-col="basic"><?= number_format($basic, 2) ?></td>
                                 <td class="text-end" data-col="overtime"><?= number_format($overtime, 2) ?></td>

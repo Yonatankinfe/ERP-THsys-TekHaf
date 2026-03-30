@@ -539,6 +539,29 @@ class PayrollReportsController extends AdminController
                     $period->start_date,
                     $period->end_date
                 );
+
+                foreach ($benefits as $benefit) {
+                    $rawAmount = (float) ($benefit->amount ?? 0);
+                    if ($rawAmount > 0) {
+                        continue;
+                    }
+
+                    $basicSalary = 0.0;
+                    foreach ($sheets as $sheet) {
+                        if ($sheet->employee_id == $benefit->employee_id) {
+                            $basicSalary = (float) ($sheet->basic_salary ?? 0);
+                            break;
+                        }
+                    }
+
+                    $method = strtolower(trim((string) ($benefit->calculation_method ?? '')));
+                    if ($method === 'percentage') {
+                        $rate = (float) ($benefit->percentage_rate ?? 0);
+                        $benefit->amount = ($basicSalary * $rate) / 100;
+                    } else {
+                        $benefit->amount = (float) ($benefit->default_amount ?? 0);
+                    }
+                }
             }
 
             if (str_starts_with($type, 'deduction-')) {

@@ -382,7 +382,7 @@ class PayrollSheetsModel extends Model
         }
 
         return $this->db->table('employee_benefits eb')
-            ->select('eb.employee_id, bt.name as benefit_name, eb.amount, bt.is_taxable')
+            ->select('eb.employee_id, bt.name as benefit_name, eb.amount, bt.is_taxable, bt.calculation_method, bt.percentage_rate, bt.default_amount')
             ->join('benefit_types bt', 'bt.id = eb.benefit_type_id')
             ->whereIn('eb.employee_id', $employeeIds)
             ->where('eb.status', 'Active')
