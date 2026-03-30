@@ -771,7 +771,7 @@ class TrainingsController extends AdminController
         $uploadErrors = [];
         $files = $this->request->getFiles();
 
-        // --- A. Course Outline (Required for ALL types - Document Type 6) ---
+        // --- A. Course Outline (OPTIONAL for ALL types - Document Type 6) ---
         if (isset($files['course_outline']) && $files['course_outline']->isValid()) {
             $courseOutline = $files['course_outline'];
             
@@ -790,7 +790,7 @@ class TrainingsController extends AdminController
                         'hash_id'         => $this->generateUniqueHashId(),
                         'document_number' => 'TR-CO-' . date('Y') . '-' . mt_rand(1000, 9999),
                         'document_type'   => '', // Course Outline
-                        'type_id'       => '6',
+                        'type_id'         => '6',
                         'path'            => 'uploads/documents/training/' . $newName,
                         'document_id'     => $training->id,
                         'uploaded_by'     => auth()->user()->id,
@@ -809,11 +809,9 @@ class TrainingsController extends AdminController
                     $uploadErrors[] = 'Course outline - Invalid file type. Only PDF and Word documents allowed.';
                 }
             }
-        } else {
-            return redirect()->back()->with('error', 'Course outline is required.');
         }
 
-        // --- B. Trainer Documents (Required ONLY for External - Document Type 7) ---
+        // --- B. Trainer Documents (Still REQUIRED ONLY for External - Document Type 7) ---
         if ($trainingType === 'external') {
             if (isset($files['trainer_documents'])) {
                 $trainerDocs = $files['trainer_documents'];
@@ -840,7 +838,7 @@ class TrainingsController extends AdminController
                             'hash_id'         => $this->generateUniqueHashId(),
                             'document_number' => 'TR-TD-' . date('Y') . '-' . str_pad($training->id, 4, '0', STR_PAD_LEFT) . '-' . mt_rand(1000, 9999),
                             'document_type'   => '', // Trainer Documents
-                            'type_id'       => '7',
+                            'type_id'         => '7',
                             'path'            => 'uploads/documents/training/' . $newName,
                             'document_id'     => $training->id,
                             'uploaded_by'     => auth()->user()->id,

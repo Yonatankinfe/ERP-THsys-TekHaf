@@ -536,7 +536,8 @@ function renderEmployeeName(data, type, row) {
             <div class="rounded-circle fw-bold bg-light text-secondary me-3 d-flex align-items-center justify-content-center" style="width:48px;height:48px;font-size:1.1rem;">${initials}</div>
             <div>
                 <a href="<?= $adminLink ?>show/${row.hash_id}" class="fw-medium text-dark">${fullNameUpper}</a>
-                <div class="small text-muted">+251 ${row.cell_phone || ''} ${row.email || ''}</div>
+                <div class="small text-muted"> ${row.employee_code || ''}</div>
+                <div class="small text-muted"> ${row.cell_phone || ''} ${row.email || ''}</div>
             </div>
         </div>`;
 }
