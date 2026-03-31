@@ -1792,7 +1792,7 @@ class PayrollReportsController extends AdminController
 
             $branchName = $s->branch_name ?? 'N/A';
             $deptName   = $s->department_name ?? 'N/A';
-            $amount     = (float) ($b->amount ?? 0);
+            $amount     = (float) ($b->amount ?? ($b->default_amount ?? 0));
             $taxable    = ! empty($b->is_taxable) ? 'Yes' : 'No';
 
             $sheet->fromArray([

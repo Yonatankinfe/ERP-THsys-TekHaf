@@ -1626,7 +1626,7 @@ class PayrollPeriodsController extends AdminController
             return $this->response->setJSON(['success' => false, 'message' => 'Please provide a status']);
         }
 
-        if (!in_array($newStatus, ['Verified', 'Approved', 'Paid'])) {
+        if (!in_array($newStatus, ['Draft', 'Verified', 'Approved', 'Paid'], true)) {
             return $this->response->setJSON(['success' => false, 'message' => 'Invalid status']);
         }
 
@@ -1640,13 +1640,16 @@ class PayrollPeriodsController extends AdminController
             $canUpdate = false;
             switch ($newStatus) {
                 case 'Verified':
-                    $canUpdate = $sheet->canVerify();
+                    $canUpdate = $sheet->canVerify() || (method_exists($sheet, 'canBackToVerify') && $sheet->canBackToVerify());
                     break;
                 case 'Approved':
                     $canUpdate = $sheet->canApprove();
                     break;
                 case 'Paid':
                     $canUpdate = $sheet->canMarkPaid();
+                    break;
+                case 'Draft':
+                    $canUpdate = method_exists($sheet, 'canReturnToDraft') && $sheet->canReturnToDraft();
                     break;
             }
 
@@ -1711,7 +1714,7 @@ class PayrollPeriodsController extends AdminController
             return redirect()->back()->with('error', 'Please select sheets and status.');
         }
 
-        if (! in_array($newStatus, ['Verified', 'Approved', 'Paid'], true)) {
+        if (! in_array($newStatus, ['Draft', 'Verified', 'Approved', 'Paid'], true)) {
             return redirect()->back()->with('error', 'Invalid status.');
         }
 
@@ -1727,17 +1730,24 @@ class PayrollPeriodsController extends AdminController
                     continue;
                 }
 
+                if (($sheet->status ?? '') === 'Onhold') {
+                    continue;
+                }
+
                 $canUpdate = false;
 
                 switch ($newStatus) {
                     case 'Verified':
-                        $canUpdate = $sheet->canVerify();
+                        $canUpdate = $sheet->canVerify() || (method_exists($sheet, 'canBackToVerify') && $sheet->canBackToVerify());
                         break;
                     case 'Approved':
                         $canUpdate = $sheet->canApprove();
                         break;
                     case 'Paid':
                         $canUpdate = $sheet->canMarkPaid();
+                        break;
+                    case 'Draft':
+                        $canUpdate = method_exists($sheet, 'canReturnToDraft') && $sheet->canReturnToDraft();
                         break;
                 }
 
@@ -1884,6 +1894,76 @@ class PayrollPeriodsController extends AdminController
             'sheetIds' => $sheetIds,
             'count'    => count($sheetIds),
             'adminLink'=> $this->adminLink,
+        ];
+
+        return view($view, $data);
+    }
+
+    public function bulkReturnToDraftModal(string $hashId)
+    {
+        if (! auth()->user()->can('payroll.edit')) {
+            return $this->response->setStatusCode(403)->setBody('Not authorized');
+        }
+
+        $period = $this->payrollPeriodsModel->findByHashId($hashId);
+
+        if (! $period) {
+            return $this->response->setStatusCode(404)->setBody('Period not found');
+        }
+
+        $sheetIds = $this->request->getPost('sheet_ids');
+        if (empty($sheetIds)) {
+            $sheetIds = $this->request->getGet('sheet_ids');
+        }
+        if (empty($sheetIds)) {
+            $sheetIds = $this->request->getVar('sheet_ids');
+        }
+
+        if (empty($sheetIds)) {
+            return $this->response->setStatusCode(400)->setBody('No sheets selected');
+        }
+
+        $view = $this->viewPrefix . '_bulk_return_to_draft_modal';
+        $data = [
+            'period'    => $period,
+            'sheetIds'  => $sheetIds,
+            'count'     => count($sheetIds),
+            'adminLink' => $this->adminLink,
+        ];
+
+        return view($view, $data);
+    }
+
+    public function bulkBackToVerifyModal(string $hashId)
+    {
+        if (! auth()->user()->can('payroll.edit')) {
+            return $this->response->setStatusCode(403)->setBody('Not authorized');
+        }
+
+        $period = $this->payrollPeriodsModel->findByHashId($hashId);
+
+        if (! $period) {
+            return $this->response->setStatusCode(404)->setBody('Period not found');
+        }
+
+        $sheetIds = $this->request->getPost('sheet_ids');
+        if (empty($sheetIds)) {
+            $sheetIds = $this->request->getGet('sheet_ids');
+        }
+        if (empty($sheetIds)) {
+            $sheetIds = $this->request->getVar('sheet_ids');
+        }
+
+        if (empty($sheetIds)) {
+            return $this->response->setStatusCode(400)->setBody('No sheets selected');
+        }
+
+        $view = $this->viewPrefix . '_bulk_back_to_verify_modal';
+        $data = [
+            'period'    => $period,
+            'sheetIds'  => $sheetIds,
+            'count'     => count($sheetIds),
+            'adminLink' => $this->adminLink,
         ];
 
         return view($view, $data);

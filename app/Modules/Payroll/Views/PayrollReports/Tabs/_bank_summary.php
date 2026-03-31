@@ -11,13 +11,7 @@ $totalEmployees = 0;
 foreach ($sheets as $sheet) {
     if (isset($bankMap[$sheet->employee_id])) {
         $empBank = $bankMap[$sheet->employee_id];
-        
-        if (isset($companyPaymentBank->payment_bank_id) && $companyPaymentBank->payment_bank_id) {
-            if ($empBank->bank_id != $companyPaymentBank->payment_bank_id) {
-                continue; 
-            }
-        }
-        
+
         $bankName = $empBank->name;
         
         if (!isset($bankGroups[$bankName])) {

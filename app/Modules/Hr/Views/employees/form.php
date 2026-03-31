@@ -1758,13 +1758,14 @@ if (!is_null($employee->id ?? null)) {
                 tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-4">No bank accounts added yet</td></tr>';
             } else {
                 accounts.forEach(account => {
+                    const isPrimary = String(account.is_primary) === '1';
                     tbody.innerHTML += `
                         <tr>
                             <td class="px-4 py-2">${account.name || 'N/A'}</td>
                             <td class="px-4 py-2">${account.account_number}</td>
                             <td class="px-4 py-2">
-                                <span class="badge ${account.is_primary ? 'bg-success-subtle text-success-emphasis' : 'bg-secondary-subtle text-secondary-emphasis'} rounded-pill">
-                                    ${account.is_primary ? 'Yes' : 'No'}
+                                <span class="badge ${isPrimary ? 'bg-success-subtle text-success-emphasis' : 'bg-secondary-subtle text-secondary-emphasis'} rounded-pill">
+                                    ${isPrimary ? 'Yes' : 'No'}
                                 </span>
                             </td>
                             <td class="px-4 py-2">

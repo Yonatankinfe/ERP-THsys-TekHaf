@@ -148,7 +148,7 @@ class PayrollSheetsModel extends Model
                     'Draft' => ['Verified', 'Onhold'],
                     'Onhold' => ['Draft', 'Verified'],
                     'Verified' => ['Approved', 'Draft'],
-                    'Approved' => ['Paid'],
+                    'Approved' => ['Paid', 'Verified'],
                     'Paid' => []
                 ];
                 
@@ -163,6 +163,12 @@ class PayrollSheetsModel extends Model
                 } elseif ($newStatus === 'Approved' && !isset($data['data']['approved_at'])) {
                     $data['data']['approved_at'] = date('Y-m-d H:i:s');
                     $data['data']['approved_by'] = auth()->id();
+                } elseif ($currentStatus === 'Approved' && $newStatus === 'Verified') {
+                    $data['data']['approved_at'] = null;
+                    $data['data']['approved_by'] = null;
+                } elseif ($currentStatus === 'Verified' && $newStatus === 'Draft') {
+                    $data['data']['verified_at'] = null;
+                    $data['data']['verified_by'] = null;
                 }
             }
         }
@@ -350,14 +356,52 @@ class PayrollSheetsModel extends Model
             return [];
         }
 
-        return $this->db->table('employee_bank eb')
-            ->select("eb.employee_id, eb.account_number, COALESCE(b.name, b.bank_name) as bank_name, COALESCE(b.name, b.bank_name) as name, b.id as bank_id")
+        // Prefer primary accounts; if an employee has no primary account, fall back to the most recent active one.
+        $primaryRows = $this->db->table('employee_bank eb')
+            ->select('eb.employee_id, eb.account_number, eb.is_primary, COALESCE(b.name, b.bank_name) as bank_name, COALESCE(b.name, b.bank_name) as name, b.id as bank_id')
             ->join('banks b', 'b.id = eb.bank_id')
             ->whereIn('eb.employee_id', $employeeIds)
             ->where('eb.deleted_at IS NULL')
             ->where('eb.status', 'Active')
+            ->where('eb.is_primary', 1)
             ->get()
             ->getResult();
+
+        $preferred = [];
+        foreach ($primaryRows as $row) {
+            $preferred[(int) $row->employee_id] = $row;
+        }
+
+        $missingIds = [];
+        foreach ($employeeIds as $employeeId) {
+            $employeeId = (int) $employeeId;
+            if (! isset($preferred[$employeeId])) {
+                $missingIds[] = $employeeId;
+            }
+        }
+
+        if (! empty($missingIds)) {
+            $fallbackRows = $this->db->table('employee_bank eb')
+                ->select('eb.employee_id, eb.account_number, eb.is_primary, COALESCE(b.name, b.bank_name) as bank_name, COALESCE(b.name, b.bank_name) as name, b.id as bank_id')
+                ->join('banks b', 'b.id = eb.bank_id')
+                ->whereIn('eb.employee_id', $missingIds)
+                ->where('eb.deleted_at IS NULL')
+                ->where('eb.status', 'Active')
+                ->orderBy('eb.employee_id', 'ASC')
+                ->orderBy('eb.id', 'DESC')
+                ->get()
+                ->getResult();
+
+            foreach ($fallbackRows as $row) {
+                $employeeId = (int) $row->employee_id;
+                if (! isset($preferred[$employeeId])) {
+                    $preferred[$employeeId] = $row;
+                }
+            }
+        }
+
+        // Return rows as a list (exporter will map by employee_id).
+        return array_values($preferred);
     }
 
     /**
@@ -382,7 +426,7 @@ class PayrollSheetsModel extends Model
         }
 
         return $this->db->table('employee_benefits eb')
-            ->select('eb.employee_id, bt.name as benefit_name, eb.amount, bt.is_taxable, bt.calculation_method, bt.percentage_rate, bt.default_amount')
+            ->select('eb.employee_id, bt.name as benefit_name, COALESCE(NULLIF(eb.amount, 0), bt.default_amount) as amount, bt.is_taxable, bt.calculation_method, bt.percentage_rate, bt.default_amount')
             ->join('benefit_types bt', 'bt.id = eb.benefit_type_id')
             ->whereIn('eb.employee_id', $employeeIds)
             ->where('eb.status', 'Active')

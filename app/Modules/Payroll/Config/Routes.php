@@ -169,6 +169,8 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Payroll\Controllers'], s
             $routes->match(['GET', 'POST'], 'bulk-verify-modal/(:segment)', 'PayrollPeriodsController::bulkVerifyModal/$1');
             $routes->match(['GET', 'POST'], 'bulk-approve-modal/(:segment)', 'PayrollPeriodsController::bulkApproveModal/$1');
             $routes->match(['GET', 'POST'], 'bulk-paid-modal/(:segment)', 'PayrollPeriodsController::bulkPaidModal/$1');
+            $routes->match(['GET', 'POST'], 'bulk-return-to-draft-modal/(:segment)', 'PayrollPeriodsController::bulkReturnToDraftModal/$1');
+            $routes->match(['GET', 'POST'], 'bulk-back-to-verify-modal/(:segment)', 'PayrollPeriodsController::bulkBackToVerifyModal/$1');
             $routes->get('export-modal/(:segment)', 'PayrollPeriodsController::exportModal/$1');
             $routes->post('update-sheet-status/(:segment)', 'PayrollPeriodsController::updateSheetStatus/$1');
             $routes->post('bulk-update-status/(:segment)', 'PayrollPeriodsController::bulkUpdateStatus/$1');

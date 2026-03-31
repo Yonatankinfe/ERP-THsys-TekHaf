@@ -174,6 +174,16 @@ class PayrollSheet extends Entity
         return $this->status === 'Approved';
     }
 
+    public function canReturnToDraft(): bool
+    {
+        return $this->status === 'Verified';
+    }
+
+    public function canBackToVerify(): bool
+    {
+        return $this->status === 'Approved';
+    }
+
     /**
      * Get formatted gross pay
      */
@@ -216,7 +226,7 @@ class PayrollSheet extends Entity
         return match($this->status) {
             'Draft' => ['Verified'],
             'Verified' => ['Approved', 'Draft'],
-            'Approved' => ['Paid'],
+            'Approved' => ['Paid', 'Verified'],
             'Paid' => [],
             default => []
         };
