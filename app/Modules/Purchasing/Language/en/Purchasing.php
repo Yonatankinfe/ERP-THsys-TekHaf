@@ -225,6 +225,7 @@ return [
     'labelDiscountAmount'       => 'Discount amount',
     'labelShipVia'       => 'Ship via',
     'labelOrderedBy'       => 'Ordered by',
+    'labelRequestedBy'       => 'Requested by',
     'labelItemsOrdered'       => 'Items ordered',
     'saveSupplier'       => 'Save supplier',
     'labelSupplierNameOrPerson'       => 'Supplier name',
