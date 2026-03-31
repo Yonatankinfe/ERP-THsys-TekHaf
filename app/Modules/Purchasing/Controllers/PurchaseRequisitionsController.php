@@ -16,6 +16,7 @@ use App\Modules\Purchasing\Models\PurchaseRequisitionItemModel;
 use App\Modules\Items\Models\ItemModel;
 use App\Modules\Departments\Models\DepartmentsModel;
 use App\Modules\Purchasing\Models\PurchaseOrderModel;
+use App\Modules\Company\Models\CompanyModel;
 
 use Bonfire\Core\AdminController;
 use CodeIgniter\I18n\Time;
@@ -32,6 +33,7 @@ class PurchaseRequisitionsController extends AdminController
     protected $departmentModel;
     protected $userModel;
     protected $poModel;
+    protected $companyModel;
     public $now;
     public $today;
     protected $adminLink;
@@ -53,6 +55,8 @@ class PurchaseRequisitionsController extends AdminController
         $this->departmentModel = new DepartmentsModel();
         $this->userModel = new UserModel();
         $this->poModel = new PurchaseOrderModel();
+        $this->companyModel = new CompanyModel();
+
         $this->today = date('Y-m-d');
         $this->now = date('Y-m-d H:i:s');
         $this->adminLink = site_url(
@@ -239,6 +243,53 @@ class PurchaseRequisitionsController extends AdminController
             ],
         );
     }    
+
+
+  /**
+     * Display the Show form for a single customer.
+     *
+     * @return \CodeIgniter\HTTP\RedirectResponse|string
+     */
+    public function print($hashId)
+    {
+        $currentUserId = intval(auth()->id());
+
+        if (!auth()->user()->can('purchaserequisitions.view')) {
+            return redirect()
+                ->back()
+                ->with('error', lang('Bonfire.notAuthorized'));
+        }
+
+        $record = $this->prModel->getRequisitionWithRelations($hashId);
+
+        if ($record === null) {
+            return redirect()
+                ->back()
+                ->with(
+                    'error',
+                    lang('Bonfire.resourceNotFound', [
+                        lang('Purchasing.purchaseRequisition'),
+                    ]),
+                );
+        }
+
+        $items = $this->prItemModel->getItemsForRequisition(
+            $record->id,
+        );     
+
+        $company = $this->companyModel->first();
+
+        $view = $this->viewPrefix . 'purchase_requisitions/print';
+        $data = [
+                'hashId' => $hashId,
+                'record' => $record,
+                'items' => $items,
+                'company' => $company,
+            ];
+
+        return $this->render($view, $data);
+    }   
+
 
     /**
      * Displays all purchase requisitions items that have item_id IS NULL.

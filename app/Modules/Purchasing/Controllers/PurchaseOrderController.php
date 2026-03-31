@@ -339,6 +339,7 @@ class PurchaseOrderController extends AdminController
 
         // Get company information details
         $company = $this->companyModel->first();
+        
         $view = $this->viewPrefix . 'purchase_orders/' . 'show';
         $data = [
             'hashId' => $hashId,
