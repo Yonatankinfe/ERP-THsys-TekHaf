@@ -69,8 +69,7 @@ class PurchaseRequisitionsController extends AdminController
 
         return $this->render(
             $this->viewPrefix . 'purchase_requisitions/list',
-            [
-                
+            [                
                 'requisitionsToday'    => $this->prModel->getRequisitionsToday(),
                 'requisitions7Days'    => $this->prModel->getRequisitionsLast7Days(),
                 'requisitions30Days'   => $this->prModel->getRequisitionsLast30Days(),
@@ -228,7 +227,7 @@ class PurchaseRequisitionsController extends AdminController
         $converter = $this->userModel->find($requisition->converted_by);
 
         return $this->render(
-            $this->viewPrefix . 'purchase_requisitions/' . 'show',
+            $this->viewPrefix . 'purchase_requisitions/show',
             [
                 'hashId' => $hashId,
                 'requisition' => $requisition,

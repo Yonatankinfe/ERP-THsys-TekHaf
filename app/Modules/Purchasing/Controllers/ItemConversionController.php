@@ -280,6 +280,7 @@ class ItemConversionController extends AdminController
                 'updated_at' => $this->now,
                 'usage_count' => 1,
                 'last_used_date' => $this->now,
+                
                 // Add required fields with default values
                 'selling_price' => 0, // Required by model validation
                 'price' => 0, // Required by model validation
