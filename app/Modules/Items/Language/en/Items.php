@@ -91,8 +91,8 @@ return [
     'labelMtr'         => 'MTR - Meter',
     'labelKg'         => 'KG - Kilogram',
     'labelLtr'         => 'LTR - Liter',
-    'labelPkt'         => 'PKT - Packet',                        
-
+    'labelPkt'         => 'PKT - Packet',
+    'labelReem'         => 'REEM - Reem',
 
     'labelStockItem'         => 'Stock item',
     'labelService'         => 'Service',
@@ -150,7 +150,6 @@ return [
     'generalParameterSaved' => 'General parameter saved successfully.',
     'groupSaved' => 'Group saved successfully.',
     'parameterSaved' => 'Parameter saved successfully.',
-
     'generalParameters' => 'General parameters',
     'generalParameter' => 'General parameter',
     'noGeneralParametersYet' => 'No general parameters yet.',

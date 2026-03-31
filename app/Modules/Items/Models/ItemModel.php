@@ -125,6 +125,7 @@ class ItemModel extends Model
             'Set' => lang('Items.labelSet'),
             'Mtr' => lang('Items.labelMtr'),
             'Kg' => lang('Items.labelKg'),
+            'Reem' => lang('Items.labelReem'),
             'Ltr' => lang('Items.labelLtr'),
             'Pkt' => lang('Items.labelPkt'),
             'Each' => lang('Items.labelEach'),

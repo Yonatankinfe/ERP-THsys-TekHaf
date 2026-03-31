@@ -232,7 +232,7 @@
                   <option value="Set" <?= $pr_item->unit_of_measure == 'Set' ? 'selected' : '' ?>>SET - Set</option>
                   <option value="Mtr" <?= $pr_item->unit_of_measure == 'Mtr' ? 'selected' : '' ?>>MTR - Meter</option>
                   <option value="Kg" <?= $pr_item->unit_of_measure == 'Kg' ? 'selected' : '' ?>>KG - Kilogram</option>
-                  <option value="reem" <?= $pr_item->unit_of_measure == 'reem' ? 'selected' : '' ?>>REEM - Reem</option>
+                  <option value="Reem" <?= $pr_item->unit_of_measure == 'Reem' ? 'selected' : '' ?>>REEM - Reem</option>
                   <option value="Ltr" <?= $pr_item->unit_of_measure == 'Ltr' ? 'selected' : '' ?>>LTR - Liter</option>
                   <option value="Pkt" <?= $pr_item->unit_of_measure == 'Pkt' ? 'selected' : '' ?>>PKT - Packet</option>
                   <option value="Each" <?= $pr_item->unit_of_measure == 'Each' ? 'selected' : '' ?>>EACH - Each</option>
