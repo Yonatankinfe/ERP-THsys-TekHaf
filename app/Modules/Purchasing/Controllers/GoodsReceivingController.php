@@ -1024,7 +1024,7 @@ class GoodsReceivingController extends AdminController
             );
 
             // Check status
-            if ($grv->status !== 'received') {
+            if ($grv->status !== 'draft') {
                 log_message(
                     'error',
                     "Invalid GRV status. Expected 'received', got '{$grv->status}'",

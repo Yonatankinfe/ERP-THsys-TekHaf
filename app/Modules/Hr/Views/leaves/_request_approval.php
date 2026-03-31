@@ -1,7 +1,13 @@
 <div id="modal-backdrop" class="modal-backdrop fade" style="display:block;"></div>
 <div class="modal fade" id="modal" style="display:block;">
   <div class="modal-dialog modal-dialog-centered">
-       <form id="approvalForm" method="post" action="<?= $adminLink . 'requestApprovalLeave/' . esc($leave->hash_id) ?>">
+    <div id="modal-response"></div>
+  <form 
+        hx-post="<?= $adminLink . 'requestApprovalLeave/' . esc($leave->hash_id) ?>"
+        hx-target="#modal-response"
+        hx-swap="innerHTML"
+        hx-disabled-elt="#deleteBtn"
+        hx-indicator="#loading-spinner">
         <div class="modal-content">
             <div class="modal-header border-0">
                 <h5 class="modal-title" id="approveModalLabel"><?= lang('Hr.approve') ?></h5>
@@ -10,10 +16,66 @@
             <div class="modal-body">
                 <p>Are you sure you want to request approval for this leave ?</p>
             </div>
+            
+
             <div class="modal-footer border-0">
-                <button type="submit" class="btn btn-primary rounded-pill"><?= lang('Hr.request') ?></button>
-                <button type="button" class="btn btn-light rounded-pill" data-bs-dismiss="modal" onclick="closeModal()"><?= lang('Hr.cancel') ?></button>
-        </div>
+                <button type="submit" id="deleteBtn" class="btn btn-primary rounded-pill">
+                    <span id="loading-spinner" class="spinner-border spinner-border-sm me-2" style="display:none;"></span>
+                    <?= lang('Hr.request') ?>
+                </button>
+                <button type="button" class="btn btn-light rounded-pill" onclick="closeModal()">
+                    <?= lang('Branches.cancel') ?>
+                </button>
+            </div>
+
+
       </div>
     </form>
 </div>
+<script>
+document.addEventListener("htmx:beforeRequest", function () {
+    document.getElementById('loading-spinner').style.display = 'inline-block';
+});
+
+document.addEventListener("htmx:afterRequest", function () {
+    document.getElementById('loading-spinner').style.display = 'none';
+});
+</script>
+<script>
+    // Add event listener for `hx:beforeRequest`
+    document.addEventListener("htmx:beforeRequest", function (event) {
+        const form = event.target; // The form being submitted
+        if (form.tagName === "FORM") {
+            // Disable all inputs in the form
+            form.querySelectorAll("input, textarea, select, button").forEach(el => el.disabled = true);
+
+                
+        }
+    });
+
+    // Add event listener for `hx:afterRequest`
+    document.addEventListener("htmx:afterRequest", function (event) {
+        const form = event.target; // The form being submitted
+        if (form.tagName === "FORM") {
+            // Re-enable all inputs in the form
+            form.querySelectorAll("input, textarea, select, button").forEach(el => el.disabled = false);
+            
+                if (typeof closeModal === 'function') {
+                    closeModal();
+                    }
+        }
+    });
+
+    // Optionally handle errors using `htmx:responseError`
+    document.addEventListener("htmx:responseError", function (event) {
+        const form = event.target; // The form being submitted
+        if (form.tagName === "FORM") {
+            // Re-enable all inputs if there's an error
+            form.querySelectorAll("input, textarea, select, button").forEach(el => el.disabled = false);
+
+
+        }
+        
+        alert("An error occurred: " + event.detail.xhr.statusText);
+    });
+</script>

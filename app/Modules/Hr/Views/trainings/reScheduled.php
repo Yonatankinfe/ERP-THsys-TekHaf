@@ -16,7 +16,7 @@ use Bonfire\Users\Models\UserModel;
 <x-page-head>
     <div class="row align-items-center mb-3">
         <div class="col">
-            <a href="<?= site_url(ADMIN_AREA . '/trainings') ?>" class="text-decoration-none text-secondary small mb-2 d-inline-block">
+            <a href="<?= site_url(ADMIN_AREA . '/hr/trainings') ?>" class="text-decoration-none text-secondary small mb-2 d-inline-block">
                 <i class="fas fa-arrow-left me-1"></i> <?= lang('Hr.backToDashboard') ?>
             </a>
             <h2 class="fw-bold mb-0"><?= lang('Hr.reschedule') ?></h2>

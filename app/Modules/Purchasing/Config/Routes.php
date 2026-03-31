@@ -43,6 +43,8 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Purchasing\Controllers']
         // approved_by_supervisor (no need)
         
         // Request for pending_supervisor (Change from draft to pending_supervisor)
+    $routes->get('showRequisitionFormSubmitForApproval/(:any)', 'StoreRequisitionController::showRequisitionFormSubmitForApproval/$1', ['as' => 'show-requisition-form-submit-for-approval']); 
+
         $routes->get('showRequisitionFormSubmitForPendingSupervisor/(:any)', 'StoreRequisitionController::showRequisitionFormSubmitForPendingSupervisor/$1', ['as' => 'show-store-requisition-form-submit-for-pending-supervisor']);
         $routes->post('submitForPendingSupervisor', 'StoreRequisitionController::submitForPendingSupervisor');
 
@@ -61,6 +63,8 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Purchasing\Controllers']
 
         // Route to convert a Store Requisition to a Purchase Requisition
         $routes->get('convert-pr/(:num)', 'StoreRequisitionController::convertPr/$1', ['as' => 'store-requisition-convert-pr']);
+        // Final approve
+        $routes->post('approve', 'StoreRequisitionController::approve');
     });
 
     // --- Purchase Requisitions Master Routes ---
@@ -84,7 +88,8 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Purchasing\Controllers']
         $routes->get('duplicate/(:num)', 'PurchaseRequisitionsController::duplicate/$1', ['as' => 'purchaserequisition-duplicate']);
 
         // Request for approval (Change from draft pending)
-        $routes->get('showRequisitionFormSubmitForApproval/(:any)', 'PurchaseRequisitionsController::showRequisitionFormSubmitForApproval/$1', ['as' => 'show-requisition-form-submit-for-approval']);  
+        $routes->get('showPRFormSubmitForApproval/(:any)', 'PurchaseRequisitionsController::showPRFormSubmitForApproval/$1', ['as' => 'show-pr-form-submit-for-approval']); 
+
         $routes->get('showReturnToDraftForm/(:any)', 'PurchaseRequisitionsController::showReturnToDraftForm/$1', ['as' => 'show-requisition-form-return-to-draft']);
         $routes->get('showRequisitionFormForApproveRequisition/(:any)', 'PurchaseRequisitionsController::showRequisitionFormForApproveRequisition/$1', ['as' => 'show-requisition-form-approve-requisition']);
         $routes->post('submitForApproval', 'PurchaseRequisitionsController::submitForApproval'); 

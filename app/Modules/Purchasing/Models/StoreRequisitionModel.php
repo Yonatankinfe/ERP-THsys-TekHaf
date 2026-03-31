@@ -47,6 +47,22 @@ class StoreRequisitionModel extends Model
             'required|in_list[draft,pending,pending_supervisor,pending_procurement,approved,rejected,issued,converted_to_pr,converted_to_po]', */
     ];
 
+
+    /**
+     * Retrieve an sr by its ID.
+     *
+     * This method queries the database to find a single record
+     * that matches the provided ID. If found, it returns
+     * the sr; otherwise, it returns null.
+     *
+     * @param string $id The ID of the sr to retrieve.
+     * @return object|null The retrieved sr object or null if not found.
+     */
+    public function getSRsById(int $id)
+    {
+        return $this->where('id', $id)->first();
+    }    
+
     /**
      * Retrieve an sr by its hash ID.
      *
@@ -62,20 +78,26 @@ class StoreRequisitionModel extends Model
         return $this->where('hash_id', $hashId)->first();
     }
 
-    /**
-     * Retrieve an sr by its ID.
-     *
-     * This method queries the database to find a single record
-     * that matches the provided ID. If found, it returns
-     * the sr; otherwise, it returns null.
-     *
-     * @param string $id The ID of the sr to retrieve.
-     * @return object|null The retrieved sr object or null if not found.
-     */
-    public function getSRsById(int $id)
+
+
+    // Add this method for optimized single requisition loading
+    public function getSRWithRelations($hashId)
     {
-        return $this->where('id', $id)->first();
-    }
+        return $this->select('store_requisitions.*, 
+                              requestor.first_name as requestor_first_name,
+                              requestor.last_name as requestor_last_name,
+                              approver.first_name as approver_first_name,
+                              approver.last_name as approver_last_name,
+                              storekeeper.first_name as store_keeper_first_name,
+                              storekeeper.last_name as store_keeper_last_name,
+                              departments.title as department_name')
+                    ->join('users as requestor', 'requestor.id = store_requisitions.requested_by_user_id', 'left')
+                    ->join('users as approver', 'approver.id = store_requisitions.approved_by', 'left')
+                    ->join('users as storekeeper', 'storekeeper.id = store_requisitions.converted_by', 'left')
+                    ->join('departments', 'departments.id = store_requisitions.department_id', 'left')
+                    ->where('store_requisitions.hash_id', $hashId)
+                    ->first();
+    }    
 
     /**
      * Fetches SR with optional filters.
@@ -83,13 +105,14 @@ class StoreRequisitionModel extends Model
      * @param array $filters An associative array of filters (e.g., 'request_date', 'end_date', 'transaction_type', 'item_search').
      * @return array Of objects representing transaction records.
      */
+
     /**
      * Fetches SR with optional filters and Role-Based Access Control.
      */
     public function getSRsByFilters(array $filters = [])
     {
-        $currentUserId = auth()->id();
-        $user = auth()->user();
+        $currentUser = auth()->user();
+        $currentUserId = intval(auth()->id());
 
         $builder = $this->db
             ->table('store_requisitions as sr')
@@ -122,25 +145,19 @@ class StoreRequisitionModel extends Model
         // Scenario 1: Always show the user's own requests (even drafts)
         $builder->where('sr.requested_by_user_id', $currentUserId);
 
-        // Scenario 2, 3, & 4: Logic for others (No drafts allowed)
+        // 2. OR show others' requests if they aren't drafts
         $builder->orGroupStart();
         $builder->where('sr.approval_status !=', 'draft');
 
         $builder->groupStart();
-        if (
-            $user->inGroup(
-                'superadmin',
-                'general_manager',
-                'procurement_manager',
-                //'procurement_officer',
-            )
-        ) {
-            // Scenarios 3 & 4: Admin sees all non-drafts
+        if ($currentUser->can('storerequisitions.all_access')) {
+            // High-level roles see ALL non-draft records
             $builder->where('1=1');
-        } elseif ($user->inGroup('store_keeper')) {
+        } elseif ($currentUser->inGroup('store_keeper')) {
+            // Store keepers only see what they can fulfill
             $builder->whereIn('sr.approval_status', ['approved', 'converted_to_pr', 'converted_to_po']);            
         } else {
-            // Scenario 2: Supervisor sees their staff's non-drafts
+            // Everyone else (Supervisors) only sees their direct reports
             $builder->where('emp.supervisor_id', $currentUserId);
         }
         $builder->groupEnd();
@@ -415,7 +432,7 @@ class StoreRequisitionModel extends Model
         $today = Time::today()->toDateString();
 
         return $this->where('DATE(request_date)', $today)
-            ->where('approval_status', 'approved')
+            ->whereIn('approval_status', ['approved', 'converted_to_pr', 'converted_to_po'])
             ->countAllResults();
     }
 

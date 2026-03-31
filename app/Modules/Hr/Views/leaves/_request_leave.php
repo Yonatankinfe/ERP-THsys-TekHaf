@@ -1,14 +1,52 @@
-
 <div id="modal-backdrop" class="modal-backdrop fade" style="display:block;"></div>
 <div class="modal fade" id="modal" style="display:block;">
-    <div class="modal-dialog modal-lg modal-dialog-centered">
-        <form id="rejectForm" method="post" action="<?= $adminLink . 'request-approval/' . esc($employee->hash_id) ?>" enctype="multipart/form-data">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable modal-fullscreen-sm-down">
+
+        <form id="rejectForm"
+              hx-post="<?= $adminLink . 'request-approval/' . esc($employee->hash_id) ?>"
+              hx-target="#modal-response"
+              hx-swap="innerHTML"
+              hx-disabled-elt="#confirmApprovalBtn"
+              hx-indicator="#loading-spinner"
+              enctype="multipart/form-data">
+
+            <?= csrf_field() ?>
+
             <div class="modal-content">
                 <div class="modal-header border-0">
                     <h5 class="modal-title" id="approvalModalLabel"><?= lang('Hr.leaveApplicationForm') ?></h5>
-                    <button type="button" class="position-absolute top-0 end-0 p-3 m-3 btn-close bg-secondary bg-opacity-10 rounded-pill" data-bs-dismiss="modal" aria-label="<?= lang('Hr.close') ?>" onclick="closeModal()"></button>
+                    <button type="button" class="position-absolute top-0 end-0 p-3 m-3 btn-close bg-secondary bg-opacity-10 rounded-pill" 
+                            data-bs-dismiss="modal" aria-label="<?= lang('Hr.close') ?>" onclick="closeModal()"></button>
                 </div>
+
                 <div class="modal-body">
+
+                    <!-- HTMX response area (errors/success messages appear here) -->
+                    <div id="modal-response"></div>
+
+                    <style>
+                        @media (max-width: 576px) {
+                            .odoo-stepper {
+                                flex-wrap: nowrap;
+                            }
+                            .odoo-stepper .step {
+                                min-width: 90px;
+                                padding: 8px 12px 8px 20px;
+                                font-size: 0.85rem;
+                            }
+                        }
+                    </style>
+                    <?php
+                        $status = strtolower((string) (($leave->status ?? null) ?: 'draft'));
+                    ?>
+                    <div class="mb-3 overflow-auto" style="max-width: 100%;">
+                        <ul class="odoo-stepper flex-nowrap" style="min-width: max-content;">
+                            <li class="step <?= $status === 'draft' ? 'active' : '' ?>"><?= lang('Hr.statusDraft') ?></li>
+                            <li class="step <?= in_array($status, ['pending', 'pending', 'pending'], true) ? 'active' : '' ?>"><?= lang('Hr.pending') ?></li>
+                            <li class="step <?= $status === 'approval' ? 'active' : '' ?>"><?= lang('Hr.approvalOrReject') ?></li>
+                        </ul>
+                    </div>
+                    
                     <div class="row g-3 mb-4">
                         <div class="col-md-6">
                             <label for="name"><?= lang('Hr.name') ?> <span class="text-danger">*</span></label>
@@ -64,6 +102,7 @@
                             </div>
                         </div>
                     </div>
+
                     <ul class="nav nav-underline mb-3" id="myTab" role="tablist">
                         <li class="nav-item" role="presentation">
                             <button class="nav-link active fw-normal" id="address-tab" data-bs-toggle="tab" data-bs-target="#address-tab-pane" type="button" role="tab" aria-controls="address-tab-pane" aria-selected="true">
@@ -107,21 +146,12 @@
                             </div>
                         </div>
                     </div>
+
                     <!-- Document Upload Section -->
                     <div id="documentUploadSection" class="mt-4" style="display: none;">
                         <label class="form-label"><?= lang('Hr.uploadSupportingDocuments') ?> <span class="text-danger">*</span></label>
-                        <div
-                            id="dropZone"
-                            class="border border-2 border-dashed rounded p-4 text-center"
-                        >
-                            <input
-                                type="file"
-                                name="documents[]"
-                                multiple
-                                accept=".pdf,.doc,.docx,.jpg,.png"
-                                class="d-none"
-                                id="fileInput"
-                            >
+                        <div id="dropZone" class="border border-2 border-dashed rounded p-4 text-center">
+                            <input type="file" name="documents[]" multiple accept=".pdf,.doc,.docx,.jpg,.png" class="d-none" id="fileInput">
                             <div id="noFilesMessage">
                                 <i data-lucide="upload" class="mb-2" style="font-size: 24px;"></i>
                                 <p><?= lang('Hr.dragAndDropFilesHereOr') ?> <a href="#" id="browseLink" class="text-primary">browse</a></p>
@@ -133,6 +163,7 @@
                         </div>
                     </div>
                 </div>
+
                 <div class="modal-footer border-top-0">
                     <?php if ('N/B' == $supervisorFullname): ?>
                         <div class="alert alert-warning d-flex align-items-center w-100" role="alert">
@@ -143,6 +174,7 @@
                         </div>
                     <?php else: ?>
                         <button type="submit" class="btn btn-primary rounded-pill" id="confirmApprovalBtn">
+                            <span id="loading-spinner" class="htmx-indicator spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
                             <?= lang('Hr.requestButton') ?>
                         </button>
                     <?php endif; ?>
@@ -468,4 +500,30 @@
     toggleDocumentUploadSection();
     updateDateCalculation();
     validateRequest();
+</script>
+<script>
+// HTMX helpers for this modal (same pattern used in your updateLeaveBalance example)
+
+document.addEventListener("htmx:beforeRequest", function (event) {
+    const form = event.target;
+    if (form && form.tagName === "FORM") {
+        // Disable all inputs during submission
+        form.querySelectorAll("input, textarea, select, button").forEach(el => {
+            el.disabled = true;
+        });
+        // Clear previous messages
+        const responseDiv = document.getElementById("modal-response");
+        if (responseDiv) responseDiv.innerHTML = '';
+    }
+});
+
+document.addEventListener("htmx:afterRequest", function (event) {
+    const form = event.target;
+    if (form && form.tagName === "FORM") {
+        // Re-enable everything after request finishes
+        form.querySelectorAll("input, textarea, select, button").forEach(el => {
+            el.disabled = false;
+        });
+    }
+});
 </script>

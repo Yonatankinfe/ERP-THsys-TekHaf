@@ -31,7 +31,7 @@ class="back">&larr;
 <?php endif; ?>
 
 <!-- Click "Convert to Purchase Order (PO)" button -->
-<?php if (auth()->user()->inGroup('procurement_officer') && $requisition->approval_status === 'approved' && !$requisition->is_converted_to_po): ?>
+<?php if (auth()->user()->inGroup('procurement', 'procurement_manager', 'procurement_officer') && $requisition->approval_status === 'approved' && !$requisition->is_converted_to_po): ?>
     <a href="<?= url_to('purchase-requisition-convert-po', intval($requisition->id)) ?>" 
        onclick="convertPO(event, this.href)"
        class="d-inline-flex align-items-center btn btn-outline-danger text-decoration-none px-3 rounded-pill me-1">
@@ -39,24 +39,11 @@ class="back">&larr;
     </a>
 <?php endif; ?>
 
-<!-- Delete PR -->
-<?php if (auth()->user()->can('purchaserequisitions.delete') && $requisition->approval_status === 'draft'): ?>
-
-    <a data-bs-toggle="tooltip" 
-       data-bs-placement="bottom" 
-       data-bs-title="Permanently delete this Purchase Requisition" 
-       class="d-inline-flex align-items-center btn btn-outline-danger text-decoration-none px-3 rounded-pill me-1"
-       onclick="deletePR(event, '<?= url_to('purchaserequisition-delete', $requisition->hash_id) ?>')">
-        <?= lang('Purchasing.deletePr') ?>
-    </a>
-    
-<?php endif; ?>
-
 <?php if ($requisition->approval_status === 'draft'): ?>
 <button 
   class="d-inline-flex align-items-center btn btn-primary text-decoration-none px-3 rounded-pill me-1"
   hx-boost="true" 
-    hx-get="<?= url_to('show-requisition-form-submit-for-approval', $requisition->hash_id) ?>" 
+    hx-get="<?= url_to('show-pr-form-submit-for-approval', $requisition->hash_id) ?>" 
     hx-target='#modals-container' 
     hx-trigger="click" 
     hx-swap='innerHTML' 
@@ -78,7 +65,7 @@ hx-swap='innerHTML' _='on htmx:afterOnLoad wait 5ms then add .show to #modal the
 
 <a class='d-inline-flex align-items-center btn btn-primary text-decoration-none px-3 rounded-pill mb-1 me-1' 
 hx-boost="true" 
-hx-get='<?= url_to('show-requisition-form-submit-for-approval', $requisition->hash_id) ?>' 
+hx-get='<?= url_to('show-pr-form-submit-for-approval', $requisition->hash_id) ?>' 
 hx-target='#modals-container' 
 hx-trigger='click' 
 hx-swap='innerHTML' 
@@ -92,7 +79,7 @@ _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #moda
 
 <?php endif ?>
 
-<?php if ($user->inGroup('superadmin', 'general_manager') && auth()->user()->can('purchaserequisitions.approve') && $requisition->approval_status === 'pending_gm'): ?>
+<?php if ($user->inGroup('general_manager') && auth()->user()->can('purchaserequisitions.approve') && $requisition->approval_status === 'pending_gm'): ?>
 
 <a class='btn btn-primary text-decoration-none px-3 rounded-pill mb-1 me-1' 
 hx-get='<?= url_to('show-requisition-form-return-to-draft', $requisition->hash_id) ?>' 
@@ -102,7 +89,7 @@ hx-swap='innerHTML' _='on htmx:afterOnLoad wait 5ms then add .show to #modal the
 <?= lang('Purchasing.labelReturnToDraft') ?>    
 </a>
 
-<a class='d-inline-flex align-items-center btn btn-primary text-decoration-none px-3 rounded-pill mb-1 me-1' hx-get='<?= url_to('show-requisition-form-submit-for-approval', $requisition->hash_id) ?>' hx-target='#modals-container' hx-trigger='click' hx-swap='innerHTML' _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop'><?= lang('Purchasing.labelFinalApprove') ?></a>
+<a class='d-inline-flex align-items-center btn btn-primary text-decoration-none px-3 rounded-pill mb-1 me-1' hx-get='<?= url_to('show-pr-form-submit-for-approval', $requisition->hash_id) ?>' hx-target='#modals-container' hx-trigger='click' hx-swap='innerHTML' _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop'><?= lang('Purchasing.labelFinalApprove') ?></a>
 
 <?php endif ?>
 
@@ -112,7 +99,7 @@ hx-swap='innerHTML' _='on htmx:afterOnLoad wait 5ms then add .show to #modal the
 
 
 <?php if (auth()->user()->can('purchaserequisitions.view') && $requisition->approval_status === 'approved'): ?>
-<a class="d-inline-flex align-items-center btn btn-dark text-decoration-none rounded-pill me-1 d-none" target="_blank" href="<?= url_to('purchaserequisition-print', $requisition->hash_id) ?>"><span class="fas fa-print"></span></a>
+<a class="d-inline-flex align-items-center btn btn-dark text-decoration-none rounded-pill me-1 d-none3" target="_blank" href="<?= url_to('purchaserequisition-print', $requisition->hash_id) ?>"><span class="fas fa-print"></span></a>
 <?php endif ?>
 
 </div>

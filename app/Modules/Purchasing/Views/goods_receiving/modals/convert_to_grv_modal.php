@@ -3,7 +3,7 @@
 <div id="modal" class="modal fade" style="display:block;">
 
   
-  <div class="modal-dialog modal-xl modal-dialog-scrollable modal-dialog-centered">  	
+  <div class="modal-dialog modal-xl modal-dialog-centered">	
     <div class="modal-content">
 
         <form id="convert-to-grv-form"

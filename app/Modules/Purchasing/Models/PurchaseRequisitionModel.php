@@ -205,10 +205,8 @@ class PurchaseRequisitionModel extends Model
     public function getRequisitionWithRelations($hashId)
     {
         return $this->select('purchase_requisitions.*, 
-                              requestor.username as requestor_username,
                               requestor.first_name as requestor_first_name,
                               requestor.last_name as requestor_last_name,
-                              approver.username as approver_username,
                               approver.first_name as approver_first_name,
                               approver.last_name as approver_last_name,
                               departments.title as department_name')
@@ -217,7 +215,7 @@ class PurchaseRequisitionModel extends Model
                     ->join('departments', 'departments.id = purchase_requisitions.department_id', 'left')
                     ->where('purchase_requisitions.hash_id', $hashId)
                     ->first();
-    }
+    }  
 
     /**
      * Fetches purchase requisitions with role-based visibility and optional filters.
@@ -263,9 +261,12 @@ class PurchaseRequisitionModel extends Model
         // --- START ROLE-BASED VISIBILITY LOGIC ---
         $userId = auth()->id();
         $user = auth()->user();
+        
+        $currentUser = auth()->user();
+        $currentUserId = intval(auth()->id());
 
         // Validate user authentication
-        if (!$user || !$userId) {
+        if (!$currentUser || !$currentUserId) {
             log_message(
                 'error',
                 'Unauthorized access attempt to getRequisitionsByFilters',
@@ -276,26 +277,28 @@ class PurchaseRequisitionModel extends Model
         // Get current user's employee record (if exists)
         $currentEmployee = $this->db
             ->table('employees')
-            ->where('user_id', $userId)
+            ->where('user_id', $currentUserId)
             ->get()
             ->getRow();
 
-        if ($user->inGroup('superadmin')) {
+        if ($currentUser->can('purchaserequisitions.all_access')) {
             // Superadmin: Sees ALL records without restriction
             log_message(
                 'info',
-                "Superadmin {$userId} accessing all requisitions",
+                "Superadmin {$currentUserId} accessing all requisitions",
             );
-        } elseif ($user->inGroup('general_manager')) {
+        } elseif ($currentUser->inGroup('general_manager')) {
             // GM: Only sees PRs awaiting their approval or already approved
             $builder->whereIn('pr.approval_status', ['pending_gm', 'approved', 'converted_to_po']);
             log_message(
                 'info',
-                "GM {$userId} accessing pending_gm/approved requisitions",
+                "GM {$currentUserId} accessing pending_gm/approved requisitions",
             );
-        } elseif ($user->inGroup('procurement_manager', 'procurement_officer')) {
+        } elseif ($currentUser->inGroup('procurement_manager', 'procurement_officer')) {
             // Procurement Manager: Sees PRs from their stage onwards
             $builder->whereIn('pr.approval_status', [
+                'draft',
+                'pending',
                 'pending_procurement',
                 'pending_gm',
                 'approved',
@@ -303,7 +306,7 @@ class PurchaseRequisitionModel extends Model
             ]);
             log_message(
                 'info',
-                "Procurement Manager {$userId} accessing workflow requisitions",
+                "Procurement Manager {$currentUserId} accessing workflow requisitions",
             );
         } elseif ($currentEmployee && $currentEmployee->supervisor == 'Yes') {
             // SUPERVISOR ROLE: User is marked as supervisor in employees table
@@ -314,13 +317,13 @@ class PurchaseRequisitionModel extends Model
                 ->table('employees')
                 ->select('user_id')
                 //->where('supervisor_id', $currentEmployee->id)
-                ->where('supervisor_id', $userId)
+                ->where('supervisor_id', $currentUserId)
                 ->where('user_id IS NOT NULL')
                 ->get()
                 ->getResult();
 
             $subordinateUserIds = array_column($subordinates, 'user_id');
-            $subordinateUserIds[] = $userId; // Include supervisor's own records
+            $subordinateUserIds[] = $currentUserId; // Include supervisor's own records
 
             if (!empty($subordinateUserIds)) {
                 $builder
@@ -332,13 +335,13 @@ class PurchaseRequisitionModel extends Model
                     ->groupEnd()
                     // OR supervisor's own records (including their drafts)
                     ->orGroupStart()
-                    ->where('pr.created_by', $userId)
+                    ->where('pr.created_by', $currentUserId)
                     ->groupEnd()
                     ->groupEnd();
 
                 log_message(
                     'info',
-                    "Supervisor {$userId} accessing " .
+                    "Supervisor {$currentUserId} accessing " .
                         count($subordinateUserIds) .
                         ' subordinate requisitions',
                 );
@@ -346,13 +349,13 @@ class PurchaseRequisitionModel extends Model
                 // Supervisor with no subordinates - see only their own
                 $builder
                     ->groupStart()
-                    ->where('pr.created_by', $userId)
-                    ->orWhere('pr.requested_by', $userId)
+                    ->where('pr.created_by', $currentUserId)
+                    ->orWhere('pr.requested_by', $currentUserId)
                     ->groupEnd();
 
                 log_message(
                     'warning',
-                    "Supervisor {$userId} has no subordinates assigned",
+                    "Supervisor {$currentUserId} has no subordinates assigned",
                 );
             }
         } else {
@@ -362,18 +365,18 @@ class PurchaseRequisitionModel extends Model
                 ->groupStart()
                 // Own drafts (created by them)
                 ->groupStart()
-                ->where('pr.created_by', $userId)
+                ->where('pr.created_by', $currentUserId)
                 ->groupEnd()
                 // OR their submitted requests (but not drafts from others)
                 ->orGroupStart()
-                ->where('pr.requested_by', $userId)
+                ->where('pr.requested_by', $currentUserId)
                 ->where('pr.approval_status !=', 'draft')
                 ->groupEnd()
                 ->groupEnd();
 
             log_message(
                 'info',
-                "User {$userId} accessing own requisitions only",
+                "User {$currentUserId} accessing own requisitions only",
             );
         }
         // --- END ROLE-BASED VISIBILITY LOGIC ---
@@ -452,12 +455,12 @@ class PurchaseRequisitionModel extends Model
         }
 
         // Created By Filter (for admin reports)
-        if (!empty($filters['created_by']) && $user->inGroup('superadmin')) {
+        if (!empty($filters['created_by']) && $currentUser->can('purchaserequisitions.all_access')) {
             $builder->where('pr.created_by', $filters['created_by']);
         }
 
         // Requested By Filter (for admin reports)
-        if (!empty($filters['requested_by']) && $user->inGroup('superadmin')) {
+        if (!empty($filters['requested_by']) && $currentUser->can('purchaserequisitions.all_access')) {
             $builder->where('pr.requested_by', $filters['requested_by']);
         }
 
@@ -489,7 +492,7 @@ class PurchaseRequisitionModel extends Model
                 'info',
                 'Retrieved ' .
                     count($results) .
-                    " requisitions for user {$userId}",
+                    " requisitions for user {$currentUserId}",
             );
             return $results;
         } catch (\Exception $e) {

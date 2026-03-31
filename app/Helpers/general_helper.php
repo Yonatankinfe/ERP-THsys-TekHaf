@@ -551,9 +551,10 @@ if (!function_exists('formatDuration')) {
                     'draft' => 'Draft',
                     'pending_supervisor' => 'Pending Supervisor',
                     'pending_procurement' => 'Pending Procurement',
+                    'pending_gm' => 'Pending GM',
                     'approved' => 'Approved',
                     'converted_to_pr' => 'Converted to PR',
-                    'rejected' => 'Rejected',
+                    //'rejected' => 'Rejected',
                 ],
 
                 'purchase_requisitions' => [
@@ -562,7 +563,7 @@ if (!function_exists('formatDuration')) {
                     'pending_gm' => 'Pending GM',
                     'approved' => 'Approved',
                     'converted_to_po' => 'Converted to PO',
-                    'rejected' => 'Rejected',
+                    //'rejected' => 'Rejected',
                 ],
 
                 'purchase_orders' => [
@@ -570,7 +571,7 @@ if (!function_exists('formatDuration')) {
                     'pending_procurement' => 'Pending Procurement',
                     'pending_gm' => 'Pending GM',
                     'approved' => 'Approved',
-                    'rejected' => 'Rejected',
+                    //'rejected' => 'Rejected',
                 ],
                 
                 'goods_receiving' => [

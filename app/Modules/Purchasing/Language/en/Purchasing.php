@@ -225,6 +225,7 @@ return [
     'labelDiscountAmount'       => 'Discount amount',
     'labelShipVia'       => 'Ship via',
     'labelOrderedBy'       => 'Ordered by',
+    'labelRequestedBy'       => 'Requested by',
     'labelItemsOrdered'       => 'Items ordered',
     'saveSupplier'       => 'Save supplier',
     'labelSupplierNameOrPerson'       => 'Supplier name',
@@ -467,5 +468,6 @@ return [
     'approvedDescriptionPo' => 'This purchase order has been finalized and approved for processing. No further edits are allowed to maintain audit integrity.',
     'itemsToBeReceived'       => 'Items to be received',
     'approveAddStock' => 'Approve (Add Stock)',
+    'searchCode'       => 'Search code...',
     //''       => '',
 ];

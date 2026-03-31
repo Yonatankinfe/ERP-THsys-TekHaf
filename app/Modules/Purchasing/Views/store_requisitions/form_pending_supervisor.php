@@ -36,7 +36,7 @@
 </div>    
     
 
- <?= view('App\Modules\Purchasing\Views\store_requisitions\_header_info', ['department' => $department, 'requestor' => $requestor, 'approver_supervisor' => $approver_supervisor, 'requisition' => $requisition]) ?>
+ <?= view('App\Modules\Purchasing\Views\store_requisitions\_header_info', ['requisition' => $requisition, 'supervisor' => $supervisor]) ?>
 
 <!-- Store requisitions Table -->
 <div class="table-responsive">

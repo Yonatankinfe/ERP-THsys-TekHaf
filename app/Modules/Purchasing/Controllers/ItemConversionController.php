@@ -193,6 +193,11 @@ class ItemConversionController extends AdminController
                     'label' => 'Item name',
                     'rules' => 'required|min_length[3]|max_length[250]',
                 ],
+                /*'item_code' => [
+                    'label' => 'Item code',
+                    'rules' => 'required|min_length[4]',
+                ], 
+                */              
                 'item_class' => [
                     'label' => 'Item class',
                     'rules' => 'required|in_list[' . implode(',', array_keys($this->itemsMasterModel->itemTypes)) . ']',
@@ -275,6 +280,7 @@ class ItemConversionController extends AdminController
                 'updated_at' => $this->now,
                 'usage_count' => 1,
                 'last_used_date' => $this->now,
+                
                 // Add required fields with default values
                 'selling_price' => 0, // Required by model validation
                 'price' => 0, // Required by model validation

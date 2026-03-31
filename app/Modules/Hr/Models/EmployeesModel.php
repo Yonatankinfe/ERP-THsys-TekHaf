@@ -224,7 +224,9 @@ class EmployeesModel extends Model
         ?string $birthTo = null,
         string $salaryOp = '=',
         float $salaryAmt = 0,
-        ?string $isSupervisor = null
+        ?string $isSupervisor = null,
+        $department = null,
+        $branch = null
     ): array
     {
         $builder = $this->builder();
@@ -271,10 +273,29 @@ class EmployeesModel extends Model
         }
 
         // Simple filters
-        if ($jobTitle)     $builder->where('COALESCE(p.title, employees.job_title)', $jobTitle);
+        if (!empty($jobTitle)) {
+            if ($jobTitle === 'unassigned') {
+                $builder->where('ep.position_id IS NULL');
+            } else {
+                $builder->where('ep.position_id', (int)$jobTitle);
+            }
+        }        
+        if (!empty($branch)) {
+            if ($branch === 'unassigned') {
+                $builder->where('employees.branch_id IS NULL OR employees.branch_id = 0');
+            } else {
+                $builder->where('employees.branch_id', (int)$branch);
+            }
+        }
         if ($gender)       $builder->where('employees.gender', $gender);
         if ($status)       $builder->where('employees.employment_status', $status);
-        if ($pension)      $builder->where('employees.is_under_pension', $pension);
+        if ($pension) {
+                if ($pension === 'Yes') {
+                    $builder->where("employees.pension_rule_code IS NOT NULL AND TRIM(employees.pension_rule_code) != ''");
+                } elseif ($pension === 'No') {
+                    $builder->where("employees.pension_rule_code IS NULL OR TRIM(employees.pension_rule_code) = ''");
+                }
+            }        
         if ($isSupervisor) $builder->where('employees.supervisor', $isSupervisor);
 
         // Date ranges
@@ -282,7 +303,13 @@ class EmployeesModel extends Model
         if ($hireTo)    $builder->where('employees.hire_date <=', $hireTo);
         if ($birthFrom) $builder->where('employees.date_of_birth >=', $birthFrom);
         if ($birthTo)   $builder->where('employees.date_of_birth <=', $birthTo);
-
+        if (!empty($department)) {
+            if ($department === 'unassigned') {
+                $builder->where('department_id IS NULL');
+            } else {
+                $builder->where('department_id', $department);
+            }
+        }
         // Salary
         if ($salaryAmt > 0) {
             switch ($salaryOp) {
@@ -335,7 +362,7 @@ class EmployeesModel extends Model
                     ->orLike('employees.spouse_home_number', $search)
                     ->orLike('employees.spouse_pobox', $search)
                     ->orLike('employees.spouse_telephone_number', $search)
-                    ->orLike('employees.is_under_pension', $search)
+                    ->orLike('employees.pension_rule_code', $search)
                     ->orLike('employees.terminated_date', $search)
                     ->orLike('employees.terminated_reason', $search)
                     ->orLike('employees.place_of_birth_region', $search)
@@ -899,8 +926,40 @@ public function findByNameSimple(string $name): ?object
 
         // 2. Get the supervisor's information
         // We look for the employee whose ID matches the staff's supervisor_id
-        return $this->where('id', $staff->supervisor_id)->first();
+        //return $this->where('id', $staff->supervisor_id)->first();
+        //return $this->where($this->table . '.id', $staff->supervisor_id)->first();
+        return $this->find($staff->supervisor_id);
     } 
+
+
+    /**
+     * Get the supervisor details including user information
+     * 
+     * @param int $userId The user_id from the employees table
+     * @return object|null Returns supervisor with user details
+     */
+    public function getSupervisorWithUserDetails($userId)
+    {
+        // Get employee with supervisor information
+        $staff = $this->select('employees.*, supervisor_employee.id as supervisor_employee_id, supervisor_employee.user_id as supervisor_user_id')
+            ->join('employees as supervisor_employee', 'supervisor_employee.id = employees.supervisor_id', 'left')
+            ->where('employees.user_id', $userId)
+            ->first();
+        
+        if (!$staff || empty($staff->supervisor_id)) {
+            return null;
+        }
+        
+        // Get supervisor's employee record with user details
+        $supervisor = $this->db->table('employees')
+            ->select('employees.*, users.id as user_id, users.first_name , users.last_name')
+            ->join('users', 'users.id = employees.user_id', 'left')
+            ->where('employees.user_id', $staff->supervisor_id)
+            ->get()
+            ->getFirstRow();
+        
+        return $supervisor;
+    }    
     
     /**
      * Checks if a specific user is the supervisor of another user.

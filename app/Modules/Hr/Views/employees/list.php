@@ -115,7 +115,7 @@ $departmentModel = new DepartmentsModel();
         <!-- ==================== ALL EMPLOYEES TAB ==================== -->
         <div class="tab-pane fade show active" id="all-employees-pane">
             
-            <div class="col-12 pt-0 pb-2" x-data="{ open: false }">
+            <div class="col-12 pb-2" x-data="{ open: false }">
                 <div class="d-flex justify-content-end">
                     <button id="filter-toggle-button" class="btn btn-light border d-flex align-items-center px-4 rounded-pill" type="button" @click="open = !open">
                         <i class="fas fa-sliders-h me-2"></i> Filters
@@ -135,15 +135,55 @@ $departmentModel = new DepartmentsModel();
                                         <input type="search" id="search-filter" class="form-control border-start-0" placeholder="<?= lang('Hr.searchEmployees') ?>">
                                     </div>
                                 </div>
+
+
                                 <div class="col-md-3">
                                     <label for="job-title-filter" class="form-label"><?= lang('Hr.jobTitle') ?></label>
-                                    <select id="job-title-filter" class="form-select">
-                                        <option value=""><?= lang('Hr.allTitles') ?></option>
-                                        <?php foreach ($uniqueJobTitles as $title) : ?>
-                                            <option value="<?= esc($title) ?>"><?= esc($title) ?></option>
+                                    <select id="job-title-filter" 
+                                            class="form-select tom-select-position"
+                                            placeholder="<?= lang('Hr.allTitles') ?? 'All Positions' ?>">
+                                        <option value=""><?= lang('Hr.allTitles') ?? 'All Positions' ?></option>
+                                        <?php 
+                                        foreach ($positionsWithCounts as $pos) : 
+                                        ?>
+                                            <option value="<?= esc($pos['id']) ?>"><?= esc($pos['display']) ?></option>
                                         <?php endforeach; ?>
                                     </select>
                                 </div>
+
+
+                                
+                                <div class="col-md-3">
+                                    <label for="department-filter" class="form-label"><?= lang('Hr.department') ?></label>
+                                    <select 
+                                        id="department-filter" 
+                                        class="form-select tom-select-department" 
+                                        placeholder="<?= lang('Hr.allDepartments') ?? 'All Departments' ?>">
+                                        <option value=""><?= lang('Hr.allDepartments') ?? 'All Departments' ?></option>
+                                        <?php 
+                                        $departmentsWithCounts = $departmentModel->getDepartmentsWithEmployeeCounts();
+                                        foreach ($departmentsWithCounts as $dept) : 
+                                        ?>
+                                            <option value="<?= esc($dept['id']) ?>"><?= esc($dept['display']) ?></option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                </div>
+
+                                <div class="col-md-3">
+                                    <label for="branch-filter" class="form-label"><?= lang('Hr.branch') ?? 'Branch' ?></label>
+                                    <select 
+                                        id="branch-filter" 
+                                        class="form-select tom-select-branch" 
+                                        placeholder="<?= lang('Hr.allBranches') ?? 'All Branches' ?>">
+                                        <option value=""><?= lang('Hr.allBranches') ?? 'All Branches' ?></option>
+                                        <?php 
+                                        foreach ($branchesWithCounts as $branch) : 
+                                        ?>
+                                            <option value="<?= esc($branch['id']) ?>"><?= esc($branch['display']) ?></option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                </div>
+
                                 <div class="col-md-3">
                                     <label for="gender-filter" class="form-label"><?= lang('Hr.gender') ?></label>
                                     <select id="gender-filter" class="form-select">
@@ -212,7 +252,7 @@ $departmentModel = new DepartmentsModel();
             </div>
 
             <div class="table-responsive">
-                <table id="employees-table" class="table table-borderless table-hover align-middle">
+                <table id="employees-table" class="table  table-hover align-middle">
                     <thead>
                         <tr>
                             <th><?= lang('Hr.employees') ?></th>
@@ -254,15 +294,22 @@ $departmentModel = new DepartmentsModel();
                                 </div>
 
 
+                                
+
                                 <div class="col-md-6">
                                     <label for="probation-job-title-filter" class="form-label"><?= lang('Hr.jobTitle') ?></label>
-                                    <select id="probation-job-title-filter" class="form-select">
-                                        <option value=""><?= lang('Hr.allTitles') ?></option>
-                                        <?php foreach ($uniqueJobTitles as $title) : ?>
-                                            <option value="<?= esc($title) ?>"><?= esc($title) ?></option>
+                                    <select id="probation-job-title-filter" 
+                                            class="form-select tom-select-position"
+                                            placeholder="<?= lang('Hr.allTitles') ?? 'All Positions' ?>">
+                                        <option value=""><?= lang('Hr.allTitles') ?? 'All Positions' ?></option>
+                                        <?php 
+                                        foreach ($positionsWithCounts as $pos) : 
+                                        ?>
+                                            <option value="<?= esc($pos['id']) ?>"><?= esc($pos['display']) ?></option>
                                         <?php endforeach; ?>
                                     </select>
                                 </div>
+
                                 <div class="col-md-6">
                                     <label for="probation-is-supervisor-filter" class="form-label"><?= lang('Hr.isSupervisor') ?></label>
                                     <select id="probation-is-supervisor-filter" class="form-select">
@@ -281,7 +328,7 @@ $departmentModel = new DepartmentsModel();
             </div>
 
             <div class="table-responsive">
-                <table id="probation-table" class="table table-borderless table-hover align-middle">
+                <table id="probation-table" class="table  table-hover align-middle">
                     <thead>
                         <tr>
                             <th><?= lang('Hr.employee') ?></th>
@@ -302,8 +349,7 @@ $departmentModel = new DepartmentsModel();
 <?php $this->endSection() ?>
 
 <?php $this->section('scripts') ?>
-<script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+
 
 <script>
 // Lucide + Flatpickr
@@ -336,6 +382,8 @@ $(document).ready(function() {
                 d.salary_op  = $('#salary-op').val();
                 d.salary_amt = $('#salary-amt').val();
                 d.search     = $('#search-filter').val();
+                d.department = $('#department-filter').val();
+                d.branch     = $('#branch-filter').val();
             }
         },
         order: [[0, 'asc']],
@@ -344,7 +392,7 @@ $(document).ready(function() {
             { data: null, render: renderEmployeeName },
             { data: null, render: renderJobAndDept },
             { data: null, render: renderHireTenure },
-            { data: null, render: renderSupervisorName },
+            { data: null, render: renderSupervisorName, searchable: false },
             { data: null, render: renderPension },
             { data: null, render: renderStatus },
             { data: null, render: renderActions }
@@ -360,6 +408,7 @@ $(document).ready(function() {
     autoWidth: false
     });
 
+    
     // Probation Table
     probationTable = $('#probation-table').DataTable({
         processing: true,
@@ -372,6 +421,7 @@ $(document).ready(function() {
                 d.job_title     = $('#probation-job-title-filter').val();
                 d.is_supervisor = $('#probation-is-supervisor-filter').val();
                 d.search        = $('#probation-search-filter').val();
+                //d.department = $('#department-filter').val();
             }
         },
         order: [[0, 'asc']],
@@ -407,7 +457,7 @@ $(document).ready(function() {
     $('#probation-search-filter').on('keyup', () => probationTable.ajax.reload());
 
     // Filter changes
-    $('#job-title-filter, #gender-filter, #status-filter, #pension-filter, #hire-from, #hire-to, #birth-from, #birth-to, #salary-op, #salary-amt')
+    $('#job-title-filter, #gender-filter, #status-filter, #pension-filter, #hire-from, #hire-to, #birth-from, #birth-to, #salary-op, #salary-amt,#department-filter,#branch-filter')
         .on('change', () => employeesTable.ajax.reload());
 
     $('#probation-job-title-filter, #probation-is-supervisor-filter')
@@ -420,6 +470,8 @@ $(document).ready(function() {
         $('#gender-filter').val('');
         $('#status-filter').val('');
         $('#pension-filter').val('');
+        $('#department-filter').val('');
+        $('#branch-filter').val('');
         $('#hire-from').val(''); $('#hire-to').val('');
         $('#birth-from').val(''); $('#birth-to').val('');
         $('#salary-op').val('='); $('#salary-amt').val('');
@@ -440,6 +492,52 @@ $(document).ready(function() {
         const data = Alpine.$data(panel);
         if (data) data.open = false;
     });
+
+    if (typeof TomSelect !== 'undefined') {
+
+        // Department
+        var deptSelect = document.getElementById('department-filter');
+        if (deptSelect && !deptSelect.tomselect) {
+            new TomSelect(deptSelect, {
+                controlClass: 'ts-control form-control',
+                copyClassesToDropdown: false,
+                dropdownClass: 'ts-dropdown',
+                optionClass: 'ts-option',
+                plugins: ['clear_button'],
+                maxOptions: 1500,
+                searchField: ['text'],
+                sortField: [{field: 'text', direction: 'asc'}],
+                placeholder: deptSelect.getAttribute('placeholder') || 'All Departments'
+            });
+        }
+
+        // Position (both tabs)
+        const positionIds = ['job-title-filter', 'probation-job-title-filter'];
+        positionIds.forEach(id => {
+            const el = document.getElementById(id);
+            if (el && !el.tomselect) {
+                new TomSelect(el, {
+                    controlClass: 'ts-control form-control',
+                    copyClassesToDropdown: false,
+                    plugins: ['clear_button'],
+                    maxOptions: 800,
+                    placeholder: el.getAttribute('placeholder') || 'All Positions'
+                });
+            }
+        });
+
+        // Branch
+        var branchSelect = document.getElementById('branch-filter');
+        if (branchSelect && !branchSelect.tomselect) {
+            new TomSelect(branchSelect, {
+                controlClass: 'ts-control form-control',
+                copyClassesToDropdown: false,
+                plugins: ['clear_button'],
+                maxOptions: 500,
+                placeholder: branchSelect.getAttribute('placeholder') || 'All Branches'
+            });
+        }
+    }
 });
 </script>
 
@@ -454,7 +552,8 @@ function renderEmployeeName(data, type, row) {
             <div class="rounded-circle fw-bold bg-light text-secondary me-3 d-flex align-items-center justify-content-center" style="width:48px;height:48px;font-size:1.1rem;">${initials}</div>
             <div>
                 <a href="<?= $adminLink ?>show/${row.hash_id}" class="fw-medium text-dark">${fullNameUpper}</a>
-                <div class="small text-muted">+251 ${row.cell_phone || ''} ${row.email || ''}</div>
+                <div class="small text-muted"> ${row.employee_code || ''}</div>
+                <div class="small text-muted"> ${row.cell_phone || ''} ${row.email || ''}</div>
             </div>
         </div>`;
 }
@@ -468,8 +567,9 @@ function renderHireTenure(data, type, row) {
 }
 
 function renderPension(data, type, row) {
-    return row.is_under_pension === 'Yes' 
-        ? `<span class="badge bg-secondary-subtle text-secondary-emphasis rounded-pill">Yes</span>`
+    const hasValue = row.pension_rule_code && String(row.pension_rule_code).trim() !== '';
+    return hasValue
+        ? `<span class="badge bg-success-subtle text-secondary-emphasis rounded-pill">Yes</span>`
         : `<span class="badge bg-secondary-subtle text-secondary-emphasis rounded-pill">No</span>`;
 }
 
@@ -482,7 +582,10 @@ function renderStatus(data, type, row) {
         case 'suspended': badge = 'bg-warning-subtle text-warning-emphasis'; break;
         default:          badge = 'bg-light text-dark';
     }
-    return `<span class="badge ${badge} rounded-pill">${row.employment_status}</span>`;
+    
+    const statusText = (row.employment_status || '').toUpperCase();
+    
+    return `<span class="badge ${badge} rounded-pill">${statusText}</span>`;
 }
 
 function renderSupervisorBadge(data, type, row) {
@@ -493,7 +596,7 @@ function renderSupervisorBadge(data, type, row) {
 
 // NEW FUNCTION - Supervisor Name in CAPITAL LETTERS
 function renderSupervisorName(data, type, row) {
-    return (row.supervisor_name || '—').toUpperCase();   // ← mb_strtoupper equivalent
+    return (row.supervisor_name || ' ').toUpperCase();   // ← mb_strtoupper equivalent
 }
 
 function renderActions(data, type, row) {

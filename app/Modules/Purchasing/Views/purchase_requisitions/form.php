@@ -6,7 +6,6 @@
 $isEditable = !isset($requisition) || (isset($requisition) && $requisition->approval_status === 'draft');
 ?>
 
-
 <x-page-head>
 <div class="row">
 <div class="col">
@@ -18,7 +17,6 @@ class="back">&larr;
 
 </div>
 
-
 <div class="col-auto">
 <?php if (isset($requisition->id)): ?>
 <?= renderStepper($requisition->approval_status, 'purchase_requisitions') ?>
@@ -27,7 +25,6 @@ class="back">&larr;
 <?= renderStepper('draft', 'purchase_requisitions') ?>  
 <?php endif; ?>
 </div>
-
 
 <?php if (isset($requisition->id)) : ?>
 <div class="col-auto">
@@ -38,8 +35,6 @@ class="back">&larr;
 
 </div>
 </x-page-head>
-
-
 
 <div id="hx_response"></div>
 <form id="myForm" method="POST" autocomplete="off" hx-post="<?= $adminLink . 'save' ?>" hx-target="#hx_response" hx-swap="innerHTML" class="needs-validation" novalidate>
@@ -119,11 +114,8 @@ class="back">&larr;
     
 </select>
 
-
-
 </div>
 </div>
-
 
 <div class="col-sm-3">
 <div class="form-group">
@@ -141,8 +133,6 @@ class="back">&larr;
 
 </div>
 </div>
-
-
 
 <div class="col-sm-3">
 <div class="form-group">
@@ -167,12 +157,9 @@ class="back">&larr;
     <option value="foreign" <?= isset($requisition->sourcing_type) && $requisition->sourcing_type == 'foreign' ? 'selected' : '' ?>>Foreign</option>
 </select>
 
-
 </div>
 </div>
-
 </div>
-
 
 <x-admin-box>
 
@@ -185,7 +172,6 @@ class="back">&larr;
 <div class="col-md-1"><label class="form-label text-uppercase"><?= lang('Purchasing.labelQty') ?></label></div>           
 <div class="col-md-3"><label class="form-label text-uppercase"><?= lang('Purchasing.labelPurposeOfItemOrRemark') ?></label></div>
 </div>
-
 
 
         <?php if (!empty($items)): ?>
@@ -201,7 +187,7 @@ class="back">&larr;
 
             <div class="col-md-2 mb-2">
             <input type="hidden" class="itemid" name="itemid[<?= esc($index) ?>]" id="itemid_<?= $index + 1 ?>" value="<?= esc($item->item_id ?? '') ?>" placeholder="Item ID" readonly>
-            <input type="text" class="form-control itemcode" name="itemcode[<?= esc($index) ?>]" id="itemcode_<?= $index + 1 ?>" placeholder="<?= lang('Purchasing.labelMaterialCode') ?>" value="<?= esc($item->code ?? '') ?>">
+            <input type="text" class="form-control itemcode" name="itemcode[<?= esc($index) ?>]" id="itemcode_<?= $index + 1 ?>" placeholder="<?= lang('Purchasing.searchCode') ?>" value="<?= esc($item->code ?? '') ?>">
             </div>                
 
             <div class="col-md-4 mb-2">                    
@@ -236,7 +222,7 @@ class="back">&larr;
 
             <div class="col-md-2 mb-2">
                 <input type="hidden" placeholder="Id" class="form-control itemid" name="itemid[]" id="itemid_1" readonly>
-                <input type="text" class="form-control itemcode" name="itemcode[]" id="itemcode_1" placeholder="<?= lang('Purchasing.labelCode') ?>">
+                <input type="text" class="form-control itemcode" name="itemcode[]" id="itemcode_1" placeholder="<?= lang('Purchasing.searchCode') ?>">
 
             </div>            
 
@@ -245,7 +231,7 @@ class="back">&larr;
             </div>
 
             <div class="col-md-1 mb-2">                    
-                <input type="text" class="form-control itemunitofmeasure" name="itemunitofmeasure[]" id="itemunitofmeasure_1" placeholder="<?= lang('Purchasing.labelUnitOfMeasurementShort2') ?>" value="EACH">
+                <input type="text" class="form-control itemunitofmeasure" name="itemunitofmeasure[]" id="itemunitofmeasure_1" placeholder="<?= lang('Purchasing.labelUnitOfMeasurementShort2') ?>" value="PCS">
             </div>
 
 
@@ -279,8 +265,6 @@ hx-include="#next_item_index"
 </button>
 </div>
  
-
-
 <x-button-container>
 
     <x-button><?= lang('Purchasing.save') ?></x-button>
