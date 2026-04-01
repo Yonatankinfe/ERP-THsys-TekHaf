@@ -1319,6 +1319,12 @@ class PayrollReportsController extends AdminController
                 $netPay,
             ], null, 'A' . $row);
 
+            $sheet->setCellValueExplicit(
+                'D' . $row,
+                (string) ($r['account'] ?? ''),
+                \PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_STRING
+            );
+
             $bankTotal += $netPay;
             $grandTotal += $netPay;
             $row++;
@@ -1341,6 +1347,9 @@ class PayrollReportsController extends AdminController
         $sheet->getStyle('A' . $row . ':E' . $row)->getFont()->setBold(true);
 
         $endRow = $row;
+        $sheet->getStyle('D' . ($startRow + 1) . ':D' . $endRow)
+            ->getNumberFormat()
+            ->setFormatCode('@');
         $this->applyMoneyNumberFormats($sheet, $startRow + 1, $endRow, ['E']);
         $this->applyTableGrid($sheet, $startRow, $endRow, 1, count($headers));
         $this->autoSizeColumns($sheet, 1, count($headers));
@@ -1509,6 +1518,12 @@ class PayrollReportsController extends AdminController
                 $incomeTax,
             ], null, 'A' . $row);
 
+            $sheet->setCellValueExplicit(
+                'C' . $row,
+                (string) ($s->tin_number ?? ''),
+                \PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_STRING
+            );
+
             $row++;
             $sn++;
         }
@@ -1531,6 +1546,9 @@ class PayrollReportsController extends AdminController
         $sheet->getStyle('A' . $row . ':E' . $row)->getFont()->setBold(true);
 
         $endRow = $row;
+        $sheet->getStyle('C' . ($startRow + 1) . ':C' . $endRow)
+            ->getNumberFormat()
+            ->setFormatCode('@');
         $this->applyMoneyNumberFormats($sheet, $startRow + 1, $endRow, ['D', 'E']);
         $this->applyTableGrid($sheet, $startRow, $endRow, 1, count($headers));
         $this->autoSizeColumns($sheet, 1, count($headers));
@@ -1624,6 +1642,12 @@ class PayrollReportsController extends AdminController
                 $emprAmount,
             ], null, 'A' . $row);
 
+            $sheet->setCellValueExplicit(
+                'C' . $row,
+                (string) ($s->tin_number ?? ''),
+                \PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_STRING
+            );
+
             $row++;
             $sn++;
         }
@@ -1648,6 +1672,9 @@ class PayrollReportsController extends AdminController
         $sheet->getStyle('A' . $row . ':F' . $row)->getFont()->setBold(true);
 
         $endRow = $row;
+        $sheet->getStyle('C' . ($headerRow + 1) . ':C' . $endRow)
+            ->getNumberFormat()
+            ->setFormatCode('@');
         $this->applyMoneyNumberFormats($sheet, $headerRow + 1, $endRow, ['D', 'E', 'F']);
         $this->applyTableGrid($sheet, $startRow, $endRow, 1, count($headers));
         $this->autoSizeColumns($sheet, 1, count($headers));
@@ -1734,6 +1761,12 @@ class PayrollReportsController extends AdminController
                 $emprContribution,
             ], null, 'A' . $row);
 
+            $sheet->setCellValueExplicit(
+                'C' . $row,
+                (string) ($s->tin_number ?? ''),
+                \PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_STRING
+            );
+
             $row++;
             $sn++;
         }
@@ -1758,6 +1791,9 @@ class PayrollReportsController extends AdminController
         $sheet->getStyle('A' . $row . ':F' . $row)->getFont()->setBold(true);
 
         $endRow = $row;
+        $sheet->getStyle('C' . ($startRow + 1) . ':C' . $endRow)
+            ->getNumberFormat()
+            ->setFormatCode('@');
         $this->applyMoneyNumberFormats($sheet, $startRow + 1, $endRow, ['D', 'E', 'F']);
         $this->applyTableGrid($sheet, $startRow, $endRow, 1, count($headers));
         $this->autoSizeColumns($sheet, 1, count($headers));

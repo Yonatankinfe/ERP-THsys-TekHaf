@@ -27,76 +27,73 @@
 </x-page-head>
 
     <!-- Statistics Cards -->
-    <div class="row mb-4">
-        <div class="col-lg-3 col-md-6 mb-3">
-            <div class="card border-0 shadow-sm">
+    <div class="row row-cols-2 row-cols-md-4 row-cols-lg-4 g-2 mb-3">
+        <div class="col">
+            <div class="card border-0 shadow-sm h-100">
                 <div class="card-body px-4 py-3">
                     <div class="d-flex align-items-center">
                         <div class="flex-shrink-0">
                             <div class="bg-primary bg-opacity-10 p-3 rounded">
-                                <i data-lucide="calendar" class="text-primary" style="width: 24px; height: 24px;"></i>
+                                <i data-lucide="calendar" class="text-primary" style="width: 22px; height: 22px;"></i>
                             </div>
                         </div>
-                        <div class="flex-grow-1 ms-3">
-                            <h6 class="text-muted mb-1"><?= lang('WorkEntries.totalEntries') ?></h6>
-                            <h4 class="mb-0"><?= number_format($stats['total_entries']) ?></h4>
+                        <div class="flex-grow-1 ms-2">
+                            <div class="text-muted"><?= lang('WorkEntries.employeesWithWorkEntries') ?></div>
+                            <div class="fw-semibold" style="font-size: 1.35rem;"><?= number_format($stats['employees_with_entries'] ?? 0) ?></div>
                         </div>
                     </div>
                 </div>
             </div>
         </div>
-        <div class="col-lg-3 col-md-6 mb-3">
-            <div class="card border-0 shadow-sm">
+
+        <div class="col">
+            <div class="card border-0 shadow-sm h-100">
                 <div class="card-body px-4 py-3">
                     <div class="d-flex align-items-center">
                         <div class="flex-shrink-0">
                             <div class="bg-info bg-opacity-10 p-3 rounded">
-                                <i data-lucide="clock" class="text-info" style="width: 24px; height: 24px;"></i>
+                                <i data-lucide="clock" class="text-info" style="width: 22px; height: 22px;"></i>
                             </div>
                         </div>
-                        <div class="flex-grow-1 ms-3">
-                            <h6 class="text-muted mb-1"><?= lang('WorkEntries.thisMonth') ?></h6>
-                            <h4 class="mb-0"><?= number_format($stats['current_month_entries']) ?></h4>
+                        <div class="flex-grow-1 ms-2">
+                            <div class="text-muted"><?= lang('WorkEntries.employeesApproved') ?></div>
+                            <div class="fw-semibold" style="font-size: 1.35rem;"><?= number_format($stats['employees_approved'] ?? 0) ?></div>
                         </div>
                     </div>
                 </div>
             </div>
         </div>
-        <div class="col-lg-3 col-md-6 mb-3">
-            <div class="card border-0 shadow-sm">
+
+        <div class="col">
+            <div class="card border-0 shadow-sm h-100">
                 <div class="card-body px-4 py-3">
                     <div class="d-flex align-items-center">
                         <div class="flex-shrink-0">
                             <div class="bg-warning bg-opacity-10 p-3 rounded">
-                                <i data-lucide="clock-3" class="text-warning" style="width: 24px; height: 24px;"></i>
+                                <i data-lucide="clock-3" class="text-warning" style="width: 22px; height: 22px;"></i>
                             </div>
                         </div>
-                        <div class="flex-grow-1 ms-3">
-                            <h6 class="text-muted mb-1"><?= lang('WorkEntries.pendingApproval') ?></h6>
-                            <h4 class="mb-0"><?= number_format($stats['pending_approvals']) ?></h4>
+                        <div class="flex-grow-1 ms-2">
+                            <div class="text-muted"><?= lang('WorkEntries.employeesWithOvertime') ?></div>
+                            <div class="fw-semibold" style="font-size: 1.35rem;"><?= number_format($stats['employees_with_overtime'] ?? 0) ?></div>
                         </div>
                     </div>
                 </div>
             </div>
         </div>
-        <div class="col-lg-3 col-md-6 mb-3">
-            <div class="card border-0 shadow-sm">
+
+        <div class="col">
+            <div class="card border-0 shadow-sm h-100">
                 <div class="card-body px-4 py-3">
                     <div class="d-flex align-items-center">
                         <div class="flex-shrink-0">
-                            <div class="bg-success bg-opacity-10 p-3 rounded">
-                                <i data-lucide="check-circle" class="text-success" style="width: 24px; height: 24px;"></i>
+                            <div class="bg-secondary bg-opacity-10 p-3 rounded">
+                                <i data-lucide="pause-circle" class="text-secondary" style="width: 22px; height: 22px;"></i>
                             </div>
                         </div>
-                        <div class="flex-grow-1 ms-3">
-                            <h6 class="text-muted mb-1">
-                                <?= lang('WorkEntries.approved') ?>
-                                <span class="badge bg-success-subtle text-success border border-success-subtle ms-1">
-                                    <i data-lucide="check" class="me-1" style="width: 12px; height: 12px;"></i>
-                                    Approved
-                                </span>
-                            </h6>
-                            <h4 class="mb-0"><?= number_format($stats['approved_entries']) ?></h4>
+                        <div class="flex-grow-1 ms-2">
+                            <div class="text-muted"><?= lang('WorkEntries.employeesOnhold') ?></div>
+                            <div class="fw-semibold" style="font-size: 1.35rem;"><?= number_format($stats['employees_onhold'] ?? 0) ?></div>
                         </div>
                     </div>
                 </div>
@@ -185,7 +182,9 @@
                 <option value="present"><?= lang('WorkEntries.present') ?></option>
                 <option value="absent"><?= lang('WorkEntries.absent') ?></option>
                 <option value="late"><?= lang('WorkEntries.late') ?></option>
+                <option value="early"><?= lang('WorkEntries.early') ?></option>
                 <option value="overtime"><?= lang('WorkEntries.overtime') ?></option>
+                <option value="onhold"><?= lang('WorkEntries.onhold') ?></option>
             </select>
         </div>
 
@@ -701,14 +700,16 @@ function checkCellAttendance(cell, attendanceFilter) {
             return cell.querySelector('.bg-danger') !== null;
             
         case 'late':
-             const presentDiv = cell.querySelector('.bg-success');
-            if (presentDiv && presentDiv.title) {
-                return presentDiv.title.toLowerCase().includes('late');
-            }
-            return false;
+            return parseInt(cell.dataset.lateMinutes || '0', 10) > 0;
+            
+        case 'early':
+            return parseInt(cell.dataset.earlyMinutes || '0', 10) > 0;
             
         case 'overtime':
             return cell.querySelector('.badge.bg-warning') !== null;
+            
+        case 'onhold':
+            return Array.from(cell.querySelectorAll('.badge.bg-warning.text-dark')).some(b => (b.textContent || '').trim() === '!');
             
         default:
             return true;

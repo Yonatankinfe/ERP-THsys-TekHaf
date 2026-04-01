@@ -300,21 +300,45 @@ class WorkEntriesModel extends Model
      *
      * @return array
      */
-    public function getWorkEntriesStats(): array
+    public function getWorkEntriesStats(int $year, int $month): array
     {
-        $currentMonth = date('Y-m');
+        $baseDate  = sprintf('%04d-%02d-01', $year, $month);
+        $startDate = date('Y-m-01', strtotime($baseDate));
+        $endDate   = date('Y-m-t', strtotime($baseDate));
+
+        $countDistinctEmployees = function (callable $configure) use ($startDate, $endDate): int {
+            $builder = $this->db->table($this->table)
+                ->select('COUNT(DISTINCT employee_id) AS cnt', false)
+                ->where('date >=', $startDate)
+                ->where('date <=', $endDate);
+
+            $configure($builder);
+
+            return (int) ($builder->get()->getRow('cnt') ?? 0);
+        };
 
         return [
-            'total_entries' => $this->db->table($this->table)->countAllResults(),
-            'current_month_entries' => $this->db->table($this->table)
-                ->where('DATE_FORMAT(date, "%Y-%m")', $currentMonth)
-                ->countAllResults(),
-            'pending_approvals' => $this->db->table($this->table)
-                ->where('status', 'Logged')
-                ->countAllResults(),
-            'approved_entries' => $this->db->table($this->table)
-                ->where('status', 'Approved')
-                ->countAllResults(),
+            'employees_with_entries'   => $countDistinctEmployees(static function ($b) {
+            }),
+            'employees_approved'       => $countDistinctEmployees(static function ($b) {
+                $b->where('status', 'Approved');
+            }),
+            'employees_with_overtime'  => $countDistinctEmployees(static function ($b) {
+                $b->groupStart()
+                    ->where('overtime_time >', 0)
+                    ->orWhere('calculated_overtime_hours >', 0)
+                    ->orWhere('normal_days_overtime >', 0)
+                    ->orWhere('night_overtime >', 0)
+                    ->orWhere('weekend_overtime >', 0)
+                    ->orWhere('holiday_overtime >', 0)
+                ->groupEnd();
+            }),
+            'employees_absent'         => $countDistinctEmployees(static function ($b) {
+                $b->where('absent', 1);
+            }),
+            'employees_onhold'         => $countDistinctEmployees(static function ($b) {
+                $b->where('status', 'Onhold');
+            }),
         ];
     }
 
