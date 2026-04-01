@@ -199,10 +199,22 @@
                                                 <i data-lucide="check-circle" class="me-2" style="width: 16px; height: 16px;"></i><?= lang('Payroll.markAsApproved') ?>
                                             </a></li>
 
+                                            <li id="bulk-divider-approved-to-verify"><hr class="dropdown-divider"></li>
+
+                                            <li id="bulk-action-back-to-verify"><a class="dropdown-item" href="#" onclick="openBulkModal('BackToVerify')">
+                                                <i data-lucide="corner-left-up" class="me-2" style="width: 16px; height: 16px;"></i>Back to Verify
+                                            </a></li>
+
                                             <li id="bulk-divider-approved"><hr class="dropdown-divider"></li>
 
                                             <li id="bulk-action-paid"><a class="dropdown-item" href="#" onclick="openBulkModal('Paid')">
                                                 <i data-lucide="dollar-sign" class="me-2" style="width: 16px; height: 16px;"></i><?= lang('Payroll.markAsPaid') ?>
+                                            </a></li>
+
+                                            <li id="bulk-divider-paid-to-draft"><hr class="dropdown-divider"></li>
+
+                                            <li id="bulk-action-return-to-draft"><a class="dropdown-item" href="#" onclick="openBulkModal('Draft')">
+                                                <i data-lucide="corner-left-down" class="me-2" style="width: 16px; height: 16px;"></i>Return to Draft
                                             </a></li>
                                         </ul>
                                     </div>
@@ -677,7 +689,9 @@ function showGenerateBranchLoader() {
 const bulkAllowedCurrentStatuses = {
     'Verified': ['Draft'],
     'Approved': ['Verified'],
+    'BackToVerify': ['Approved'],
     'Paid': ['Approved'],
+    'Draft': ['Verified'],
 };
 
 function selectAll() {
@@ -692,7 +706,9 @@ function selectAll() {
 
 function updateBulkActionsVisibility() {
     const selectedCheckboxes = document.querySelectorAll('.sheet-checkbox:checked');
-    const statuses = Array.from(selectedCheckboxes).map(cb => (cb.dataset.status || '').trim());
+    const statuses = Array.from(selectedCheckboxes)
+        .map(cb => (cb.dataset.status || '').trim())
+        .filter(s => s !== 'Onhold');
 
     const canMarkAll = (targetStatus) => {
         if (statuses.length === 0) {
@@ -705,7 +721,9 @@ function updateBulkActionsVisibility() {
 
     const showVerified = canMarkAll('Verified');
     const showApproved = canMarkAll('Approved');
+    const showBackToVerify = canMarkAll('BackToVerify');
     const showPaid = canMarkAll('Paid');
+    const showReturnToDraft = canMarkAll('Draft');
 
     const setVisible = (id, visible) => {
         const el = document.getElementById(id);
@@ -715,10 +733,14 @@ function updateBulkActionsVisibility() {
 
     setVisible('bulk-action-verified', showVerified);
     setVisible('bulk-action-approved', showApproved);
+    setVisible('bulk-action-back-to-verify', showBackToVerify);
     setVisible('bulk-action-paid', showPaid);
+    setVisible('bulk-action-return-to-draft', showReturnToDraft);
 
-    setVisible('bulk-divider-verified', showVerified && (showApproved || showPaid));
-    setVisible('bulk-divider-approved', showApproved && showPaid);
+    setVisible('bulk-divider-verified', showVerified && (showApproved || showBackToVerify || showPaid || showReturnToDraft));
+    setVisible('bulk-divider-approved-to-verify', showApproved && showBackToVerify);
+    setVisible('bulk-divider-approved', (showApproved || showBackToVerify) && showPaid);
+    setVisible('bulk-divider-paid-to-draft', (showVerified || showApproved || showBackToVerify || showPaid) && showReturnToDraft);
 }
 
 document.addEventListener('change', function (e) {
@@ -752,16 +774,24 @@ function openBulkModal(status) {
         return;
     }
 
+    const eligibleCheckboxes = Array.from(selectedCheckboxes)
+        .filter(cb => ((cb.dataset.status || '').trim()) !== 'Onhold');
+
+    if (eligibleCheckboxes.length === 0) {
+        alert('No eligible payroll sheets selected.');
+        return;
+    }
+
     // Enforce status precedence for bulk actions
     const allowed = bulkAllowedCurrentStatuses[status] || [];
-    const invalid = Array.from(selectedCheckboxes).filter(cb => !allowed.includes(cb.dataset.status));
+    const invalid = eligibleCheckboxes.filter(cb => !allowed.includes((cb.dataset.status || '').trim()));
 
     if (invalid.length > 0) {
         alert(`Some selected payroll sheets cannot be marked as ${status} because their current status does not allow this transition.`);
         return;
     }
 
-    const selectedIds = Array.from(selectedCheckboxes).map(cb => cb.value);
+    const selectedIds = eligibleCheckboxes.map(cb => cb.value);
     
      const formData = new URLSearchParams();
     formData.append('<?= csrf_token() ?>', '<?= csrf_hash() ?>');
@@ -778,8 +808,14 @@ function openBulkModal(status) {
         case 'Approved':
             endpoint = '<?= $adminLink ?>bulk-approve-modal/<?= $period->hash_id ?>';
             break;
+        case 'BackToVerify':
+            endpoint = '<?= $adminLink ?>bulk-back-to-verify-modal/<?= $period->hash_id ?>';
+            break;
         case 'Paid':
             endpoint = '<?= $adminLink ?>bulk-paid-modal/<?= $period->hash_id ?>';
+            break;
+        case 'Draft':
+            endpoint = '<?= $adminLink ?>bulk-return-to-draft-modal/<?= $period->hash_id ?>';
             break;
     }
     

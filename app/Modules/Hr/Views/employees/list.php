@@ -7,6 +7,27 @@ $departmentModel = new DepartmentsModel();
 <?php $this->section('main') ?>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
 
+<style>
+    #employeeTabs {
+        margin-bottom: 0 !important;
+        padding-top: 0 !important;
+        padding-bottom: 0 !important;
+    }
+    #employeeTabs .nav-link {
+        padding-top: 0.15rem !important;
+        padding-bottom: 0.15rem !important;
+    }
+    #all-employees-pane > .col-12,
+    #probation-pane > .col-12 {
+        padding-top: 0 !important;
+        margin-top: 0 !important;
+    }
+    .tab-content {
+        padding-top: 0 !important;
+        margin-top: 0 !important;
+    }
+</style>
+
 <x-page-head>
     <div class="row align-items-center">
         <div class="col">
@@ -74,22 +95,22 @@ $departmentModel = new DepartmentsModel();
 </div>
 
 <x-admin-box>
-        <ul class="nav nav-underline mb-4 p-2" id="employeeTabs" role="tablist">
+        <ul class="nav nav-underline mb-0 py-0" id="employeeTabs" role="tablist">
         <li class="nav-item" role="presentation">
-            <button class="nav-link active text-dark fw-semibold" id="all-employees-tab" data-bs-toggle="tab" 
+            <button class="nav-link active text-dark fw-semibold py-1" id="all-employees-tab" data-bs-toggle="tab" 
                 data-bs-target="#all-employees-pane" type="button" role="tab" aria-controls="all-employees-pane" aria-selected="true">
                 <i data-lucide="users" class="me-1 text-secondary" style="width:16px;"></i> <?= lang('Hr.employees') ?>
             </button>
         </li>
         <li class="nav-item" role="presentation">
-            <button class="nav-link text-secondary fw-medium" id="probation-tab" data-bs-toggle="tab" 
+            <button class="nav-link text-secondary fw-medium py-1" id="probation-tab" data-bs-toggle="tab" 
                 data-bs-target="#probation-pane" type="button" role="tab" aria-controls="probation-pane" aria-selected="false">
                 <i data-lucide="user-check" class="me-1 text-muted" style="width:16px;"></i> <?= lang('Hr.probation') ?>
             </button>
         </li>
     </ul>
 
-    <div class="tab-content">
+    <div class="tab-content pt-0 mt-0">
 
         <!-- ==================== ALL EMPLOYEES TAB ==================== -->
         <div class="tab-pane fade show active" id="all-employees-pane">
@@ -250,12 +271,7 @@ $departmentModel = new DepartmentsModel();
 
         <!-- ==================== PROBATION TAB ==================== -->
         <div class="tab-pane fade" id="probation-pane">
-            <div class="col-12 pt-3 pb-3" x-data="{ open: false }">
-                <div class="d-flex justify-content-end">
-                    <div class="w-100 w-sm-50 w-lg-40">
-                        
-                    </div>
-                </div>
+            <div class="col-12 pt-0 pb-2" x-data="{ open: false }">
                 
                 <div class="d-flex justify-content-end">
                     <button id="probation-filter-toggle-button" class="btn btn-light border d-flex align-items-center px-4 rounded-pill" type="button" @click="open = !open">

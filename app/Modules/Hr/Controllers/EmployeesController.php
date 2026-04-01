@@ -4251,6 +4251,13 @@ class EmployeesController extends AdminController
             ->first();
 
         if (!$employee) {
+            if ($this->request->isAJAX()) {
+                return $this->response->setStatusCode(404)->setJSON([
+                    'success' => false,
+                    'primary' => false,
+                    'error'   => 'Invalid employee ID.',
+                ]);
+            }
             return redirect()
                 ->to($this->backLink)
                 ->with("error", "Invalid employee ID.");
@@ -4279,8 +4286,9 @@ class EmployeesController extends AdminController
             ) {
                 if ($this->request->isAJAX()) {
                     return $this->response->setJSON([
-                        "primary" => true,
-                        "message" => "Bank account updated successfully",
+                        'success' => true,
+                        'primary' => true,
+                        'message' => 'Bank account updated successfully',
                     ]);
                 }
                 return redirect()
@@ -4288,11 +4296,10 @@ class EmployeesController extends AdminController
                     ->with("message", "Bank account updated successfully");
             } else {
                 if ($this->request->isAJAX()) {
-                    return $this->response->setJSON([
-                        "primary" => false,
-                        "error" =>
-                            "Failed to update bank account: " .
-                            implode(", ", $this->employeeBankModel->errors()),
+                    return $this->response->setStatusCode(422)->setJSON([
+                        'success' => false,
+                        'primary' => false,
+                        'error'   => 'Failed to update bank account: ' . implode(', ', $this->employeeBankModel->errors()),
                     ]);
                 }
                 return redirect()
@@ -4307,8 +4314,9 @@ class EmployeesController extends AdminController
             if ($this->employeeBankModel->insert($data)) {
                 if ($this->request->isAJAX()) {
                     return $this->response->setJSON([
-                        "primary" => true,
-                        "message" => "Bank account added successfully",
+                        'success' => true,
+                        'primary' => true,
+                        'message' => 'Bank account added successfully',
                     ]);
                 }
                 return redirect()
@@ -4316,11 +4324,10 @@ class EmployeesController extends AdminController
                     ->with("message", "Bank account added successfully");
             } else {
                 if ($this->request->isAJAX()) {
-                    return $this->response->setJSON([
-                        "primary" => false,
-                        "error" =>
-                            "Failed to add bank account: " .
-                            implode(", ", $this->employeeBankModel->errors()),
+                    return $this->response->setStatusCode(422)->setJSON([
+                        'success' => false,
+                        'primary' => false,
+                        'error'   => 'Failed to add bank account: ' . implode(', ', $this->employeeBankModel->errors()),
                     ]);
                 }
                 return redirect()
@@ -4365,9 +4372,10 @@ class EmployeesController extends AdminController
 
         if (!$employee) {
             if ($this->request->isAJAX()) {
-                return $this->response->setJSON([
-                    "primary" => false,
-                    "error" => "Invalid employee ID.",
+                return $this->response->setStatusCode(404)->setJSON([
+                    'success' => false,
+                    'primary' => false,
+                    'error'   => 'Invalid employee ID.',
                 ]);
             }
             return redirect()
@@ -4386,8 +4394,9 @@ class EmployeesController extends AdminController
         if ($this->employeeBenefitModel->insert($data)) {
             if ($this->request->isAJAX()) {
                 return $this->response->setJSON([
-                    "primary" => true,
-                    "message" => "Benefit added successfully",
+                    'success' => true,
+                    'primary' => true,
+                    'message' => 'Benefit added successfully',
                 ]);
             }
             return redirect()
@@ -4399,9 +4408,10 @@ class EmployeesController extends AdminController
             "Failed to add benefit: " .
             implode(", ", $this->employeeBenefitModel->errors());
         if ($this->request->isAJAX()) {
-            return $this->response->setJSON([
-                "primary" => false,
-                "error" => $errorMessage,
+            return $this->response->setStatusCode(422)->setJSON([
+                'success' => false,
+                'primary' => false,
+                'error'   => $errorMessage,
             ]);
         }
         return redirect()->to($this->backLink)->with("error", $errorMessage);
@@ -4437,9 +4447,10 @@ class EmployeesController extends AdminController
 
         if (!$employee) {
             if ($this->request->isAJAX()) {
-                return $this->response->setJSON([
-                    "primary" => false,
-                    "error" => "Invalid employee ID.",
+                return $this->response->setStatusCode(404)->setJSON([
+                    'success' => false,
+                    'primary' => false,
+                    'error'   => 'Invalid employee ID.',
                 ]);
             }
             return redirect()
@@ -4459,8 +4470,9 @@ class EmployeesController extends AdminController
             if ($this->vehicleAssignmentModel->insert($data)) {
                 if ($this->request->isAJAX()) {
                     return $this->response->setJSON([
-                        "primary" => true,
-                        "message" => "Vehicle assigned successfully",
+                        'success' => true,
+                        'primary' => true,
+                        'message' => 'Vehicle assigned successfully',
                     ]);
                 }
                 return redirect()
@@ -4472,9 +4484,10 @@ class EmployeesController extends AdminController
                     ? implode(", ", $errors)
                     : "Failed to assign vehicle";
                 if ($this->request->isAJAX()) {
-                    return $this->response->setJSON([
-                        "primary" => false,
-                        "error" => $errorMessage,
+                    return $this->response->setStatusCode(422)->setJSON([
+                        'success' => false,
+                        'primary' => false,
+                        'error'   => $errorMessage,
                     ]);
                 }
                 return redirect()
@@ -4483,9 +4496,10 @@ class EmployeesController extends AdminController
             }
         } catch (\Exception $e) {
             if ($this->request->isAJAX()) {
-                return $this->response->setJSON([
-                    "primary" => false,
-                    "error" => $e->getMessage(),
+                return $this->response->setStatusCode(500)->setJSON([
+                    'success' => false,
+                    'primary' => false,
+                    'error'   => $e->getMessage(),
                 ]);
             }
             return redirect()
@@ -4664,9 +4678,10 @@ class EmployeesController extends AdminController
   public function savePayrollSettings()
 {
     if (! $this->request->isAJAX()) {
-        return $this->response->setJSON([
-            "primary" => false,
-            "message" => "Invalid request",
+        return $this->response->setStatusCode(400)->setJSON([
+            'success' => false,
+            'primary' => false,
+            'message' => 'Invalid request',
         ]);
     }
 
@@ -4674,9 +4689,10 @@ class EmployeesController extends AdminController
     $employeeHashId = $this->request->getPost("employee_hash_id");
 
     if (! $employeeHashId && ! $employeeId) {
-        return $this->response->setJSON([
-            "primary" => false,
-            "message" => "Employee identifier is required",
+        return $this->response->setStatusCode(422)->setJSON([
+            'success' => false,
+            'primary' => false,
+            'message' => 'Employee identifier is required',
         ]);
     }
 
@@ -4695,9 +4711,10 @@ class EmployeesController extends AdminController
     }
 
     if (! $employee) {
-        return $this->response->setJSON([
-            "primary" => false,
-            "message" => "Employee not found",
+        return $this->response->setStatusCode(404)->setJSON([
+            'success' => false,
+            'primary' => false,
+            'message' => 'Employee not found',
         ]);
     }
 
@@ -4716,17 +4733,19 @@ class EmployeesController extends AdminController
 
     if ($updated) {
         return $this->response->setJSON([
-            "primary" => true,
-            "message" => "Payroll settings saved successfully",
+            'success' => true,
+            'primary' => true,
+            'message' => 'Payroll settings saved successfully',
         ]);
     }
 
     $errors = $this->employeesModel->errors();
 
-    return $this->response->setJSON([
-        "primary" => false,
-        "message" => "Failed to save payroll settings",
-        "errors" => $errors,
+    return $this->response->setStatusCode(422)->setJSON([
+        'success' => false,
+        'primary' => false,
+        'message' => 'Failed to save payroll settings',
+        'errors'  => $errors,
     ]);
 }
     public function removeBankAccount($accountId)
@@ -4904,14 +4923,16 @@ class EmployeesController extends AdminController
                 ->update()
         ) {
             return $this->response->setJSON([
-                "primary" => true,
-                "message" => "Vehicle returned successfully",
+                'success' => true,
+                'primary' => true,
+                'message' => 'Vehicle returned successfully',
             ]);
         }
 
-        return $this->response->setJSON([
-            "primary" => false,
-            "message" => "Failed to return vehicle",
+        return $this->response->setStatusCode(422)->setJSON([
+            'success' => false,
+            'primary' => false,
+            'error'   => 'Failed to return vehicle',
         ]);
     }
 
@@ -4953,9 +4974,10 @@ class EmployeesController extends AdminController
 
         if (!$employee) {
             if ($this->request->isAJAX()) {
-                return $this->response->setJSON([
-                    "primary" => false,
-                    "error" => "Invalid employee ID.",
+                return $this->response->setStatusCode(404)->setJSON([
+                    'success' => false,
+                    'primary' => false,
+                    'error'   => 'Invalid employee ID.',
                 ]);
             }
             return redirect()
@@ -4975,8 +4997,9 @@ class EmployeesController extends AdminController
         if ($this->employeeDeductionModel->insert($data)) {
             if ($this->request->isAJAX()) {
                 return $this->response->setJSON([
-                    "primary" => true,
-                    "message" => "Deduction added successfully",
+                    'success' => true,
+                    'primary' => true,
+                    'message' => 'Deduction added successfully',
                 ]);
             }
             return redirect()
@@ -4988,9 +5011,10 @@ class EmployeesController extends AdminController
             "Failed to add deduction: " .
             implode(", ", $this->employeeDeductionModel->errors());
         if ($this->request->isAJAX()) {
-            return $this->response->setJSON([
-                "primary" => false,
-                "error" => $errorMessage,
+            return $this->response->setStatusCode(422)->setJSON([
+                'success' => false,
+                'primary' => false,
+                'error'   => $errorMessage,
             ]);
         }
         return redirect()->to($this->backLink)->with("error", $errorMessage);
