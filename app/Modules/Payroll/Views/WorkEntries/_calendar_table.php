@@ -58,7 +58,9 @@
                                     style="min-width: 40px;"
                                     data-attendance-status="<?= $entry ? $entry->getAttendanceStatus() : 'none' ?>"
                                     data-has-overtime="<?= $entry && $entry->calculated_overtime_hours > 0 ? 'true' : 'false' ?>"
-                                    data-is-absent="<?= $entry && $entry->absent ? 'true' : 'false' ?>">                             
+                                    data-is-absent="<?= $entry && $entry->absent ? 'true' : 'false' ?>"
+                                    data-late-minutes="<?= $entry ? (int) ($entry->late_minutes ?? 0) : 0 ?>"
+                                    data-early-minutes="<?= $entry ? (int) ($entry->early_minutes ?? 0) : 0 ?>">                             
                                <?php if ($entry): ?>
                                     <div class="position-relative">
                                         <!-- Work Entry Status Indicator -->
@@ -89,6 +91,18 @@
                                             <?php if ($entry->calculated_overtime_hours > 0): ?>
                                                 <div class="position-absolute top-0 end-0" style="pointer-events: none;">
                                                     <span class="badge bg-warning rounded-pill" style="font-size: 0.6rem; padding: 1px 4px; pointer-events: none;">OT</span>
+                                                </div>
+                                            <?php endif; ?>
+
+                                            <?php if (((int) ($entry->late_minutes ?? 0)) > 0): ?>
+                                                <div class="position-absolute bottom-0 end-0" style="pointer-events: none;">
+                                                    <span class="badge bg-danger rounded-pill" style="font-size: 0.6rem; padding: 1px 4px; pointer-events: none;">L</span>
+                                                </div>
+                                            <?php endif; ?>
+
+                                            <?php if (((int) ($entry->early_minutes ?? 0)) > 0): ?>
+                                                <div class="position-absolute bottom-0 start-0" style="pointer-events: none;">
+                                                    <span class="badge bg-danger rounded-pill" style="font-size: 0.6rem; padding: 1px 4px; pointer-events: none;">E</span>
                                                 </div>
                                             <?php endif; ?>
 

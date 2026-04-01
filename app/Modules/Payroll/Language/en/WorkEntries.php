@@ -29,6 +29,11 @@ return [
     'thisMonth' => 'This month',
     'pendingApproval' => 'Pending approval',
     'approved' => 'Approved',
+    'employeesWithWorkEntries' => 'Employees with work entries',
+    'employeesApproved' => 'Employees approved',
+    'employeesWithOvertime' => 'Employees with overtime',
+    'employeesAbsent' => 'Employees absent',
+    'employeesOnhold' => 'Employees onhold',
     
     // Calendar section
     'workEntriesCalendar' => 'Work entries calendar',
@@ -48,7 +53,9 @@ return [
     'present' => 'Present',
     'absent' => 'Absent',
     'late' => 'Late',
+    'early' => 'Early',
     'overtime' => 'Overtime',
+    'onhold' => 'Onhold',
     
     // Legend
     'legend' => 'Legend',
