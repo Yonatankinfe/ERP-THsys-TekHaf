@@ -29,6 +29,11 @@ class LeaveBalanceModel extends Model
     protected $allowCallbacks = true;
     protected $beforeDelete   = ['deleteMeta'];
     protected $useTimestamps  = true;
+
+    /**
+     * @var LeaveBalanceYearlyModel
+     */
+    protected $yearlyModel;
     protected $createdField   = 'created_at';
     protected $updatedField   = 'updated_at';
     protected $deleted_at     = 'deleted_at';
@@ -47,6 +52,9 @@ class LeaveBalanceModel extends Model
         // Initialize dependencies
         $this->employeesModel = model($this->modelPrefix . 'EmployeesModel');
         
+        // ← NEW: Load the yearly breakdown model
+        $this->yearlyModel = new \App\Modules\Hr\Models\LeaveBalanceYearlyModel();
+
         $this->leaveCategories = [
             'News'    => lang('Leaves.labelNewsSingle'),
             'Article' => lang('Leaves.labelArticle'),
@@ -95,6 +103,18 @@ class LeaveBalanceModel extends Model
             ->get()
             ->getResult();
     }
+    
+    /**
+     * Get yearly breakdown for a specific leave balance
+     *
+     * @param int $leaveBalanceId
+     * @return array
+     */
+    public function getYearlyBreakdown(int $leaveBalanceId): array
+    {
+        return $this->yearlyModel->getAllYearlyBalances($leaveBalanceId);
+    }
+
 
     /**
      * Get employees that HAVE leave balance - UNIQUE per employee (latest record only)
@@ -467,58 +487,161 @@ class LeaveBalanceModel extends Model
                     ->first();
     }
 
-     /**
-     * Add new balance for an employee
+    /**
+     * Add new leave balance for an employee + save yearly breakdown
      *
-     * @param object $employee Employee object
-     * @param array $postData POST data
-     * @param int $userId User ID adding the balance
-     * @return array Result with success status and message
+     * @param object $employee
+     * @param array  $postData
+     * @param int    $userId
+     * @return array ['success' => bool, 'message' => string]
      */
     public function addNewBalanceForEmployee($employee, array $postData, int $userId): array
     {
-        // Validate and format the date
+        $this->db->transStart();
+
+        // Validate date format
         $dataDate = $postData['data_date'] ?? null;
-        
         if ($dataDate && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $dataDate)) {
+            $this->db->transRollback();
             return [
                 'success' => false,
                 'message' => lang('Hr.invalidDateFormat')
             ];
         }
 
-        // Prepare insert data
+        // ========================
+        // 1. Create main leave_balance record
+        // ========================
         $insertData = [
-            'hash_id' => bin2hex(random_bytes(9)),
-            'employee_id' => $employee->id,
-            'leave_type_id' => '2', // Annual Leave
-            'current_balance' => $postData['amount'] ?? 0,
-            'data' => $dataDate,
-            'note' => $postData['reason'] ?? null,
-            'created_at' => date('Y-m-d H:i:s'),
-            'updated_at' => date('Y-m-d H:i:s'),
+            'hash_id'         => bin2hex(random_bytes(9)),
+            'employee_id'     => $employee->id,
+            'leave_type_id'   => 2,                    // Annual Leave
+            'current_balance' => (float)($postData['amount'] ?? 0),
+            'data'            => $dataDate,
+            'note'            => $postData['reason'] ?? null,
+            'status'          => 1,                    // active
+            // IMPORTANT: Do NOT pass created_at / updated_at / created_by / updated_by
+            // The model has $useTimestamps = true, so it handles timestamps automatically.
         ];
 
-        // Insert into database
-        if ($this->insert($insertData)) {
+        if (!$this->insert($insertData)) {
+            $this->db->transRollback();
+            $errorMsg = implode(', ', $this->errors());
+            if (empty($errorMsg)) {
+                $errorMsg = 'Database error (check if columns exist)';
+            }
             return [
-                'success' => true,
-                'message' => lang('Hr.balanceAddedSuccessfully')
+                'success' => false,
+                'message' => lang('Hr.addBalanceFailed') . ': ' . $errorMsg
+            ];
+        }
+
+        $leaveBalanceId = $this->db->insertID();
+
+        // ========================
+        // 2. Save yearly breakdown (leave_balance_yearly table)
+        // ========================
+        $years   = $postData['breakdown_year']   ?? [];
+        $amounts = $postData['breakdown_amount'] ?? [];
+
+        foreach ($years as $i => $year) {
+            $year   = (int)($year ?? 0);
+            $amount = (float)($amounts[$i] ?? 0);
+
+            if ($year >= 2000 && $amount >= 0) {
+                $this->yearlyModel->createYearlyBalance(
+                    $leaveBalanceId,
+                    $year,
+                    $amount
+                );
+            }
+        }
+
+        $this->db->transComplete();
+
+        if ($this->db->transStatus() === false) {
+            return [
+                'success' => false,
+                'message' => lang('Hr.somethingWentWrong')
             ];
         }
 
         return [
-            'success' => false,
-            'message' => lang('Hr.addBalanceFailed') . ': ' . implode(', ', $this->errors())
+            'success' => true,
+            'message' => lang('Hr.balanceAddedSuccessfully') ?? 'Leave balance and yearly breakdown saved successfully.'
         ];
     }
-
-    /**
-     * 
-     * 
-     */
     
+    /**
+     * Update leave balance + sync yearly breakdown
+     *
+     * @param object $leaveBalance
+     * @param array  $postData
+     * @param int    $userId
+     * @return array ['success' => bool, 'message' => string]
+     */
+    public function updateBalanceWithYearlyBreakdown($leaveBalance, array $postData, int $userId): array
+    {
+        $this->db->transStart();
 
+        // ========================
+        // 1. Update main leave_balance record
+        // ========================
+        $updateData = [
+            'current_balance' => (float)($postData['currentBalance'] ?? $leaveBalance->current_balance),
+            'note'            => trim($postData['updateNote'] ?? ''),
+            'updated_by'      => $userId,
+            'updated_at'      => date('Y-m-d H:i:s'),
+        ];
+
+        if (!$this->update($leaveBalance->id, $updateData)) {
+            $this->db->transRollback();
+            return [
+                'success' => false,
+                'message' => lang('Hr.updateFailed') ?? 'Failed to update balance.'
+            ];
+        }
+
+        // ========================
+        // 2. Sync yearly breakdown (delete old → insert new)
+        // ========================
+        $leaveBalanceId = $leaveBalance->id;
+
+        // Delete all existing yearly records for this balance
+        $this->yearlyModel->where('leave_balance_id', $leaveBalanceId)->delete();
+
+        // Insert new ones
+        $years   = $postData['breakdown_year']   ?? [];
+        $amounts = $postData['breakdown_amount'] ?? [];
+
+        foreach ($years as $i => $year) {
+            $year   = (int)($year ?? 0);
+            $amount = (float)($amounts[$i] ?? 0);
+
+            if ($year >= 2000 && $amount >= 0) {
+                $this->yearlyModel->createYearlyBalance(
+                    $leaveBalanceId,
+                    $year,
+                    $amount
+                );
+            }
+        }
+
+        $this->db->transComplete();
+
+        if ($this->db->transStatus() === false) {
+            return [
+                'success' => false,
+                'message' => lang('Hr.somethingWentWrong')
+            ];
+        }
+
+        return [
+            'success' => true,
+            'message' => lang('Hr.balanceUpdatedSuccessfully') ?? 'Leave balance and yearly breakdown updated successfully.'
+        ];
+    }
+    
     /**
      * Get comprehensive leave balance dashboard data
      *

@@ -16,9 +16,11 @@ use App\Modules\Departments\Models\DepartmentsModel;
 use App\Modules\Documents\Models\DocumentsModel;
 use App\Modules\Hr\Models\DocumentTypeModel;
 use App\Modules\Hr\Models\LeavePlanModel;
+use App\Modules\Hr\Models\LeaveBalanceYearlyModel;
 use App\Modules\Hr\Models\LeavePlanDateModel;
 use App\Modules\Hr\Models\PositionsModel;
 use Psr\Log\LoggerInterface;
+
 use App\Modules\Hr\Models\EmployeesModel;
 use CodeIgniter\I18n\Time;
 use Bonfire\Users\Models\UserModel;
@@ -103,6 +105,13 @@ class LeavesController extends AdminController
      * @var LeavePlanDateModel
      */
     protected $leavePlanDateModel;
+
+    /**
+     * leave balance yearly modal
+     * 
+     * @var string
+     */
+    protected $leaveBalanceYearlyModel;
     
     /**
      * Admin link for leave operations
@@ -155,6 +164,7 @@ class LeavesController extends AdminController
         $this->departmentsModel = new DepartmentsModel();
         $this->documentsModel = new DocumentsModel();
         $this->leavePlanModel = new LeavePlanModel();
+        $this->leaveBalanceYearlyModel = new LeaveBalanceYearlyModel;
         $this->leavePlanDateModel = new LeavePlanDateModel();
         $this->leaveTypeModel = new LeaveTypeModel();
         $this->positionsModel = new PositionsModel();
@@ -2124,6 +2134,9 @@ class LeavesController extends AdminController
         $employeeNote = $getEmployeeIdByLeaveBalance->note;
         $employeeCurrentBalance = $getEmployeeIdByLeaveBalance->current_balance;
         
+        // ← NEW: Fetch yearly breakdown
+        $yearlyBreakdown = $this->leaveBalanceModel->getYearlyBreakdown($getEmployeeIdByLeaveBalance->id);
+
         helper('form');
 
         $view = $this->viewPrefix . 'leaves/_edit_balance';
@@ -2134,9 +2147,10 @@ class LeavesController extends AdminController
             'employeeCurrentBalance' => $employeeCurrentBalance,
             'employeeNote' => $employeeNote,
             'getEmployeeIdByLeaveBalance' => $getEmployeeIdByLeaveBalance,
+            'yearlyBreakdown' => $yearlyBreakdown,  
         ];
 
-        return $this->render($view,$data);
+        return $this->render($view, $data);
     }
 
     /**
@@ -2161,7 +2175,7 @@ class LeavesController extends AdminController
 
         // 1. Verify the record exists
         $leaveBalance = $this->leaveBalanceModel->getBalanceByHashId($hash_id);
-
+        
         if (!$leaveBalance) {
             if ($isHtmx) {
                 echo alert('danger', lang('Hr.employeeNotFound')); // or "Leave balance record not found."
@@ -2188,7 +2202,7 @@ class LeavesController extends AdminController
 
         helper('form');
 
-        // 2. Validation
+        // 2. Validation (main fields only - yearly breakdown is optional)
         $rules = [
             'currentBalance' => 'required|numeric|greater_than_equal_to[0]',
             'updateNote'     => 'permit_empty|max_length[500]'
@@ -2208,19 +2222,41 @@ class LeavesController extends AdminController
                 ->with('error', $errorMsg);
         }
 
-        // 3. Prepare update data
+        // 3. Prepare update data for the main leave_balances table
         $updateData = [
             'current_balance' => (float) $this->request->getPost('currentBalance'),
             'note'            => trim($this->request->getPost('updateNote') ?? '')
         ];
 
-        // 4. Perform the update
+        // 4. Perform the main update
         $this->leaveBalanceModel->update($leaveBalance->id, $updateData);
+        $this->leaveBalanceYearlyModel->where('leave_balance_id', $leaveBalance->id)->delete();
+
+        $years   = $this->request->getPost('breakdown_year') ?? [];
+        $amounts = $this->request->getPost('breakdown_amount') ?? [];
+
+        if (is_array($years) && is_array($amounts)) {
+            $count = min(count($years), count($amounts));
+            for ($i = 0; $i < $count; $i++) {
+                $year   = (int) trim($years[$i] ?? 0);
+                $amount = (float) trim($amounts[$i] ?? 0);
+
+                // Basic sanity check (same range used in your JS)
+                if ($year >= 2000 && $year <= 2100 && $amount >= 0) {
+                    $this->leaveBalanceYearlyModel->createYearlyBalance(
+                        $leaveBalance->id,
+                        $year,
+                        $amount,
+                        null   
+                    );
+                }
+            }
+        }
 
         // SUCCESS
         if ($isHtmx) {
             // Matches your work experience / medical attachment / addNewBalance pattern exactly
-            echo alert('primary', "Leave balance successfully updated");
+            echo alert('primary', "Leave balance and yearly breakdown successfully updated");
 
             echo '<script>
                 setTimeout(() => {
@@ -2234,9 +2270,8 @@ class LeavesController extends AdminController
         // Non-HTMX fallback
         return redirect()
             ->to($editUrl)
-            ->with('message', "Leave balance successfully updated");
+            ->with('message', "Leave balance and yearly breakdown successfully updated");
     }
-
 
     /**
      * Approve a leave request
@@ -2259,7 +2294,8 @@ class LeavesController extends AdminController
             auth()->user()->id,
             $this->leaveBalanceModel,
             $this->leaveTypeModel,
-            $this->documentsModel
+            $this->documentsModel,
+            $this->leaveBalanceYearlyModel
         );
 
         if ($result['success']) {

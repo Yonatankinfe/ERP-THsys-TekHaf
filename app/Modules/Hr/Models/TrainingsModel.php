@@ -242,7 +242,7 @@ class TrainingsModel extends Model
      * @param string $endDate
      * @param int $limit
      */
-    public function getSelectedEmployees($startDate, $endDate, $limit = 500)
+    public function getSelectedEmployees($startDate, $endDate, $limit = 1500)
     {
         return $this->select('CONCAT(users.first_name, " ", users.last_name) as name, COUNT(*) as total', false)
             ->join('employees', 'employees.id = training.employee_id')
