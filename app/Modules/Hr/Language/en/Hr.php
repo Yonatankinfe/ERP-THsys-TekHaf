@@ -421,6 +421,8 @@ return [
     //Leaves
     'leaveTitle'       => 'Leaves',
     'leave'            => 'Leave',
+    'addYear'          => 'Add year',
+    'yearlyBreakdown' => 'Yearly breakdown',
     'draft' => 'Draft',
     'about' => 'About',
     'approvedBy' => 'Approved by',
