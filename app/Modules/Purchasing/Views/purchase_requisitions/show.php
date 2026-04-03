@@ -97,10 +97,11 @@ hx-swap='innerHTML' _='on htmx:afterOnLoad wait 5ms then add .show to #modal the
 <a class="d-inline-flex align-items-center btn btn-primary text-decoration-none px-3 rounded-pill me-1" href="<?= url_to('purchaserequisition-edit', $requisition->hash_id) ?>"><?= lang('Purchasing.edit') ?></a>
 <?php endif ?>
 
-
-<?php if (auth()->user()->can('purchaserequisitions.view') && $requisition->approval_status === 'approved'): ?>
-<a class="d-inline-flex align-items-center btn btn-dark text-decoration-none rounded-pill me-1 d-none3" target="_blank" href="<?= url_to('purchaserequisition-print', $requisition->hash_id) ?>"><span class="fas fa-print"></span></a>
+<div class="d-flex justify-content-end mb-3">
+<?php if (auth()->user()->can('purchaserequisitions.view')): ?>
+<a class="btn btn-outline-dark text-decoration-none px-3 rounded-pill mb-1 me-2" target="_blank" href="<?= url_to('purchaserequisition-print', $requisition->hash_id) ?>">Print</a>
 <?php endif ?>
+</div>
 
 </div>
 </div>

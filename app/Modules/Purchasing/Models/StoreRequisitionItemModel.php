@@ -42,7 +42,6 @@ class StoreRequisitionItemModel extends Model
     *
 
     */
-
     public function getItemsForSR($srId)
     {
         return $this->where('store_requisition_id', $srId)->findAll();

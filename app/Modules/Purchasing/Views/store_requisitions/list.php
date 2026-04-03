@@ -67,10 +67,10 @@
                     <button 
                         @click="filtersOpen = !filtersOpen" 
                         :class="{ 'collapsed': !filtersOpen }"
-                        class="btn filter-toggle-btn btn-outline-dark d-flex align-items-center"
+                        class="btn filter-toggle-btn btn-outline-dark d-flex align-items-center rounded-pill"
                         type="button"
                     >
-                        <span x-text="filtersOpen ? 'Hide Filters' : 'Show Filters'"></span>
+                        <span x-text="filtersOpen ? 'Hide filters' : 'Show filters'"></span>
                         <span class="ms-2">
                             <svg x-show="!filtersOpen" xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-chevron-down" viewBox="0 0 16 16">
                                 <path fill-rule="evenodd" d="M1.646 4.646a.5.5 0 0 1 .708 0L8 10.293l5.646-5.647a.5.5 0 0 1 .708.708l-6 6a.5.5 0 0 1-.708 0l-6-6a.5.5 0 0 1 0-.708z"/>
@@ -127,7 +127,9 @@
                             <option value=""><?= lang('Purchasing.labelAll') ?></option>                           
                                
                             </select>
-                        </div>                        
+                        </div>    
+
+                        <!-- 'draft','pending','pending_supervisor','pending_procurement','pending_gm','approved','rejected','issued','converted_to_pr','converted_to_po' -->
                         
                         <div class="col-md-2">
                             <label for="approvalStatus" class="form-label">Status</label>
@@ -136,14 +138,16 @@
                                 <option value="draft">Draft</option>
                                 <option value="pending_supervisor">Pending Supervisor</option>
                                 <option value="pending_procurement">Pending Procurement</option>
-                                <option value="approved">Approved</option>
+                               <!--  <option value="approved">Approved</option>
                                 <option value="rejected">Rejected</option>
-                                <option value="issued">Issued</option>
+                                <option value="issued">Issued</option> -->
+                                <option value="pending_gm">Pending GM</option>
+                                <option value="converted_to_pr">Converted to PR</option>
                             </select>
                         </div>
                         <div class="col-md-2 d-flex align-items-end">
-                            <button id="applyFilters" class="btn btn-dark me-2">Apply</button>
-                            <button id="clearFilters" class="btn btn-outline-dark">Clear</button>
+                            <button id="applyFilters" class="btn btn-dark rounded-pill me-2">Search</button>
+                            <button id="clearFilters" class="btn btn-outline-dark rounded-pill">Clear</button>
                         </div>
                     </div>
                 </div>        

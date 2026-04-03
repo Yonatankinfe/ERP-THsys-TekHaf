@@ -86,13 +86,24 @@ class QuoteController extends AdminController
         $users = new UserModel();
         $user = $users->find($userId);
 
+        $currentUser = auth()->user();
+        $hasListPermission = $currentUser->can('quotes.list');
+        $hasAllAccess      = $currentUser->can('quotes.all_access');
+
         $groups = setting('AuthGroups.groups');
         asort($groups);
 
-        if (
-            !$user->inGroup('admin', 'superadmin', 'marketing', 'manager', 'general_manager') &&
+      /*  if (
+            !$user->inGroup('admin', 'superadmin', 'marketing', 'manager', 'general_manager', 'general_management') &&
             !$itsMe
         ) {
+            return redirect()
+                ->to(ADMIN_AREA)
+                ->with('error', lang('Bonfire.notAuthorized'));
+        }
+        */
+
+        if (!$hasListPermission && !$hasAllAccess && !$itsMe) {
             return redirect()
                 ->to(ADMIN_AREA)
                 ->with('error', lang('Bonfire.notAuthorized'));
@@ -108,7 +119,7 @@ class QuoteController extends AdminController
             'quote',
         );
 
-        if ($user->inGroup('admin', 'superadmin', 'marketing', 'manager', 'general_manager')) {
+        if ($hasListPermission && $hasAllAccess) {
             $todaySum = $financialDocumentModel->sumFinancialDocumentToday(
                 'quote',
             );
@@ -216,6 +227,10 @@ class QuoteController extends AdminController
     {
         $currentUserId = intval(auth()->id());
 
+        $currentUser = auth()->user();
+        $hasListPermission = $currentUser->can('quotes.list');
+        $hasAllAccess      = $currentUser->can('quotes.all_access');          
+
         if (!auth()->user()->can('quotes.view')) {
             return redirect()
                 ->back()
@@ -255,7 +270,7 @@ class QuoteController extends AdminController
             auth()->user()->can('quotes.view') &&
             intval($financialDocument->user_id) === $currentUserId;
 
-        if (
+     /*   if (
             !$user->inGroup('admin', 'superadmin', 'marketing', 'manager', 'general_manager') &&
             !$itsMe && !$supervisor
         ) {
@@ -263,6 +278,15 @@ class QuoteController extends AdminController
                 ->to(ADMIN_AREA)
                 ->with('error', lang('Bonfire.notAuthorized'));
         }
+
+        */
+
+        if (!$hasListPermission && !$hasAllAccess && !$itsMe && !$supervisor) {
+            return redirect()
+                ->to(ADMIN_AREA)
+                ->with('error', lang('Bonfire.notAuthorized'));
+        }
+
 
         $quoteType = ['quote'];
 

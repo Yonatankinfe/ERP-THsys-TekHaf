@@ -13,7 +13,7 @@
     <p class="mb-1"><?= lang('Purchasing.labelDate') ?><?= lang('Purchasing.colon') ?> <?= date('F d, Y', strtotime($requisition->request_date)) ?></p>
     <p class="mb-1"><?= lang('Purchasing.labelRequestedBy') ?><?= lang('Purchasing.colon') ?> <?= $requisition->requestor_first_name ?> <?= $requisition->requestor_last_name ?></p>
     <p class="mb-1"><?= lang('Purchasing.labelRequestedAt') ?><?= lang('Purchasing.colon') ?> <?= format_timestamp(esc($requisition->created_at)) ?></p>
-    <p class="mb-1"><?= lang('Purchasing.labelSupervisorName') ?><?= lang('Purchasing.colon') ?> <?= $supervisor->first_name ?> <?= $supervisor->last_name ?? '' ?></p>   
+    <p class="mb-1"><?= lang('Purchasing.labelSupervisorName') ?><?= lang('Purchasing.colon') ?> <?= $supervisor->first_name ?? '' ?> <?= $supervisor->last_name ?? '' ?></p>   
 
     <?php 
       //print_r($supervisor)
