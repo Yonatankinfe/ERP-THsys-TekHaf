@@ -87,6 +87,49 @@ class LeaveBalanceYearlyModel extends Model
         }
     }
 
+        /**
+     * Deduct days from yearly breakdown, consuming from earliest year first.
+     * Automatically spills over to the next year when a year is exhausted.
+     *
+     * @param int   $leaveBalanceId
+     * @param float $daysToDeduct
+     * @return float Remaining days that could NOT be deducted (0 = success)
+     */
+    public function deductFromYearlyBalances(int $leaveBalanceId, float $daysToDeduct): float
+    {
+        if ($daysToDeduct <= 0) {
+            return 0.0;
+        }
+
+        // Get all years sorted oldest → newest
+        $yearlyRecords = $this
+            ->where('leave_balance_id', $leaveBalanceId)
+            ->orderBy('year', 'ASC')
+            ->findAll();
+
+        $remaining = $daysToDeduct;
+
+        foreach ($yearlyRecords as $record) {
+            if ($remaining <= 0) {
+                break;
+            }
+
+            $current = (float) $record->balance;
+            if ($current <= 0) {
+                continue;
+            }
+
+            $deductNow = min($remaining, $current);
+            $newBalance = $current - $deductNow;
+
+            $this->update($record->id, ['balance' => $newBalance]);
+
+            $remaining -= $deductNow;
+        }
+
+        return $remaining; // should be 0 unless total balance was insufficient
+    }
+
     /**
      * Update yearly balance
      */
