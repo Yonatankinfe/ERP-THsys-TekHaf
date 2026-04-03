@@ -111,25 +111,7 @@ class LeavesModel extends Model
                 $this->updateLeaveBalance($leave, $leaveBalanceModel,$leaveBalanceYearlyModel, $now);
 
       
-                $days = $leave->days_needed ?? 0;
-                                             
-
-                if ($days > 0 && $leaveBalanceYearlyModel) {
-                    // Find the earliest year for this leave balance
-                    $earliestYearRecord = $leaveBalanceYearlyModel
-                        ->where('leave_balance_id', $leave->leave_balance_id)  // ← Change field name if your leave object uses something else
-                        ->orderBy('year', 'ASC')
-                        ->first();
-
-                    if ($earliestYearRecord) {
-                        // Use the existing adjustBalance method (negative amount = subtract)
-                        $leaveBalanceYearlyModel->adjustBalance(
-                            $leave->leave_balance_id,   // same field as above
-                            $earliestYearRecord->year,
-                            -$days                      // subtract the days
-                        );
-                    }
-                }
+                //
             }
 
             $this->db->transCommit();
@@ -152,90 +134,74 @@ class LeavesModel extends Model
     }
 
     /**
- * Update leave balance for annual leave
- *
- * @param object $leave Leave object
- * @param object $leaveBalanceModel Leave balance model
- * @param object $leaveBalanceYearlyModel LeaveBalanceYearlyModel
- * @param string $now Current date
- * @return bool Update result
- */
-private function updateLeaveBalance($leave, $leaveBalanceModel, $leaveBalanceYearlyModel, $now): bool
-{
-    // Get the latest leave balance for the employee and leave type
-    $latestBalance = $leaveBalanceModel
-        ->where('employee_id', $leave->employee_id)
-        ->where('leave_type_id', $leave->leave_type_id)
-        ->orderBy('updated_at', 'DESC')
-        ->first();
-
-    if (!$latestBalance) {
-        return false;
-    }
-
-    $oldLeaveBalanceId = $latestBalance->id;
-
-    // Compute the new balance
-    $previousBalance = (float) $latestBalance->current_balance;
-    $daysRequested   = (float) ($leave->days_needed ?? 0);
-
-    $newBalance = $previousBalance - $daysRequested;
-    if ($newBalance < 0) {
-        $newBalance = 0;
-    }
-
-    $actualDeducted = $previousBalance - $newBalance;
-
-    // Insert a new balance record for history/audit trail
-    $insertSuccess = $leaveBalanceModel->insert([
-        'hash_id'         => bin2hex(random_bytes(9)),
-        'employee_id'     => $leave->employee_id,
-        'leave_type_id'   => $leave->leave_type_id,
-        'current_balance' => $newBalance,
-        'created_at'      => $now,
-        'updated_at'      => $now,
-    ]);
-
-    if (!$insertSuccess) {
-        return false;
-    }
-
-    $newLeaveBalanceId = $leaveBalanceModel->db->insertID();   // ← NEW ID
-
-    // === YEARLY BREAKDOWN HANDLING ===
-    if ($actualDeducted > 0 && $leaveBalanceYearlyModel) {
-        // 1. Adjust the earliest year on the OLD record (this is the deduction)
-        $earliestYearRecord = $leaveBalanceYearlyModel
-            ->where('leave_balance_id', $oldLeaveBalanceId)
-            ->orderBy('year', 'ASC')
+     * Update leave balance for annual leave + handle yearly breakdown correctly
+     */
+    private function updateLeaveBalance($leave, $leaveBalanceModel, $leaveBalanceYearlyModel, $now): bool
+    {
+        // Get the latest balance record
+        $latestBalance = $leaveBalanceModel
+            ->where('employee_id', $leave->employee_id)
+            ->where('leave_type_id', $leave->leave_type_id)
+            ->orderBy('updated_at', 'DESC')
             ->first();
 
-        if ($earliestYearRecord) {
-            $leaveBalanceYearlyModel->adjustBalance(
+        if (!$latestBalance) {
+            return false;
+        }
+
+        $oldLeaveBalanceId = $latestBalance->id;
+
+        $previousBalance = (float) $latestBalance->current_balance;
+        $daysRequested   = (float) ($leave->days_needed ?? 0);
+
+        $newBalance = $previousBalance - $daysRequested;
+        if ($newBalance < 0) {
+            $newBalance = 0;
+        }
+
+        $actualDeducted = $previousBalance - $newBalance;
+
+        // Create new balance snapshot (audit/history)
+        $insertSuccess = $leaveBalanceModel->insert([
+            'hash_id'         => bin2hex(random_bytes(9)),
+            'employee_id'     => $leave->employee_id,
+            'leave_type_id'   => $leave->leave_type_id,
+            'current_balance' => $newBalance,
+            'created_at'      => $now,
+            'updated_at'      => $now,
+        ]);
+
+        if (!$insertSuccess) {
+            return false;
+        }
+
+        $newLeaveBalanceId = $leaveBalanceModel->db->insertID();
+
+        // === YEARLY BREAKDOWN DEDUCTION (FIXED) ===
+        if ($actualDeducted > 0 && $leaveBalanceYearlyModel) {
+            // This now correctly spills over to next years
+            $leaveBalanceYearlyModel->deductFromYearlyBalances(
                 $oldLeaveBalanceId,
-                $earliestYearRecord->year,
-                -$actualDeducted
+                $actualDeducted
             );
+
+            // Copy the updated (post-deduction) yearly breakdown to the new record
+            $allYearly = $leaveBalanceYearlyModel
+                ->where('leave_balance_id', $oldLeaveBalanceId)
+                ->findAll();
+
+            foreach ($allYearly as $y) {
+                $leaveBalanceYearlyModel->createYearlyBalance(
+                    $newLeaveBalanceId,
+                    $y->year,
+                    (float)$y->balance,
+                    $y->note ?? null
+                );
+            }
         }
 
-        // 2. Copy the (now updated) yearly breakdown to the NEW balance record
-        //    so the edit form always sees the current breakdown
-        $allYearly = $leaveBalanceYearlyModel
-            ->where('leave_balance_id', $oldLeaveBalanceId)
-            ->findAll();
-
-        foreach ($allYearly as $y) {
-            $leaveBalanceYearlyModel->createYearlyBalance(
-                $newLeaveBalanceId,
-                $y->year,
-                (float)$y->balance,
-                $y->note ?? null
-            );
-        }
+        return true;
     }
-
-    return true;
-}
 
     /**
      * Reject a leave request
