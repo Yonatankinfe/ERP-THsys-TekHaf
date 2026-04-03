@@ -459,6 +459,24 @@ class WorkEntriesModel extends Model
         return $this->db->affectedRows() > 0;
     }
 
+    public function bulkUpdateEmployeeStatusByDateRange(int $employeeId, string $startDate, string $endDate, string $status, ?int $approvedBy = null): int
+    {
+        $data = [
+            'status'      => $status,
+            'approved_by' => $status === 'Approved' ? $approvedBy : null,
+            'approved_at' => $status === 'Approved' ? date('Y-m-d H:i:s') : null,
+        ];
+
+        $this->db->table($this->table)
+            ->where('employee_id', $employeeId)
+            ->where('date >=', $startDate)
+            ->where('date <=', $endDate)
+            ->set($data)
+            ->update();
+
+        return $this->db->affectedRows();
+    }
+
     /**
      * Generate a unique hash ID for work entries
      *

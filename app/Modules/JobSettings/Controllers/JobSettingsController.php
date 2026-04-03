@@ -611,6 +611,286 @@ class JobSettingsController extends AdminController
         ]);
     }
 
+    public function exportPositions()
+    {
+        $positions = $this->positions->withGradeLevel()->findAll();
+        $grades    = $this->grades->orderBy('code', 'ASC')->findAll();
+        $levels    = $this->levels->withGrades();
+
+        $filename = 'positions_export_' . date('Ymd_His') . '.xls';
+
+        $html = view($this->viewPrefix . 'export_positions', [
+            'positions' => $positions,
+            'grades'    => $grades,
+            'levels'    => $levels,
+        ]);
+
+        return $this->response
+            ->setHeader('Content-Type', 'application/vnd.ms-excel; charset=utf-8')
+            ->setHeader('Content-Disposition', 'attachment; filename="' . $filename . '"')
+            ->setBody($html);
+    }
+
+    public function exportPositionsDocx()
+    {
+        $templatePath = FCPATH . 'TEKHAF SALARY SCALE (2).docx';
+        if (! is_file($templatePath)) {
+            return redirect()->back()->with('error', 'Salary scale template not found.');
+        }
+
+        $positions = $this->positions->withGradeLevel()->findAll();
+        $levels    = $this->levels->withGrades();
+
+        $positionsGrouped = [];
+        foreach ($positions as $p) {
+            $gc = trim((string) ($p->grade_code ?? ''));
+            if ($gc === '') {
+                $gc = 'N/A';
+            }
+            $positionsGrouped[$gc] ??= [];
+            $positionsGrouped[$gc][] = $p;
+        }
+        uksort($positionsGrouped, static fn ($a, $b) => strcmp((string) $a, (string) $b));
+
+        $levelMap = [];
+        foreach ($levels as $lvl) {
+            $gradeCode = (string) ($lvl->grade_code ?? '');
+            $ln        = (int) ($lvl->level_number ?? 0);
+            if ($gradeCode === '' || $ln <= 0) {
+                continue;
+            }
+            $levelMap[$gradeCode] ??= [];
+            $levelMap[$gradeCode][$ln] = (float) ($lvl->salary ?? 0);
+        }
+        ksort($levelMap);
+
+        $tmpDir = rtrim((string) WRITEPATH, '/\\') . DIRECTORY_SEPARATOR . 'cache' . DIRECTORY_SEPARATOR;
+        if (! is_dir($tmpDir)) {
+            @mkdir($tmpDir, 0775, true);
+        }
+        $tmpFile = $tmpDir . 'TEKHAF_SALARY_SCALE_' . date('Ymd_His') . '.docx';
+        copy($templatePath, $tmpFile);
+
+        $zip = new \ZipArchive();
+        if ($zip->open($tmpFile) !== true) {
+            return redirect()->back()->with('error', 'Failed to open salary scale template.');
+        }
+
+        $xml = $zip->getFromName('word/document.xml');
+        if (! is_string($xml) || $xml === '') {
+            $zip->close();
+            return redirect()->back()->with('error', 'Template document.xml missing.');
+        }
+
+        $doc = new \DOMDocument();
+        $doc->preserveWhiteSpace = false;
+        $doc->formatOutput = false;
+        $doc->loadXML($xml);
+        $xpath = new \DOMXPath($doc);
+        $xpath->registerNamespace('w', 'http://schemas.openxmlformats.org/wordprocessingml/2006/main');
+
+        $getText = static function (\DOMNode $node) use ($xpath): string {
+            $texts = $xpath->query('.//w:t', $node);
+            $out = '';
+            if ($texts) {
+                foreach ($texts as $t) {
+                    $out .= (string) $t->nodeValue;
+                }
+            }
+            return $out;
+        };
+
+        $setCellText = static function (\DOMElement $tc, string $text) use ($xpath, $doc): void {
+            $tNodes = $xpath->query('.//w:t', $tc);
+            if ($tNodes && $tNodes->length > 0) {
+                $first = $tNodes->item(0);
+                if (! $first) {
+                    return;
+                }
+                for ($i = $tNodes->length - 1; $i >= 1; $i--) {
+                    $n = $tNodes->item($i);
+                    if ($n && $n->parentNode) {
+                        $n->parentNode->removeChild($n);
+                    }
+                }
+                $first->nodeValue = $text;
+                return;
+            }
+
+            $p = $xpath->query('./w:p', $tc)->item(0);
+            if (! ($p instanceof \DOMElement)) {
+                $p = $doc->createElementNS('http://schemas.openxmlformats.org/wordprocessingml/2006/main', 'w:p');
+                $tc->appendChild($p);
+            }
+
+            $r = $xpath->query('./w:r', $p)->item(0);
+            if (! ($r instanceof \DOMElement)) {
+                $r = $doc->createElementNS('http://schemas.openxmlformats.org/wordprocessingml/2006/main', 'w:r');
+                $p->appendChild($r);
+            }
+
+            $t = $doc->createElementNS('http://schemas.openxmlformats.org/wordprocessingml/2006/main', 'w:t');
+            if (preg_match('/^\s|\s$/', $text)) {
+                $t->setAttributeNS('http://www.w3.org/XML/1998/namespace', 'xml:space', 'preserve');
+            }
+            $t->nodeValue = $text;
+            $r->appendChild($t);
+        };
+
+        $stripShading = static function (\DOMNode $node) use ($xpath): void {
+            $shdNodes = $xpath->query('.//w:shd', $node);
+            if (! $shdNodes || $shdNodes->length === 0) {
+                return;
+            }
+
+            for ($i = $shdNodes->length - 1; $i >= 0; $i--) {
+                $shd = $shdNodes->item($i);
+                if ($shd && $shd->parentNode) {
+                    $shd->parentNode->removeChild($shd);
+                }
+            }
+        };
+
+        $tables = $xpath->query('//w:tbl');
+        $positionsTbl = null;
+        $structureTbl = null;
+
+        if ($tables) {
+            foreach ($tables as $tbl) {
+                $tblText = strtolower($getText($tbl));
+                if (! $positionsTbl && str_contains($tblText, 's.no') && str_contains($tblText, 'position')) {
+                    $positionsTbl = $tbl;
+                    continue;
+                }
+                if (! $structureTbl && str_contains($tblText, 'step') && str_contains($tblText, 'increment')) {
+                    $structureTbl = $tbl;
+                    continue;
+                }
+            }
+        }
+
+        if ($positionsTbl instanceof \DOMElement) {
+            $rows = $xpath->query('./w:tr', $positionsTbl);
+            if ($rows && $rows->length >= 2) {
+                $headerRow = $rows->item(0);
+                $groupTpl  = $rows->item(1);
+                $dataTpl   = $rows->length >= 3 ? $rows->item(2) : $rows->item(1);
+
+                for ($i = $rows->length - 1; $i >= 1; $i--) {
+                    $r = $rows->item($i);
+                    if ($r) {
+                        $positionsTbl->removeChild($r);
+                    }
+                }
+
+                $serial = 1;
+                foreach ($positionsGrouped as $gradeCode => $list) {
+                    if ($groupTpl instanceof \DOMNode) {
+                        $newGroup = $groupTpl->cloneNode(true);
+                        $stripShading($newGroup);
+                        $tcs = $xpath->query('./w:tc', $newGroup);
+                        if ($tcs && $tcs->length >= 2) {
+                            for ($i = 0; $i < $tcs->length; $i++) {
+                                $tc = $tcs->item($i);
+                                if ($tc instanceof \DOMElement) {
+                                    $setCellText($tc, '');
+                                }
+                            }
+                            $setCellText($tcs->item(1), (string) $gradeCode);
+                        }
+                        $positionsTbl->appendChild($newGroup);
+                    }
+
+                    foreach ($list as $p) {
+                        if (! ($dataTpl instanceof \DOMNode)) {
+                            continue;
+                        }
+                        $newRow = $dataTpl->cloneNode(true);
+                        $stripShading($newRow);
+                        $tcs = $xpath->query('./w:tc', $newRow);
+                        if ($tcs) {
+                            $salary = $p->salary ?? '';
+                            $salaryText = is_numeric($salary) ? number_format((float) $salary, 2, '.', '') : (string) $salary;
+
+                            if ($tcs->length >= 5) {
+                                $setCellText($tcs->item(0), (string) $serial++);
+                                $setCellText($tcs->item(1), (string) ($p->title ?? ''));
+                                $setCellText($tcs->item(2), (string) ($p->grade_name ?? ''));
+                                $setCellText($tcs->item(3), (string) ($p->grade_code ?? ''));
+                                $setCellText($tcs->item(4), $salaryText);
+                            } elseif ($tcs->length >= 4) {
+                                $setCellText($tcs->item(0), (string) $serial++);
+                                $setCellText($tcs->item(1), (string) ($p->title ?? ''));
+                                $setCellText($tcs->item(2), (string) ($p->grade_code ?? ''));
+                                $setCellText($tcs->item(3), $salaryText);
+                            }
+                        }
+                        $positionsTbl->appendChild($newRow);
+                    }
+                }
+            }
+        }
+
+        if ($structureTbl instanceof \DOMElement) {
+            $rows = $xpath->query('./w:tr', $structureTbl);
+            if ($rows && $rows->length >= 2) {
+                $headerRow = $rows->item(0);
+                $dataTpl   = $rows->item(1);
+
+                $tplTcs = $xpath->query('./w:tc', $dataTpl);
+                $cellCount = $tplTcs ? $tplTcs->length : 0;
+
+                for ($i = $rows->length - 1; $i >= 1; $i--) {
+                    $r = $rows->item($i);
+                    if ($r) {
+                        $structureTbl->removeChild($r);
+                    }
+                }
+
+                foreach ($levelMap as $gradeCode => $row) {
+                    $newRow = $dataTpl->cloneNode(true);
+                    $stripShading($newRow);
+                    $tcs = $xpath->query('./w:tc', $newRow);
+                    if (! $tcs || $tcs->length < 2) {
+                        continue;
+                    }
+
+                    $values = [];
+                    $values[] = (string) $gradeCode;
+
+                    $base = $row[1] ?? '';
+                    $values[] = is_numeric($base) ? number_format((float) $base, 2, '.', '') : (string) $base;
+
+                    if ($cellCount > 3) {
+                        $incrementCells = $cellCount - 3;
+                        for ($i = 0; $i < $incrementCells; $i++) {
+                            $lvl = $i + 2;
+                            $v = $row[$lvl] ?? '';
+                            $values[] = is_numeric($v) ? number_format((float) $v, 2, '.', '') : (string) $v;
+                        }
+                    }
+
+                    $ceiling = ! empty($row) ? max($row) : '';
+                    $values[] = is_numeric($ceiling) ? number_format((float) $ceiling, 2, '.', '') : (string) $ceiling;
+
+                    for ($i = 0; $i < $tcs->length && $i < count($values); $i++) {
+                        $tc = $tcs->item($i);
+                        if ($tc instanceof \DOMElement) {
+                            $setCellText($tc, (string) $values[$i]);
+                        }
+                    }
+
+                    $structureTbl->appendChild($newRow);
+                }
+            }
+        }
+
+        $zip->addFromString('word/document.xml', $doc->saveXML());
+        $zip->close();
+
+        return $this->response->download($tmpFile, null)->setFileName('TEKHAF_SALARY_SCALE_' . date('Ymd_His') . '.docx');
+    }
+
     /**
      * Store a newly created resource in storage.
      */
@@ -672,6 +952,12 @@ class JobSettingsController extends AdminController
 
         $this->positions->insert($data);
 
+        $positions = $this->positions->withGradeLevel()->findAll();
+
+        echo view($this->viewPrefix . '_positions_tbody_oob', [
+            'positions'     => $positions,
+            'positionsLink' => $this->positionsLink,
+        ]);
         echo alert('primary', 'Position created successfully.');
         exit();
         //return redirect()->to($this->baseLink)->with('success', 'Position created successfully.');
@@ -717,6 +1003,8 @@ class JobSettingsController extends AdminController
     {
         $position = $this->positions->findByHash($hashId);
 
+        $isHtmx = strtolower($this->request->getHeaderLine('HX-Request')) === 'true';
+
         if (! $position) {
             return redirect()->back()->with('error', 'Position not found.');
         }
@@ -730,6 +1018,13 @@ class JobSettingsController extends AdminController
         ];
 
         if (! $this->validate($rules)) {
+            if ($isHtmx) {
+                foreach (($this->validator ? $this->validator->getErrors() : []) as $message) {
+                    echo alert('danger', (string) $message);
+                }
+                exit();
+            }
+
             return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
         }
 
@@ -737,6 +1032,11 @@ class JobSettingsController extends AdminController
         $levelId = $this->request->getPost('level_id') ? (int) $this->request->getPost('level_id') : null;
 
         if ($levelId && ! $this->levelBelongsToGrade($levelId, $gradeId)) {
+            if ($isHtmx) {
+                echo alert('danger', 'Selected level is not part of the chosen grade.');
+                exit();
+            }
+
             return redirect()->back()->withInput()->with('errors', ['level_id' => 'Selected level is not part of the chosen grade.']);
         }
 
@@ -750,6 +1050,16 @@ class JobSettingsController extends AdminController
         ];
 
         $this->positions->update($position->id, $data);
+
+        if ($isHtmx) {
+            $positions = $this->positions->withGradeLevel()->findAll();
+            echo view($this->viewPrefix . '_positions_tbody_oob', [
+                'positions'     => $positions,
+                'positionsLink' => $this->positionsLink,
+            ]);
+            echo alert('primary', 'Position updated successfully.');
+            exit();
+        }
 
         return redirect()->to($this->baseLink)->with('success', 'Position updated successfully.');
     }
@@ -772,11 +1082,23 @@ class JobSettingsController extends AdminController
     {
         $position = $this->positions->findByHash($hashId);
 
+        $isHtmx = strtolower($this->request->getHeaderLine('HX-Request')) === 'true';
+
         if (! $position) {
             return redirect()->back()->with('error', 'Position not found.');
         }
 
         $this->positions->delete($position->id);
+
+        if ($isHtmx) {
+            $positions = $this->positions->withGradeLevel()->findAll();
+            echo view($this->viewPrefix . '_positions_tbody_oob', [
+                'positions'     => $positions,
+                'positionsLink' => $this->positionsLink,
+            ]);
+            echo alert('primary', 'Position deleted successfully.');
+            exit();
+        }
 
         return redirect()->to($this->baseLink)->with('success', 'Position deleted successfully.');
     }

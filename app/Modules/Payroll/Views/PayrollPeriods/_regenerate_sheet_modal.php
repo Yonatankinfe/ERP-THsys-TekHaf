@@ -2,7 +2,15 @@
 <div class="modal fade" id="modal" style="display:block;">
     <div class="modal-dialog modal-dialog-centered modal-xl">
         <div class="modal-content border-0 shadow-sm">
-            <form id="regenerateForm" method="post" action="<?= $adminLink ?>regenerate-payroll-sheet/<?= esc($sheet->hash_id) ?>">
+            <form
+                id="regenerateForm"
+                method="post"
+                action="<?= $adminLink ?>regenerate-payroll-sheet/<?= esc($sheet->hash_id) ?>"
+                hx-post="<?= $adminLink ?>regenerate-payroll-sheet/<?= esc($sheet->hash_id) ?>"
+                hx-swap="none"
+                data-disable-buttons="true"
+                onsubmit="var els=this.querySelectorAll('button,input[type=submit],input[type=button]');for(var i=0;i<els.length;i++){els[i].disabled=true;}"
+            >
                 <div class="modal-header border-0 pb-0 px-4 pt-4 align-items-start">
                     <div>
                         <h5 class="modal-title d-flex align-items-center">
@@ -12,7 +20,7 @@
                             <span><?= lang('Payroll.regeneratePayrollSheetTitle') ?></span>
                         </h5>
                     </div>
-                    <button type="button" class="position-absolute top-0 end-0 p-3 m-3 btn-close bg-secondary bg-opacity-10 rounded-pill" data-bs-dismiss="modal" aria-label="<?= lang('Branches.close') ?>" onclick="closeModal()"></button>
+                    <button id="regenerateCloseBtn" type="button" class="position-absolute top-0 end-0 p-3 m-3 btn-close bg-secondary bg-opacity-10 rounded-pill" data-bs-dismiss="modal" aria-label="<?= lang('Branches.close') ?>" onclick="closeModal()"></button>
                 </div>
                 <div class="modal-body px-4 py-3">
                     <div class="alert alert-warning">
@@ -219,20 +227,120 @@
                 </div>
                 <div class="modal-footer border-0 pt-0 px-4 pb-4 ">
                     <input type="hidden" name="<?= csrf_token() ?>" value="<?= csrf_hash() ?>">
-                    <button type="button" class="btn btn-outline-secondary rounded-pill" data-bs-dismiss="modal" onclick="closeModal()">
+                    <button id="regenerateCancelBtn" type="button" class="btn btn-outline-secondary rounded-pill" data-bs-dismiss="modal" onclick="closeModal()">
                         <?= lang('Payroll.cancel') ?>
                     </button>
-                    <button type="submit" class="btn btn-primary rounded-pill">
+                    <button id="regenerateSubmitBtn" type="submit" class="btn btn-primary rounded-pill">
                         <?= lang('Payroll.save') ?>
+                        <span class="htmx-indicator ms-2" aria-hidden="true">
+                            <span class="spinner-border spinner-border-sm" role="status"></span>
+                        </span>
                     </button>
                 </div>
             </form>
         </div>
     </div>
+</div>
+</form>
+</div>
+</div>
 </div> 
+
+<style>
+    #regenerateSubmitBtn[disabled] {
+        opacity: .6;
+        cursor: not-allowed;
+    }
+
+    #regenerateSubmitBtn .htmx-indicator {
+        display: none;
+    }
+
+    #regenerateSubmitBtn[disabled] .htmx-indicator,
+    #regenerateSubmitBtn.htmx-request .htmx-indicator {
+        display: inline-flex;
+    }
+</style>
 
 <script>
 if (typeof lucide !== 'undefined') {
     lucide.createIcons();
 }
+
+document.addEventListener('htmx:beforeRequest', function (ev) {
+    var form = ev.target && ev.target.closest ? ev.target.closest('form') : null;
+    if (!form || form.id !== 'regenerateForm') {
+        return;
+    }
+
+    var btn = document.getElementById('regenerateSubmitBtn');
+    if (btn) {
+        btn.disabled = true;
+    }
+
+    var cancelBtn = document.getElementById('regenerateCancelBtn');
+    if (cancelBtn) {
+        cancelBtn.disabled = true;
+    }
+
+    var closeBtn = document.getElementById('regenerateCloseBtn');
+    if (closeBtn) {
+        closeBtn.disabled = true;
+    }
+});
+
+document.addEventListener('htmx:afterRequest', function (ev) {
+    var form = ev.target && ev.target.closest ? ev.target.closest('form') : null;
+    if (!form || form.id !== 'regenerateForm') {
+        return;
+    }
+
+    if (ev.detail && ev.detail.xhr && ev.detail.xhr.getResponseHeader) {
+        var redirectUrl = ev.detail.xhr.getResponseHeader('HX-Redirect');
+        if (redirectUrl) {
+            return;
+        }
+    }
+
+    var btn = document.getElementById('regenerateSubmitBtn');
+    if (btn) {
+        btn.disabled = false;
+    }
+
+    var cancelBtn = document.getElementById('regenerateCancelBtn');
+    if (cancelBtn) {
+        cancelBtn.disabled = false;
+    }
+
+    var closeBtn = document.getElementById('regenerateCloseBtn');
+    if (closeBtn) {
+        closeBtn.disabled = false;
+    }
+
+    if (ev.detail && ev.detail.successful && typeof closeModal === 'function') {
+        closeModal();
+    }
+});
+
+document.addEventListener('htmx:responseError', function (ev) {
+    var form = ev.target && ev.target.closest ? ev.target.closest('form') : null;
+    if (!form || form.id !== 'regenerateForm') {
+        return;
+    }
+
+    var btn = document.getElementById('regenerateSubmitBtn');
+    if (btn) {
+        btn.disabled = false;
+    }
+
+    var cancelBtn = document.getElementById('regenerateCancelBtn');
+    if (cancelBtn) {
+        cancelBtn.disabled = false;
+    }
+
+    var closeBtn = document.getElementById('regenerateCloseBtn');
+    if (closeBtn) {
+        closeBtn.disabled = false;
+    }
+});
 </script>

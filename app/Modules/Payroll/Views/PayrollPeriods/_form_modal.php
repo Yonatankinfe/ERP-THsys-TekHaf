@@ -37,11 +37,14 @@
                             <!-- Status -->
                             <div class="col-md-6 mb-3">
                                 <label for="status" class="form-label"><?= lang('PayrollPeriods.status') ?> <span class="text-danger">*</span></label>
+                                <?php $currentStatus = old('status', $isEdit ? ($period->status ?? '') : 'Draft'); ?>
                                 <select class="form-select" id="status" name="status" required>
-                                    <option value="Draft" <?= old('status', $period->status ?? 'Draft') === 'Draft' ? 'selected' : '' ?>><?= lang('PayrollPeriods.draft') ?></option>
-                                    <option value="Processing" <?= old('status', $period->status ?? '') === 'Processing' ? 'selected' : '' ?>><?= lang('PayrollPeriods.processing') ?></option>
-                                    <option value="Completed" <?= old('status', $period->status ?? '') === 'Completed' ? 'selected' : '' ?>><?= lang('PayrollPeriods.completed') ?></option>
-                                    <option value="Locked" <?= old('status', $period->status ?? '') === 'Locked' ? 'selected' : '' ?>><?= lang('PayrollPeriods.locked') ?></option>
+                                    <option value="Draft" <?= $currentStatus === 'Draft' ? 'selected' : '' ?>><?= lang('PayrollPeriods.draft') ?></option>
+                                    <?php if ($isEdit): ?>
+                                        <option value="Processing" <?= $currentStatus === 'Processing' ? 'selected' : '' ?>><?= lang('PayrollPeriods.processing') ?></option>
+                                        <option value="Completed" <?= $currentStatus === 'Completed' ? 'selected' : '' ?>><?= lang('PayrollPeriods.completed') ?></option>
+                                        <option value="Locked" <?= $currentStatus === 'Locked' ? 'selected' : '' ?>><?= lang('PayrollPeriods.locked') ?></option>
+                                    <?php endif; ?>
                                 </select>
 
                                 <div class="form-text"><?= lang('PayrollPeriods.statusHelp') ?></div>

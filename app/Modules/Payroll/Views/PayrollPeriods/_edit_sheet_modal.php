@@ -6,6 +6,8 @@
                 id="editPayrollSheetForm"
                 hx-post="<?= $adminLink ?>update-payroll-sheet/<?= esc($sheet->hash_id) ?>"
                 hx-swap="none"
+                data-disable-buttons="true"
+                onsubmit="var els=this.querySelectorAll('button,input[type=submit],input[type=button]');for(var i=0;i<els.length;i++){els[i].disabled=true;}"
             >
                 <div class="modal-header border-0 pb-0 px-4 pt-4 align-items-start">
                     <div>
@@ -91,8 +93,11 @@
                     <button type="button" class="btn btn-outline-secondary rounded-pill" data-bs-dismiss="modal" onclick="closeModal()">
                         <?= lang('Payroll.cancel') ?>
                     </button>
-                    <button type="submit" class="btn btn-primary rounded-pill">
+                    <button id="editPayrollSheetSubmitBtn" type="submit" class="btn btn-primary rounded-pill">
                         <?= lang('Payroll.save') ?>
+                        <span class="htmx-indicator ms-2" aria-hidden="true">
+                            <span class="spinner-border spinner-border-sm" role="status"></span>
+                        </span>
                     </button>
                 </div>
             </form>
@@ -100,8 +105,67 @@
     </div>
 </div>
 
+<style>
+    #editPayrollSheetSubmitBtn[disabled] {
+        opacity: .6;
+        cursor: not-allowed;
+    }
+
+    #editPayrollSheetSubmitBtn .htmx-indicator {
+        display: none;
+    }
+
+    #editPayrollSheetSubmitBtn[disabled] .htmx-indicator,
+    #editPayrollSheetSubmitBtn.htmx-request .htmx-indicator {
+        display: inline-flex;
+    }
+</style>
+
 <script>
 if (typeof lucide !== 'undefined') {
     lucide.createIcons();
 }
+
+document.addEventListener('htmx:beforeRequest', function (ev) {
+    var form = ev.target && ev.target.closest ? ev.target.closest('form') : null;
+    if (!form || form.id !== 'editPayrollSheetForm') {
+        return;
+    }
+
+    var btn = document.getElementById('editPayrollSheetSubmitBtn');
+    if (btn) {
+        btn.disabled = true;
+    }
+});
+
+document.addEventListener('htmx:afterRequest', function (ev) {
+    var form = ev.target && ev.target.closest ? ev.target.closest('form') : null;
+    if (!form || form.id !== 'editPayrollSheetForm') {
+        return;
+    }
+
+    if (ev.detail && ev.detail.xhr && ev.detail.xhr.getResponseHeader) {
+        var redirectUrl = ev.detail.xhr.getResponseHeader('HX-Redirect');
+        if (redirectUrl) {
+            return;
+        }
+    }
+
+    var btn = document.getElementById('editPayrollSheetSubmitBtn');
+    if (btn) {
+        btn.disabled = false;
+    }
+});
+
+document.addEventListener('htmx:responseError', function (ev) {
+    var form = ev.target && ev.target.closest ? ev.target.closest('form') : null;
+    if (!form || form.id !== 'editPayrollSheetForm') {
+        return;
+    }
+
+    var btn = document.getElementById('editPayrollSheetSubmitBtn');
+    if (btn) {
+        btn.disabled = false;
+    }
+});
 </script>

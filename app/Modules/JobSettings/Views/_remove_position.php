@@ -8,7 +8,15 @@
                 <button type="button" class="position-absolute top-0 end-0 p-3 m-3 btn-close bg-secondary bg-opacity-10 rounded-pill" data-bs-dismiss="modal" aria-label="Close"
                     onclick="document.getElementById('modal').remove(); document.getElementById('modal-backdrop').remove();"></button>
             </div>
-            <form action="<?= $positionsLink . 'remove/' . esc($position->hash_id) ?>" method="post">
+            <div id="hx_response"></div>
+
+            <form action="<?= $positionsLink . 'remove/' . esc($position->hash_id) ?>" method="post"
+                hx-post="<?= $positionsLink . 'remove/' . esc($position->hash_id) ?>"
+                hx-target="#hx_response"
+                hx-swap="innerHTML"
+                hx-boost="false"
+                autocomplete="off"
+                data-disable-buttons="true">
                 <?= csrf_field() ?>
                 <div class="modal-body">
                     <p class="mb-3">Delete position <strong><?= esc($position->title) ?></strong>? This action cannot be undone.</p>

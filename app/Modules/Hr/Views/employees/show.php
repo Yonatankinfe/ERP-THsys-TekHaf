@@ -48,7 +48,17 @@ function toEthiopian($gregorianDate) {
     $jobTitleValue = $currentAssignment->position_title ?? ($employee->job_title ?? null);
     $jobTitle = esc($jobTitleValue ?? 'Job Title Not Set'); // Added job title
     $initials = !empty($employee->first_name) ? strtoupper(substr($employee->first_name, 0, 1) . substr($employee->father_name, 0, 1)) : 'N/A';
-?>
+
+    function copyBtn(string $text, string $label = 'Copy')
+    {
+        $safe = esc($text);
+        return '<button type="button" class="btn btn-sm btn-link text-muted p-0 ms-2 align-baseline"'
+            . ' title="' . esc($label) . '" data-copy-text="' . $safe . '" onclick="copyToClipboardFromBtn(this)">' 
+            . '<i data-lucide="copy" style="width:14px;"></i>'
+            . '</button>';
+    }
+ ?>
+
 
 <x-admin-box>
     <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-start">
@@ -64,7 +74,10 @@ function toEthiopian($gregorianDate) {
             <?php endif; ?>
 
             <div class="flex-grow-1">
-                <h3 class="mb-0"><?= $fullName ?></h3>
+                <div class="d-flex align-items-center flex-wrap gap-1">
+                    <h3 class="mb-0"><?= $fullName ?></h3>
+                    <?= copyBtn($fullName, 'Copy full name') ?>
+                </div>
                 
                 <div class="d-flex flex-wrap align-items-center text-muted small gap-3 mt-2">
                     <?php if (!empty($user->email)): ?>
@@ -73,6 +86,7 @@ function toEthiopian($gregorianDate) {
                             <a href="mailto:<?= esc($user->email) ?>" class="text-muted text-decoration-none">
                                 <?= esc($user->email) ?>
                             </a>
+                            <?= copyBtn((string) $user->email, 'Copy email') ?>
                         </div>
                     <?php endif; ?>
 
@@ -82,6 +96,7 @@ function toEthiopian($gregorianDate) {
                             <a href="tel:+251<?= esc($employee->cell_phone) ?>" class="text-muted text-decoration-none">
                                 +251 <?= esc($employee->cell_phone) ?>
                             </a>
+                            <?= copyBtn('+251 ' . (string) $employee->cell_phone, 'Copy phone') ?>
                         </div>
                     <?php endif; ?>
                 </div>        
@@ -187,7 +202,12 @@ function toEthiopian($gregorianDate) {
 
                 <!-- Employee Code -->
                 <div class="col-sm-3 profile-info-label"><?= lang('Hr.employeeCode') ?></div>
-                <div class="col-sm-9"><?= esc($employee->employee_code ?? '-') ?></div>
+                <div class="col-sm-9">
+                    <span><?= esc($employee->employee_code ?? '-') ?></span>
+                    <?php if (! empty($employee->employee_code)): ?>
+                        <?= copyBtn((string) $employee->employee_code, 'Copy employee code') ?>
+                    <?php endif; ?>
+                </div>
 
                 <!-- Grade (using current assignment) -->
                 <?php if (! empty($currentAssignment)): ?>
@@ -1545,5 +1565,101 @@ function toEthiopian($gregorianDate) {
     }
 </style>
 
+<script>
+let __copyToastTimer;
+
+function showCopyToast(message) {
+    try {
+        const el = document.getElementById('copyClipboardToast');
+        const textEl = document.getElementById('copyClipboardToastText');
+        if (!el || !textEl) {
+            return;
+        }
+
+        textEl.textContent = message || 'Copied to clipboard';
+        el.style.display = 'block';
+
+        if (__copyToastTimer) {
+            window.clearTimeout(__copyToastTimer);
+        }
+
+        __copyToastTimer = window.setTimeout(function () {
+            try {
+                el.style.display = 'none';
+            } catch (e) {
+            }
+        }, 1500);
+    } catch (e) {
+    }
+}
+
+function fallbackCopyTextToClipboard(text) {
+    const el = document.createElement('textarea');
+    el.value = text;
+    el.setAttribute('readonly', '');
+    el.style.position = 'absolute';
+    el.style.left = '-9999px';
+
+    document.body.appendChild(el);
+    el.select();
+    try {
+        document.execCommand('copy');
+    } catch (e) {
+    }
+    document.body.removeChild(el);
+}
+
+function copyToClipboardFromBtn(btn) {
+    try {
+        const text = (btn && btn.dataset) ? (btn.dataset.copyText || '') : '';
+        if (!text) {
+            return;
+        }
+
+        const setCopiedState = function () {
+            const oldTitle = btn.getAttribute('title') || '';
+            btn.setAttribute('data-old-title', oldTitle);
+            btn.setAttribute('title', 'Copied');
+            showCopyToast('Copied to clipboard');
+            window.setTimeout(function () {
+                try {
+                    const prev = btn.getAttribute('data-old-title') || oldTitle;
+                    btn.setAttribute('title', prev);
+                } catch (e) {
+                }
+            }, 1200);
+        };
+
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+            navigator.clipboard.writeText(text).then(setCopiedState).catch(function () {
+                fallbackCopyTextToClipboard(text);
+                setCopiedState();
+            });
+            return;
+        }
+
+        fallbackCopyTextToClipboard(text);
+        setCopiedState();
+    } catch (e) {
+    }
+}
+
+if (typeof lucide !== 'undefined' && typeof lucide.createIcons === 'function') {
+    try {
+        lucide.createIcons();
+    } catch (e) {
+    }
+}
+</script>
+
+<div
+    id="copyClipboardToast"
+    class="shadow-sm border bg-white text-dark px-3 py-2 rounded"
+    style="display:none; position:fixed; right:20px; top:20px; z-index: 1080;">
+    <div class="d-flex align-items-center">
+        <i data-lucide="check" class="me-2" style="width:16px;"></i>
+        <span id="copyClipboardToastText">Copied to clipboard</span>
+    </div>
+</div>
 
 <?php $this->endSection() ?>
