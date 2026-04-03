@@ -26,7 +26,7 @@ class StoreIssueModel extends Model
         'notes',
         'status',
         'approved_by',
-        'approved_at',        
+        'approved_at',
     ];
 
     // Dates
@@ -58,7 +58,6 @@ class StoreIssueModel extends Model
     private RawMaterialBatchModel $rawMaterialBatchModel;
     private StockLedgerModel $stockLedgerModel;
 
-
     public function __construct()
     {
         parent::__construct();
@@ -67,8 +66,6 @@ class StoreIssueModel extends Model
         $this->rawMaterialBatchModel = new RawMaterialBatchModel();
         $this->stockLedgerModel = new StockLedgerModel();
     }
-
-
 
     /**
      * Retrieve an siv by its hash ID.
@@ -84,7 +81,6 @@ class StoreIssueModel extends Model
     {
         return $this->where('hash_id', $hashId)->first();
     }
-
 
     /**
      * Fetches SIV with optional filters.
@@ -163,7 +159,6 @@ class StoreIssueModel extends Model
         return $builder->get()->getResult();
     }
 
-
     /**
      * Calculates the grand total amount for a specific SIV.
      *
@@ -181,9 +176,7 @@ class StoreIssueModel extends Model
 
         // Return 0 if no results are found to avoid errors
         return (float) ($result->grand_total ?? 0);
-    }    
-
-
+    }
 
     /**
      * Callback method that triggers the stock deduction and ledger creation
@@ -244,10 +237,8 @@ class StoreIssueModel extends Model
             }
         }
         return $data;
-    }  
-
-
-
+    }
+    
     /**
      * Retrieves all raw material items linked to a specific SIV.
      * Joins the main SIV table to its items table.
@@ -264,7 +255,6 @@ class StoreIssueModel extends Model
                         ->getResult();
     }
 
-
     /**
      * Generate unique hash id
      */
@@ -278,7 +268,6 @@ class StoreIssueModel extends Model
 
         return $hashId;
     }
-
 
     /**
      * Generates a unique and sequential reference number for financial documents (SIV, PR, PO).

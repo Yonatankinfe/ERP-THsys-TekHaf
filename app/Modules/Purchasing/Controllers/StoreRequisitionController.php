@@ -172,7 +172,7 @@ class StoreRequisitionController extends AdminController
         asort($groups);        
 
         $hasListPermission = $currentUser->can('storerequisitions.list');
-        $hasAllAccess      = $currentUser->can('storerequisitions.all_access');        
+        $hasAllAccess      = $currentUser->can('storerequisitions.all_access');
 
         // Check if user has the specific permission OR is the owner (itsMe)
         if (!$hasListPermission && !$hasAllAccess && !$itsMe) {

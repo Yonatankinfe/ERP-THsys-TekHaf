@@ -150,6 +150,10 @@ public function getQuotesByUser2($userId)
     $userModel = new UserModel();
     $user = $userModel->find($userId);
 
+    $currentUser = auth()->user();
+    $hasListPermission = $currentUser->can('quotes.list');
+    $hasAllAccess      = $currentUser->can('quotes.all_access');
+
     // Select financial documents with the client name and bank name in brackets
     $builder->select("
         financial_documents.*, 
@@ -169,7 +173,7 @@ public function getQuotesByUser2($userId)
     $builder->join('banks', 'banks.id = financial_documents.bank_id', 'left');
 
     // Check user role and filter records accordingly
-    if ($user->inGroup('admin', 'superadmin', 'marketing', 'manager', 'general_manager')) {
+    if ($hasListPermission && $hasAllAccess) {
         // Admin, Superadmin, or Marketing: Get pending and approved quotes
         $builder
             ->where('financial_documents.type', 'quote')

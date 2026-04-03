@@ -95,7 +95,12 @@
             <?php endif; ?>
         <?php endif ?>
 
-        <?php if ($requisition->approval_status === 'approved'): ?>
+
+        <?php
+        $approvalStatus = ['approved', 'converted_to_pr', 'converted_to_po'];
+
+         if (in_array($requisition->approval_status, $approvalStatus)): ?>
+
             <?php if (auth()->user()->inGroup('store_keeper') && !$requisition->is_converted_to_pr): ?>
                 <a href="<?= url_to('store-requisition-convert-pr', intval($requisition->id)) ?>" 
                    onclick="convertPR(event, this.href)"
@@ -104,11 +109,13 @@
                 </a>
             <?php endif; ?>
 
+        <div class="d-flex justify-content-end mb-3">
             <?php if (auth()->user()->can('storerequisitions.print')): ?>
-                <a class="btn btn-dark rounded-pill me-1" target="_blank" href="<?= url_to('storerequisition-print', $requisition->hash_id) ?>">
-                    <span class="fas fa-print"></span>
+                <a class="btn btn-outline-dark text-decoration-none px-3 rounded-pill mb-1 me-2" target="_blank" href="<?= url_to('storerequisition-print', $requisition->hash_id) ?>">
+                    Print
                 </a>
             <?php endif; ?>
+        </div>
         <?php endif; ?>
 
     </div>

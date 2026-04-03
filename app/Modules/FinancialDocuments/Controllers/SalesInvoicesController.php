@@ -90,7 +90,11 @@ class SalesInvoicesController extends AdminController
         $salesRepFirstName = esc($user->first_name);
         $salesRepLastName = esc($user->last_name);
 
-        if (!$user->inGroup('admin', 'superadmin', 'financemanager', 'finance', 'management', 'general_manager', 'marketing') && !$itsMe) {
+        $currentUser = auth()->user();
+        $hasListPermission = $currentUser->can('salesinvoices.list');
+        $hasAllAccess      = $currentUser->can('salesinvoices.all_access');        
+
+        if (!$hasListPermission && !$hasAllAccess && !$itsMe) {
             return redirect()
                 ->to(ADMIN_AREA)
                 ->with('error', lang('Bonfire.notAuthorized'));
@@ -120,7 +124,7 @@ class SalesInvoicesController extends AdminController
                 'credit_sales_invoice',
             );
 
-        if ($user->inGroup('admin', 'superadmin', 'financemanager', 'finance', 'management', 'general_manager', 'marketing')) {
+        if ($hasListPermission && $hasAllAccess) {
             //$salesInvoiceModel = model($this->modelPrefix . 'InvoiceModel');
             $salesInvoice = $financialDocumentModel
                 ->where('type', 'sales_invoice')
@@ -163,8 +167,12 @@ class SalesInvoicesController extends AdminController
     public function show($hashId)
     {
         $currentUserId = intval(auth()->id());
+        $currentUser = auth()->user();
+        $hasListPermission = $currentUser->can('salesinvoices.list');
+        $hasShowPermission = $currentUser->can('salesinvoices.view');
+        $hasAllAccess      = $currentUser->can('salesinvoices.all_access');
 
-        if (!auth()->user()->can('salesinvoices.view')) {
+        if (!$hasShowPermission) {
             return redirect()
                 ->back()
                 ->with('error', lang('Bonfire.notAuthorized'));
@@ -204,9 +212,9 @@ class SalesInvoicesController extends AdminController
         $salesInvoiceTypes = ['cash_sales_invoice', 'credit_sales_invoice'];
 
         // Check if the type is a sales invoice
-        $itsSales = in_array($financialDocument->type, $salesInvoiceTypes);
+        $itsSales = in_array($financialDocument->type, $salesInvoiceTypes);        
 
-        if (!$user->inGroup('admin', 'superadmin', 'financemanager', 'finance', 'management', 'general_manager', 'marketing') && !$itsMe) {
+        if (!$hasListPermission && !$hasAllAccess && !$itsMe) {
             return redirect()
                 ->to(ADMIN_AREA)
                 ->with('error', lang('Bonfire.notAuthorized'));
@@ -718,8 +726,12 @@ class SalesInvoicesController extends AdminController
     public function print($hashId)
     {
         $currentUserId = intval(auth()->id());
+        $currentUser = auth()->user();
+        $hasListPermission = $currentUser->can('salesinvoices.list');
+        $hasViewPermission = $currentUser->can('salesinvoices.view');
+        $hasAllAccess      = $currentUser->can('salesinvoices.all_access');  
 
-        if (!auth()->user()->can('salesinvoices.view')) {
+        if (!$hasViewPermission) {
             return redirect()
                 ->back()
                 ->with('error', lang('Bonfire.notAuthorized'));
@@ -761,7 +773,7 @@ class SalesInvoicesController extends AdminController
         // Check if the type is a sales invoice
         $itsSales = in_array($financialDocument->type, $salesInvoiceTypes);
 
-        if (!$user->inGroup('admin', 'superadmin', 'financemanager', 'finance', 'management', 'general_manager', 'marketing') && !$itsMe) {
+        if (!$hasListPermission && !$hasAllAccess && !$itsMe) {
             return redirect()
                 ->to(ADMIN_AREA)
                 ->with('error', lang('Bonfire.notAuthorized'));
@@ -792,7 +804,7 @@ class SalesInvoicesController extends AdminController
             $financialDocument->id,
         );
 
-        helper('form');
+        //helper('form');
 
         $view = $this->viewPrefix . 'sales_invoices/print';
         $data = [

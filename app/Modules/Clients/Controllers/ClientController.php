@@ -111,6 +111,10 @@ class ClientController extends AdminController
     public function show($hashId)
     {
         $currentUserId = intval(auth()->id());
+        $currentUser = auth()->user();
+        $hasListPermission = $currentUser->can('clients.list');
+        $hasViewPermission = $currentUser->can('clients.view');
+        $hasAllAccess      = $currentUser->can('clients.all_access');          
 
         if (!auth()->user()->can('clients.view')) {
             return redirect()
@@ -151,17 +155,7 @@ class ClientController extends AdminController
             auth()->user()->can('clients.view') &&
             intval($client->user_id) === $currentUserId;
 
-        if (
-            !$user->inGroup(
-                'admin',
-                'superadmin',
-                'manager',
-                'general_manager',
-                'marketing',
-                'customersupport',
-            ) &&
-            !$itsMe
-        ) {
+        if (!$hasListPermission && !$hasAllAccess && !$itsMe) {
             return redirect()
                 ->to(ADMIN_AREA)
                 ->with('error', lang('Bonfire.notAuthorized'));
@@ -1010,6 +1004,10 @@ public function save()
         $itsMe = auth()->user()->can('clients.list') && auth()->id() > 0;
         $userId = auth()->id();
 
+        $currentUser = auth()->user();
+        $hasListPermission = $currentUser->can('clients.list');
+        $hasAllAccess      = $currentUser->can('clients.all_access');        
+
         $clientFilter = model($this->modelPrefix . 'ClientFilter');
 
         $users = new UserModel();
@@ -1029,19 +1027,7 @@ public function save()
         $regionsModel = new RegionsModel();
         $regions = $regionsModel->orderBy('title', 'asc')->findAll();
 
-        if (
-            !$user->inGroup(
-                'admin',
-                'superadmin',
-                'manager',
-                'general_manager',
-                'marketing',
-                'customersupport',
-                'financemanager',
-                'finance',
-            ) &&
-            !$itsMe
-        ) {
+        if (!$hasListPermission && !$hasAllAccess && !$itsMe) {
             return redirect()
                 ->to(ADMIN_AREA)
                 ->with('error', lang('Bonfire.notAuthorized'));
@@ -1055,7 +1041,9 @@ public function save()
                 'superadmin',
                 'manager',
                 'general_manager',
+                'general_management',
                 'marketing',
+                'senior_marketing_dev',
                 'customersupport',
                 'financemanager',
                 'finance',
@@ -1068,18 +1056,7 @@ public function save()
         $salesRepFirstName = esc($user->first_name);
         $salesRepLastName = esc($user->last_name);
 
-        if (
-            $user->inGroup(
-                'admin',
-                'superadmin',
-                'manager',
-                'general_manager',
-                'marketing',
-                'customersupport',
-                'financemanager',
-                'finance',
-            )
-        ) {
+        if ($hasListPermission && $hasAllAccess) {
             $result = $users->where('id', 1)->first();
             $salesRepFirstName = 0;
             $salesRepLastName = 0;
@@ -1109,6 +1086,9 @@ public function save()
     {
         $itsMe = auth()->user()->can('clients.list') && auth()->id() > 0;
         $userId = auth()->id();
+        $currentUser = auth()->user();
+        $hasListPermission = $currentUser->can('clients.list');
+        $hasAllAccess      = $currentUser->can('clients.all_access');          
 
         //$clientModel = model($this->modelPrefix . 'ClientModel');
 
@@ -1134,12 +1114,13 @@ public function save()
         $salesRepFirstName = esc($user->first_name);
         $salesRepLastName = esc($user->last_name);
 
-        if (
+       if (
             !$user->inGroup(
                 'admin',
                 'superadmin',
                 'manager',
                 'general_manager',
+                'general_management',
                 'marketing',
                 'customersupport',
             ) &&
@@ -1156,6 +1137,7 @@ public function save()
                 'superadmin',
                 'manager',
                 'general_manager',
+                'general_management',
                 'marketing',
                 'customersupport',
                 'after_sales',
@@ -1373,6 +1355,9 @@ public function save()
     {
         $itsMe = auth()->user()->can('clients.list') && auth()->id() > 0;
         $userId = auth()->id();
+        $currentUser = auth()->user();
+        $hasListPermission = $currentUser->can('clients.list');
+        $hasAllAccess      = $currentUser->can('clients.all_access');  
 
         $users = new UserModel();
         $statusTrackerModel = new StatusTrackerModel();
@@ -1397,7 +1382,7 @@ public function save()
         $salesRepFirstName = esc($user->first_name);
         $salesRepLastName = esc($user->last_name);
 
-        if (
+         if (
             !$user->inGroup(
                 'admin',
                 'superadmin',
@@ -1413,7 +1398,7 @@ public function save()
                 ->with('error', lang('Bonfire.notAuthorized'));
         }
 
-        if (
+         if (
             $user->inGroup(
                 'admin',
                 'superadmin',

@@ -380,8 +380,6 @@
             </tr>
           </tfoot>
 
-
-
         </table>
         
         <!-- Ship To Section -->

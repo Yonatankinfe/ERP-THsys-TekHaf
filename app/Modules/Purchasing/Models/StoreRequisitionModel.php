@@ -78,8 +78,6 @@ class StoreRequisitionModel extends Model
         return $this->where('hash_id', $hashId)->first();
     }
 
-
-
     // Add this method for optimized single requisition loading
     public function getSRWithRelations($hashId)
     {
