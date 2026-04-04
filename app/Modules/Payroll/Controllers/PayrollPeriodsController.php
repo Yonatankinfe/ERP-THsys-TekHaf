@@ -2130,12 +2130,16 @@ class PayrollPeriodsController extends AdminController
             return redirect()->to(ADMIN_AREA)->with('error', lang('Bonfire.notAuthorized'));
         }
 
-        $isAjax = $this->request->isAJAX() || $this->request->getHeaderLine('HX-Request') === 'true';
+        $isHtmx = $this->request->getHeaderLine('HX-Request') === 'true';
+        $isAjax = $this->request->isAJAX();
 
         try {
             $sheet = $this->payrollSheetsModel->findByHashId($hashId);
             
             if (! $sheet) {
+                if ($isHtmx) {
+                    return $this->response->setStatusCode(404)->setBody('Payroll sheet not found');
+                }
                 if ($isAjax) {
                     return $this->response->setJSON(['success' => false, 'message' => 'Payroll sheet not found']);
                 }
@@ -2145,6 +2149,9 @@ class PayrollPeriodsController extends AdminController
             $period = $this->payrollPeriodsModel->find($sheet->payroll_period_id);
             
             if (! $period) {
+                if ($isHtmx) {
+                    return $this->response->setStatusCode(404)->setBody('Payroll period not found');
+                }
                 if ($isAjax) {
                     return $this->response->setJSON(['success' => false, 'message' => 'Payroll period not found']);
                 }
@@ -2152,6 +2159,9 @@ class PayrollPeriodsController extends AdminController
             }
 
             if (!in_array($period->status, ['Draft', 'Processing'])) {
+                if ($isHtmx) {
+                    return $this->response->setStatusCode(400)->setBody('Payroll sheet can only be regenerated when the period is in Draft or Processing status');
+                }
                 if ($isAjax) {
                     return $this->response->setJSON(['success' => false, 'message' => 'Payroll sheet can only be regenerated when the period is in Draft or Processing status']);
                 }
@@ -2161,6 +2171,9 @@ class PayrollPeriodsController extends AdminController
             $employee = $this->employeesModel->find($sheet->employee_id);
             
             if (! $employee) {
+                if ($isHtmx) {
+                    return $this->response->setStatusCode(404)->setBody('Employee not found');
+                }
                 if ($isAjax) {
                     return $this->response->setJSON(['success' => false, 'message' => 'Employee not found']);
                 }
@@ -2177,6 +2190,11 @@ class PayrollPeriodsController extends AdminController
                 $message = "Payroll sheet for employee {$employeeCode} regenerated successfully";
                 $redirectUrl = $this->adminLink . 'payroll-sheets/' . $period->hash_id;
 
+                alert('primary', $message);
+
+                if ($isHtmx) {
+                    return $this->response->setHeader('HX-Redirect', $redirectUrl)->setBody('');
+                }
                 if ($isAjax) {
                     return $this->response->setJSON([
                         'success'  => true,
@@ -2185,8 +2203,11 @@ class PayrollPeriodsController extends AdminController
                     ]);
                 }
 
-                return redirect()->to($redirectUrl)->with('message', $message);
+                return redirect()->to($redirectUrl);
             } else {
+                if ($isHtmx) {
+                    return $this->response->setStatusCode(400)->setBody('Failed to regenerate payroll sheet');
+                }
                 if ($isAjax) {
                     return $this->response->setJSON(['success' => false, 'message' => 'Failed to regenerate payroll sheet']);
                 }
@@ -2194,6 +2215,12 @@ class PayrollPeriodsController extends AdminController
             }
         } catch (\Exception $e) {
             log_message('error', 'Error regenerating payroll sheet: ' . $e->getMessage());
+
+            if ($isHtmx) {
+                return $this->response
+                    ->setStatusCode(500)
+                    ->setBody('An error occurred while regenerating payroll sheet: ' . $e->getMessage());
+            }
 
             if ($isAjax) {
                 return $this->response->setJSON([

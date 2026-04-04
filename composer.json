@@ -16,6 +16,7 @@
         "giggsey/libphonenumber-for-php": "^8.13",
         "lonnieezell/bonfire": "dev-develop",
         "phpoffice/phpspreadsheet": "^5.4",
+        "phpoffice/phpword": "1.2",
         "stichoza/google-translate-php": "^5.3",
         "tecnickcom/tcpdf": "^6.11"
     },

@@ -37,6 +37,8 @@ $routes->group(
 
         // Positions
         $routes->get('settings/job-settings/positions/add', 'JobSettingsController::addPosition');
+        $routes->get('settings/job-settings/positions/export', 'JobSettingsController::exportPositions');
+        $routes->get('settings/job-settings/positions/export-docx', 'JobSettingsController::exportPositionsDocx');
         $routes->post('settings/job-settings/positions/store', 'JobSettingsController::storePosition');
         $routes->get('settings/job-settings/positions/show/(:any)', 'JobSettingsController::showPosition/$1');
         $routes->get('settings/job-settings/positions/edit/(:any)', 'JobSettingsController::editPosition/$1');

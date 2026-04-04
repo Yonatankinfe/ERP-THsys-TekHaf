@@ -494,13 +494,8 @@ class WorkEntriesController extends AdminController
             $month = (int) date('n');
         }
 
-        $db = db_connect();
-        $employeeRow = $db->table('employees')
-            ->select("employees.id, employees.employee_code, employees.employee_number, users.first_name, users.last_name")
-            ->join('users', 'users.id = employees.user_id', 'left')
-            ->where('employees.id', $employeeId)
-            ->get()
-            ->getRowArray();
+        $employeesModel = model(EmployeesModel::class);
+        $employeeRow    = $employeesModel->getEmployeeRowWithUserName($employeeId);
 
         if (! $employeeRow) {
             return $this->response->setStatusCode(404)->setBody('Employee not found.');
@@ -542,25 +537,8 @@ class WorkEntriesController extends AdminController
         $startDate = date('Y-m-01', strtotime($baseDate));
         $endDate   = date('Y-m-t', strtotime($baseDate));
 
-        $db = db_connect();
-        $builder = $db->table('work_entries');
-        $builder->set('status', $status);
-
-        if ($status === 'Approved') {
-            $builder
-                ->set('approved_by', auth()->user()->id)
-                ->set('approved_at', date('Y-m-d H:i:s'));
-        } else {
-            $builder
-                ->set('approved_by', null)
-                ->set('approved_at', null);
-        }
-
-        $builder
-            ->where('employee_id', $employeeId)
-            ->where('date >=', $startDate)
-            ->where('date <=', $endDate)
-            ->update();
+        $approvedBy = $status === 'Approved' ? auth()->user()->id : null;
+        $this->workEntriesModel->bulkUpdateEmployeeStatusByDateRange($employeeId, $startDate, $endDate, $status, $approvedBy);
 
         return redirect()->to($this->adminLink . '?year=' . $year . '&month=' . $month)
             ->with('message', 'Work entries updated successfully.');
@@ -650,7 +628,7 @@ class WorkEntriesController extends AdminController
         session()->setFlashdata('message', $message);
 
         $workEntries = $this->workEntriesModel->getCalendarEntriesByMonth($year, $month);
-        $stats       = $this->workEntriesModel->getWorkEntriesStats();
+        $stats       = $this->workEntriesModel->getWorkEntriesStats($year, $month);
         $calendarData = $this->organizeEntriesForCalendar($workEntries, $year, $month);
 
         $departmentsModel = model(DepartmentsModel::class);

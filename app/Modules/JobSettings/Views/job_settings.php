@@ -264,15 +264,24 @@
         <div class="tab-pane fade" id="positions-pane" role="tabpanel" aria-labelledby="positions-tab" tabindex="0">
             <div class="d-flex justify-content-between align-items-center mb-4">
                 <p class="text-muted mb-0 small">Link titles to grades/levels for downstream HR flows.</p>
-                <button class="btn btn-outline-primary rounded-pill d-flex align-items-center gap-2"
-                    hx-get="<?= $positionsLink . 'add' ?>"
-                    hx-target="#modals-container"
-                    hx-trigger="click"
-                    hx-swap="innerHTML"
-                    _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                    <i class="fas fa-plus"></i>
-                    <span><?= lang('JobSettings.addPosition') ?></span>
-                </button>
+                <div class="d-flex gap-2">
+                    <a class="btn btn-outline-secondary rounded-pill d-flex align-items-center gap-2"
+                        href="<?= $positionsLink . 'export-docx' ?>"
+                        target="_blank">
+                        <i class="fas fa-file-export"></i>
+                        <span>Export</span>
+                    </a>
+
+                    <button class="btn btn-outline-primary rounded-pill d-flex align-items-center gap-2"
+                        hx-get="<?= $positionsLink . 'add' ?>"
+                        hx-target="#modals-container"
+                        hx-trigger="click"
+                        hx-swap="innerHTML"
+                        _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
+                        <i class="fas fa-plus"></i>
+                        <span><?= lang('JobSettings.addPosition') ?></span>
+                    </button>
+                </div>
             </div>
 
             <?php $hasPositionsData = ! empty($positions); ?>
@@ -370,87 +379,8 @@
                             <th class="text-end"><?= lang('JobSettings.actions') ?></th>
                         </tr>
                     </thead>
-                    <tbody>
-                        <?php if (empty($positions)): ?>
-                            <tr>
-                                <td colspan="6" class="text-center py-4 text-muted">No positions defined yet.</td>
-                            </tr>
-                        <?php else: ?>
-                            <?php foreach ($positions as $position): ?>
-                                <tr>
-                                    <td>
-                                        <div class="fw-medium"><?= esc($position->title) ?></div>
-                                        <div class="small text-muted"><?= esc(mb_strimwidth($position->description ?? '', 0, 80, '...')) ?></div>
-                                    </td>
-                                    <td>
-                                        <?php if ($position->grade_code): ?>
-                                            <span class="badge bg-primary-subtle text-primary-emphasis rounded-pill">
-                                                <?= esc($position->grade_code) ?>
-                                            </span>
-                                            <div class="small text-muted"><?= esc($position->grade_name) ?></div>
-                                        <?php else: ?>
-                                            <span class="text-muted">—</span>
-                                        <?php endif; ?>
-                                    </td>
-                                    <td>
-                                        <?php if ($position->level_number): ?>
-                                            Level <?= esc($position->level_number) ?>
-                                        <?php else: ?>
-                                            <span class="text-muted"> </span>
-                                        <?php endif; ?>
-                                    </td>
-                                    <td><?= esc($position->department ?? '—') ?></td>
-                                    <td>
-                                        <?php if ($position->is_active): ?>
-                                            <span class="badge bg-success-subtle text-success-emphasis rounded-pill">Active</span>
-                                        <?php else: ?>
-                                            <span class="badge bg-secondary-subtle text-secondary-emphasis rounded-pill">Inactive</span>
-                                        <?php endif; ?>
-                                    </td>
-                                    <td class="text-end">
-
-
-                                        <div class="dropdown">
-                                            <button class="btn btn-default btn-sm dropdown-toggle btn-3-dots" type="button"  data-bs-toggle="dropdown" aria-expanded="false"></button>
-                                            <ul class="dropdown-menu dropdown-menu-end">
-                                                <li>
-                                                    <a class="dropdown-item" href="#"
-                                                        hx-get="<?= $positionsLink . 'show/' . esc($position->hash_id) ?>"
-                                                        hx-target="#modals-container"
-                                                        hx-trigger="click"
-                                                        hx-swap="innerHTML"
-                                                        _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                                        <i class="fas fa-eye me-2"></i><?= lang('JobSettings.showDetails') ?>
-                                                    </a>
-                                                </li>
-                                                <li><hr class="dropdown-divider"></li>
-                                                <li>
-                                                    <a class="dropdown-item" href="#"
-                                                        hx-get="<?= $positionsLink . 'edit/' . esc($position->hash_id) ?>"
-                                                        hx-target="#modals-container"
-                                                        hx-trigger="click"
-                                                        hx-swap="innerHTML"
-                                                        _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                                        <i class="fas fa-pencil-alt me-2"></i><?= lang('JobSettings.editPosition') ?>
-                                                    </a>
-                                                </li>
-                                                <li><hr class="dropdown-divider"></li>
-                                                <li>
-                                                    <a class="dropdown-item text-danger" href="#"
-                                                        hx-get="<?= $positionsLink . 'delete/' . esc($position->hash_id) ?>"
-                                                        hx-target="#modals-container"
-                                                        hx-trigger="click"
-                                                        hx-swap="innerHTML"
-                                                        _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                                        <i class="fas fa-trash me-2"></i><?= lang('JobSettings.deletePosition') ?>
-                                                    </a>
-                                                </li>
-                                            </ul>
-                                        </div>
-                                    </td>
-                                </tr>
-                            <?php endforeach; ?>
-                        <?php endif; ?>
+                    <tbody id="positions-tbody">
+                        <?= $this->include('App\Modules\JobSettings\Views\_positions_tbody') ?>
                     </tbody>
                 </table>
             </div>
@@ -462,17 +392,26 @@
 
 <?php $this->section('scripts') ?>
 <script>
-    $(document).ready(function() {
+    function initPositionsDataTable() {
         const table = $('#positions-table');
         if (!table.length) {
-            return;
+            return null;
+        }
+
+        if ($.fn.DataTable && $.fn.DataTable.isDataTable(table)) {
+            try {
+                table.DataTable().destroy();
+            } catch (e) {
+            }
         }
 
         const hasData = table.find('tbody tr:not(:has(td[colspan]))').length > 0;
         if (!hasData) {
             table.addClass('no-datatables');
-            return;
+            return null;
         }
+
+        table.removeClass('no-datatables');
 
         const positionsTable = table.DataTable({
             "searching": true,
@@ -489,28 +428,28 @@
         const filterPanel = $('#positions-filter-panel');
         const clearButton = $('#positions-clear-filters-button');
 
-        $('#positions-search-filter').on('keyup', function() {
+        $('#positions-search-filter').off('keyup').on('keyup', function() {
             positionsTable.search(this.value).draw();
         });
 
-        $('#positions-status-filter').on('change', function() {
+        $('#positions-status-filter').off('change').on('change', function() {
             positionsTable.column(4).search(this.value).draw();
         });
 
-        $('#positions-department-filter').on('change', function() {
+        $('#positions-department-filter').off('change').on('change', function() {
             positionsTable.column(3).search(this.value).draw();
         });
 
-        $('#positions-grade-filter').on('change', function() {
+        $('#positions-grade-filter').off('change').on('change', function() {
             positionsTable.column(1).search(this.value).draw();
         });
 
-        filterToggleButton.on('click', function(event) {
+        filterToggleButton.off('click').on('click', function(event) {
             event.stopPropagation();
             filterPanel.toggleClass('d-none');
         });
 
-        clearButton.on('click', function() {
+        clearButton.off('click').on('click', function() {
             $('#positions-search-filter').val('');
             $('#positions-status-filter').val('');
             $('#positions-department-filter').val('');
@@ -519,13 +458,28 @@
             filterPanel.addClass('d-none');
         });
 
-        $(window).on('click', function(event) {
+        $(window).off('click.positionsFilter').on('click.positionsFilter', function(event) {
             const isClickInsidePanel = filterPanel.is(event.target) || filterPanel.has(event.target).length > 0;
             const isClickOnToggleButton = filterToggleButton.is(event.target) || filterToggleButton.has(event.target).length > 0;
             if (!filterPanel.hasClass('d-none') && !isClickInsidePanel && !isClickOnToggleButton) {
                 filterPanel.addClass('d-none');
             }
         });
+
+        return positionsTable;
+    }
+
+    $(document).ready(function() {
+        initPositionsDataTable();
+    });
+
+    document.body.addEventListener('htmx:afterSwap', function (event) {
+        try {
+            if (!event.detail || !event.detail.elt) return;
+            if (event.detail.elt.id !== 'positions-tbody') return;
+            initPositionsDataTable();
+        } catch (e) {
+        }
     });
 </script>
 

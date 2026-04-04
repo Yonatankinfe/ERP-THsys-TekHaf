@@ -489,7 +489,18 @@ class EmployeesModel extends Model
     public function getUserIDEmployee($currentUserId){
         return $this->where('user_id', $currentUserId)->first();
     }
-    
+
+    public function getEmployeeRowWithUserName(int $employeeId): ?array
+    {
+        $row = $this->db->table($this->table)
+            ->select('employees.id, employees.employee_code, employees.employee_number, users.first_name, users.last_name')
+            ->join('users', 'users.id = employees.user_id', 'left')
+            ->where('employees.id', $employeeId)
+            ->get()
+            ->getRowArray();
+
+        return $row ?: null;
+    }
 
     public function findAll(?int $limit = null, int $offset = 0)
     {

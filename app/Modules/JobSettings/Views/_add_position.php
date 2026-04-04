@@ -6,7 +6,7 @@
         <div class="modal-content">
             <div class="modal-header border-0">
                 <h5 class="modal-title"><?= lang('JobSettings.newPosition') ?></h5>
-                <button type="button" class="position-absolute top-0 end-0 p-3 m-3 btn-close bg-secondary bg-opacity-10 rounded-pill" data-bs-dismiss="modal" aria-label="Close"
+                <button type="button" class="position-absolute top-0 end-0 p-3 m-3 btn-close bg-secondary bg-opacity-10 rounded-pill" data-bs-dismiss="modal"
                     onclick="document.getElementById('modal').remove(); document.getElementById('modal-backdrop').remove();"></button>
             </div>
 
@@ -14,7 +14,7 @@
 
         <div class="job_settings_position_form" id="job_settings_position_form">        
             
-        <form id="frmPosition" name="frmPosition" hx-boost="false" method="post" action="" autocomplete="off" hx-include="closest .job_settings_position_form" hx-post="<?= $positionsLink . 'store' ?>" hx-target="#hx_response" hx-swap="innerHTML" hx-disabled-elt="find input[type='submit']">
+        <form id="frmPosition" name="frmPosition" hx-boost="false" method="post" action="" autocomplete="off" hx-include="closest .job_settings_position_form" hx-post="<?= $positionsLink . 'store' ?>" hx-target="#hx_response" hx-swap="innerHTML" data-disable-buttons="true">
         <?= csrf_field() ?>
 
                 <div class="modal-body">
@@ -89,7 +89,7 @@
                     </div>
                 </div>
                 <div class="modal-footer border-0">
-                    <button type="submit" class="btn btn-primary px-4 rounded-pill"><?= lang('JobSettings.createPosition') ?></button>
+                    <button type="submit" class="btn btn-primary px-4 rounded-pill" id="createPositionSubmitBtn"><?= lang('JobSettings.createPosition') ?></button>
                     <button type="button" class="btn btn-light px-4 rounded-pill" data-bs-dismiss="modal"
                         onclick="document.getElementById('modal').remove(); document.getElementById('modal-backdrop').remove();">
                         Cancel
@@ -151,5 +151,128 @@
         });
 
         renderLevelsForGrade(gradeSelect.value);
+    })();
+
+    (function () {
+        function setLoading(form) {
+            try {
+                if (!form) return;
+                var btn = form.querySelector('button[type=submit]');
+                if (btn) {
+                    if (!btn.getAttribute('data-original-html')) {
+                        btn.setAttribute('data-original-html', btn.innerHTML);
+                    }
+                    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Loading...';
+                    btn.disabled = true;
+                }
+                form.querySelectorAll('button').forEach(function (b) {
+                    b.disabled = true;
+                });
+            } catch (e) {
+            }
+        }
+
+        function closeModal() {
+            try {
+                var modal = document.getElementById('modal');
+                var backdrop = document.getElementById('modal-backdrop');
+                if (modal) modal.remove();
+                if (backdrop) backdrop.remove();
+            } catch (e) {
+            }
+        }
+
+        function restoreButtons(form) {
+            try {
+                if (!form) return;
+                form.querySelectorAll('button').forEach(function (b) {
+                    b.disabled = false;
+                });
+                var submitBtn = form.querySelector('button[type=submit]');
+                if (submitBtn) {
+                    var original = submitBtn.getAttribute('data-original-html');
+                    if (original) {
+                        submitBtn.innerHTML = original;
+                        submitBtn.removeAttribute('data-original-html');
+                    }
+                }
+            } catch (e) {
+            }
+        }
+
+        function responseLooksSuccessful(targetEl) {
+            try {
+                if (!targetEl) return false;
+                var primaryAlert = targetEl.querySelector('.alert.alert-primary');
+                if (!primaryAlert) return false;
+                return (primaryAlert.textContent || '').toLowerCase().indexOf('position created successfully') !== -1;
+            } catch (e) {
+                return false;
+            }
+        }
+
+        function responseTextLooksSuccessful(xhr) {
+            try {
+                if (!xhr) return false;
+                return (xhr.responseText || '').toLowerCase().indexOf('position created successfully') !== -1;
+            } catch (e) {
+                return false;
+            }
+        }
+
+        document.body.addEventListener('htmx:beforeRequest', function (event) {
+            try {
+                if (!event.detail || !event.detail.elt) return;
+                var form = event.detail.elt.closest ? event.detail.elt.closest('form') : null;
+                if (!form || form.id !== 'frmPosition') return;
+                setLoading(form);
+            } catch (e) {
+            }
+        });
+
+        document.body.addEventListener('htmx:afterRequest', function (event) {
+            try {
+                if (!event.detail || !event.detail.elt) return;
+                var form = event.detail.elt.closest ? event.detail.elt.closest('form') : null;
+                if (!form || form.id !== 'frmPosition') return;
+
+                var xhr = event.detail.xhr;
+                var isRedirect = false;
+                try {
+                    isRedirect = !!(xhr && (xhr.getResponseHeader('HX-Redirect') || xhr.getResponseHeader('Hx-Redirect')));
+                } catch (e) {
+                }
+
+                if (isRedirect) {
+                    return;
+                }
+
+                if (responseTextLooksSuccessful(xhr)) {
+                    window.setTimeout(closeModal, 50);
+                    return;
+                }
+
+                restoreButtons(form);
+            } catch (e) {
+            }
+        });
+
+        document.body.addEventListener('htmx:afterSwap', function (event) {
+            try {
+                if (!event.detail || !event.detail.elt) return;
+                if (event.detail.elt.id !== 'hx_response') return;
+
+                var form = document.getElementById('frmPosition');
+                if (!form) return;
+
+                if (responseLooksSuccessful(event.detail.elt)) {
+                    window.setTimeout(closeModal, 50);
+                    return;
+                }
+
+                restoreButtons(form);
+            } catch (e) {
+            }
+        });
     })();
 </script>
