@@ -2273,7 +2273,7 @@ class LeavesController extends AdminController
             ->with('message', "Leave balance and yearly breakdown successfully updated");
     }
 
-    /**
+   /**
      * Approve a leave request
      *
      * @param string $hashId Leave hash ID
@@ -2281,11 +2281,17 @@ class LeavesController extends AdminController
      */
     public function approve($hashId)
     {
+        $isHtmx = $this->request->getHeaderLine('HX-Request') === 'true';
+
         // Get leave request
         $leave = $this->leavesModel->getLeaveByHashId($hashId);
 
         if (!$leave) {
-            return redirect()->back()->with('error', 'Leave not found.');
+            if ($isHtmx) {
+                echo alert('danger', 'Leave not found.');
+                exit();
+            }
+            return redirect()->to($this->adminLink)->with('error', 'Leave not found.');
         }
 
         // Approve leave through model
@@ -2299,10 +2305,26 @@ class LeavesController extends AdminController
         );
 
         if ($result['success']) {
+            if ($isHtmx) {
+                echo alert('primary', lang('Hr.successfullApproved'));
+
+                echo '<script>
+                    setTimeout(() => {
+                        window.location.href = "' . $this->adminLink . '";
+                    }, 1100);
+                </script>';
+
+                exit(); // Important – stop output here for HTMX
+            }
             return redirect()->to($this->adminLink)->with('message', lang('Hr.successfullApproved'));
         }
 
-        return redirect()->back()->with('error', $result['message']);
+        // Failed to approve
+        if ($isHtmx) {
+            echo alert('danger', $result['message']);
+            exit();
+        }
+        return redirect()->to($this->adminLink)->with('error', $result['message']);
     }
 
     /**
@@ -2313,19 +2335,41 @@ class LeavesController extends AdminController
      */
     public function rejected($hashId)
     {
+        $isHtmx = $this->request->getHeaderLine('HX-Request') === 'true';
+
         // Get leave request
         $leave = $this->leavesModel->getLeaveByHashId($hashId);
 
         if (!$leave) {
-            return redirect()->back()->with('error', 'Leave not found.');
+            if ($isHtmx) {
+                echo alert('danger', 'Leave not found.');
+                exit();
+            }
+            return redirect()->to($this->adminLink)->with('error', 'Leave not found.');
         }
 
         // Reject leave through model
         if ($this->leavesModel->rejectLeave($leave)) {
+            if ($isHtmx) {
+                echo alert('primary', lang('Hr.successfullRejected', [$leave->title]));
+
+                echo '<script>
+                    setTimeout(() => {
+                        window.location.href = "' . $this->adminLink . '";
+                    }, 1100);
+                </script>';
+
+                exit(); // Important – stop output here for HTMX
+            }
             return redirect()->to($this->adminLink)->with('message', lang('Hr.successfullRejected', [$leave->title]));
         }
 
-        return redirect()->back()->with('error', 'Failed to reject leave.');
+        // Failed to reject
+        if ($isHtmx) {
+            echo alert('danger', 'Failed to reject leave.');
+            exit();
+        }
+        return redirect()->to($this->adminLink)->with('error', 'Failed to reject leave.');
     }
 
     /**
@@ -2336,21 +2380,43 @@ class LeavesController extends AdminController
      */
     public function backToDraft($hashId)
     {
+        $isHtmx = $this->request->getHeaderLine('HX-Request') === 'true';
+
         // Get leave request
         $leave = $this->leavesModel->getLeaveByHashId($hashId);
 
         if (!$leave) {
-            return redirect()->back()->with('error', 'Leave not found.');
+            if ($isHtmx) {
+                echo alert('danger', 'Leave not found.');
+                exit();
+            }
+            return redirect()->to($this->adminLink)->with('error', 'Leave not found.');
         }
 
         $comment = $this->request->getPost('comment_back-to-draft');
 
         // Revert to draft through model
         if ($this->leavesModel->revertToDraft($leave, $comment, auth()->user()->id)) {
+            if ($isHtmx) {
+                echo alert('primary', lang('Hr.successfullConvertedToDraft', [$leave->title]));
+
+                echo '<script>
+                    setTimeout(() => {
+                        window.location.href = "' . $this->adminLink . '";
+                    }, 1100);
+                </script>';
+
+                exit(); // Important – stop output here for HTMX
+            }
             return redirect()->to($this->adminLink)->with('message', lang('Hr.successfullConvertedToDraft', [$leave->title]));
         }
 
-        return redirect()->back()->with('error', 'Failed to revert leave to draft.');
+        // Failed to revert
+        if ($isHtmx) {
+            echo alert('danger', 'Failed to revert leave to draft.');
+            exit();
+        }
+        return redirect()->to($this->adminLink)->with('error', 'Failed to revert leave to draft.');
     }
 
     /**
