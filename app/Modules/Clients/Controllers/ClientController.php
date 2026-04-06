@@ -1043,6 +1043,7 @@ public function save()
                 'general_manager',
                 'general_management',
                 'marketing',
+                'marketing_manager',
                 'senior_marketing_dev',
                 'customersupport',
                 'financemanager',
@@ -1056,7 +1057,21 @@ public function save()
         $salesRepFirstName = esc($user->first_name);
         $salesRepLastName = esc($user->last_name);
 
-        if ($hasListPermission && $hasAllAccess) {
+        if (
+            $user->inGroup(
+                'admin',
+                'superadmin',
+                'manager',
+                'general_manager',
+                'general_management',
+                'marketing',
+                'marketing_manager',
+                'senior_marketing_dev',
+                'customersupport',
+                'financemanager',
+                'finance',
+            )
+        ) {
             $result = $users->where('id', 1)->first();
             $salesRepFirstName = 0;
             $salesRepLastName = 0;

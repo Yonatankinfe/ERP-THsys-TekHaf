@@ -207,6 +207,7 @@ class EmployeesModel extends Model
             ->findAll();
     }
 
+    
     /**
      * Backend search + filter for DataTables (server-filtered).
      * Searches EVERY field shown on the Employee Show page + training details.

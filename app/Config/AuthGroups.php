@@ -63,16 +63,40 @@ class AuthGroups extends BonfireAuthGroups
             'description' =>
                 'Access to manage teams, assign tasks, review performance, and approve budgets.',
         ],
+
+        'salesrepresentative' => [
+            'title' => 'Sales Representative',
+            'description' =>
+                'Access to customer relationship management (CRM) tools, sales pipeline management, and reporting.',
+        ],
+        'customersupport' => [
+            'title' => 'Customer Support',
+            'description' =>
+                'Access to customer support tickets, knowledge base, and communication tools.',
+        ],
+
         'marketing' => [
+            'title' => 'Marketing Manager (Old)',
+            'description' =>
+                'Have access to CRM tools, sales reports, and marketing resources. They can update and manage customer data, track lead generation efforts, and access analytics relevant to customer engagement. Their permissions focus on customer interaction data rather than internal operations.',
+        ],
+
+        'marketing_manager' => [
             'title' => 'Marketing Manager',
             'description' =>
                 'Have access to CRM tools, sales reports, and marketing resources. They can update and manage customer data, track lead generation efforts, and access analytics relevant to customer engagement. Their permissions focus on customer interaction data rather than internal operations.',
         ],
+
         'senior_marketing_dev' => [
             'title'       => 'Senior Marketing Development',
             'description' => 'Oversees market expansion strategies, analyzes sales performance, and manages high-level client and quote data.',
         ],
 
+        'after_sales' => [
+            'title' => 'After Sales',
+            'description' =>
+                'The After Sales team is responsible for providing post-sale customer support, handling service requests, managing warranties and repairs, ensuring customer satisfaction, and maintaining ongoing customer relationships.',
+        ],
 
         'financemanager' => [
             'title' => 'Finance Manager',
@@ -120,53 +144,37 @@ class AuthGroups extends BonfireAuthGroups
             'description' =>
                 'Can process salaries but has no access to employee disciplinary records.',
         ],
-        'salesrepresentative' => [
-            'title' => 'Sales Representative',
-            'description' =>
-                'Access to customer relationship management (CRM) tools, sales pipeline management, and reporting.',
-        ],
-        'customersupport' => [
-            'title' => 'Customer Support',
-            'description' =>
-                'Access to customer support tickets, knowledge base, and communication tools.',
-        ],
 
         'management' => [
             'title' => 'General Management (old)',
             'description' =>
                 'Company-wide decision-making, overseeing departments, and high-level reporting.',
         ],
-
         'general_management' => [
             'title' => 'General Management',
             'description' =>
                 'Company-wide decision-making, overseeing departments, and high-level reporting.',
-        ],        
-
+        ],
         'general_manager' => [
             'title' => 'General Manager',
             'description' =>
                 'Access to manage teams, assign tasks, review performance, and approve budgets.',
         ],
-
         'maintenance_manager' => [
             'title' => 'Maintenance Manager',
             'description' =>
                 'Oversees all maintenance activities for the companys vehicles and equipment. This role involves scheduling preventive maintenance, managing the maintenance budget, leading the team of mechanics, and ensuring that all work is completed efficiently and to a high standard. The manager is responsible for developing and implementing maintenance strategies to extend the lifespan of assets, minimize operational disruptions, and maintain compliance with safety and environmental regulations.',
         ],
-
         'maintenance_officer' => [
             'title' => 'Maintenance Officer',
             'description' =>
                 'Provides administrative and operational support to the Maintenance Manager. This role is responsible for the logistical aspects of maintenance, including creating and scheduling maintenance activities, assigning tasks to mechanics, and tracking progress. The officer helps to ensure all maintenance-related records are accurate and up-to-date, but does not perform hands-on mechanical repairs or diagnostics.',
-        ],           
-
+        ],
         'maintenance_team_manager' => [
             'title' => 'Maintenance Team Manager',
             'description' =>
                 'Directly supervises and coordinates the daily activities of the maintenance team, including mechanics and technicians. This role involves assigning tasks, monitoring workflow, ensuring adherence to schedules, and upholding high standards of workmanship and safety. The manager provides technical guidance, resolves immediate operational issues, and acts as the primary point of communication between the maintenance crew and the broader management team.',
         ],
-
         'maintenance_team_leader' => [
             'title' => 'Maintenance Team Leader',
             'description' => 'Follow-up mechanic.',
@@ -176,7 +184,6 @@ class AuthGroups extends BonfireAuthGroups
             'title' => 'Mechanic',
             'description' => 'Responsible for the maintenance, repair, and diagnostics of the company fleet of vehicles and equipment. This role involves performing routine inspections, troubleshooting technical issues, and executing necessary repairs to ensure all assets are in optimal working condition. The mechanic works to minimize downtime, ensure compliance with safety standards, and maintain accurate service records. The role requires a strong understanding of mechanical, electrical, and hydraulic systems.',
         ],
-
 
         'transport_operation_manager' => [
             'title' => 'Transport Operations Manager',
@@ -190,11 +197,7 @@ class AuthGroups extends BonfireAuthGroups
                 'Responsible for overseeing and managing daily transport operations, ensuring efficient vehicle utilization, and maintaining compliance with company policies and regulations. This role involves coordinating vehicle dispatch, monitoring fleet performance, tracking fuel consumption, and ensuring timely maintenance to minimize downtime. The officer works closely with drivers, mechanics, and management to optimize transport efficiency while maintaining safety and cost-effectiveness.',
         ],
 
-        'after_sales' => [
-            'title' => 'After Sales',
-            'description' =>
-                'The After Sales team is responsible for providing post-sale customer support, handling service requests, managing warranties and repairs, ensuring customer satisfaction, and maintaining ongoing customer relationships.',
-        ],
+
         
         'store_keeper' => [
             'title' => 'Store Keeper',
@@ -1144,6 +1147,99 @@ class AuthGroups extends BonfireAuthGroups
             'purchaserequisitions.list',
             'purchaserequisitions.view',         
         ],
+        'marketing_manager' => [
+            'admin.access',
+            'beta.access',
+            'me.edit',
+            'me.security',
+            'items.list',
+            'items.view',
+            'warehouselocations.list',
+            'warehouselocations.view',
+            'clients.*',
+            'quotes.*',
+            'salesinvoices.list',
+            'salesinvoices.all_access',
+            'salesinvoices.view',            
+            'banks.list',
+            'banks.view',
+            'departments.list',
+            'departments.view',
+            'predefinedfeedback.list',
+            'predefinedfeedback.view',
+            'storerequisitions.create',
+            'storerequisitions.edit',
+            'storerequisitions.list',
+            'storerequisitions.view',
+            'storerequisitions.approve',
+            'purchaserequisitions.list',
+            'purchaserequisitions.view',
+            'salesrepresentatives.list',
+            'salesrepresentatives.view',
+            'trainings.view',
+            'trainings.list',            
+            'leaves.list',
+            'leaves.view',
+            'leaves.create',
+            'leaves.edit', 
+            'loans.list',
+            'loans.view',
+            'exits.list',
+            'exits.view',
+            'exits.create',
+            'exits.edit',
+            'reports.*',
+            'statusreports.*',
+            'quotereports.*',
+            'salesreports.*',
+            'inventoryreport.*',
+
+        ],       
+ 'senior_marketing_dev' => [
+        'admin.access', 
+        'admin.view',
+        //'me.edit',
+        'me.security',
+        
+        // Client & Sales (Full Access)
+        'clients.*',        
+        'quotes.list',
+        'quotes.view',
+        'quotes.print',
+        'quotes.all_access',
+        'salesinvoices.list',
+        'salesinvoices.view',
+        'salesinvoices.all_access',
+
+        // Additional modules
+        'leaves.list',
+        'leaves.view',
+        'leaves.create',
+        'leaves.edit',
+        'documents.*',
+        
+        // Core Marketing Data
+        'items.list',
+        'items.view',
+        'branches.list',
+        'branches.view',
+
+        // Requisitions (View own/dept only - No all_access)
+        'storerequisitions.create',
+        'storerequisitions.edit',
+        'storerequisitions.list',
+        'storerequisitions.view',
+        'purchaserequisitions.list',
+        'purchaserequisitions.view',
+        'purchaserequisitions.settings',
+
+        // Reporting (Crucial for Marketing)
+        'reports.*',
+        'salesreports.*',
+        'quotereports.*',        
+        'statusreports.*',
+        'inventoryreport.*',
+    ],          
         'financemanager' => [
             'admin.access',
             'me.security',
@@ -1769,53 +1865,7 @@ class AuthGroups extends BonfireAuthGroups
             'loans.view',
         ],
 
-    'senior_marketing_dev' => [
-        'admin.access', 
-        'admin.view',
-        'me.edit',
-        'me.security',
-        
-        // Client & Sales (Full Access)
-        'clients.list',
-        'clients.view',
-        'clients.all_access',
-        'quotes.list',
-        'quotes.view',
-        'quotes.print',
-        'quotes.all_access',
-        'salesinvoices.list',
-        'salesinvoices.view',
-        'salesinvoices.all_access',
-
-        // Additional modules
-        'leaves.list',
-        'leaves.view',
-        'leaves.create',
-        'leaves.edit',
-        'documents.*',
-        
-        // Core Marketing Data
-        'items.list',
-        'items.view',
-        'branches.list',
-        'branches.view',
-
-        // Requisitions (View own/dept only - No all_access)
-        'storerequisitions.create',
-        'storerequisitions.edit',
-        'storerequisitions.list',
-        'storerequisitions.view',
-        'purchaserequisitions.list',
-        'purchaserequisitions.view',
-        'purchaserequisitions.settings',
-
-        // Reporting (Crucial for Marketing)
-        'reports.*',
-        'salesreports.*',
-        'quotereports.*',        
-        'statusreports.*',
-        'inventoryreport.*',
-    ],        
+          
 
     ];
 }
