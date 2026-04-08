@@ -959,6 +959,12 @@ class EmployeesController extends AdminController
 
         $employee->fill($postData);
 
+        if (array_key_exists('position_salary', $postData) && $postData['position_salary'] !== null && $postData['position_salary'] !== '') {
+        $postData['basic_salary'] = $postData['position_salary'];
+        }
+
+
+
         $employmentStatus = strtolower(trim((string) ($employee->employment_status ?? '')));
         if ($employmentStatus === 'active' || $employmentStatus === 'probation') {
             $employee->terminated_date = null;
