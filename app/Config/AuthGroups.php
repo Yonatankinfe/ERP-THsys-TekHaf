@@ -981,7 +981,6 @@ class AuthGroups extends BonfireAuthGroups
             'consent.*',
             'recycler.*',
             'logs.*',
-            'me.edit',
             'me.security',
             'storerequisitions.create',
             'storerequisitions.edit',
@@ -1003,7 +1002,6 @@ class AuthGroups extends BonfireAuthGroups
             'users.settings',
             'groups.settings',
             'beta.access',
-            'me.edit',
             'me.security',
             'departments.*',
             'qpmitems.*',
@@ -1064,7 +1062,6 @@ class AuthGroups extends BonfireAuthGroups
             'groups.settings',
             'beta.access',
             'leaves.*',
-            'me.edit',
             'me.security',
             'departments.list',
             'departments.create',
@@ -1109,8 +1106,7 @@ class AuthGroups extends BonfireAuthGroups
         ],
         'marketing' => [
             'admin.access',
-            'beta.access',
-            'me.edit',
+            'beta.access',            
             'me.security',
             'items.list',
             'items.settings',
@@ -1149,8 +1145,7 @@ class AuthGroups extends BonfireAuthGroups
         ],
         'marketing_manager' => [
             'admin.access',
-            'beta.access',
-            'me.edit',
+            'beta.access',            
             'me.security',
             'items.list',
             'items.view',
@@ -1195,10 +1190,9 @@ class AuthGroups extends BonfireAuthGroups
             'inventoryreport.*',
 
         ],       
- 'senior_marketing_dev' => [
+    'senior_marketing_dev' => [
         'admin.access', 
         'admin.view',
-        //'me.edit',
         'me.security',
         
         // Client & Sales (Full Access)
@@ -1319,7 +1313,6 @@ class AuthGroups extends BonfireAuthGroups
         ],
         'finance_payroll' => [
             'admin.access',
-            'me.edit',
             'me.security',
             'clients.list',
             'clients.all_access',
@@ -1348,7 +1341,6 @@ class AuthGroups extends BonfireAuthGroups
         ],
         'procurement' => [
             'admin.access',
-            'me.edit',
             'me.security',
             'banks.list',
             'banks.settings',
@@ -1375,7 +1367,6 @@ class AuthGroups extends BonfireAuthGroups
         ],
         'procurement_manager' => [
             'admin.access',
-            'me.edit',
             'me.security',
             'banks.list',
             'banks.view',
@@ -1507,7 +1498,6 @@ class AuthGroups extends BonfireAuthGroups
         ],
         'employee_user' => [
             'admin.access', 
-            'me.edit', 
             'me.security',
             'leaves.create',
             'leaves.edit',
@@ -1531,7 +1521,6 @@ class AuthGroups extends BonfireAuthGroups
         ],        
         'hr_manager' => [
             'admin.access', 
-            'me.edit', 
             'me.security',
             'departments.*',
             'employees.*',
@@ -1582,14 +1571,12 @@ class AuthGroups extends BonfireAuthGroups
             'storerequisitions.view'],
         'hr_payroll' => [
             'admin.access', 
-            'me.edit', 
             'me.security'
         ],
 
         'salesrepresentative' => [
             'admin.access',
             'beta.access',
-            'me.edit',
             'me.security',
             'banks.list',
             'banks.view',
@@ -1617,7 +1604,6 @@ class AuthGroups extends BonfireAuthGroups
         'customersupport' => [
             'admin.access',
             'beta.access',
-            'me.edit',
             'me.security',
             'banks.list',
             'banks.view',
@@ -1783,7 +1769,6 @@ class AuthGroups extends BonfireAuthGroups
         ],
         'mechanic' => [
             'admin.access', 
-            'me.edit', 
             'me.security',
             'storerequisitions.create',
             'storerequisitions.edit',
@@ -1795,7 +1780,6 @@ class AuthGroups extends BonfireAuthGroups
         ],
         'general_management' => [
             'admin.access', 
-            'me.edit',
             'me.security',
             'admin.view',
             'banks.list',

@@ -77,6 +77,7 @@ $getWarrantyPeriodLabel = $financialDocumentModel->getWarrantyPeriodLabel($finan
 <div class="mb-1"><?= lang('FinancialDocuments.labelOfferValidity') ?>: <?= esc($offerLabel) ?></div>
 <div class="mb-1"><?= lang('FinancialDocuments.labelDeliveryTime') ?>: <?= esc($deliveryTimeLabel) ?></div>
 <div class="mb-1"><?= lang('FinancialDocuments.labelPaymentMethod') ?>: <?= esc($paymentMethodLabel) ?></div>
+<div class="mb-1"><?= lang('FinancialDocuments.labelPaymentTerms') ?>: <?= esc($financialDocument->payment_terms) ?></div>
 <div class="mb-1"><?= lang('FinancialDocuments.labelWarrantyPeriod') ?>: <?= esc($getWarrantyPeriodLabel) ?></div>
 <div class="mb-1"><?= lang('FinancialDocuments.labelAfterSalesService') ?>: <?= esc($financialDocument->after_sales_service_text) ?></div>
 <div class="mb-1"><?= lang('FinancialDocuments.labelTraining') ?>: <?= esc($financialDocument->training_text) ?></div>

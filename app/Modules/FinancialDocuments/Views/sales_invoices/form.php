@@ -56,7 +56,7 @@ class="back">&larr;
                 <div class="mb-2 row">
                     <label for="company_name" class="col-md-4 form-label"><?= lang('FinancialDocuments.labelCustomerName') ?></label>
                     <div class="col-md-8">
-                       <input type="text" class="form-control" id="company_name" name="company_name" value="<?= !is_null($financialDocument->client_id) ? mb_strtoupper($client->title) : '' ?>" required>  
+                       <input type="text" class="form-control" id="company_name" name="company_name" value="<?= !is_null($financialDocument->client_id) ? mb_strtoupper($client->title) : '' ?>" placeholder="<?= lang('FinancialDocuments.placeholderSearchCompany') ?>" required>  
                     </div>
                 </div>
                 <div class="mb-2 row">
@@ -163,7 +163,7 @@ Notes
             <div class="row tr_input">
                 <div class="col-md-3 mb-2">
                     <input type="hidden" class="itemid" name="itemid[]" id="itemid_<?= $index + 1 ?>" value="<?= esc($item['item_id'] ?? '') ?>">
-                    <input type="text" class="form-control itemdescription" name="itemdescription[]" id="itemdescription_<?= $index + 1 ?>" placeholder="<?= lang('FinancialDocuments.labelItemDescription') ?>" value="<?= esc($item['item_description'] ?? '') ?>" required>
+                    <input type="text" class="form-control itemdescription" name="itemdescription[]" id="itemdescription_<?= $index + 1 ?>" placeholder="<?= lang('FinancialDocuments.placeholderSearchDescription') ?>" value="<?= esc($item['item_description'] ?? '') ?>" required>
                 </div>
                
                 <div class="col-md-2 mb-2">
@@ -208,7 +208,7 @@ Notes
         <div class="row tr_input">
             <div class="col-md-3 mb-2">
                 <input type="hidden" class="itemid" name="itemid[]" id="itemid_1">
-                <input type="text" class="form-control itemdescription" name="itemdescription[]" id="itemdescription_1" placeholder="<?= lang('FinancialDocuments.labelItemDescription') ?>" required>
+                <input type="text" class="form-control itemdescription" name="itemdescription[]" id="itemdescription_1" placeholder="<?= lang('FinancialDocuments.placeholderSearchDescription') ?>" required>
             </div>
            
             <div class="col-md-2 mb-2">
@@ -458,7 +458,7 @@ flatpickr("#valid_until", {
       index +
       "'><div class='row tr_input'><div class='form-group col-md-3 mb-2'><input type='hidden' placeholder='ITEM ID' class='form-control itemid' name='itemid[]' id='itemid_" +
       index +
-      "'><input required type='text' placeholder='<?= lang('FinancialDocuments.labelItemDescription') ?>' class='form-control itemdescription' name='itemdescription[]' id='itemdescription_" +     
+      "'><input required type='text' placeholder='<?= lang('FinancialDocuments.placeholderSearchDescription') ?>' class='form-control itemdescription' name='itemdescription[]' id='itemdescription_" +     
       index +
       "'></div><div class='form-group col-md-2 mb-2'><input required type='text' placeholder='<?= lang('FinancialDocuments.labelItemQuantity') ?>' value='1' class='form-control itemquantity changesNo' name='itemquantity[]' id='itemquantity_" +
        index +

@@ -50,9 +50,9 @@ class="back">&larr;
                 <div class="mb-2 row">
                     <label for="company_name" class="col-md-4 form-label"><?= lang('Clients.labelClientNameOrPerson') ?></label>
                     <div class="col-md-8">
-                        <input type="hidden"  id="client_id" name="client_id" value="<?= old('client_id', $financialDocument->client_id ?? '') ?>">
+                        <input type="hidden" class="form-control" id="client_id" name="client_id" value="<?= old('client_id', $financialDocument->client_id ?? '') ?>">
                    
-                    <input type="text" class="form-control" id="company_name" name="company_name" value="<?= !is_null($financialDocument->client_id) ? mb_strtoupper($client->title) : '' ?>" required>              
+                    <input type="text" class="form-control" id="company_name" name="company_name" value="<?= !is_null($financialDocument->client_id) ? mb_strtoupper($client->title) : '' ?>" placeholder="<?= lang('FinancialDocuments.placeholderSearchCompany') ?>" required>              
                         </div>
                 </div>
                 <div class="mb-2 row">
@@ -72,12 +72,12 @@ class="back">&larr;
             <div class="mb-2 row">
             <label for="bank_id" class="col-md-4 form-label"><?= lang('FinancialDocuments.labelBank') ?></label>
             <div class="col-md-8">
-            <select name="bank_id" id="bank_id" class="form-control">
+            <select name="bank_id" id="bank_id" class="form-control" autocomplete="off">
             <option value="">-- <?= lang('FinancialDocuments.none') ?> --</option>
             <?php foreach ($banks as $bank): ?>
             <option value="<?= esc($bank->id) ?>" 
             <?= isset($financialDocument->bank_id) && $financialDocument->bank_id == $bank->id ? 'selected' : '' ?>>
-            <?= esc($bank->name) ?>
+            <?= mb_strtoupper(esc($bank->name)) ?>
             </option>
             <?php endforeach; ?>
             </select>
@@ -165,7 +165,7 @@ class="back">&larr;
                 </div>
                 
                 <div class="col-md-4 mb-2"> <!-- Changed from col-md-5 to col-md-4 -->
-                    <input type="text" class="form-control itemdescription" name="itemdescription[]" id="itemdescription_<?= $index + 1 ?>" placeholder="<?= lang('FinancialDocuments.labelItemDescription') ?>" value="<?= esc($item['item_description'] ?? '') ?>" required>
+                    <input type="text" class="form-control itemdescription" name="itemdescription[]" id="itemdescription_<?= $index + 1 ?>" placeholder="<?= lang('FinancialDocuments.placeholderSearchDescription') ?>" value="<?= esc($item['item_description'] ?? '') ?>" required>
                     <input type="hidden" class="itemid" name="itemid[]" id="itemid_<?= $index + 1 ?>" value="<?= esc($item['item_id'] ?? '') ?>" placeholder="Item ID" readonly>
                 </div>
                 <div class="col-md-2 mb-2">
@@ -202,7 +202,7 @@ class="back">&larr;
                 </div>                
 
             <div class="col-md-4 mb-2">                
-                <input type="text" class="form-control itemdescription" name="itemdescription[]" id="itemdescription_1" placeholder="<?= lang('FinancialDocuments.labelItemDescription') ?>" required>
+                <input type="text" class="form-control itemdescription" name="itemdescription[]" id="itemdescription_1" placeholder="<?= lang('FinancialDocuments.placeholderSearchDescription') ?>" required>
                 <input type="hidden" class="form-control" class="itemid" name="itemid[]" id="itemid_1" placeholder="Item ID" readonly>
             </div>
             <div class="col-md-2 mb-2">
@@ -285,7 +285,7 @@ class="back">&larr;
                     </div>
                 </div>
         <div class="row mb-3">
-            <label for="delivery_time" class="col-md-4 form-label">IV. <?= lang('FinancialDocuments.labelDeliveryTime') ?></label>
+            <label for="delivery_time" class="col-md-4 form-label">IV. <?= lang('FinancialDocuments.labelDeliveryTimeLong') ?></label>
             <div class="col-md-8">
             <select class="form-select" id="delivery_time" name="delivery_time" required>
             <option value=""><?= lang('FinancialDocuments.labelSelectDeliveryTime') ?></option>
@@ -305,50 +305,57 @@ class="back">&larr;
             </div>
                 </div>
 
-                  <div class="row mb-3">
-                    <label for="payment_method" class="col-md-4 form-label">V. <?= lang('FinancialDocuments.labelPaymentMethod') ?></label>
-                    <div class="col-md-8">
-                        <select class="form-select" aria-label="Payment method" id="payment_method" name="payment_method" required>
-                        <option value=""><?= lang('FinancialDocuments.labelSelectPaymentMethod') ?></option>
-                        <option value="bank_transfer" <?= old('payment_method', $financialDocument->payment_method ?? '') == 'bank_transfer' ? 'selected' : '' ?>>Bank transfer</option>
-                        <option value="cash" <?= old('payment_method', $financialDocument->payment_method ?? '') == 'cash' ? 'selected' : '' ?>>Cash</option>
-                        <option value="cheque" <?= old('payment_method', $financialDocument->payment_method ?? '') == 'cheque' ? 'selected' : '' ?>>Cheque</option>
-                        <option value="online_payment" <?= old('payment_method', $financialDocument->payment_method ?? '') == 'online_payment' ? 'selected' : '' ?>>Online payment</option>
-                        <option value="other" <?= old('payment_method', $financialDocument->payment_method ?? '') == 'other' ? 'selected' : '' ?>>Other</option>
-                        </select>
-                    </div>
-                </div>
+        <div class="row mb-3">
+            <label for="payment_method" class="col-md-4 form-label">V. <?= lang('FinancialDocuments.labelPaymentMethod') ?></label>
+            <div class="col-md-8">
+                <select class="form-select" aria-label="Payment method" id="payment_method" name="payment_method" required>
+                    <option value=""><?= lang('FinancialDocuments.labelSelectPaymentMethod') ?></option>
+                    <option value="bank_transfer" <?= old('payment_method', $financialDocument->payment_method ?? '') == 'bank_transfer' ? 'selected' : '' ?>>Bank transfer</option>
+                    <option value="cash" <?= old('payment_method', $financialDocument->payment_method ?? '') == 'cash' ? 'selected' : '' ?>>Cash</option>
+                    <option value="cheque" <?= old('payment_method', $financialDocument->payment_method ?? '') == 'cheque' ? 'selected' : '' ?>>Cheque</option>
+                    <option value="online_payment" <?= old('payment_method', $financialDocument->payment_method ?? '') == 'online_payment' ? 'selected' : '' ?>>Online payment</option>
+                    <option value="other" <?= old('payment_method', $financialDocument->payment_method ?? '') == 'other' ? 'selected' : '' ?>>Other</option>
+                </select>
+            </div>
+        </div>
 
-                <div class="row mb-3">
-                    <label for="warranty_period" class="col-md-4 form-label">VI. <?= lang('FinancialDocuments.labelWarrantyPeriod') ?></label>
-                    <div class="col-md-8">
-                    <select class="form-select" id="warranty_period" name="warranty_period" required>
+        <div class="row mb-3">
+            <label for="payment_terms" class="col-md-4 form-label">VI. <?= lang('FinancialDocuments.labelPaymentTerms') ?></label>
+            <div class="col-md-8">
+                <textarea class="form-control" id="payment_terms" name="payment_terms" rows="3" required><?= old('payment_terms', $financialDocument->payment_terms ?? 'Price is calculated on todays exchange rate. Final price will be based on the exchange rate on the date of contract sign in') ?></textarea>
+            </div>
+        </div>
+
+        <div class="row mb-3">
+            <label for="warranty_period" class="col-md-4 form-label">VII. <?= lang('FinancialDocuments.labelWarrantyPeriod') ?></label>
+            <div class="col-md-8">
+                <select class="form-select" id="warranty_period" name="warranty_period" required>
                     <option value=""><?= lang('FinancialDocuments.labelSelectWarrantyPeriod') ?></option>
                     <option value="none" <?= old('warranty_period', $financialDocument->warranty_period ?? '') == 'none' ? 'selected' : '' ?>>No warranty</option>
                     <option value="3_months" <?= old('warranty_period', $financialDocument->warranty_period ?? '') == '3_months' ? 'selected' : '' ?>>3 months</option>
                     <option value="6_months" <?= old('warranty_period', $financialDocument->warranty_period ?? '') == '6_months' ? 'selected' : '' ?>>6 months</option>
                     <option value="1_year" <?= old('warranty_period', $financialDocument->warranty_period ?? '') == '1_year' ? 'selected' : '' ?>>1 year</option>
                     <option value="2_years_or_2000_hr" <?= old('warranty_period', $financialDocument->warranty_period ?? '') == '2_years_or_2000_hr' ? 'selected' : '' ?>>2 years or 2000Hr (which comes first)</option>
+                    <option value="2_years_or_2000_hr_and_6_months_for_implements" <?= old('warranty_period', $financialDocument->warranty_period ?? '') == '2_years_or_2000_hr_and_6_months_for_implements' ? 'selected' : '' ?>>2 years or 2000Hr (which comes first) for tractors and 6 months for implements</option>
+                </select>
+            </div>
+        </div>
 
-                     <option value="2_years_or_2000_hr_and_6_months_for_implements" <?= old('warranty_period', $financialDocument->warranty_period ?? '') == '2_years_or_2000_hr_and_6_months_for_implements' ? 'selected' : '' ?>>2 years or 2000Hr (which comes first) for tractors and 6 months for implements</option>
-                    
-                    </select>
-                    </div>
-                </div>
+        <div class="row mb-3">
+            <label for="after_sales_service_text" class="col-md-4 form-label">VIII. <?= lang('FinancialDocuments.labelAfterSalesService') ?></label>
+            <div class="col-md-8">
+                <textarea class="form-control" id="after_sales_service_text" name="after_sales_service_text"><?= old('after_sales_service_text', $financialDocument->after_sales_service_text ?? '') ?></textarea>
+            </div>
+        </div>
 
-                 <div class="row mb-3">
-                    <label for="after_sales_service_text" class="col-md-4 form-label">VII. <?= lang('FinancialDocuments.labelAfterSalesService') ?></label>
-                    <div class="col-md-8">
-                    <textarea class="form-control" id="after_sales_service_text" name="after_sales_service_text"><?= old('after_sales_service_text', $financialDocument->after_sales_service_text ?? '') ?></textarea>
-                    </div>
-                </div>
+        <div class="row mb-3">
+            <label for="training_text" class="col-md-4 form-label">IX. <?= lang('FinancialDocuments.labelTraining') ?></label>
+            <div class="col-md-8">
+                <textarea class="form-control" id="training_text" name="training_text"><?= old('training_text', $financialDocument->training_text ?? '') ?></textarea>
+            </div>
+        </div>                
 
-                 <div class="row mb-3">
-                    <label for="training_text" class="col-md-4 form-label">VIII. <?= lang('FinancialDocuments.labelTraining') ?></label>
-                    <div class="col-md-8">
-                      <textarea class="form-control" id="training_text" name="training_text"><?= old('training_text', $financialDocument->training_text ?? '') ?></textarea>
-                    </div>
-                </div>
+               
            
 </div>
 </div>
@@ -432,11 +439,12 @@ $(document).ready(function () {
     },
     minLength: 2, // Minimum characters to start search
     select: function (event, ui) {
-      $("#client_name").val(ui.item.value); // Set selected value
+      $("#company_name").val(ui.item.value); // Set selected value
       $("#client_id").val(ui.item.id); // Set hidden client ID
       $("#tin").val(ui.item.tin);
       $("#phone").val(ui.item.phone);
     },
+   
   });
 });
 </script>
@@ -502,6 +510,7 @@ $(document).ready(function () {
         });
         return false;
       },
+
     });
   });
 
@@ -585,7 +594,7 @@ $(document).ready(function () {
         "<span class='cursor-move text-muted'><span class='fas fa-grip-vertical'></span></span>" +
         "</div>" +
         "<div class='form-group col-md-4 mb-2'>" +
-        "<input required type='text' placeholder='<?= lang('FinancialDocuments.labelItemDescription') ?>' class='form-control itemdescription' name='itemdescription[]' id='itemdescription_" + index + "'>" +
+        "<input required type='text' placeholder='<?= lang('FinancialDocuments.placeholderSearchDescription') ?>' class='form-control itemdescription' name='itemdescription[]' id='itemdescription_" + index + "'>" +
         "<input type='hidden' class='form-control itemid' name='itemid[]' id='itemid_" + index + "' placeholder='Item ID' readonly>" +
         "</div>" +
         "<div class='form-group col-md-2 mb-2'>" +
@@ -717,6 +726,49 @@ $(document).ready(function () {
 </style>
 
 
+<script>
+    $(document).ready(function () {
+        // Check if the issue_date input is empty
+        const issueDateInput = $('#issue_date');
+        if (!issueDateInput.val()) {
+            // Set today's date as the default value in YYYY-MM-DD format
+            const today = new Date();
+            const formattedDate = today.toISOString().split('T')[0]; // Format as YYYY-MM-DD
+            issueDateInput.val(formattedDate);
+        }
+    });
+</script>
+
+
+
+<script>
+    $(document).ready(function () {
+        $('#offer_validity').change(function () {
+            const issueDate = $('#issue_date').val(); // Get the issue date
+            const validityDays = parseInt($(this).val()); // Get the selected validity days
+
+            if (issueDate && validityDays) {
+                // Calculate valid until date
+                const issueDateObj = new Date(issueDate);
+                issueDateObj.setDate(issueDateObj.getDate() + validityDays);
+
+                const validUntil = issueDateObj.toISOString().split('T')[0]; // Format as YYYY-MM-DD
+                $('#valid_until').val(validUntil); // Set the valid until date
+            } else {
+                $('#valid_until').val(''); // Clear the valid until field if inputs are invalid
+            }
+        });
+    });
+</script>
+
+<script>
+        var bankIdSelect = document.getElementById('bank_id');
+    new TomSelect(bankIdSelect,{
+        allowEmptyOption: true,
+        create: false
+    });
+
+</script>
 
 <script>
     // Add event listener for `hx:beforeRequest`
