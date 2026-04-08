@@ -18,10 +18,14 @@ $clientModel = new ClientModel();
 </div>
 <?php if (auth()->user()->can('salesinvoices.create')): ?>
 <div class="col-auto">
-<a href="<?= url_to('salesinvoice-new') ?>" class="btn btn-primary text-decoration-none px-3 rounded-pill"><?= lang(
-    'FinancialDocuments.newSalesInvoice',
-) ?></a>
+<div class="d-flex align-items-center gap-2">
+    <a href="<?= url_to('salesinvoice-new') ?>" class="d-inline-flex align-items-center btn btn-primary px-4 py-2 text-decoration-none rounded-pill">
+        <i class="fas fa-plus me-2"></i><?= lang('FinancialDocuments.newSalesInvoice') ?>
+    </a>
+
 </div>
+</div>
+
 <?php endif; ?>
 </div>
 </x-page-head>
