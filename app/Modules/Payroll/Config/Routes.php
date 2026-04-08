@@ -166,6 +166,8 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Payroll\Controllers'], s
             $routes->get('verify-sheet-modal/(:segment)', 'PayrollPeriodsController::verifySheetModal/$1');
             $routes->get('approve-sheet-modal/(:segment)', 'PayrollPeriodsController::approveSheetModal/$1');
             $routes->get('paid-sheet-modal/(:segment)', 'PayrollPeriodsController::paidSheetModal/$1');
+            $routes->get('back-to-verify-sheet-modal/(:segment)', 'PayrollPeriodsController::backToVerifySheetModal/$1');
+            $routes->get('return-to-draft-sheet-modal/(:segment)', 'PayrollPeriodsController::returnToDraftSheetModal/$1');
             $routes->match(['GET', 'POST'], 'bulk-verify-modal/(:segment)', 'PayrollPeriodsController::bulkVerifyModal/$1');
             $routes->match(['GET', 'POST'], 'bulk-approve-modal/(:segment)', 'PayrollPeriodsController::bulkApproveModal/$1');
             $routes->match(['GET', 'POST'], 'bulk-paid-modal/(:segment)', 'PayrollPeriodsController::bulkPaidModal/$1');

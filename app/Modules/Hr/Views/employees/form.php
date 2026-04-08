@@ -7,8 +7,8 @@
 <?php
 if (!is_null($employee->id ?? null)) {
     $fullName = trim(esc($employee->first_name . ' ' . $employee->father_name . ' ' . $employee->last_name));
-    $jobTitle = esc($employee->job_title ?? 'Job Title Not Set'); // Added job title
-    $initials = !empty($employee->first_name) ? strtoupper(substr($employee->first_name, 0, 1) . substr($employee->father_name, 0, 1)) : 'N/A';
+    $jobTitle = esc($employee->job_title ?? lang('Hr.jobTitleNotSet')); // Added job title
+    $initials = !empty($employee->first_name) ? strtoupper(substr($employee->first_name, 0, 1) . substr($employee->father_name, 0, 1)) : lang('Hr.notAvailable');
 }
 ?>
 <x-page-head>
@@ -89,7 +89,7 @@ if (!is_null($employee->id ?? null)) {
 
     <div class="d-flex flex-column flex-md-row align-items-md-start p-2 gap-3">
         <div class="flex-shrink-0">
-            <label for="photoUpload" style="cursor: pointer;" title="Change profile photo">
+            <label for="photoUpload" style="cursor: pointer;" title="<?= lang('Hr.changeProfilePhoto') ?>">
                 <?php if (!empty($employee->photo)): ?>
                     <img src="<?= esc($employee->photo) ?>" alt="<?= $fullName ?>" 
                          class="rounded-circle" style="width: 100px; height: 100px; object-fit: cover;">
@@ -106,13 +106,13 @@ if (!is_null($employee->id ?? null)) {
         <div class="w-100 px-4">
             <div class="line-input-group d-flex align-items-center border-bottom ">
                 <i class="bi bi-envelope fs-5 text-secondary me-3"></i>
-                <input type="email" class="form-control border-0 shadow-none px-0" placeholder="Email Address" value="<?= old('email', $user->email ?? '') ?>" 
+                <input type="email" class="form-control border-0 shadow-none px-0" placeholder="<?= lang('Hr.emailAddress') ?>" value="<?= old('email', $user->email ?? '') ?>" 
                     <?= isset($employee->id) ? 'readonly' : '' ?>>
             </div>
 
             <div class="line-input-group d-flex align-items-center border-bottom ">
                 <i class="bi bi-telephone fs-5 text-secondary me-3"></i>
-                <input type="tel" class="form-control border-0 shadow-none px-0" placeholder="Phone Number" id="cell_phone" name="cell_phone"   value="<?= old('cell_phone', $employee->cell_phone ?? '') ?>">
+                <input type="tel" class="form-control border-0 shadow-none px-0" placeholder="<?= lang('Hr.phoneNumber') ?>" id="cell_phone" name="cell_phone"   value="<?= old('cell_phone', $employee->cell_phone ?? '') ?>">
 
             </div>
 
@@ -121,23 +121,23 @@ if (!is_null($employee->id ?? null)) {
                 <div class="col line-input-group d-flex align-items-center border-bottom ">
                     <i class="bi bi-geo-alt fs-5 text-secondary me-3"></i>
                     <input type="text" class="form-control border-0 shadow-none px-3" 
-                            id="city" name="residual_city"  placeholder="City"
+                            id="city" name="residual_city"  placeholder="<?= lang('Hr.city') ?>"
                             value="<?= old('residual_city', $employee->residual_city ?? '') ?>">
                 </div>
                 <div class="col line-input-group d-flex align-items-center border-bottom ">
                     
                     <input type="text" class="form-control border-0 shadow-none line-input-group" 
-                        id="region" name="residual_region" placeholder="Region"  
+                        id="region" name="residual_region" placeholder="<?= lang('Hr.region') ?>"  
                         value="<?= old('residual_region', $employee->residual_region ?? '') ?>">
                 </div>
                 <div class="col line-input-group d-flex align-items-center border-bottom ">
                     <input type="text" class="form-control border-0 shadow-none line-input-group" 
-                        id="residual_woreda_kebele" name="residual_woreda_kebele" placeholder="Woreda/Kebele"  
+                        id="residual_woreda_kebele" name="residual_woreda_kebele" placeholder="<?= lang('Hr.woredaKebele') ?>"  
                         value="<?= old('residual_woreda_kebele', $employee->residual_woreda_kebele ?? '') ?>">
                 </div>
                  <div class="col line-input-group d-flex align-items-center border-bottom ">
                     <input type="text" class="form-control border-0 shadow-none line-input-group" 
-                        id="residual_home_number" name="residual_home_number" placeholder="House No"  
+                        id="residual_home_number" name="residual_home_number" placeholder="<?= lang('Hr.homeNo') ?>"  
                         value="<?= old('residual_home_number', $employee->residual_home_number ?? '') ?>">
                 </div>
             </div>
@@ -146,8 +146,8 @@ if (!is_null($employee->id ?? null)) {
 
             <div class="line-input-group d-flex align-items-center border-bottom">
                 <i class="bi bi-gender-ambiguous fs-5 text-secondary me-3"></i>
-                <select class="form-select border-0 shadow-none px-0" name="gender" id="gender" aria-label="Gender select" placeholder="Gender">
-                        <option selected disabled>Select Gender</option>
+                <select class="form-select border-0 shadow-none px-0" name="gender" id="gender" aria-label="<?= lang('Hr.gender') ?>" placeholder="<?= lang('Hr.gender') ?>">
+                        <option selected disabled><?= lang('Hr.selectGender') ?></option>
                         <option value="male" <?= old('gender', $employee->gender ?? '') == 'male' ? 'selected' : '' ?>><?= lang('Hr.male') ?></option>
                         <option value="female" <?= old('gender', $employee->gender ?? '') == 'female' ? 'selected' : '' ?>><?= lang('Hr.female') ?></option>
                     </select>
@@ -175,26 +175,25 @@ if (!is_null($employee->id ?? null)) {
                     <div class="d-flex gap-2 w-100">
 
                         <select id="dob_day" class="form-select border-0 shadow-none flex-fill" >
-                            <option value="" disabled <?= empty($d) ? 'selected' : '' ?>>Day</option>
+                            <option value="" disabled <?= empty($d) ? 'selected' : '' ?>><?= lang('Hr.day') ?></option>
                             <?php for($i=1; $i<=31; $i++): ?>
                                 <option value="<?= $i ?>" <?= (int)$d === $i ? 'selected' : '' ?>><?= $i ?></option>
                             <?php endfor; ?>
                         </select>
 
                         <select id="dob_month" class="form-select border-0 shadow-none flex-fill" >
-                            <option value="" disabled <?= empty($m) ? 'selected' : '' ?>>Month</option>
+                            <option value="" disabled <?= empty($m) ? 'selected' : '' ?>><?= lang('Hr.month') ?></option>
                             <?php foreach($months as $num => $name): ?>
                                 <option value="<?= $num ?>" <?= (int)$m === $num ? 'selected' : '' ?>><?= $name ?></option>
                             <?php endforeach; ?>
                         </select>
 
                         <select id="dob_year" class="form-select border-0 shadow-none flex-fill" >
-                            <option value="" disabled <?= empty($y) ? 'selected' : '' ?>>Year</option>
+                            <option value="" disabled <?= empty($y) ? 'selected' : '' ?>><?= lang('Hr.year') ?></option>
                             <?php for($yr=$currentYear; $yr >= $currentYear - 100; $yr--): ?>
                                 <option value="<?= $yr ?>" <?= (int)$y === $yr ? 'selected' : '' ?>><?= $yr ?></option>
                             <?php endfor; ?>
                         </select>
-
                     </div>
                 </div>
                 <input type="hidden" id="date_of_birth" name="date_of_birth" value="<?= esc($dob) ?>">
@@ -222,21 +221,21 @@ if (!is_null($employee->id ?? null)) {
                 <button class="nav-link text-dark fw-semibold" id="info-tab"
                     data-bs-toggle="tab" data-bs-target="#info" type="button"
                     role="tab" aria-controls="info" aria-selected="false">
-                <i class="bi bi-info-circle me-3 fs-4"></i>Other info
+                <i class="bi bi-info-circle me-3 fs-4"></i><?= lang('Hr.otherInfo') ?>
                 </button>
             </li>
             <li class="nav-item" role="presentation">
                 <button class="nav-link text-dark fw-semibold" id="payroll-tab"
                     data-bs-toggle="tab" data-bs-target="#payroll" type="button"
                     role="tab" aria-controls="payroll" aria-selected="false">
-                <i class="bi bi-cash-coin me-3 fs-4"></i>Payroll
+                <i class="bi bi-cash-coin me-3 fs-4"></i><?= lang('Hr.payroll') ?>
                 </button>
             </li>
             <li class="nav-item" role="presentation">
                 <button class="nav-link text-dark fw-semibold" id="position-history-tab"
                     data-bs-toggle="tab" data-bs-target="#position-history" type="button"
                     role="tab" aria-controls="position-history" aria-selected="false">
-                    <i class="bi bi-clock-history me-3 fs-4"></i>Position history
+                    <i class="bi bi-clock-history me-3 fs-4"></i><?= lang('Hr.positionHistory') ?>
                 </button>
             </li>
         </ul>
@@ -299,7 +298,7 @@ if (!is_null($employee->id ?? null)) {
                         <i class="bi bi-person-video3 fs-5 text-secondary me-3"></i>
                         <select class="form-select border-0 shadow-none px-0" id="supervisor" name="supervisor">
                             <?php $currentsupervisorStatus = old('supervisor', $employee->supervisor ?? ''); ?>
-                            <option selected disabled value="">Is this employee a supervisor?</option>
+                            <option selected disabled value=""><?= lang('Hr.isSupervisorQuestion') ?></option>
                             <option value="Yes" <?= $currentsupervisorStatus == 'Yes' ? 'selected' : '' ?>><?= lang('Hr.yes') ?></option>
                             <option value="No" <?= $currentsupervisorStatus == 'No' ? 'selected' : '' ?>><?= lang('Hr.no') ?></option>
                         </select>
@@ -327,7 +326,7 @@ if (!is_null($employee->id ?? null)) {
                         <button class="btn btn-light border w-100 text-start d-flex justify-content-between align-items-center" type="button" id="select_supervisor" data-bs-toggle="dropdown" aria-expanded="false">
                             <span id="selected_supervisor_text">
                                 <?php if (empty($employee->supervisor_id)): ?>
-                                    Select a supervisor
+                                    <?= lang('Hr.selectSupervisor') ?>
                                 <?php else: ?>
                                     <?= esc($supervisor) ?>
                                 <?php endif; ?>
@@ -340,7 +339,7 @@ if (!is_null($employee->id ?? null)) {
                             <div class="px-2 mb-2">
                                 <input type="search"
                                     class="form-control form-control-sm"
-                                    placeholder="Search employees by name or code..."
+                                    placeholder="<?= lang('Hr.searchEmployeesByNameOrCode') ?>"
                                     id="employee_search"
                                     name="employee_search"
                                     hx-post="<?= site_url(ADMIN_AREA . '/hr/employees/search') ?>"
@@ -349,11 +348,11 @@ if (!is_null($employee->id ?? null)) {
                                     hx-swap="innerHTML"
                                     hx-include="[name='employee_search']"
                                     hx-indicator="#search-indicator">
-                                <div id="search-indicator" class="htmx-indicator small text-muted">Searching...</div>
+                                <div id="search-indicator" class="htmx-indicator small text-muted"><?= lang('Hr.searching') ?></div>
                             </div>
                             <ul id="employee_list" class="list-unstyled m-0">
                                 <?php if (empty($employees)): ?>
-                                    <li class="dropdown-item text-center text-muted py-2">No employees found</li>
+                                    <li class="dropdown-item text-center text-muted py-2"><?= lang('Hr.noEmployeesFound') ?></li>
                                 <?php else: ?>
                                     <?php foreach ($employees as $employeeRaw): ?>
                                         <li>
@@ -367,7 +366,7 @@ if (!is_null($employee->id ?? null)) {
                             </ul>
                         </div>
                     </div>
-                    <div class="invalid-feedback">The supervisor is required.</div>
+                    <div class="invalid-feedback"><?= lang('Hr.supervisorRequired') ?></div>
                 </div> 
 
                 <div class="col-md-6">
@@ -402,22 +401,23 @@ if (!is_null($employee->id ?? null)) {
                         ?>
 
                         <div class="d-flex gap-2 w-100">
+
                             <select id="hire_day" class="form-select border-0 shadow-none flex-fill" onchange="updateHireDate()">
-                                <option value="" disabled <?= empty($d) ? 'selected' : '' ?>>Day</option>
+                                <option value="" disabled <?= empty($d) ? 'selected' : '' ?>><?= lang('Hr.day') ?></option>
                                 <?php for($i=1; $i<=31; $i++): ?>
                                     <option value="<?= $i ?>" <?= (int)$d === $i ? 'selected' : '' ?>><?= $i ?></option>
                                 <?php endfor; ?>
                             </select>
 
                             <select id="hire_month" class="form-select border-0 shadow-none flex-fill" onchange="updateHireDate()">
-                                <option value="" disabled <?= empty($m) ? 'selected' : '' ?>>Month</option>
+                                <option value="" disabled <?= empty($m) ? 'selected' : '' ?>><?= lang('Hr.month') ?></option>
                                 <?php foreach($months as $num => $name): ?>
                                     <option value="<?= $num ?>" <?= (int)$m === $num ? 'selected' : '' ?>><?= $name ?></option>
                                 <?php endforeach; ?>
                             </select>
 
                             <select id="hire_year" class="form-select border-0 shadow-none flex-fill" onchange="updateHireDate()">
-                                <option value="" disabled <?= empty($y) ? 'selected' : '' ?>>Year</option>
+                                <option value="" disabled <?= empty($y) ? 'selected' : '' ?>><?= lang('Hr.year') ?></option>
                                 <?php for($yr=$currentYear; $yr >= $currentYear - 100; $yr--): ?>
                                     <option value="<?= $yr ?>" <?= (int)$y === $yr ? 'selected' : '' ?>><?= $yr ?></option>
                                 <?php endfor; ?>
@@ -537,16 +537,16 @@ if (!is_null($employee->id ?? null)) {
                 <div class="col-12">
                     <label for="pobCity" class=""><?= lang('Hr.placeOfBirth') ?></label>
                     <div class="line-input-group d-flex align-items-center border-bottom">
-                        <i class="bi bi-geo-alt-fill fs-5 text-secondary me-3" title="Place of Birth"></i>
+                        <i class="bi bi-geo-alt-fill fs-5 text-secondary me-3" title="<?= lang('Hr.placeOfBirth') ?>"></i>
                         <div class="row g-2 w-100">
                             <div class="col-md-4">
-                                <input type="text" class="form-control border-0 shadow-none px-0" id="pobCity" name="place_of_birth_city" placeholder="City" value="<?= old('place_of_birth_city', $employee->place_of_birth_city ?? '') ?>">
+                                <input type="text" class="form-control border-0 shadow-none px-0" id="pobCity" name="place_of_birth_city" placeholder="<?= lang('Hr.city') ?>" value="<?= old('place_of_birth_city', $employee->place_of_birth_city ?? '') ?>">
                             </div>
                             <div class="col-md-4">
-                                <input type="text" class="form-control border-0 shadow-none px-0" id="pobRegion" name="place_of_birth_region" placeholder="Region" value="<?= old('place_of_birth_region', $employee->place_of_birth_region ?? '') ?>">
+                                <input type="text" class="form-control border-0 shadow-none px-0" id="pobRegion" name="place_of_birth_region" placeholder="<?= lang('Hr.region') ?>" value="<?= old('place_of_birth_region', $employee->place_of_birth_region ?? '') ?>">
                             </div>
                             <div class="col-md-4">
-                                <input type="text" class="form-control border-0 shadow-none px-0" id="pobw_k" name="place_of_birth_woreda_kebele" placeholder="Woreda/Kebele" value="<?= old('place_of_birth_woreda_kebele', $employee->place_of_birth_woreda_kebele ?? '') ?>">
+                                <input type="text" class="form-control border-0 shadow-none px-0" id="pobw_k" name="place_of_birth_woreda_kebele" placeholder="<?= lang('Hr.woredaKebele') ?>" value="<?= old('place_of_birth_woreda_kebele', $employee->place_of_birth_woreda_kebele ?? '') ?>">
                             </div>
                         </div>
                     </div>
@@ -671,6 +671,8 @@ if (!is_null($employee->id ?? null)) {
 
                
 
+               
+
                 <script>
                 document.addEventListener('DOMContentLoaded', function () {
                     const dropdownButton = document.getElementById('select_supervisor');
@@ -699,7 +701,7 @@ if (!is_null($employee->id ?? null)) {
                     const oldValue = hiddenInput.value;
                     if (oldValue) {
                         // You can fetch and set the text for the old value if needed (via another HTMX call or JS)
-                        selectedText.textContent = 'Selected (ID: ' + oldValue + ')'; // Placeholder; enhance as needed
+                        selectedText.textContent = payrollStrings.selectedIdPrefix + ' ' + oldValue;
                     }
                 });
                 </script>
@@ -715,16 +717,16 @@ if (!is_null($employee->id ?? null)) {
                 <div class="col-12">
                     <label for="refname" class=""><?= lang('Hr.emergencyContactName') ?></label>
                     <div class="line-input-group d-flex align-items-center border-bottom">
-                        <i class="bi bi-person fs-5 text-secondary me-3" title="Emergency Contact Name"></i>
+                        <i class="bi bi-person fs-5 text-secondary me-3" title="<?= lang('Hr.emergencyContactName') ?>"></i>
                         <div class="row g-2 w-100">
                             <div class="col-md-4">
-                                <input type="text" class="form-control border-0 shadow-none px-0" id="refname" placeholder="First name" name="incident_ref_first_name"  value="<?= old('incident_ref_first_name', $employee->incident_ref_first_name ?? '') ?>">
+                                <input type="text" class="form-control border-0 shadow-none px-0" id="refname" placeholder="<?= lang('Hr.firstName') ?>" name="incident_ref_first_name"  value="<?= old('incident_ref_first_name', $employee->incident_ref_first_name ?? '') ?>">
                             </div>
                             <div class="col-md-4">
-                                <input type="text" class="form-control border-0 shadow-none px-0" id="refMname"  placeholder="Middle name" name="incident_ref_middle_name"  value="<?= old('incident_ref_middle_name', $employee->incident_ref_middle_name ?? '') ?>">
+                                <input type="text" class="form-control border-0 shadow-none px-0" id="refMname"  placeholder="<?= lang('Hr.middleName') ?>" name="incident_ref_middle_name"  value="<?= old('incident_ref_middle_name', $employee->incident_ref_middle_name ?? '') ?>">
                             </div>
                             <div class="col-md-4">
-                                <input type="text" class="form-control border-0 shadow-none px-0" id="refLname"  placeholder="Last name" name="incident_ref_last_name"  value="<?= old('incident_ref_last_name', $employee->incident_ref_last_name ?? '') ?>">
+                                <input type="text" class="form-control border-0 shadow-none px-0" id="refLname"  placeholder="<?= lang('Hr.lastName') ?>" name="incident_ref_last_name"  value="<?= old('incident_ref_last_name', $employee->incident_ref_last_name ?? '') ?>">
                             </div>
                         </div>
                     </div>
@@ -740,19 +742,19 @@ if (!is_null($employee->id ?? null)) {
                 <div class="col-12">
                     <label for="incident_ref_city" class=""><?= lang('Hr.emergencyContactAddress') ?></label>
                     <div class="line-input-group d-flex align-items-center border-bottom">
-                        <i class="bi bi-house-door fs-5 text-secondary me-3" title="Emergency Contact Address"></i>
+                        <i class="bi bi-house-door fs-5 text-secondary me-3" title="<?= lang('Hr.emergencyContactAddress') ?>"></i>
                         <div class="row g-2 w-100">
                             <div class="col-md-3">
-                                <input type="text" class="form-control border-0 shadow-none px-0" placeholder="City" id="incident_ref_city" name="incident_ref_city"  value="<?= old('incident_ref_city', $employee->incident_ref_city ?? '') ?>">
+                                <input type="text" class="form-control border-0 shadow-none px-0" placeholder="<?= lang('Hr.city') ?>" id="incident_ref_city" name="incident_ref_city"  value="<?= old('incident_ref_city', $employee->incident_ref_city ?? '') ?>">
                             </div>
                             <div class="col-md-3">
-                                <input type="text" class="form-control border-0 shadow-none px-0" placeholder="Woreda/kebele" id="incident_ref_woreda_kebele" name="incident_ref_woreda_kebele"  value="<?= old('incident_ref_woreda_kebele', $employee->incident_ref_woreda_kebele ?? '') ?>">
+                                <input type="text" class="form-control border-0 shadow-none px-0" placeholder="<?= lang('Hr.woredaKebele') ?>" id="incident_ref_woreda_kebele" name="incident_ref_woreda_kebele"  value="<?= old('incident_ref_woreda_kebele', $employee->incident_ref_woreda_kebele ?? '') ?>">
                             </div>
                             <div class="col-md-3">
-                                <input type="text" class="form-control border-0 shadow-none px-0" placeholder="House number" id="incident_ref_home_number" name="incident_ref_home_number"  value="<?= old('incident_ref_home_number', $employee->incident_ref_home_number ?? '') ?>">
+                                <input type="text" class="form-control border-0 shadow-none px-0" placeholder="<?= lang('Hr.homeNo') ?>" id="incident_ref_home_number" name="incident_ref_home_number"  value="<?= old('incident_ref_home_number', $employee->incident_ref_home_number ?? '') ?>">
                             </div>
                             <div class="col-md-3">
-                                <input type="text" class="form-control border-0 shadow-none px-0" placeholder="PO.box" id="incident_ref_pobox" name="incident_ref_pobox"  value="<?= old('incident_ref_pobox', $employee->incident_ref_pobox ?? '') ?>">
+                                <input type="text" class="form-control border-0 shadow-none px-0" placeholder="<?= lang('Hr.poBox') ?>" id="incident_ref_pobox" name="incident_ref_pobox"  value="<?= old('incident_ref_pobox', $employee->incident_ref_pobox ?? '') ?>">
                             </div>
                         </div>
                     </div>
@@ -768,16 +770,16 @@ if (!is_null($employee->id ?? null)) {
                     <div class="col-12">
                         <label for="spousname" class=""><?= lang('Hr.spouseName') ?></label>
                         <div class="line-input-group d-flex align-items-center border-bottom">
-                            <i class="bi bi-person-heart fs-5 text-secondary me-3" title="Spouse Name"></i>
+                            <i class="bi bi-person-heart fs-5 text-secondary me-3" title="<?= lang('Hr.spouseName') ?>"></i>
                             <div class="row g-2 w-100">
                                 <div class="col-md-4">
-                                    <input type="text" class="form-control border-0 shadow-none px-0" id="spousname" placeholder="First name" name="spouse_first_name"  value="<?= old('spouse_first_name', $employee->spouse_first_name ?? '') ?>">
+                                    <input type="text" class="form-control border-0 shadow-none px-0" id="spousname" placeholder="<?= lang('Hr.firstName') ?>" name="spouse_first_name"  value="<?= old('spouse_first_name', $employee->spouse_first_name ?? '') ?>">
                                 </div>
                                 <div class="col-md-4">
-                                    <input type="text" class="form-control border-0 shadow-none px-0" id="spouseMname" placeholder="Middle name" name="spouse_middle_name" value="<?= old('spouse_middle_name', $employee->spouse_middle_name ?? '') ?>">
+                                    <input type="text" class="form-control border-0 shadow-none px-0" id="spouseMname" placeholder="<?= lang('Hr.middleName') ?>" name="spouse_middle_name" value="<?= old('spouse_middle_name', $employee->spouse_middle_name ?? '') ?>">
                                 </div>
                                 <div class="col-md-4">
-                                    <input type="text" class="form-control border-0 shadow-none px-0" id="spouseLname" placeholder="Last name" name="spouse_last_name"  value="<?= old('spouse_last_name', $employee->spouse_last_name ?? '') ?>">
+                                    <input type="text" class="form-control border-0 shadow-none px-0" id="spouseLname" placeholder="<?= lang('Hr.lastName') ?>" name="spouse_last_name"  value="<?= old('spouse_last_name', $employee->spouse_last_name ?? '') ?>">
                                 </div>
                             </div>
                         </div>
@@ -793,19 +795,19 @@ if (!is_null($employee->id ?? null)) {
                     <div class="col-12">
                         <label for="spouse_city" class=""><?= lang('Hr.spouseAddress') ?></label>
                         <div class="line-input-group d-flex align-items-center border-bottom">
-                            <i class="bi bi-house-heart fs-5 text-secondary me-3" title="Spouse's Address"></i>
+                            <i class="bi bi-house-heart fs-5 text-secondary me-3" title="<?= lang('Hr.spouseAddress') ?>"></i>
                             <div class="row g-2 w-100">
                                 <div class="col-md-3">
-                                    <input type="text" class="form-control border-0 shadow-none px-0" placeholder="City" id="spouse_city" name="spouse_city"  value="<?= old('spouse_city', $employee->spouse_city ?? '') ?>">
+                                    <input type="text" class="form-control border-0 shadow-none px-0" placeholder="<?= lang('Hr.city') ?>" id="spouse_city" name="spouse_city"  value="<?= old('spouse_city', $employee->spouse_city ?? '') ?>">
                                 </div>
                                 <div class="col-md-3">
-                                    <input type="text" class="form-control border-0 shadow-none px-0" placeholder="Woreda/kebele" id="spouse_woreda_kebele" name="spouse_woreda_kebele"  value="<?= old('spouse_woreda_kebele', $employee->spouse_woreda_kebele ?? '') ?>">
+                                    <input type="text" class="form-control border-0 shadow-none px-0" placeholder="<?= lang('Hr.woredaKebele') ?>" id="spouse_woreda_kebele" name="spouse_woreda_kebele"  value="<?= old('spouse_woreda_kebele', $employee->spouse_woreda_kebele ?? '') ?>">
                                 </div>
                                 <div class="col-md-3">
-                                    <input type="text" class="form-control border-0 shadow-none px-0" placeholder="House number" id="spouse_home_number" name="spouse_home_number"  value="<?= old('spouse_home_number', $employee->spouse_home_number ?? '') ?>">
+                                    <input type="text" class="form-control border-0 shadow-none px-0" placeholder="<?= lang('Hr.homeNo') ?>" id="spouse_home_number" name="spouse_home_number"  value="<?= old('spouse_home_number', $employee->spouse_home_number ?? '') ?>">
                                 </div>
                                 <div class="col-md-3">
-                                    <input type="text" class="form-control border-0 shadow-none px-0" placeholder="PO.box" id="spouse_pobox" name="spouse_pobox"  value="<?= old('spouse_pobox', $employee->spouse_pobox ?? '') ?>">
+                                    <input type="text" class="form-control border-0 shadow-none px-0" placeholder="<?= lang('Hr.poBox') ?>" id="spouse_pobox" name="spouse_pobox"  value="<?= old('spouse_pobox', $employee->spouse_pobox ?? '') ?>">
                                 </div>
                             </div>
                         </div>
@@ -816,7 +818,7 @@ if (!is_null($employee->id ?? null)) {
         <div class="tab-pane fade" id="position-history" role="tabpanel" aria-labelledby="position-history-tab">
             <h4 class="fs-6 fw-bold d-flex align-items-center pt-3 pb-3 mb-3 text-dark">
                 <i class="bi bi-clock-history me-2 text-info fs-5"></i>
-                <span>Position history</span>
+                <span><?= lang('Hr.positionHistory') ?></span>
             </h4>
 
             <div class="card mb-4">
@@ -827,15 +829,15 @@ if (!is_null($employee->id ?? null)) {
                     ?>
 
                     <?php if (empty($employee->id ?? null)): ?>
-                        <p class="text-muted mb-0">Save the employee first to start tracking position history.</p>
+                        <p class="text-muted mb-0"><?= lang('Hr.saveEmployeeFirstToTrackPositionHistory') ?></p>
                     <?php elseif (empty($positionHistory)): ?>
-                        <p class="text-muted mb-0">No position changes recorded yet.</p>
+                        <p class="text-muted mb-0"><?= lang('Hr.noPositionChangesRecordedYet') ?></p>
                     <?php else: ?>
                         <div class="table-responsive">
                             <table class="table table-hover align-middle">
                                 <thead>
                                     <tr>
-                                        <th class="px-3 py-2"> <?= lang('Hr.positon') ?></th>
+                                        <th class="px-3 py-2"> <?= lang('Hr.position') ?></th>
                                         <th class="px-3 py-2"> <?= lang('Hr.grade') ?></th>
                                         <th class="px-3 py-2"> <?= lang('Hr.level') ?></th>
                                         <th class="px-3 py-2"> <?= lang('Hr.salary') ?></th>
@@ -911,7 +913,7 @@ if (!is_null($employee->id ?? null)) {
                 <!-- Payroll Settings Section -->
                 <h4 class="fs-6 fw-bold d-flex align-items-center pt-3 pb-3 mb-3 text-dark">
                     <i data-lucide="settings" class="me-2 text-info" style="width:18px;"></i>
-                    <span>Payroll settings</span>
+                    <span><?= lang('Hr.payrollSettings') ?></span>
                 </h4>
 
             <div class="row g-4 mb-5 px-2">
@@ -937,23 +939,23 @@ if (!is_null($employee->id ?? null)) {
                     $selectGradeLabel    = lang('Jobs.selectGrade');
                     $selectLevelLabel    = lang('Jobs.selectLevel');
                     if ($selectPositionLabel === 'Jobs.selectPosition') {
-                        $selectPositionLabel = 'Select position';
+                        $selectPositionLabel = lang('Hr.selectPosition');
                     }
                     if ($selectGradeLabel === 'Jobs.selectGrade') {
-                        $selectGradeLabel = 'Select grade';
+                        $selectGradeLabel = lang('Hr.selectGrade');
                     }
                     if ($selectLevelLabel === 'Jobs.selectLevel') {
-                        $selectLevelLabel = 'Select level';
+                        $selectLevelLabel = lang('Hr.selectLevel');
                     }
                 ?>
 
                 <input type="hidden" name="employee_position_id" value="<?= old('employee_position_id', $positionAssignment->id ?? '') ?>">
 
                 <div class="col-md-6">
-                    <label for="position_id" class="">Position</label>
+                    <label for="position_id" class=""><?= lang('Hr.position') ?></label>
                     <div class="line-input-group d-flex align-items-center border-bottom">
                         <i class="bi bi-briefcase fs-5 text-secondary me-3"></i>
-                        <select id="position_id" name="position_id" data-placeholder="Select a position" class="form-select border-0 shadow-none px-0">
+                        <select id="position_id" name="position_id" data-placeholder="<?= esc($selectPositionLabel) ?>" class="form-select border-0 shadow-none px-0">
                             <option value=""></option>
                             <?php foreach ($positionsOptions as $positionOption): ?>
                                 <option value="<?= esc($positionOption->id) ?>" <?= (string) $selectedPositionId === (string) $positionOption->id ? 'selected' : '' ?>>
@@ -971,7 +973,7 @@ if (!is_null($employee->id ?? null)) {
                         new TomSelect(el, {
                             controlClass: 'ts-control form-control',
                             copyClassesToDropdown: false,
-                            placeholder: 'Select a position',
+                            placeholder: <?= json_encode($selectPositionLabel) ?>,
                             maxItems: 1,
                             hideSelected: true,
                             closeAfterSelect: true,
@@ -993,7 +995,7 @@ if (!is_null($employee->id ?? null)) {
                 </script>
 
                 <div class="col-md-6">
-                    <label for="position_grade_id" class="">Grade</label>
+                    <label for="position_grade_id" class=""><?= lang('Hr.grade') ?></label>
                     <div class="line-input-group d-flex align-items-center border-bottom">
                         <i class="bi bi-bar-chart fs-5 text-secondary me-3"></i>
                         <select class="form-select border-0 shadow-none px-0" id="position_grade_id" name="position_grade_id">
@@ -1008,22 +1010,65 @@ if (!is_null($employee->id ?? null)) {
                 </div>
 
                 <div class="col-md-6">
-                    <label for="position_level_id" class="">Level</label>
+                    <label for="position_level_id" class=""><?= lang('Hr.level') ?></label>
                     <div class="line-input-group d-flex align-items-center border-bottom">
                         <i class="bi bi-layers fs-5 text-secondary me-3"></i>
                         <select class="form-select border-0 shadow-none px-0" id="position_level_id" name="position_level_id" data-selected="<?= esc($selectedLevelId) ?>">
                             <option value=""><?= esc($selectLevelLabel) ?></option>
+                            <?php
+                                $firstLevel = null;
+                                $lastLevel  = null;
+                                $gradeBaseSalary = null;
+                                $gradeCeilingSalary = null;
+                                if (! empty($levelsForGrade)) {
+                                    $tmpLevels = array_values($levelsForGrade);
+                                    $firstLevel = $tmpLevels[0] ?? null;
+                                    $lastLevel  = $tmpLevels[count($tmpLevels) - 1] ?? null;
+                                }
+                                if ($selectedGradeId && isset($gradeMetaMap[(string) $selectedGradeId])) {
+                                    $gradeBaseSalary = $gradeMetaMap[(string) $selectedGradeId]['base_salary'] ?? null;
+                                    $gradeCeilingSalary = $gradeMetaMap[(string) $selectedGradeId]['ceiling_salary'] ?? null;
+                                }
+
+                                $baseSalaryDisplay = $gradeBaseSalary !== null && $gradeBaseSalary !== ''
+                                    ? (float) $gradeBaseSalary
+                                    : ($firstLevel['salary'] ?? null);
+                                $ceilingSalaryDisplay = $gradeCeilingSalary !== null && $gradeCeilingSalary !== ''
+                                    ? (float) $gradeCeilingSalary
+                                    : ($lastLevel['salary'] ?? null);
+                            ?>
+                            <?php if ($firstLevel && $lastLevel && (string) $firstLevel['id'] === (string) $lastLevel['id']): ?>
+                                <option value="<?= esc($firstLevel['id']) ?>" data-salary="<?= esc($baseSalaryDisplay) ?>" <?= (string) $selectedLevelId === (string) $firstLevel['id'] ? 'selected' : '' ?>>
+                                    Base/Ceiling salary (<?= esc(number_format((float) $baseSalaryDisplay, 2)) ?>)
+                                </option>
+                            <?php elseif ($firstLevel && $lastLevel): ?>
+                                <option value="<?= esc($firstLevel['id']) ?>" data-salary="<?= esc($baseSalaryDisplay) ?>" <?= (string) $selectedLevelId === (string) $firstLevel['id'] ? 'selected' : '' ?>>
+                                    Base salary (<?= esc(number_format((float) $baseSalaryDisplay, 2)) ?>)
+                                </option>
+                            <?php endif; ?>
+
                             <?php foreach ($levelsForGrade as $level): ?>
-                                <option value="<?= esc($level['id']) ?>" data-salary="<?= esc($level['salary']) ?>" <?= (string) $selectedLevelId === (string) $level['id'] ? 'selected' : '' ?>>
+                                <?php
+                                    $isFirst = $firstLevel && (string) $level['id'] === (string) $firstLevel['id'];
+                                    $isLast  = $lastLevel && (string) $level['id'] === (string) $lastLevel['id'];
+                                    $selectedAttr = ((string) $selectedLevelId === (string) $level['id'] && ! $isFirst && ! $isLast) ? 'selected' : '';
+                                ?>
+                                <option value="<?= esc($level['id']) ?>" data-salary="<?= esc($level['salary']) ?>" <?= $selectedAttr ?>>
                                     <?= esc($level['label']) ?> (<?= esc(number_format($level['salary'], 2)) ?>)
                                 </option>
                             <?php endforeach; ?>
+
+                            <?php if ($firstLevel && $lastLevel && (string) $firstLevel['id'] !== (string) $lastLevel['id']): ?>
+                                <option value="<?= esc($lastLevel['id']) ?>" data-salary="<?= esc($ceilingSalaryDisplay) ?>" <?= (string) $selectedLevelId === (string) $lastLevel['id'] ? 'selected' : '' ?>>
+                                    Ceiling salary (<?= esc(number_format((float) $ceilingSalaryDisplay, 2)) ?>)
+                                </option>
+                            <?php endif; ?>
                         </select>
                     </div>
                 </div>
 
                 <div class="col-md-6">
-                    <label for="position_salary" class="">Base salary (ETB)</label>
+                    <label for="position_salary" class=""><?= lang('Hr.baseSalaryEtb') ?></label>
                     <div class="line-input-group d-flex align-items-center border-bottom">
                         <i class="bi bi-currency-dollar fs-5 text-secondary me-3"></i>
                         <input type="number" step="0.01" class="form-control border-0 shadow-none px-0" id="position_salary" name="position_salary" value="<?= esc($positionSalaryValue) ?>" >
@@ -1031,7 +1076,7 @@ if (!is_null($employee->id ?? null)) {
                 </div>
 
                 <div class="col-md-6">
-                    <label for="position_start_date" class="">Effective date</label>
+                    <label for="position_start_date" class=""><?= lang('Hr.effectiveDate') ?></label>
                     <div class="line-input-group d-flex align-items-center border-bottom">
                         <i class="bi bi-calendar-event fs-5 text-secondary me-3"></i>
                         <input type="date" class="form-control border-0 shadow-none px-0" id="position_start_date" name="position_start_date" value="<?= esc($positionStartDate) ?>">
@@ -1039,31 +1084,31 @@ if (!is_null($employee->id ?? null)) {
                 </div>
 
                 <div class="col-md-6">
-                    <label for="position_reason" class="">Change reason</label>
+                    <label for="position_reason" class=""><?= lang('Hr.changeReason') ?></label>
                     <div class="line-input-group d-flex align-items-start border-bottom">
                         <i class="bi bi-chat-text fs-5 text-secondary me-3 mt-1"></i>
-                        <textarea class="form-control border-0 shadow-none px-0" id="position_reason" name="position_reason" rows="2" placeholder="Optional"><?= esc($positionReason) ?></textarea>
+                        <textarea class="form-control border-0 shadow-none px-0" id="position_reason" name="position_reason" rows="2" placeholder="<?= lang('Hr.optional') ?>"><?= esc($positionReason) ?></textarea>
                     </div>
                 </div>
 
                 <div class="col-md-6">
-                    <label for="labour_union_member" class="">Labour union member</label>
+                    <label for="labour_union_member" class=""><?= lang('Hr.labourUnionMember') ?></label>
                     <div class="line-input-group d-flex align-items-center border-bottom">
                         <i class="bi bi-people fs-5 text-secondary me-3"></i>
                         <select class="form-select border-0 shadow-none px-0" id="labour_union_member" name="labour_union_member">
                             <?php $unionStatus = old('labour_union_member', $employee->labour_union_member ?? 0); ?>
-                            <option value="0" <?= $unionStatus == 0 ? 'selected' : '' ?>>No</option>
-                            <option value="1" <?= $unionStatus == 1 ? 'selected' : '' ?>>Yes</option>
+                            <option value="0" <?= $unionStatus == 0 ? 'selected' : '' ?>><?= lang('Hr.no') ?></option>
+                            <option value="1" <?= $unionStatus == 1 ? 'selected' : '' ?>><?= lang('Hr.yes') ?></option>
                         </select>
                     </div>
                 </div>
 
                 <div class="col-md-6">
-                    <label for="provident_fund_plan_code" class="">Provident fund plan</label>
+                    <label for="provident_fund_plan_code" class=""><?= lang('Hr.providentFundPlan') ?></label>
                     <div class="line-input-group d-flex align-items-center border-bottom">
                         <i class="bi bi-piggy-bank fs-5 text-secondary me-3"></i>
                         <select class="form-select border-0 shadow-none px-0" id="provident_fund_plan_code" name="provident_fund_plan_code">
-                            <option value="">Select provident fund plan</option>
+                            <option value=""><?= lang('Hr.selectProvidentFundPlan') ?></option>
                             <?php if (isset($providentFundPlans) && !empty($providentFundPlans)): ?>
                                 <?php foreach ($providentFundPlans as $plan): ?>
                                     <?php $selected = old('provident_fund_plan_code', $employee->provident_fund_plan_code ?? '') == $plan->plan_code ? 'selected' : ''; ?>
@@ -1081,11 +1126,11 @@ if (!is_null($employee->id ?? null)) {
                 </div>
 
                 <div class="col-md-6">
-                    <label for="pension_rule_code" class="">Pension rule</label>
+                    <label for="pension_rule_code" class=""><?= lang('Hr.pensionRule') ?></label>
                     <div class="line-input-group d-flex align-items-center border-bottom">
                         <i class="bi bi-shield-check fs-5 text-secondary me-3"></i>
                         <select class="form-select border-0 shadow-none px-0" id="pension_rule_code" name="pension_rule_code">
-                            <option value="">Select pension rule</option>
+                            <option value=""><?= lang('Hr.selectPensionRule') ?></option>
                             <?php if (isset($pensionRules) && !empty($pensionRules)): ?>
                                 <?php foreach ($pensionRules as $rule): ?>
                                     <?php $selected = old('pension_rule_code', $employee->pension_rule_code ?? '') == $rule->rule_code ? 'selected' : ''; ?>
@@ -1102,7 +1147,7 @@ if (!is_null($employee->id ?? null)) {
                 </div>
 
                 <div class="col-md-12">
-                    <label for="provident_fund_bank_account" class="">Provident fund bank account</label>
+                    <label for="provident_fund_bank_account" class=""><?= lang('Hr.providentFundBankAccount') ?></label>
                     <div class="line-input-group d-flex align-items-center border-bottom">
                         <i class="bi bi-bank fs-5 text-secondary me-3"></i>
                         <input type="text" class="form-control border-0 shadow-none px-0" id="provident_fund_bank_account" name="provident_fund_bank_account" value="<?= old('provident_fund_bank_account', $employee->provident_fund_bank_account ?? '') ?>">
@@ -1121,7 +1166,7 @@ if (!is_null($employee->id ?? null)) {
     <div class="row px-2 mb-4">
         <div class="col-12">
             <button type="button" class="btn btn-primary" onclick="savePayrollSettings()">
-                <i class="bi bi-save me-1"></i> Save payroll settings
+                <i class="bi bi-save me-1"></i> <?= lang('Hr.payrollSettingsSave') ?>
             </button>
         </div>
     </div>
@@ -1129,21 +1174,21 @@ if (!is_null($employee->id ?? null)) {
     <!-- Bank Accounts Section -->
     <h4 class="fs-6 fw-bold d-flex align-items-center pt-3 pb-3 mb-3 text-dark">
         <i data-lucide="credit-card" class="me-2 text-info" style="width:18px;"></i>
-        <span>Bank accounts</span>
+        <span><?= lang('Hr.bankAccounts') ?></span>
     </h4>
 
     <div class="card mb-4">
         <div class="card-body">
             <div class="d-flex justify-content-between align-items-center mb-3">
-                <h6 class="mb-0">Employee bank accounts</h6>
+                <h6 class="mb-0"><?= lang('Hr.employeeBankAccounts') ?></h6>
                 <button type="button" class="btn btn-outline-primary btn-sm rounded-pill" 
                     hx-get="<?= $adminLink . 'addBankAccount/' . esc($hash_id ?? $employee->hash_id ?? '') ?>"
                     hx-target="#modals-container"
                     hx-trigger="click"
                     hx-swap="innerHTML"
-                    <?= empty($hash_id ?? $employee->hash_id ?? '') ? 'disabled title="Save employee first"' : '' ?>
+                    <?= empty($hash_id ?? $employee->hash_id ?? '') ? 'disabled title="' . esc(lang('Hr.saveEmployee')) . '"' : '' ?>
                     _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                    <i class="bi bi-plus-circle me-1"></i> Add bank account
+                    <i class="bi bi-plus-circle me-1"></i> <?= lang('Hr.addBankAccount') ?>
                 </button>
             </div>
             
@@ -1151,16 +1196,16 @@ if (!is_null($employee->id ?? null)) {
                 <table class="table table-borderless table-hover align-middle table-sm" id="bank-accounts-table">
                     <thead>
                         <tr>
-                            <th class="px-4 py-3">Bank</th>
-                            <th class="px-4 py-3">Account number</th>
-                            <th class="px-4 py-3">Primary</th>
-                            <th class="px-4 py-3">Status</th>
-                            <th class="px-4 py-3 text-end">Actions</th>
+                            <th class="px-4 py-3"><?= lang('Hr.bank') ?></th>
+                            <th class="px-4 py-3"><?= lang('Hr.accountNumber') ?></th>
+                            <th class="px-4 py-3"><?= lang('Hr.primaryAccount') ?></th>
+                            <th class="px-4 py-3"><?= lang('Hr.status') ?></th>
+                            <th class="px-4 py-3 text-end"><?= lang('Hr.actions') ?></th>
                         </tr>
                     </thead>
                     <tbody>
                         <tr>
-                            <td colspan="5" class="text-center text-muted py-4">No bank accounts added yet</td>
+                            <td colspan="5" class="text-center text-muted py-4"><?= lang('Hr.noBankAccountsAddedYet') ?></td>
                         </tr>
                     </tbody>
                 </table>
@@ -1171,21 +1216,21 @@ if (!is_null($employee->id ?? null)) {
     <!-- Benefits Section -->
     <h4 class="fs-6 fw-bold d-flex align-items-center pt-3 pb-3 mb-3 text-dark">
         <i data-lucide="gift" class="me-2 text-info" style="width:18px;"></i>
-        <span>Employee benefits</span>
+        <span><?= lang('Hr.benefits') ?></span>
     </h4>
     
     <div class="card mb-4">
         <div class="card-body">
             <div class="d-flex justify-content-between align-items-center mb-3">
-                <h6 class="mb-0">Active benefits</h6>
+                <h6 class="mb-0"><?= lang('Hr.benefits') ?></h6>
                 <button type="button" class="btn btn-outline-primary btn-sm rounded-pill" 
                     hx-get="<?= $adminLink . 'addBenefit/' . esc($hash_id ?? $employee->hash_id ?? '') ?>"
                     hx-target="#modals-container"
                     hx-trigger="click"
                     hx-swap="innerHTML"
-                    <?= empty($hash_id ?? $employee->hash_id ?? '') ? 'disabled title="Save employee first"' : '' ?>
+                    <?= empty($hash_id ?? $employee->hash_id ?? '') ? 'disabled title="' . esc(lang('Hr.saveEmployee')) . '"' : '' ?>
                     _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                    <i class="bi bi-plus-circle me-1"></i> Add benefit
+                    <i class="bi bi-plus-circle me-1"></i> <?= lang('Hr.addBenefit') ?>
                 </button>
             </div>
             
@@ -1193,29 +1238,30 @@ if (!is_null($employee->id ?? null)) {
                 <table class="table table-borderless table-hover align-middle table-sm" id="benefits-table">
                     <thead>
                         <tr>
-                            <th class="px-4 py-3">Benefit type</th>
-                            <th class="px-4 py-3">Effective date</th>
-                            <th class="px-4 py-3">End date</th>
-                            <th class="px-4 py-3">Status</th>
-                            <th class="px-4 py-3 text-end">Actions</th>
+                            <th class="px-4 py-3"><?= lang('Hr.benefitType') ?></th>
+                            <th class="px-4 py-3"><?= lang('Hr.effectiveDate') ?></th>
+                            <th class="px-4 py-3"><?= lang('Hr.endDate') ?></th>
+                            <th class="px-4 py-3"><?= lang('Hr.status') ?></th>
+                            <th class="px-4 py-3 text-end"><?= lang('Hr.actions') ?></th>
                         </tr>
                     </thead>
                     <tbody>
                         <tr>
-                            <td colspan="6" class="text-center text-muted py-4">No benefits assigned yet</td>
+                            <td colspan="6" class="text-center text-muted py-4"><?= lang('Hr.noBenefitsAssignedYet') ?></td>
                         </tr>
                     </tbody>
                 </table>
             </div>
         </div>
     </div>
+
 <!-- Employee Deductions Section -->
 <div class="col-12">
     <div class="card border-0 shadow-sm">
         <div class="card-header bg-white border-bottom-0 py-3">
             <div class="d-flex justify-content-between align-items-center">
                 <h6 class="mb-0 fw-semibold text-dark">
-                    <i class="bi bi-dash-circle text-danger me-2"></i>Employee deductions
+                    <i class="bi bi-dash-circle text-danger me-2"></i><?= lang('Hr.deductions') ?>
                 </h6>
                 <button type="button" 
                     class="btn btn-sm btn-outline-danger rounded-pill"
@@ -1223,9 +1269,9 @@ if (!is_null($employee->id ?? null)) {
                     hx-target="#modals-container"
                     hx-trigger="click"
                     hx-swap="innerHTML"
-                    <?= empty($hash_id ?? $employee->hash_id ?? '') ? 'disabled title="Save employee first"' : '' ?>
+                    <?= empty($hash_id ?? $employee->hash_id ?? '') ? 'disabled title="' . esc(lang('Hr.saveEmployee')) . '"' : '' ?>
                     _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                    <i class="bi bi-dash-circle me-1"></i> Add deduction
+                    <i class="bi bi-dash-circle me-1"></i> <?= lang('Hr.addDeduction') ?>
                 </button>
             </div>
         </div>
@@ -1235,16 +1281,16 @@ if (!is_null($employee->id ?? null)) {
                 <table class="table table-borderless table-hover align-middle table-sm" id="deductions-table">
                     <thead>
                         <tr>
-                            <th class="px-4 py-3">Deduction type</th>
-                            <th class="px-4 py-3">Effective date</th>
-                            <th class="px-4 py-3">End date</th>
-                            <th class="px-4 py-3">Status</th>
-                            <th class="px-4 py-3 text-end">Actions</th>
+                            <th class="px-4 py-3"><?= lang('Hr.deductionType') ?></th>
+                            <th class="px-4 py-3"><?= lang('Hr.effectiveDate') ?></th>
+                            <th class="px-4 py-3"><?= lang('Hr.endDate') ?></th>
+                            <th class="px-4 py-3"><?= lang('Hr.status') ?></th>
+                            <th class="px-4 py-3 text-end"><?= lang('Hr.actions') ?></th>
                         </tr>
                     </thead>
                     <tbody>
                         <tr>
-                            <td colspan="6" class="text-center text-muted py-4">No deductions assigned yet</td>
+                            <td colspan="6" class="text-center text-muted py-4"><?= lang('Hr.noDeductionsAssignedYet') ?></td>
                         </tr>
                     </tbody>
                 </table>
@@ -1255,21 +1301,21 @@ if (!is_null($employee->id ?? null)) {
     <!-- Vehicle Assignment Section -->
     <h4 class="fs-6 fw-bold d-flex align-items-center pt-3 pb-3 mb-3 text-dark">
         <i data-lucide="car" class="me-2 text-info" style="width:18px;"></i>
-        <span>Vehicle assignment</span>
+        <span><?= lang('Hr.vehicles') ?></span>
     </h4>
 
     <div class="card mb-4">
         <div class="card-body">
             <div class="d-flex justify-content-between align-items-center mb-3">
-                <h6 class="mb-0">Assigned vehicles</h6>
+                <h6 class="mb-0"><?= lang('Hr.vehicles') ?></h6>
                 <button type="button" class="btn btn-outline-primary btn-sm rounded-pill" 
                     hx-get="<?= $adminLink . 'assignVehicle/' . esc($hash_id ?? $employee->hash_id ?? '') ?>"
                     hx-target="#modals-container"
                     hx-trigger="click"
                     hx-swap="innerHTML"
-                    <?= empty($hash_id ?? $employee->hash_id ?? '') ? 'disabled title="Save employee first"' : '' ?>
+                    <?= empty($hash_id ?? $employee->hash_id ?? '') ? 'disabled title="' . esc(lang('Hr.saveEmployee')) . '"' : '' ?>
                     _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                    <i class="bi bi-plus-circle me-1"></i> Assign vehicle
+                    <i class="bi bi-plus-circle me-1"></i> <?= lang('Hr.assignVehicle') ?>
                 </button>
             </div>
             
@@ -1277,17 +1323,17 @@ if (!is_null($employee->id ?? null)) {
                 <table class="table table-borderless table-hover align-middle table-sm" id="vehicles-assignment-table">
                     <thead>
                         <tr>
-                            <th class="px-4 py-3">Vehicle</th>
-                            <th class="px-4 py-3">Plate number</th>
-                            <th class="px-4 py-3">Assigned date</th>
-                            <th class="px-4 py-3">Return date</th>
-                            <th class="px-4 py-3">Status</th>
-                            <th class="px-4 py-3 text-end">Actions</th>
+                            <th class="px-4 py-3"><?= lang('Hr.vehicle') ?></th>
+                            <th class="px-4 py-3"><?= lang('Hr.plateNumber') ?></th>
+                            <th class="px-4 py-3"><?= lang('Hr.assignedDate') ?></th>
+                            <th class="px-4 py-3"><?= lang('Hr.returnDate') ?></th>
+                            <th class="px-4 py-3"><?= lang('Hr.status') ?></th>
+                            <th class="px-4 py-3 text-end"><?= lang('Hr.actions') ?></th>
                         </tr>
                     </thead>
                     <tbody>
                         <tr>
-                            <td colspan="7" class="text-center text-muted py-4">No vehicles assigned yet</td>
+                            <td colspan="7" class="text-center text-muted py-4"><?= lang('Hr.noVehiclesAssignedYet') ?></td>
                         </tr>
                     </tbody>
                 </table>
@@ -1298,12 +1344,33 @@ if (!is_null($employee->id ?? null)) {
 
 
 <script>
+        var payrollStrings = {
+            notAvailable: <?= json_encode(lang('Hr.notAvailable')) ?>,
+            unknown: <?= json_encode(lang('Hr.unknown')) ?>,
+            present: <?= json_encode(lang('Hr.present')) ?>,
+            current: <?= json_encode(lang('Hr.current')) ?>,
+            yes: <?= json_encode(lang('Hr.yes')) ?>,
+            no: <?= json_encode(lang('Hr.no')) ?>,
+            statusActive: <?= json_encode(lang('Hr.employmentStatusActive')) ?>,
+            returnAction: <?= json_encode(lang('Hr.returnAction')) ?>,
+            returning: <?= json_encode(lang('Hr.returning')) ?>,
+            removeBenefitTitle: <?= json_encode(lang('Hr.removeBenefit')) ?>,
+            removeDeductionTitle: <?= json_encode(lang('Hr.removeDeduction')) ?>,
+            returnVehicleModalElementsNotFound: <?= json_encode(lang('Hr.returnVehicleModalElementsNotFound')) ?>,
+            returnVehicleFormElementsNotFound: <?= json_encode(lang('Hr.returnVehicleFormElementsNotFound')) ?>,
+            pleaseSelectReturnDate: <?= json_encode(lang('Hr.pleaseSelectReturnDate')) ?>,
+            errorLoadingModal: <?= json_encode(lang('Hr.failedToLoadConfirmationModal')) ?>,
+            htmxErrorPrefix: <?= json_encode(lang('Hr.genericErrorPrefix')) ?>,
+            errorReturningVehiclePrefix: <?= json_encode(lang('Hr.errorReturningVehiclePrefix')) ?>,
+            errorReturningVehicleGeneric: <?= json_encode(lang('Hr.errorReturningVehicleGeneric')) ?>,
+            selectedIdPrefix: <?= json_encode(lang('Hr.selectedIdPrefix')) ?>,
+        };
+
         (function () {
             const positionsMeta = <?= json_encode($positionsMetaMap ?? [], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) ?>;
             const levelsByGrade = <?= json_encode($levelsGrouped ?? [], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) ?>;
             const gradeMeta     = <?= json_encode($gradeMetaMap ?? [], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) ?>;
             const defaultLevelText = <?= json_encode($selectLevelLabel ?? 'Select level') ?>;
-
             const positionSelect   = document.getElementById('position_id');
             const gradeSelect      = document.getElementById('position_grade_id');
             const levelSelect      = document.getElementById('position_level_id');
@@ -1361,16 +1428,76 @@ if (!is_null($employee->id ?? null)) {
                     return;
                 }
 
-                levelsByGrade[gradeId].forEach((level) => {
-                    const option      = document.createElement('option');
-                    option.value      = level.id;
-                    option.dataset.salary = level.salary;
-                    option.textContent    = `${level.label} (${formatSalaryDisplay(level.salary)})`;
-                    if (presetLevelId && String(presetLevelId) === String(level.id)) {
+                const gradeLevels = Array.isArray(levelsByGrade[gradeId]) ? levelsByGrade[gradeId] : [];
+                if (!gradeLevels.length) {
+                    levelSelect.dataset.selected = '';
+                    return;
+                }
+
+                const firstLevel = gradeLevels[0] || null;
+                const lastLevel  = gradeLevels[gradeLevels.length - 1] || null;
+                const hasSingleLevel = firstLevel && lastLevel && String(firstLevel.id) === String(lastLevel.id);
+
+                const meta = gradeMeta && gradeMeta[gradeId] ? gradeMeta[gradeId] : null;
+                const baseSalary = meta && meta.base_salary !== null && meta.base_salary !== undefined && meta.base_salary !== ''
+                    ? meta.base_salary
+                    : (firstLevel ? firstLevel.salary : '');
+                const ceilingSalary = meta && meta.ceiling_salary !== null && meta.ceiling_salary !== undefined && meta.ceiling_salary !== ''
+                    ? meta.ceiling_salary
+                    : (lastLevel ? lastLevel.salary : '');
+
+                const addOption = (value, salary, text, selected) => {
+                    const option = document.createElement('option');
+                    option.value = value;
+                    option.dataset.salary = salary;
+                    option.textContent = text;
+                    if (selected) {
                         option.selected = true;
                     }
                     levelSelect.appendChild(option);
+                };
+
+                if (hasSingleLevel) {
+                    addOption(
+                        firstLevel.id,
+                        baseSalary,
+                        `Base/Ceiling salary (${formatSalaryDisplay(baseSalary)})`,
+                        presetLevelId && String(presetLevelId) === String(firstLevel.id)
+                    );
+                    levelSelect.dataset.selected = presetLevelId || '';
+                    return;
+                }
+
+                if (firstLevel) {
+                    addOption(
+                        firstLevel.id,
+                        baseSalary,
+                        `Base salary (${formatSalaryDisplay(baseSalary)})`,
+                        presetLevelId && String(presetLevelId) === String(firstLevel.id)
+                    );
+                }
+
+                gradeLevels.forEach((level) => {
+                    const isFirst = firstLevel && String(level.id) === String(firstLevel.id);
+                    const isLast  = lastLevel && String(level.id) === String(lastLevel.id);
+                    const shouldPreventDuplicateSelected = presetLevelId && (isFirst || isLast);
+
+                    addOption(
+                        level.id,
+                        level.salary,
+                        `${level.label} (${formatSalaryDisplay(level.salary)})`,
+                        ! shouldPreventDuplicateSelected && presetLevelId && String(presetLevelId) === String(level.id)
+                    );
                 });
+
+                if (lastLevel) {
+                    addOption(
+                        lastLevel.id,
+                        ceilingSalary,
+                        `Ceiling salary (${formatSalaryDisplay(ceilingSalary)})`,
+                        presetLevelId && String(presetLevelId) === String(lastLevel.id)
+                    );
+                }
 
                 levelSelect.dataset.selected = presetLevelId || '';
             };
@@ -1499,7 +1626,7 @@ if (!is_null($employee->id ?? null)) {
             
             if (!currentEmployeeId) {
                 console.warn('[PAYROLL][SAVE] currentEmployeeId is not set; user must save the employee first.');
-                setPayrollMessage('warning', 'Please save the employee first before saving payroll settings.');
+                setPayrollMessage('warning', payrollStrings.saveEmployeeFirst);
                 return;
             }
 
@@ -1511,7 +1638,7 @@ if (!is_null($employee->id ?? null)) {
                     hasPensionRuleEl: !!pensionRuleEl,
                     hasPfBankEl: !!pfBankEl,
                 });
-                setPayrollMessage('error', 'Form elements not found. Please refresh the page and try again.');
+                setPayrollMessage('error', payrollStrings.formElementsNotFound);
                 return;
             }
             
@@ -1596,16 +1723,16 @@ if (!is_null($employee->id ?? null)) {
             .then(data => {
                 console.log('[PAYROLL][SAVE] Parsed JSON response from savePayrollSettings:', data);
                 if (data.success) {
-                    setPayrollMessage('success', 'Payroll settings saved successfully.');
+                    setPayrollMessage('success', payrollStrings.savedSuccessfully);
                     loadPayrollSettings();
                 } else {
                     console.warn('[PAYROLL][SAVE] Backend reported failure:', data);
-                    setPayrollMessage('error', data.message || 'Unknown error while saving payroll settings.');
+                    setPayrollMessage('error', data.message || payrollStrings.unknownError);
                 }
             })
             .catch(error => {
                 console.error('[PAYROLL][SAVE] Fetch/processing error while saving payroll settings:', error);
-                setPayrollMessage('error', 'An error occurred while saving payroll settings: ' + error.message);
+                setPayrollMessage('error', payrollStrings.errorOccurredPrefix + ' ' + error.message);
             });
         }
 
@@ -1748,28 +1875,28 @@ if (!is_null($employee->id ?? null)) {
             tbody.innerHTML = '';
             
             if (data.success === false) {
-                tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-4">Error loading bank accounts</td></tr>';
+                tbody.innerHTML = `<tr><td colspan="5" class="text-center text-muted py-4"><?= esc(lang('Hr.errorLoadingBankAccounts')) ?></td></tr>`;
                 return;
             }
             
             const accounts = Array.isArray(data) ? data : (data.data || data);
             
             if (!accounts || accounts.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-4">No bank accounts added yet</td></tr>';
+                tbody.innerHTML = `<tr><td colspan="5" class="text-center text-muted py-4"><?= esc(lang('Hr.noBankAccountsAddedYet')) ?></td></tr>`;
             } else {
                 accounts.forEach(account => {
                     const isPrimary = String(account.is_primary) === '1';
                     tbody.innerHTML += `
                         <tr>
-                            <td class="px-4 py-2">${account.name || 'N/A'}</td>
+                            <td class="px-4 py-2">${account.name || payrollStrings.notAvailable}</td>
                             <td class="px-4 py-2">${account.account_number}</td>
                             <td class="px-4 py-2">
                                 <span class="badge ${isPrimary ? 'bg-success-subtle text-success-emphasis' : 'bg-secondary-subtle text-secondary-emphasis'} rounded-pill">
-                                    ${isPrimary ? 'Yes' : 'No'}
+                                    ${isPrimary ? payrollStrings.yes : payrollStrings.no}
                                 </span>
                             </td>
                             <td class="px-4 py-2">
-                                <span class="badge bg-success-subtle text-success-emphasis rounded-pill">${account.status || 'Active'}</span>
+                                <span class="badge bg-success-subtle text-success-emphasis rounded-pill">${account.status || payrollStrings.statusActive}</span>
                             </td>
                             <td class="text-end px-4 py-2">
                                 <button type="button" class="btn btn-sm btn-outline-danger" onclick="removeBankAccount(${account.id})"> <i class="bi bi-trash"></i></button>
@@ -1780,12 +1907,12 @@ if (!is_null($employee->id ?? null)) {
             }
         } catch (parseError) {
             const tbody = document.querySelector('#bank-accounts-table tbody');
-            tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-4">Error parsing response</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-4"><?= esc(lang('Hr.errorParsingResponse')) ?></td></tr>';
         }
     })
     .catch(error => {
         const tbody = document.querySelector('#bank-accounts-table tbody');
-        tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-4">Network error loading bank accounts</td></tr>';
+        tbody.innerHTML = `<tr><td colspan="5" class="text-center text-muted py-4"><?= esc(lang('Hr.networkErrorLoadingBankAccounts')) ?></td></tr>`;
     });
 }
 
@@ -1800,26 +1927,26 @@ if (!is_null($employee->id ?? null)) {
                 tbody.innerHTML = '';
                 
                 if (data.success === false) {
-                    tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4">Error loading benefits</td></tr>';
+                    tbody.innerHTML = `<tr><td colspan="6" class="text-center text-muted py-4"><?= esc(lang('Hr.errorLoadingBenefits')) ?></td></tr>`;
                     return;
                 }
                 
                 const benefits = Array.isArray(data) ? data : (data.data || data);
                 
                 if (!benefits || benefits.length === 0) {
-                        tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4">No benefits assigned yet</td></tr>';
+                        tbody.innerHTML = `<tr><td colspan="6" class="text-center text-muted py-4"><?= esc(lang('Hr.noBenefitsAssignedYet')) ?></td></tr>`;
                     } else {
                     benefits.forEach(benefit => {
                             tbody.innerHTML += `
                                 <tr>
                                     <td class="px-4 py-2">${benefit.benefit_name || benefit.name}</td>
                                     <td class="px-4 py-2">${benefit.effective_date}</td>
-                                    <td class="px-4 py-2">${benefit.end_date || 'N/A'}</td>
+                                    <td class="px-4 py-2">${benefit.end_date || payrollStrings.notAvailable}</td>
                                     <td class="px-4 py-2">
-                                        <span class="badge bg-success-subtle text-success-emphasis rounded-pill">${benefit.status || 'Active'}</span>
+                                        <span class="badge bg-success-subtle text-success-emphasis rounded-pill">${benefit.status || payrollStrings.statusActive}</span>
                                     </td>
                                     <td class="text-end px-4 py-2">
-                    <button type="button" class="btn btn-sm btn-outline-danger" onclick="removeBenefit('${benefit.hash_id}')" title="Remove Benefit">
+                    <button type="button" class="btn btn-sm btn-outline-danger" onclick="removeBenefit('${benefit.hash_id}')" title="${payrollStrings.removeBenefitTitle}">
                         <i class="bi bi-trash"></i>
                     </button>                                    </td>
                                 </tr>
@@ -1830,7 +1957,7 @@ if (!is_null($employee->id ?? null)) {
             .catch(error => {
                 console.error('Error loading benefits:', error);
                 const tbody = document.querySelector('#benefits-table tbody');
-                tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4">Error loading benefits</td></tr>';
+                tbody.innerHTML = `<tr><td colspan="6" class="text-center text-muted py-4"><?= esc(lang('Hr.errorLoadingBenefits')) ?></td></tr>`;
             });
         }
         function loadDeductions() {
@@ -1844,26 +1971,26 @@ if (!is_null($employee->id ?? null)) {
         tbody.innerHTML = '';
         
         if (data.success === false) {
-            tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4">Error loading deductions</td></tr>';
+            tbody.innerHTML = `<tr><td colspan="6" class="text-center text-muted py-4"><?= esc(lang('Hr.errorLoadingDeductions')) ?></td></tr>`;
             return;
         }
         
         const deductions = Array.isArray(data) ? data : (data.data || data);
         
         if (!deductions || deductions.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4">No deductions assigned yet</td></tr>';
+            tbody.innerHTML = `<tr><td colspan="6" class="text-center text-muted py-4"><?= esc(lang('Hr.noDeductionsAssignedYet')) ?></td></tr>`;
         } else {
             deductions.forEach(deduction => {
                 tbody.innerHTML += `
                     <tr>
                         <td class="px-4 py-2">${deduction.deduction_name || deduction.name}</td>
                         <td class="px-4 py-2">${deduction.effective_date}</td>
-                        <td class="px-4 py-2">${deduction.end_date || 'N/A'}</td>
+                        <td class="px-4 py-2">${deduction.end_date || payrollStrings.notAvailable}</td>
                         <td class="px-4 py-2">
-                            <span class="badge bg-success-subtle text-success-emphasis rounded-pill">${deduction.status || 'Active'}</span>
+                            <span class="badge bg-success-subtle text-success-emphasis rounded-pill">${deduction.status || payrollStrings.statusActive}</span>
                         </td>
                         <td class="text-end px-4 py-2">
-                            <button type="button" class="btn btn-sm btn-outline-danger" onclick="removeDeduction('${deduction.hash_id}')" title="Remove Deduction">
+                            <button type="button" class="btn btn-sm btn-outline-danger" onclick="removeDeduction('${deduction.hash_id}')" title="${payrollStrings.removeDeductionTitle}">
                                 <i class="bi bi-trash"></i>
                             </button>
                         </td>
@@ -1875,7 +2002,7 @@ if (!is_null($employee->id ?? null)) {
     .catch(error => {
         console.error('Error loading deductions:', error);
         const tbody = document.querySelector('#deductions-table tbody');
-        tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4">Error loading deductions</td></tr>';
+        tbody.innerHTML = `<tr><td colspan="6" class="text-center text-muted py-4"><?= esc(lang('Hr.errorLoadingDeductions')) ?></td></tr>`;
     });
 }
 
@@ -1896,7 +2023,7 @@ function removeDeduction(deductionHashId) {
     })
     .catch(error => {
         console.error('Error loading modal:', error);
-        alert('Failed to load confirmation modal');
+        alert(payrollStrings.errorLoadingModal);
     });
 }
 
@@ -1906,16 +2033,16 @@ function openDeductionModal() {
     
     if (!employeeHashId) {
         if (window.location.pathname.includes('/employees/create')) {
-            showToast('warning', 'Please save employee first');
+            showToast('warning', <?= json_encode(lang('Hr.payrollSettingsSaveEmployeeFirst')) ?>);
             return;
         }
-        showToast('error', 'Employee not loaded properly');
+        showToast('error', <?= json_encode(lang('Hr.employeeNotLoadedProperly')) ?>);
         return;
     }
 
     const btn = document.querySelector('[onclick="openDeductionModal()"]');
     const originalHtml = btn.innerHTML;
-    btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Loading...';
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span> ' + <?= json_encode(lang('Hr.loading')) ?>;
     btn.disabled = true;
 
     fetch(`<?= site_url(ADMIN_AREA . '/hr/employees/addDeduction') ?>/${employeeHashId}`)
@@ -1928,7 +2055,7 @@ function openDeductionModal() {
         })
         .catch(error => {
             console.error('Error loading deduction modal:', error);
-            showToast('error', 'Failed to load deduction form');
+            showToast('error', <?= json_encode(lang('Hr.failedToLoadDeductionForm')) ?>);
         })
         .finally(() => {
             btn.innerHTML = originalHtml;
@@ -1948,27 +2075,27 @@ function loadVehicleAssignments() {
                 tbody.innerHTML = '';
                 
                 if (data.success === false) {
-                    tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-4">Error loading vehicle assignments</td></tr>';
+                    tbody.innerHTML = `<tr><td colspan="7" class="text-center text-muted py-4"><?= esc(lang('Hr.errorLoadingVehicleAssignments')) ?></td></tr>`;
                     return;
                 }
                 
                 const assignments = Array.isArray(data) ? data : (data.data || data);
                 
                 if (!assignments || assignments.length === 0) {
-                    tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-4">No vehicles assigned yet</td></tr>';
+                    tbody.innerHTML = `<tr><td colspan="7" class="text-center text-muted py-4"><?= esc(lang('Hr.noVehiclesAssignedYet')) ?></td></tr>`;
                 } else {
                     assignments.forEach(assignment => {
                         tbody.innerHTML += `
                             <tr>
-                                <td class="px-4 py-2">${assignment.vehicle_type || 'N/A'}</td>
-                                <td class="px-4 py-2">${assignment.plate_number || 'N/A'}</td>
+                                <td class="px-4 py-2">${assignment.vehicle_type || payrollStrings.notAvailable}</td>
+                                <td class="px-4 py-2">${assignment.plate_number || payrollStrings.notAvailable}</td>
                                 <td class="px-4 py-2">${assignment.assigned_date}</td>
-                                <td class="px-4 py-2">${assignment.return_date || 'Current'}</td>
+                                <td class="px-4 py-2">${assignment.return_date || payrollStrings.current}</td>
                                 <td class="px-4 py-2">
-                                    <span class="badge bg-success-subtle text-success-emphasis rounded-pill">${assignment.status || 'Active'}</span>
+                                    <span class="badge bg-success-subtle text-success-emphasis rounded-pill">${assignment.status || payrollStrings.statusActive}</span>
                                 </td>
                                 <td class="text-end px-4 py-2">
-                                    <button type="button" class="btn btn-sm btn-outline-warning" onclick="returnVehicle('${assignment.hash_id}')">Return</button>                                </td>
+                                    <button type="button" class="btn btn-sm btn-outline-warning" onclick="returnVehicle('${assignment.hash_id}')">${payrollStrings.returnAction}</button>                                </td>
                             </tr>
                         `;
                     });
@@ -1977,7 +2104,7 @@ function loadVehicleAssignments() {
             .catch(error => {
                 console.error('Error loading vehicle assignments:', error);
                 const tbody = document.querySelector('#vehicles-assignment-table tbody');
-                tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-4">Error loading vehicle assignments</td></tr>';
+                tbody.innerHTML = `<tr><td colspan="7" class="text-center text-muted py-4"><?= esc(lang('Hr.errorLoadingVehicleAssignments')) ?></td></tr>`;
             });
 }
 
@@ -1999,7 +2126,7 @@ function removeBankAccount(accountId) {
     })
     .catch(error => {
         console.error('Error loading modal:', error);
-        alert('Failed to load confirmation modal');
+        alert(payrollStrings.errorLoadingModal);
     });
 }
 
@@ -2027,7 +2154,7 @@ function removeBenefit(benefitHashId) {
     })
     .catch(error => {
         console.error('Error loading modal:', error);
-        alert('Failed to load confirmation modal');
+        alert(payrollStrings.errorLoadingModal);
     });
 }
 
@@ -2037,7 +2164,7 @@ function returnVehicle(assignmentHashId) {
     const modalEl = document.getElementById('returnVehicleModal');
     
     if (!assignmentIdEl || !returnDateEl || !modalEl) {
-        console.error('Return vehicle modal elements not found');
+        console.error(payrollStrings.returnVehicleModalElementsNotFound);
         return;
     }
     
@@ -2073,7 +2200,7 @@ function confirmReturnVehicle() {
     const returnDateEl = document.getElementById('returnDate');
     
     if (!assignmentIdEl || !returnDateEl) {
-        console.error('Return vehicle form elements not found');
+        console.error(payrollStrings.returnVehicleFormElementsNotFound);
         return;
     }
     
@@ -2081,15 +2208,15 @@ function confirmReturnVehicle() {
     const returnDate = returnDateEl.value;
     
     if (!returnDate) {
-        alert('Please select a return date');
+        alert(payrollStrings.pleaseSelectReturnDate);
         return;
     }
     
     const submitBtn = document.getElementById('confirmReturnBtn');
     const originalText = submitBtn.innerHTML;
-    submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status"></span>Returning...';
+    submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status"></span>' + payrollStrings.returning;
     submitBtn.disabled = true;
-    
+
     const url = `<?= site_url(ADMIN_AREA . '/hr/employees/returnVehicle') ?>/${assignmentHashId}`;
     
     fetch(url, {
@@ -2109,12 +2236,12 @@ function confirmReturnVehicle() {
           
             loadVehicleAssignments();
         } else {
-            showNotification('Error: ' + data.message, 'error');
+            showNotification(payrollStrings.errorReturningVehiclePrefix + ' ' + (data.message || ''), 'error');
         }
     })
     .catch(error => {
-        console.error('Error:', error);
-        showNotification('An error occurred while returning the vehicle', 'error');
+        console.error(payrollStrings.errorReturningVehiclePrefix, error);
+        showNotification(payrollStrings.errorReturningVehicleGeneric, 'error');
     })
     .finally(() => {
         submitBtn.innerHTML = originalText;
@@ -2192,7 +2319,7 @@ document.addEventListener('DOMContentLoaded', function() {
                         <h4 class="fs-6 fw-bold mb-1"><?= esc(ucfirst(str_replace('_', ' ', $policeDocument->document_type))) ?></h4>
                         <p class="text-muted mb-1"><?= esc($policeDocument->document_number) ?></p>
                         <small class="text-muted d-block">
-                            <?= lang('Hr.uploaded') ?>: <?= $policeDocument->uploaded_at ? date('M d, Y', strtotime($policeDocument->uploaded_at)) : 'Unknown' ?>
+                            <?= lang('Hr.uploaded') ?>: <?= $policeDocument->uploaded_at ? date('M d, Y', strtotime($policeDocument->uploaded_at)) : lang('Hr.unknown') ?>
                             <?php if (isset($policeDocument->status) && $policeDocument->status): ?>
                                 <span class="badge bg-<?= $policeDocument->status === 'approved' ? 'success' : 'warning' ?>">
                                     <?= esc(ucfirst($policeDocument->status)) ?>
@@ -2266,7 +2393,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     <i data-lucide="paperclip"></i>
                 </div>
                 <div class="col">
-                    <div class="text-muted">No police document available</div>
+                    <div class="text-muted"><?= lang('Hr.noPoliceDocument') ?></div>
                 </div>
             </div>
             <?php if (! empty($hash_id) && auth()->user()->inGroup('superadmin', 'admin', 'ceo', 'hr_manager')): ?>
@@ -2293,9 +2420,9 @@ document.addEventListener('DOMContentLoaded', function() {
                 <div class="col d-flex align-items-start gap-2">
                     <div>
                         <h4 class="fs-6 fw-bold mb-1"><?= esc(ucfirst(str_replace('_', ' ', $medicalDocument->document_type))) ?></h4>
-                        <p class="text-muted mb-1"><?= esc($medicalDocument->document_number) ?: 'No document number' ?></p>
+                        <p class="text-muted mb-1"><?= esc($medicalDocument->document_number) ?: lang('Hr.noDocumentNumber') ?></p>
                         <small class="text-muted d-block">
-                            <?= lang('Hr.uploaded') ?>: <?= $medicalDocument->uploaded_at ? date('M d, Y', strtotime($medicalDocument->uploaded_at)) : 'Unknown' ?>
+                            <?= lang('Hr.uploaded') ?>: <?= $medicalDocument->uploaded_at ? date('M d, Y', strtotime($medicalDocument->uploaded_at)) : lang('Hr.unknown') ?>
                             <?php if (isset($medicalDocument->status) && $medicalDocument->status): ?>
                                 <span class="badge bg-<?= $medicalDocument->status === 'approved' ? 'success' : 'warning' ?>">
                                     <?= esc(ucfirst($medicalDocument->status)) ?>
@@ -2369,7 +2496,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     <i data-lucide="paperclip"></i>
                 </div>
                 <div class="col">
-                    <div class="text-muted">No medical certificate available</div>
+                    <div class="text-muted"><?= lang('Hr.noMedicalCertificate') ?></div>
                 </div>
             </div>
             <?php if (! empty($hash_id) && auth()->user()->inGroup('superadmin', 'admin', 'ceo', 'hr_manager')): ?>
@@ -2396,9 +2523,9 @@ document.addEventListener('DOMContentLoaded', function() {
                 <div class="col d-flex align-items-start gap-2">
                     <div>
                         <h4 class="fs-6 fw-bold mb-1"><?= esc(ucfirst(str_replace('_', ' ', $personalGuarantorDocument->document_type))) ?></h4>
-                        <p class="text-muted mb-1"><?= esc($personalGuarantorDocument->document_number) ?: 'No document number' ?></p>
+                        <p class="text-muted mb-1"><?= esc($personalGuarantorDocument->document_number) ?: lang('Hr.noDocumentNumber') ?></p>
                         <small class="text-muted d-block">
-                            <?= lang('Hr.uploaded') ?>: <?= $personalGuarantorDocument->uploaded_at ? date('M d, Y', strtotime($personalGuarantorDocument->uploaded_at)) : 'Unknown' ?>
+                            <?= lang('Hr.uploaded') ?>: <?= $personalGuarantorDocument->uploaded_at ? date('M d, Y', strtotime($personalGuarantorDocument->uploaded_at)) : lang('Hr.unknown') ?>
                             <?php if (isset($personalGuarantorDocument->status) && $personalGuarantorDocument->status): ?>
                                 <span class="badge bg-<?= $personalGuarantorDocument->status === 'approved' ? 'success' : 'warning' ?>">
                                     <?= esc(ucfirst($personalGuarantorDocument->status)) ?>
@@ -2472,7 +2599,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     <i data-lucide="paperclip"></i>
                 </div>
                 <div class="col">
-                    <div class="text-muted">No personal guarantor document available</div>
+                    <div class="text-muted"><?= lang('Hr.noPersonalGuarantorDocument') ?></div>
                 </div>
             </div>
             <?php if (! empty($hash_id) && auth()->user()->inGroup('superadmin', 'admin', 'ceo', 'hr_manager')): ?>
@@ -2500,9 +2627,9 @@ document.addEventListener('DOMContentLoaded', function() {
                     <div class="col d-flex align-items-start gap-2">
                         <div>
                             <h4 class="fs-6 fw-bold mb-1"><?= esc(ucfirst(str_replace('_', ' ', $experienceDocument->document_type))) ?></h4>
-                            <p class="text-muted mb-1"><?= esc($experienceDocument->document_number) ?: 'No document number' ?></p>
+                            <p class="text-muted mb-1"><?= esc($experienceDocument->document_number) ?: lang('Hr.noDocumentNumber') ?></p>
                             <small class="text-muted d-block">
-                                <?= lang('Hr.uploaded') ?>: <?= $experienceDocument->uploaded_at ? date('M d, Y', strtotime($experienceDocument->uploaded_at)) : 'Unknown' ?>
+                                <?= lang('Hr.uploaded') ?>: <?= $experienceDocument->uploaded_at ? date('M d, Y', strtotime($experienceDocument->uploaded_at)) : lang('Hr.unknown') ?>
                                 <?php if (isset($experienceDocument->status) && $experienceDocument->status): ?>
                                     <span class="badge bg-<?= $experienceDocument->status === 'approved' ? 'success' : 'warning' ?>">
                                         <?= esc(ucfirst($experienceDocument->status)) ?>
@@ -2577,7 +2704,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     <i data-lucide="paperclip"></i>
                 </div>
                 <div class="col">
-                    <div class="text-muted">No experience letters available</div>
+                    <div class="text-muted"><?= lang('Hr.noExperienceLetters') ?></div>
                 </div>
             </div>
         <?php endif; ?>
@@ -2614,9 +2741,9 @@ document.addEventListener('DOMContentLoaded', function() {
                         <h4 class="fs-6 fw-bold mb-1"><?= esc($experience->job_title) ?></h4>
                         <p class="text-muted mb-1"><?= esc($experience->company) ?></p>
                         <small class="text-muted">
-                            <?= $experience->start_date ? date('M Y', strtotime($experience->start_date)) : 'Unknown' ?> 
+                            <?= $experience->start_date ? date('M Y', strtotime($experience->start_date)) : lang('Hr.unknown') ?> 
                             - 
-                            <?= $experience->end_date ? date('M Y', strtotime($experience->end_date)) : 'Present' ?>
+                            <?= $experience->end_date ? date('M Y', strtotime($experience->end_date)) : lang('Hr.present') ?>
                         </small>
                     </div>
                 </div>
@@ -2643,7 +2770,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 <?php endif; ?>
             <?php endforeach; ?>
         <?php else: ?>
-            <div class="text-muted">No work experience available</div>
+            <div class="text-muted"><?= lang('Hr.noWorkExperienceAvailable') ?></div>
         <?php endif; ?>
         
         <?php if (!empty($hash_id)): ?>
@@ -2682,10 +2809,10 @@ document.addEventListener('DOMContentLoaded', function() {
                         <p class="text-muted mb-1"><?= esc($education->field_of_study) ?></p>
                         <p class="text-muted mb-1"><?= esc($education->institution) ?></p>
                         <small class="text-muted">
-                            <?= $education->start_date ? date('M Y', strtotime($education->start_date)) : 'Unknown' ?> 
+                            <?= $education->start_date ? date('M Y', strtotime($education->start_date)) : lang('Hr.unknown') ?> 
                             - 
-                            <?= $education->end_date ? date('M Y', strtotime($education->end_date)) : 'Present' ?>
-                            <?= isset($education->cgpa) ? ' | CGPA: ' . esc($education->cgpa) : '' ?>
+                            <?= $education->end_date ? date('M Y', strtotime($education->end_date)) : lang('Hr.present') ?>
+                            <?= isset($education->cgpa) ? ' | ' . lang('Hr.cgpaPrefix') . ' ' . esc($education->cgpa) : '' ?>
                         </small>
                     </div>
                 </div>
@@ -2712,7 +2839,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 <?php endif; ?>
             <?php endforeach; ?>
         <?php else: ?>
-            <div class="text-muted">No education history available</div>
+            <div class="text-muted"><?= lang('Hr.noEducationHistoryAvailable') ?></div>
         <?php endif; ?>
         
         <?php if (!empty($hash_id)): ?>
@@ -2833,21 +2960,21 @@ document.addEventListener('DOMContentLoaded', function() {
                 newLanguageGroup.className = 'input-group mb-2';
                 newLanguageGroup.innerHTML = `
                     <select class="form-select" name="languages[name][]">
-                        <option value="" disabled selected>Select language</option>
-                        <option value="English">English</option>
-                        <option value="Amharic">Amharic</option>
-                        <option value="Spanish">Spanish</option>
-                        <option value="French">French</option>
-                        <option value="German">German</option>
-                        <option value="Chinese">Chinese</option>
+                        <option value="" disabled selected><?= esc(lang('Hr.selectLanguage')) ?></option>
+                        <option value="English"><?= esc(lang('Hr.english')) ?></option>
+                        <option value="Amharic"><?= esc(lang('Hr.amharic')) ?></option>
+                        <option value="Spanish"><?= esc(lang('Hr.spanish')) ?></option>
+                        <option value="French"><?= esc(lang('Hr.french')) ?></option>
+                        <option value="German"><?= esc(lang('Hr.german')) ?></option>
+                        <option value="Chinese"><?= esc(lang('Hr.chinese')) ?></option>
                     </select>
                     <select class="form-select" name="languages[level][]">
-                        <option value="" disabled selected>Select level</option>
-                        <option value="Beginner">Beginner</option>
-                        <option value="Intermediate">Intermediate</option>
-                        <option value="Advanced">Advanced</option>
-                        <option value="Fluent">Fluent</option>
-                        <option value="Native">Native</option>
+                        <option value="" disabled selected><?= esc(lang('Hr.selectLevel')) ?></option>
+                        <option value="Beginner"><?= esc(lang('Hr.beginner')) ?></option>
+                        <option value="Intermediate"><?= esc(lang('Hr.intermediate')) ?></option>
+                        <option value="Advanced"><?= esc(lang('Hr.advanced')) ?></option>
+                        <option value="Fluent"><?= esc(lang('Hr.fluent')) ?></option>
+                        <option value="Native"><?= esc(lang('Hr.native')) ?></option>
                     </select>
                     <button type="button" class="btn btn-outline-danger btn-sm rounded-pill remove-language-btn"><?= lang('Hr.remove') ?></button>
                 `;
@@ -3035,7 +3162,7 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     });
 
-    // Add event listener for `hx:afterRequest`
+    // Add event listener for `htmx:afterRequest`
     document.addEventListener("htmx:afterRequest", function (event) {
         const form = event.target; // The form being submitted
         if (form.tagName === "FORM") {
@@ -3058,7 +3185,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
         }
         
-        alert("An error occurred: " + event.detail.xhr.statusText);
+        alert(payrollStrings.htmxErrorPrefix + ' ' + event.detail.xhr.statusText);
     });
 </script>
 
@@ -3076,25 +3203,25 @@ document.addEventListener('DOMContentLoaded', function() {
         <div class="modal-content">
             <div class="modal-header">
                 <h5 class="modal-title" id="returnVehicleModalLabel">
-                    <i class="bi bi-arrow-return-left me-2"></i>Return vehicle
+                    <i class="bi bi-arrow-return-left me-2"></i><?= lang('Hr.returnVehicle') ?>
                 </h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
                 <input type="hidden" id="returnVehicleAssignmentId">
                 <div class="mb-3">
-                    <label for="returnDate" class="form-label">Return date</label>
+                    <label for="returnDate" class="form-label"><?= lang('Hr.returnDate') ?></label>
                     <input type="date" class="form-control" id="returnDate"  >
                 </div>
                 <div class="alert alert-warning">
                     <i class="bi bi-exclamation-triangle me-2"></i>
-                    Are you sure you want to return this vehicle? This action cannot be undone.
+                    <?= lang('Hr.returnVehicleConfirmWarning') ?>
                 </div>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal"><?= lang('Hr.cancel') ?></button>
                 <button type="button" class="btn btn-danger" id="confirmReturnBtn" onclick="confirmReturnVehicle()">
-                    <i class="bi bi-arrow-return-left me-2"></i>Return vehicle
+                    <i class="bi bi-arrow-return-left me-2"></i><?= lang('Hr.returnVehicle') ?>
                 </button>
             </div>
         </div> 

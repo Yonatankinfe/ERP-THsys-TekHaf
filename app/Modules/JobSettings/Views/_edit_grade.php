@@ -27,6 +27,22 @@
                             <div class="invalid-feedback"><?= esc($errors['name']) ?></div>
                         <?php endif; ?>
                     </div>
+                    <div class="mb-3">
+                        <label class="form-label">Base salary</label>
+                        <input type="number" step="0.01" name="base_salary" class="form-control <?= isset($errors['base_salary']) ? 'is-invalid' : '' ?>"
+                            value="<?= old('base_salary', $grade->base_salary ?? '') ?>" placeholder="0.00">
+                        <?php if (isset($errors['base_salary'])): ?>
+                            <div class="invalid-feedback"><?= esc($errors['base_salary']) ?></div>
+                        <?php endif; ?>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Ceiling salary</label>
+                        <input type="number" step="0.01" name="ceiling_salary" class="form-control <?= isset($errors['ceiling_salary']) ? 'is-invalid' : '' ?>"
+                            value="<?= old('ceiling_salary', $grade->ceiling_salary ?? '') ?>" placeholder="0.00">
+                        <?php if (isset($errors['ceiling_salary'])): ?>
+                            <div class="invalid-feedback"><?= esc($errors['ceiling_salary']) ?></div>
+                        <?php endif; ?>
+                    </div>
                     <div>
                         <label class="form-label"><?= lang('JobSettings.description') ?></label>
                         <textarea name="description" rows="3" class="form-control <?= isset($errors['description']) ? 'is-invalid' : '' ?>"><?= old('description', $grade->description) ?></textarea>

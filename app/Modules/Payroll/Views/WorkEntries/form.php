@@ -336,6 +336,15 @@
                             </div>
                         </div>
 
+                        <div class="mb-3" id="absentTypeWrap" style="display: <?= old('absent', $workEntry->absent) ? 'block' : 'none' ?>;">
+                            <label for="absent_type" class="form-label">Absent type</label>
+                            <select class="form-select" id="absent_type" name="absent_type" <?= $readOnly ? 'disabled' : '' ?>>
+                                <?php $absentType = strtolower(trim((string) old('absent_type', $workEntry->absent_type ?? 'illegal'))); ?>
+                                <option value="illegal" <?= $absentType === 'illegal' || $absentType === '' ? 'selected' : '' ?>>Illegal Absent</option>
+                                <option value="legal" <?= $absentType === 'legal' ? 'selected' : '' ?>>Legal Absent</option>
+                            </select>
+                        </div>
+
                         <div class="mb-3">
                             <label for="exception" class="form-label"><?= lang('WorkEntries.exceptionNotes') ?></label>
                             <textarea class="form-control" 
@@ -605,6 +614,24 @@ if (!isReadOnly) {
             const absentNotice = document.getElementById('absentNotice');
             if (absentNotice) {
                 absentNotice.style.display = isAbsent ? 'block' : 'none';
+            }
+
+            const absentTypeWrap = document.getElementById('absentTypeWrap');
+            if (absentTypeWrap) {
+                absentTypeWrap.style.display = isAbsent ? 'block' : 'none';
+            }
+
+            const absentTypeEl = document.getElementById('absent_type');
+            if (absentTypeEl) {
+                if (isAbsent) {
+                    absentTypeEl.disabled = false;
+                    if (!absentTypeEl.value) {
+                        absentTypeEl.value = 'illegal';
+                    }
+                } else {
+                    absentTypeEl.value = '';
+                    absentTypeEl.disabled = true;
+                }
             }
 
             if (typeof updateTotalOvertime === 'function') {

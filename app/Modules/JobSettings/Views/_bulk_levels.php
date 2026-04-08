@@ -48,16 +48,6 @@
                     </div>
 
                     <div class="mt-3">
-                        <label class="form-label">Base salary <span class="text-danger">*</span></label>
-                        <input type="number" step="0.01" name="base_salary"
-                            class="form-control <?= isset($errors['base_salary']) ? 'is-invalid' : '' ?>"
-                            value="<?= old('base_salary') ?>" placeholder="0.00">
-                        <?php if (isset($errors['base_salary'])): ?>
-                            <div class="invalid-feedback"><?= esc($errors['base_salary']) ?></div>
-                        <?php endif; ?>
-                    </div>
-
-                    <div class="mt-3">
                         <label class="form-label">Increment per level</label>
                         <input type="number" step="0.01" name="increment"
                             class="form-control <?= isset($errors['increment']) ? 'is-invalid' : '' ?>"
@@ -65,7 +55,7 @@
                         <?php if (isset($errors['increment'])): ?>
                             <div class="invalid-feedback"><?= esc($errors['increment']) ?></div>
                         <?php endif; ?>
-                        <small class="text-muted">Existing levels in this range will have their salary updated; missing levels will be created.</small>
+                        <small class="text-muted">If increment is blank, it will be calculated from this grade's base and ceiling salaries. Existing levels in this range will be updated; missing levels will be created.</small>
                     </div>
                 </div>
                 <div class="modal-footer border-0">
