@@ -56,7 +56,7 @@ class FinancialDocumentModel extends Model
         'price_condition',
         'manufacturer',
         'country_of_origin',
-        'year_of_manufacture',        
+        'year_of_manufacture',
     ];
 
     public $validationRules = [];

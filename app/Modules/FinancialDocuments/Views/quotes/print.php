@@ -332,8 +332,12 @@ vjH3+/2kcax5XCWJUNXQ4tfOs9lsJo0pTL7jxqS3zdW/ARQI+i1UDtdNAAAAAElFTkSuQmCC"/></b>
             <?php endif; ?>
 
             <li>
-                <p class="margin-left-54 text-indent-36 text-justify margin-top-0 margin-bottom-0">PAYMENT: <?= esc($paymentMethodLabel) ?></p>
+                <p class="margin-left-54 text-indent-36 text-justify margin-top-0 margin-bottom-0"><?= lang('FinancialDocuments.labelPaymentMethod') ?>: <?= esc($paymentMethodLabel) ?></p>
             </li>
+            <li>
+                <p class="margin-left-54 text-indent-36 text-justify margin-top-0 margin-bottom-0">PAYMENT TERMS: <?= esc($financialDocument->payment_terms) ?? 'N/A' ?></p>
+            </li>
+
             
             <li>
                 <p class="margin-left-54 text-indent-36 text-justify margin-top-0 margin-bottom-0">WARRANTY PERIOD: <?= esc($getWarrantyPeriodLabel) ?></p>
