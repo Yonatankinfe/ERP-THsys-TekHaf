@@ -15,14 +15,17 @@ $clientModel = new ClientModel();
 </div>
 <?php if (auth()->user()->can('quotes.create')): ?>
 <div class="col-auto">
-<a href="<?= url_to('quote-new') ?>" class="btn btn-primary text-decoration-none px-3 rounded-pill"><?= lang(
-    'FinancialDocuments.newQuote',
-) ?></a>
+<div class="d-flex align-items-center gap-2">
+    <a href="<?= url_to('quote-new') ?>" class="d-inline-flex align-items-center btn btn-primary px-4 py-2 text-decoration-none rounded-pill">
+        <i class="fas fa-plus me-2"></i><?= lang('FinancialDocuments.newQuote') ?>
+    </a>
+
 </div>
+</div>
+
 <?php endif; ?>
 </div>
 </x-page-head>
-
 
 
 <div class="row">
