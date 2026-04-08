@@ -219,6 +219,7 @@
                                         </ul>
                                     </div>
                                 </div>
+                            <?php elseif ($period->status === 'Locked'): ?>
                             <?php endif; ?>
                         </div>
                         
@@ -262,6 +263,8 @@
                                                 <th width="50">
                                                     <input type="checkbox" id="selectAllCheckbox" onchange="toggleSelectAll()">
                                                 </th>
+                                            <?php elseif ($period->status === 'Locked'): ?>
+                                                <!-- No checkbox when Locked -->
                                             <?php endif; ?>
                                             <th><?= lang('Payroll.employeeName') ?></th>
                                             <th class="text-end"><?= lang('Payroll.basicSalary') ?></th>
@@ -281,6 +284,8 @@
                                                     <td>
                                                         <input type="checkbox" class="sheet-checkbox" value="<?= $sheet->id ?>" data-status="<?= esc($sheet->status) ?>">
                                                     </td>
+                                                <?php elseif ($period->status === 'Locked'): ?>
+                                                    <!-- No checkbox when Locked -->
                                                 <?php endif; ?>
                                                 <td>
                                                     <div class="d-flex align-items-center">
@@ -355,6 +360,7 @@
                                                                         <i data-lucide="pencil" class="me-2" style="width: 16px; height: 16px;"></i><?= lang('Bonfire.edit') ?>
                                                                     </a>
                                                                 </li>
+                                                            <?php elseif ($period->status === 'Locked'): ?>
                                                             <?php endif; ?>
                                                             <?php if ($period->status === 'Draft' || $period->status === 'Processing'): ?>
                                                                 <li><hr class="dropdown-divider"></li>
@@ -368,8 +374,9 @@
                                                                         <i data-lucide="refresh-cw" class="me-2" style="width: 16px; height: 16px;"></i><?= lang('Payroll.regenerate') ?>
                                                                     </a>
                                                                 </li>
+                                                            <?php elseif ($period->status === 'Locked'): ?>
                                                             <?php endif; ?>
-                                                            <?php if ($sheet->canVerify()): ?>
+                                                            <?php if ($sheet->canVerify() && ($period->status !== 'Locked')): ?>
                                                                 <li><hr class="dropdown-divider"></li>
                                                                 <li>
                                                                     <a class="dropdown-item" href="#"
@@ -381,8 +388,10 @@
                                                                         <i data-lucide="check" class="me-2" style="width: 16px; height: 16px;"></i><?= lang('Payroll.markAsVerified') ?>
                                                                     </a>
                                                                 </li>
+                                                            <?php elseif ($period->status === 'Locked'): ?>
+                                                                <!-- No verify when Locked -->
                                                             <?php endif; ?>
-                                                            <?php if ($sheet->canApprove()): ?>
+                                                            <?php if ($sheet->canApprove() && ($period->status !== 'Locked')): ?>
                                                                 <li><hr class="dropdown-divider"></li>
                                                                 <li>
                                                                     <a class="dropdown-item" href="#"
@@ -394,8 +403,38 @@
                                                                         <i data-lucide="check-circle" class="me-2" style="width: 16px; height: 16px;"></i><?= lang('Payroll.markAsApproved') ?>
                                                                     </a>
                                                                 </li>
+                                                            <?php elseif ($period->status === 'Locked'): ?>
+                                                                <!-- No approve when Locked -->
                                                             <?php endif; ?>
-                                                            <?php if ($sheet->canMarkPaid()): ?>
+
+                                                            <?php if (method_exists($sheet, 'canReturnToDraft') && $sheet->canReturnToDraft() && ($period->status !== 'Locked')): ?>
+                                                                <li><hr class="dropdown-divider"></li>
+                                                                <li>
+                                                                    <a class="dropdown-item" href="#"
+                                                                        hx-get="<?= $adminLink ?>return-to-draft-sheet-modal/<?= $sheet->hash_id ?>"
+                                                                        hx-target="#modals-container"
+                                                                        hx-trigger="click"
+                                                                        hx-swap="innerHTML"
+                                                                        _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
+                                                                        <i data-lucide="corner-left-down" class="me-2" style="width: 16px; height: 16px;"></i>Return to Draft
+                                                                    </a>
+                                                                </li>
+                                                            <?php endif; ?>
+
+                                                            <?php if (method_exists($sheet, 'canBackToVerify') && $sheet->canBackToVerify() && ($period->status !== 'Locked')): ?>
+                                                                <li><hr class="dropdown-divider"></li>
+                                                                <li>
+                                                                    <a class="dropdown-item" href="#"
+                                                                        hx-get="<?= $adminLink ?>back-to-verify-sheet-modal/<?= $sheet->hash_id ?>"
+                                                                        hx-target="#modals-container"
+                                                                        hx-trigger="click"
+                                                                        hx-swap="innerHTML"
+                                                                        _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
+                                                                        <i data-lucide="corner-left-up" class="me-2" style="width: 16px; height: 16px;"></i>Back to Verify
+                                                                    </a>
+                                                                </li>
+                                                            <?php endif; ?>
+                                                            <?php if ($sheet->canMarkPaid() && ($period->status !== 'Locked')): ?>
                                                                 <li><hr class="dropdown-divider"></li>
                                                                 <li>
                                                                     <a class="dropdown-item" href="#"
@@ -407,6 +446,7 @@
                                                                         <i data-lucide="dollar-sign" class="me-2" style="width: 16px; height: 16px;"></i><?= lang('Payroll.markAsPaid') ?>
                                                                     </a>
                                                                 </li>
+                                                            <?php elseif ($period->status === 'Locked'): ?>
                                                             <?php endif; ?>
                                                             <?php if (auth()->user()->can('payroll.delete')): ?>
                                                                 <li><hr class="dropdown-divider"></li>
@@ -418,6 +458,12 @@
                                                                             hx-trigger="click"
                                                                             hx-swap="innerHTML"
                                                                             _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
+                                                                            <i data-lucide="trash-2" class="me-2" style="width: 16px; height: 16px;"></i>Delete
+                                                                        </a>
+                                                                    </li>
+                                                                <?php elseif ($period->status === 'Locked'): ?>
+                                                                    <li>
+                                                                        <a class="dropdown-item text-danger disabled" href="#" tabindex="-1" aria-disabled="true">
                                                                             <i data-lucide="trash-2" class="me-2" style="width: 16px; height: 16px;"></i>Delete
                                                                         </a>
                                                                     </li>

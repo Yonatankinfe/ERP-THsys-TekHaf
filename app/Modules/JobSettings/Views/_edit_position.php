@@ -34,6 +34,8 @@
                             <select id="position_grade_id" name="grade_id" class="form-select <?= isset($errors['grade_id']) ? 'is-invalid' : '' ?>">
                                 <?php foreach ($gradeOptions as $grade): ?>
                                     <option value="<?= esc($grade->id) ?>"
+                                        data-base-salary="<?= esc($grade->base_salary ?? '') ?>"
+                                        data-ceiling-salary="<?= esc($grade->ceiling_salary ?? '') ?>"
                                         <?= set_select('grade_id', $grade->id, $grade->id == $position->grade_id) ?>>
                                         <?= esc($grade->code) ?> - <?= esc($grade->name) ?>
                                     </option>
@@ -50,6 +52,7 @@
                                 <?php foreach ($levelOptions as $level): ?>
                                     <option value="<?= esc($level->id) ?>"
                                         data-grade-id="<?= esc($level->grade_id) ?>"
+                                        data-level-number="<?= esc($level->level_number) ?>"
                                         <?= set_select('level_id', $level->id, $level->id == $position->level_id) ?>>
                                         <?= esc($level->grade_code) ?> · Level <?= esc($level->level_number) ?>
                                     </option>
@@ -60,29 +63,27 @@
                             <?php endif; ?>
                         </div>
                     </div>
-                    <div class="row g-3 mb-3">
-                        <div class="col-md-12">
-                            <label class="form-label"><?= lang('JobSettings.department') ?></label>
-                            <select name="department" class="form-select <?= isset($errors['department']) ? 'is-invalid' : '' ?>">
-                                <option value=""><?= lang('JobSettings.department') ?></option>
-                                <?php if (isset($departmentOptions) && is_array($departmentOptions)): ?>
-                                    <?php foreach ($departmentOptions as $department): ?>
-                                        <option value="<?= esc($department->title) ?>" <?= set_select('department', $department->title, old('department', $position->department) === $department->title) ?>>
-                                            <?= esc($department->title) ?>
-                                        </option>
-                                    <?php endforeach; ?>
-                                <?php endif; ?>
-                            </select>
-                            <?php if (isset($errors['department'])): ?>
-                                <div class="invalid-feedback"><?= esc($errors['department']) ?></div>
+                    <div class="col-md-12">
+                        <label class="form-label"><?= lang('JobSettings.department') ?></label>
+                        <select name="department" class="form-select <?= isset($errors['department']) ? 'is-invalid' : '' ?>">
+                            <option value=""><?= lang('JobSettings.department') ?></option>
+                            <?php if (isset($departmentOptions) && is_array($departmentOptions)): ?>
+                                <?php foreach ($departmentOptions as $department): ?>
+                                    <option value="<?= esc($department->title) ?>" <?= set_select('department', $department->title, old('department', $position->department) === $department->title) ?>>
+                                        <?= esc($department->title) ?>
+                                    </option>
+                                <?php endforeach; ?>
                             <?php endif; ?>
-                        </div>
-                        <div class="col-md-12 d-flex align-items-center">
-                            <div class="form-check mt-4">
-                                <input class="form-check-input" type="checkbox" name="is_active" id="is_active"
-                                    <?= old('is_active', $position->is_active) ? 'checked' : '' ?>>
-                                <label class="form-check-label" for="is_active"><?= lang('JobSettings.isActive') ?></label>
-                            </div>
+                        </select>
+                        <?php if (isset($errors['department'])): ?>
+                            <div class="invalid-feedback"><?= esc($errors['department']) ?></div>
+                        <?php endif; ?>
+                    </div>
+                    <div class="col-md-12 d-flex align-items-center">
+                        <div class="form-check mt-4">
+                            <input class="form-check-input" type="checkbox" name="is_active" id="is_active"
+                                <?= old('is_active', $position->is_active) ? 'checked' : '' ?>>
+                            <label class="form-check-label" for="is_active"><?= lang('JobSettings.isActive') ?></label>
                         </div>
                     </div>
                     <div>
@@ -115,11 +116,26 @@
             return;
         }
 
+        function formatMoney(val) {
+            try {
+                if (val === null || val === undefined) return '';
+                const s = String(val).trim();
+                if (s === '') return '';
+                const n = Number(s);
+                if (Number.isNaN(n)) return s;
+                return n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            } catch (e) {
+                return String(val ?? '');
+            }
+        }
+
         const allLevelOptions = Array.from(levelSelect.querySelectorAll('option')).map((opt) => {
             return {
                 value: opt.value,
                 text: opt.text,
+
                 gradeId: opt.getAttribute('data-grade-id'),
+                levelNumber: opt.getAttribute('data-level-number'),
                 isPlaceholder: opt.value === ''
             };
         });
@@ -137,12 +153,73 @@
                     continue;
                 }
 
+                if (gradeId && opt.gradeId === gradeId) {
+                    // handled below, after we inject Base/Ceiling
+                    continue;
+                }
+
                 if (!gradeId || opt.gradeId === gradeId) {
                     const o = document.createElement('option');
                     o.value = opt.value;
                     o.textContent = opt.text;
                     o.setAttribute('data-grade-id', opt.gradeId);
+                    if (opt.levelNumber !== null) {
+                        o.setAttribute('data-level-number', opt.levelNumber);
+                    }
                     levelSelect.appendChild(o);
+                }
+            }
+
+            if (gradeId) {
+                const gradeLevels = allLevelOptions
+                    .filter((o) => !o.isPlaceholder && o.gradeId === gradeId)
+                    .map((o) => ({
+                        value: o.value,
+                        text: o.text,
+
+                        levelNumber: parseInt(String(o.levelNumber ?? ''), 10),
+                    }))
+                    .filter((o) => !Number.isNaN(o.levelNumber));
+
+                if (gradeLevels.length > 0) {
+                    gradeLevels.sort((a, b) => a.levelNumber - b.levelNumber);
+                    const min = gradeLevels[0];
+                    const max = gradeLevels[gradeLevels.length - 1];
+
+                    const opt = gradeSelect.options[gradeSelect.selectedIndex];
+                    const baseSalary = opt ? (opt.getAttribute('data-base-salary') || '') : '';
+                    const ceilingSalary = opt ? (opt.getAttribute('data-ceiling-salary') || '') : '';
+
+                    if (min.value === max.value) {
+                        const onlyOpt = document.createElement('option');
+                        onlyOpt.value = min.value;
+                        onlyOpt.textContent = 'Base/Ceiling salary'
+                            + (baseSalary !== '' ? ' (' + formatMoney(baseSalary) + ')' : '');
+                        onlyOpt.setAttribute('data-grade-id', gradeId);
+                        levelSelect.appendChild(onlyOpt);
+                    } else {
+                        const baseOpt = document.createElement('option');
+                        baseOpt.value = min.value;
+                        baseOpt.textContent = 'Base salary' + (baseSalary !== '' ? ' (' + formatMoney(baseSalary) + ')' : '');
+                        baseOpt.setAttribute('data-grade-id', gradeId);
+                        levelSelect.appendChild(baseOpt);
+                    }
+
+                    for (const lvl of gradeLevels) {
+                        const o = document.createElement('option');
+                        o.value = lvl.value;
+                        o.textContent = lvl.text;
+                        o.setAttribute('data-grade-id', gradeId);
+                        levelSelect.appendChild(o);
+                    }
+
+                    if (min.value !== max.value) {
+                        const ceilingOpt = document.createElement('option');
+                        ceilingOpt.value = max.value;
+                        ceilingOpt.textContent = 'Ceiling salary' + (ceilingSalary !== '' ? ' (' + formatMoney(ceilingSalary) + ')' : '');
+                        ceilingOpt.setAttribute('data-grade-id', gradeId);
+                        levelSelect.appendChild(ceilingOpt);
+                    }
                 }
             }
 

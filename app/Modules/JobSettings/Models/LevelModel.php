@@ -44,7 +44,7 @@ class LevelModel extends Model
 
     public function withGrades(): array
     {
-        return $this->select('levels.*, grades.code as grade_code, grades.name as grade_name')
+        return $this->select('levels.*, grades.hash_id as grade_hash_id, grades.code as grade_code, grades.name as grade_name, grades.base_salary as grade_base_salary, grades.ceiling_salary as grade_ceiling_salary')
             ->join('grades', 'grades.id = levels.grade_id', 'left')
             ->orderBy('grades.code', 'ASC')
             ->orderBy('levels.level_number', 'ASC')

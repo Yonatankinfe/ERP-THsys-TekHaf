@@ -1611,6 +1611,56 @@ class PayrollPeriodsController extends AdminController
         return view($view, $data);
     }
 
+    public function backToVerifySheetModal(string $sheetHashId)
+    {
+        if (! auth()->user()->can('payroll.edit')) {
+            return redirect()->back()->with('error', 'Not authorized');
+        }
+
+        $sheet = $this->payrollSheetsModel->findByHashId($sheetHashId);
+
+        if (! $sheet) {
+            return redirect()->back()->with('error', 'Payroll sheet not found');
+        }
+
+        if (! (method_exists($sheet, 'canBackToVerify') && $sheet->canBackToVerify())) {
+            return redirect()->back()->with('error', 'Invalid status transition.');
+        }
+
+        $view = $this->viewPrefix . '_back_to_verify_sheet_modal';
+        $data = [
+            'sheet'     => $sheet,
+            'adminLink' => $this->adminLink,
+        ];
+
+        return view($view, $data);
+    }
+
+    public function returnToDraftSheetModal(string $sheetHashId)
+    {
+        if (! auth()->user()->can('payroll.edit')) {
+            return redirect()->back()->with('error', 'Not authorized');
+        }
+
+        $sheet = $this->payrollSheetsModel->findByHashId($sheetHashId);
+
+        if (! $sheet) {
+            return redirect()->back()->with('error', 'Payroll sheet not found');
+        }
+
+        if (! (method_exists($sheet, 'canReturnToDraft') && $sheet->canReturnToDraft())) {
+            return redirect()->back()->with('error', 'Invalid status transition.');
+        }
+
+        $view = $this->viewPrefix . '_return_to_draft_sheet_modal';
+        $data = [
+            'sheet'     => $sheet,
+            'adminLink' => $this->adminLink,
+        ];
+
+        return view($view, $data);
+    }
+
     /**
      * Update status for a single payroll sheet
      */

@@ -196,6 +196,9 @@
                             if (! isset($matrix[$gradeCode])) {
                                 $matrix[$gradeCode] = [
                                     'grade_name' => $level->grade_name ?? '',
+                                    'grade_hash_id' => $level->grade_hash_id ?? null,
+                                    'base_salary' => $level->grade_base_salary ?? null,
+                                    'ceiling_salary' => $level->grade_ceiling_salary ?? null,
                                     'levels'     => [],
                                 ];
                             }
@@ -220,9 +223,11 @@
                                 <th class="text-start align-middle" style="min-width: 120px;">
                                     <?= lang('JobSettings.grade') ?>
                                 </th>
+                                <th class="text-end small">Base</th>
                                 <?php for ($col = 1; $col <= $maxLevel; $col++): ?>
                                     <th class="text-end small">Level <?= $col ?></th>
                                 <?php endfor; ?>
+                                <th class="text-end small">Ceiling</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -233,7 +238,23 @@
                                         <?php if (! empty($row['grade_name'])): ?>
                                             <div class="small text-muted"><?= esc($row['grade_name']) ?></div>
                                         <?php endif; ?>
+                                      
                                     </th>
+                                    <td class="text-end">
+                                        <?php if (! empty($row['grade_hash_id'])): ?>
+                                            <a href="#"
+                                                class="text-decoration-none"
+                                                hx-get="<?= $gradesLink . 'edit/' . esc($row['grade_hash_id']) ?>"
+                                                hx-target="#modals-container"
+                                                hx-trigger="click"
+                                                hx-swap="innerHTML"
+                                                _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
+                                                <?= $row['base_salary'] !== null ? number_format((float) $row['base_salary'], 2) : '—' ?>
+                                            </a>
+                                        <?php else: ?>
+                                            <?= $row['base_salary'] !== null ? number_format((float) $row['base_salary'], 2) : '<span class="text-muted">—</span>' ?>
+                                        <?php endif; ?>
+                                    </td>
                                     <?php for ($col = 1; $col <= $maxLevel; $col++): ?>
                                         <?php $cell = $row['levels'][$col] ?? null; ?>
                                         <td class="text-end">
@@ -252,6 +273,21 @@
                                             <?php endif; ?>
                                         </td>
                                     <?php endfor; ?>
+                                    <td class="text-end">
+                                        <?php if (! empty($row['grade_hash_id'])): ?>
+                                            <a href="#"
+                                                class="text-decoration-none"
+                                                hx-get="<?= $gradesLink . 'edit/' . esc($row['grade_hash_id']) ?>"
+                                                hx-target="#modals-container"
+                                                hx-trigger="click"
+                                                hx-swap="innerHTML"
+                                                _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
+                                                <?= $row['ceiling_salary'] !== null ? number_format((float) $row['ceiling_salary'], 2) : '—' ?>
+                                            </a>
+                                        <?php else: ?>
+                                            <?= $row['ceiling_salary'] !== null ? number_format((float) $row['ceiling_salary'], 2) : '<span class="text-muted">—</span>' ?>
+                                        <?php endif; ?>
+                                    </td>
                                 </tr>
                             <?php endforeach; ?>
                         </tbody>

@@ -16,6 +16,8 @@ class GradeModel extends Model
         'code',
         'name',
         'description',
+        'base_salary',
+        'ceiling_salary',
         'created_by',
         'updated_by',
     ];

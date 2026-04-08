@@ -276,7 +276,7 @@ class WorkEntriesController extends AdminController
 
         $allowedFields = [
             'clock_in', 'clock_out', 'work_time', 'overtime_time',
-            'late_minutes', 'early_minutes', 'absent', 'exception',
+            'late_minutes', 'early_minutes', 'absent', 'absent_type', 'exception',
             'calculated_hours', 'calculated_overtime_hours',
             'normal_days_overtime', 'night_overtime', 'weekend_overtime', 'holiday_overtime',
             'is_weekend', 'is_holiday'
@@ -289,6 +289,10 @@ class WorkEntriesController extends AdminController
             } elseif ($value !== null) {
                 $workEntry->{$field} = $value;
             }
+        }
+
+        if ((int) ($workEntry->absent ?? 0) !== 1) {
+            $workEntry->absent_type = null;
         }
 
         $entryDate = $workEntry->date ?? null;
