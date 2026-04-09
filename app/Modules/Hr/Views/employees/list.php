@@ -48,6 +48,12 @@ $departmentModel = new DepartmentsModel();
                         </button>
                         <ul class="dropdown-menu dropdown-menu-end">
                             <li>
+                                <button class="dropdown-item cursor-pointer">
+                                    <?= lang('Hr.leager') ?>
+                                </button>
+                            </li>
+                            <hr/>
+                            <li>
                                 <button class="dropdown-item cursor-pointer" 
                                         hx-get="<?= url_to('employee-importEmployeeShow') ?>" 
                                         hx-target="#modals-container" 
@@ -359,6 +365,8 @@ $(".flatpickr").flatpickr({ dateFormat: "Y-m-d", allowInput: true });
 // ====================== DATA TABLES ======================
 let employeesTable, probationTable;
 
+let jobTitleTS, probationJobTS, departmentTS, branchTS;
+
 $(document).ready(function() {
 
     // All Employees Table
@@ -465,80 +473,105 @@ $(document).ready(function() {
 
     // Clear buttons (also close Alpine panel)
     $('#clear-filters-button').on('click', function() {
-        $('#search-filter').val('');
-        $('#job-title-filter').val('');
-        $('#gender-filter').val('');
-        $('#status-filter').val('');
-        $('#pension-filter').val('');
-        $('#department-filter').val('');
-        $('#branch-filter').val('');
-        $('#hire-from').val(''); $('#hire-to').val('');
-        $('#birth-from').val(''); $('#birth-to').val('');
-        $('#salary-op').val('='); $('#salary-amt').val('');
-        employeesTable.ajax.reload();
+            // Native inputs
+            $('#search-filter').val('');
+            $('#gender-filter').val('');
+            $('#status-filter').val('');
+            $('#pension-filter').val('');
+            $('#hire-from').val(''); 
+            $('#hire-to').val('');
+            $('#birth-from').val(''); 
+            $('#birth-to').val('');
+            $('#salary-op').val('='); 
+            $('#salary-amt').val('');
 
-        const panel = document.getElementById('filter-panel');
-        const data = Alpine.$data(panel);
-        if (data) data.open = false;
-    });
+            // === TomSelect fields - direct instance clear ===
+            if (jobTitleTS)  jobTitleTS.clear();
+            if (departmentTS) departmentTS.clear();
+            if (branchTS)    branchTS.clear();
 
-    $('#probation-clear-filters-button').on('click', function() {
-        $('#probation-search-filter').val('');
-        $('#probation-job-title-filter').val('');
-        $('#probation-is-supervisor-filter').val('');
-        probationTable.ajax.reload();
+            // Fallback (just in case)
+            $('#job-title-filter, #department-filter, #branch-filter').val('');
 
-        const panel = document.getElementById('probation-filter-panel');
-        const data = Alpine.$data(panel);
-        if (data) data.open = false;
-    });
+            employeesTable.ajax.reload();
 
-    if (typeof TomSelect !== 'undefined') {
+            // Close panel
+            const panel = document.getElementById('filter-panel');
+            const data = Alpine.$data(panel);
+            if (data) data.open = false;
+        });
 
-        // Department
-        var deptSelect = document.getElementById('department-filter');
-        if (deptSelect && !deptSelect.tomselect) {
-            new TomSelect(deptSelect, {
-                controlClass: 'ts-control form-control',
-                copyClassesToDropdown: false,
-                dropdownClass: 'ts-dropdown',
-                optionClass: 'ts-option',
-                plugins: ['clear_button'],
-                maxOptions: 1500,
-                searchField: ['text'],
-                sortField: [{field: 'text', direction: 'asc'}],
-                placeholder: deptSelect.getAttribute('placeholder') || 'All Departments'
-            });
-        }
+        // PROBATION - Clear button
+        $('#probation-clear-filters-button').on('click', function() {
+            $('#probation-search-filter').val('');
+            $('#probation-is-supervisor-filter').val('');
 
-        // Position (both tabs)
-        const positionIds = ['job-title-filter', 'probation-job-title-filter'];
-        positionIds.forEach(id => {
-            const el = document.getElementById(id);
-            if (el && !el.tomselect) {
-                new TomSelect(el, {
+            if (probationJobTS) probationJobTS.clear();
+            $('#probation-job-title-filter').val('');
+
+            probationTable.ajax.reload();
+
+            const panel = document.getElementById('probation-filter-panel');
+            const data = Alpine.$data(panel);
+            if (data) data.open = false;
+        });
+
+        // ====================== INITIALIZE TOMSELECT (moved BEFORE clear handlers in logic) ======================
+        if (typeof TomSelect !== 'undefined') {
+
+            // Department
+            const deptEl = document.getElementById('department-filter');
+            if (deptEl && !deptEl.tomselect) {
+                departmentTS = new TomSelect(deptEl, {
+                    controlClass: 'ts-control form-control',
+                    copyClassesToDropdown: false,
+                    dropdownClass: 'ts-dropdown',
+                    optionClass: 'ts-option',
+                    plugins: ['clear_button'],
+                    maxOptions: 1500,
+                    searchField: ['text'],
+                    sortField: [{field: 'text', direction: 'asc'}],
+                    placeholder: deptEl.getAttribute('placeholder') || 'All Departments'
+                });
+            }
+
+            // Job Title - All Employees
+            const jobEl = document.getElementById('job-title-filter');
+            if (jobEl && !jobEl.tomselect) {
+                jobTitleTS = new TomSelect(jobEl, {
                     controlClass: 'ts-control form-control',
                     copyClassesToDropdown: false,
                     plugins: ['clear_button'],
                     maxOptions: 800,
-                    placeholder: el.getAttribute('placeholder') || 'All Positions'
+                    placeholder: jobEl.getAttribute('placeholder') || 'All Positions'
                 });
             }
-        });
 
-        // Branch
-        var branchSelect = document.getElementById('branch-filter');
-        if (branchSelect && !branchSelect.tomselect) {
-            new TomSelect(branchSelect, {
-                controlClass: 'ts-control form-control',
-                copyClassesToDropdown: false,
-                plugins: ['clear_button'],
-                maxOptions: 500,
-                placeholder: branchSelect.getAttribute('placeholder') || 'All Branches'
-            });
+            // Job Title - Probation
+            const probJobEl = document.getElementById('probation-job-title-filter');
+            if (probJobEl && !probJobEl.tomselect) {
+                probationJobTS = new TomSelect(probJobEl, {
+                    controlClass: 'ts-control form-control',
+                    copyClassesToDropdown: false,
+                    plugins: ['clear_button'],
+                    maxOptions: 800,
+                    placeholder: probJobEl.getAttribute('placeholder') || 'All Positions'
+                });
+            }
+
+            // Branch
+            const branchEl = document.getElementById('branch-filter');
+            if (branchEl && !branchEl.tomselect) {
+                branchTS = new TomSelect(branchEl, {
+                    controlClass: 'ts-control form-control',
+                    copyClassesToDropdown: false,
+                    plugins: ['clear_button'],
+                    maxOptions: 500,
+                    placeholder: branchEl.getAttribute('placeholder') || 'All Branches'
+                });
+            }
         }
-    }
-});
+    });
 </script>
 
 <!-- Render Functions -->
@@ -569,17 +602,17 @@ function renderHireTenure(data, type, row) {
 function renderPension(data, type, row) {
     const hasValue = row.pension_rule_code && String(row.pension_rule_code).trim() !== '';
     return hasValue
-        ? `<span class="badge bg-success-subtle text-secondary-emphasis rounded-pill">Yes</span>`
-        : `<span class="badge bg-secondary-subtle text-secondary-emphasis rounded-pill">No</span>`;
+        ? `<span class="badge bg-success-subtle text-secondary rounded-pill">Yes</span>`
+        : `<span class="badge bg-secondary-subtle text-secondary rounded-pill">No</span>`;
 }
 
 function renderStatus(data, type, row) {
     let badge = '';
     switch(row.employment_status) {
-        case 'active':    badge = 'bg-success-subtle text-success-emphasis'; break;
-        case 'probation': badge = 'bg-info-subtle text-info-emphasis'; break;
-        case 'terminated':badge = 'bg-danger-subtle text-danger-emphasis'; break;
-        case 'suspended': badge = 'bg-warning-subtle text-warning-emphasis'; break;
+        case 'active':    badge = 'bg-success'; break;
+        case 'probation': badge = 'bg-info '; break;
+        case 'terminated':badge = 'bg-danger '; break;
+        case 'suspended': badge = 'bg-warning'; break;
         default:          badge = 'bg-light text-dark';
     }
     
@@ -590,8 +623,8 @@ function renderStatus(data, type, row) {
 
 function renderSupervisorBadge(data, type, row) {
     return row.supervisor === 'Yes' 
-        ? `<span class="badge bg-success-subtle text-success-emphasis rounded-pill">Yes</span>`
-        : `<span class="badge bg-secondary-subtle text-secondary-emphasis rounded-pill">No</span>`;
+        ? `<span class="badge bg-success-subtle text-success rounded-pill">Yes</span>`
+        : `<span class="badge bg-secondary-subtle text-secondary rounded-pill">No</span>`;
 }
 
 // NEW FUNCTION - Supervisor Name in CAPITAL LETTERS
