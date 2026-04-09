@@ -530,6 +530,8 @@ class StoreRequisitionController extends AdminController
         $referenceNumber = $this->srModel->generateNextReferenceNumber(
             $lastReferenceNumber,
         );
+        
+        $itemStockingUnitMeasurements = $this->itemModel->itemStockingUnitMeasurements;
 
         $view = $this->viewPrefix . 'store_requisitions/form';
 

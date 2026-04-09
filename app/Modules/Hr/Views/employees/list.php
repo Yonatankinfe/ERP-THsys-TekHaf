@@ -79,7 +79,7 @@ $departmentModel = new DepartmentsModel();
                 </div>
                 <div>
                     <h6 class="fs-2 text-dark mb-0"><?= $employeeStatusCounts ?></h6>
-                    <h5 class="text-muted mb-1"><?= lang('Hr.totalEmployees') ?></h5>
+                    <h5 class="text-muted mb-1"><?= lang('Hr.totalActiveEmployees') ?></h5>
                 </div>
             </div>
         </div>
