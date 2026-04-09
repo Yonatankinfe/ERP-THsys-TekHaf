@@ -39,10 +39,10 @@ class ItemController extends AdminController
         $this->itemFilter = model($this->modelPrefix . 'ItemFilter');
         $this->adminLink = site_url(ADMIN_AREA . '/items/');        
     }
+
     /**
      * 
      */
-
     public function list()
     {
         if (!auth()->user()->can('items.list')) {
@@ -71,7 +71,7 @@ class ItemController extends AdminController
     }
 
 
-   /**
+    /**
      * Display the Edit form for a single item.
      *
      * @return \CodeIgniter\HTTP\RedirectResponse|string
@@ -96,7 +96,6 @@ class ItemController extends AdminController
                     lang('Bonfire.resourceNotFound', [lang('Items.item')]),
                 );
         }
-
         
         $specsData = $this->buildItemSpecsData($itemId);
 

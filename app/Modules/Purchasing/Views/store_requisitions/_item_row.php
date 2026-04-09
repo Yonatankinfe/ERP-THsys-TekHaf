@@ -7,17 +7,29 @@
 <input type="text" class="form-control itemdescription" name="itemdescription[<?= esc($index) ?>]" id="itemdescription_<?= esc($index) ?>" placeholder="<?= lang('Purchasing.labelDescription') ?>" onblur="this.value=this.value.toUpperCase()" required>
 </div>
 <div class="col-md-2 mb-2">                    
+
 <select class="form-control itemunitofmeasure" name="itemunitofmeasure[<?= esc($index) ?>]" id="itemunitofmeasure_<?= esc($index) ?>">
-<option value="PCS">PCS</option>
-<option value="KG">KG</option>
-<option value="REEM">REEM</option>
-<option value="METER">METER</option>
-<option value="PACKET">PACKET</option>
-<option value="SET">SET</option>
-<option value="BAG">BAG</option>
-<option value="BOTTLE">BOTTLE</option>
-<option value="HOUR">HOUR</option>
+    <option value="PCS">PCS (Pieces)</option>
+    <option value="UNIT">UNIT</option>
+    <option value="SET">SET</option>
+    <option value="PKT">PKT (Packet)</option>
+    <option value="BOX">BOX</option>
+    <option value="BAG">BAG</option>
+    
+    <option value="LTR">LTR (Liter)</option>
+    <option value="CAN">CAN</option>
+    <option value="DRUM">DRUM</option>
+    <option value="BOTTLE">BOTTLE</option>
+    
+    <option value="KG">KG (Kilogram)</option>
+    <option value="METER">METER</option>
+    <option value="ROLL">ROLL</option>
+    <option value="PAIR">PAIR</option>
+    
+    <option value="REEM">REEM</option>
+    <option value="HOUR">HOUR</option>
 </select>
+
 
 </div>
 <div class="col-md-2 mb-2">

@@ -90,7 +90,7 @@ class="back">&larr;
 <div class="col-sm-4">
 <div class="mb-3">
 <label for="request_date" class="form-label"><?= lang('Purchasing.labelDate') ?></label>
-<input type="text" class="form-control flatpickr-input" id="request_date" name="request_date" placeholder="<?= lang('Purchasing.labelRequestDate') ?>" value="<?= old('request_date', $requisition->request_date ?? $today) ?>" readonly="readonly">
+<input type="text" class="form-control flatpickr-input" id="request_date" name="request_date" placeholder="<?= lang('Purchasing.labelRequestDate') ?>" value="<?= old('request_date', $requisition->request_date ?? $today) ?>" readonly>
 </div>
 </div>   
 
@@ -146,17 +146,30 @@ class="back">&larr;
             <select class="form-control itemunitofmeasure" name="itemunitofmeasure[<?= esc($index) ?>]" id="itemunitofmeasure_<?= $index + 1 ?>">
                 <?php $current_uom = esc($item->unit_of_measure); ?>
 
-                <option value="PCS" <?= ($current_uom == 'PCS') ? 'selected' : '' ?>>PCS</option>
-                <option value="KG" <?= ($current_uom == 'KG') ? 'selected' : '' ?>>KG</option>
-                <option value="REEM" <?= ($current_uom == 'REEM') ? 'selected' : '' ?>>REEM</option>
-                <option value="METER" <?= ($current_uom == 'METER') ? 'selected' : '' ?>>METER</option>
-                <option value="PACKET" <?= ($current_uom == 'PACKET') ? 'selected' : '' ?>>PACKET</option>
+                <option value="PCS" <?= ($current_uom == 'PCS') ? 'selected' : '' ?>>PCS (Pieces)</option>
+                <option value="UNIT" <?= ($current_uom == 'UNIT') ? 'selected' : '' ?>>UNIT</option>
                 <option value="SET" <?= ($current_uom == 'SET') ? 'selected' : '' ?>>SET</option>
-                <option value="BAG" <?= ($current_uom == 'BAG') ? 'selected' : '' ?>>BAG</option>
-                <option value="BOTTLE" <?= ($current_uom == 'BOTTLE') ? 'selected' : '' ?>>BOTTLE</option>
-                <option value="HOUR" <?= ($current_uom == 'HOUR') ? 'selected' : '' ?>>HOUR</option>
+                <option value="PAIR" <?= ($current_uom == 'PAIR') ? 'selected' : '' ?>>PAIR</option>
+                <option value="KIT" <?= ($current_uom == 'KIT') ? 'selected' : '' ?>>KIT</option>
 
+                <option value="LTR" <?= ($current_uom == 'LTR') ? 'selected' : '' ?>>LTR (Liter)</option>
+                <option value="CAN" <?= ($current_uom == 'CAN') ? 'selected' : '' ?>>CAN</option>
+                <option value="DRUM" <?= ($current_uom == 'DRUM') ? 'selected' : '' ?>>DRUM</option>
+                <option value="BOTTLE" <?= ($current_uom == 'BOTTLE') ? 'selected' : '' ?>>BOTTLE</option>
+
+                <option value="PKT" <?= ($current_uom == 'PKT') ? 'selected' : '' ?>>PKT (Packet)</option>
+                <option value="BOX" <?= ($current_uom == 'BOX') ? 'selected' : '' ?>>BOX</option>
+                <option value="BAG" <?= ($current_uom == 'BAG') ? 'selected' : '' ?>>BAG</option>
+                <option value="REEM" <?= ($current_uom == 'REEM') ? 'selected' : '' ?>>REEM</option>
+
+                <option value="KG" <?= ($current_uom == 'KG') ? 'selected' : '' ?>>KG (Kilogram)</option>
+                <option value="METER" <?= ($current_uom == 'METER') ? 'selected' : '' ?>>METER</option>
+                <option value="ROLL" <?= ($current_uom == 'ROLL') ? 'selected' : '' ?>>ROLL</option>
+                <option value="FT" <?= ($current_uom == 'FT') ? 'selected' : '' ?>>FEET</option>
+
+                <option value="HOUR" <?= ($current_uom == 'HOUR') ? 'selected' : '' ?>>HOUR</option>
             </select>
+
             </div>
 
             <div class="col-md-2 mb-2">
@@ -187,17 +200,31 @@ class="back">&larr;
             </div>
 
             <div class="col-md-2 mb-2">
-                <select class="form-control itemunitofmeasure" name="itemunitofmeasure[]" id="itemunitofmeasure_1">
-                    <option value="PCS">PCS</option>
-                    <option value="KG">KG</option>
-                    <option value="REEM">REEM</option>
-                    <option value="METER">METER</option>
-                    <option value="PACKET">PACKET</option>
-                    <option value="SET">SET</option>
-                    <option value="BAG">BAG</option>
-                    <option value="BOTTLE">BOTTLE</option>
-                    <option value="HOUR">HOUR</option>
-                </select>
+
+            <select class="form-control itemunitofmeasure" name="itemunitofmeasure[]" id="itemunitofmeasure_1">
+                <option value="PCS">PCS (Pieces)</option>
+                <option value="UNIT">UNIT</option>
+                <option value="SET">SET</option>
+                <option value="PKT">PKT (Packet)</option>
+                <option value="BOX">BOX</option>
+                <option value="BAG">BAG</option>
+                
+                <option value="LTR">LTR (Liter)</option>
+                <option value="CAN">CAN</option>
+                <option value="DRUM">DRUM</option>
+                <option value="BOTTLE">BOTTLE</option>
+                
+                <option value="KG">KG (Kilogram)</option>
+                <option value="METER">METER</option>
+                <option value="ROLL">ROLL</option>
+                <option value="PAIR">PAIR</option>
+                
+                <option value="REEM">REEM</option>
+                <option value="HOUR">HOUR</option>
+            </select>
+
+
+
             </div>
 
 
@@ -315,22 +342,11 @@ $endDate = date('Y-m-d', strtotime("today"));
 $endDateForDueDate = date('Y-m-d', strtotime("+60 days"));
 ?>
 
-flatpickr("#request_date", {
+flatpickr("#rrequest_date", {
     enableTime: false,    // Disable time selection (date only)
     dateFormat: "Y-m-d",  // Format as YYYY-MM-DD
-    minDate: "<?= $startDate ?>",
+    minDate: "<?= $today ?>",
     maxDate: "<?= $endDate ?>",
-    disableMobile: "true",
-    "locale": {
-    "firstDayOfWeek": 1 
-    },
-  });
-
-flatpickr("#required_date", {
-    enableTime: false,    // Disable time selection (date only)
-    dateFormat: "Y-m-d",  // Format as YYYY-MM-DD
-    minDate: "<?= $startDate ?>",
-    maxDate: "<?= $endDateForDueDate ?>",
     disableMobile: "true",
     "locale": {
     "firstDayOfWeek": 1 
