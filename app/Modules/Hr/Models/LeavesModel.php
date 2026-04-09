@@ -292,6 +292,8 @@ class LeavesModel extends Model
         return $this->where('hash_id', $hashId)->first();
     }
 
+
+
     /**
      * Insert a new leave record
      *
