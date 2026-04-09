@@ -21,6 +21,7 @@ return [
     'divorced' => 'Divorced',
     'married' => 'Married',
     'single' => 'Single',
+    'employeelist' => 'Employee list',
     'areYouSure' => 'Are you sure?',
     'allDepartments' => 'All departments',
     'male' => 'Male',

@@ -634,7 +634,7 @@ class LeavesController extends AdminController
             // Full name
             $user = $this->userModel->find($employee->user_id ?? null);
             $fullName = $user
-                ? trim(($user->first_name ?? '') . ' ' . ($user->last_name ?? ''))
+                ? trim((mb_strtoupper($user->first_name) ?? '') . ' ' . (mb_strtoupper($user->last_name) ?? ''))
                 : 'N/A';
 
             // Hire date

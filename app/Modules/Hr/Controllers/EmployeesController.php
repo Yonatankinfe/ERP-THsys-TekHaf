@@ -199,6 +199,133 @@ class EmployeesController extends AdminController
         return $this->render($view, $data);
     }
 
+    
+    /**
+     * Display the Employee List Download modal with column selector
+     */
+    public function employeeListDownload()
+    {
+        helper('form');
+
+        // === AVAILABLE COLUMNS (key => label) ===
+        $columnOptions = [
+            'full_name'          => 'Employee Name',
+            'employee_code'      => 'Employee Code',
+            'gender'             => 'Gender',
+            'job_title_display'  => 'Position',
+            'basic_salary'       => 'Base Salary',
+            'department_display' => 'Department',
+            'hire_date_formatted'=> 'Hire Date',
+            'employment_status'  => 'Employment Status',
+            'supervisor_name'    => 'Supervisor',
+            'tenure'             => 'Tenure (Years/Months)',
+            // Add any other columns you want in the future here
+        ];
+
+        $defaultColumns = ['full_name', 'gender', 'job_title_display', 'basic_salary'];
+
+        $data = [
+            'adminLink'      => $this->adminLink,
+            'columnOptions'  => $columnOptions,
+            'defaultColumns' => $defaultColumns,
+        ];
+
+        $view = $this->viewPrefix . 'employees/_employee_list';
+        return $this->render($view, $data);
+    }
+
+    /**
+     * Handle Excel download with user-selected columns
+     */
+    public function downloadEmployeeList()
+    {
+        if (!auth()->user()->can("employees.list")) {
+            return $this->response->setStatusCode(403)->setBody('Unauthorized');
+        }
+
+        // Selected columns from form (defaults if none sent)
+        $selectedColumns = $this->request->getPost('columns') ?? [];
+        if (empty($selectedColumns)) {
+            $selectedColumns = ['full_name', 'gender', 'job_title_display', 'basic_salary'];
+        }
+
+        // Re-use the existing datatable query (gets ALL employees + latest position data)
+        $employees = $this->employeesModel->getFilteredEmployeesForDatatable(
+            'all',          // tab
+            '',             // search
+            null, null, null, null, null, null, null, null,
+            '=', 0, null, null, null
+        );
+
+        // Column labels for Excel header
+        $columnLabels = [
+            'full_name'          => 'Employee Name',
+            'employee_code'      => 'Employee Code',
+            'gender'             => 'Gender',
+            'job_title_display'  => 'Position',
+            'basic_salary'       => 'Base Salary',
+            'department_display' => 'Department',
+            'hire_date_formatted'=> 'Hire Date',
+            'employment_status'  => 'Employment Status',
+            'supervisor_name'    => 'Supervisor',
+            'tenure'             => 'Tenure',
+        ];
+
+        // Build headers
+        $headers = [];
+        foreach ($selectedColumns as $col) {
+            $headers[] = $columnLabels[$col] ?? ucwords(str_replace('_', ' ', $col));
+        }
+
+        // Build data rows (only selected columns)
+        $dataRows = [];
+        foreach ($employees as $emp) {
+            $row = [];
+            foreach ($selectedColumns as $col) {
+                $value = $emp->{$col} ?? '';
+                // Optional formatting
+                if ($col === 'basic_salary') {
+                    $value = number_format((float)$value, 2);
+                }
+                $row[] = $value;
+            }
+            $dataRows[] = $row;
+        }
+
+        // ====================== PhpSpreadsheet Excel ======================
+        // (If not installed: composer require phpoffice/phpspreadsheet)
+        $spreadsheet = new \PhpOffice\PhpSpreadsheet\Spreadsheet();
+        $sheet = $spreadsheet->getActiveSheet();
+
+        // Headers
+        $sheet->fromArray($headers, null, 'A1');
+
+        // Data
+        if (!empty($dataRows)) {
+            $sheet->fromArray($dataRows, null, 'A2');
+        }
+
+        // Auto-size columns
+        foreach (range('A', $sheet->getHighestColumn()) as $col) {
+            $sheet->getColumnDimension($col)->setAutoSize(true);
+        }
+
+        // Freeze header row
+        $sheet->freezePane('A2');
+
+        // File name
+        $filename = 'employee_list_' . date('Y_m_d_His') . '.xlsx';
+
+        // Send as download
+        header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        header('Content-Disposition: attachment;filename="' . $filename . '"');
+        header('Cache-Control: max-age=0');
+
+        $writer = new \PhpOffice\PhpSpreadsheet\Writer\Xlsx($spreadsheet);
+        $writer->save('php://output');
+        exit;
+    }
+
     /**
      * AJAX endpoint for both tables (All Employees + Probation).
      * Called by DataTables ajax.
