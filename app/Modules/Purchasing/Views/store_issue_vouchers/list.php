@@ -9,7 +9,7 @@
             <?php if (auth()->user()->can('storeissuevouchers.create')): ?>
                 <div class="col-auto">          
 
-            <a href="<?= url_to('store-issue-voucher-new') ?>" class="d-inline-flex align-items-center btn btn-primary text-decoration-none px-3 rounded-pill"><?= lang(
+            <a href="<?= url_to('store-issue-voucher-new') ?>" class="d-inline-flex align-items-center btn btn-primary px-4 py-2 text-decoration-none rounded-pill"><i class="fas fa-plus me-2"></i><?= lang(
     'Purchasing.newStoreIssueVoucherPage',
 ) ?></a>
                 </div>
@@ -158,7 +158,7 @@
     $(document).ready(function() {
         storeIssueVouchersTable = $('#storeIssueVouchersTable').DataTable({
             responsive: false,
-            processing: false, // Show processing indicator
+            processing: true, // Show processing indicator
             serverSide: false, // Set to true if you ever switch to server-side processing for large datasets
             ajax: {
                 url: '<?= $adminLink . 'get-store-issue-vouchers-data' ?>',

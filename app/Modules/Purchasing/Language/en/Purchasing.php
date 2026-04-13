@@ -351,6 +351,7 @@ return [
     'labelEndDate'       => 'End date',
     'labelCreated'    => 'Created',
     'labelSelect'    => 'Select',
+    'labelVehicle'    => 'Vehicle',
     'updateStatus'       => 'Update status',
     'submitForApproval'       => 'Submit for approval',
     'approve'       => 'Approve',
@@ -462,6 +463,7 @@ return [
     'taxRate' => 'Tax rate',
     'approvedTitlePo' => 'This Purchase Order has been approved',
     'approvedInstructions' => 'To make changes, please create a new revision or contact your supervisor.',
+    'plateNumber' => 'Plate Number',
     
     // Optional: If you want more detailed messages
     'approvedSubtitlePo' => 'Approved PO - View Only',

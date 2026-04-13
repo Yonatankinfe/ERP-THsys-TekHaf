@@ -10,28 +10,11 @@
 
     <div class="col-auto">
 
-        <?php if ($requisition->is_converted_to_pr): ?>
-            <div class="alert alert-info d-flex align-items-center" role="alert">
-                <i class="fas fa-exchange-alt me-3 fa-2x"></i>
-                <div>
-                    <h5 class="alert-heading mb-1"><?= lang('Purchasing.convertedToPurchaseRequisition') ?></h5>
-                    <p class="mb-0">
-                        <?= lang('Purchasing.handledByPurchasing') ?>
-                        <strong>Linked PR:</strong> 
-                        <a href="<?= site_url('admin/purchasing/purchase-requisitions/show/' . $purchaseRequisition->hash_id) ?>" class="alert-link">
-                            <?= $purchaseRequisition->reference_number ?? 'View PR Detail' ?>
-                        </a> 
-                        <span class="ms-3 text-muted">| <?= lang('Purchasing.convertedBy') ?>: <?= $requisition->store_keeper_first_name ?> <?= $requisition->store_keeper_last_name ?></span>
-                    </p>
-                </div>
-            </div>
-        <?php endif; ?>     
-
 
 
         <?php if ($requisition->approval_status === 'draft'): ?>
 
-            <button class="btn btn-primary rounded-pill me-1" 
+            <button class="btn btn-primary rounded-pill px-4 me-1" 
                 hx-get="<?= url_to('show-store-requisition-form-submit-for-pending-supervisor', $requisition->hash_id) ?>" 
                 hx-target='#modals-container' hx-trigger="click" hx-swap='innerHTML'
                 _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop'>
@@ -39,7 +22,7 @@
             </button>
 
             <?php if (auth()->user()->can('storerequisitions.edit')): ?>
-                <a class="btn btn-primary text-decoration-none rounded-pill me-1" href="<?= url_to('storerequisition-edit', $requisition->hash_id) ?>">
+                <a class="btn btn-primary text-decoration-none rounded-pill px-4 me-1" href="<?= url_to('storerequisition-edit', $requisition->hash_id) ?>">
                     <?= lang('Purchasing.edit') ?>
                 </a>
             <?php endif; ?>        
@@ -48,7 +31,7 @@
 
         <?php if ($requisition->approval_status === 'pending_supervisor'): ?>
             <?php if ($user->inGroup('procurement_manager')): ?>
-                <a class='btn btn-outline-primary text-decoration-none rounded-pill me-1'
+                <a class='btn btn-outline-secondary rounded-pill text-decoration-none px-4 me-1'
                     hx-get='<?= url_to('show-store-requisition-form-return-to-draft', $requisition->hash_id) ?>' 
                     hx-target='#modals-container' hx-swap='innerHTML'
                     _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop'>
@@ -57,7 +40,7 @@
             <?php endif; ?>
 
             <?php if ($isSupervisor): ?>
-                <button class='btn btn-primary rounded-pill me-1'
+                <button class='btn btn-primary rounded-pill px-4 me-1'
                     hx-get="<?= url_to('show-store-requisition-form-submit-for-pending-procurement', $requisition->hash_id) ?>" 
                     hx-target='#modals-container' hx-swap='innerHTML'
                     _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop'>
@@ -68,7 +51,7 @@
 
         <?php if ($requisition->approval_status === 'pending_procurement'): ?>
             <?php if ($user->inGroup('procurement_manager') && auth()->user()->can('storerequisitions.approve')): ?>
-                <a class='btn btn-primary rounded-pill me-1' 
+                <a class='btn btn-primary rounded-pill text-decoration-none px-4 me-1' 
                     hx-get='<?= url_to('show-requisition-form-submit-for-approval', $requisition->hash_id) ?>' 
                     hx-target='#modals-container' hx-swap='innerHTML'
                     _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop'>
@@ -79,14 +62,14 @@
 
         <?php if ($requisition->approval_status === 'pending_gm'): ?>
             <?php if ($user->inGroup('general_manager') && auth()->user()->can('storerequisitions.approve')): ?>
-                <a class='btn btn-outline-secondary rounded-pill me-1' 
+                <a class='btn btn-outline-secondary rounded-pill text-decoration-none px-4 me-1' 
                     hx-get='<?= url_to('show-store-requisition-form-return-to-draft', $requisition->hash_id) ?>' 
                     hx-target='#modals-container' hx-swap='innerHTML'
                     _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop'>
                     <?= lang('Purchasing.labelReturnToDraft') ?>   
                 </a>
 
-                <a class='btn btn-primary rounded-pill me-1' 
+                <a class='btn btn-primary rounded-pill text-decoration-none px-4 me-1' 
                     hx-get='<?= url_to('show-requisition-form-submit-for-approval', $requisition->hash_id) ?>' 
                     hx-target='#modals-container' hx-swap='innerHTML'
                     _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop'>
@@ -104,15 +87,15 @@
             <?php if (auth()->user()->inGroup('store_keeper') && !$requisition->is_converted_to_pr): ?>
                 <a href="<?= url_to('store-requisition-convert-pr', intval($requisition->id)) ?>" 
                    onclick="convertPR(event, this.href)"
-                   class="btn btn-outline-danger rounded-pill me-1">
+                   class="btn btn-outline-danger rounded-pill text-decoration-none px-4 me-1">
                     <?= lang('Purchasing.convertPr') ?>
                 </a>
             <?php endif; ?>
 
-        <div class="d-flex justify-content-end mb-3">
+        <div class="d-flex justify-content-end mb-3 d-none">
             <?php if (auth()->user()->can('storerequisitions.print')): ?>
-                <a class="btn btn-outline-dark text-decoration-none px-3 rounded-pill mb-1 me-2" target="_blank" href="<?= url_to('storerequisition-print', $requisition->hash_id) ?>">
-                    Print
+                <a class="btn btn-outline-dark text-decoration-none px-4 rounded-pill mb-1 me-2" target="_blank" href="<?= url_to('storerequisition-print', $requisition->hash_id) ?>">
+                    <i class="fas fa-print me-2"></i> Print
                 </a>
             <?php endif; ?>
         </div>
@@ -133,6 +116,26 @@
 </div>
 </div>
 
+
+        <?php if ($requisition->is_converted_to_pr): ?>
+            <div class="alert alert-info d-flex align-items-center" role="alert">
+                <i class="fas fa-exchange-alt me-3 fa-2x"></i>
+                <div>
+                    <h5 class="alert-heading mb-1"><?= lang('Purchasing.convertedToPurchaseRequisition') ?></h5>
+                    <p class="mb-0">
+                        <?= lang('Purchasing.handledByPurchasing') ?>
+                        <strong>Linked PR:</strong> 
+                        <a href="<?= site_url('admin/purchasing/purchase-requisitions/show/' . $purchaseRequisition->hash_id) ?>" class="alert-link">
+                            <?= $purchaseRequisition->reference_number ?? 'View PR Detail' ?>
+                        </a> 
+                        <span class="ms-3 text-muted">| <?= lang('Purchasing.convertedBy') ?>: <?= $requisition->store_keeper_first_name ?> <?= $requisition->store_keeper_last_name ?></span>
+                    </p>
+                </div>
+            </div>
+        <?php endif; ?>   
+
+
+
 <x-admin-box>
 <!-- Header Section -->
     <div class="d-flex justify-content-between align-items-center mb-4">
@@ -145,7 +148,7 @@
         <p>
           <?= $company->address ?? '' ?><br>
           Email<?= lang('Purchasing.colon') ?> <?= $company->email ?? '' ?><br>
-          Phone<?= lang('Purchasing.colon') ?> <?= $company->phone_primary ?? '' ?>
+          Phone<?= lang('Purchasing.colon') ?> <?= $company->telephone_number ?? '' ?>
         </p>
       </div>
     </div>

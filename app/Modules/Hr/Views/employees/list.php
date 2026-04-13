@@ -39,8 +39,8 @@ $departmentModel = new DepartmentsModel();
                   auth()->user()->inGroup('ceo')): ?>
             <div class="col-auto">
                 <div class="d-flex align-items-center gap-2">
-                    <a href="<?= url_to('employee-new') ?>" class="d-inline-flex align-items-center btn btn-primary px-4 py-2 rounded-pill">
-                        <?= lang('Hr.new') ?>
+                    <a href="<?= url_to('employee-new') ?>" class="d-inline-flex align-items-center btn btn-primary px-4 py-2 text-decoration-none rounded-pill">
+                        <i class="fas fa-plus me-2"></i><?= lang('Hr.newEmployeesTitle') ?>
                     </a>
                     <div class="dropdown">
                         <button class="btn btn-outline-secondary border-0 rounded-pill px-3 py-2" type="button" id="employeeOptions" data-bs-toggle="dropdown">
@@ -49,7 +49,7 @@ $departmentModel = new DepartmentsModel();
                         <ul class="dropdown-menu dropdown-menu-end">
                             <li>
                                 <button class="dropdown-item cursor-pointer">
-                                    <?= lang('Hr.leager') ?>
+                                    <?= lang('Hr.ledger') ?>
                                 </button>
                             </li>
                             <hr/>
@@ -618,7 +618,7 @@ function renderStatus(data, type, row) {
     
     const statusText = (row.employment_status || '').toUpperCase();
     
-    return `<span class="badge ${badge} rounded-pill">${statusText}</span>`;
+    return `<span class="badge ${badge} rounded-pill px-3">${statusText}</span>`;
 }
 
 function renderSupervisorBadge(data, type, row) {

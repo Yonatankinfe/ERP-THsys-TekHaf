@@ -28,7 +28,6 @@ class="back">&larr;
 
 </div>
 
-
 <?php if (isset($requisition->id)) : ?>
 <div class="col-auto">
 <a href="<?= url_to('storerequisition-show', $requisition->hash_id) ?>" class="d-inline-flex align-items-center btn btn-outline-primary text-decoration-none px-3 rounded-pill"><?= lang('Purchasing.show') ?></a>
@@ -38,17 +37,14 @@ class="back">&larr;
 </div>
 </x-page-head>
 
-
 <div id="hx_response"></div>
 <form id="myForm" method="POST" autocomplete="off" hx-post="<?= $adminLink . 'save' ?>" hx-target="#hx_response" hx-swap="innerHTML" class="needs-validation" novalidate>
 
 <?= csrf_field() ?>
 
-
 <?php if (! is_null($requisition->id)) : ?>
     <input type="hidden" name="id" id="id" value="<?= $requisition->id ?>">
 <?php endif; ?>
-
 
 <?php if (! is_null($requisition->hash_id)) : ?>
     <input type="hidden" name="hash_id" id="hash_id" value="<?= $requisition->hash_id ?>">
@@ -62,8 +58,6 @@ class="back">&larr;
 <?php if (! is_null($requisition->department_id)) : ?>
     <input type="hidden" name="department_id" id="department_id" value="<?= $requisition->department_id ?>">
 <?php endif; ?>
-
-
 
 <x-admin-box>
 
@@ -101,7 +95,7 @@ class="back">&larr;
 </div> 
 
 <div class="mb-3">
-<label for="memos" class="form-label"><?= lang('Purchasing.memo') ?></label>
+<label for="notes" class="form-label"><?= lang('Purchasing.memo') ?></label>
 <input type="text" class="form-control" id="notes" name="notes" placeholder="<?= lang('Purchasing.memo') ?>" value="<?= old('notes', $requisition->notes ?? '') ?>">
 </div> 
 
@@ -115,11 +109,11 @@ class="back">&larr;
 
 <div class="row pb-2 mb-2">
 <div class="col-md-2"><label class="form-label text-uppercase"><?= lang('Purchasing.labelCode') ?></label></div>
-<div class="col-md-4"><label class="form-label text-uppercase"><?= lang('Purchasing.labelDescription') ?></label></div>
-<div class="col-md-2"><label class="form-label text-uppercase"><?= lang('Purchasing.labelUnitOfMeasurement') ?></label></div>            
-<div class="col-md-2"><label class="form-label text-uppercase"><?= lang('Purchasing.labelQuantity') ?></label></div>           
+<div class="col-md-3"><label class="form-label text-uppercase"><?= lang('Purchasing.labelDescription') ?></label></div>
+<div class="col-md-2"><label class="form-label text-uppercase"><?= lang('Purchasing.plateNumber') ?></label></div>
+<div class="col-md-2"><label class="form-label text-uppercase"><?= lang('Purchasing.labelUnitOfMeasurementShort2') ?></label></div>            
+<div class="col-md-1"><label class="form-label text-uppercase"><?= lang('Purchasing.labelQuantity') ?></label></div>
 </div>
-
 
         <?php if (!empty($items)): ?>
 
@@ -137,8 +131,22 @@ class="back">&larr;
             <input type="text" class="form-control itemcode" name="itemcode[<?= esc($index) ?>]" id="itemcode_<?= $index + 1 ?>" placeholder="<?= lang('Purchasing.searchCode') ?>" value="<?= esc($item->code ?? '') ?>">
             </div>                
 
-            <div class="col-md-4 mb-2">                    
+            <div class="col-md-3 mb-2">                    
             <input type="text" class="form-control itemdescription" name="itemdescription[<?= esc($index) ?>]" id="itemdescription_<?= $index + 1 ?>" placeholder="<?= lang('Purchasing.labelItemDescription') ?>" value="<?= esc($item->description ?? '') ?>" onblur="this.value=this.value.toUpperCase()" required>               
+            </div>
+
+            <div class="col-md-2 mb-2">
+                
+                <select name="vehicleid[<?= esc($index) ?>]" id="vehicleid_<?= $index + 1 ?>" class="form-control vehicle-select" style="width: 100%;">
+                    <option value="0">Select...</option>
+                    <?php foreach ($vehicles as $vehicle) : ?>
+                        <option value="<?= $vehicle->id ?>" <?php if (isset($item) && $item->vehicle_id == $vehicle->id) : ?>
+                            selected <?php endif ?>>
+                            <?= $vehicle->plate_number ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+
             </div>
 
             <div class="col-md-2 mb-2">            
@@ -151,28 +159,23 @@ class="back">&larr;
                 <option value="SET" <?= ($current_uom == 'SET') ? 'selected' : '' ?>>SET</option>
                 <option value="PAIR" <?= ($current_uom == 'PAIR') ? 'selected' : '' ?>>PAIR</option>
                 <option value="KIT" <?= ($current_uom == 'KIT') ? 'selected' : '' ?>>KIT</option>
-
                 <option value="LTR" <?= ($current_uom == 'LTR') ? 'selected' : '' ?>>LTR (Liter)</option>
                 <option value="CAN" <?= ($current_uom == 'CAN') ? 'selected' : '' ?>>CAN</option>
                 <option value="DRUM" <?= ($current_uom == 'DRUM') ? 'selected' : '' ?>>DRUM</option>
                 <option value="BOTTLE" <?= ($current_uom == 'BOTTLE') ? 'selected' : '' ?>>BOTTLE</option>
-
                 <option value="PKT" <?= ($current_uom == 'PKT') ? 'selected' : '' ?>>PKT (Packet)</option>
                 <option value="BOX" <?= ($current_uom == 'BOX') ? 'selected' : '' ?>>BOX</option>
                 <option value="BAG" <?= ($current_uom == 'BAG') ? 'selected' : '' ?>>BAG</option>
                 <option value="REEM" <?= ($current_uom == 'REEM') ? 'selected' : '' ?>>REEM</option>
-
                 <option value="KG" <?= ($current_uom == 'KG') ? 'selected' : '' ?>>KG (Kilogram)</option>
                 <option value="METER" <?= ($current_uom == 'METER') ? 'selected' : '' ?>>METER</option>
                 <option value="ROLL" <?= ($current_uom == 'ROLL') ? 'selected' : '' ?>>ROLL</option>
                 <option value="FT" <?= ($current_uom == 'FT') ? 'selected' : '' ?>>FEET</option>
-
                 <option value="HOUR" <?= ($current_uom == 'HOUR') ? 'selected' : '' ?>>HOUR</option>
             </select>
-
             </div>
 
-            <div class="col-md-2 mb-2">
+            <div class="col-md-1 mb-2">
             <input type="number" class="form-control itemquantity" name="itemquantity[<?= esc($index) ?>]" id="itemquantity_<?= $index + 1 ?>" placeholder="<?= lang('Purchasing.labelQuantity') ?>" value="<?= esc(intval($item->quantity) ?? '1') ?>" min="1" required>
             </div>
 
@@ -181,7 +184,6 @@ class="back">&larr;
             </div>
 
             </div>
-
             </span>
 
         <?php endforeach; ?>
@@ -195,8 +197,19 @@ class="back">&larr;
                 <input type="text" class="form-control itemcode" name="itemcode[]" id="itemcode_1" placeholder="<?= lang('Purchasing.searchCode') ?>">
             </div>            
 
-            <div class="col-md-4 mb-2">                
+            <div class="col-md-3 mb-2">                
                 <input type="text" class="form-control itemdescription" name="itemdescription[]" id="itemdescription_1" placeholder="<?= lang('Purchasing.labelDescription') ?>" required>                
+            </div>
+
+            <div class="col-md-2 mb-2">                
+                <select name="vehicleid[]" id="vehicleid_1" class="form-control vehicleid vehicle-select" style="width: 100%;">
+                    <option value="">Select...</option>
+                    <?php foreach ($vehicles as $vehicle): ?>
+                    <option value="<?= $vehicle->id ?>">
+                         <?= $vehicle->plate_number ?>
+                    </option>
+                <?php endforeach; ?>
+                </select>
             </div>
 
             <div class="col-md-2 mb-2">
@@ -207,28 +220,22 @@ class="back">&larr;
                 <option value="SET">SET</option>
                 <option value="PKT">PKT (Packet)</option>
                 <option value="BOX">BOX</option>
-                <option value="BAG">BAG</option>
-                
+                <option value="BAG">BAG</option>                
                 <option value="LTR">LTR (Liter)</option>
                 <option value="CAN">CAN</option>
                 <option value="DRUM">DRUM</option>
-                <option value="BOTTLE">BOTTLE</option>
-                
+                <option value="BOTTLE">BOTTLE</option>                
                 <option value="KG">KG (Kilogram)</option>
                 <option value="METER">METER</option>
                 <option value="ROLL">ROLL</option>
-                <option value="PAIR">PAIR</option>
-                
+                <option value="PAIR">PAIR</option>                
                 <option value="REEM">REEM</option>
                 <option value="HOUR">HOUR</option>
             </select>
 
-
-
             </div>
 
-
-            <div class="col-md-2 mb-2">
+            <div class="col-md-1 mb-2">
                 <input type="number" class="form-control itemquantity" name="itemquantity[]" id="itemquantity_1" placeholder="<?= lang('Purchasing.labelQuantity') ?>" value="1" min="1" required>
             </div>
 
@@ -352,6 +359,41 @@ flatpickr("#rrequest_date", {
     "firstDayOfWeek": 1 
     },
   });
+
+</script>
+
+<script>
+
+function initTomSelect(el) {
+    // 1. Safety check: does the element exist and is it a SELECT?
+    if (!el || el.tagName !== 'SELECT') return;
+
+    // 2. Check if already initialized
+    if (el.tomselect) return;
+
+    try {
+        new TomSelect(el, {
+            allowEmptyOption: true,
+            create: false,
+            // Explicitly define placeholder logic to avoid 'trim' errors
+            placeholder: el.getAttribute('placeholder') || "Select...",
+            // This helps TomSelect ignore empty/malformed text
+            hideSelected: false
+        });
+    } catch (e) {
+        console.warn("TomSelect failed to initialize on:", el, e);
+    }
+}
+
+// HTMX Listener
+document.body.addEventListener('htmx:afterProcessNode', function(evt) {
+    // detail.elt is the element HTMX just processed
+    const newSelects = evt.detail.elt.querySelectorAll('.vehicle-select');
+    newSelects.forEach(el => {
+        // Use setTimeout to ensure the DOM has painted the new element
+        setTimeout(() => initTomSelect(el), 10);
+    });
+});
 
 </script>
 
