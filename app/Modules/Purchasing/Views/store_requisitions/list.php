@@ -9,13 +9,18 @@
             <?php if (auth()->user()->can('storerequisitions.create')): ?>
                 <div class="col-auto">
 
-            <a href="<?= url_to('storerequisitions-pending-list') ?>" class="d-inline-flex align-items-center btn btn-outline-warning text-decoration-none px-3 me-1 rounded-pill"><?= lang(
+        
+            <a href="<?= url_to('storerequisitions-pending-list') ?>" class="d-inline-flex align-items-center btn btn-outline-warning px-4 py-2 text-decoration-none rounded-pill me-2"><i class="fas fa-spinner  me-2" title="Pending Approval"></i> <?= lang(
             'Purchasing.pendingApprovals',
-            ) ?></a>
+            ) ?></a>      
 
-            <a href="<?= url_to('storerequisition-new') ?>" class="d-inline-flex align-items-center btn btn-primary text-decoration-none px-3 rounded-pill"><?= lang(
-            'Purchasing.newRequisitionPage',
-            ) ?></a>
+            
+                
+                    <a href="<?= url_to('storerequisition-new') ?>" class="d-inline-flex align-items-center btn btn-primary px-4 py-2 text-decoration-none rounded-pill">
+                        <i class="fas fa-plus me-2"></i><?= lang('Purchasing.newRequisitionPage') ?>
+                    </a>
+
+                
 
                 </div>
             <?php endif ?>
@@ -67,7 +72,7 @@
                     <button 
                         @click="filtersOpen = !filtersOpen" 
                         :class="{ 'collapsed': !filtersOpen }"
-                        class="btn filter-toggle-btn btn-outline-dark d-flex align-items-center rounded-pill"
+                        class="btn filter-toggle-btn btn-outline-dark d-flex align-items-center rounded-pill px-4"
                         type="button"
                     >
                         <span x-text="filtersOpen ? 'Hide filters' : 'Show filters'"></span>
@@ -137,17 +142,17 @@
                                 <option value=""><?= lang('Purchasing.labelAll') ?></option>
                                 <option value="draft">Draft</option>
                                 <option value="pending_supervisor">Pending Supervisor</option>
-                                <option value="pending_procurement">Pending Procurement</option>
-                               <!--  <option value="approved">Approved</option>
-                                <option value="rejected">Rejected</option>
+                                <option value="pending_procurement">Pending Procurement</option>                               
+                                <!-- <option value="rejected">Rejected</option>
                                 <option value="issued">Issued</option> -->
                                 <option value="pending_gm">Pending GM</option>
+                                 <option value="approved">Approved</option>
                                 <option value="converted_to_pr">Converted to PR</option>
                             </select>
                         </div>
                         <div class="col-md-2 d-flex align-items-end">
-                            <button id="applyFilters" class="btn btn-dark rounded-pill me-2">Search</button>
-                            <button id="clearFilters" class="btn btn-outline-dark rounded-pill">Clear</button>
+                            <button id="applyFilters" class="btn btn-dark rounded-pill px-3 me-2">Search</button>
+                            <button id="clearFilters" class="btn btn-outline-dark rounded-pill px-3">Clear</button>
                         </div>
                     </div>
                 </div>        
@@ -188,9 +193,8 @@
         storeRequisitionsTable = $('#storeRequisitionsTable').DataTable({
 
             responsive: false,
-            processing: false, // Show processing indicator
-            serverSide: false, // Set to true if you ever switch to server-side processing for large datasets
-
+            processing: true, // Show processing indicator
+            
             ajax: {
                 url: '<?= $adminLink . 'get-store-requisitions-data' ?>',
                 dataSrc: 'data', // Expects data in a 'data' key from the JSON response

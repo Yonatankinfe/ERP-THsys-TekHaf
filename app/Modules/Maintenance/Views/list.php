@@ -18,7 +18,7 @@ $this->extend('master') ?>
             </div>
             <?php if (auth()->user()->can('maintenancerequest.create')): ?>
                 <div class="col-auto">
-                    <a href="<?= url_to('maintenancerequest-new') ?>" class="btn btn-primary text-decoration-none px-3 rounded-pill"><?= lang('Maintenance.newMaintenanceRequest') ?></a>
+                    <a href="<?= url_to('maintenancerequest-new') ?>" class="d-inline-flex align-items-center btn btn-primary px-4 py-2 text-decoration-none rounded-pill"><i class="fas fa-plus me-2"></i><?= lang('Maintenance.newMaintenanceRequest') ?></a>
                 </div>
             <?php endif ?>
         </div>

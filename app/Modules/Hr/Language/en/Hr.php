@@ -6,7 +6,7 @@ return [
     'download' => 'Download',
     'dropFileHere'=> 'Drop file here',
     'browseFiles'=> 'Browse files',
-    'leager' => 'Leager',
+    'ledger' => 'Ledger',
     'import'=> 'Import',
     'cancel'=> 'Cancel',
     'selectedFile'=> 'Selected file',

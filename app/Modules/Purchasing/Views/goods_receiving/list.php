@@ -9,7 +9,7 @@
             <?php if (auth()->user()->can('goodsreceiving.create')): ?>
                 <div class="col-auto">          
 
-            <a href="<?= url_to('grv-new') ?>" class="d-inline-flex align-items-center btn btn-primary text-decoration-none px-3 rounded-pill"><?= lang(
+            <a href="<?= url_to('grv-new') ?>" class="d-inline-flex align-items-center btn btn-primary px-4 py-2 text-decoration-none rounded-pill"><i class="fas fa-plus me-2"></i><?= lang(
     'Purchasing.newGoodsReceivingVoucherPage',
 ) ?></a>
                 </div>
@@ -176,7 +176,7 @@
     $(document).ready(function() {
         goodsReceivingVouchersTable = $('#goodsReceivingVouchersTable').DataTable({
             responsive: false,
-            processing: false, // Show processing indicator
+            processing: true, // Show processing indicator
             serverSide: false, // Set to true if you ever switch to server-side processing for large datasets
             ajax: {
                 url: '<?= $adminLink . 'get-goods-receiving-data' ?>',

@@ -16,6 +16,7 @@ use App\Modules\Items\Models\ItemModel;
 use App\Modules\Departments\Models\DepartmentsModel;
 use App\Modules\Purchasing\Models\PurchaseRequisitionModel;
 use App\Modules\Company\Models\CompanyModel;
+use App\Modules\Vehicles\Models\VehiclesModel;
 
 use Bonfire\Core\AdminController;
 use CodeIgniter\I18n\Time;
@@ -32,6 +33,7 @@ class StoreRequisitionController extends AdminController
     protected $departmentModel;
     protected $userModel;
     protected $employeeModel;
+    protected $vehicleModel;
     protected $prModel;
     protected $companyModel;
     protected $authId;
@@ -59,6 +61,8 @@ class StoreRequisitionController extends AdminController
         $this->departmentModel = new DepartmentsModel();
         $this->prModel = new PurchaseRequisitionModel();
         $this->companyModel = new CompanyModel();
+        $this->vehicleModel = new VehiclesModel();
+
 
         $this->authId = auth()->id();
         $this->now = date('Y-m-d H:i:s');
@@ -531,7 +535,7 @@ class StoreRequisitionController extends AdminController
             $lastReferenceNumber,
         );
         
-        $itemStockingUnitMeasurements = $this->itemModel->itemStockingUnitMeasurements;
+        $vehicles = $this->vehicleModel->getAllVehicles();
 
         $view = $this->viewPrefix . 'store_requisitions/form';
 
@@ -541,12 +545,12 @@ class StoreRequisitionController extends AdminController
             'departmentId' => $departmentId,
             'departmentName' => $departmentName,
             'requestor' => $requestor,
+            'vehicles' => $vehicles,
             'now' => $this->now,
             'today' => $this->today,
             'adminLink' => $this->adminLink,
             'backLink' => $this->backLink,
         ];
-
         return $this->render($view, $data);
     }
 
@@ -603,7 +607,7 @@ class StoreRequisitionController extends AdminController
 
         //$departments = $this->departmentModel->getActiveDepartments();
 
-        $items = $this->srItemModel->getItemsForSR($requisitionId);
+        $items = $this->srItemModel->getItemsForSRWithRelations($requisitionId);
 
         // Assigned HashId
         if (!empty($requisition->reference_number)) {
@@ -647,6 +651,8 @@ class StoreRequisitionController extends AdminController
             $departmentName = 'N/A';
         }
 
+        $vehicles = $this->vehicleModel->getAllVehicles();
+
         $view = $this->viewPrefix . 'store_requisitions/form';
 
         $data = [
@@ -656,6 +662,7 @@ class StoreRequisitionController extends AdminController
             'departmentId' => $departmentId,
             'departmentName' => $departmentName,
             'requestor' => $requestor,
+            'vehicles' => $vehicles,
             'now' => $this->now,
             'today' => $this->today,
             'adminLink' => $this->adminLink,
@@ -720,7 +727,7 @@ class StoreRequisitionController extends AdminController
 
 
         // 
-        $items = $this->srItemModel->getItemsForSR(
+        $items = $this->srItemModel->getItemsForSRWithRelations(
             $requisition->id,
         );
 
@@ -778,12 +785,14 @@ class StoreRequisitionController extends AdminController
         // Fetch raw materials for dropdown
         $rawMaterials = null;
         $locations = null;
+        $vehicles = $this->vehicleModel->getAllVehicles();
 
         $view = $this->viewPrefix . 'store_requisitions/_item_row';
         $data = [
             'index' => $currentIndex,
             'rawMaterials' => $rawMaterials,
             'locations' => $locations,
+            'vehicles' => $vehicles,
         ];
 
         // Render the item row
@@ -995,6 +1004,7 @@ class StoreRequisitionController extends AdminController
             $itemIds = $this->request->getPost('itemid');
             $itemCode = $this->request->getPost('itemcode');
             $itemDescription = $this->request->getPost('itemdescription');
+            $vehicleId = $this->request->getPost('vehicleid');
             $itemQuantity = $this->request->getPost('itemquantity');
             $itemUnitOfMeasure = $this->request->getPost('itemunitofmeasure');
             $itemRemark = $this->request->getPost('itemremark');
@@ -1012,6 +1022,7 @@ class StoreRequisitionController extends AdminController
                     'item_id' => $itemId,
                     'code' => $itemCodeKey,
                     'description' => $itemDescription[$key],
+                    'vehicle_id' => $vehicleId[$key],
                     'quantity' => $itemQuantity[$key],
                     'unit_of_measure' => $itemUnitOfMeasure[$key],
                     'notes' => $itemNoted,
@@ -1068,7 +1079,7 @@ class StoreRequisitionController extends AdminController
                 );
         }
 
-        $items = $this->srItemModel->getItemsForSR(
+        $items = $this->srItemModel->getItemsForSRWithRelations(
             $requisition->id,
         );
 
@@ -1109,7 +1120,7 @@ class StoreRequisitionController extends AdminController
                 );
         }
 
-        $items = $this->srItemModel->getItemsForSR(
+        $items = $this->srItemModel->getItemsForSRWithRelations(
             $requisition->id,
         );
 
@@ -1220,7 +1231,7 @@ class StoreRequisitionController extends AdminController
                 );
         }
 
-        $items = $this->srItemModel->getItemsForSR(
+        $items = $this->srItemModel->getItemsForSRWithRelations(
             $requisition->id,
         );
 
@@ -1313,7 +1324,7 @@ class StoreRequisitionController extends AdminController
                 );
         }
 
-        $items = $this->srItemModel->getItemsForSR(
+        $items = $this->srItemModel->getItemsForSRWithRelations(
             $requisition->id,
         );
 
@@ -1434,10 +1445,6 @@ class StoreRequisitionController extends AdminController
         return alert('danger', 'Failed to update status.');
     }
 
-
-
-
-
     // 
     public function approveProcurementRequisition()
     {
@@ -1510,7 +1517,7 @@ class StoreRequisitionController extends AdminController
                 );
         }
 
-        $items = $this->srItemModel->getItemsForSR(
+        $items = $this->srItemModel->getItemsForSRWithRelations(
             $requisition->id,
         );
 
