@@ -207,18 +207,17 @@ class EmployeesModel extends Model
             ->findAll();
     }
 
-    /**
-     * for displaying the cout of employees  
-     * underpension 
-     */
-    public function underPensionCount()
-    {
-        return $this->whereIn('employment_status',['active','prodation'])
-                    ->where('pension_rule_code IS NOT NULL')
-                    ->countAllResults();
-    }
-
-    
+        /**
+         * for displaying the count of employees  
+         * underpension 
+         * 'active','pending','probation','terminated','suspended'
+         */
+        public function underPensionCount()
+        {
+            return $this->whereIn('employment_status', ['active', 'probation'])
+                        ->where("pension_rule_code IS NOT NULL AND TRIM(pension_rule_code) != ''")
+                        ->countAllResults();
+        }
     /**
      * Backend search + filter for DataTables (server-filtered).
      * Searches EVERY field shown on the Employee Show page + training details.

@@ -137,6 +137,7 @@ return [
     // Stats / Headers
     'totalEmployees'     => 'Total employees',
     'underPension'       => 'Under pension',
+    'totalActiveUnderPension'       => 'Total active under pension',
     'employees'          => 'Employees',
     'employee'           => 'Employee',
     'probation'          => 'Probation',

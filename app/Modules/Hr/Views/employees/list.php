@@ -97,7 +97,7 @@ $departmentModel = new DepartmentsModel();
                 </div>
                 <div>
                     <h5 class="fs-2 text-dark mb-0"><?= $underPensionCount ?></h5>
-                    <h5 class="text-muted mb-1"><?= lang('Hr.underPension') ?></h5>
+                    <h5 class="text-muted mb-1"><?= lang('Hr.totalActiveUnderPension') ?></h5>
                 </div>
             </div>
         </div>
