@@ -11,6 +11,7 @@
             <p class="text-muted mb-0"><?= lang('WorkEntries.manageWorkEntries') ?></p>
         </div>
         <div class="d-flex gap-2">
+            
             <button type="button" class="btn btn-outline-primary rounded-pill" onclick="loadGenerateModal()">
                 <i data-lucide="plus" class="me-2"></i><?= lang('WorkEntries.generateWorkEntries') ?>
             </button>
@@ -22,6 +23,7 @@
                 <i data-lucide="check-check" class="me-1" style="width: 16px; height: 16px;"></i>
                 Mass Approve
             </button>
+
         </div>
     </div>
 </x-page-head>

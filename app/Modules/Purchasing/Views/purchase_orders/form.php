@@ -76,7 +76,7 @@ class="back">&larr;
         <label for="supplier_name" class="col-md-4 form-label"><?= lang('Purchasing.labelSupplier') ?></label>
         <div class="col-md-8">
        
-        <input type="text" class="form-control" id="supplier_name" name="supplier_name" value="<?= !is_null($record->supplier_id) ? mb_strtoupper($supplier->name) : '' ?>" required autocomplete="off">     
+        <input type="text" class="form-control" id="supplier_name" name="supplier_name" value="<?= !is_null($record->supplier_id) ? mb_strtoupper($supplier->name) : '' ?>" required autocomplete="off" placeholder="<?= lang('Purchasing.placeholderSearchCompany') ?>">     
         <input type="hidden"  id="supplier_id" name="supplier_id" value="<?= old('supplier_id', $record->supplier_id ?? '') ?>">         
         </div>
     </div>

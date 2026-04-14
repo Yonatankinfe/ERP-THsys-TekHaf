@@ -251,7 +251,7 @@ class SupplierController extends AdminController
     }
 
     /**
-     * Creates new or saves an edited a page.
+     * Creates new or saves an edited a supplier.
      *
      * @return \CodeIgniter\HTTP\RedirectResponse|void
      *
@@ -336,30 +336,35 @@ class SupplierController extends AdminController
             $supplier->hasChanged('notes')
         ) {
             if ($supplierId > 0) {
+                /*
                 $countSupplierName = $this->supplierModel->checkDuplicate(
                     'name',
                     $supplierName,
                     $supplierId,
-                );
+                );*/
 
                 $supplier->hash_id =
                     $supplier->hash_id ?: $this->generateUniqueHashId();
                 $supplier->updated_at = date('Y-m-d H:i:s');
             } else {
+                /*
                 $countSupplierName = $this->supplierModel->checkDuplicate(
                     'name',
                     $supplierName,
                 );
+                */
                 $supplier->hash_id = $this->generateUniqueHashId();
             }
 
-            if ($countSupplierName === 0) {
+            /*if ($countSupplierName === 0) {
                 $this->supplierModel->save($supplier);
             } else {
                 $db->transRollback(); // Rollback the transaction
                 echo alert('danger', lang('Purchasing.titleAlreadyExists'));
                 exit();
-            }
+            }*/
+
+            $this->supplierModel->save($supplier);
         }
 
         if (!isset($supplier->id) || !is_numeric($supplier->id)) {

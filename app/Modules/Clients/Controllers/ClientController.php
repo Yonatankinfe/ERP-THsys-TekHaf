@@ -1048,6 +1048,7 @@ public function save()
                 'customersupport',
                 'financemanager',
                 'finance',
+                'auditor',
             )
         ) {
             $clientFilter->where('user_id', $userId);
@@ -1070,6 +1071,7 @@ public function save()
                 'customersupport',
                 'financemanager',
                 'finance',
+                'auditor',
             )
         ) {
             $result = $users->where('id', 1)->first();
@@ -1138,6 +1140,7 @@ public function save()
                 'general_management',
                 'marketing',
                 'customersupport',
+                'auditor',
             ) &&
             !$itsMe
         ) {
@@ -1156,6 +1159,7 @@ public function save()
                 'marketing',
                 'customersupport',
                 'after_sales',
+                'auditor',
             )
         ) {
             // $client = $clientModel->findAll();
@@ -1403,8 +1407,10 @@ public function save()
                 'superadmin',
                 'manager',
                 'general_manager',
+                'general_management',
                 'marketing',
                 'customersupport',
+                'auditor',
             ) &&
             !$itsMe
         ) {
@@ -1419,8 +1425,10 @@ public function save()
                 'superadmin',
                 'manager',
                 'general_manager',
+                'general_management',
                 'marketing',
                 'customersupport',
+                'auditor',
             )
         ) {
             $customersNotFollowedUp = $statusTrackerModel->getCustomersWithoutFollowUp(

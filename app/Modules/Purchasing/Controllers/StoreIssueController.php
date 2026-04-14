@@ -761,7 +761,7 @@ class StoreIssueController extends AdminController
      */
     public function print(string $hashId)
     {
-        if (!auth()->user()->can('storeissuevouchers.edit')) {
+        if (!auth()->user()->can('storeissuevouchers.view')) {
             return redirect()->back()->with('error', lang('Bonfire.notAuthorized'));
         }
 
