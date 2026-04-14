@@ -4,6 +4,7 @@
           <th>#</th>
           <th><?= mb_strtoupper(lang('Purchasing.labelCode')) ?></th>
           <th><?= mb_strtoupper(lang('Purchasing.labelDescription')) ?></th>
+          <th><?= mb_strtoupper(lang('Purchasing.plateNumber')) ?></th>
           <th><?= mb_strtoupper(lang('Purchasing.labelUnitOfMeasurementShort2')) ?></th>
           <th><?= mb_strtoupper(lang('Purchasing.labelQuantity')) ?></th>
         </tr>
@@ -16,6 +17,7 @@
     <?php
       $itemCode = esc(mb_strtoupper($pr_item->code));
       $itemDescription = esc(mb_strtoupper($pr_item->description));
+      $plateNumber = esc($pr_item->plate_number);
       $unitOfMeasure = esc(mb_strtoupper($pr_item->unit_of_measure));
       $quantity = esc(number_format($pr_item->quantity, 0));
       $remark = esc($pr_item->notes);      
@@ -26,6 +28,7 @@
           <td><?= $serialNumber ?></td>
           <td><?= $itemCode ?></td>
           <td><?= $itemDescription ?></td>
+          <td><?= $plateNumber ?></td>
           <td><?= $unitOfMeasure ?></td>
           <td><?= $quantity ?></td>
           

@@ -181,6 +181,8 @@
                 <option value=""><?= lang('WorkEntries.allStatus') ?></option>
                 <option value="present"><?= lang('WorkEntries.present') ?></option>
                 <option value="absent"><?= lang('WorkEntries.absent') ?></option>
+                <option value="illegal_absent">Illegal Absent</option>
+                <option value="legal_absent">Legal Absent</option>
                 <option value="late"><?= lang('WorkEntries.late') ?></option>
                 <option value="early"><?= lang('WorkEntries.early') ?></option>
                 <option value="overtime"><?= lang('WorkEntries.overtime') ?></option>
@@ -223,13 +225,13 @@
                         <div class="col-md-3 mb-2">
                             <div class="d-flex align-items-center">
                                 <div class="bg-danger rounded me-2" style="width: 20px; height: 12px;"></div>
-                                <small><?= lang('WorkEntries.absent') ?></small>
+                                <small>Illegal Absent</small>
                             </div>
                         </div>
                         <div class="col-md-3 mb-2">
                             <div class="d-flex align-items-center">
-                                <div class="bg-secondary rounded me-2" style="width: 20px; height: 12px;"></div>
-                                <small><?= lang('WorkEntries.notClocked') ?></small>
+                                <div class="bg-warning rounded me-2" style="width: 20px; height: 12px;"></div>
+                                <small>Legal Absent</small>
                             </div>
                         </div>
                         <div class="col-md-3 mb-2">
@@ -697,7 +699,15 @@ function checkCellAttendance(cell, attendanceFilter) {
             return cell.querySelector('.bg-success') !== null;
             
         case 'absent':
-            return cell.querySelector('.bg-danger') !== null;
+            return (cell.dataset.attendanceStatus || '') === 'Illegal Absent'
+                || (cell.dataset.attendanceStatus || '') === 'Legal Absent'
+                || cell.querySelector('.bg-danger') !== null;
+
+        case 'illegal_absent':
+            return (cell.dataset.attendanceStatus || '') === 'Illegal Absent' || cell.querySelector('.bg-danger') !== null;
+
+        case 'legal_absent':
+            return (cell.dataset.attendanceStatus || '') === 'Legal Absent' || cell.querySelector('.bg-warning') !== null;
             
         case 'late':
             return parseInt(cell.dataset.lateMinutes || '0', 10) > 0;

@@ -996,12 +996,28 @@ public function findByNameSimple(string $name): ?object
      */
     public function checkIsSupervisor($staffUserId, $currentUserId)
     {
-        return $this->builder()
+        // Create a unique cache key based on the parameters
+        $cacheKey = "supervisor_check_{$staffUserId}_{$currentUserId}";
+        
+        // Try to get data from cache
+        $cachedResult = cache()->get($cacheKey);
+        
+        if ($cachedResult !== null) {
+            return $cachedResult;
+        }
+        
+        // If not in cache, query the database
+        $result = $this->builder()
             ->where('user_id', $staffUserId)
             ->where('supervisor_id', $currentUserId)
             ->get()
             ->getRow();
-    }    
+        
+        // Cache for 1 hour (3600 seconds)
+        cache()->save($cacheKey, $result, 3600);
+        
+        return $result;
+    }   
 
 
 }

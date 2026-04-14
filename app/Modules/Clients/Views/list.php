@@ -10,7 +10,7 @@
         <div class="col-auto">
             <a href="<?= url_to(
                 'customer-new',
-            ) ?>" class="d-inline-flex align-items-center btn btn-primary text-decoration-none px-3 rounded-pill"><?= lang(
+            ) ?>" class="d-inline-flex align-items-center btn btn-primary px-4 py-2 text-decoration-none rounded-pill"><i class="fas fa-plus me-2"></i><?= lang(
 'Clients.newClient',
 ) ?></a>
         </div>

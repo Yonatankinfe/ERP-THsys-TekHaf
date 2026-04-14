@@ -28,6 +28,7 @@ class WorkEntriesModel extends Model
         'late_minutes',
         'early_minutes',
         'absent',
+        'absent_type',
         'work_time',
         'exception',
         'overtime_time',

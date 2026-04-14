@@ -75,9 +75,14 @@
                                                      title="<?= lang('WorkEntries.clockedIn') ?>"
                                                      onclick="openWorkEntryModal('<?= $entry->hash_id ?>')">
                                                 </div>
-                                            <?php elseif ($entry->absent): ?>
+                                            <?php elseif ($entry->getAttendanceStatus() === 'Illegal Absent' || ($entry->absent && $entry->getAttendanceStatus() === 'Absent')): ?>
                                                 <div class="bg-danger rounded" style="width: 30px; height: 20px; margin: 0 auto;" 
-                                                     title="<?= lang('WorkEntries.absent') ?>"
+                                                     title="Illegal Absent"
+                                                     onclick="openWorkEntryModal('<?= $entry->hash_id ?>')">
+                                                </div>
+                                            <?php elseif ($entry->getAttendanceStatus() === 'Legal Absent'): ?>
+                                                <div class="bg-warning rounded" style="width: 30px; height: 20px; margin: 0 auto;" 
+                                                     title="Legal Absent"
                                                      onclick="openWorkEntryModal('<?= $entry->hash_id ?>')">
                                                 </div>
                                             <?php else: ?>

@@ -21,6 +21,7 @@ class WorkEntry extends Entity
         'late_minutes'              => null,
         'early_minutes'             => null,
         'absent'                    => false,
+        'absent_type'               => null,
         'work_time'                 => null,
         'exception'                 => null,
         'overtime_time'             => null,
@@ -129,6 +130,14 @@ class WorkEntry extends Entity
     public function getAttendanceStatus(): string
     {
         if ($this->absent) {
+            $type = strtolower(trim((string) ($this->absent_type ?? '')));
+            if ($type === 'legal') {
+                return 'Legal Absent';
+            }
+            if ($type === 'illegal') {
+                return 'Illegal Absent';
+            }
+
             return 'Absent';
         }
         
@@ -153,6 +162,10 @@ class WorkEntry extends Entity
                 return 'bg-success';
             case 'Clocked In':
                 return 'bg-info';
+            case 'Legal Absent':
+                return 'bg-warning';
+            case 'Illegal Absent':
+                return 'bg-danger';
             case 'Absent':
                 return 'bg-danger';
             case 'Not Clocked':

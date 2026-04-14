@@ -157,7 +157,9 @@ return [
     'labelSubmitForReturnToDraft' => 'Submit for return to draft',
     'labelOfferValidity' => 'OFFER VALIDITY',
     'labelDeliveryTime' => 'DELIVERY',
+    'labelDeliveryTimeLong' => 'DELIVERY TIME',
     'labelPaymentMethod' => 'PAYMENT METHOD',
+    'labelPaymentTerms' => 'PAYMENT TERMS',
     'labelWarrantyPeriod' => 'WARRANTY PERIOD',
     'labelAfterSalesService' => 'AFTER SALES SERVICE',
     'labelTraining' => 'TRAINING',
@@ -215,5 +217,8 @@ return [
     'labelSubCity' => 'Sub city',
     'labelEmail' => 'Email',
     'labelItems' => 'Items',
-
+    'searchCode' => 'Search code...',
+    'searchDescription' => 'Search by description...',
+    'placeholderSearchDescription' => 'Search by code, description...',
+    'placeholderSearchCompany' => 'Search by name, TIN, or mobile number...',
 ];

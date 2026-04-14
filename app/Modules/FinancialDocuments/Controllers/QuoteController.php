@@ -827,6 +827,10 @@ class QuoteController extends AdminController
                 'label' => 'Payment method',
                 'rules' => 'required',
             ],
+            'payment_terms' => [
+                'label' => 'Payment terms',
+                'rules' => 'required',
+            ],            
             'warranty_period' => [
                 'label' => 'Warranty period',
                 'rules' => 'required',
@@ -862,6 +866,7 @@ class QuoteController extends AdminController
                     $financialDocument->hasChanged('sub_total_amount') ||
                     $financialDocument->hasChanged('grand_total_amount') ||
                     $financialDocument->hasChanged('payment_method') ||
+                    $financialDocument->hasChanged('payment_terms') ||
                     $financialDocument->hasChanged('offer_validity') ||
                     $financialDocument->hasChanged('delivery_time') ||
                     $financialDocument->hasChanged('warranty_period') ||
@@ -1266,8 +1271,8 @@ class QuoteController extends AdminController
             foreach ($clients as $client) {
                 $data[] = [
                     'id' => $client->id,
-                    'value' => mb_strtoupper(strtolower($client->title)),
-                    'title' => mb_strtoupper(strtolower($client->title)) . ' ' . $client->phone,
+                    'value' => mb_strtoupper(strtolower(trim($client->title))),
+                    'title' => mb_strtoupper(strtolower(trim($client->title))) . ' ' . $client->phone,
                     'tin' => $client->tin,
                     'phone' => $client->phone,
                 ];

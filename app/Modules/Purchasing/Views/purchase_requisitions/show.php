@@ -13,49 +13,32 @@ class="back">&larr;
 
 <div class="col-auto">
 
-<?php if ($requisition->is_converted_to_po): ?>
-    <div class="alert alert-info d-flex align-items-center" role="alert">
-        <i class="fas fa-exchange-alt me-3 fa-2x"></i>
-        <div>
-            <h5 class="alert-heading mb-1"><?= lang('Purchasing.convertedToPurchaseOrder') ?></h5>
-            <p class="mb-0">
-                <?= lang('Purchasing.handledByPurchasing') ?>
-                <strong>Linked PO:</strong> 
-                <a href="<?= url_to('purchaseorder-show', $purchaseOrder->hash_id) ?>" class="alert-link">
-                    <?= $purchaseOrder->reference_number ?? lang('Purchasing.viewPoDetail') ?>
-                </a> 
-                <span class="ms-3 text-muted">| <?= lang('Purchasing.convertedBy') ?>: <?= $converter->first_name ?> <?= $converter->last_name ?></span>
-            </p>
-        </div>
-    </div>
-<?php endif; ?>
-
 <!-- Click "Convert to Purchase Order (PO)" button -->
 <?php if (auth()->user()->inGroup('procurement', 'procurement_manager', 'procurement_officer') && $requisition->approval_status === 'approved' && !$requisition->is_converted_to_po): ?>
     <a href="<?= url_to('purchase-requisition-convert-po', intval($requisition->id)) ?>" 
        onclick="convertPO(event, this.href)"
-       class="d-inline-flex align-items-center btn btn-outline-danger text-decoration-none px-3 rounded-pill me-1">
+       class="d-inline-flex align-items-center btn btn-outline-danger text-decoration-none px-4 rounded-pill me-1">
         <?= lang('Purchasing.prConvertBtn') ?>
     </a>
 <?php endif; ?>
 
 <?php if ($requisition->approval_status === 'draft'): ?>
 <button 
-  class="d-inline-flex align-items-center btn btn-primary text-decoration-none px-3 rounded-pill me-1"
+  class="d-inline-flex align-items-center btn btn-primary text-decoration-none px-4 rounded-pill me-1"
   hx-boost="true" 
     hx-get="<?= url_to('show-pr-form-submit-for-approval', $requisition->hash_id) ?>" 
     hx-target='#modals-container' 
     hx-trigger="click" 
     hx-swap='innerHTML' 
     _='on htmx:afterOnLoad wait 10ms then add .show to #modal then add .show to #modal-backdrop'>
-    <?= lang('Purchasing.requestApproval') ?>
+    <?= lang('Purchasing.requestForApproval') ?>
 </button>
 <?php endif ?>
 
 
 <?php if ($user->inGroup('superadmin', 'procurement_manager') && auth()->user()->can('purchaserequisitions.approve') && $requisition->approval_status === 'pending_procurement'): ?>
 
-<a class='btn btn-primary text-decoration-none px-3 rounded-pill mb-1 me-1' 
+<a class='btn btn-primary text-decoration-none px-4 rounded-pill mb-1 me-1' 
 hx-get='<?= url_to('show-requisition-form-return-to-draft', $requisition->hash_id) ?>' 
 hx-target='#modals-container' 
 hx-trigger='click' 
@@ -63,7 +46,7 @@ hx-swap='innerHTML' _='on htmx:afterOnLoad wait 5ms then add .show to #modal the
 <?= lang('Purchasing.labelReturnToDraft') ?>
 </a>
 
-<a class='d-inline-flex align-items-center btn btn-primary text-decoration-none px-3 rounded-pill mb-1 me-1' 
+<a class='d-inline-flex align-items-center btn btn-primary text-decoration-none px-4 rounded-pill mb-1 me-1' 
 hx-boost="true" 
 hx-get='<?= url_to('show-pr-form-submit-for-approval', $requisition->hash_id) ?>' 
 hx-target='#modals-container' 
@@ -81,7 +64,7 @@ _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #moda
 
 <?php if ($user->inGroup('general_manager') && auth()->user()->can('purchaserequisitions.approve') && $requisition->approval_status === 'pending_gm'): ?>
 
-<a class='btn btn-primary text-decoration-none px-3 rounded-pill mb-1 me-1' 
+<a class='btn btn-primary text-decoration-none px-4 rounded-pill mb-1 me-1' 
 hx-get='<?= url_to('show-requisition-form-return-to-draft', $requisition->hash_id) ?>' 
 hx-target='#modals-container' 
 hx-trigger='click' 
@@ -89,18 +72,22 @@ hx-swap='innerHTML' _='on htmx:afterOnLoad wait 5ms then add .show to #modal the
 <?= lang('Purchasing.labelReturnToDraft') ?>    
 </a>
 
-<a class='d-inline-flex align-items-center btn btn-primary text-decoration-none px-3 rounded-pill mb-1 me-1' hx-get='<?= url_to('show-pr-form-submit-for-approval', $requisition->hash_id) ?>' hx-target='#modals-container' hx-trigger='click' hx-swap='innerHTML' _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop'><?= lang('Purchasing.labelFinalApprove') ?></a>
+<a class='d-inline-flex align-items-center btn btn-primary text-decoration-none px-4 rounded-pill mb-1 me-1' hx-get='<?= url_to('show-pr-form-submit-for-approval', $requisition->hash_id) ?>' hx-target='#modals-container' hx-trigger='click' hx-swap='innerHTML' _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop'><?= lang('Purchasing.labelFinalApprove') ?></a>
 
 <?php endif ?>
 
 <?php if (auth()->user()->can('purchaserequisitions.edit') && $requisition->approval_status === 'draft'): ?>
-<a class="d-inline-flex align-items-center btn btn-primary text-decoration-none px-3 rounded-pill me-1" href="<?= url_to('purchaserequisition-edit', $requisition->hash_id) ?>"><?= lang('Purchasing.edit') ?></a>
+<a class="d-inline-flex align-items-center btn btn-primary text-decoration-none px-4 rounded-pill me-1" href="<?= url_to('purchaserequisition-edit', $requisition->hash_id) ?>"><?= lang('Purchasing.edit') ?></a>
 <?php endif ?>
 
-<div class="d-flex justify-content-end mb-3">
+
 <?php if (auth()->user()->can('purchaserequisitions.view')): ?>
-<a class="btn btn-outline-dark text-decoration-none px-3 rounded-pill mb-1 me-2" target="_blank" href="<?= url_to('purchaserequisition-print', $requisition->hash_id) ?>">Print</a>
+<a class="btn btn-outline-dark text-decoration-none px-4 rounded-pill mb-1 me-2" target="_blank" href="<?= url_to('purchaserequisition-print', $requisition->hash_id) ?>"><i class="fas fa-print me-1"></i> Print</a>
 <?php endif ?>
+
+
+<div class="d-flex justify-content-end mb-3">
+<!-- Old print area -->
 </div>
 
 </div>
@@ -114,6 +101,23 @@ hx-swap='innerHTML' _='on htmx:afterOnLoad wait 5ms then add .show to #modal the
 <?php endif ?>
 </div>
 </div>
+
+<?php if ($requisition->is_converted_to_po): ?>
+    <div class="alert alert-info d-flex align-items-center" role="alert">
+        <i class="fas fa-exchange-alt me-3 fa-2x"></i>
+        <div>
+            <h5 class="alert-heading mb-1"><?= lang('Purchasing.convertedToPurchaseOrder') ?></h5>
+            <p class="mb-0">
+                <?= lang('Purchasing.handledByPurchasing') ?>
+                <strong>Linked PO:</strong> 
+                <a href="<?= url_to('purchaseorder-show', $purchaseOrder->hash_id) ?>" class="alert-link">
+                    <?= $purchaseOrder->reference_number ?? lang('Purchasing.viewPoDetail') ?>
+                </a> 
+                <span class="ms-3 text-muted">| <?= lang('Purchasing.convertedBy') ?>: <?= $converter->first_name ?> <?= $converter->last_name ?></span>
+            </p>
+        </div>
+    </div>
+<?php endif; ?>
 
 <x-admin-box>
 

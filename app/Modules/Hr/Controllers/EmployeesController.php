@@ -884,17 +884,17 @@ public function downloadEmployeeList()
 
         $employee = $employeeId !== null ? $this->employeesModel->find($employeeId) : new Employee();
 
-        if ($employee === null) {
-            echo alert('danger', lang("Bonfire.resourceNotFound", [lang("Hr.employee")]));
-            exit();
-        }
+        		if ($employee === null) {
+			echo alert('danger', lang("Bonfire.resourceNotFound", [lang("Hr.employee")]));
+			exit();
+		}
 
-        $postData     = $this->request->getPost();
-        $providedEmail = trim($postData["primary_email"] ?? '');
+		$postData     = $this->request->getPost();
+				$providedEmail = trim($postData["primary_email"] ?? '');
 
-        $userData = [
-            "is_employee" => "yes",
-            "active"      => 1,
+		$userData = [
+			"is_employee" => "yes",
+			"active"      => 1,
         ];
 
         if (isset($postData["first_name"])) {
@@ -4045,6 +4045,8 @@ public function downloadEmployeeList()
             $gradeMeta[(string) $grade->id] = [
                 'code' => $grade->code,
                 'name' => $grade->name,
+                'base_salary' => $grade->base_salary,
+                'ceiling_salary' => $grade->ceiling_salary,
             ];
         }
 

@@ -612,10 +612,15 @@ class PayrollGenerationService
         
         // Count working days and absences
         foreach ($workEntries as $entry) {
-                if ($entry->absent) {
-                    $absentDays++;
-                }
-            
+            if (! $entry->absent) {
+                continue;
+            }
+
+            $type = strtolower(trim((string) ($entry->absent_type ?? '')));
+        
+            if ($type === '' || $type === 'illegal') {
+                $absentDays++;
+            }
         }
 
         $actualWorkingDays = max(0, $expectedWorkingDays - $absentDays);

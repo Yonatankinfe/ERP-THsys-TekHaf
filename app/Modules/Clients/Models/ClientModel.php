@@ -195,4 +195,32 @@ class ClientModel extends Model
         }
         return $this->update($id, $data);
     }
+
+
+    /**
+     * 
+     *
+     * @param string $searchTerm The search term.
+     * @param int $limit The limit.
+     * 
+     * @return array An array of client records.
+     */
+    public function searchForAutocomplete($searchTerm, $limit = 10)
+    {
+        return $this->groupStart()
+                    ->like('title', $searchTerm)
+                    ->orLike('tin', $searchTerm)
+                    ->orLike('phone', $searchTerm)
+                    ->orLike('phone2', $searchTerm)
+                    ->orLike('primary_email', $searchTerm)
+                    ->orLike('secondary_email', $searchTerm)
+                    ->orLike('contact_person', $searchTerm)
+                    ->orLike('position', $searchTerm)
+                    ->orLike('notes', $searchTerm)
+                ->groupEnd()
+                ->orderBy('title', 'ASC')
+                ->findAll($limit);
+    }
+
+
 }
