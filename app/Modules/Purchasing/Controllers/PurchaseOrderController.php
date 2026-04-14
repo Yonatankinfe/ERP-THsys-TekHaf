@@ -98,24 +98,7 @@ class PurchaseOrderController extends AdminController
 
         $user = $this->userModel->find($userId);
         $groups = setting('AuthGroups.groups');
-        asort($groups);
-
-        if (
-            !$user->inGroup(
-                'admin',
-                'superadmin',
-                'management',
-                'general_manager',
-                'procurement_manager',
-                'procurement_officer'
-                
-            ) &&
-            !$itsMe
-        ) {
-            return redirect()
-                ->to(ADMIN_AREA)
-                ->with('error', lang('Bonfire.notAuthorized'));
-        }
+        asort($groups);        
 
         $view = $this->viewPrefix . 'purchase_orders/' . 'list';
 
@@ -1423,7 +1406,6 @@ public function print($hashId)
 
         return redirect()->to($this->adminLink)->with('message', lang('Bonfire.resourceDeleted', [lang('Purchasing.purchaseOrder')]));
     }
-
 
 
     /**

@@ -519,7 +519,7 @@ class GoodsReceivingController extends AdminController
      */
     public function print(string $hashId)
     {
-        if (!auth()->user()->can('goodsreceiving.edit')) {
+        if (!auth()->user()->can('goodsreceiving.view')) {
             return redirect()
                 ->back()
                 ->with('error', lang('Bonfire.notAuthorized'));

@@ -471,5 +471,6 @@ return [
     'itemsToBeReceived'       => 'Items to be received',
     'approveAddStock' => 'Approve (Add Stock)',
     'searchCode'       => 'Search by code, description...',
+    'placeholderSearchCompany' => 'Search by name, TIN, or mobile number...',
     //''       => '',
 ];

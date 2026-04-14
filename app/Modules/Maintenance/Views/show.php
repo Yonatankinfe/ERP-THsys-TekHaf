@@ -41,7 +41,9 @@ $reportedByFullName = $reportedByFirstName . ' ' . $reportedByLastName;
 <?php 
 // Refactored the conditional statement for better readability.
 // The `can('maintenanceactivity.create')` check is now factored out.
-if (auth()->user()->can('maintenanceactivity.create') && ($request->status == 'in_progress' || $request->status == 'completed')): ?>
+if (auth()->user()->can('maintenanceactivity.create') && in_array($request->status, ['in_progress', 'completed'])): ?>
+
+
     <!-- new activity active for completed for temporary until everything is settled -->
     <a class="btn btn-primary text-decoration-none px-3 rounded-pill me-1 mb-1"
         hx-get="<?= url_to('maintenance-activity-new', $request->hash_id); ?>"
