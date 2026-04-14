@@ -138,6 +138,7 @@ return [
     'totalEmployees'     => 'Total employees',
     'underPension'       => 'Under pension',
     'totalActiveUnderPension'       => 'Total active under pension',
+    'totalActiveUnderPension' => 'Total active pension members',
     'employees'          => 'Employees',
     'employee'           => 'Employee',
     'probation'          => 'Probation',
