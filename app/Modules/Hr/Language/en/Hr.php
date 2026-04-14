@@ -9,6 +9,11 @@ return [
     'leager' => 'Leager',
     'import'=> 'Import',
     'cancel'=> 'Cancel',
+    'exportEmplyeeList' => 'Export employee list',
+    'selectDes' => 'Select columns and filters, then download as Excel',
+    'defaultCol' => 'Default columns',
+    
+
     'selectedFile'=> 'Selected file',
     'firstName' => 'First name *',
     'fatherName' => 'Father name *',
