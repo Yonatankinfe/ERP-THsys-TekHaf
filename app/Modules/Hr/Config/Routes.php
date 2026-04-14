@@ -77,6 +77,8 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Hr\Controllers'], static
         $routes->post('import', 'EmployeesController::import');
         $routes->get('import-employee-show', 'EmployeesController::importEmployeeShow', ['as' => 'employee-importEmployeeShow']);
         $routes->get('payslip-modal/(:any)', 'EmployeesController::payslipModal/$1');
+        $routes->get('employee-list-download-modal', 'EmployeesController::employeeListDownload',['as' => 'employee-employeeListDownload']);
+        $routes->post('download-employee-list', 'EmployeesController::downloadEmployeeList');
         $routes->post('generatePayslip/(:any)', 'EmployeesController::generatePayslip/$1');
         $routes->get('payslip-print/(:any)', 'EmployeesController::payslipPrint/$1');
 

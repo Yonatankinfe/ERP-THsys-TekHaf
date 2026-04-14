@@ -9,6 +9,11 @@ return [
     'ledger' => 'Ledger',
     'import'=> 'Import',
     'cancel'=> 'Cancel',
+    'exportEmplyeeList' => 'Export employee list',
+    'selectDes' => 'Select columns and filters, then download as Excel',
+    'defaultCol' => 'Default columns',
+    
+
     'selectedFile'=> 'Selected file',
     'firstName' => 'First name *',
     'fatherName' => 'Father name *',
@@ -21,6 +26,7 @@ return [
     'divorced' => 'Divorced',
     'married' => 'Married',
     'single' => 'Single',
+    'employeelist' => 'Employee list',
     'areYouSure' => 'Are you sure?',
     'allDepartments' => 'All departments',
     'male' => 'Male',
