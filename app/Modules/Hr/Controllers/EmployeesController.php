@@ -252,125 +252,188 @@ class EmployeesController extends AdminController
     }
 
     /**
- * Handle Excel download with user-selected columns + status filter
- */
-public function downloadEmployeeList()
-{
-    if (!auth()->user()->can("employees.list")) {
-        return $this->response->setStatusCode(403)->setBody('Unauthorized');
-    }
-
-    $selectedColumns = $this->request->getPost('columns') ?? [];
-    if (empty($selectedColumns)) {
-        $selectedColumns = ['full_name', 'gender', 'job_title_display', 'basic_salary'];
-    }
-
-    $statusFilter = $this->request->getPost('status_filter');
-
-    // Get data
-    $employees = $this->employeesModel->getFilteredEmployeesForDatatable(
-        'all', '', null, null, $statusFilter, null, null, null, null, null,
-        '=', 0, null, null, null
-    );
-
-    // === SORT BY EMPLOYEE NAME (ASC) ===
-    usort($employees, fn($a, $b) => strcasecmp($a->full_name ?? '', $b->full_name ?? ''));
-
-    // Column labels
-    $columnLabels = [
-        'full_name'           => 'Full Name',
-        'basic_salary'        => 'Base Salary',
-        'gender'              => 'Gender',
-        'job_title_display'   => 'Position',
-        'employee_code'       => 'Employee Code',
-        'employee_number'     => 'Employee Number',
-        'employment_status'   => 'Employment Status',
-        'branch_name'         => 'Branch',
-        'date_of_birth'       => 'Date of Birth',
-        'place_of_assignment' => 'Place of Assignment',
-        'marital_status'      => 'Marital Status',
-        'nationality'         => 'Nationality',
-        'national_id_number'  => 'National ID Number',
-        'physical_status'     => 'Physical Status',
-        'postal_address'      => 'Postal Address',
-        'telephone_number'    => 'Telephone Number',
-        'company_id_number'   => 'Company ID Number',
-        'file_number'         => 'File Number',
-        'tin_number'          => 'TIN Number',
-        'cell_phone'          => 'Cell Phone',
-        'supervisor_name'     => 'Supervisor Name',
-        'language'            => 'Language',
-        'secondary_email'     => 'Secondary Email',
-        'orientation'         => 'Orientation',
-        'induction'           => 'Induction',
-        'hire_date_formatted' => 'Hire Date',
-        'tenure'              => 'Tenure',
-        'terminated_date'     => 'Terminated Date',
-        'terminated_reason'   => 'Terminated Reason',
-        'grade'               => 'Grade',
-        'contract_working_days' => 'Contract Working Days',
-    ];
-
-    // Headers
-    $headers = [];
-    foreach ($selectedColumns as $col) {
-        $headers[] = $columnLabels[$col] ?? ucwords(str_replace('_', ' ', $col));
-    }
-
-    // Data rows with requested formatting
-    $dataRows = [];
-    foreach ($employees as $emp) {
-        $row = [];
-        foreach ($selectedColumns as $col) {
-            $value = $emp->{$col} ?? '';
-
-            if ($col === 'full_name') {
-                $value = strtoupper($value); 
-            } elseif ($col === 'gender') {
-                $value = ucfirst($value);
-            } elseif ($col === 'job_title_display') {
-                $value = strtoupper($value);  
-            } elseif ($col === 'supervisor_name') {
-                $value = strtoupper($value);
-            } elseif ($col === 'physical_status') {
-                $value = strtoupper($value);                   
-            } elseif ($col === 'employment_status') {
-                $value = ucfirst(strtolower($value));           
-            } elseif ($col === 'basic_salary') {
-                $value = number_format((float)$value, 2);
-            } elseif (in_array($col, ['date_of_birth', 'hire_date_formatted', 'terminated_date'])) {
-                $value = !empty($value) ? date('M j, Y', strtotime($value)) : '';
-            }
-
-            $row[] = $value;
+     * Handle Excel download with user-selected columns + status filter
+     */
+    public function downloadEmployeeList()
+    {
+        if (!auth()->user()->can("employees.list")) {
+            return $this->response->setStatusCode(403)->setBody('Unauthorized');
         }
-        $dataRows[] = $row;
+
+        $selectedColumns = $this->request->getPost('columns') ?? [];
+        if (empty($selectedColumns)) {
+            $selectedColumns = ['full_name', 'gender', 'job_title_display', 'basic_salary'];
+        }
+
+        $statusFilter = $this->request->getPost('status_filter');
+
+        // Get data
+        $employees = $this->employeesModel->getFilteredEmployeesForDatatable(
+            'all', '', null, null, $statusFilter, null, null, null, null, null,
+            '=', 0, null, null, null
+        );
+
+        // === SORT BY EMPLOYEE NAME (ASC) ===
+        usort($employees, fn($a, $b) => strcasecmp($a->full_name ?? '', $b->full_name ?? ''));
+
+        // Column labels
+        $columnLabels = [
+            'full_name'           => 'Full Name',
+            'basic_salary'        => 'Base Salary',
+            'gender'              => 'Gender',
+            'job_title_display'   => 'Position',
+            'employee_code'       => 'Employee Code',
+            'employee_number'     => 'Employee Number',
+            'employment_status'   => 'Employment Status',
+            'branch_name'         => 'Branch',
+            'date_of_birth'       => 'Date of Birth',
+            'place_of_assignment' => 'Place of Assignment',
+            'marital_status'      => 'Marital Status',
+            'nationality'         => 'Nationality',
+            'national_id_number'  => 'National ID Number',
+            'physical_status'     => 'Physical Status',
+            'postal_address'      => 'Postal Address',
+            'telephone_number'    => 'Telephone Number',
+            'company_id_number'   => 'Company ID Number',
+            'file_number'         => 'File Number',
+            'tin_number'          => 'TIN Number',
+            'cell_phone'          => 'Cell Phone',
+            'supervisor_name'     => 'Supervisor Name',
+            'language'            => 'Language',
+            'secondary_email'     => 'Secondary Email',
+            'orientation'         => 'Orientation',
+            'induction'           => 'Induction',
+            'hire_date_formatted' => 'Hire Date',
+            'tenure'              => 'Tenure',
+            'terminated_date'     => 'Terminated Date',
+            'terminated_reason'   => 'Terminated Reason',
+            'grade'               => 'Grade',
+            'contract_working_days' => 'Contract Working Days',
+        ];
+
+        // Headers
+        $headers = [];
+        foreach ($selectedColumns as $col) {
+            $headers[] = $columnLabels[$col] ?? ucwords(str_replace('_', ' ', $col));
+        }
+
+        // Data rows with requested formatting
+        $dataRows = [];
+        foreach ($employees as $emp) {
+            $row = [];
+            foreach ($selectedColumns as $col) {
+                $value = $emp->{$col} ?? '';
+
+                if ($col === 'full_name') {
+                    $value = strtoupper($value); 
+                } elseif ($col === 'gender') {
+                    $value = ucfirst($value);
+                } elseif ($col === 'job_title_display') {
+                    $value = strtoupper($value);  
+                } elseif ($col === 'supervisor_name') {
+                    $value = strtoupper($value);
+                } elseif ($col === 'physical_status') {
+                    $value = strtoupper($value);                   
+                } elseif ($col === 'employment_status') {
+                    $value = ucfirst(strtolower($value));           
+                } elseif ($col === 'basic_salary') {
+                    $value = number_format((float)$value, 2);
+                } elseif (in_array($col, ['date_of_birth', 'hire_date_formatted', 'terminated_date'])) {
+                    $value = !empty($value) ? date('M j, Y', strtotime($value)) : '';
+                }
+
+                $row[] = $value;
+            }
+            $dataRows[] = $row;
+        }
+
+        // Excel generation
+        $spreadsheet = new \PhpOffice\PhpSpreadsheet\Spreadsheet();
+        $sheet = $spreadsheet->getActiveSheet();
+
+        $sheet->fromArray($headers, null, 'A1');
+        if (!empty($dataRows)) {
+            $sheet->fromArray($dataRows, null, 'A2');
+        }
+
+        foreach (range('A', $sheet->getHighestColumn()) as $col) {
+            $sheet->getColumnDimension($col)->setAutoSize(true);
+        }
+        $sheet->freezePane('A2');
+
+        $filename = 'employee_list_' . date('Y_m_d_His') . '.xlsx';
+
+        header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        header('Content-Disposition: attachment;filename="' . $filename . '"');
+        header('Cache-Control: max-age=0');
+
+        $writer = new \PhpOffice\PhpSpreadsheet\Writer\Xlsx($spreadsheet);
+        $writer->save('php://output');
+        exit;
     }
 
-    // Excel generation
-    $spreadsheet = new \PhpOffice\PhpSpreadsheet\Spreadsheet();
-    $sheet = $spreadsheet->getActiveSheet();
+      /**
+     * Show Employee Print Selector Page (opens in new tab)
+     * Updated with modal-style column selector + proper data formatting
+     */
+    public function printEmployeeList()
+    {
+        $columnOptions = [
+            'full_name'           => 'Full Name',
+            'gender'              => 'Gender',
+            'job_title_display'   => 'Position',
+            'basic_salary'        => 'Base Salary',
+            'employee_code'       => 'Employee Code',
+            'employee_number'     => 'Employee Number',
+            'employment_status'   => 'Employment Status',
+            'branch_name'         => 'Branch',
+            'date_of_birth'       => 'Date of Birth',
+            'place_of_assignment' => 'Place of Assignment',
+            'marital_status'      => 'Marital Status',
+            'nationality'         => 'Nationality',
+            'national_id_number'  => 'National ID Number',
+            'physical_status'     => 'Physical Status',
+            'postal_address'      => 'Postal Address',
+            'telephone_number'    => 'Telephone Number',
+            'company_id_number'   => 'Company ID Number',
+            'file_number'         => 'File Number',
+            'tin_number'          => 'TIN Number',
+            'cell_phone'          => 'Cell Phone',
+            'supervisor_name'     => 'Supervisor Name',
+            'language'            => 'Language',
+            'secondary_email'     => 'Secondary Email',
+            'orientation'         => 'Orientation',
+            'induction'           => 'Induction',
+            'hire_date_formatted' => 'Hire Date',
+            'tenure'              => 'Tenure',
+            'terminated_date'     => 'Terminated Date',
+            'terminated_reason'   => 'Terminated Reason',
+            'grade'               => 'Grade',
+            'contract_working_days' => 'Contract Working Days',
+        ];
 
-    $sheet->fromArray($headers, null, 'A1');
-    if (!empty($dataRows)) {
-        $sheet->fromArray($dataRows, null, 'A2');
+        $defaultColumns = ['full_name', 'gender', 'job_title_display', 'basic_salary'];
+
+        // Use the same formatted query as the download to ensure full_name + job_title_display exist
+        $employees = $this->employeesModel->getFilteredEmployeesForDatatable(
+            'all', '', null, null, null, null, null, null, null, null,
+            '=', 0, null, null, null
+        );
+
+        // Sort by full name (ASC)
+        usort($employees, fn($a, $b) => strcasecmp($a->full_name ?? '', $b->full_name ?? ''));
+
+        $data = [
+            'adminLink'       => $this->adminLink,
+            'columnOptions'   => $columnOptions,
+            'defaultColumns'  => $defaultColumns,
+            'employees'       => $employees,
+        ];
+
+        return $this->render($this->viewPrefix . 'employees/print', $data);
     }
 
-    foreach (range('A', $sheet->getHighestColumn()) as $col) {
-        $sheet->getColumnDimension($col)->setAutoSize(true);
-    }
-    $sheet->freezePane('A2');
-
-    $filename = 'employee_list_' . date('Y_m_d_His') . '.xlsx';
-
-    header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-    header('Content-Disposition: attachment;filename="' . $filename . '"');
-    header('Cache-Control: max-age=0');
-
-    $writer = new \PhpOffice\PhpSpreadsheet\Writer\Xlsx($spreadsheet);
-    $writer->save('php://output');
-    exit;
-}
+    
 
     /**
      * AJAX endpoint for both tables (All Employees + Probation).
@@ -408,6 +471,8 @@ public function downloadEmployeeList()
             'data' => $result   // DataTables expects 'data' key when dataSrc is not changed
         ]);
     }
+
+
 
     /**
      * Displays the form for creating a new employee.

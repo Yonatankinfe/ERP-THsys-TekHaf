@@ -10,10 +10,10 @@ return [
     'import'=> 'Import',
     'cancel'=> 'Cancel',
     'exportEmplyeeList' => 'Export employee list',
+    'emplyeeExport' => 'Employee export',
+    'employeePrint' => 'Employee print',
     'selectDes' => 'Select columns and filters, then download as Excel',
     'defaultCol' => 'Default columns',
-    
-
     'selectedFile'=> 'Selected file',
     'firstName' => 'First name *',
     'fatherName' => 'Father name *',

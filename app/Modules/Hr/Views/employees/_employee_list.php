@@ -15,7 +15,7 @@
                     </div>
                     <div>
                         <h4 class="em-title"><?= lang('Hr.exportEmplyeeList') ?></h4>
-                        <p class="em-subtitle">Select columns and filters, then download as Excel</p>
+                        <p class="em-subtitle"><?= lang('Hr.selectDes') ?></p>
                     </div>
                     <button type="button" class="position-absolute top-0 end-0 p-3 m-3 btn-close bg-secondary bg-opacity-10 rounded-pill" 
                         onclick="closeModal()"></button>
@@ -25,7 +25,7 @@
                 <div class="em-body">
 
                     <!-- Default columns -->
-                    <div class="em-section-label">Default columns</div>
+                    <div class="em-section-label"><?= lang('Hr.defaultCol') ?></div>
                     <div class="em-checkbox-grid" id="default-columns">
                         <?php foreach ($columnOptions as $key => $label): ?>
                             <?php if (in_array($key, $defaultColumns)): ?>
