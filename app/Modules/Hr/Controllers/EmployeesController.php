@@ -207,6 +207,7 @@ class EmployeesController extends AdminController
 
         $columnOptions = [
             'full_name'           => 'Full Name',
+            'grand_father_name'   => 'Grand Father Name',
             'basic_salary'        => 'Base Salary',
             'gender'              => 'Gender',
             'job_title_display'   => 'Position',
@@ -214,6 +215,7 @@ class EmployeesController extends AdminController
             'employee_number'     => 'Employee Number',
             'employment_status'   => 'Employment Status',
             'branch_name'         => 'Branch',
+            'department_display'  => 'Department',
             'date_of_birth'       => 'Date of Birth',
             'place_of_assignment' => 'Place of Assignment',
             'marital_status'      => 'Marital Status',
@@ -279,6 +281,7 @@ class EmployeesController extends AdminController
         // Column labels
         $columnLabels = [
             'full_name'           => 'Full Name',
+            'grand_father_name'   => 'Grand Father Name',
             'basic_salary'        => 'Base Salary',
             'gender'              => 'Gender',
             'job_title_display'   => 'Position',
@@ -286,6 +289,7 @@ class EmployeesController extends AdminController
             'employee_number'     => 'Employee Number',
             'employment_status'   => 'Employment Status',
             'branch_name'         => 'Branch',
+            'department_display'  => 'Department',
             'date_of_birth'       => 'Date of Birth',
             'place_of_assignment' => 'Place of Assignment',
             'marital_status'      => 'Marital Status',
@@ -372,7 +376,7 @@ class EmployeesController extends AdminController
         exit;
     }
 
-      /**
+    /**
      * Show Employee Print Selector Page (opens in new tab)
      * Updated with modal-style column selector + proper data formatting
      */
@@ -380,6 +384,7 @@ class EmployeesController extends AdminController
     {
         $columnOptions = [
             'full_name'           => 'Full Name',
+            'grand_father_name'   => 'Grand Father Name',
             'gender'              => 'Gender',
             'job_title_display'   => 'Position',
             'basic_salary'        => 'Base Salary',
@@ -387,6 +392,7 @@ class EmployeesController extends AdminController
             'employee_number'     => 'Employee Number',
             'employment_status'   => 'Employment Status',
             'branch_name'         => 'Branch',
+            'department_display'  => 'Department',
             'date_of_birth'       => 'Date of Birth',
             'place_of_assignment' => 'Place of Assignment',
             'marital_status'      => 'Marital Status',
