@@ -137,7 +137,7 @@ class="back">&larr;
 
             <div class="col-md-2 mb-2">
                 
-                <select name="vehicleid[<?= esc($index) ?>]" id="vehicleid_<?= $index + 1 ?>" class="form-control vehicle-select" style="width: 100%;">
+                <select name="vehicleid[<?= esc($index) ?>]" id="vehicleid_<?= $index + 1 ?>" class="form-control vehicle-select">
                     <option value="0">Select...</option>
                     <?php foreach ($vehicles as $vehicle) : ?>
                         <option value="<?= $vehicle->id ?>" <?php if (isset($item) && $item->vehicle_id == $vehicle->id) : ?>
@@ -202,7 +202,7 @@ class="back">&larr;
             </div>
 
             <div class="col-md-2 mb-2">                
-                <select name="vehicleid[]" id="vehicleid_1" class="form-control vehicleid vehicle-select" style="width: 100%;">
+                <select name="vehicleid[]" class="form-control vehicleid vehicle-select" style="width: 100%;">
                     <option value="">Select...</option>
                     <?php foreach ($vehicles as $vehicle): ?>
                     <option value="<?= $vehicle->id ?>">
@@ -276,6 +276,52 @@ class="back">&larr;
 
 <?= asset_link('admin/jqueryui/jquery-ui.min.css', 'css') ?>
 <?= asset_link('admin/jqueryui/jquery-ui.min.js', 'js') ?>
+
+<script>
+
+function initTomSelect(el) {
+    if (!el || el.tagName !== 'SELECT') return;
+    if (el.tomselect) return;
+
+    try {
+        const ts = new TomSelect(el, {
+            allowEmptyOption: true,
+            create: false,
+            placeholder: "Select a vehicle...",
+            hideSelected: false,
+            maxOptions: null,
+            // Optional: Keep this if you want to log when user opens it manually
+            onDropdownOpen: function(dropdown) {
+                console.log('Dropdown opened, items count:', dropdown.children.length);
+            }
+        });
+        
+        // REMOVE or COMMENT OUT this entire block:
+        // setTimeout(() => {
+        //     console.log('Trying to open dropdown...');
+        //     ts.open();
+        // }, 1000);
+        
+    } catch (e) {
+        console.warn("TomSelect failed:", e);
+    }
+}
+
+// HTMX Listener
+document.body.addEventListener('htmx:afterProcessNode', function(evt) {
+    const newSelects = evt.detail.elt.querySelectorAll('.vehicle-select');
+    newSelects.forEach(el => {
+        requestAnimationFrame(() => initTomSelect(el));
+    });
+});
+
+// Initialize existing selects on page load (add this if not already present)
+document.addEventListener('DOMContentLoaded', function() {
+    document.querySelectorAll('.vehicle-select').forEach(initTomSelect);
+});
+
+</script>
+
 
 <script>
 
@@ -362,40 +408,6 @@ flatpickr("#rrequest_date", {
 
 </script>
 
-<script>
-
-function initTomSelect(el) {
-    // 1. Safety check: does the element exist and is it a SELECT?
-    if (!el || el.tagName !== 'SELECT') return;
-
-    // 2. Check if already initialized
-    if (el.tomselect) return;
-
-    try {
-        new TomSelect(el, {
-            allowEmptyOption: true,
-            create: false,
-            // Explicitly define placeholder logic to avoid 'trim' errors
-            placeholder: el.getAttribute('placeholder') || "Select...",
-            // This helps TomSelect ignore empty/malformed text
-            hideSelected: false
-        });
-    } catch (e) {
-        console.warn("TomSelect failed to initialize on:", el, e);
-    }
-}
-
-// HTMX Listener
-document.body.addEventListener('htmx:afterProcessNode', function(evt) {
-    // detail.elt is the element HTMX just processed
-    const newSelects = evt.detail.elt.querySelectorAll('.vehicle-select');
-    newSelects.forEach(el => {
-        // Use setTimeout to ensure the DOM has painted the new element
-        setTimeout(() => initTomSelect(el), 10);
-    });
-});
-
-</script>
 
 <script>
     // Add event listener for `hx:beforeRequest`
