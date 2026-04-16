@@ -19,10 +19,9 @@
         
         body { 
             font-family: 'Inter', system-ui, -apple-system, sans-serif;
-            background-color: #f3f4f6; /* Soft background for web view */
+            background-color: #f3f4f6;
         }
         
-        /* Custom UI Elements */
         .em-section-label {
             font-size: 12px; 
             font-weight: 600; 
@@ -32,7 +31,6 @@
             margin-bottom: 12px;
         }
 
-        /* Checkbox Grid */
         .em-checkbox-grid {
             display: grid; 
             grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); 
@@ -94,7 +92,6 @@
             font-weight: 500;
         }
 
-        /* Added Column Pills */
         .em-pills {
             display: flex; 
             flex-wrap: wrap; 
@@ -138,7 +135,6 @@
             color: #0c4a6e;
         }
 
-        /* Table Styling */
         .print-table th { 
             font-weight: 600; 
             color: #475569;
@@ -152,25 +148,12 @@
             color: #1e293b;
         }
 
-        /* Print Media Queries */
         @media print {
             .no-print { display: none !important; }
             body { 
                 background-color: white !important; 
                 padding: 0;
                 margin: 0;
-            }
-            .container-lg {
-                max-width: 100% !important;
-                padding: 0 !important;
-                margin: 0 !important;
-            }
-            .card {
-                border: none !important;
-                box-shadow: none !important;
-            }
-            .card-body {
-                padding: 0 !important;
             }
             .print-table { 
                 width: 100%; 
@@ -183,7 +166,6 @@
             .print-table th {
                 background-color: #f8fafc !important;
                 -webkit-print-color-adjust: exact;
-                color-adjust: exact;
             }
         }
     </style>
@@ -195,7 +177,7 @@
             
             <div class="card-header bg-white border-bottom py-4 px-4 px-md-5 d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
                 <div>
-                    <h1 class="h3 mb-1 fw-bold text-dark">Employee List</h1>
+                    <h1 class="h3 mb-1 fw-bold text-dark">Active employee list</h1>
                 </div>
                 
                 <div class="d-flex align-items-center gap-4">
@@ -218,12 +200,20 @@
                 <div class="no-print mb-5 bg-light rounded-4 p-4 border">
                     <div class="d-flex align-items-center justify-content-between mb-4">
                         <div>
-                            <h2 class="h5 fw-bold mb-1">Table Configuration</h2>
+                            <h2 class="h5 fw-bold mb-1">Table configuration</h2>
                             <p class="text-muted small mb-0">Select which data points to include in your printed report.</p>
                         </div>
                     </div>
 
-                    <div class="em-section-label">Default Columns</div>
+                    <!-- NEW: Active Employees Filter (pre-selected by default) -->
+                    <div class="form-check form-switch mb-4">
+                        <input class="form-check-input" type="checkbox" id="active-only" checked onchange="toggleActiveFilter()">
+                        <label class="form-check-label fw-semibold" for="active-only" style="font-size: 15px;">
+                            Show only active employees <span class="text-muted small">(including Probation)</span>
+                        </label>
+                    </div>
+
+                    <div class="em-section-label">Default columns</div>
                     <div class="em-checkbox-grid mb-4" id="default-columns">
                         <?php foreach ($columnOptions as $key => $label): ?>
                             <?php if (in_array($key, $defaultColumns)): ?>
@@ -240,7 +230,7 @@
 
                     <div class="row align-items-start">
                         <div class="col-md-6">
-                            <div class="em-section-label">Add Additional Columns</div>
+                            <div class="em-section-label">Add additional columns</div>
                             <div class="d-flex gap-2">
                                 <div class="flex-grow-1">
                                     <select id="add-column-select" class="form-select" autocomplete="off">
@@ -270,7 +260,7 @@
                     
                     <div class="table-responsive border rounded-3 shadow-sm no-print-border">
                         <table id="employee-table" class="print-table table table-hover table-light table-bordered align-middle mb-0 w-100">
-                            </table>
+                        </table>
                     </div>
                 </div>
                 
@@ -279,18 +269,32 @@
     </div>
 
     <script>
-        // Data from PHP
+        // Data from PHP (all employees)
         const employees      = <?= json_encode($employees) ?>;
         const columnLabels   = <?= json_encode($columnOptions) ?>;
         const defaultKeys    = <?= json_encode($defaultColumns) ?>;
 
         let extraColumns = [];
         let tomSelectInstance = null;
+        let showOnlyActive = true;   // ← Default: Active employees only
 
         function getSelectedColumns() {
             const checkedDefaults = Array.from(document.querySelectorAll('#default-columns .em-check-input:checked'))
                                         .map(cb => cb.id.replace('col_', ''));
             return [...checkedDefaults, ...extraColumns];
+        }
+
+        function getFilteredEmployees() {
+            if (!showOnlyActive) return employees;
+            return employees.filter(emp => {
+                const status = (emp.employment_status || '').toLowerCase();
+                return status === 'active' || status === 'probation';
+            });
+        }
+
+        function toggleActiveFilter() {
+            showOnlyActive = document.getElementById('active-only').checked;
+            renderTable();
         }
 
         function renderAddedColumns() {
@@ -327,11 +331,11 @@
 
         function renderTable() {
             const selected = getSelectedColumns();
+            const filteredEmployees = getFilteredEmployees();
+
             const thead = document.createElement('thead');
             const tbody = document.createElement('tbody');
-            
-            // Adding a subtle background to the header
-            thead.className = "table-light"; 
+            thead.className = "table-light";
 
             let headerHTML = `<tr><th class="text-center text-muted" style="width:60px">SN</th>`;
             selected.forEach(col => {
@@ -340,7 +344,7 @@
             headerHTML += `</tr>`;
             thead.innerHTML = headerHTML;
 
-            employees.forEach((emp, index) => {
+            filteredEmployees.forEach((emp, index) => {
                 let rowHTML = `<tr><td class="text-center fw-medium text-secondary">${index + 1}</td>`;
                 
                 selected.forEach(col => {
@@ -365,7 +369,7 @@
             table.appendChild(thead);
             table.appendChild(tbody);
 
-            document.getElementById('employee-count').textContent = `${employees.length} employees • ${selected.length} columns`;
+            document.getElementById('employee-count').textContent = `${filteredEmployees.length} employees • ${selected.length} columns`;
         }
 
         function initTomSelect() {
@@ -393,7 +397,7 @@
             renderAddedColumns();
             renderTable();
             
-            console.log('%c✅ Employee Print page UI refined and ready', 'color: #0d6efd; font-weight: 600');
+            console.log('%c✅ Active employee print page ready (default = Active + Probation)', 'color: #0d6efd; font-weight: 600');
         };
     </script>
 </body>

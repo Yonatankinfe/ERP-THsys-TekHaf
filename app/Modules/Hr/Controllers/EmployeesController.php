@@ -478,8 +478,6 @@ class EmployeesController extends AdminController
         ]);
     }
 
-
-
     /**
      * Displays the form for creating a new employee.
      *
