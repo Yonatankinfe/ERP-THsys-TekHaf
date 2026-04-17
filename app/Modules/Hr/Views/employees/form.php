@@ -391,53 +391,34 @@ if (!is_null($employee->id ?? null)) {
                         <i class="bi bi-calendar-plus fs-5 text-secondary me-3"></i>
                         
                         <?php
+                            // Keep only the value for pre-filling (no more day/month/year selects)
                             $hireDate = old('hire_date', $employee->hire_date ?? '');
-                            [$y, $m, $d] = $hireDate ? explode('-', $hireDate) : ['', '', ''];
-                            $currentYear = date('Y');
-                            $months = [
-                                1 => 'Jan', 2 => 'Feb', 3 => 'Mar', 4 => 'Apr', 5 => 'May', 6 => 'Jun',
-                                7 => 'Jul', 8 => 'Aug', 9 => 'Sep', 10 => 'Oct', 11 => 'Nov', 12 => 'Dec',
-                            ];
+                            if ($hireDate === '0000-00-00' || empty($hireDate)) {
+                                $hireDate = '';
+                            }
                         ?>
-
-                        <div class="d-flex gap-2 w-100">
-
-                            <select id="hire_day" class="form-select border-0 shadow-none flex-fill" onchange="updateHireDate()">
-                                <option value="" disabled <?= empty($d) ? 'selected' : '' ?>><?= lang('Hr.day') ?></option>
-                                <?php for($i=1; $i<=31; $i++): ?>
-                                    <option value="<?= $i ?>" <?= (int)$d === $i ? 'selected' : '' ?>><?= $i ?></option>
-                                <?php endfor; ?>
-                            </select>
-
-                            <select id="hire_month" class="form-select border-0 shadow-none flex-fill" onchange="updateHireDate()">
-                                <option value="" disabled <?= empty($m) ? 'selected' : '' ?>><?= lang('Hr.month') ?></option>
-                                <?php foreach($months as $num => $name): ?>
-                                    <option value="<?= $num ?>" <?= (int)$m === $num ? 'selected' : '' ?>><?= $name ?></option>
-                                <?php endforeach; ?>
-                            </select>
-
-                            <select id="hire_year" class="form-select border-0 shadow-none flex-fill" onchange="updateHireDate()">
-                                <option value="" disabled <?= empty($y) ? 'selected' : '' ?>><?= lang('Hr.year') ?></option>
-                                <?php for($yr=$currentYear; $yr >= $currentYear - 100; $yr--): ?>
-                                    <option value="<?= $yr ?>" <?= (int)$y === $yr ? 'selected' : '' ?>><?= $yr ?></option>
-                                <?php endfor; ?>
-                            </select>
-                        </div>
+                        
+                        <!-- ✅ Replaced the 3 selects + hidden input with a single Flatpickr input -->
+                        <input 
+                            type="text" 
+                            id="hire_date" 
+                            name="hire_date" 
+                            class="form-control border-0 shadow-none px-0"
+                            value="<?= esc($hireDate) ?>"
+                            placeholder="<?= lang('Hr.selectDate') ?? 'YYYY-MM-DD' ?>"
+                            readonly> <!-- readonly is optional - Flatpickr handles it nicely -->
                     </div>
-                    <input type="hidden" id="hire_date" name="hire_date" value="<?= esc($hireDate) ?>">
 
-                    <!-- Ethiopian Calendar Display (only shows if hire date exists) -->
+                    <!-- Ethiopian Calendar Display (unchanged - shows only on edit) -->
                     <?php if (!empty($hireDate) && $hireDate !== '0000-00-00'): ?>
                         <?php
-                            // Convert Gregorian → Ethiopian using the library you requested
                             $gregorian = new \DateTime($hireDate);
-                            $ethDate   = new EthiopianDateTime($gregorian);
-                            
+                            $ethDate = new EthiopianDateTime($gregorian);
                             $ethiopianFormatted = $ethDate->format('j F Y') . ' ዓ.ም.';
                         ?>
                         <div class="mt-3">
                             <small class="text-muted d-flex align-items-center gap-2">
-                                <i class="bi bi-calendar3 "></i>
+                                <i class="bi bi-calendar3"></i>
                                 <?= lang('Hr.hireDateEthiopian') ?? 'ቀጠሮ ቀን (ኢትዮጵያ)' ?>:
                             </small>
                             <div class="mt-1">
@@ -3098,6 +3079,7 @@ document.addEventListener('DOMContentLoaded', function() {
             const monthSelect = document.getElementById('dob_month');
             const yearSelect = document.getElementById('dob_year');
             const hiddenDob = document.getElementById('date_of_birth');
+            const hireDateInput = document.getElementById('hire_date');
 
             function updateDobField() {
                 const day = daySelect.value.padStart(2, '0');
@@ -3116,6 +3098,31 @@ document.addEventListener('DOMContentLoaded', function() {
                 // Invalid/empty: Clear hidden
                 hiddenDob.value = '';
             }
+
+            if (hireDateInput) {
+                flatpickr(hireDateInput, {
+                    // Date format expected by your backend (YYYY-MM-DD)
+                    dateFormat: "Y-m-d",
+                    
+                    // ✅ DISABLE FUTURE DATES - last selectable day is TODAY
+                    maxDate: "today",
+                    
+                    // You can also set a minimum date if you want (example: 10 years ago)
+                    // minDate: "2015-01-01",   // ← uncomment & adjust if needed
+                    
+                    // Nice UX options
+                    allowInput: true,           // user can type the date manually
+                    altInput: true,             // shows a more readable format to the user
+                    altFormat: "d M Y",         // e.g. "15 Apr 2025"
+                    disableMobile: true,        // forces desktop calendar on mobile (better UX)
+                    
+                    // Optional: default to today when creating a new employee
+                    defaultDate: hireDateInput.value || null,
+                    
+                    });
+
+                }
+
 
             // Listen to all three selects
             [daySelect, monthSelect, yearSelect].forEach(select => {

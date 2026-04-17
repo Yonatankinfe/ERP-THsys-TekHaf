@@ -214,6 +214,7 @@ class EmployeesController extends AdminController
             'employee_code'       => 'Employee Code',
             'employee_number'     => 'Employee Number',
             'employment_status'   => 'Employment Status',
+            'pension_rule_code'   => 'Is Under Pension',
             'branch_name'         => 'Branch',
             'department_display'  => 'Department',
             'date_of_birth'       => 'Date of Birth',
@@ -227,6 +228,7 @@ class EmployeesController extends AdminController
             'company_id_number'   => 'Company ID Number',
             'file_number'         => 'File Number',
             'tin_number'          => 'TIN Number',
+            'primary_bank_account' => 'Primary Bank Account',
             'cell_phone'          => 'Cell Phone',
             'supervisor_name'     => 'Supervisor Name',
             'language'            => 'Language',
@@ -253,9 +255,6 @@ class EmployeesController extends AdminController
         return $this->render($view, $data);
     }
 
-    /**
-     * Handle Excel download with user-selected columns + status filter
-     */
     public function downloadEmployeeList()
     {
         if (!auth()->user()->can("employees.list")) {
@@ -278,6 +277,27 @@ class EmployeesController extends AdminController
         // === SORT BY EMPLOYEE NAME (ASC) ===
         usort($employees, fn($a, $b) => strcasecmp($a->full_name ?? '', $b->full_name ?? ''));
 
+        // ==================== NEW: PRE-FETCH PRIMARY BANK ACCOUNTS (one query) ====================
+        $primaryBankMap = [];
+        if (!empty($employees)) {
+            $employeeIds = array_map(fn($emp) => $emp->id, $employees);
+
+            $db = \Config\Database::connect();
+            $bankResults = $db->table('employee_bank eb')
+                ->select('eb.employee_id, eb.account_number, b.name as bank_name')
+                ->join('banks b', 'b.id = eb.bank_id')
+                ->whereIn('eb.employee_id', $employeeIds)
+                ->where('eb.is_primary', 1)
+                ->where('eb.status', 'Active')
+                ->get()
+                ->getResult();
+
+            foreach ($bankResults as $bank) {
+                $primaryBankMap[$bank->employee_id] = trim($bank->bank_name . ' - ' . $bank->account_number);
+            }
+        }
+        // ========================================================================================
+
         // Column labels
         $columnLabels = [
             'full_name'           => 'Full Name',
@@ -291,6 +311,7 @@ class EmployeesController extends AdminController
             'branch_name'         => 'Branch',
             'department_display'  => 'Department',
             'date_of_birth'       => 'Date of Birth',
+            'pension_rule_code'   => 'Is Under Pension',
             'place_of_assignment' => 'Place of Assignment',
             'marital_status'      => 'Marital Status',
             'nationality'         => 'Nationality',
@@ -313,6 +334,8 @@ class EmployeesController extends AdminController
             'terminated_reason'   => 'Terminated Reason',
             'grade'               => 'Grade',
             'contract_working_days' => 'Contract Working Days',
+            // NEW
+            'primary_bank_account' => 'Primary Bank Account',
         ];
 
         // Headers
@@ -321,29 +344,33 @@ class EmployeesController extends AdminController
             $headers[] = $columnLabels[$col] ?? ucwords(str_replace('_', ' ', $col));
         }
 
-        // Data rows with requested formatting
+        // Data rows
         $dataRows = [];
         foreach ($employees as $emp) {
             $row = [];
             foreach ($selectedColumns as $col) {
-                $value = $emp->{$col} ?? '';
+                if ($col === 'primary_bank_account') {
+                    $value = $primaryBankMap[$emp->id] ?? 'N/A';
+                } else {
+                    $value = $emp->{$col} ?? '';
 
-                if ($col === 'full_name') {
-                    $value = strtoupper($value); 
-                } elseif ($col === 'gender') {
-                    $value = ucfirst($value);
-                } elseif ($col === 'job_title_display') {
-                    $value = strtoupper($value);  
-                } elseif ($col === 'supervisor_name') {
-                    $value = strtoupper($value);
-                } elseif ($col === 'physical_status') {
-                    $value = strtoupper($value);                   
-                } elseif ($col === 'employment_status') {
-                    $value = ucfirst(strtolower($value));           
-                } elseif ($col === 'basic_salary') {
-                    $value = number_format((float)$value, 2);
-                } elseif (in_array($col, ['date_of_birth', 'hire_date_formatted', 'terminated_date'])) {
-                    $value = !empty($value) ? date('M j, Y', strtotime($value)) : '';
+                    if ($col === 'full_name') {
+                        $value = strtoupper($value);
+                    } elseif ($col === 'gender') {
+                        $value = ucfirst($value);
+                    } elseif ($col === 'job_title_display') {
+                        $value = strtoupper($value);
+                    } elseif ($col === 'supervisor_name') {
+                        $value = strtoupper($value);
+                    } elseif ($col === 'physical_status') {
+                        $value = strtoupper($value);
+                    } elseif ($col === 'employment_status') {
+                        $value = ucfirst(strtolower($value));
+                    } elseif ($col === 'basic_salary') {
+                        $value = number_format((float)$value, 2);
+                    } elseif (in_array($col, ['date_of_birth', 'hire_date_formatted', 'terminated_date'])) {
+                        $value = !empty($value) ? date('M j, Y', strtotime($value)) : '';
+                    }
                 }
 
                 $row[] = $value;
@@ -351,7 +378,7 @@ class EmployeesController extends AdminController
             $dataRows[] = $row;
         }
 
-        // Excel generation
+        // Excel generation (unchanged)
         $spreadsheet = new \PhpOffice\PhpSpreadsheet\Spreadsheet();
         $sheet = $spreadsheet->getActiveSheet();
 
@@ -388,6 +415,7 @@ class EmployeesController extends AdminController
             'gender'              => 'Gender',
             'job_title_display'   => 'Position',
             'basic_salary'        => 'Base Salary',
+            'pension_rule_code'   => 'Is Under Pension',
             'employee_code'       => 'Employee Code',
             'employee_number'     => 'Employee Number',
             'employment_status'   => 'Employment Status',
@@ -404,6 +432,7 @@ class EmployeesController extends AdminController
             'company_id_number'   => 'Company ID Number',
             'file_number'         => 'File Number',
             'tin_number'          => 'TIN Number',
+            'primary_bank_account' => 'Primary Bank Account',
             'cell_phone'          => 'Cell Phone',
             'supervisor_name'     => 'Supervisor Name',
             'language'            => 'Language',
@@ -420,7 +449,7 @@ class EmployeesController extends AdminController
 
         $defaultColumns = ['full_name', 'gender', 'job_title_display', 'basic_salary'];
 
-        // Use the same formatted query as the download to ensure full_name + job_title_display exist
+        // Get data
         $employees = $this->employeesModel->getFilteredEmployeesForDatatable(
             'all', '', null, null, null, null, null, null, null, null,
             '=', 0, null, null, null
@@ -428,6 +457,32 @@ class EmployeesController extends AdminController
 
         // Sort by full name (ASC)
         usort($employees, fn($a, $b) => strcasecmp($a->full_name ?? '', $b->full_name ?? ''));
+
+        // ==================== NEW: PRE-FETCH PRIMARY BANK ACCOUNTS ====================
+        $primaryBankMap = [];
+        if (!empty($employees)) {
+            $employeeIds = array_map(fn($emp) => $emp->id, $employees);
+
+            $db = \Config\Database::connect();
+            $bankResults = $db->table('employee_bank eb')
+                ->select('eb.employee_id, eb.account_number, b.name as bank_name')
+                ->join('banks b', 'b.id = eb.bank_id')
+                ->whereIn('eb.employee_id', $employeeIds)
+                ->where('eb.is_primary', 1)
+                ->where('eb.status', 'Active')
+                ->get()
+                ->getResult();
+
+            foreach ($bankResults as $bank) {
+                $primaryBankMap[$bank->employee_id] = trim($bank->bank_name . ' - ' . $bank->account_number);
+            }
+        }
+
+        // Attach to each employee object so the print view can use $employee->primary_bank_account
+        foreach ($employees as $emp) {
+            $emp->primary_bank_account = $primaryBankMap[$emp->id] ?? 'N/A';
+        }
+        // ============================================================================
 
         $data = [
             'adminLink'       => $this->adminLink,
