@@ -95,7 +95,7 @@ class StoreRequisitionModel extends Model
                     ->join('departments', 'departments.id = store_requisitions.department_id', 'left')
                     ->where('store_requisitions.hash_id', $hashId)
                     ->first();
-    }    
+    }
 
     /**
      * Fetches SR with optional filters.
@@ -430,7 +430,7 @@ class StoreRequisitionModel extends Model
         $today = Time::today()->toDateString();
 
         return $this->where('DATE(request_date)', $today)
-            ->whereIn('approval_status', ['approved', 'converted_to_pr', 'converted_to_po'])
+            ->whereIn('approval_status', ['pending','pending_supervisor','pending_procurement','pending_gm','approved', 'converted_to_pr', 'converted_to_po'])
             ->countAllResults();
     }
 
@@ -442,7 +442,7 @@ class StoreRequisitionModel extends Model
         $sevenDaysAgo = Time::now()->subDays(7)->toDateString();
 
         return $this->where('DATE(request_date) >=', $sevenDaysAgo)
-            ->where('approval_status', 'approved')
+            ->whereIn('approval_status', ['pending','pending_supervisor','pending_procurement','pending_gm','approved', 'converted_to_pr', 'converted_to_po'])
             ->countAllResults();
     }
 
@@ -454,7 +454,7 @@ class StoreRequisitionModel extends Model
         $thirtyDaysAgo = Time::now()->subDays(30)->toDateString();
 
         return $this->where('DATE(request_date) >=', $thirtyDaysAgo)
-            ->where('approval_status', 'approved')
+            ->whereIn('approval_status', ['pending','pending_supervisor','pending_procurement','pending_gm','approved', 'converted_to_pr', 'converted_to_po'])
             ->countAllResults();
     }
 

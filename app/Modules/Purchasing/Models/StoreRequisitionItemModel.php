@@ -21,6 +21,7 @@ class StoreRequisitionItemModel extends Model
         'item_type',
         'code',
         'description',
+        'vehicle_id',
         'quantity',
         'unit_of_measure',
         ];
@@ -29,6 +30,9 @@ class StoreRequisitionItemModel extends Model
     protected $useTimestamps = true;
     protected $dateFormat = 'datetime';
     protected $createdField = 'created_at';
+    protected $updatedField = 'updated_at';
+    protected $deletedField = 'deleted_at';
+
     protected $validationRules = [
         'store_requisition_id' => 'required|integer',
         'description' => 'required',
@@ -36,16 +40,32 @@ class StoreRequisitionItemModel extends Model
         'unit_of_measure' => 'required',
     ];
 
-    protected $updatedField = 'updated_at';
 
-    /*
-    *
 
-    */
+    /**
+     * 
+     */
     public function getItemsForSR($srId)
     {
         return $this->where('store_requisition_id', $srId)->findAll();
     }
+
+    /**
+     * 
+     */    
+    public function getItemsForSRWithRelations($srId)
+    {
+        return $this->select('store_requisition_items.*, 
+                              vehicles.plate_number,
+                              items.code as item_code')
+                    ->join('items', 'items.id = store_requisition_items.item_id', 'left')
+                    ->join('vehicles', 'vehicles.id = store_requisition_items.vehicle_id', 'left')
+                    ->where('store_requisition_items.store_requisition_id', $srId)
+                    ->findAll();
+    }
+
+
+
 
     /**
      * Deletes all items associated with a given goods receiving voucher.
@@ -57,8 +77,6 @@ class StoreRequisitionItemModel extends Model
     {
         return $this->where('store_requisition_id', $srId)->delete();
     }
-
-
 
     /**
      * Calculates the total requisitions quantity for a given store requisition.
@@ -90,7 +108,5 @@ class StoreRequisitionItemModel extends Model
 
         return (int) $totalRequisitionsQuantity;
     }
-
-
     
 }

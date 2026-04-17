@@ -207,7 +207,17 @@ class EmployeesModel extends Model
             ->findAll();
     }
 
-    
+        /**
+         * for displaying the count of employees  
+         * underpension 
+         * 'active','pending','probation','terminated','suspended'
+         */
+        public function underPensionCount()
+        {
+            return $this->whereIn('employment_status', ['active', 'probation'])
+                        ->where("pension_rule_code IS NOT NULL AND TRIM(pension_rule_code) != ''")
+                        ->countAllResults();
+        }
     /**
      * Backend search + filter for DataTables (server-filtered).
      * Searches EVERY field shown on the Employee Show page + training details.
@@ -242,7 +252,8 @@ class EmployeesModel extends Model
             supervisor.last_name as supervisor_last_name,
             dept.title as department_name,
             u.first_name as user_first_name,
-            u.last_name as user_last_name
+            u.last_name as user_last_name,
+            b.branch_name as branch_name
         ');
 
         // Latest position subquery
@@ -256,6 +267,7 @@ class EmployeesModel extends Model
         $builder->join('employee_positions ep', 'ep.id = lep.latest_employee_position_id', 'left');
         $builder->join('positions p', 'p.id = ep.position_id', 'left');
         $builder->join('departments d', 'd.id = p.department', 'left');
+        $builder->join('branches b', 'b.id = employees.branch_id', 'left');
 
         // Employee's own department
         $builder->join('departments dept', 'dept.id = employees.department_id', 'left');
@@ -418,6 +430,7 @@ class EmployeesModel extends Model
 
             $row->supervisor_name    = trim(($row->supervisor_first_name ?? '') . ' ' . ($row->supervisor_last_name ?? ''));
             $row->job_title_display  = $row->position_title ?? $row->job_title ?? '';
+            $row->branch_name = $row->branch_name ?? 'N/A';
             $row->department_display = $row->position_department_title ?? $row->department_name ?? '';
             $row->tenure             = $tenureString;
             $row->hire_date_formatted = !empty($row->hire_date) 
@@ -1011,12 +1024,28 @@ public function findByNameSimple(string $name): ?object
      */
     public function checkIsSupervisor($staffUserId, $currentUserId)
     {
-        return $this->builder()
+        // Create a unique cache key based on the parameters
+        $cacheKey = "supervisor_check_{$staffUserId}_{$currentUserId}";
+        
+        // Try to get data from cache
+        $cachedResult = cache()->get($cacheKey);
+        
+        if ($cachedResult !== null) {
+            return $cachedResult;
+        }
+        
+        // If not in cache, query the database
+        $result = $this->builder()
             ->where('user_id', $staffUserId)
             ->where('supervisor_id', $currentUserId)
             ->get()
             ->getRow();
-    }    
+        
+        // Cache for 1 hour (3600 seconds)
+        cache()->save($cacheKey, $result, 3600);
+        
+        return $result;
+    }   
 
 
 }

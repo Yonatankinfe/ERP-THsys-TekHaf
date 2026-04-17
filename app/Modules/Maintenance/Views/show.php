@@ -26,6 +26,15 @@ $reportedByFullName = $reportedByFirstName . ' ' . $reportedByLastName;
 <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
+<?php if ($request->status === 'rework_required' && !empty($request->rejection_reason)): ?>
+    <div class="alert alert-danger shadow-sm border-left-lg mt-3">
+        <h5 class="alert-heading"><i class="fas fa-exclamation-triangle"></i> Transport Dept. Rejection Reason:</h5>
+        <p class="mb-0 font-weight-bold"><?= esc($request->rejection_reason) ?></p>
+        <hr>
+        <small>Rejected by: <?= $request->inspected_by_name ?> on <?= $request->inspection_date ?></small>
+    </div>
+<?php endif; ?>
+
 
 <x-page-head>
 <div class="row">
@@ -37,21 +46,6 @@ $reportedByFullName = $reportedByFirstName . ' ' . $reportedByLastName;
 
 
 <div class="col-auto">
-
-<?php 
-// Refactored the conditional statement for better readability.
-// The `can('maintenanceactivity.create')` check is now factored out.
-if (auth()->user()->can('maintenanceactivity.create') && ($request->status == 'in_progress' || $request->status == 'completed')): ?>
-    <!-- new activity active for completed for temporary until everything is settled -->
-    <a class="btn btn-primary text-decoration-none px-3 rounded-pill me-1 mb-1"
-        hx-get="<?= url_to('maintenance-activity-new', $request->hash_id); ?>"
-        hx-target="#modals-container"
-        hx-trigger="click"
-        hx-swap="innerHTML"
-        _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-        <?= lang('Maintenance.newActivity') ?>
-    </a>
-<?php endif; ?>
 
 
 <?php if (auth()->user()->can('maintenancerequest.start') && $request->status == 'requested'): ?>
@@ -65,26 +59,74 @@ _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #moda
 </button>
 <?php endif; ?>
 
-<?php if (auth()->user()->can('maintenancerequest.complete') && $request->status == 'in_progress'): ?>
-<a href="#" 
-   class="btn btn-primary text-decoration-none px-3 rounded-pill me-1 mb-1"
-   hx-post="<?= url_to('maintenancerequest-complete', $request->hash_id) ?>" 
-   hx-target="#hx_response"
-   hx-trigger="confirmed"
-   onclick="event.preventDefault(); Swal.fire({
-        title: 'Complete request?', 
-        text: 'Are you sure you want to complete this request? This cannot be undone.', 
-        icon: 'warning', 
-        showCancelButton: true, 
-        confirmButtonText: 'Yes, Complete it!'
-    }).then((result) => {
-        if (result.isConfirmed) {
-            htmx.trigger(this, 'confirmed');
-        }
-    });">
-    <?= lang('Maintenance.confirmCompleted') ?>
-</a>
+
+<?php if ($request->status === 'rework_required'): ?>
+    <?php if (auth()->user()->inGroup('maintenance_manager', 'maintenance_team_manager')): ?>
+        <button hx-post="<?= base_url('admin/maintenance/requests/start-rework/' . $request->hash_id) ?>" 
+                hx-confirm="Are you sure you want to start rework on this vehicle?"
+                class="btn btn-warning d-inline-flex align-items-center text-decoration-none px-4 py-2 rounded-pill mb-1">
+            <i class="fas fa-tools me-2"></i>Start Rework
+        </button>
+    <?php endif; ?>
 <?php endif; ?>
+
+
+<?php if ($request->status === 'in_progress'): ?>
+        <?php if (auth()->user()->inGroup('maintenance_manager')): ?>
+            <button hx-post="/admin/maintenance/ready/<?= $request->hash_id ?>" 
+                    class="btn btn-info d-inline-flex align-items-center px-4 py-2 rounded-pill me-1 mb-1"><i class="fas fa-check-circle me-2"></i>Mark Ready</button>
+        <?php endif; ?>
+
+    <?php elseif ($request->status === 'ready_for_inspection'): ?>
+        <?php if (auth()->user()->inGroup('transport_operation_manager')): ?>
+            <button hx-post="/admin/maintenance/complete/<?= $request->hash_id ?>" 
+                    class="btn btn-success text-decoration-none px-4 py-2 rounded-pill me-1 mb-1"> <i class="fas fa-check-double me-2"></i><?= lang('Maintenance.confirmCompleted') ?></button>
+
+            <a href="#" 
+               class="btn btn-success text-decoration-none px-4 py-2 rounded-pill me-1 mb-1 d-none"
+               hx-post="<?= url_to('maintenancerequest-complete', $request->hash_id) ?>" 
+               hx-target="#hx_response"
+               hx-trigger="confirmed"
+               onclick="event.preventDefault(); Swal.fire({
+                    title: 'Complete request?', 
+                    text: 'Are you sure you want to complete this request? This cannot be undone.', 
+                    icon: 'warning', 
+                    showCancelButton: true, 
+                    confirmButtonText: 'Yes, Complete it!'
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        htmx.trigger(this, 'confirmed');
+                    }
+                });">
+                <i class="fas fa-check-double me-2"></i><?= lang('Maintenance.confirmCompleted') ?> OLD
+            </a>                    
+                        
+            <button type="button" 
+                    onclick="confirmRejection('<?= $request->hash_id ?>')" 
+                    class="btn btn-danger d-inline-flex align-items-center px-4 py-2 rounded-pill me-1 mb-1">
+                    <i class="fas fa-times me-2"></i> Reject & Rework
+            </button>
+        <?php endif; ?>
+
+    <?php endif; ?>
+
+
+
+<?php 
+// Refactored the conditional statement for better readability.
+// The `can('maintenanceactivity.create')` check is now factored out.
+if (auth()->user()->can('maintenanceactivity.create') && in_array($request->status, ['in_progress', 'completed'])): ?>
+    <!-- new activity active for completed for temporary until everything is settled -->
+    <a class="btn btn-outline-primary d-inline-flex align-items-center text-decoration-none px-4 py-2 rounded-pill mb-1"
+        hx-get="<?= url_to('maintenance-activity-new', $request->hash_id); ?>"
+        hx-target="#modals-container"
+        hx-trigger="click"
+        hx-swap="innerHTML"
+        _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
+        <i class="fas fa-plus me-2"></i><?= lang('Maintenance.newActivity') ?>
+    </a>
+<?php endif; ?>
+
 
 <?php if (auth()->user()->can('maintenancerequest.edit') && $request->status == 'requested'): ?>
 <a href="<?= url_to('maintenancerequest-edit', $request->hash_id) ?>" class="btn btn-primary text-decoration-none px-3 rounded-pill mb-1" role="button"><?= lang('Maintenance.edit') ?></a>  
@@ -95,6 +137,7 @@ _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #moda
 
 </div>
 </x-page-head>
+
 
 <div id="requestStatus"></div>
 <div id="hx_response"></div>
@@ -149,9 +192,16 @@ _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #moda
 $requestStatus = ucwords(str_replace('_', ' ', esc($request->status)));
 $status = getMaintenanceRequestStatusBadge($requestStatus);
 ?>
-
 <?= lang('Maintenance.status') ?>: <?= $status ?>
 </div>
+
+
+<div class="mb-1">
+<?php if ($request->status === 'ready_for_inspection'): ?>
+<span class="text-secondary">Ready since: <?= $request->inspection_date !== null ? custom_humanize($request->inspection_date) : '' ?></span>
+<?php endif; ?>   
+</div>
+
 
 <p class="mb-0 mt-3"><strong><?= lang('Maintenance.history') ?></strong></p>
 
@@ -343,6 +393,36 @@ $status = getMaintenanceRequestStatusBadge($requestStatus);
 <?php $this->section('scripts') ?>
 
 <script>
+
+    function confirmRejection(hashId) {
+        Swal.fire({
+            title: 'Reject Maintenance',
+            input: 'textarea',
+            inputLabel: 'Please explain what needs to be fixed',
+            inputPlaceholder: 'Type the rework details here...',
+            inputAttributes: {
+                'aria-label': 'Type your message here'
+            },
+            showCancelButton: true,
+            confirmButtonText: 'Send to Rework',
+            confirmButtonColor: '#d33',
+            preConfirm: (value) => {
+                if (!value || value.length < 10) {
+                    Swal.showValidationMessage('Please provide a reason (at least 10 characters)');
+                }
+                return value;
+            }
+        }).then((result) => {
+            if (result.isConfirmed) {
+                // Use HTMX to send the data to your CI4 controller
+                htmx.ajax('POST', '/admin/maintenance/requests/reject/' + hashId, {
+                    values: {
+                        rejection_reason: result.value
+                    }
+                });
+            }
+        });
+    }    
 
     document.body.addEventListener("htmx:beforeRequest", function (event) {
         const form = event.target.closest("form"); // Ensure we get the form

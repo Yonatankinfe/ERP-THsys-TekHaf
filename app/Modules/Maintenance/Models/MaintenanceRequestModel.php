@@ -20,20 +20,15 @@ class MaintenanceRequestModel extends Model
     public $severityKeys = [];
 
     protected $allowedFields = [
-        'hash_id',
-        'order_number',
-        'vehicle_id',
-        'client_id',
-        'reported_by',
-        'requested_date',
-        'type',
-        'severity',
-        'problem_description',
-        'status',
-        'assigned_mechanic',
-        'start_date',
-        'end_date',
-        'deleted_at',
+        'hash_id', 'order_number', 'vehicle_id', 'client_id', 'reported_by',
+        'requested_date', 'type', 'severity', 'problem_description', 'status',
+        'assigned_mechanic', 'start_date', 'end_date', 'deleted_at',
+        'ready_at', 
+        'inspected_by', 
+        'inspection_date', 
+        'rejection_reason', 
+        'completion_confirmed_by',
+        'rework_count' 
     ];
 
     public $validationRules = [];
@@ -419,6 +414,35 @@ class MaintenanceRequestModel extends Model
             ->get()
             ->getResultArray();
     }
+
+    /**
+     * Step 4: Maintenance Manager marks as ready
+     */
+    public function markReadyForInspection($id)
+    {
+        return $this->update($id, [
+            'status'   => 'ready_for_inspection',
+            'ready_at' => date('Y-m-d H:i:s'),
+        ]);
+    }
+
+    /**
+     * Step 5 (Option B): Transport rejects and sends back to Garage
+     */
+    public function sendToRework($id, $reason, $userId)
+    {
+        // Find current record to increment rework_count
+        $request = $this->find($id);
+        $currentReworkCount = $request->rework_count ?? 0;
+
+        return $this->update($id, [
+            'status'           => 'rework_required',
+            'rejection_reason' => $reason,
+            'inspected_by'     => $userId,
+            'rework_count'     => $currentReworkCount + 1,
+            'inspection_date'  => date('Y-m-d H:i:s')
+        ]);
+    }    
 
     
 }

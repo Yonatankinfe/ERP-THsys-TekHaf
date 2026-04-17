@@ -100,6 +100,7 @@ class LeaveBalanceModel extends Model
             ->join('positions p', 'ep.position_id = p.id', 'left')
             ->where('lb.employee_id IS NULL')
             ->groupBy('e.id') // Ensures one row per employee
+            ->orderBy('u.first_name', 'ASC')
             ->get()
             ->getResult();
     }

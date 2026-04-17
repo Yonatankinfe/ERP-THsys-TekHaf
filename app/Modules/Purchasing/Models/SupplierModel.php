@@ -58,7 +58,7 @@ class SupplierModel extends Model
             'name' => [
                 'label' => lang('Purchasing.labelSupplierName'),
                 'rules' =>
-                    'trim|required|min_length[4]|max_length[250]|is_unique[suppliers.name,id,{id}]',
+                    'required|min_length[4]|max_length[250]|is_unique[suppliers.name,id,{id}]',
             ],
             'tin' => [
                 'label' => lang('Purchasing.labelTin'),

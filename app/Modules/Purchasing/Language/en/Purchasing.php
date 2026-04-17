@@ -351,6 +351,7 @@ return [
     'labelEndDate'       => 'End date',
     'labelCreated'    => 'Created',
     'labelSelect'    => 'Select',
+    'labelVehicle'    => 'Vehicle',
     'updateStatus'       => 'Update status',
     'submitForApproval'       => 'Submit for approval',
     'approve'       => 'Approve',
@@ -462,12 +463,14 @@ return [
     'taxRate' => 'Tax rate',
     'approvedTitlePo' => 'This Purchase Order has been approved',
     'approvedInstructions' => 'To make changes, please create a new revision or contact your supervisor.',
+    'plateNumber' => 'Plate Number',
     
     // Optional: If you want more detailed messages
     'approvedSubtitlePo' => 'Approved PO - View Only',
     'approvedDescriptionPo' => 'This purchase order has been finalized and approved for processing. No further edits are allowed to maintain audit integrity.',
     'itemsToBeReceived'       => 'Items to be received',
     'approveAddStock' => 'Approve (Add Stock)',
-    'searchCode'       => 'Search code...',
+    'searchCode'       => 'Search by code, description...',
+    'placeholderSearchCompany' => 'Search by name, TIN, or mobile number...',
     //''       => '',
 ];

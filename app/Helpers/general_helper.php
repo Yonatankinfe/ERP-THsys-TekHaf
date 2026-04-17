@@ -146,10 +146,10 @@ if (!function_exists('getMaintenanceRequestStatusBadge')) {
             $badgeClasses[$status] ?? 'bg-secondary text-bg-secondary';
 
         // Return the formatted badge HTML
-        return "<span class='badge rounded-pill " .
+        return "<span class='badge rounded-pill px-3 " .
             $badgeClass .
             "'>" .
-            ucfirst($status) .
+            mb_strtoupper($status) .
             '</span>';
     }
 }

@@ -9,6 +9,7 @@
             <p class="text-muted mb-0"><?= lang('PayrollPeriods.managePayrollPeriods') ?></p>
         </div>
         <div class="d-flex gap-2">
+            
             <button type="button" 
                     class="btn btn-outline-primary rounded-pill" 
                     hx-get="<?= $adminLink ?>generate-next-modal" 
@@ -23,6 +24,7 @@
                     hx-swap="innerHTML">
                 <i data-lucide="plus-circle" class="me-2"></i><?= lang('PayrollPeriods.createPeriod') ?>
             </button>
+
      
         </div>
     </div>

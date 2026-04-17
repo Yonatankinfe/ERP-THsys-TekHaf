@@ -20,6 +20,10 @@ use App\Modules\Hr\Models\LeaveBalanceYearlyModel;
 use App\Modules\Hr\Models\LeavePlanDateModel;
 use App\Modules\Hr\Models\PositionsModel;
 use Psr\Log\LoggerInterface;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
+use PhpOffice\PhpSpreadsheet\Style\Fill;
+use PhpOffice\PhpSpreadsheet\Style\Alignment;
 
 use App\Modules\Hr\Models\EmployeesModel;
 use CodeIgniter\I18n\Time;
@@ -290,43 +294,60 @@ class LeavesController extends AdminController
 
  
 
-   /**
-     * save imported leave data from excel,csv file
+       /**
+     * Save imported leave data from Excel/CSV file (HTMX + regular form fallback)
      *
-     * @return \CodeIgniter\HTTP\RedirectResponse
+     * @return \CodeIgniter\HTTP\RedirectResponse|string
      */
     public function importLeave()
     {
-        if (!auth()->user()->can("employees.edit")) {
+        $isHtmx = $this->request->getHeaderLine('HX-Request') === 'true';
+
+        // Authorization
+        if (!auth()->user()->can('employees.edit')) {
+            if ($isHtmx) {
+                echo alert('danger', lang('Bonfire.notAuthorized'));
+                exit();
+            }
             return redirect()
                 ->to($this->adminLink)
-                ->with("error", lang("Bonfire.notAuthorized"));
+                ->with('error', lang('Bonfire.notAuthorized'));
         }
 
         $file = $this->request->getFile('upload_file');
 
         if (!$file || !$file->isValid()) {
-            echo alert('danger', "No valid file uploaded.");
-            exit();
+            if ($isHtmx) {
+                echo alert('danger', 'No valid file uploaded.');
+                exit();
+            }
+            return redirect()
+                ->to($this->adminLink . 'addLeaveBalance')
+                ->with('error', 'No valid file uploaded.');
         }
 
         $extension = strtolower($file->getExtension());
 
         if (!in_array($extension, ['csv', 'xlsx'])) {
-            echo alert('danger', "Unsupported file format. Only CSV or XLSX files are allowed.");
-            exit();
+            if ($isHtmx) {
+                echo alert('danger', 'Unsupported file format. Only CSV or XLSX files are allowed.');
+                exit();
+            }
+            return redirect()
+                ->to($this->adminLink . 'addLeaveBalance')
+                ->with('error', 'Unsupported file format. Only CSV or XLSX files are allowed.');
         }
 
         try {
             $filePath = $file->getTempName();
             $rows = [];
 
+            // ================== CSV PARSING ==================
             if ($extension === 'csv') {
                 $handle = fopen($filePath, 'r');
                 if ($handle === false) {
-                    throw new \Exception("Failed to open CSV file.");
+                    throw new \Exception('Failed to open CSV file.');
                 }
-
                 $tempRows = [];
                 while (($row = fgetcsv($handle)) !== false) {
                     $tempRows[] = $row;
@@ -344,11 +365,13 @@ class LeavesController extends AdminController
                     $row = array_pad($row, count($header), '');
                     $rows[] = array_combine($header, $row);
                 }
-
-            } elseif ($extension === 'xlsx') {
+            }
+            // ================== XLSX PARSING ==================
+            elseif ($extension === 'xlsx') {
+                // (Your existing XLSX parsing code – unchanged)
                 $zip = new \ZipArchive();
                 if ($zip->open($filePath) !== true) {
-                    throw new \Exception("Failed to open XLSX file.");
+                    throw new \Exception('Failed to open XLSX file.');
                 }
 
                 $sharedStringsXml = $zip->getFromName('xl/sharedStrings.xml');
@@ -357,7 +380,6 @@ class LeavesController extends AdminController
                     $strings = simplexml_load_string($sharedStringsXml);
                     if ($strings !== false) {
                         foreach ($strings->si as $si) {
-                            // Concatenate all <t> elements inside <si> to handle rich text
                             $text = '';
                             foreach ($si->r as $r) {
                                 $text .= (string) $r->t;
@@ -372,12 +394,12 @@ class LeavesController extends AdminController
 
                 $sheetXml = $zip->getFromName('xl/worksheets/sheet1.xml');
                 if ($sheetXml === false) {
-                    throw new \Exception("Invalid XLSX file: missing sheet1.xml.");
+                    throw new \Exception('Invalid XLSX file: missing sheet1.xml.');
                 }
 
                 $sheet = simplexml_load_string($sheetXml);
                 if ($sheet === false) {
-                    throw new \Exception("Failed to parse sheet1.xml.");
+                    throw new \Exception('Failed to parse sheet1.xml.');
                 }
 
                 $tempRows = [];
@@ -385,10 +407,10 @@ class LeavesController extends AdminController
                     $rowData = [];
                     foreach ($xmlRow->c as $c) {
                         $attr = $c->attributes();
-                        $ref  = (string) $attr['r'];
+                        $ref = (string) $attr['r'];
                         preg_match('/([A-Z]+)(\d+)/', $ref, $matches);
                         $colLetter = $matches[1];
-                        $colIndex  = 0;
+                        $colIndex = 0;
                         for ($i = 0; $i < strlen($colLetter); $i++) {
                             $colIndex = $colIndex * 26 + (ord(strtoupper($colLetter[$i])) - ord('A') + 1);
                         }
@@ -400,7 +422,6 @@ class LeavesController extends AdminController
                         } else {
                             $value = (string) $c->v;
                         }
-
                         $rowData[$colIndex] = $value;
                     }
                     $tempRows[] = $rowData;
@@ -413,7 +434,6 @@ class LeavesController extends AdminController
                         $maxCols = max($maxCols, max(array_keys($r)) + 1);
                     }
                 }
-
                 for ($i = 0; $i < count($tempRows); $i++) {
                     $full = array_fill(0, $maxCols, '');
                     foreach ($tempRows[$i] as $k => $v) {
@@ -434,56 +454,45 @@ class LeavesController extends AdminController
                 }
             }
 
-            // ---------------------------------------------------------------
-            // Process leave balance rows
-            // ---------------------------------------------------------------
+            // ================== PROCESS ROWS ==================
             $successCount  = 0;
             $skippedCount  = 0;
             $errorMessages = [];
             $rowIndex      = 2;
 
-            // Adjust model names to match your application
-            $leaveBalanceModel = model('LeaveBalanceModel');
+            $leaveBalanceModel = $this->leaveBalanceModel;   // use the already loaded model
             $today             = date('Y-m-d');
 
             foreach ($rows as $data) {
-                // Skip completely empty rows
                 if (empty(trim(implode('', array_values($data))))) {
                     $rowIndex++;
                     continue;
                 }
 
-                $employeeCode   = trim($data['employee_code']   ?? '');
-                //$leaveTypeId    = trim($data['leave_type_id']   ?? '');
+                $employeeCode   = trim($data['employee_code'] ?? '');
                 $currentBalance = trim($data['current_balance'] ?? '');
-                $hireDate = trim($data['hire_date'] ?? '');
+                $hireDate       = trim($data['hire_date'] ?? '');
 
-                // Convert Excel serial number to real date
                 $hireDate = $this->excelDateToPhp($hireDate);
 
-
-                // --- Validate employee code ---
                 if (empty($employeeCode)) {
                     $errorMessages[] = "Row {$rowIndex}: Employee code is missing.";
                     $rowIndex++;
                     continue;
                 }
 
-                // --- Skip if current balance is empty ---
                 if ($currentBalance === '' || $currentBalance === null) {
                     $skippedCount++;
                     $rowIndex++;
                     continue;
                 }
 
-                // --- Validate balance is numeric ---
                 if (!is_numeric($currentBalance)) {
                     $errorMessages[] = "Row {$rowIndex}: Current balance '{$currentBalance}' is not a valid number.";
                     $rowIndex++;
                     continue;
                 }
 
-                // --- Look up employee by employee_code ---
                 $employeeRecord = $this->employeesModel
                     ->where('employee_code', $employeeCode)
                     ->first();
@@ -496,24 +505,22 @@ class LeavesController extends AdminController
 
                 $employeeId = $employeeRecord->id ?? $employeeRecord['id'];
 
-                // --- Use current date if hire_date is null/empty ---
                 if (empty($hireDate) || $hireDate === '0000-00-00' || strtotime($hireDate) === false) {
                     $hireDate = $today;
                 }
 
                 $annualLeaveType = $this->leaveTypeModel->getAnnualLeaveType();
-                $leaveTypeId =  $annualLeaveType->id ?? '2';
-                // --- Build the leave balance record ---
+                $leaveTypeId     = $annualLeaveType->id ?? '2';
+
                 $leaveBalanceData = [
                     'hash_id'         => $this->generateUniqueHashId(),
                     'employee_id'     => $employeeId,
-                    'leave_type_id'   => $leaveTypeId,   // map to your actual column name
+                    'leave_type_id'   => $leaveTypeId,
                     'current_balance' => (float) $currentBalance,
-                    'data'       => $hireDate,
-                    'note'      => 'Mass import',
+                    'data'            => $hireDate,
+                    'note'            => 'Mass import',
                 ];
 
-                // --- Check if a record already exists (upsert logic) ---
                 $existing = $leaveBalanceModel
                     ->where('employee_id', $employeeId)
                     ->where('leave_type_id', $leaveTypeId)
@@ -537,27 +544,49 @@ class LeavesController extends AdminController
                 $rowIndex++;
             }
 
-            // ---------------------------------------------------------------
-            // Build response message
-            // ---------------------------------------------------------------
+            // ================== FINAL MESSAGE ==================
             $message = "Imported {$successCount} leave balance record(s) successfully.";
-
             if ($skippedCount > 0) {
                 $message .= " Skipped {$skippedCount} row(s) with empty balance.";
             }
-
             if (!empty($errorMessages)) {
                 $message .= " Errors: " . implode('; ', $errorMessages);
-                echo alert('warning', $message);
+                $alertType = 'warning';
             } else {
-                echo alert('success', $message);
-                exit();
-                $this->response->setHeader('HX-Trigger', 'leaveBalanceTable:refresh');
-
+                $alertType = 'primary';
             }
 
+            $redirectUrl = $this->adminLink . 'addLeaveBalance';
+
+            if ($isHtmx) {
+                echo alert($alertType, $message);
+
+                // Refresh the page (standard pattern used in your other HTMX modals)
+                echo '<script>
+                    setTimeout(() => {
+                        window.location.href = "' . $redirectUrl . '";
+                    }, 1100);
+                </script>';
+
+                exit();
+            }
+
+            // Non-HTMX fallback
+            return redirect()
+                ->to($redirectUrl)
+                ->with($alertType === 'warning' ? 'error' : 'message', $message);
+
         } catch (\Exception $e) {
-            echo alert('danger', "Import failed: " . $e->getMessage());
+            $message = 'Import failed: ' . $e->getMessage();
+
+            if ($isHtmx) {
+                echo alert('danger', $message);
+                exit();
+            }
+
+            return redirect()
+                ->to($this->adminLink . 'addLeaveBalance')
+                ->with('error', $message);
         }
     }
 
@@ -569,6 +598,106 @@ class LeavesController extends AdminController
             return date('Y-m-d', $unixTimestamp);
         }
         return $value;
+    }
+
+
+    /**
+     * Download Excel template for employees WITHOUT leave balance
+     * Columns: Full name | Employee code | Hire date | Current balance (blank)
+     *
+     * @return void
+     */
+    public function downloadLeaveImportFormat()
+    {
+        if (!auth()->user()->can('employees.edit')) {
+            return redirect()
+                ->to($this->adminLink)
+                ->with('error', lang('Bonfire.notAuthorized'));
+        }
+
+        // 1. Get employees that currently have NO leave balance record
+        $employeesWithoutBalance = $this->leaveBalanceModel->getEmployeesWithoutBalance();
+
+        // 2. Prepare data
+        $rows = [];
+        foreach ($employeesWithoutBalance as $emp) {
+            $employeeId = is_object($emp) ? $emp->id : ($emp['id'] ?? null);
+            if (!$employeeId) {
+                continue;
+            }
+
+            $employee = $this->employeesModel->find($employeeId);
+            if (!$employee) {
+                continue;
+            }
+
+            // Full name
+            $user = $this->userModel->find($employee->user_id ?? null);
+            $fullName = $user
+                ? trim((mb_strtoupper($user->first_name) ?? '') . ' ' . (mb_strtoupper($user->last_name) ?? ''))
+                : 'N/A';
+
+            // Hire date
+            $hireDate = $employee->hire_date ?? '';
+
+            $rows[] = [
+                'Full name'       => $fullName,
+                'Employee code'   => $employee->employee_code ?? '',
+                'Hire date'       => $hireDate,
+                'Current balance' => '',          // user will fill this
+            ];
+        }
+
+        // 3. Create Excel file
+        $spreadsheet = new Spreadsheet();
+        $sheet       = $spreadsheet->getActiveSheet();
+        $sheet->setTitle('Leave Balance Import');
+
+        // Headers (without Position)
+        $headers = ['Full name', 'Employee code', 'Hire date', 'Current balance'];
+        $col     = 'A';
+        foreach ($headers as $header) {
+            $sheet->setCellValue($col . '1', $header);
+            $col++;
+        }
+
+        // Style header row
+        $headerStyle = $sheet->getStyle('A1:D1');
+        $headerStyle->getFont()->setBold(true);
+        $headerStyle->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+        $headerStyle->getFill()->setFillType(Fill::FILL_SOLID);
+        $headerStyle->getFill()->getStartColor()->setARGB('FF4F81BD');
+        $headerStyle->getFont()->getColor()->setARGB('FFFFFFFF');
+
+        // Fill data rows
+        $rowNum = 2;
+        foreach ($rows as $rowData) {
+            $sheet->setCellValue('A' . $rowNum, $rowData['Full name']);
+            $sheet->setCellValue('B' . $rowNum, $rowData['Employee code']);
+            $sheet->setCellValue('C' . $rowNum, $rowData['Hire date']);
+            $sheet->setCellValue('D' . $rowNum, $rowData['Current balance']);
+            $rowNum++;
+        }
+
+        // Auto-size columns
+        foreach (range('A', 'D') as $columnID) {
+            $sheet->getColumnDimension($columnID)->setAutoSize(true);
+        }
+
+        // Freeze header
+        $sheet->freezePane('A2');
+
+        // Download
+        $fileName = 'leave_balance_import_' . date('Y-m-d_H-i-s') . '.xlsx';
+
+        header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        header('Content-Disposition: attachment; filename="' . $fileName . '"');
+        header('Cache-Control: max-age=0');
+        header('Pragma: public');
+
+        $writer = new Xlsx($spreadsheet);
+        $writer->save('php://output');
+        exit();
     }
 
 
