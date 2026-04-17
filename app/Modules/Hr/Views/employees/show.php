@@ -1,9 +1,11 @@
 <?php $this->extend('master') ?>
 <?php $this->section('main') ?>
+<link rel="stylesheet" href="https://cdn.datatables.net/2.1.8/css/dataTables.bootstrap5.css">
 <?php
     use Andegna\DateTime as EthiopianDateTime;
     use Andegna\Constants;
 ?>
+
 
 <?php
 
@@ -18,6 +20,7 @@ function toEthiopian($gregorianDate) {
     }
 }
 ?>
+
 
 <x-page-head>
     <div class="row align-items-center">
@@ -386,17 +389,20 @@ function toEthiopian($gregorianDate) {
 
                     <!-- Employment & Salary Pane -->
                     <div class="tab-pane fade" id="employment-tab-pane" role="tabpanel" aria-labelledby="employment-tab" tabindex="0">
-                        <div class="row g-4 details-list">
-                            <div class="col-md-6">
-                                <h4 class="fs-6 fw-bold d-flex align-items-center mb-3 text-dark">
-                                    <i data-lucide="briefcase" class="me-2 text-primary" style="width:18px;"></i>
-                                    <?= lang('Hr.employmentDetails') ?>
-                                </h4>
-                                <dl class="row">
+                        <div class="row g-4">
+                            <div class="col-lg-6">
+                                <div class="card border-0 shadow-sm h-100">
+                                    <div class="card-header bg-transparent border-0 pb-0">
+                                        <h4 class="fs-6 fw-bold d-flex align-items-center mb-0 text-dark">
+                                            <i data-lucide="briefcase" class="me-2 text-primary" style="width:18px;"></i>
+                                            <?= lang('Hr.employmentDetails') ?>
+                                        </h4>
+                                    </div>
+                                    <div class="card-body pt-3">
+                                        <dl class="row mb-0">
                                     <dt class="col-sm-5"><?= lang('Hr.employeeCode') ?></dt>
                                     <dd class="col-sm-7"><?= esc($employee->employee_code ?? '-') ?></dd>
-                                    <dt class="col-sm-5"><?= lang('Hr.hireDate') ?>
-                                </dt>
+                                    <dt class="col-sm-5"><?= lang('Hr.hireDate') ?></dt>
                                     <dd class="col-sm-7">
                                         <?php if (!empty($employee->hire_date) && $employee->hire_date !== '0000-00-00'): ?>
                                             <?= esc($employee->hire_date) ?>
@@ -472,52 +478,178 @@ function toEthiopian($gregorianDate) {
                                             <?php endif; ?>
                                         </dd>
                                     <?php endif; ?>
-                                </dl>
+                                        </dl>
+                                    </div>
+                                </div>
 
                             </div>
-                            <div class="col-md-6">
-                                <h4 class="fs-6 fw-bold d-flex align-items-center mb-3 text-dark">
-                                    <i data-lucide="banknote" class="me-2 text-success" style="width:18px;"></i>
-                                    <?= lang('Hr.salary') ?>
-                                    <button
-                                        type="button"
-                                        class="btn btn-sm btn-outline-primary rounded-pill d-flex align-items-center gap-1 ms-auto"
-                                        hx-get="<?= $adminLink . 'payslip-modal/' . esc($employee->hash_id) ?>"
-                                        hx-target="#modals-container"
-                                        hx-trigger="click"
-                                        hx-swap="innerHTML"
-                                        _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                        <i data-lucide="file-text" style="width:14px;"></i>
-                                        <span><?= lang('Hr.generatePayslip') ?></span>
-                                    </button>
-                                </h4>
-                                <dl class="row">
+                            <div class="col-lg-6">
+                                <div class="card border-0 shadow-sm h-100">
+                                    <div class="card-header bg-transparent border-0 pb-0">
+                                        <h4 class="fs-6 fw-bold d-flex align-items-center mb-0 text-dark">
+                                            <i data-lucide="banknote" class="me-2 text-success" style="width:18px;"></i>
+                                            <?= lang('Hr.salary') ?>
+                                        </h4>
+                                    </div>
+                                    <div class="card-body pt-3">
+                                        <dl class="row mb-0">
                                     <?php if (!empty($employee->basic_salary)): ?>
                                         <dt class="col-sm-5"><?= lang('Hr.basicSalary') ?></dt>
-                                        <dd class="col-sm-7"><?= number_format($employee->basic_salary, 2) ?> ETB</dd>
+                                        <dd class="col-sm-7">
+                                            <?= number_format($employee->basic_salary, 2) ?> ETB
+                                            <?= copyBtn((string) number_format((float) $employee->basic_salary, 2), 'Copy basic salary') ?>
+                                        </dd>
                                     <?php endif; ?>
 
-                                    <?php if (!empty($employee->taxable_allowance)): ?>
-                                        <dt class="col-sm-5"><?= lang('Hr.taxableAllowances') ?></dt>
-                                        <dd class="col-sm-7"><?= number_format($employee->taxable_allowance, 2) ?> ETB</dd>
-                                    <?php endif; ?>
-
-                                    <?php if (!empty($employee->non_taxable_allowance)): ?>
-                                        <dt class="col-sm-5"><?= lang('Hr.nonTaxableAllowances') ?></dt>
-                                        <dd class="col-sm-7"><?= number_format($employee->non_taxable_allowance, 2) ?> ETB</dd>
-                                    <?php endif; ?>
-
-                                    <?php if (!empty($employee->other_taxable_benefits)): ?>
-                                        <dt class="col-sm-5"><?= lang('Hr.otherTaxableBenefits') ?></dt>
-                                        <dd class="col-sm-7"><?= number_format($employee->other_taxable_benefits, 2) ?> ETB</dd>
-                                    <?php endif; ?>
 
                                     <?php if (!empty($employee->tin_number)): ?>
                                         <dt class="col-sm-5"><?= lang('Hr.tinNumber') ?></dt>
                                         <dd class="col-sm-7"><?= esc($employee->tin_number) ?></dd>
                                     <?php endif; ?>
-                                </dl>
+                                        </dl>
+                                    </div>
+                                </div>
 
+                            </div>
+                            <div class="col-lg-6">
+                                <?php $employeeBanks = $employeeBanks ?? []; ?>
+                                <div class="card border-0 shadow-sm">
+                                    <div class="card-header bg-transparent border-0 pb-0">
+                                        <h4 class="fs-6 fw-bold d-flex align-items-center mb-0 text-dark">
+                                            <i data-lucide="landmark" class="me-2 text-primary" style="width:18px;"></i>
+                                            <?= lang('Hr.bank') ?>
+                                        </h4>
+                                    </div>
+                                    <div class="card-body pt-3">
+                                        <div class="table-responsive">
+                                            <table class="table table-hover align-middle table-sm mb-0">
+                                                <thead>
+                                                    <tr>
+                                                        <th class="px-3 py-2"><?= lang('Hr.bank') ?></th>
+                                                        <th class="px-3 py-2"><?= lang('Hr.accountNumber') ?></th>
+                                                        <th class="px-3 py-2"><?= lang('Hr.primaryAccount') ?></th>
+                                                        <th class="px-3 py-2"><?= lang('Hr.status') ?></th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    <?php if (empty($employeeBanks)): ?>
+                                                        <tr>
+                                                            <td colspan="4" class="text-center text-muted py-4"><?= lang('Hr.noBankAccountsAddedYet') ?></td>
+                                                        </tr>
+                                                    <?php else: ?>
+                                                        <?php foreach ($employeeBanks as $bankAccount): ?>
+                                                            <?php
+                                                                $bankName = $bankAccount['name'] ?? $bankAccount->name ?? '-';
+                                                                $accountNumber = $bankAccount['account_number'] ?? $bankAccount->account_number ?? '-';
+                                                                $isPrimary = $bankAccount['is_primary'] ?? $bankAccount->is_primary ?? 0;
+                                                                $statusValue = $bankAccount['status'] ?? $bankAccount->status ?? '-';
+
+                                                                $statusBadgeClass = 'bg-secondary-subtle text-secondary-emphasis';
+                                                                if (strtolower((string) $statusValue) === 'active') {
+                                                                    $statusBadgeClass = 'bg-success-subtle text-success-emphasis';
+                                                                } elseif (strtolower((string) $statusValue) === 'inactive') {
+                                                                    $statusBadgeClass = 'bg-warning-subtle text-warning-emphasis';
+                                                                }
+                                                            ?>
+                                                            <tr>
+                                                                <td class="px-3 py-2 fw-medium"><?= esc($bankName) ?></td>
+                                                                <td class="px-3 py-2">
+                                                                    <code class="mb-0"><?= esc($accountNumber) ?></code>
+                                                                    <?php if ($accountNumber !== '-' && trim((string) $accountNumber) !== ''): ?>
+                                                                        <?= copyBtn((string) $accountNumber, 'Copy account number') ?>
+                                                                    <?php endif; ?>
+                                                                </td>
+                                                                <td class="px-3 py-2">
+                                                                    <?php if ((string) $isPrimary === '1'): ?>
+                                                                        <span class="badge bg-primary-subtle text-primary-emphasis rounded-pill"><?= lang('Hr.yes') ?></span>
+                                                                    <?php else: ?>
+                                                                        <span class="badge bg-light text-dark border rounded-pill"><?= lang('Hr.no') ?></span>
+                                                                    <?php endif; ?>
+                                                                </td>
+                                                                <td class="px-3 py-2">
+                                                                    <span class="badge <?= esc($statusBadgeClass) ?> rounded-pill"><?= esc($statusValue) ?></span>
+                                                                </td>
+                                                            </tr>
+                                                        <?php endforeach; ?>
+                                                    <?php endif; ?>
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                </div>
+
+                            </div>
+
+                            <div class="col-lg-6">
+                                <?php $employeeBenefits = $employeeBenefits ?? []; ?>
+                                <div class="card border-0 shadow-sm">
+                                    <div class="card-header bg-transparent border-0 pb-0">
+                                        <h4 class="fs-6 fw-bold d-flex align-items-center mb-0 text-dark">
+                                            <i data-lucide="gift" class="me-2 text-success" style="width:18px;"></i>
+                                            <?= lang('Hr.benefit') ?>
+                                        </h4>
+                                    </div>
+                                    <div class="card-body pt-3">
+                                        <div class="table-responsive">
+                                            <table class="table table-hover align-middle table-sm mb-0">
+                                                <thead>
+                                                    <tr>
+                                                        <th class="px-3 py-2"><?= lang('Hr.benefit') ?></th>
+                                                        <th class="px-3 py-2"><?= lang('Hr.amount') ?></th>
+                                                        <th class="px-3 py-2"><?= lang('Hr.effectiveDate') ?></th>
+                                                        <th class="px-3 py-2"><?= lang('Hr.endDate') ?></th>
+                                                        <th class="px-3 py-2"><?= lang('Hr.status') ?></th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    <?php if (empty($employeeBenefits)): ?>
+                                                        <tr>
+                                                            <td colspan="5" class="text-center text-muted py-4"><?= lang('Hr.noBenefitsAssignedYet') ?></td>
+                                                        </tr>
+                                                    <?php else: ?>
+                                                        <?php foreach ($employeeBenefits as $benefit): ?>
+                                                            <?php
+                                                                $benefitName = $benefit['benefit_name'] ?? $benefit['name'] ?? $benefit->benefit_name ?? $benefit->name ?? '-';
+                                                                $amountValue = $benefit['amount'] ?? $benefit->amount ?? null;
+                                                                $effectiveDate = $benefit['effective_date'] ?? $benefit->effective_date ?? '-';
+                                                                $endDate = $benefit['end_date'] ?? $benefit->end_date ?? '-';
+                                                                $statusValue = $benefit['status'] ?? $benefit->status ?? '-';
+
+                                                                $statusBadgeClass = 'bg-secondary-subtle text-secondary-emphasis';
+                                                                if (strtolower((string) $statusValue) === 'active') {
+                                                                    $statusBadgeClass = 'bg-success-subtle text-success-emphasis';
+                                                                } elseif (strtolower((string) $statusValue) === 'inactive') {
+                                                                    $statusBadgeClass = 'bg-warning-subtle text-warning-emphasis';
+                                                                }
+                                                            ?>
+                                                            <tr>
+                                                                <td class="px-3 py-2 fw-medium"><?= esc($benefitName) ?></td>
+                                                                <td class="px-3 py-2">
+                                                                    <?php if ($amountValue !== null && $amountValue !== ''): ?>
+                                                                        <?= number_format((float) $amountValue, 2) ?>
+                                                                    <?php else: ?>
+                                                                        <span class="text-muted">-</span>
+                                                                    <?php endif; ?>
+                                                                </td>
+                                                                <td class="px-3 py-2"><?= esc($effectiveDate) ?></td>
+                                                                <td class="px-3 py-2">
+                                                                    <?php if (! empty($endDate) && $endDate !== '0000-00-00'): ?>
+                                                                        <?= esc($endDate) ?>
+                                                                    <?php else: ?>
+                                                                        <span class="text-muted">-</span>
+                                                                    <?php endif; ?>
+                                                                </td>
+                                                                <td class="px-3 py-2">
+                                                                    <span class="badge <?= esc($statusBadgeClass) ?> rounded-pill"><?= esc($statusValue) ?></span>
+                                                                </td>
+                                                            </tr>
+                                                        <?php endforeach; ?>
+                                                    <?php endif; ?>
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -701,6 +833,8 @@ function toEthiopian($gregorianDate) {
                                 <th class="px-3 py-2"><?= lang('Hr.salary')?></th>
                                 <th cla]ss="px-3 py-2"><?= lang('Hr.period')?></th>
                                 <th class="px-3 py-2"><?= lang('Hr.reason')?></th>
+                                <th class="px-3 py-2">Changed By</th>
+                                <th class="px-3 py-2">Changed At</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -732,6 +866,24 @@ function toEthiopian($gregorianDate) {
                                     </td>
                                     <td class="px-3 py-2">
                                         <?= esc($assignment->reason ?? '-') ?>
+                                    </td>
+                                    <td class="px-3 py-2">
+                                        <?php
+                                            $changedByUsers = $changedByUsers ?? [];
+                                            $changedById = $assignment->changed_by ?? null;
+                                            $changedByName = '-';
+                                            if ($changedById !== null && $changedById !== '' && is_numeric($changedById)) {
+                                                $changedByName = $changedByUsers[(int) $changedById] ?? '-';
+                                            }
+                                        ?>
+                                        <?= esc($changedByName) ?>
+                                    </td>
+                                    <td class="px-3 py-2">
+                                        <?php
+                                            $changedAtRaw = $assignment->changed_at ?? null;
+                                            $changedAt = ! empty($changedAtRaw) ? date('Y-m-d H:i', strtotime($changedAtRaw)) : '-';
+                                        ?>
+                                        <?= esc($changedAt) ?>
                                     </td>
                                 </tr>
                             <?php endforeach; ?>
@@ -971,6 +1123,12 @@ function toEthiopian($gregorianDate) {
             <button class="nav-link text-secondary fw-medium" id="loans-tab" data-bs-toggle="tab" 
                 data-bs-target="#loans-tab-pane" type="button" role="tab" aria-controls="loans-tab-pane" aria-selected="false">
                 <i data-lucide="banknote" class="me-1 text-muted" style="width:16px;"></i> <?= lang('Hr.loans')?>
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link text-secondary fw-medium" id="payroll-tab" data-bs-toggle="tab" 
+                data-bs-target="#payroll-tab-pane" type="button" role="tab" aria-controls="payroll-tab-pane" aria-selected="false">
+                <i data-lucide="wallet" class="me-1 text-muted" style="width:16px;"></i> Payroll
             </button>
         </li>
         
@@ -1300,7 +1458,7 @@ function toEthiopian($gregorianDate) {
                                             </div>
                                         </td>
                                         <td>
-                                            <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-3 py-2">
+                                            <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill">
                                                 <?= lang('Hr.completed') ?>
                                             </span>
                                         </td>
@@ -1413,6 +1571,84 @@ function toEthiopian($gregorianDate) {
                                         </td>
                                         <td class="px-3 py-2">
                                             <?= ! empty($loan['start_date']) ? date('M d, Y', strtotime($loan['start_date'])) : '-' ?>
+                                        </td>
+                                    </tr>
+                                <?php endforeach; ?>
+                            </tbody>
+                        </table>
+                    </div>
+                <?php endif; ?>
+            </div>
+        </div>
+
+        <!-- Payroll Tab -->
+        <div class="tab-pane fade" id="payroll-tab-pane" role="tabpanel" aria-labelledby="payroll-tab" tabindex="0">
+            <div class="p-3">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h6 class="fw-semibold text-dark mb-0 d-flex align-items-center">
+                        <i data-lucide="wallet" class="me-2 text-primary" style="width:16px;"></i>
+                        Payroll
+                    </h6>
+                    <?php $payrollHistory = $payrollHistory ?? []; ?>
+                    <div class="text-muted small">
+                        Total: <strong><?= esc((string) count($payrollHistory)) ?></strong>
+                    </div>
+                </div>
+
+                <?php if (empty($payrollHistory)): ?>
+                    <div class="alert alert-light border d-flex align-items-center" role="alert">
+                        <i data-lucide="info" class="me-2 text-muted" style="width:16px;"></i>
+                        <div class="text-muted small mb-0">No payroll history found for this employee.</div>
+                    </div>
+                <?php else: ?>
+                    <div class="table-responsive">
+                        <table id="employeePayrollHistoryTable" class="table table-sm table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th class="px-3 py-2">Period</th>
+                                    <th class="px-3 py-2 text-end">Basic</th>
+                                    <th class="px-3 py-2 text-end">Taxable</th>
+                                    <th class="px-3 py-2 text-end">Income Tax</th>
+                                    <th class="px-3 py-2 text-end">Pension</th>
+                                    <th class="px-3 py-2 text-end">Other Ded.</th>
+                                    <th class="px-3 py-2 text-end">Total Ded.</th>
+                                    <th class="px-3 py-2 text-end">Net Pay</th>
+                                    <th class="px-3 py-2 text-center">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <?php foreach ($payrollHistory as $sheet): ?>
+                                    <?php
+                                        $periodName = $sheet['period_name'] ?? '-';
+                                        $basicSalary = (float) ($sheet['basic_salary'] ?? 0);
+                                        $taxableIncome = (float) ($sheet['taxable_income'] ?? 0);
+                                        $incomeTax = (float) ($sheet['income_tax'] ?? 0);
+                                        $pensionEmployee = (float) ($sheet['pension_employee_amount'] ?? 0);
+                                        $otherDeductions = (float) ($sheet['other_deductions'] ?? 0);
+                                        $totalDeductions = (float) ($sheet['total_deductions'] ?? 0);
+                                        $netPay     = (float) ($sheet['net_pay'] ?? 0);
+                                        $status     = $sheet['status'] ?? 'Draft';
+                                        $statusClass = match ($status) {
+                                            'Paid'     => 'bg-success-subtle text-success-emphasis',
+                                            'Approved' => 'bg-primary-subtle text-primary-emphasis',
+                                            'Verified' => 'bg-info-subtle text-info-emphasis',
+                                            'Onhold'   => 'bg-warning-subtle text-warning-emphasis',
+                                            default    => 'bg-secondary-subtle text-secondary-emphasis',
+                                        };
+                                    ?>
+                                    <tr>
+                                        <td class="px-3 py-2 fw-medium"><?= esc($periodName) ?></td>
+                                        <td class="px-3 py-2 text-end"><?= number_format($basicSalary, 2) ?></td>
+                                        <td class="px-3 py-2 text-end"><?= number_format($taxableIncome, 2) ?></td>
+                                        <td class="px-3 py-2 text-end"><?= number_format($incomeTax, 2) ?></td>
+                                        <td class="px-3 py-2 text-end"><?= number_format($pensionEmployee, 2) ?></td>
+                                        <td class="px-3 py-2 text-end"><?= number_format($otherDeductions, 2) ?></td>
+                                        <td class="px-3 py-2 text-end"><?= number_format($totalDeductions, 2) ?></td>
+                                        <td class="px-3 py-2 text-end">
+                                            <strong><?= number_format((float) $netPay, 2) ?></strong>
+                                        </td>
+                                        <td class="px-3 py-2 text-center">
+                                            <span class="badge rounded-pill <?= esc($statusClass) ?> small"><?= esc($status) ?></span>
                                         </td>
                                     </tr>
                                 <?php endforeach; ?>
@@ -1662,4 +1898,34 @@ if (typeof lucide !== 'undefined' && typeof lucide.createIcons === 'function') {
     </div>
 </div>
 
+<?php $this->endSection() ?>
+
+<?php $this->section('scripts') ?>
+<script src="https://cdn.datatables.net/2.1.8/js/dataTables.js"></script>
+<script src="https://cdn.datatables.net/2.1.8/js/dataTables.bootstrap5.js"></script>
+<script>
+$(document).ready(function () {
+    try {
+        if (typeof $ === 'undefined' || !$.fn || typeof $.fn.DataTable !== 'function') {
+            return;
+        }
+
+        if (document.getElementById('employeePayrollHistoryTable')) {
+            $('#employeePayrollHistoryTable').DataTable({
+                layout: {
+                    topStart: {
+                        search: {
+                            placeholder: 'Search'
+                        }
+                    },
+                    topEnd: 'pageLength',
+                    bottomStart: 'info',
+                    bottomEnd: 'paging'
+                }
+            });
+        }
+    } catch (e) {
+    }
+});
+</script>
 <?php $this->endSection() ?>

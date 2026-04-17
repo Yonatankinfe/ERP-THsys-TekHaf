@@ -40,6 +40,7 @@ use App\Modules\Payroll\Models\BenefitTypesModel;
 use App\Modules\Documents\Models\DocumentTypeModel;
 use App\Modules\Banks\Models\BanksModel;
 use App\Modules\Hr\Entities\Employee;
+use App\Modules\Payroll\Models\PayrollSheetsModel;
 use Psr\Log\LoggerInterface;
 use CodeIgniter\I18n\Time;
 use DateTime;
@@ -97,7 +98,7 @@ class EmployeesController extends AdminController
     protected $benefitTypeModel;
     protected $date;
     protected $documentTypeModel;
-
+    protected $payrollSheetsModel; 
     /**
      * @var string The theme used for rendering views.
      */
@@ -156,6 +157,7 @@ class EmployeesController extends AdminController
         $this->UserIdentityModel = new UserIdentityModel();
         $this->documentTypeModel = new DocumentTypeModel();
         $this->positionModel = new PositionsModel();
+        $this->payrollSheetsModel = new payrollSheetsModel();
     }
 
     /**
@@ -717,7 +719,17 @@ class EmployeesController extends AdminController
 		}
 
 		$postData     = $this->request->getPost();
+
+        $canEditRestrictedFields = auth()->user()->can('employees.edit.restricted_fields');
 				$providedEmail = trim($postData["primary_email"] ?? '');
+
+        if (array_key_exists('basic_salary', $postData)
+            && (! array_key_exists('position_salary', $postData)
+                || $postData['position_salary'] === null
+                || $postData['position_salary'] === '')
+        ) {
+            $postData['position_salary'] = $postData['basic_salary'];
+        }
 
 		$userData = [
 			"is_employee" => "yes",
@@ -955,6 +967,15 @@ class EmployeesController extends AdminController
                         exit();
                
             }
+        }
+
+        if ($employeeId !== null && ! $canEditRestrictedFields) {
+            $postData['hire_date'] = $employee->hire_date;
+            $postData['employment_status'] = $employee->employment_status;
+            $postData['basic_salary'] = $employee->basic_salary;
+            $postData['position_salary'] = $employee->basic_salary;
+            $postData['is_under_pension'] = $employee->is_under_pension;
+            $postData['pension_rule_code'] = $employee->pension_rule_code;
         }
 
         $employee->fill($postData);
@@ -1246,6 +1267,46 @@ class EmployeesController extends AdminController
          $employeePositionsModel = new EmployeePositionsModel();
         $positionHistory = $employeePositionsModel->getHistory((int) $employee->id);
 
+        $employeeBanks = [];
+        try {
+            $employeeBanks = $this->getEmployeeBanks((int) $employee->id);
+        } catch (\Throwable $e) {
+            $employeeBanks = [];
+        }
+
+        $employeeBenefits = [];
+        try {
+            $employeeBenefits = $this->getEmployeeBenefits((int) $employee->id);
+        } catch (\Throwable $e) {
+            $employeeBenefits = [];
+        }
+
+        $payrollHistory = [];
+        try {
+            $payrollHistory = $this->payrollSheetsModel->getEmployeeHistoryWithPeriod((int) $employee->id, 24);
+        } catch (\Throwable $e) {
+            $payrollHistory = [];
+        }
+
+        $changedByUsers = [];
+        try {
+            $changedByIds = [];
+            foreach ($positionHistory as $assignment) {
+                $id = $assignment->changed_by ?? null;
+                if ($id !== null && $id !== '' && is_numeric($id)) {
+                    $changedByIds[(int) $id] = true;
+                }
+            }
+
+            $changedByIds = array_keys($changedByIds);
+
+            if (! empty($changedByIds)) {
+                $changedByUsers = $this->employeesModel->getUserFullNamesByIds($changedByIds);
+            }
+        } catch (\Throwable $e) {
+            $changedByUsers = [];
+        }
+
 
         $status = $employee->employment_status ?? "-";
         $badgeClass = "bg-success text-dark";
@@ -1459,11 +1520,15 @@ class EmployeesController extends AdminController
             "probationMessage" => $probationMessage,
             "completedTrainings" => $completedTrainings ?? [],
             'positionHistory' => $positionHistory,
+            'changedByUsers' => $changedByUsers,
             'employeeJobTitle' => $employeeJobTitle,
             'employeeLoans' => $employeeLoans,
             'employeeLoanStats' => $employeeLoanStats,
             'latestExit' => $latestExit,
             'latestExitInterview' => $latestExitInterview,
+            'employeeBanks' => $employeeBanks,
+            'employeeBenefits' => $employeeBenefits,
+            'payrollHistory' => $payrollHistory,
         ];
 
         return $this->render($view, $data);
@@ -3873,10 +3938,28 @@ class EmployeesController extends AdminController
 
         $assignment = null;
         $history    = [];
+        $changedByUsers = [];
 
         if ($employeeId) {
             $assignment = $employeePositionsModel->getCurrentAssignment($employeeId);
             $history    = $employeePositionsModel->getHistory($employeeId);
+
+            try {
+                $changedByIds = [];
+                foreach ($history as $assignmentRow) {
+                    $id = $assignmentRow->changed_by ?? null;
+                    if ($id !== null && $id !== '' && is_numeric($id)) {
+                        $changedByIds[(int) $id] = true;
+                    }
+                }
+
+                $changedByIds = array_keys($changedByIds);
+                if (! empty($changedByIds)) {
+                    $changedByUsers = $this->employeesModel->getUserFullNamesByIds($changedByIds);
+                }
+            } catch (\Throwable $e) {
+                $changedByUsers = [];
+            }
         }
 
         return [
@@ -3888,6 +3971,7 @@ class EmployeesController extends AdminController
             'gradeMetaMap'       => $gradeMeta,
             'positionAssignment' => $assignment,
             'positionHistory'    => $history,
+            'changedByUsers'      => $changedByUsers,
         ];
     }
 
@@ -4029,6 +4113,8 @@ class EmployeesController extends AdminController
             'start_date'  => $this->request->getPost('start_date') ?: $this->request->getPost('position_start_date'),
             'end_date'    => $this->request->getPost('end_date') ?: $this->request->getPost('position_end_date') ?: null,
             'reason'      => $this->request->getPost('reason') ?: $this->request->getPost('position_reason'),
+            'changed_by'  => auth()->user()->id ?? null,
+            'changed_at'  => date('Y-m-d H:i:s'),
         ];
 
         if (! $employeePositionsModel->save($data)) {
@@ -4173,6 +4259,8 @@ class EmployeesController extends AdminController
             'start_date'  => $startDate,
             'end_date'    => $endDate ?: null,
             'reason'      => $reason ?: null,
+            'changed_by'  => auth()->user()->id ?? null,
+            'changed_at'  => date('Y-m-d H:i:s'),
         ];
 
         $employeePositionsModel = new EmployeePositionsModel();
@@ -4194,6 +4282,8 @@ class EmployeesController extends AdminController
 
                     $employeePositionsModel->update($assignmentId, [
                         'end_date' => $previousEndDate,
+                        'changed_by' => auth()->user()->id ?? null,
+                        'changed_at' => date('Y-m-d H:i:s'),
                     ]);
 
                     $newAssignmentData = $assignmentData;
@@ -4246,6 +4336,33 @@ class EmployeesController extends AdminController
         ]);
     }
 
+    public function editBankAccount($accountId)
+    {
+        $account = $this->employeeBankModel->find($accountId);
+        if (! $account) {
+            return redirect()
+                ->to($this->backLink)
+                ->with('error', 'Invalid bank account.');
+        }
+
+        $employee = $this->employeesModel->find($account['employee_id'] ?? null);
+        if (! $employee) {
+            return redirect()
+                ->to($this->backLink)
+                ->with('error', 'Invalid employee.');
+        }
+
+        $banks = $this->getBanks();
+
+        helper('form');
+        return $this->render($this->viewPrefix . '/employees/_edit_bank_account', [
+            'employee' => $employee,
+            'adminLink' => $this->adminLink,
+            'banks' => $banks,
+            'account' => $account,
+        ]);
+    }
+
     public function saveBankAccount($hash_id)
     {
         $employee = $this->employeesModel
@@ -4265,14 +4382,32 @@ class EmployeesController extends AdminController
                 ->with("error", "Invalid employee ID.");
         }
 
+        $accountId = $this->request->getPost('account_id');
         $bankId = $this->request->getPost("bank_id");
         $accountNumber = $this->request->getPost("account_number");
         $isPrimary = $this->request->getPost("is_primary") ? 1 : 0;
 
-        $existingAccount = $this->employeeBankModel
-            ->where("employee_id", $employee->id)
-            ->where("bank_id", $bankId)
-            ->first();
+        $existingAccount = null;
+        if ($accountId) {
+            $existingAccount = $this->employeeBankModel->find($accountId);
+            if (! $existingAccount || (int) ($existingAccount['employee_id'] ?? 0) !== (int) $employee->id) {
+                if ($this->request->isAJAX()) {
+                    return $this->response->setStatusCode(404)->setJSON([
+                        'success' => false,
+                        'primary' => false,
+                        'error'   => 'Invalid bank account.',
+                    ]);
+                }
+                return redirect()
+                    ->to($this->backLink)
+                    ->with('error', 'Invalid bank account.');
+            }
+        } else {
+            $existingAccount = $this->employeeBankModel
+                ->where("employee_id", $employee->id)
+                ->where("bank_id", $bankId)
+                ->first();
+        }
 
         $data = [
             "employee_id" => $employee->id,
@@ -4283,9 +4418,8 @@ class EmployeesController extends AdminController
         ];
 
         if ($existingAccount) {
-            if (
-                $this->employeeBankModel->update($existingAccount["id"], $data)
-            ) {
+            $existingId = is_array($existingAccount) ? ($existingAccount['id'] ?? null) : ($existingAccount->id ?? null);
+            if ($existingId && $this->employeeBankModel->update($existingId, $data)) {
                 if ($this->request->isAJAX()) {
                     return $this->response->setJSON([
                         'success' => true,
@@ -4720,15 +4854,30 @@ class EmployeesController extends AdminController
         ]);
     }
 
+    $canEditRestrictedFields = auth()->user()->can('employees.edit.restricted_fields');
+
+    $basicSalary = $this->request->getPost("basic_salary");
+    $pensionRuleCode = $this->request->getPost("pension_rule_code");
+
+    if (! $canEditRestrictedFields) {
+        $basicSalary = $employee->basic_salary;
+        $pensionRuleCode = $employee->pension_rule_code;
+    }
+
     $data = [
-        "basic_salary" => $this->request->getPost("basic_salary"),
+        "basic_salary" => $basicSalary,
         "labour_union_member" => $this->request->getPost("labour_union_member"),
         "provident_fund_plan_code" => $this->request->getPost("provident_fund_plan_code"),
-        "pension_rule_code" => $this->request->getPost("pension_rule_code"),
+        "pension_rule_code" => $pensionRuleCode,
         "provident_fund_bank_account" => $this->request->getPost("provident_fund_bank_account"),
     ];
 
     $postData = $this->request->getPost();
+
+    if (! $canEditRestrictedFields) {
+        $postData['position_salary'] = $employee->basic_salary;
+    }
+
     $this->persistEmployeePosition((int) $employee->id, $postData);
 
     $updated = $this->employeesModel->update($employee->id, $data);
@@ -4791,14 +4940,14 @@ class EmployeesController extends AdminController
             ->first();
 
         if (!$benefit) {
-            return redirect()
-                ->to($this->backLink)
-                ->with("error", "Benefit not found.");
+            return $this->response
+                ->setStatusCode(404)
+                ->setBody('Benefit not found.');
         }
 
         helper("form");
         return $this->render(
-            $this->viewPrefix . "_remove_benefit_confirmation",
+            $this->viewPrefix . "employees/_remove_benefit_confirmation",
             [
                 "benefitHashId" => $benefitHashId,
                 "benefit" => $benefit,
@@ -4853,14 +5002,14 @@ class EmployeesController extends AdminController
             ->first();
 
         if (!$deduction) {
-            return redirect()
-                ->to($this->backLink)
-                ->with("error", "Deduction not found.");
+            return $this->response
+                ->setStatusCode(404)
+                ->setBody('Deduction not found.');
         }
 
         helper("form");
         return $this->render(
-            $this->viewPrefix . "_remove_deduction_confirmation",
+            $this->viewPrefix . "employees/_remove_deduction_confirmation",
             [
                 "deductionHashId" => $deductionHashId,
                 "deduction" => $deduction,

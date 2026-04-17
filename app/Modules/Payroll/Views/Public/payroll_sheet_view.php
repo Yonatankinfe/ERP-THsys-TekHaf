@@ -3,7 +3,7 @@
 <html>
 <head>
 
-<title>Income Tax Summary - ERCA | Automating an Economy that Works</title>
+<title>Payroll Sheet</title>
 <meta name="description" content="TAX+ is designed for handling all tax issues with one-click. With TAX+, you can easily build and print tax related activities from any device that has access to the web.You can handle your Payroll Sheets, Income Tax, Pension Tax, Overtime, VAT Declarations and VAT payments, Withholding Tax, Employee details, Organization details and even can view tax law locally on the web."/>
 <link href="assets/images/favicon-v2.png" rel="shortcut icon" type="image/png">
 
@@ -195,6 +195,7 @@ font-family: "Bookman Old Style";
                         <th style="min-width: 180px;">Name of Employee</th>
                         <th class="text-end" style="min-width: 110px;">Basic Salary</th>
                         <th class="text-end" style="min-width: 110px;">Overtime</th>
+                        <th class="text-end" style="min-width: 120px;">Benefits/Allowances</th>
                         <th class="text-end" style="min-width: 110px;">Gross Salary</th>
                         <th class="text-end" style="min-width: 100px;">Income Tax</th>
                         <th class="text-end" style="min-width: 120px;">Employee Pension Cont.<br>[7%]</th>
@@ -209,6 +210,7 @@ font-family: "Bookman Old Style";
                     <?php
                     $totalBasic = 0;
                     $totalOvertime = 0;
+                    $totalBenefits = 0;
                     $totalGross = 0;
                     $totalTax = 0;
                     $totalPensionEmployee = 0;
@@ -233,6 +235,8 @@ font-family: "Bookman Old Style";
 
                             $basic = (float) ($sheet->basic_salary ?? 0);
                             $overtime = (float) ($sheet->overtime_pay ?? 0);
+                            $sheetId = (int) ($sheet->id ?? 0);
+                            $benefitTotal = (float) (($benefitTotalsBySheetId[$sheetId] ?? 0) ?: 0);
                             $gross = (float) ($sheet->gross_pay ?? 0);
                             $tax = (float) ($sheet->income_tax ?? 0);
                             $deductions = (float) ($sheet->total_deductions ?? 0);
@@ -240,6 +244,7 @@ font-family: "Bookman Old Style";
 
                             $totalBasic += $basic;
                             $totalOvertime += $overtime;
+                            $totalBenefits += $benefitTotal;
                             $totalGross += $gross;
                             $totalTax += $tax;
                             $totalPensionEmployee += $pensionEmployee;
@@ -251,10 +256,11 @@ font-family: "Bookman Old Style";
                             <tr>
                                 <td><?= (int) $index + 1 ?></td>
                                 <td>
-                                    <div><?= esc(trim((string) (($sheet->first_name ?? '') . ' ' . ($sheet->last_name ?? '') . ' ' . ($sheet->grand_father_name ?? '')))) ?></div>
+                                    <div><?= esc(trim((string) strtoupper(($sheet->first_name ?? '') . ' ' . ($sheet->last_name ?? '') . ' ' . ($sheet->grand_father_name ?? '')))) ?></div>
                                 </td>
                                 <td class="text-end" data-col="basic"><?= number_format($basic, 2) ?></td>
                                 <td class="text-end" data-col="overtime"><?= number_format($overtime, 2) ?></td>
+                                <td class="text-end" data-col="benefits"><?= number_format($benefitTotal, 2) ?></td>
                                 <td class="text-end" data-col="gross"><?= number_format($gross, 2) ?></td>
                                 <td class="text-end" data-col="tax"><?= number_format($tax, 2) ?></td>
                                 <td class="text-end" data-col="pensionEmployee"><?= number_format($pensionEmployee, 2) ?></td>
@@ -270,6 +276,7 @@ font-family: "Bookman Old Style";
                             <td colspan="2" class="text-end">TOTAL</td>
                             <td class="text-end" data-total="basic"><?= number_format($totalBasic, 2) ?></td>
                             <td class="text-end" data-total="overtime"><?= number_format($totalOvertime, 2) ?></td>
+                            <td class="text-end" data-total="benefits"><?= number_format($totalBenefits, 2) ?></td>
                             <td class="text-end" data-total="gross"><?= number_format($totalGross, 2) ?></td>
                             <td class="text-end" data-total="tax"><?= number_format($totalTax, 2) ?></td>
                             <td class="text-end" data-total="pensionEmployee"><?= number_format($totalPensionEmployee, 2) ?></td>
@@ -281,7 +288,7 @@ font-family: "Bookman Old Style";
                         </tr>
                     <?php else: ?>
                         <tr>
-                            <td colspan="12" class="text-center text-muted py-4">No payroll sheet data found for this period.</td>
+                            <td colspan="13" class="text-center text-muted py-4">No payroll sheet data found for this period.</td>
                         </tr>
                     <?php endif; ?>
                 </tbody>

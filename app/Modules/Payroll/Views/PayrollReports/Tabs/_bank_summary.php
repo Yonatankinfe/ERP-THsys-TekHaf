@@ -152,7 +152,11 @@ foreach ($sheets as $sheet) {
                                 <td>
                                     <?php $isOnhold = (($r['status'] ?? '') === 'Onhold'); ?>
                                     <span class="<?= $isOnhold ? 'text-warning fw-semibold' : '' ?>">
-                                        <?= esc($r['name'] ?? '') ?>
+                                        <?php
+                                            $employeeName = (string) ($r['name'] ?? '');
+                                            $employeeName = function_exists('mb_strtoupper') ? mb_strtoupper($employeeName, 'UTF-8') : strtoupper($employeeName);
+                                        ?>
+                                        <?= esc($employeeName) ?>
                                     </span>
                                     <?php if ($isOnhold): ?>
                                         <span class="badge rounded-pill bg-warning text-dark ms-1" style="font-size: 0.65rem; line-height: 1; padding: 0.15rem 0.35rem;">!</span>
@@ -206,7 +210,11 @@ foreach ($sheets as $sheet) {
                                         <td>
                                             <?php $isOnhold = (($emp['status'] ?? '') === 'Onhold'); ?>
                                             <span class="<?= $isOnhold ? 'text-warning fw-semibold' : '' ?>">
-                                                <?= esc($emp['name']) ?>
+                                                <?php
+                                                    $employeeName = (string) ($emp['name'] ?? '');
+                                                    $employeeName = function_exists('mb_strtoupper') ? mb_strtoupper($employeeName, 'UTF-8') : strtoupper($employeeName);
+                                                ?>
+                                                <?= esc($employeeName) ?>
                                             </span>
                                             <?php if ($isOnhold): ?>
                                                 <span class="badge rounded-pill bg-warning text-dark ms-1" style="font-size: 0.65rem; line-height: 1; padding: 0.15rem 0.35rem;">!</span>

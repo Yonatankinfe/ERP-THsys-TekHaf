@@ -204,6 +204,18 @@ class PayrollSheetsModel extends Model
                    ->findAll();
     }
 
+    public function getEmployeeHistoryWithPeriod(int $employeeId, int $limit = 24): array
+    {
+        return $this->db->table('payroll_sheets ps')
+            ->select('ps.id, ps.hash_id, ps.basic_salary, ps.overtime_pay, ps.commission_and_incentive, ps.gross_pay, ps.taxable_income, ps.income_tax, ps.pension_employee_amount, ps.other_deductions, ps.total_deductions, ps.net_pay, ps.status, ps.created_at, pp.period_name, pp.start_date, pp.end_date')
+            ->join('payroll_periods pp', 'pp.id = ps.payroll_period_id')
+            ->where('ps.employee_id', $employeeId)
+            ->orderBy('pp.start_date', 'DESC')
+            ->limit($limit)
+            ->get()
+            ->getResultArray();
+    }
+
     /**
      * Check if payroll sheet exists for employee in period
      */
@@ -414,6 +426,68 @@ class PayrollSheetsModel extends Model
             ->join('banks b', 'b.id = c.payment_bank_id', 'left')
             ->get()
             ->getRow();
+    }
+
+    public function getBenefitSnapshotsForSheets(array $sheetIds): array
+    {
+        if (empty($sheetIds)) {
+            return [];
+        }
+
+        return $this->db->table('payroll_sheet_benefits psb')
+            ->select('psb.payroll_sheet_id, psb.employee_id, psb.benefit_name, psb.amount, psb.is_taxable')
+            ->whereIn('psb.payroll_sheet_id', $sheetIds)
+            ->orderBy('psb.benefit_name', 'ASC')
+            ->get()
+            ->getResult();
+    }
+
+    public function getBenefitTypeNamesFromSnapshots(array $sheetIds): array
+    {
+        if (empty($sheetIds)) {
+            return [];
+        }
+
+        $rows = $this->db->table('payroll_sheet_benefits psb')
+            ->select('psb.benefit_name')
+            ->whereIn('psb.payroll_sheet_id', $sheetIds)
+            ->groupBy('psb.benefit_name')
+            ->orderBy('psb.benefit_name', 'ASC')
+            ->get()
+            ->getResultArray();
+
+        return array_column($rows, 'benefit_name');
+    }
+
+    public function getDeductionSnapshotsForSheets(array $sheetIds): array
+    {
+        if (empty($sheetIds)) {
+            return [];
+        }
+
+        return $this->db->table('payroll_sheet_deductions psd')
+            ->select('psd.payroll_sheet_id, psd.employee_id, psd.deduction_name, psd.amount')
+            ->whereIn('psd.payroll_sheet_id', $sheetIds)
+            ->orderBy('psd.deduction_name', 'ASC')
+            ->get()
+            ->getResult();
+    }
+
+    public function getDeductionTypeNamesFromSnapshots(array $sheetIds): array
+    {
+        if (empty($sheetIds)) {
+            return [];
+        }
+
+        $rows = $this->db->table('payroll_sheet_deductions psd')
+            ->select('psd.deduction_name')
+            ->whereIn('psd.payroll_sheet_id', $sheetIds)
+            ->groupBy('psd.deduction_name')
+            ->orderBy('psd.deduction_name', 'ASC')
+            ->get()
+            ->getResultArray();
+
+        return array_column($rows, 'deduction_name');
     }
 
     /**

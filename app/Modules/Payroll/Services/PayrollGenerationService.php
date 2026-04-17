@@ -481,6 +481,8 @@ class PayrollGenerationService
         );
 
         $taxableBenefits = $this->calculateTaxableBenefits($employee->id, $period);
+        $nonTaxableBenefits = $this->calculateNonTaxableBenefits($employee->id, $period);
+        $totalBenefits = $taxableBenefits + $nonTaxableBenefits;
 
         $absenceCalculation = $this->calculateAbsenceDeduction(
             $employee->id,
@@ -493,9 +495,9 @@ class PayrollGenerationService
         $pensionCalculation = $this->calculatePensionContributions($employee, $proratedBasicSalary);
         $providentFundCalculation = $this->calculateProvidentFundContributions($employee, $proratedBasicSalary);
 
-        $grossPay = $proratedBasicSalary - $absenceCalculation['absence_deduction'] + $overtimePay + $taxableBenefits;
+        $grossPay = $proratedBasicSalary - $absenceCalculation['absence_deduction'] + $overtimePay + $totalBenefits;
 
-        $taxableIncome = $grossPay;
+        $taxableIncome = $grossPay - $nonTaxableBenefits;
         $incomeTax = $this->calculateIncomeTax($taxableIncome);
         $otherDeductions = $this->calculateOtherDeductions($employee->id, $period);
 
@@ -556,8 +558,52 @@ class PayrollGenerationService
         ];
 
         $payrollSheetId = $this->payrollSheetsModel->insert($payrollData);
-        
+
         if ($payrollSheetId) {
+            $db = \Config\Database::connect();
+            $now = date('Y-m-d H:i:s');
+
+            $benefitRows = $this->payrollSheetsModel->getBenefitsForEmployeesInPeriod(
+                [(int) $employee->id],
+                $period->start_date->format('Y-m-d'),
+                $period->end_date->format('Y-m-d')
+            );
+
+            foreach ($benefitRows as $benefitRow) {
+                $db->table('payroll_sheet_benefits')->insert([
+                    'payroll_sheet_id' => (int) $payrollSheetId,
+                    'employee_id'      => (int) $employee->id,
+                    'benefit_name'     => (string) ($benefitRow->benefit_name ?? ''),
+                    'amount'           => (float) ($benefitRow->amount ?? 0),
+                    'is_taxable'       => (int) (bool) ($benefitRow->is_taxable ?? false),
+                    'created_at'       => $now,
+                ]);
+            }
+
+            $deductionRows = $this->payrollSheetsModel->getDeductionsForEmployeesInPeriod(
+                [(int) $employee->id],
+                $period->start_date->format('Y-m-d'),
+                $period->end_date->format('Y-m-d')
+            );
+
+            foreach ($deductionRows as $deductionRow) {
+                $amount = 0.0;
+                $method = strtolower(trim((string) ($deductionRow->calculation_method ?? '')));
+                if ($method === 'percentage') {
+                    $amount = ((float) $basicSalary * (float) ($deductionRow->rate ?? 0)) / 100;
+                } elseif ($method === 'fixed') {
+                    $amount = (float) ($deductionRow->fixed_amount ?? 0);
+                }
+
+                $db->table('payroll_sheet_deductions')->insert([
+                    'payroll_sheet_id' => (int) $payrollSheetId,
+                    'employee_id'      => (int) $employee->id,
+                    'deduction_name'   => (string) ($deductionRow->deduction_name ?? ''),
+                    'amount'           => $amount,
+                    'created_at'       => $now,
+                ]);
+            }
+
             $this->logPayrollCalculation(
                 $employee,
                 $period,
@@ -828,6 +874,63 @@ class PayrollGenerationService
             
             // Only add taxable benefits
             if ($benefitTypeData['is_taxable']) {
+                $totalBenefits += $benefitAmount;
+            }
+        }
+
+        return $totalBenefits;
+    }
+
+    protected function calculateNonTaxableBenefits(int $employeeId, PayrollPeriod $period): float
+    {
+        $totalBenefits = 0;
+
+        $db = \Config\Database::connect();
+        $benefits = $db->table('employee_benefits')
+            ->where('employee_id', $employeeId)
+            ->where('status', 'Active')
+            ->where('effective_date <=', $period->end_date->format('Y-m-d'))
+            ->groupStart()
+                ->where('end_date IS NULL')
+                ->orWhere('end_date >=', $period->start_date->format('Y-m-d'))
+            ->groupEnd()
+            ->get()
+            ->getResultArray();
+
+        foreach ($benefits as $benefit) {
+            $benefitTypeData = $db->table('benefit_types')
+                ->select('name, is_taxable, calculation_method, percentage_rate, percentage_base, default_amount')
+                ->where('id', $benefit['benefit_type_id'])
+                ->get()
+                ->getRowArray();
+                
+            if (!$benefitTypeData) {
+                continue;
+            }
+            
+            $benefitAmount = 0;
+            $calculationMethod = $benefitTypeData['calculation_method'] ?? 'Fixed';
+            
+            if ($calculationMethod === 'Percentage') {
+                $percentageRate = $benefitTypeData['percentage_rate'] ?? 0;
+                $percentageBase = $benefitTypeData['percentage_base'] ?? 'basic_salary';
+                $baseAmount = 0;
+                
+                if ($percentageBase === 'basic_salary') {
+                    $employeeData = $db->table('employees')
+                        ->select('basic_salary')
+                        ->where('id', $employeeId)
+                        ->get()
+                        ->getRowArray();
+                    $baseAmount = $employeeData['basic_salary'] ?? 0;
+                }
+                
+                $benefitAmount = ($baseAmount * $percentageRate) / 100;
+            } else {
+                $benefitAmount = $benefitTypeData['default_amount'] ?? 0;
+            }
+            
+            if (! $benefitTypeData['is_taxable']) {
                 $totalBenefits += $benefitAmount;
             }
         }
@@ -1289,7 +1392,7 @@ class PayrollGenerationService
             $lines[] = $prefix . '🎁 Taxable Benefits: ' . number_format($taxableBenefits, 2) . ' ETB';
 
             $lines[] = $prefix . '📈 Calculating Gross Pay...';
-            $lines[] = $prefix . '📈 Gross Pay = Basic Salary - Absence Deduction + Overtime Pay + Taxable Benefits';
+            $lines[] = $prefix . '📈 Gross Pay = Basic Salary - Absence Deduction + Overtime Pay + Total Benefits';
             $lines[] = $prefix . '📈 Gross Pay = ' . number_format($basicSalary, 2) . ' - ' . number_format($absenceDeduction, 2) . ' + ' . number_format($overtimePay, 2) . ' + ' . number_format($taxableBenefits, 2);
             $lines[] = $prefix . '📈 Gross Pay: ' . number_format($grossPay, 2) . ' ETB';
 
@@ -1311,7 +1414,7 @@ class PayrollGenerationService
             }
 
             $lines[] = $prefix . '📊 Calculating Taxable Income...';
-            $lines[] = $prefix . '📊 Taxable Income = Gross Pay - Pension Employee Amount - Provident Fund Employee Share';
+            $lines[] = $prefix . '📊 Taxable Income = Gross Pay - Non-taxable Benefits';
             $lines[] = $prefix . '📊 Taxable Income = ' . number_format($grossPay, 2) . ' - ' . number_format((float) ($pensionCalculation['employee_amount'] ?? 0), 2) . ' - ' . number_format((float) ($providentFundCalculation['employee_share_amount'] ?? 0), 2);
             $lines[] = $prefix . '📊 Taxable Income: ' . number_format($taxableIncome, 2) . ' ETB';
 

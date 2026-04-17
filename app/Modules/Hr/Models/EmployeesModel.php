@@ -609,6 +609,34 @@ class EmployeesModel extends Model
         return null;
     }
 
+    public function getUserFullNamesByIds(array $userIds): array
+    {
+        $userIds = array_values(array_unique(array_filter($userIds, static function ($value) {
+            return $value !== null && $value !== '' && is_numeric($value);
+        })));
+
+        if (empty($userIds)) {
+            return [];
+        }
+
+        $rows = $this->db->table('users')
+            ->select('id, first_name, last_name, username')
+            ->whereIn('id', $userIds)
+            ->get()
+            ->getResultObject();
+
+        $result = [];
+        foreach ($rows as $row) {
+            $name = trim((string) (($row->first_name ?? '') . ' ' . ($row->last_name ?? '')));
+            if ($name === '') {
+                $name = (string) ($row->username ?? $row->id);
+            }
+            $result[(int) $row->id] = $name;
+        }
+
+        return $result;
+    }
+
     /**
      * get employee by user id
      * @return object|null
@@ -617,6 +645,7 @@ class EmployeesModel extends Model
     {
         return $this->where('user_id', $userId)->first();
     }
+
 /**
  * Find employee by name (supports multiple name formats)
  * 
