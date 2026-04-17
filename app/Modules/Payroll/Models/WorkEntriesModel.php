@@ -279,11 +279,11 @@ class WorkEntriesModel extends Model
      * @param int $month
      * @return array
      */
-    public function getCalendarEntriesByMonth(int $year, int $month): array
+    public function getCalendarEntriesByMonth(int $year, int $month, ?int $departmentId = null): array
     {
         $this->resetQuery();
 
-        return $this
+        $builder = $this
             ->select('work_entries.*, u.first_name, u.last_name as father_name,
                       employees.employee_code, employees.employee_number, employees.department_id,
                       departments.title as department_name')
@@ -291,7 +291,13 @@ class WorkEntriesModel extends Model
             ->join('users u', 'u.id = employees.user_id', 'left')
             ->join('departments', 'departments.id = employees.department_id', 'left')
             ->where('YEAR(work_entries.date)', $year)
-            ->where('MONTH(work_entries.date)', $month)
+            ->where('MONTH(work_entries.date)', $month);
+
+        if ($departmentId !== null) {
+            $builder->where('employees.department_id', $departmentId);
+        }
+
+        return $builder
             ->orderBy('u.first_name, work_entries.date')
             ->findAll();
     }
@@ -301,17 +307,22 @@ class WorkEntriesModel extends Model
      *
      * @return array
      */
-    public function getWorkEntriesStats(int $year, int $month): array
+    public function getWorkEntriesStats(int $year, int $month, ?int $departmentId = null): array
     {
         $baseDate  = sprintf('%04d-%02d-01', $year, $month);
         $startDate = date('Y-m-01', strtotime($baseDate));
         $endDate   = date('Y-m-t', strtotime($baseDate));
 
-        $countDistinctEmployees = function (callable $configure) use ($startDate, $endDate): int {
+        $countDistinctEmployees = function (callable $configure) use ($startDate, $endDate, $departmentId): int {
             $builder = $this->db->table($this->table)
                 ->select('COUNT(DISTINCT employee_id) AS cnt', false)
                 ->where('date >=', $startDate)
                 ->where('date <=', $endDate);
+
+            if ($departmentId !== null) {
+                $builder->join('employees', 'employees.id = work_entries.employee_id', 'left')
+                    ->where('employees.department_id', $departmentId);
+            }
 
             $configure($builder);
 

@@ -416,6 +416,7 @@ return [
     'amount' => 'Amount',
     'assignVehicle' => 'Assign vehicle',
     'vehicle' => 'Vehicle',
+    'benefit' => 'Benefit',
     'selectVehicle' => 'Select vehicle',
     'assignmentDate' => 'Assignment date',
     'changeReason' => 'Change reason',

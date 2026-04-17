@@ -62,6 +62,7 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Hr\Controllers'], static
         $routes->get('getBenefits/(:any)', 'EmployeesController::getBenefits/$1');
         $routes->get('getVehicleAssignments/(:any)', 'EmployeesController::getVehicleAssignments/$1');
         $routes->get('getEmployeeByHashId/(:any)', 'EmployeesController::getEmployeeByHashId/$1');
+        $routes->get('editBankAccount/(:num)', 'EmployeesController::editBankAccount/$1');
         $routes->post('removeBankAccount/(:any)', 'EmployeesController::removeBankAccount/$1');
         $routes->delete('employees/removeBenefit/(:any)', 'EmployeesController::removeBenefit/$1');
         $routes->post('returnVehicle/(:any)', 'EmployeesController::returnVehicle/$1');

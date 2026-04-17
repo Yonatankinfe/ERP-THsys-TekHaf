@@ -74,7 +74,7 @@ class DepartmentsModel extends Model
         return $this->where('employee_id', $employeeId)
                     ->where('deleted_at', null)
                     ->first();
-    }
+    } 
 
     /**
      * Get active departments + employee counts for the filter dropdown

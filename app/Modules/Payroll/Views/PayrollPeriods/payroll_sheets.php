@@ -4,9 +4,10 @@
 
 <style>
     /* Base tab styling: small but readable */
-    .payroll-tabs .tab-xs {
-        font-size: 0.3rem;
-    
+    .payroll-tabs .nav-link.tab-xs {
+        font-size: 0.8rem;
+        padding: 0.8rem 0.8rem;
+        line-height: 1.1;
     }
 
     .payroll-tabs .tab-xs i {
@@ -15,8 +16,8 @@
     }
 
     /* Dynamic benefit/deduction tabs: slightly smaller and handle long labels nicely */
-    .payroll-tabs .tab-xs.tab-dynamic {
-        font-size: 1.2rem;
+    .payroll-tabs .nav-link.tab-xs.tab-dynamic {
+        font-size: 0.8rem;
         max-width: 170px;
         white-space: nowrap;
         overflow: hidden;
@@ -225,7 +226,8 @@
                         
                         <?php if (!empty($sheets)): ?>
                             <?php
-                                $benefitTotalsByEmployee = [];
+                                $taxableBenefitTotalsByEmployee = [];
+                                $nonTaxableBenefitTotalsByEmployee = [];
                                 foreach (($benefits ?? []) as $benefitRow) {
                                     $employeeId = $benefitRow->employee_id ?? null;
                                     if ($employeeId === null) {
@@ -233,10 +235,19 @@
                                     }
 
                                     $amount = (float) ($benefitRow->amount ?? 0);
-                                    if (! isset($benefitTotalsByEmployee[$employeeId])) {
-                                        $benefitTotalsByEmployee[$employeeId] = 0.0;
+                                    $isTaxable = (bool) ($benefitRow->is_taxable ?? false);
+
+                                    if ($isTaxable) {
+                                        if (! isset($taxableBenefitTotalsByEmployee[$employeeId])) {
+                                            $taxableBenefitTotalsByEmployee[$employeeId] = 0.0;
+                                        }
+                                        $taxableBenefitTotalsByEmployee[$employeeId] += $amount;
+                                    } else {
+                                        if (! isset($nonTaxableBenefitTotalsByEmployee[$employeeId])) {
+                                            $nonTaxableBenefitTotalsByEmployee[$employeeId] = 0.0;
+                                        }
+                                        $nonTaxableBenefitTotalsByEmployee[$employeeId] += $amount;
                                     }
-                                    $benefitTotalsByEmployee[$employeeId] += $amount;
                                 }
 
                                 usort($sheets, static function ($a, $b) {
@@ -267,12 +278,13 @@
                                                 <!-- No checkbox when Locked -->
                                             <?php endif; ?>
                                             <th><?= lang('Payroll.employeeName') ?></th>
-                                            <th class="text-end"><?= lang('Payroll.basicSalary') ?></th>
-                                            <th class="text-end"><?= lang('Payroll.overtime') ?></th>
-                                            <th class="text-end"><?= lang('Payroll.benefitsAllowances') ?></th>
-                                            <th class="text-end"><?= lang('Payroll.grossPay') ?></th>
-                                            <th class="text-end"><?= lang('Payroll.totalDeductions') ?></th>
-                                            <th class="text-end"><?= lang('Payroll.netPay') ?></th>
+                                            <th class="text-center"><?= lang('Payroll.basicSalary') ?></th>
+                                            <th class="text-center"><?= lang('Payroll.overtime') ?></th>
+                                            <th class="text-center"><?= lang('Payroll.benefitsAllowances') ?> <br>(Taxable)</th>
+                                            <th class="text-center"><?= lang('Payroll.benefitsAllowances') ?> <br>(Non-taxable)</th>
+                                            <th class="text-center"><?= lang('Payroll.grossPay') ?></th>
+                                            <th class="text-center"><?= lang('Payroll.totalDeductions') ?></th>
+                                            <th class="text-center"><?= lang('Payroll.netPay') ?></th>
                                             <th class="text-center"><?= lang('Payroll.status') ?></th>
                                             <th class="text-center"><?= lang('Payroll.actions') ?></th>
                                         </tr>
@@ -292,7 +304,7 @@
                                                         <div class="<?= ($sheet->status === 'Onhold') ? 'bg-warning bg-opacity-10' : 'bg-primary bg-opacity-10' ?> rounded-circle d-flex align-items-center justify-content-center me-3 position-relative" style="width: 40px; height: 40px;">
                                                             <i data-lucide="user" class="<?= ($sheet->status === 'Onhold') ? 'text-warning' : 'text-primary' ?>" style="width: 20px; height: 20px;"></i>
                                                             <?php if ($sheet->status === 'Onhold'): ?>
-                                                                <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-warning text-dark" style="font-size: 0.65rem; line-height: 1; padding: 0.15rem 0.35rem;">
+                                                                <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-warning text-dark" style="font-size: 0.8rem; line-height: 1; padding: 0.15rem 0.35rem;">
                                                                     !
                                                                 </span>
                                                             <?php endif; ?>
@@ -323,12 +335,13 @@
                                                         </div>
                                                     </div>
                                                 </td>
-                                                <td class="text-end"><?= number_format($sheet->basic_salary, 2) ?></td>
-                                                <td class="text-end"><?= number_format($sheet->overtime_pay, 2) ?></td>
-                                                <td class="text-end"><?= number_format((float) ($benefitTotalsByEmployee[$sheet->employee_id] ?? 0), 2) ?></td>
-                                                <td class="text-end fw-medium"><?= number_format($sheet->gross_pay, 2) ?></td>
-                                                <td class="text-end text-danger"><?= number_format($sheet->total_deductions, 2) ?></td>
-                                                <td class="text-end fw-bold text-success"><?= number_format($sheet->net_pay, 2) ?></td>
+                                                <td class="text-center"><?= number_format($sheet->basic_salary, 2) ?></td>
+                                                <td class="text-center"><?= number_format($sheet->overtime_pay, 2) ?></td>
+                                                <td class="text-center"><?= number_format((float) ($taxableBenefitTotalsByEmployee[$sheet->employee_id] ?? 0), 2) ?></td>
+                                                <td class="text-center"><?= number_format((float) ($nonTaxableBenefitTotalsByEmployee[$sheet->employee_id] ?? 0), 2) ?></td>
+                                                <td class="text-center fw-medium"><?= number_format($sheet->gross_pay, 2) ?></td>
+                                                <td class="text-center text-danger"><?= number_format($sheet->total_deductions, 2) ?></td>
+                                                <td class="text-center fw-bold text-success"><?= number_format($sheet->net_pay, 2) ?></td>
                                                 <td class="text-center">
                                                     <span class="badge <?= $sheet->getStatusBadgeClass() ?> rounded-pill">
                                                         <?= esc($sheet->status) ?>

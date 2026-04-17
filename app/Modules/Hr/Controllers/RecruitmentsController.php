@@ -452,6 +452,8 @@ class RecruitmentsController extends AdminController
                 if ($currentAssignment && empty($currentAssignment->end_date)) {
                     $this->employeePositionsModel->update((int) $currentAssignment->id, [
                         'end_date' => date('Y-m-d'),
+                        'changed_by' => auth()->user()->id ?? null,
+                        'changed_at' => date('Y-m-d H:i:s'),
                     ]);
                 }
 
@@ -473,6 +475,8 @@ class RecruitmentsController extends AdminController
                     'start_date'  => date('Y-m-d'),
                     'end_date'    => null,
                     'reason'      => 'Promotion to ' . ($job->title ?? ''),
+                    'changed_by'  => auth()->user()->id ?? null,
+                    'changed_at'  => date('Y-m-d H:i:s'),
                 ]);
             }
         } catch (\Throwable $e) {
