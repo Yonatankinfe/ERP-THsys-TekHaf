@@ -10,8 +10,6 @@
 
     <div class="col-auto">
 
-
-
         <?php if ($requisition->approval_status === 'draft'): ?>
 
             <button class="btn btn-primary rounded-pill px-4 me-1" 
@@ -25,7 +23,7 @@
                 <a class="btn btn-primary text-decoration-none rounded-pill px-4 me-1" href="<?= url_to('storerequisition-edit', $requisition->hash_id) ?>">
                     <?= lang('Purchasing.edit') ?>
                 </a>
-            <?php endif; ?>        
+            <?php endif; ?>
 
         <?php endif; ?>
 
@@ -39,12 +37,12 @@
                 </a>
             <?php endif; ?>
 
-            <?php if ($isSupervisor): ?>
+            <?php if ($isSupervisor || (is_array($managedDeptIds) && count($managedDeptIds) > 0)): ?>
                 <button class='btn btn-primary rounded-pill px-4 me-1'
                     hx-get="<?= url_to('show-store-requisition-form-submit-for-pending-procurement', $requisition->hash_id) ?>" 
                     hx-target='#modals-container' hx-swap='innerHTML'
                     _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop'>
-                    <?= lang('Purchasing.labelForwardToProcurement') ?>
+                    <?= lang('Purchasing.labelForwardToProcurement') ?> <?= print_r($managedDeptIds) ?>
                 </button>
             <?php endif; ?>
         <?php endif; ?>
