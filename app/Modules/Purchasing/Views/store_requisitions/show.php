@@ -42,7 +42,7 @@
                     hx-get="<?= url_to('show-store-requisition-form-submit-for-pending-procurement', $requisition->hash_id) ?>" 
                     hx-target='#modals-container' hx-swap='innerHTML'
                     _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop'>
-                    <?= lang('Purchasing.labelForwardToProcurement') ?> <?= print_r($managedDeptIds) ?>
+                    <?= lang('Purchasing.labelForwardToProcurement') ?>
                 </button>
             <?php endif; ?>
         <?php endif; ?>
