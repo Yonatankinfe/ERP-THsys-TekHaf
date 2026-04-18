@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Employee List - Print</title>
+    <title><?= lang('Hr.employeeListPrintable') ?></title>
     
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
     
@@ -177,12 +177,12 @@
             
             <div class="card-header bg-white border-bottom py-4 px-4 px-md-5 d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
                 <div>
-                    <h1 class="h3 mb-1 fw-bold text-dark">Active employee list</h1>
+                    <h1 class="h3 mb-1 fw-bold text-dark"><?= lang('Hr.activeEmployeeList') ?></h1>
                 </div>
                 
                 <div class="d-flex align-items-center gap-4">
                     <div class="text-md-end">
-                        <small class="text-secondary text-uppercase fw-semibold" style="font-size: 11px; letter-spacing: 0.5px;">Printed on</small>
+                        <small class="text-secondary text-uppercase fw-semibold" style="font-size: 11px; letter-spacing: 0.5px;"><?= lang('Hr.printedOn') ?></small>
                         <p id="current-date" class="header-date fs-5 fw-medium text-dark mb-0"></p>
                     </div>
                     
@@ -190,7 +190,7 @@
                         <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H3a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2z" />
                         </svg>
-                        Print
+                        <?= lang('Hr.print') ?>
                     </button>
                 </div>
             </div>
@@ -200,7 +200,7 @@
                 <div class="no-print mb-5 bg-light rounded-4 p-4 border">
                     <div class="d-flex align-items-center justify-content-between mb-4">
                         <div>
-                            <h2 class="h5 fw-bold mb-1">Table configuration</h2>
+                            <h2 class="h5 fw-bold mb-1"><?= lang('Hr.tableConfiguration') ?></h2>
                             <p class="text-muted small mb-0">Select which data points to include in your printed report.</p>
                         </div>
                     </div>
@@ -213,7 +213,7 @@
                         </label>
                     </div>
 
-                    <div class="em-section-label">Default columns</div>
+                    <div class="em-section-label"><?= lang('Hr.defaultColumns') ?></div>
                     <div class="em-checkbox-grid mb-4" id="default-columns">
                         <?php foreach ($columnOptions as $key => $label): ?>
                             <?php if (in_array($key, $defaultColumns)): ?>
@@ -230,11 +230,11 @@
 
                     <div class="row align-items-start">
                         <div class="col-md-6">
-                            <div class="em-section-label">Add additional columns</div>
+                            <div class="em-section-label"><?= lang('Hr.addAdditionalColumns') ?></div>
                             <div class="d-flex gap-2">
                                 <div class="flex-grow-1">
                                     <select id="add-column-select" class="form-select" autocomplete="off">
-                                        <option value="">Choose a column…</option>
+                                        <option value=""><?= lang('Hr.chooseColumn') ?></option>
                                         <?php foreach ($columnOptions as $key => $label): ?>
                                             <?php if (!in_array($key, $defaultColumns)): ?>
                                                 <option value="<?= esc($key) ?>"><?= esc($label) ?></option>
@@ -244,7 +244,7 @@
                                 </div>
                                 <button type="button" onclick="addColumn()" class="btn btn-outline-primary d-flex align-items-center gap-2 px-4">
                                     <svg width="14" height="14" viewBox="0 0 13 13" fill="none"><path d="M6.5 1v11M1 6.5h11" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-                                    Add
+                                    <? lang('Hr.add') ?>
                                 </button>
                             </div>
                             <div id="added-columns" class="em-pills"></div>
@@ -254,7 +254,7 @@
 
                 <div class="mt-4">
                     <div class="d-flex align-items-center justify-content-between mb-3 no-print">
-                        <h2 class="h5 fw-bold mb-0">Live Preview</h2>
+                        <h2 class="h5 fw-bold mb-0"><?= lang('Hr.livePreview') ?></h2>
                         <span id="employee-count" class="badge bg-secondary rounded-pill px-3 py-2 fw-medium"></span>
                     </div>
                     
@@ -263,7 +263,6 @@
                         </table>
                     </div>
                 </div>
-                
             </div>
         </div>
     </div>
