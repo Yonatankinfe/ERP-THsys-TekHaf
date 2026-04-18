@@ -26,6 +26,7 @@
                         data-department="<?= esc($employee['department_id'] ?? '') ?>"
                         data-department-name="<?= esc($employee['department_name'] ?? '') ?>">
                         <td class="px-4 py-2 align-middle">
+
                             <?php
                                 $hasOnhold = false;
                                 foreach (($employee['entries'] ?? []) as $entryRow) {
@@ -35,18 +36,30 @@
                                     }
                                 }
                             ?>
-                            <a class="fw-medium position-relative d-inline-block text-primary text-decoration-underline" role="button" tabindex="0" style="cursor: pointer;" onclick="loadEmployeeApproveModal('<?= esc($employee['id']) ?>')" title="Click to view/approve this employee's work entries">
-                                <?= esc(mb_strtoupper((string) ($employee['name'] ?? ''), 'UTF-8')) ?>
-                                <?php if ($hasOnhold): ?>
-                                    <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-warning text-dark" style="font-size: 0.6rem; line-height: 1; padding: 1px 4px;">
-                                        !
-                                    </span>
-                                <?php endif; ?>
-                            </a>
+                            <?php if (auth()->user()->can('workentries.approve')): ?>
+                                <a class="fw-medium position-relative d-inline-block text-primary text-decoration-underline" role="button" tabindex="0" style="cursor: pointer;" onclick="loadEmployeeApproveModal('<?= esc($employee['id']) ?>')" title="Click to view/approve this employee's work entries">
+                                    <?= esc(mb_strtoupper((string) ($employee['name'] ?? ''), 'UTF-8')) ?>
+                                    <?php if ($hasOnhold): ?>
+                                        <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-warning text-dark" style="font-size: 0.6rem; line-height: 1; padding: 1px 4px;">
+                                            !
+                                        </span>
+                                    <?php endif; ?>
+                                </a>
+                            <?php else: ?>
+                                <div class="fw-medium position-relative d-inline-block">
+                                    <?= esc(mb_strtoupper((string) ($employee['name'] ?? ''), 'UTF-8')) ?>
+                                    <?php if ($hasOnhold): ?>
+                                        <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-warning text-dark" style="font-size: 0.6rem; line-height: 1; padding: 1px 4px;">
+                                            !
+                                        </span>
+                                    <?php endif; ?>
+                                </div>
+                            <?php endif; ?>
                             <div class="text-muted small">
                                 <?= esc($employee['employee_code'] ?? $employee['employee_number'] ?? lang('WorkEntries.noId')) ?>
                             </div>
                         </td>
+
                         <?php for ($day = 1; $day <= $calendarData['daysInMonth']; $day++): ?>
                             <?php 
                                 $date = sprintf('%04d-%02d-%02d', $calendarData['year'], $calendarData['month'], $day);
@@ -162,9 +175,11 @@
                     <td colspan="<?= $calendarData['daysInMonth'] + 1 ?>" class="text-center py-5 text-muted">
                         <i data-lucide="calendar-x" class="mb-2" style="width: 48px; height: 48px;"></i>
                         <div><?= lang('WorkEntries.noWorkEntriesFound') ?></div>
-                        <button type="button" class="btn btn-primary btn-sm mt-2" onclick="loadGenerateModal()">
-                            <?= lang('WorkEntries.generateWorkEntries') ?>
-                        </button>
+                        <?php if (auth()->user()->can('workentries.create')): ?>
+                            <button type="button" class="btn btn-primary btn-sm mt-2" onclick="loadGenerateModal()">
+                                <?= lang('WorkEntries.generateWorkEntries') ?>
+                            </button>
+                        <?php endif; ?>
                     </td>
                 </tr>
             <?php endif; ?>

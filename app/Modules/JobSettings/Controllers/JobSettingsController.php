@@ -59,7 +59,10 @@ class JobSettingsController extends AdminController
 
         $levels        = $this->levels->withGrades();
         $levelOptions  = $levels;
-        $positions     = $this->positions->withGradeLevel()->findAll();
+        $positions     = [];
+        if (auth()->user()->can('positions.list')) {
+            $positions = $this->positions->withGradeLevel()->findAll();
+        }
 
         return $this->render($this->viewPrefix . 'job_settings', [
             'grades'        => $grades,
@@ -628,6 +631,10 @@ class JobSettingsController extends AdminController
      */
     public function addPosition()
     {
+        if (! auth()->user()->can('positions.create')) {
+            return redirect()->to(ADMIN_AREA)->with('error', lang('Bonfire.notAuthorized'));
+        }
+
         helper('form');
 
         $gradeOptions      = $this->grades->orderBy('code', 'ASC')->findAll();
@@ -644,6 +651,10 @@ class JobSettingsController extends AdminController
 
     public function exportPositions()
     {
+        if (! auth()->user()->can('positions.export')) {
+            return redirect()->to(ADMIN_AREA)->with('error', lang('Bonfire.notAuthorized'));
+        }
+
         $positions = $this->positions->withGradeLevel()->findAll();
         $grades    = $this->grades->orderBy('code', 'ASC')->findAll();
         $levels    = $this->levels->withGrades();
@@ -664,6 +675,10 @@ class JobSettingsController extends AdminController
 
     public function exportPositionsDocx()
     {
+        if (! auth()->user()->can('positions.export')) {
+            return redirect()->to(ADMIN_AREA)->with('error', lang('Bonfire.notAuthorized'));
+        }
+
         $positions = $this->positions->withGradeLevel()->findAll();
         $levels    = $this->levels->withGrades();
 
@@ -821,6 +836,15 @@ class JobSettingsController extends AdminController
      */
     public function storePosition(): RedirectResponse
     {
+        if (! auth()->user()->can('positions.create')) {
+            if (strtolower($this->request->getHeaderLine('HX-Request')) === 'true') {
+                echo alert('danger', lang('Bonfire.notAuthorized'));
+                exit();
+            }
+
+            return redirect()->to(ADMIN_AREA)->with('error', lang('Bonfire.notAuthorized'));
+        }
+
         $validation = \Config\Services::validation();        
 
         $rules = [
@@ -889,6 +913,10 @@ class JobSettingsController extends AdminController
 
     public function showPosition(string $hashId)
     {
+        if (! auth()->user()->can('positions.view')) {
+            return redirect()->to(ADMIN_AREA)->with('error', lang('Bonfire.notAuthorized'));
+        }
+
         $position = $this->positions->findByHash($hashId);
 
         if (! $position) {
@@ -902,6 +930,10 @@ class JobSettingsController extends AdminController
 
     public function editPosition(string $hashId)
     {
+        if (! auth()->user()->can('positions.edit')) {
+            return redirect()->to(ADMIN_AREA)->with('error', lang('Bonfire.notAuthorized'));
+        }
+
         helper('form');
 
         $position = $this->positions->findByHash($hashId);
@@ -925,6 +957,15 @@ class JobSettingsController extends AdminController
 
     public function updatePosition(string $hashId): RedirectResponse
     {
+        if (! auth()->user()->can('positions.edit')) {
+            if (strtolower($this->request->getHeaderLine('HX-Request')) === 'true') {
+                echo alert('danger', lang('Bonfire.notAuthorized'));
+                exit();
+            }
+
+            return redirect()->to(ADMIN_AREA)->with('error', lang('Bonfire.notAuthorized'));
+        }
+
         $position = $this->positions->findByHash($hashId);
 
         $isHtmx = strtolower($this->request->getHeaderLine('HX-Request')) === 'true';
@@ -990,6 +1031,10 @@ class JobSettingsController extends AdminController
 
     public function deletePosition(string $hashId)
     {
+        if (! auth()->user()->can('positions.delete')) {
+            return redirect()->to(ADMIN_AREA)->with('error', lang('Bonfire.notAuthorized'));
+        }
+
         $position = $this->positions->findByHash($hashId);
 
         if (! $position) {
@@ -1004,6 +1049,15 @@ class JobSettingsController extends AdminController
 
     public function removePosition(string $hashId): RedirectResponse
     {
+        if (! auth()->user()->can('positions.delete')) {
+            if (strtolower($this->request->getHeaderLine('HX-Request')) === 'true') {
+                echo alert('danger', lang('Bonfire.notAuthorized'));
+                exit();
+            }
+
+            return redirect()->to(ADMIN_AREA)->with('error', lang('Bonfire.notAuthorized'));
+        }
+
         $position = $this->positions->findByHash($hashId);
 
         $isHtmx = strtolower($this->request->getHeaderLine('HX-Request')) === 'true';

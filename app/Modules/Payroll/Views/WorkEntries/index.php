@@ -11,19 +11,21 @@
             <p class="text-muted mb-0"><?= lang('WorkEntries.manageWorkEntries') ?></p>
         </div>
         <div class="d-flex gap-2">
-            
-            <button type="button" class="btn btn-outline-primary rounded-pill" onclick="loadGenerateModal()">
-                <i data-lucide="plus" class="me-2"></i><?= lang('WorkEntries.generateWorkEntries') ?>
-            </button>
-            <button type="button" class="btn btn-outline-primary rounded-pill" onclick="loadImportModal()">
-                <i data-lucide="upload" class="me-1" style="width: 16px; height: 16px;"></i>
-                <?= lang('WorkEntries.importAttendance') ?>
-            </button>
-            <button type="button" class="btn btn-outline-primary rounded-pill" onclick="loadMassApproveModal()">
-                <i data-lucide="check-check" class="me-1" style="width: 16px; height: 16px;"></i>
-                Mass Approve
-            </button>
-
+            <?php if (auth()->user()->can('workentries.create')): ?>
+                <button type="button" class="btn btn-outline-primary rounded-pill" onclick="loadGenerateModal()">
+                    <i data-lucide="plus" class="me-2"></i><?= lang('WorkEntries.generateWorkEntries') ?>
+                </button>
+                <button type="button" class="btn btn-outline-primary rounded-pill" onclick="loadImportModal()">
+                    <i data-lucide="upload" class="me-1" style="width: 16px; height: 16px;"></i>
+                    <?= lang('WorkEntries.importAttendance') ?>
+                </button>
+            <?php endif; ?>
+            <?php if (auth()->user()->can('workentries.approve')): ?>
+                <button type="button" class="btn btn-outline-primary rounded-pill" onclick="loadMassApproveModal()">
+                    <i data-lucide="check-check" class="me-1" style="width: 16px; height: 16px;"></i>
+                    Mass Approve
+                </button>
+            <?php endif; ?>
         </div>
     </div>
 </x-page-head>
@@ -169,12 +171,14 @@
         </div>
 
         <!-- Department Filter -->
-        <div class="col-md-3">
-            <label for="departmentFilter" class="form-label small text-muted mb-1"><?= lang('WorkEntries.department') ?></label>
-            <select class="form-select form-select-sm" id="departmentFilter" onchange="filterCalendar()">
-                <option value=""><?= lang('WorkEntries.allDepartments') ?></option>
-            </select>
-        </div>
+        <?php if (auth()->user()->can('workentries.all_access')): ?>
+            <div class="col-md-3">
+                <label for="departmentFilter" class="form-label small text-muted mb-1"><?= lang('WorkEntries.department') ?></label>
+                <select class="form-select form-select-sm" id="departmentFilter" onchange="filterCalendar()">
+                    <option value=""><?= lang('WorkEntries.allDepartments') ?></option>
+                </select>
+            </div>
+        <?php endif; ?>
 
         <!-- Attendance Filter -->
         <div class="col-md-3">

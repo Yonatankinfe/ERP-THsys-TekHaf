@@ -46,12 +46,12 @@
                     $total = 0;
                     $index = 1;
                     foreach ($benefits as $benefit):
-                        $total += $benefit->amount;
+                        $total += (float) ($benefit->amount ?? 0);
                         $employeeName = 'N/A';
                         $branchName = 'N/A';
                         $deptName = 'N/A';
                         foreach ($sheets as $sheet) {
-                            if ($sheet->employee_id == $benefit->employee_id) {
+                            if ((int) ($sheet->employee_id ?? 0) === (int) ($benefit->employee_id ?? 0)) {
                                 $fatherPart = trim((string) ($sheet->last_name ?? ($sheet->father_name ?? '')));
                                 $grandPart  = trim((string) ($sheet->grand_father_name ?? ''));
 
@@ -64,6 +64,7 @@
                                 }
 
                                 $employeeName = trim(implode(' ', array_filter($nameParts, static fn ($p) => $p !== '')));
+                                $employeeName = function_exists('mb_strtoupper') ? mb_strtoupper($employeeName, 'UTF-8') : strtoupper($employeeName);
                                 $branchName = $sheet->branch_name ?? 'N/A';
                                 $deptName = $sheet->department_name ?? 'N/A';
                                 break;
@@ -75,9 +76,9 @@
                             <td><?= esc($employeeName) ?></td>
                             <td><?= esc($branchName) ?></td>
                             <td><?= esc($deptName) ?></td>
-                            <td class="text-end"><?= number_format($benefit->amount, 2) ?></td>
+                            <td class="text-end"><?= number_format((float) ($benefit->amount ?? 0), 2) ?></td>
                             <td class="text-center">
-                                <?php if ($benefit->is_taxable): ?>
+                                <?php if (!empty($benefit->is_taxable)): ?>
                                     <span class="badge bg-success">Yes</span>
                                 <?php else: ?>
                                     <span class="badge bg-secondary">No</span>
