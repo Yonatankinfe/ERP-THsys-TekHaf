@@ -90,7 +90,9 @@ asort($activityTypes);
       
 
             </div>
-            </div>                   
+            </div>     
+
+        <hr class="mt-3">
         
 
         <div class="col-md-6 mb-3">

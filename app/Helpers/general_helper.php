@@ -580,6 +580,17 @@ if (!function_exists('formatDuration')) {
                     'checked' => 'Checked',
                     'approved' => 'Approved',
                     'cancelled' => 'Cancelled',
+                ],
+                // 'draft','requested','in_progress','ready_for_inspection','rework_required','completed','cancelled'
+                'maintenance_request' => [
+                    'draft' => 'Request',
+                    'requested' => 'Assignment',
+                    'in_progress' => ' In Progress',
+                    //'ready_for_inspection' => 'Ready',
+                    //'rework_required' => 'Rework',
+                    //'in_progress_again' => 'In Progress (again)',
+                    //'ready_for_inspection_again' => 'Ready',
+                    'completed' => 'Complete',
                 ],                
             ];
 

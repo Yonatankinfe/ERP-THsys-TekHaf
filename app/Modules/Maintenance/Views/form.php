@@ -22,23 +22,43 @@ $endDateForMaturityDate = date('Y-m-d', strtotime("+365 days"));
 <?php $this->section('main') ?>
 
 
-<?php $this->section('styles') ?>
-<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
-<?php $this->endSection() ?>
-
-
-
 <x-page-head>
+<div class="row">
+<div class="col">
 <a href="<?= url_to('maintenancerequest-list') ?>"
 class="back">&larr;
-<?= lang('Maintenance.maintenanceRequestTitle') ?></a>
-<h2><?= ! is_null($request->id) ? lang('Maintenance.editMaintenanceRequest') : lang('Maintenance.newMaintenanceRequest') ?>
-</h2>
+<?= lang('Maintenance.maintenanceRequestTitle') ?>
+</a>
+<h2><?= ! is_null($request->id) ? lang('Maintenance.editMaintenanceRequest') : lang('Maintenance.newMaintenanceRequest') ?></h2>
+</div>
+<?php if (is_null($request->id)) : ?>
+<div class="col-auto">
+<a href="<?= url_to('maintenancerequest-new') ?>" class="btn btn-secondary text-decoration-none px-3 rounded-pill">New</a>
+</div>
+<?php endif ?>
+
+<!-- Show -->   
+<?php if (isset($request->id)): ?>
+<div class="col-auto">
+<a href="<?= url_to('maintenancerequest-show', $request->hash_id) ?>" class="d-inline-flex align-items-center btn btn-outline-primary text-decoration-none px-3 rounded-pill"><?= lang('Maintenance.show') ?></a>
+</div>
+<?php endif ?>
+</div>
 </x-page-head>
 
 
-
 <div id="hx_response"></div>
+
+<div class="row justify-content-end">
+<div class="col-auto">
+<?php if (isset($requisition->id)): ?>
+<?= renderStepper($requisition->approval_status, 'maintenance_request') ?>
+
+<?php else: ?>
+<?= renderStepper('requested', 'maintenance_request') ?>  
+<?php endif ?>
+</div>
+</div>
 
 <form id="myForm" method="post" autocomplete="off" hx-post="<?= $adminLink . 'save' ?>" hx-target="#hx_response" hx-swap="innerHTML" novalidate>
 
@@ -83,7 +103,6 @@ class="back">&larr;
     <input type="text" class="form-control" id="requested_date" name="requested_date" placeholder="<?= lang('Maintenance.requestedDate') ?>" value="<?= old('requested_date', $request->requested_date ?? $today) ?>" readonly>
     </div>
 
-
     <div class="row">
     <div class="col-md-6">
 
@@ -107,10 +126,7 @@ class="back">&larr;
 
     </div>
     </div>
-
-
-    </div>   
-
+    </div>
 
     <div class="col-sm-3">
 
@@ -122,19 +138,15 @@ class="back">&larr;
     <div class="mb-3">
     <label for="reportedBy" class="form-label"><?= lang('Maintenance.labelRequestedBy') ?></label>
     <input type="text" class="form-control" id="reportedBy" name="reportedBy" placeholder="<?= lang('Maintenance.labelRequestedBy') ?>" value="<?= old('reportedByFullName', $reportedByFullName ?? $defaultReportedByFullName) ?>" readonly>
-
     </div>
 
     <?php if (! is_null($request->id)) : ?>
-        <?php if (! is_null($request->assigned_mechanic)) : ?>
-
-            <?php
-            $mechanic = $userModel->find($request->assigned_mechanic);
-            $mechanicFullname = $mechanic->first_name . ' ' . $mechanic->last_name;
-            ?>
-
-        <?php endif; ?>
-
+        <?php if (! is_null($request->assigned_mechanic)): ?>
+        <?php
+        $mechanic = $userModel->find($request->assigned_mechanic);
+        $mechanicFullname = $mechanic->first_name . ' ' . $mechanic->last_name;
+        ?>
+    <?php endif; ?>
         
     
     <div class="mb-3">
@@ -147,14 +159,11 @@ class="back">&larr;
     <?php endif; ?>
 
 
-    </div> 
-
+    </div>
 
     </div>
 
-    </x-admin-box>      
-
-
+    </x-admin-box>
 
     <div class="row mb-3">
     <div class="col-md-5">
@@ -226,15 +235,23 @@ class="back">&larr;
 
 <?php $this->section('scripts') ?>
 
-<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
-
 <script>
 
+new TomSelect('#vehicle_id',{
+    maxOptions: null,
+    valueField: 'id',
+    labelField: 'title',
+    searchField: 'title',
+    sortField: 'title',
+    create: false
+});
 
-flatpickr("#requested_date", {
+
+
+flatpickr("#rrequested_date", {
     enableTime: false,    // Disable time selection (date only)
     dateFormat: "Y-m-d",  // Format as YYYY-MM-DD
-    minDate: "<?= $startDate ?>",
+    minDate: "<?= $endDate ?>",
     maxDate: "<?= $endDate ?>",
     disableMobile: "true",
     "locale": {
@@ -303,14 +320,6 @@ flatpickr("#eend_date", {
         }
         alert("An error occurred: " + event.detail.xhr.statusText);
     });
-</script>
-
-<script>
-    
-$(document).ready(function() {
-    $('.select2_vehicle_id').select2();
-    
-});
 </script>
 
 <?php $this->endSection() ?>
