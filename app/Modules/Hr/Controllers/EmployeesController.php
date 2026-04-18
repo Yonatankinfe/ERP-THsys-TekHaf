@@ -1561,9 +1561,7 @@ class EmployeesController extends AdminController
         );
         $branches = $this->branchesModel->getBranchsNames($branchId);
 
-        $workExperiencesEmployee = $this->workExperiencesEmployeeModel->getByEmployeeID(
-            $employee->id,
-        );
+        $workExperiencesEmployee = $this->workExperiencesEmployeeModel->getByEmployeeID($employee->id);
         $educationHistory = $this->educationHistoryModel->getByEmployeeID(
             $employee->id,
         );

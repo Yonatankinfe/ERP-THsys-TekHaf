@@ -464,6 +464,7 @@ return [
     'approvedTitlePo' => 'This Purchase Order has been approved',
     'approvedInstructions' => 'To make changes, please create a new revision or contact your supervisor.',
     'plateNumber' => 'Plate Number',
+    'plateNumber2' => 'Plate number',
     
     // Optional: If you want more detailed messages
     'approvedSubtitlePo' => 'Approved PO - View Only',

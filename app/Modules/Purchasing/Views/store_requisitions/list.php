@@ -6,24 +6,20 @@
             <div class="col">
                 <h2 class="text-2xl font-semibold"><?= lang('Purchasing.storeRequisitionsTitle') ?></h2>
             </div>
-            <?php if (auth()->user()->can('storerequisitions.create')): ?>
-                <div class="col-auto">
-
-        
-            <a href="<?= url_to('storerequisitions-pending-list') ?>" class="d-inline-flex align-items-center btn btn-outline-warning px-4 py-2 text-decoration-none rounded-pill me-2"><i class="fas fa-spinner  me-2" title="Pending Approval"></i> <?= lang(
-            'Purchasing.pendingApprovals',
-            ) ?></a>      
-
             
-                
+            <div class="col-auto">        
+                <a href="<?= url_to('storerequisitions-pending-list') ?>" class="d-inline-flex align-items-center btn btn-outline-warning px-4 py-2 text-decoration-none rounded-pill me-2"><i class="fas fa-spinner  me-2" title="Pending Approval"></i> <?= lang(
+                'Purchasing.pendingApprovals',
+                ) ?></a>
+
+                <?php if (auth()->user()->can('storerequisitions.create')): ?>
                     <a href="<?= url_to('storerequisition-new') ?>" class="d-inline-flex align-items-center btn btn-primary px-4 py-2 text-decoration-none rounded-pill">
                         <i class="fas fa-plus me-2"></i><?= lang('Purchasing.newRequisitionPage') ?>
                     </a>
-
-                
+                <?php endif ?>
 
                 </div>
-            <?php endif ?>
+            
         </div>
     </x-page-head>
 
@@ -91,7 +87,7 @@
                 <div x-show="filtersOpen" x-collapse.duration.300ms class="filter-container">
 
                     <div class="row">
-                        <div class="col-md-8 mb-3">
+                        <div class="col-md-10 mb-3">
                             <input type="search" class="form-control form-control-sm" id="item_search" name="item_search" placeholder="Search" aria-controls="storeRequisitionsVouchersTable">
                         </div>                        
                     </div>
@@ -112,19 +108,30 @@
                             <option value=""><?= lang('Purchasing.labelAll') ?></option>
 
                             <?php if (isset($departments) && count($departments)): ?>
-
-                            <?php foreach ($departments as $departments_item): ?>  
-
-                            <?php
-                            $departmentName = esc($departments_item->department_name);                            
-                            ?>
-
-                            <option value="<?= $departmentName ?>"><?= $departmentName ?></option>    
-                            <?php endforeach; ?>
+                                <?php foreach ($departments as $departments_item): ?>
+                                <?php $departmentName = esc($departments_item->department_name); ?>
+                                <option value="<?= $departmentName ?>"><?= $departmentName ?></option>    
+                                <?php endforeach; ?>
                             <?php endif; ?>                                 
                                
                             </select>
                         </div>
+
+                        <div class="col-md-2">
+                            <label for="vehicleId" class="form-label"><?= lang('Purchasing.plateNumber2') ?></label>
+                            <select class="form-control" id="vehicleId" name="vehicleId">
+                            <option value=""><?= lang('Purchasing.labelAll') ?></option>
+                            <?php if (isset($vehicles) && count($vehicles)): ?>
+                                <?php foreach ($vehicles as $vehicles_item): ?>
+                                <?php $vehicleId = esc($vehicles_item->vehicle_id); ?>
+                                <?php $plateNumber = esc($vehicles_item->plate_number); ?>
+                                <option value="<?= $vehicleId ?>"><?= $plateNumber ?></option>
+                                <?php endforeach; ?>
+                            <?php endif; ?>                                 
+                               
+                            </select>
+                        </div>
+
                         <div class="col-md-2 d-none">
                             <!-- 'low','normal','urgent','top_urgent' -->
                             <label for="requested_by_user_id" class="form-label"><?= lang('Purchasing.labelRequestedBy') ?></label>
@@ -133,9 +140,7 @@
                                
                             </select>
                         </div>    
-
-                        <!-- 'draft','pending','pending_supervisor','pending_procurement','pending_gm','approved','rejected','issued','converted_to_pr','converted_to_po' -->
-                        
+                    
                         <div class="col-md-2">
                             <label for="approvalStatus" class="form-label">Status</label>
                             <select class="form-control" id="approvalStatus" name="approvalStatus">
@@ -159,7 +164,6 @@
 
 
 <div class="table-responsive mt-4">
-
 <table id="storeRequisitionsTable" class="table table-sm table-hover nowrap" style="width:100%">
             <thead>
                 <tr>
@@ -174,12 +178,8 @@
             </thead>
 </table>
 </div>   
-
  </div>
-
-
 </x-admin-box>
-
 
 <?php $this->endSection() ?>
 
@@ -203,6 +203,7 @@
                     d.start_date = $('#startDate').val();
                     d.end_date = $('#endDate').val();
                     d.department_name = $('#department_name').val();
+                    d.vehicleId = $('#vehicleId').val();
                     d.requested_by_user_id = $('#requested_by_user_id').val();
                     d.approvalStatus = $('#approvalStatus').val();
                     d.item_search = $('#item_search').val();
@@ -262,6 +263,7 @@
             $('#startDate').val('');
             $('#endDate').val('');
             $('#department_name').val('');
+            $('#vehicleId').val('');
             $('#requested_by_user_id').val('');
             $('#approvalStatus').val('');
             $('#item_search').val('');
@@ -306,7 +308,4 @@ flatpickr("#endDate", {
     },
   });
 </script>
-
-
-
 <?= $this->endSection() ?>

@@ -119,10 +119,10 @@ class StoreRequisitionModel extends Model
         $managedDeptIds = [];
         if ($employee) {
             // Use your existing logic to find departments where this employee is the head
-            $deptModel = new \App\Modules\Departments\Models\DepartmentsModel(); // Adjust namespace as needed
+            $deptModel = new \App\Modules\Departments\Models\DepartmentsModel();
             $departments = $deptModel->getDepartmentsByHeadEmployeeId($employee->id);
             foreach ($departments as $dept) {
-                $managedDeptIds[] = $dept->id; // Adjust 'id' to your actual primary key
+                $managedDeptIds[] = $dept->id;
             }
         }
 
@@ -133,12 +133,14 @@ class StoreRequisitionModel extends Model
                 u.first_name,
                 u.last_name,
                 d.title as dept_name, 
+                v.plate_number,
                 sri.description as item_description,
                 SUM(sri.quantity) AS sr_total
             ')
             ->join('store_requisition_items as sri', 'sri.store_requisition_id = sr.id', 'left')
             ->join('users as u', 'u.id = sr.requested_by_user_id', 'left')
             ->join('departments as d', 'd.id = sr.department_id', 'left')
+            ->join('vehicles as v', 'v.id = sri.vehicle_id', 'left')
             ->join('employees as emp', 'emp.user_id = sr.requested_by_user_id', 'left');
 
         // --- START ROLE-BASED FILTERING ---
@@ -171,7 +173,61 @@ class StoreRequisitionModel extends Model
         $builder->groupEnd();
         // --- END ROLE-BASED FILTERING ---
 
-        // ... [Keep the rest of your filter logic (date, item_search, etc.) exactly the same] ...
+        // --- 3. APPLY ADDITIONAL FILTERS (Search/Dates) ---
+        if (!empty($filters['start_date'])) {
+            $builder->where('sr.request_date >=', $filters['start_date']);
+        }
+
+        if (!empty($filters['end_date'])) {
+            $builder->where('sr.request_date <=', $filters['end_date']);
+        }
+
+        if (!empty($filters['department_name'])) {
+            if (is_array($filters['department_name'])) {
+                $builder->whereIn('d.title', $filters['department_name']);
+            } else {
+                $builder->where('d.title', $filters['department_name']);
+            }
+        }
+
+        if (!empty($filters['vehicleId'])) {
+            if (is_array($filters['vehicleId'])) {
+                $builder->whereIn('sri.vehicle_id', $filters['vehicleId']);
+            } else {
+                $builder->where('sri.vehicle_id', $filters['vehicleId']);
+            }
+        }        
+
+        if (!empty($filters['requested_by_user_id'])) {
+            if (is_array($filters['requested_by_user_id'])) {
+                $builder->whereIn('sr.requested_by_user_id', $filters['requested_by_user_id']);
+            } else {
+                $builder->where('sr.requested_by_user_id', $filters['requested_by_user_id']);
+            }
+        }
+
+        if (!empty($filters['approval_status'])) {
+            if (is_array($filters['approval_status'])) {
+                $builder->whereIn('sr.approval_status', $filters['approval_status']);
+            } else {
+                $builder->where('sr.approval_status', $filters['approval_status']);
+            }
+        }
+
+        if (!empty($filters['item_search'])) {
+            $search = $filters['item_search'];
+            $builder->groupStart()
+                ->like('u.first_name', $search)
+                ->orLike('u.last_name', $search)
+                ->orLike('d.title', $search)
+                ->orLike('sr.notes', $search)
+                ->orLike('sr.approval_status', $search)
+                ->orLike('sr.reference_number', $search)
+                ->orLike('sri.description', $search)
+                ->orLike('sri.code', $search)
+                ->orLike('sri.unit_of_measure', $search)
+                ->groupEnd();
+        }    
 
         $builder->groupBy('sr.id');
         $builder->orderBy('sr.request_date', 'DESC');
@@ -185,8 +241,21 @@ class StoreRequisitionModel extends Model
      */
     public function getPendingSRsByFilters(array $filters = [])
     {
-        $currentUserId = auth()->id();
+        $currentUser = auth()->user();
         $user = auth()->user();
+        $currentUserId = auth()->id();
+
+        $employee = $this->db->table('employees')->where('user_id', $currentUserId)->get()->getRow();
+        
+        $managedDeptIds = [];
+        if ($employee) {
+            // Use your existing logic to find departments where this employee is the head
+            $deptModel = new \App\Modules\Departments\Models\DepartmentsModel();
+            $departments = $deptModel->getDepartmentsByHeadEmployeeId($employee->id);
+            foreach ($departments as $dept) {
+                $managedDeptIds[] = $dept->id;
+            }
+        }        
 
         $builder = $this->db
             ->table('store_requisitions as sr')
@@ -227,20 +296,23 @@ class StoreRequisitionModel extends Model
 
         // Scenario 2, 3, & 4: Logic for others
         $builder->orGroupStart();
-        if (
-            $user->inGroup(
-                'superadmin',
-                'general_manager',
-                'procurement_manager',
-            )
-        ) {
+        if ($currentUser->can('storerequisitions.all_access')) {
             // Scenario 3 & 4: Admin sees all pending
             $builder->where('1=1');
         } else {
             // Scenario 2: Supervisor sees their staff's pending records
-            $builder->where('emp.supervisor_id', $currentUserId);
+            $builder->groupStart();
+                // View direct reports
+                $builder->where('emp.supervisor_id', $currentUserId);
+                
+                // OR view everything in managed departments
+                if (!empty($managedDeptIds)) {
+                    $builder->orWhereIn('sr.department_id', $managedDeptIds);
+                }
+            $builder->groupEnd();
+                    
         }
-        $builder->groupEnd();
+            $builder->groupEnd();
         $builder->groupEnd();
 
         // --- 3. APPLY ADDITIONAL FILTERS (Search/Dates) ---
@@ -423,6 +495,23 @@ class StoreRequisitionModel extends Model
             ->get()
             ->getResult();
     }
+
+    /**
+     *
+     *
+     */
+    public function getVehiclesForFilters()
+    {
+        return $this->db
+            ->table('store_requisition_items sri')
+            ->distinct()
+            ->select('sri.vehicle_id, v.plate_number')
+            ->join('vehicles v', 'v.id = sri.vehicle_id', 'left')
+            ->where('sri.vehicle_id > ', 0)
+            ->orderBy('v.plate_number', 'ASC')
+            ->get()
+            ->getResult();
+    }    
 
     /**
      * Get the latest reference number
