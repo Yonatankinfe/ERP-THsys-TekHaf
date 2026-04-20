@@ -535,12 +535,12 @@ $(document).ready(function() {
             if (deptEl && !deptEl.tomselect) {
                 departmentTS = new TomSelect(deptEl, {
                     controlClass: 'ts-control form-control',
-                    copyClassesToDropdown: false,
-                    dropdownClass: 'ts-dropdown',
-                    optionClass: 'ts-option',
+                     copyClassesToDropdown: false,
+                    // dropdownClass: 'ts-dropdown',
+                    // optionClass: 'ts-option',
                     plugins: ['clear_button'],
                     maxOptions: 1500,
-                    searchField: ['text'],
+                    // searchField: ['text'],
                     sortField: [{field: 'text', direction: 'asc'}],
                     placeholder: deptEl.getAttribute('placeholder') || 'All Departments'
                 });

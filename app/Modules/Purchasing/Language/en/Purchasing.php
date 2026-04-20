@@ -3,7 +3,7 @@
 return [
 
     // Store Requisitions (SR) Lang
-    'storeRequisitionsTitle'         => 'Store requisitions',
+    'storeRequisitionsTitle'         => 'Store Requisitions',
     'newStoreRequisitionPage' => 'New store request',
     'editStoreRequisitionPage' => 'Edit store request',
     'storeRequisition'              => 'store requisition',
@@ -24,7 +24,7 @@ return [
     'outOfStockWarning' => 'Note: Converted to PR due to zero stock availability.',
     
     // Purchase Requisitions (PR) Lang
-    'purchaseRequisitionsTitle'         => 'Purchase requisitions',
+    'purchaseRequisitionsTitle'         => 'Purchase Requisitions',
     'newPurchaseRequisitionPage' => 'New requisition',
     'editPurchaseRequisitionPage' => 'Edit requisition',
     'purchaseRequisition'              => 'purchase requisition',
@@ -45,7 +45,7 @@ return [
     'confirmDelete'    => 'Yes, delete it!',    
 
     // Purchase Orders (PO) Lang
-    'purchaseOrdersTitle'       => 'Purchase orders',  
+    'purchaseOrdersTitle'       => 'Purchase Orders',  
     'newPurchaseOrderPage' => 'New order',
     'editPurchaseOrderPage' => 'Edit order',
     'purchaseOrder'              => 'purchase order',
@@ -91,6 +91,7 @@ return [
     'receivedQuantity' => 'Received quantity',
     'receiptDate' => 'Receipt date',
     'supplierDeliveryNote' => 'Supplier Delivery Note',
+    'labelGoodsReceivingVoucher' => 'Goods Receiving Voucher',
     'labelGRV'       => 'GRV',
     'labelGRVNumber'       => 'GRV number',
     'labelGRVTotal'       => 'GRV total',
@@ -172,7 +173,6 @@ return [
     'statusPosted' => 'Posted to Inventory',
     'statusRejected' => 'Rejected',
 
-
     // Store Issue Vouchers (SIV) Lang
     'storeIssueVouchersTitle' => 'Store Issues',
     'storeIssueVouchersTitleSingle' => 'Store Issue',
@@ -230,7 +230,7 @@ return [
     'saveSupplier'       => 'Save supplier',
     'labelSupplierNameOrPerson'       => 'Supplier name',
     'labelAddedToSuppliers'         => 'Added to suppliers',
-    'labelSupplierDetails'         => 'Supplier details',    
+    'labelSupplierDetails'         => 'Supplier details',
 
     'date'                => 'Date',
     'delete'                => 'Delete',
@@ -320,8 +320,7 @@ return [
     'labelPurposeOfItemOrRemark'       => 'Purpose of item / Remark',
     'labelAddItem'       => 'Add item',
     'labelRequisitions'       => 'Requisitions',
-    'labelRequisitionNumber'    => 'Requisition number',
-    
+    'labelRequisitionNumber'    => 'Requisition number',    
     'labelPRNumber'    => 'PR number',
     'labelPurchaseRequisitionNumber'    => 'Purchase requisition number',
     'labelPurchaseRequisitionNumberShort'    => 'Purchase requisition #',
@@ -473,5 +472,6 @@ return [
     'approveAddStock' => 'Approve (Add Stock)',
     'searchCode'       => 'Search by code, description...',
     'placeholderSearchCompany' => 'Search by name, TIN, or mobile number...',
+    
     //''       => '',
 ];

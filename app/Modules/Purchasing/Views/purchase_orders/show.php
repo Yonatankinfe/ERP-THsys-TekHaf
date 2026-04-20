@@ -64,7 +64,11 @@ hx-swap='innerHTML' _='on htmx:afterOnLoad wait 10ms then add .show to #modal th
 <a class="d-inline-flex align-items-center btn btn-primary text-decoration-none px-3 rounded-pill me-1" href="<?= url_to('purchaseorder-edit', $record->hash_id) ?>"><?= lang('Purchasing.edit') ?></a>
 <?php endif ?>
 
-<?php if ($record->approval_status === 'approved' || $record->approval_status === 'issued' || $record->approval_status === 'partially_received'): ?>
+<?php 
+$allowed_statuses = ['approved', 'issued', 'partially_received'];
+
+if (in_array($record->approval_status, $allowed_statuses)): 
+?>  
     
     <!-- Create GRV Button -->
     <?php if (auth()->user()->can('goodsreceiving.create')): ?>
