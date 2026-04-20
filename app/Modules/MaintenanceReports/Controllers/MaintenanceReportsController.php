@@ -181,14 +181,38 @@ class MaintenanceReportsController extends AdminController
         $vehicleDowntimeHoursOverTimeSubtitle = lang('MaintenanceReports.totalHoursVehiclesWereUnavailableDueToMaintenance');
 
         $monthlyDowntimeHours = $maintenanceReportsModel->getMonthlyVehicleDowntimeHours($startDate, $endDate);
-
         // Prepare data for Google Charts
-        $vehicleDowntimeHoursOverTimeChartData = [[lang('MaintenanceReports.month'), lang('MaintenanceReports.totalDowntimeHours')]];
-        foreach ($monthlyDowntimeHours as $monthlyDowntimeHoursRow) {
-            // Ensure data is numeric (float or int) for charts
-            $vehicleDowntimeHoursOverTimeChartData[] = [$monthlyDowntimeHoursRow['month'], (float)$monthlyDowntimeHoursRow['total_downtime_hours']];
+        $vehicleDowntimeHoursOverTimeChartData = [[lang('MaintenanceReports.month'), lang('MaintenanceReports.totalActualDowntimeHours')]];
+
+        foreach ($monthlyDowntimeHours as &$monthlyDowntimeHoursRow) {
+
+            $vehicleDowntimeHoursOverTimeChartData[] = [$monthlyDowntimeHoursRow['month'], (float)$monthlyDowntimeHoursRow['total_downtime_hours']];                    
         }
-        $vehicleDowntimeHoursOverTimeChartData = json_encode($vehicleDowntimeHoursOverTimeChartData);  
+
+        $vehicleDowntimeHoursOverTimeChartData = json_encode($vehicleDowntimeHoursOverTimeChartData);
+
+      
+        // 2. Prepare Chart Header
+        $chartData = [[lang('MaintenanceReports.month'), lang('MaintenanceReports.totalActualDowntimeHours')]];
+
+        // 3. Enrich the data with Capacity and Percentage
+        foreach ($monthlyDowntimeHours as &$row) {
+            // Calculate theoretical capacity for this specific month
+            $totalPossible = $maintenanceReportsModel->getFleetCapacityHours($row['month']);
+            
+            $row['total_capacity_hours'] = $totalPossible;
+            $row['fleet_size'] = 40; // Total power vehicles
+            
+            // Calculate Downtime %
+            if ($totalPossible > 0) {
+                $row['downtime_percentage'] = round(($row['total_downtime_hours'] / $totalPossible) * 100, 2);
+            } else {
+                $row['downtime_percentage'] = 0;
+            }
+
+            // Add to Google Charts array
+            $chartData[] = [$row['month'], (float)$row['total_downtime_hours']];
+        }
 
 
         // Top 5 vehicles by maintenance cost (top5VehiclesByMaintenanceCost)
@@ -300,8 +324,10 @@ class MaintenanceReportsController extends AdminController
         // Overdue maintenance requests
         $overdueRequestsTitle = lang('MaintenanceReports.overdueRequestsTitle');
         $overdueRequests = $maintenanceReportsModel->getOverdueMaintenanceRequests();
-
         $mechanics = $maintenanceReportsModel->getUsersForDropdown();
+
+        
+    
 
 
 
@@ -339,6 +365,9 @@ class MaintenanceReportsController extends AdminController
             'costDistributionByVehicleAgeGroupByYearTitle' => $costDistributionByVehicleAgeGroupByYearTitle,
             'costDistributionByVehicleAgeGroupByYearChartData' => $costDistributionByVehicleAgeGroupByYearChartData,
             'vehicleMaintenanceHistory' => $vehicleMaintenanceHistory,
+            //'downtimeData' => $downtimeData,
+            'monthlyDowntimeHours'    => $monthlyDowntimeHours,            
+            'vehicleDowntimeAnalysis'   => 'Vehicle Downtime Analysis',
             'openRequests' => $openRequests,
             'overdueRequests' => $overdueRequests,
             'mechanics' => $mechanics,

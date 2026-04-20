@@ -152,7 +152,7 @@
                     title: '<?= lang('MaintenanceReports.month') ?>',
                 },
                 vAxis: {
-                    title: '<?= lang('MaintenanceReports.totalDowntimeHours') ?>',
+                    title: '<?= lang('MaintenanceReports.totalActualDowntimeHours') ?>',
                     minValue: 0,
                     format: '0' // Downtime hours can be integers
                 },
@@ -446,7 +446,7 @@
 
 <div class="col-12 col-lg-7">
 <x-admin-box>
-<h5><i class="fas fa-chart-line fa-fw mr-1"></i> <?= lang('MaintenanceReports.vehicleDowntimeHoursOverTime') ?> (<?= esc($rangeLabel) ?>)</h5>
+<h5><i class="fas fa-chart-line fa-fw mr-1"></i> <?= lang('MaintenanceReports.vehicleActualDowntimeHoursOverTime') ?> (<?= esc($rangeLabel) ?>)</h5>
 <p><?= esc($rangeLabel) ?> (<?= $startDate ?> to <?= $endDate ?>)</p>
 <div class="d-md-flex">
 <div class="p-1 flex-fill" style="overflow: hidden">              
@@ -541,7 +541,7 @@
 </div>
 </div>
 
-<div class="table-reesponsive">
+<div class="table-responsive">
 
 <?php if (empty($openRequests)): ?>
         <p class="no-data"><?= lang('MaintenanceReports.noOpenRequestsFound') ?></p>
@@ -668,6 +668,53 @@
 </x-admin-box>
 </div>
 </div>
+
+<!-- Vehicle Downtime Analysis table -->
+
+<div class="row mb-4">
+
+<div class="col-12 col-lg-12">
+
+<x-admin-box>
+<h5><i class="fas fa-table fa-fw mr-1"></i> <?= $vehicleDowntimeAnalysis ?></h5>
+<p><?= esc($rangeLabel) ?> (<?= $startDate ?> to <?= $endDate ?>)</p>
+
+<table class="table table-hover">
+            <thead>
+                <tr>
+                    <th>Month</th>
+                    <th>Actual Downtime (Hrs)</th>
+                    <th>Fleet Capacity (Hrs)</th>
+                    <th>Downtime %</th>
+                    <th>Performance</th>
+                </tr>
+            </thead>
+            <tbody>
+                <?php foreach ($monthlyDowntimeHours as $report): ?>
+                <tr>
+                    <td><?= $report['month'] ?></td>
+                    <td><?= number_format($report['total_downtime_hours'], 1) ?></td>
+                    <td><?= number_format($report['total_capacity_hours']) ?></td>
+                    <td><strong><?= $report['downtime_percentage'] ?>%</strong></td>
+                    <td>
+                        <?php if ($report['downtime_percentage'] <= 5): ?>
+                            <span class="badge bg-success">Optimal</span>
+                        <?php elseif ($report['downtime_percentage'] <= 10): ?>
+                            <span class="badge bg-warning">Acceptable</span>
+                        <?php else: ?>
+                            <span class="badge bg-danger">Critical</span>
+                        <?php endif; ?>
+                    </td>
+                </tr>
+                <?php endforeach; ?>
+            </tbody>
+        </table>
+
+</x-admin-box>
+</div>
+</div>
+
+
 
 <div class="row">
 
