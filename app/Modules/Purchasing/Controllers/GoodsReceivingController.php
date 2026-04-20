@@ -786,6 +786,8 @@ class GoodsReceivingController extends AdminController
                     $this->grvModel->save($goodsReceivingVoucher);
                 }
             } else {
+                // Create new GRV
+                //$goodsReceivingVoucher->fill($this->request->getPost());
                 $hashId = $this->generateUniqueHashId();
                 $referenceNumber = $this->generateReferenceNumber($type);
 
@@ -809,11 +811,11 @@ class GoodsReceivingController extends AdminController
                 }
 
                 // Only allow editing draft GRVs
-                if ($grv->status !== 'draft') {
+               /* if ($goodsReceivingVoucher->status !== 'draft') {
                     throw new \RuntimeException(
                         lang('Purchasing.canOnlyEditDraftGRV'),
                     );
-                }
+                }*/
 
                 // Prepare main GRV data
                 $grvData = [

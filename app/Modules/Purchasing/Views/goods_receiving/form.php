@@ -73,7 +73,7 @@ class="back">&larr;
         <label for="supplier_name" class="col-md-4 form-label"><?= lang('Purchasing.labelSupplier') ?></label>
         <div class="col-md-8">
        
-        <input type="text" class="form-control" id="supplier_name" name="supplier_name" value="<?= !is_null($grv->supplier_id) ? mb_strtoupper($supplier->name) : '' ?>" required autocomplete="off">     
+        <input type="text" class="form-control" id="supplier_name" name="supplier_name" value="<?= !is_null($grv->supplier_id) ? mb_strtoupper($supplier->name) : '' ?>" required autocomplete="off" placeholder="<?= lang('Purchasing.placeholderSearchCompany') ?>">     
         <input type="hidden" class="form-control" id="supplier_id" name="supplier_id" value="<?= old('supplier_id', $grv->supplier_id ?? '') ?>" readonly>         
         </div>
     </div>
@@ -356,7 +356,14 @@ class="back">&larr;
                 </div>  
 
                 <div class="col-md-1 mb-2">
-                <input type="text" class="form-control itemlinetotal" name="itemlinetotal[]" id="itemlinetotal_1" placeholder="<?= lang('Purchasing.labelLineTotal') ?>" value="1.00" readonly>                             
+                <input type="text" class="form-control itemlinetotal" name="itemlinetotal[]" id="itemlinetotal_1" placeholder="<?= lang('Purchasing.labelLineTotal') ?>" value="1.00" readonly>
+
+                <input readonly type="hidden" class="form-control itemtaxrate" name="itemtaxrate[]" id="itemtaxrate_1" placeholder="Tax rate id" value="0.15">
+
+                <input readonly type="hidden" class="form-control linetaxamount" name="linetaxamount[]" id="linetaxamount_1" placeholder="Line tax amount" value="0.00">
+
+                <input readonly type="hidden" class="form-control itemdefaulttaxrateamount" name="itemdefaulttaxrateamount[]" id="itemdefaulttaxrateamount_1" value="0.15" placeholder="Tax rate amount">
+
                 </div>
 
                 <div class="col-md-1 mb-2">

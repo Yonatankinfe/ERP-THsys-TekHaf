@@ -13,6 +13,7 @@ use CodeIgniter\API\ResponseTrait;
 use Bonfire\Core\AdminController; // Assuming Bonfire AdminController is the base
 use CodeIgniter\I18n\Time; // Although imported, not directly used in this snippet's logic
 use App\Modules\MaintenanceReports\Models\MaintenanceReportsModel;
+use App\Modules\Maintenance\Models\MaintenanceRequestModel;
 
 
 /**
@@ -36,6 +37,7 @@ class MaintenanceReportsController extends AdminController
     protected $reportModel;
 
     protected $maintenanceReportModel;
+    protected $maintenanceRequestModel;
 
     /**
      * @var string The name of the theme to be used for rendering views.
@@ -73,6 +75,7 @@ class MaintenanceReportsController extends AdminController
         // Sets the base URL for admin-area links related to proforma reports.
         
         $this->maintenanceReportModel = new MaintenanceReportsModel();
+        $this->maintenanceRequestModel = new maintenanceRequestModel();
         $this->adminLink = site_url(ADMIN_AREA . '/maintenance/reports/');
         $this->adminLink = site_url(ADMIN_AREA . '/maintenance/reports/');
         helper('form');
@@ -129,24 +132,28 @@ class MaintenanceReportsController extends AdminController
         // This line correctly captures 'all' or specific status
         $statusFilter = $this->request->getGet('status') ?? 'all';
 
-
         // Ensure end_date is not before start_date
         if (strtotime($endDate) < strtotime($startDate)) {
            $endDate = $startDate;
         }      
 
-        // Fetch summary statistics for quotes for different past periods
+        // Fetch summary statistics for maintenance for different past periods
+        $approvalStatusTypesAll = ['draft','requested','in_progress','ready_for_inspection','rework_required','completed'];
+        $approvalStatusTypesCompleted = ['completed'];
+
         $past7DaysSum = 0;
         $past30DaysSum = 0;
         $past90DaysSum = 0;
-        $past7DaysCount = 0;
-        $past30DaysCount = 0;
-        $past90DaysCount = 0;   
+        
+        $past7DaysCount = $this->maintenanceRequestModel->countMaintenanceRequestsPast7Days();
+        $past30DaysCount = $this->maintenanceRequestModel->countMaintenanceRequestsPast30Days();
+
+        $past90DaysCountAllStatus = $this->maintenanceRequestModel->countMaintenanceRequestsCustomRange($approvalStatusTypesAll, $startDate, $endDate);
+        $past90DaysCountCompletedStatus = $this->maintenanceRequestModel->countMaintenanceRequestsCustomRange($approvalStatusTypesCompleted, $startDate, $endDate);
 
         // numberOfMaintenanceRequestsOverTime
         $numberOfMaintenanceRequestsOverTimeTitle = lang('MaintenanceReports.numberOfMaintenanceRequestsOverTime');
-        $numberOfMaintenanceRequestsOverTimeSubtitle = 'By request date (Status: ' . ucfirst(str_replace('_', ' ', $statusFilter)) . ')';        
-
+        $numberOfMaintenanceRequestsOverTimeSubtitle = 'By request date (Status: ' . ucfirst(str_replace('_', ' ', $statusFilter)) . ')';
         $monthlyMaintenanceCosts = $maintenanceReportsModel->getMonthlyMaintenanceCosts($startDate, $endDate);
 
         // --- Prepare data for Google Charts ---
@@ -263,7 +270,6 @@ class MaintenanceReportsController extends AdminController
             $costDistributionByMaintenanceStatusByCostChartData[] = [lang('MaintenanceReports.noData'), 1];
         }
         $costDistributionByMaintenanceStatusByCostChartData = json_encode($costDistributionByMaintenanceStatusByCostChartData);
-
         
         // Maintenance cost distribution by vehicle age group (by year)
         $costDistributionByVehicleAgeGroupByYearTitle = lang('MaintenanceReports.maintenanceCostDistributionByVehicleAgeGroupByYear'); 
@@ -306,10 +312,10 @@ class MaintenanceReportsController extends AdminController
         return $this->render($view, [
             'past7DaysCount' => $past7DaysCount,
             'past30DaysCount' => $past30DaysCount,
-            'past90DaysCount' => $past90DaysCount,
+            'past90DaysCountAllStatus' => $past90DaysCountAllStatus,
+            'past90DaysCountCompletedStatus' => $past90DaysCountCompletedStatus, 
             'past7DaysSum' => $past7DaysSum,
-            'past30DaysSum' => $past30DaysSum,
-            'past90DaysSum' => $past90DaysSum,            
+            'past30DaysSum' => $past30DaysSum,                       
             'startDate' => $startDate,
             'endDate' => $endDate,
             'today' => $today,

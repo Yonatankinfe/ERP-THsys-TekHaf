@@ -74,7 +74,7 @@ return [
     'spouseAddress' => 'Spouse address',
     'show' => 'Show',
     'department' => 'Department',
-    'branch' => 'Branch',
+    'branch' => 'Branch (Work location)',
     'general' => 'General',
     'additional' => 'Additional',
     'otherInfo' => 'Other info',

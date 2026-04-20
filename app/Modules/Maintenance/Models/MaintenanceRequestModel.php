@@ -368,6 +368,41 @@ class MaintenanceRequestModel extends Model
         return $result->id ?? 0;
     }
 
+
+    /**
+     * Count maintenance requests within a given date range by status(s).
+     * If no start and end dates are provided, defaults to the past 90 days.
+     * @param string|null $startDate The start date (Y-m-d) or null to default to 90 days ago.
+     * @param string|null $endDate The end date (Y-m-d) or null to default to today.
+     * @return int
+     */
+    public function countMaintenanceRequestsCustomRange(
+        $status,
+        ?string $startDate = null,
+        ?string $endDate = null,
+    ): int {
+        // Set default date range if not provided
+        $startDate = $startDate ?: date('Y-m-d', strtotime('-90 days'));
+        $endDate = $endDate ?: date('Y-m-d');
+
+        $builder = $this->where('DATE(requested_date) >=', $startDate)
+            ->where('DATE(requested_date) <=', $endDate);
+
+        // Check if $types is an array or a single string
+        if (is_array($status)) {
+            $builder->whereIn('status', $status);
+        } else {
+            $builder->where('status', $status);
+        }            
+
+        $result = $builder->selectCount('id')->get()->getRow();
+
+        // Return the count or 0 if no results found
+        return $result->id ?? 0;
+    }
+
+
+
     /**
      * Starts the maintenance request process by updating the status, assigning a mechanic,
      * and setting the start date.

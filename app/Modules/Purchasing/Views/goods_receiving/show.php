@@ -22,12 +22,9 @@ class="back">&larr;
             <input type="hidden" name="hash_id" value="<?= $grv->hash_id ?>">
             
             <?php if ($grv->status === 'draft'): ?>
-                <input type="hidden" name="status" value="approved">
-                <a onclick="approveGrv(event, '<?= $adminLink . 'approve/' . $grv->id ?>', 'approved')"
-                        class="btn btn-info d-inline-flex align-items-center text-decoration-none px-3 rounded-pill me-1">
-                    <?= lang('Purchasing.submitForApproval') ?>
-                    
-            </a>
+                <input type="hidden" name="status" value="received">
+                
+
             <?php elseif ($grv->status === 'received'): ?>
                 <input type="hidden" name="status" value="approved">
                 <button type="button"
@@ -37,6 +34,34 @@ class="back">&larr;
                 </button>
            
             <?php endif; ?>
+
+
+            <!-- 'draft','pending_inspection','inspected','posted','received','checked','approved','rejected' -->
+
+        <?php if ($grv->approval_status === 'draft'): ?>
+
+            <?php if ($user->inGroup('store_keeper')): ?>
+                <input type="hidden" name="status" value="received">
+                <!-- Button received -->
+
+            <?php endif; ?>
+           
+           
+        <?php endif; ?>
+
+        <!-- Received -->
+        <?php if ($grv->approval_status === 'received'): ?>
+             <?php if ($user->inGroup('procurement_manager')): ?>
+                <input type="hidden" name="status" value="approved">
+                <a onclick="approveGrv(event, '<?= $adminLink . 'approve/' . $grv->id ?>', 'approved')"
+                        class="btn btn-info d-inline-flex align-items-center text-decoration-none px-3 rounded-pill me-1">
+                    <?= lang('Purchasing.submitForApproval') ?></a>                
+
+            <?php endif; ?>
+
+        <?php endif; ?>
+
+
         
 
 
@@ -78,7 +103,7 @@ class="back">&larr;
 <!-- Header Section -->
     <div class="d-flex justify-content-between align-items-center mb-2">
       <div>
-        <h2><?= ucfirst(lang('Purchasing.goodsReceivingVoucher')) ?></h2>
+        <h2><?= lang('Purchasing.labelGoodsReceivingVoucher') ?></h2>
         
       </div>
       <div class="text-end">
