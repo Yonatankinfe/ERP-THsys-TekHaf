@@ -67,6 +67,7 @@ return [
     'numberOfMaintenanceRequestsOverTime' =>
         'Number of maintenance requests over time',
     'vehicleDowntimeHoursOverTime' => 'Vehicle downtime hours over time',
+    'vehicleActualDowntimeHoursOverTime' => 'Actual vehicle downtime hours over time',
     'top5VehiclesByMaintenanceCost' => 'Top 5 vehicles by maintenance cost',
     'top5MechanicsByCompletedRequests' =>
         'Top 5 mechanics by completed requests',
@@ -93,6 +94,7 @@ return [
     'totalHoursVehiclesWereUnavailableDueToMaintenance' =>
         'Total hours vehicles were unavailable due to maintenance',
     'totalDowntimeHours' => 'Total downtime hours',
+    'totalActualDowntimeHours' => 'Total actual downtime hours',
     'totalServicesAndPartsCostsForMostExpensiveVehicles' =>
         'Total services and parts costs for most expensive vehicles',
     'totalMaintenanceCost' => 'Total maintenance cost',
