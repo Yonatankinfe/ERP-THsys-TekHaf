@@ -3,7 +3,6 @@
 
 <?php
 $lineTotal = esc($item->quantity) * esc($item->unit_price);
-
 ?>	
 
 <span id="row<?= $key + 1 ?>">
@@ -12,7 +11,7 @@ $lineTotal = esc($item->quantity) * esc($item->unit_price);
 
 <div class="col-md-2 mb-2">
 <input type="hidden" class="itemid" name="itemid[]" id="itemid_<?= $key + 1 ?>" value="<?= esc($item->item_id ?? '') ?>" placeholder="Item ID" readonly>
-<input type="text" class="form-control itemcode" name="itemcode[]" id="itemcode_<?= $key + 1 ?>" placeholder="<?= lang('Purchasing.labelMaterialCode') ?>" value="<?= esc($item->item_code ?? '') ?>" readonly>
+<input type="text" class="form-control itemcode" name="itemcode[]" id="itemcode_<?= $key + 1 ?>" placeholder="<?= lang('Purchasing.searchCode') ?>" value="<?= esc($item->item_code ?? '') ?>" readonly>
 </div>
 
 <div class="col-md-3 mb-2">                    
@@ -24,7 +23,6 @@ $lineTotal = esc($item->quantity) * esc($item->unit_price);
 <div class="col-md-1 mb-2">
 <input type="text" class="form-control bg-white" name="itemquantity[]" id="itemquantity_<?= $key + 1 ?>" placeholder="<?= lang('Purchasing.labelOrderedQty') ?>" value="<?= esc(intval($item->quantity) ?? '1') ?>" min="1" readonly>
 </div>
-
 
 <div class="col-md-1 mb-2">
 <input type="text" class="form-control receivedquantity changesNo" name="receivedquantity[]" id="receivedquantity_<?= $key + 1 ?>" placeholder="<?= lang('Purchasing.labelReceived') ?>" value="<?= esc(intval($item->quantity) ?? '1') ?>" min="1" required>
@@ -44,7 +42,6 @@ $lineTotal = esc($item->quantity) * esc($item->unit_price);
 
 </div>
 
-
 <div class="col-md-1 mb-2">
 <select class="form-control warehouselocation" name="warehouselocation[]" id="warehouselocation_<?= $key + 1 ?>">
     <option value="0"><?= lang('Purchasing.labelSelectLocation') ?></option>
@@ -59,7 +56,6 @@ $lineTotal = esc($item->quantity) * esc($item->unit_price);
 
 </select>  
 </div> 
-
 
 <div class="col-md-1 mb-2">
 <span name="remove" id="<?= $key + 1 ?>" class="text-danger remove"><span class="fas fa-trash-alt"></span></span>
