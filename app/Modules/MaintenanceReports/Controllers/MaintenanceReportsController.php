@@ -176,15 +176,29 @@ class MaintenanceReportsController extends AdminController
         }
         $numberOfMaintenanceRequestsOverTimeData = json_encode($numberOfMaintenanceRequestsOverTimeData);        
 
-        // vehicleDowntimeHoursOverTime
-        $vehicleDowntimeHoursOverTimeTitle = lang('MaintenanceReports.vehicleDowntimeHoursOverTime');
-        $vehicleDowntimeHoursOverTimeSubtitle = lang('MaintenanceReports.totalHoursVehiclesWereUnavailableDueToMaintenance');
+        // vehicleDowntimeHoursOverTime report Google chart
+        $vehicleDowntimeHoursOverTimeTitle = lang('MaintenanceReports.netVehicleDowntimeHours');
+        $vehicleDowntimeHoursOverTimeSubtitle = lang('MaintenanceReports.totalHoursVehiclesWereUnavailableDueToMaintenance');       
 
-        $monthlyDowntimeHours = $maintenanceReportsModel->getMonthlyVehicleDowntimeHours($startDate, $endDate);
+        
         // Prepare data for Google Charts
-        $vehicleDowntimeHoursOverTimeChartData = [[lang('MaintenanceReports.month'), lang('MaintenanceReports.totalActualDowntimeHours')]];
+        $monthlyDowntimeHours = $maintenanceReportsModel->getMonthlyVehicleDowntimeHours($startDate, $endDate);
+        $vehicleDowntimeHoursOverTimeChartData = [[lang('MaintenanceReports.month'), lang('MaintenanceReports.totalNetDowntimeHours')]]; 
+        $chartData = [[lang('MaintenanceReports.month'), lang('MaintenanceReports.totalNetDowntimeHours')]];       
 
         foreach ($monthlyDowntimeHours as &$monthlyDowntimeHoursRow) {
+        // 1. Get Capacity (e.g., 29,760 for Jan)
+            $totalPossible = $maintenanceReportsModel->getFleetCapacityHours($monthlyDowntimeHoursRow['month']);
+            
+            $monthlyDowntimeHoursRow['total_capacity_hours'] = $totalPossible;
+            $monthlyDowntimeHoursRow['fleet_size'] = 40; 
+
+            // 2. Calculate Downtime % using the adjusted 'total_downtime_hours'
+            if ($totalPossible > 0) {
+                $monthlyDowntimeHoursRow['downtime_percentage'] = round(($monthlyDowntimeHoursRow['total_downtime_hours'] / $totalPossible) * 100, 2);
+            } else {
+                $monthlyDowntimeHoursRow['downtime_percentage'] = 0;
+            }            
 
             $vehicleDowntimeHoursOverTimeChartData[] = [$monthlyDowntimeHoursRow['month'], (float)$monthlyDowntimeHoursRow['total_downtime_hours']];                    
         }
@@ -192,27 +206,7 @@ class MaintenanceReportsController extends AdminController
         $vehicleDowntimeHoursOverTimeChartData = json_encode($vehicleDowntimeHoursOverTimeChartData);
 
       
-        // 2. Prepare Chart Header
-        $chartData = [[lang('MaintenanceReports.month'), lang('MaintenanceReports.totalActualDowntimeHours')]];
-
-        // 3. Enrich the data with Capacity and Percentage
-        foreach ($monthlyDowntimeHours as &$row) {
-            // Calculate theoretical capacity for this specific month
-            $totalPossible = $maintenanceReportsModel->getFleetCapacityHours($row['month']);
-            
-            $row['total_capacity_hours'] = $totalPossible;
-            $row['fleet_size'] = 40; // Total power vehicles
-            
-            // Calculate Downtime %
-            if ($totalPossible > 0) {
-                $row['downtime_percentage'] = round(($row['total_downtime_hours'] / $totalPossible) * 100, 2);
-            } else {
-                $row['downtime_percentage'] = 0;
-            }
-
-            // Add to Google Charts array
-            $chartData[] = [$row['month'], (float)$row['total_downtime_hours']];
-        }
+        
 
 
         // Top 5 vehicles by maintenance cost (top5VehiclesByMaintenanceCost)

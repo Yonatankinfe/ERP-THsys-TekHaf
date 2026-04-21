@@ -144,15 +144,14 @@
 
             var options = {
                 chart: {
-                    title: '<?= esc($vehicleDowntimeHoursOverTimeTitle) ?>',
-                    subtitle: '<?= esc($vehicleDowntimeHoursOverTimeSubtitle) ?>'
+                    title: ' '                    
                 },
                 legend: { position: "none" },
                 hAxis: {
                     title: '<?= lang('MaintenanceReports.month') ?>',
                 },
                 vAxis: {
-                    title: '<?= lang('MaintenanceReports.totalActualDowntimeHours') ?>',
+                    title: '<?= lang('MaintenanceReports.totalNetDowntimeHours') ?>',
                     minValue: 0,
                     format: '0' // Downtime hours can be integers
                 },
@@ -446,7 +445,7 @@
 
 <div class="col-12 col-lg-7">
 <x-admin-box>
-<h5><i class="fas fa-chart-line fa-fw mr-1"></i> <?= lang('MaintenanceReports.vehicleActualDowntimeHoursOverTime') ?> (<?= esc($rangeLabel) ?>)</h5>
+<h5><i class="fas fa-chart-line fa-fw mr-1"></i> <?= lang('MaintenanceReports.netVehicleDowntimeHours') ?> (<?= esc($rangeLabel) ?>)</h5>
 <p><?= esc($rangeLabel) ?> (<?= $startDate ?> to <?= $endDate ?>)</p>
 <div class="d-md-flex">
 <div class="p-1 flex-fill" style="overflow: hidden">              
@@ -533,7 +532,7 @@
 <option value="Unassigned">Unassigned</option>
 <?php foreach ($mechanics as $mechanic): ?>
 <option value="<?= esc($mechanic['first_name'] . ' ' . $mechanic['last_name']) ?>">
-<?= esc($mechanic['first_name'] . ' ' . $mechanic['last_name']) ?>
+<?= esc(mb_strtoupper(mb_strtolower($mechanic['first_name'])) . ' ' . mb_strtoupper(mb_strtolower($mechanic['last_name']))) ?>
 </option>
 <?php endforeach; ?>
 
@@ -606,7 +605,7 @@
 <option value="Unassigned">Unassigned</option>
 <?php foreach ($mechanics as $mechanic): ?>
 <option value="<?= esc($mechanic['first_name'] . ' ' . $mechanic['last_name']) ?>">
-<?= esc($mechanic['first_name'] . ' ' . $mechanic['last_name']) ?>
+<?= esc(mb_strtoupper(mb_strtolower($mechanic['first_name'])) . ' ' . mb_strtoupper(mb_strtolower($mechanic['last_name']))) ?>
 </option>
 <?php endforeach; ?>
 
@@ -671,52 +670,60 @@
 
 <!-- Vehicle Downtime Analysis table -->
 
-<div class="row mb-4">
-
-<div class="col-12 col-lg-12">
-
-<x-admin-box>
-<h5><i class="fas fa-table fa-fw mr-1"></i> <?= $vehicleDowntimeAnalysis ?></h5>
-<p><?= esc($rangeLabel) ?> (<?= $startDate ?> to <?= $endDate ?>)</p>
-
-<table class="table table-hover">
-            <thead>
-                <tr>
-                    <th>Month</th>
-                    <th>Actual Downtime (Hrs)</th>
-                    <th>Fleet Capacity (Hrs)</th>
-                    <th>Downtime %</th>
-                    <th>Performance</th>
-                </tr>
-            </thead>
-            <tbody>
-                <?php foreach ($monthlyDowntimeHours as $report): ?>
-                <tr>
-                    <td><?= $report['month'] ?></td>
-                    <td><?= number_format($report['total_downtime_hours'], 1) ?></td>
-                    <td><?= number_format($report['total_capacity_hours']) ?></td>
-                    <td><strong><?= $report['downtime_percentage'] ?>%</strong></td>
-                    <td>
-                        <?php if ($report['downtime_percentage'] <= 5): ?>
-                            <span class="badge bg-success">Optimal</span>
-                        <?php elseif ($report['downtime_percentage'] <= 10): ?>
-                            <span class="badge bg-warning">Acceptable</span>
-                        <?php else: ?>
-                            <span class="badge bg-danger">Critical</span>
-                        <?php endif; ?>
-                    </td>
-                </tr>
-                <?php endforeach; ?>
-            </tbody>
-        </table>
-
-</x-admin-box>
+<div class="card">
+    <div class="card-header">
+        <h4>Vehicle Downtime Analysis</h4>
+        <p class="text-muted">Fixed Fleet Allowance: 2,400 hrs (40 Vehicles x 60 hrs) <br> <?= esc($rangeLabel) ?> (<?= $startDate ?> to <?= $endDate ?>)</p>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover table-striped">
+                <thead class="table-light">
+                    <tr>
+                        <th>Month</th>
+                        <th>Raw Downtime (Hrs)</th>
+                        <th>Fixed Allowance</th>
+                        <th>Net Downtime (Hrs)</th>
+                        <th>Fleet Capacity (Hrs)</th>
+                        <th>Downtime %</th>
+                        <th>Performance</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php if (!empty($monthlyDowntimeHours)): ?>
+                        <?php foreach ($monthlyDowntimeHours as $report): ?>
+                            <tr>
+                                <td><?= $report['month'] ?></td>
+                                <td><?= number_format($report['raw_hours'], 1) ?></td>
+                                <td class="text-danger">- 2,400.0</td>
+                                <td class="table-info"><strong><?= number_format($report['total_downtime_hours'], 1) ?></strong></td>
+                                <td><?= number_format($report['total_capacity_hours']) ?></td>
+                                <td><?= $report['downtime_percentage'] ?>%</td>
+                                <td>
+                                    <?php if ($report['downtime_percentage'] <= 5): ?>
+                                        <span class="badge bg-success">Optimal</span>
+                                    <?php elseif ($report['downtime_percentage'] <= 10): ?>
+                                        <span class="badge bg-warning">Acceptable</span>
+                                    <?php else: ?>
+                                        <span class="badge bg-danger">Critical</span>
+                                    <?php endif; ?>
+                                </td>
+                            </tr>
+                        <?php endforeach; ?>
+                    <?php else: ?>
+                        <tr><td colspan="7" class="text-center">No data available</td></tr>
+                    <?php endif; ?>
+                </tbody>
+            </table>
+        </div>
+    </div>
 </div>
-</div>
 
 
 
-<div class="row">
+
+
+<div class="row mt-3">
 
 <div class="col-lg-4">
     
@@ -743,8 +750,8 @@
 <option value=""><?= lang('MaintenanceReports.allMechanics') ?></option>
 <option value="Unassigned">Unassigned</option>
 <?php foreach ($mechanics as $mechanic): ?>
-<option value="<?= esc($mechanic['first_name'] . ' ' . $mechanic['last_name']) ?>">
-<?= esc($mechanic['first_name'] . ' ' . $mechanic['last_name']) ?>
+<option value="<?= esc(mb_strtoupper(mb_strtolower($mechanic['first_name'])) . ' ' . mb_strtoupper(mb_strtolower($mechanic['last_name']))) ?>">
+<?= esc(mb_strtoupper(mb_strtolower($mechanic['first_name'])) . ' ' . mb_strtoupper(mb_strtolower($mechanic['last_name']))) ?>
 </option>
 <?php endforeach; ?>
 
