@@ -177,16 +177,14 @@ class MaintenanceReportsController extends AdminController
         $numberOfMaintenanceRequestsOverTimeData = json_encode($numberOfMaintenanceRequestsOverTimeData);        
 
         // vehicleDowntimeHoursOverTime report Google chart
-        $vehicleDowntimeHoursOverTimeTitle = lang('MaintenanceReports.vehicleDowntimeHoursOverTime');
-        $vehicleDowntimeHoursOverTimeSubtitle = lang('MaintenanceReports.totalHoursVehiclesWereUnavailableDueToMaintenance');
-
-        
+        $vehicleDowntimeHoursOverTimeTitle = lang('MaintenanceReports.netVehicleDowntimeHours');
+        $vehicleDowntimeHoursOverTimeSubtitle = lang('MaintenanceReports.totalHoursVehiclesWereUnavailableDueToMaintenance');       
 
         
         // Prepare data for Google Charts
         $monthlyDowntimeHours = $maintenanceReportsModel->getMonthlyVehicleDowntimeHours($startDate, $endDate);
-        $vehicleDowntimeHoursOverTimeChartData = [[lang('MaintenanceReports.month'), lang('MaintenanceReports.totalActualDowntimeHours')]]; 
-        $chartData = [[lang('MaintenanceReports.month'), lang('MaintenanceReports.totalActualDowntimeHours')]];       
+        $vehicleDowntimeHoursOverTimeChartData = [[lang('MaintenanceReports.month'), lang('MaintenanceReports.totalNetDowntimeHours')]]; 
+        $chartData = [[lang('MaintenanceReports.month'), lang('MaintenanceReports.totalNetDowntimeHours')]];       
 
         foreach ($monthlyDowntimeHours as &$monthlyDowntimeHoursRow) {
         // 1. Get Capacity (e.g., 29,760 for Jan)

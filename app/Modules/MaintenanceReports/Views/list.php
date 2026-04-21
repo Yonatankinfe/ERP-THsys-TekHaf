@@ -144,15 +144,14 @@
 
             var options = {
                 chart: {
-                    title: '<?= esc($vehicleDowntimeHoursOverTimeTitle) ?>',
-                    subtitle: '<?= esc($vehicleDowntimeHoursOverTimeSubtitle) ?>'
+                    title: ' '                    
                 },
                 legend: { position: "none" },
                 hAxis: {
                     title: '<?= lang('MaintenanceReports.month') ?>',
                 },
                 vAxis: {
-                    title: '<?= lang('MaintenanceReports.totalActualDowntimeHours') ?>',
+                    title: '<?= lang('MaintenanceReports.totalNetDowntimeHours') ?>',
                     minValue: 0,
                     format: '0' // Downtime hours can be integers
                 },
@@ -446,7 +445,7 @@
 
 <div class="col-12 col-lg-7">
 <x-admin-box>
-<h5><i class="fas fa-chart-line fa-fw mr-1"></i> <?= lang('MaintenanceReports.vehicleActualDowntimeHoursOverTime') ?> (<?= esc($rangeLabel) ?>)</h5>
+<h5><i class="fas fa-chart-line fa-fw mr-1"></i> <?= lang('MaintenanceReports.netVehicleDowntimeHours') ?> (<?= esc($rangeLabel) ?>)</h5>
 <p><?= esc($rangeLabel) ?> (<?= $startDate ?> to <?= $endDate ?>)</p>
 <div class="d-md-flex">
 <div class="p-1 flex-fill" style="overflow: hidden">              
@@ -533,7 +532,7 @@
 <option value="Unassigned">Unassigned</option>
 <?php foreach ($mechanics as $mechanic): ?>
 <option value="<?= esc($mechanic['first_name'] . ' ' . $mechanic['last_name']) ?>">
-<?= esc($mechanic['first_name'] . ' ' . $mechanic['last_name']) ?>
+<?= esc(mb_strtoupper(mb_strtolower($mechanic['first_name'])) . ' ' . mb_strtoupper(mb_strtolower($mechanic['last_name']))) ?>
 </option>
 <?php endforeach; ?>
 
@@ -606,7 +605,7 @@
 <option value="Unassigned">Unassigned</option>
 <?php foreach ($mechanics as $mechanic): ?>
 <option value="<?= esc($mechanic['first_name'] . ' ' . $mechanic['last_name']) ?>">
-<?= esc($mechanic['first_name'] . ' ' . $mechanic['last_name']) ?>
+<?= esc(mb_strtoupper(mb_strtolower($mechanic['first_name'])) . ' ' . mb_strtoupper(mb_strtolower($mechanic['last_name']))) ?>
 </option>
 <?php endforeach; ?>
 
@@ -674,7 +673,7 @@
 <div class="card">
     <div class="card-header">
         <h4>Vehicle Downtime Analysis</h4>
-        <p class="text-muted">Fixed Fleet Allowance: 2,400 hrs (40 Vehicles x 60 hrs)</p>
+        <p class="text-muted">Fixed Fleet Allowance: 2,400 hrs (40 Vehicles x 60 hrs) <br> <?= esc($rangeLabel) ?> (<?= $startDate ?> to <?= $endDate ?>)</p>
     </div>
     <div class="card-body">
         <div class="table-responsive">
@@ -751,8 +750,8 @@
 <option value=""><?= lang('MaintenanceReports.allMechanics') ?></option>
 <option value="Unassigned">Unassigned</option>
 <?php foreach ($mechanics as $mechanic): ?>
-<option value="<?= esc($mechanic['first_name'] . ' ' . $mechanic['last_name']) ?>">
-<?= esc($mechanic['first_name'] . ' ' . $mechanic['last_name']) ?>
+<option value="<?= esc(mb_strtoupper(mb_strtolower($mechanic['first_name'])) . ' ' . mb_strtoupper(mb_strtolower($mechanic['last_name']))) ?>">
+<?= esc(mb_strtoupper(mb_strtolower($mechanic['first_name'])) . ' ' . mb_strtoupper(mb_strtolower($mechanic['last_name']))) ?>
 </option>
 <?php endforeach; ?>
 

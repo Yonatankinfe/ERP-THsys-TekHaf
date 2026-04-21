@@ -68,6 +68,9 @@ return [
         'Number of maintenance requests over time',
     'vehicleDowntimeHoursOverTime' => 'Vehicle downtime hours over time',
     'vehicleActualDowntimeHoursOverTime' => 'Actual vehicle downtime hours over time',
+    'vehicleNetDowntimeHoursOverTime' => 'Net vehicle downtime hours over time',
+    'netVehicleDowntimeHours' => 'Net vehicle downtime hours over time',
+    'vehicleDowntimeHoursOverTimeSubtitle' => 'Total hours unavailable after 2,400hr fleet allowance',
     'top5VehiclesByMaintenanceCost' => 'Top 5 vehicles by maintenance cost',
     'top5MechanicsByCompletedRequests' =>
         'Top 5 mechanics by completed requests',
@@ -95,6 +98,7 @@ return [
         'Total hours vehicles were unavailable due to maintenance',
     'totalDowntimeHours' => 'Total downtime hours',
     'totalActualDowntimeHours' => 'Total actual downtime hours',
+    'totalNetDowntimeHours' => 'Total net downtime hours',
     'totalServicesAndPartsCostsForMostExpensiveVehicles' =>
         'Total services and parts costs for most expensive vehicles',
     'totalMaintenanceCost' => 'Total maintenance cost',
