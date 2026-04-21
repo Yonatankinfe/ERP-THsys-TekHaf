@@ -185,7 +185,7 @@ return [
     'totalHours' => 'Total hours',
     'allHoursZeroForAbsent' => 'All hours are zero for absent days',
     'additionalInformation' => 'Additional information',
-    'exceptionNotes' => 'Exception notes',
+    'exceptionNotes' => 'Notes',
     'approvedBy' => 'Approved by',
     'approvedAt' => 'Approved at',
 

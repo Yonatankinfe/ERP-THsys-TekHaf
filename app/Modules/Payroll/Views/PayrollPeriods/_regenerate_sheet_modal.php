@@ -298,6 +298,10 @@ document.addEventListener('htmx:afterRequest', function (ev) {
     if (ev.detail && ev.detail.xhr && ev.detail.xhr.getResponseHeader) {
         var redirectUrl = ev.detail.xhr.getResponseHeader('HX-Redirect');
         if (redirectUrl) {
+            if (typeof closeModal === 'function') {
+                closeModal();
+            }
+            window.location.href = redirectUrl;
             return;
         }
     }

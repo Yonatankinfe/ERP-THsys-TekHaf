@@ -1260,6 +1260,7 @@ if (!is_null($employee->id ?? null)) {
                     <thead>
                         <tr>
                             <th class="px-4 py-3"><?= lang('Hr.benefitType') ?></th>
+                            <th class="px-4 py-3"><?= lang('Hr.amount') ?></th>
                             <th class="px-4 py-3"><?= lang('Hr.effectiveDate') ?></th>
                             <th class="px-4 py-3"><?= lang('Hr.endDate') ?></th>
                             <th class="px-4 py-3"><?= lang('Hr.status') ?></th>
@@ -1268,7 +1269,7 @@ if (!is_null($employee->id ?? null)) {
                     </thead>
                     <tbody>
                         <tr>
-                            <td colspan="5" class="text-center text-muted py-4"><?= lang('Hr.noBenefitsAssignedYet') ?></td>
+                            <td colspan="6" class="text-center text-muted py-4"><?= lang('Hr.noBenefitsAssignedYet') ?></td>
                         </tr>
                     </tbody>
                 </table>
@@ -1974,9 +1975,13 @@ if (!is_null($employee->id ?? null)) {
                         tbody.innerHTML = `<tr><td colspan="6" class="text-center text-muted py-4"><?= esc(lang('Hr.noBenefitsAssignedYet')) ?></td></tr>`;
                     } else {
                     benefits.forEach(benefit => {
+                            const amountValue = (benefit.benefit_type_amount !== undefined && benefit.benefit_type_amount !== null && benefit.benefit_type_amount !== '')
+                                ? Number(benefit.benefit_type_amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+                                : payrollStrings.notAvailable;
                             tbody.innerHTML += `
                                 <tr>
                                     <td class="px-4 py-2">${benefit.benefit_name || benefit.name}</td>
+                                    <td class="px-4 py-2">${amountValue}</td>
                                     <td class="px-4 py-2">${benefit.effective_date}</td>
                                     <td class="px-4 py-2">${benefit.end_date || payrollStrings.notAvailable}</td>
                                     <td class="px-4 py-2">

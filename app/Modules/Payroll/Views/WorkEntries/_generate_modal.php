@@ -7,7 +7,7 @@
 
             <form action="<?= site_url(ADMIN_AREA . '/payroll/work-entries/generate') ?>" method="post" id="generateForm">
                 <?= csrf_field() ?>
-                
+
                 <div class="modal-header border-0 pb-0 px-4 pt-4 align-items-start">
                     <div>
                         <h5 class="modal-title d-flex align-items-center" id="generateModalLabel">
@@ -44,6 +44,11 @@
                                    placeholder="YYYY-MM-DD"
                                    required>
                         </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Work entry range</label>
+                        <input type="text" class="form-control" id="work_entry_range_label" value="<?= isset($startDate, $endDate) ? esc($startDate . ' to ' . $endDate) : '' ?>" readonly>
                     </div>
                     <div class="mb-3">
                         <div class="card bg-light border-0">
@@ -127,32 +132,85 @@
     if (typeof lucide !== 'undefined') {
         lucide.createIcons();
     }
+
+    const existingDates = <?= json_encode(array_values($existingDates ?? [])) ?>;
+    const existingDateSet = new Set((existingDates || []).map(function (d) {
+        return String(d || '').trim();
+    }).filter(Boolean));
     
     const form = document.getElementById('generateForm');
     const startDateInput = document.getElementById('start_date');
     const endDateInput = document.getElementById('end_date');
+    const rangeLabelInput = document.getElementById('work_entry_range_label');
     const generateBtn = document.getElementById('generateBtn');
     const generateBtnText = document.getElementById('generateBtnText');
 
     let startPicker = null;
     let endPicker = null;
 
-    if (typeof flatpickr !== 'undefined') {
-        const today = new Date();
-        const minDate = new Date(today.getFullYear(), today.getMonth(), 1);
-        const maxDate = new Date(today.getFullYear(), today.getMonth() + 1, 0);
+    function toYmd(dateObj) {
+        const y = dateObj.getFullYear();
+        const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+        const d = String(dateObj.getDate()).padStart(2, '0');
+        return y + '-' + m + '-' + d;
+    }
 
+    function parseDateInput(value) {
+        const raw = String(value || '').trim();
+        if (!raw) {
+            return null;
+        }
+
+        const dt = new Date(raw);
+        if (isNaN(dt.getTime())) {
+            return null;
+        }
+
+        return dt;
+    }
+
+    function formatDisplayDate(dateString) {
+        if (!dateString) {
+            return '';
+        }
+        const d = new Date(dateString);
+        if (isNaN(d.getTime())) {
+            return '';
+        }
+        return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    }
+
+    function updateRangeLabel() {
+        if (!rangeLabelInput) {
+            return;
+        }
+        const startText = formatDisplayDate(startDateInput.value);
+        const endText = formatDisplayDate(endDateInput.value);
+        if (startText && endText) {
+            rangeLabelInput.value = startText + ' to ' + endText;
+            return;
+        }
+        rangeLabelInput.value = '';
+    }
+
+    if (typeof flatpickr !== 'undefined') {
         startPicker = flatpickr(startDateInput, {
             dateFormat: 'Y-m-d',
             allowInput: true,
             defaultDate: startDateInput.value || null,
-            minDate,
-            maxDate,
+            disable: [function(date) {
+                try {
+                    return existingDateSet.has(toYmd(date));
+                } catch (e) {
+                    return false;
+                }
+            }],
             onChange: function(selectedDates) {
                 if (selectedDates && selectedDates[0] && endPicker) {
                     endPicker.set('minDate', selectedDates[0]);
                 }
                 validateDates();
+                updateRangeLabel();
             },
         });
 
@@ -160,32 +218,75 @@
             dateFormat: 'Y-m-d',
             allowInput: true,
             defaultDate: endDateInput.value || null,
-            minDate,
-            maxDate,
+            disable: [function(date) {
+                try {
+                    return existingDateSet.has(toYmd(date));
+                } catch (e) {
+                    return false;
+                }
+            }],
             onChange: function(selectedDates) {
                 if (selectedDates && selectedDates[0] && startPicker) {
                     startPicker.set('maxDate', selectedDates[0]);
                 }
                 validateDates();
+                updateRangeLabel();
             },
         });
     }
     
     function validateDates() {
-        const startDate = new Date(startDateInput.value);
-        const endDate = new Date(endDateInput.value);
+        const startDate = parseDateInput(startDateInput.value);
+        const endDate = parseDateInput(endDateInput.value);
+
+        if (!startDate || !endDate) {
+            endDateInput.setCustomValidity('');
+            startDateInput.setCustomValidity('');
+            return true;
+        }
         
         if (startDate > endDate) {
             endDateInput.setCustomValidity('<?= lang('WorkEntries.endDateAfterStart') ?>');
             return false;
-        } else {
-            endDateInput.setCustomValidity('');
-            return true;
         }
+
+        const startYmd = toYmd(startDate);
+        const endYmd = toYmd(endDate);
+
+        if (existingDateSet.has(startYmd)) {
+            startDateInput.setCustomValidity('Work entries already exist for this date.');
+            endDateInput.setCustomValidity('');
+            return false;
+        }
+
+        if (existingDateSet.has(endYmd)) {
+            endDateInput.setCustomValidity('Work entries already exist for this date.');
+            startDateInput.setCustomValidity('');
+            return false;
+        }
+
+        for (let d = new Date(startDate); d <= endDate; d.setDate(d.getDate() + 1)) {
+            const ymd = toYmd(d);
+            if (existingDateSet.has(ymd)) {
+                endDateInput.setCustomValidity('Work entries already exist for the selected date range. Please choose a different range.');
+                startDateInput.setCustomValidity('');
+                return false;
+            }
+        }
+
+        endDateInput.setCustomValidity('');
+        startDateInput.setCustomValidity('');
+        return true;
     }
     
-    startDateInput.addEventListener('change', validateDates);
-    endDateInput.addEventListener('change', validateDates);
+    startDateInput.addEventListener('change', function () {
+        validateDates();
+        updateRangeLabel();
+    });
+    endDateInput.addEventListener('change', function () {
+        validateDates();
+        updateRangeLabel();
+    });
 
     form.addEventListener('submit', function(e) {
         if (!validateDates()) {
@@ -198,6 +299,8 @@
         
         closeModal();
     });
+
+    updateRangeLabel();
     
     const today = new Date();
     const currentMonth = new Date(today.getFullYear(), today.getMonth(), 1);
@@ -205,6 +308,7 @@
 
     // Quick selection functions
     window.setCurrentMonth = function() {
+
         const firstDay = new Date(today.getFullYear(), today.getMonth(), 1);
         const lastDay = new Date(today.getFullYear(), today.getMonth() + 1, 0);
 
@@ -221,9 +325,11 @@
             endDateInput.value = lastDayStr;
         }
         validateDates();
+        updateRangeLabel();
     };
 
     window.setNextMonth = function() {
+
         const firstDay = new Date(today.getFullYear(), today.getMonth() + 1, 1);
         const lastDay = new Date(today.getFullYear(), today.getMonth() + 2, 0);
 
@@ -240,9 +346,11 @@
             endDateInput.value = lastDayStr;
         }
         validateDates();
+        updateRangeLabel();
     };
 
     window.setCurrentWeek = function() {
+
         const startOfWeek = new Date(today);
         const day = startOfWeek.getDay();
         const diff = startOfWeek.getDate() - day + (day === 0 ? -6 : 1); 
@@ -264,6 +372,7 @@
             endDateInput.value = endOfWeekStr;
         }
         validateDates();
+        updateRangeLabel();
     };
 })();
 </script>

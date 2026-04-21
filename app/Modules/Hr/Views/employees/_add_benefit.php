@@ -3,7 +3,7 @@
 
 <div id="modal-backdrop" class="modal-backdrop fade show"></div>
 <div class="modal fade show" id="modal" style="display:block;">
-    <div class="modal-dialog">
+    <div class="modal-dialog modal-lg">
         <div class="modal-content">
             <div class="modal-header">
                 <h5 class="modal-title" id="approvalModalLabel">
@@ -24,7 +24,7 @@
                             <option value=""><?= lang('Hr.selectBenefitType') ?></option>
                             <?php if (isset($benefitTypes)): ?>
                                 <?php foreach ($benefitTypes as $benefitType): ?>
-                                    <option value="<?= $benefitType->id ?>"><?= esc($benefitType->name) ?></option>
+                                    <option value="<?= $benefitType->id ?>"><?= esc($benefitType->name) ?> - <?= esc($benefitType->default_amount) ?></option>
                                 <?php endforeach; ?>
                             <?php endif; ?>
                         </select>

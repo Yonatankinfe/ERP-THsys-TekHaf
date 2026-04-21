@@ -511,7 +511,7 @@ function toEthiopian($gregorianDate) {
                                 </div>
 
                             </div>
-                            <div class="col-lg-6">
+                            <div class="col-lg-12">
                                 <?php $employeeBanks = $employeeBanks ?? []; ?>
                                 <div class="card border-0 shadow-sm">
                                     <div class="card-header bg-transparent border-0 pb-0">
@@ -580,7 +580,7 @@ function toEthiopian($gregorianDate) {
 
                             </div>
 
-                            <div class="col-lg-6">
+                            <div class="col-lg-12">
                                 <?php $employeeBenefits = $employeeBenefits ?? []; ?>
                                 <div class="card border-0 shadow-sm">
                                     <div class="card-header bg-transparent border-0 pb-0">
@@ -610,7 +610,7 @@ function toEthiopian($gregorianDate) {
                                                         <?php foreach ($employeeBenefits as $benefit): ?>
                                                             <?php
                                                                 $benefitName = $benefit['benefit_name'] ?? $benefit['name'] ?? $benefit->benefit_name ?? $benefit->name ?? '-';
-                                                                $amountValue = $benefit['amount'] ?? $benefit->amount ?? null;
+                                                                $amountValue = $benefit['benefit_type_amount'] ?? $benefit->benefit_type_amount ?? null;
                                                                 $effectiveDate = $benefit['effective_date'] ?? $benefit->effective_date ?? '-';
                                                                 $endDate = $benefit['end_date'] ?? $benefit->end_date ?? '-';
                                                                 $statusValue = $benefit['status'] ?? $benefit->status ?? '-';
