@@ -38,7 +38,7 @@ $lineTotal = esc($item->quantity) * esc($item->unit_price);
 <input type="text" class="form-control itemlinetotal" name="itemlinetotal[]" id="itemlinetotal_<?= $key + 1 ?>" placeholder="<?= lang('Purchasing.labelLineTotal') ?>" value="<?= $lineTotal ?>">
 
 <!-- Tax Rate-->
-<input readonly type="text" class="form-control itemtaxrate" name="itemtaxrate[]" id="itemtaxrate_<?= $key + 1 ?>" placeholder="Tax rate id" value="<?= esc($item->tax_rate ?? '0.15') ?>">
+<input readonly type="hidden" class="form-control itemtaxrate" name="itemtaxrate[]" id="itemtaxrate_<?= $key + 1 ?>" placeholder="Tax rate id" value="<?= esc($item->tax_rate ?? '0.15') ?>">
 <input readonly type="hidden" class="form-control linetaxamount" name="linetaxamount[]" id="linetaxamount_<?= $key + 1 ?>" placeholder="Line tax amount" value="<?= esc($item->line_tax_amount ?? '') ?>">
 <input readonly type="hidden" class="form-control itemdefaulttaxrateamount" name="itemdefaulttaxrateamount[]" id="itemdefaulttaxrateamount_<?= $key + 1 ?>" value="<?= esc($item->tax_rate ?? '0.15') ?>" placeholder="Tax rate amount">
 

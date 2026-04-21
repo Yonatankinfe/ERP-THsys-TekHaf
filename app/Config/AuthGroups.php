@@ -938,7 +938,9 @@ class AuthGroups extends BonfireAuthGroups
             'transfers.*',
             'documents.*',
             'loans.*',
-            'exits.*'
+            'exits.*',
+            'workentries.*',
+            
         ],
         'admin' => [
             'admin.access',
@@ -985,7 +987,10 @@ class AuthGroups extends BonfireAuthGroups
             'storerequisitions.*',
             'purchaserequisitions.*',
             'documents.*',
-            'exits.*'
+            'exits.*',
+            'workentries.list',
+            'workentries.all_access',
+            'workentries.view',
             
         ],
         'developer' => [
@@ -1311,6 +1316,7 @@ class AuthGroups extends BonfireAuthGroups
             'employees.list',
             'employees.all_access',
             'employees.view',
+
             'workentries.list',
             'workentries.all_access',
             'workentries.view',
@@ -1676,12 +1682,13 @@ class AuthGroups extends BonfireAuthGroups
             'reports.*',
             'branches.*',
             'storerequisitions.list',
-            'storerequisitions.view'],
+            'storerequisitions.view',
+        ],
+
         'hr_payroll' => [
             'admin.access', 
             'me.security'
         ],
-
         'salesrepresentative' => [
             'admin.access',
             'beta.access',
@@ -1935,8 +1942,6 @@ class AuthGroups extends BonfireAuthGroups
             'personnels.list',
             'personnels.view',
             'leaves.*',
-            //'payroll.list',
-            //'payroll.view',
             'performances.list',
             'performances.view',
             'recruitments.list',
@@ -2026,15 +2031,20 @@ class AuthGroups extends BonfireAuthGroups
             'disciplines.view',
             'exits.list',
             'exits.all_access',
+            'exits.create',
+            'exits.edit',
             'exits.view',
             'trainings.list',
             'trainings.all_access',
             'trainings.view',
 
-            // --- PAYROLL AUDIT ---
+            // --- PAYROLL AND WORK ENTRIES AUDIT ---
             'payroll.list',
             'payroll.all_access',
             'payroll.view',
+            'workentries.list',
+            'workentries.all_access',
+            'workentries.view',
 
             // --- PROCUREMENT & STORE AUDIT ---
             'storerequisitions.list',
@@ -2109,6 +2119,9 @@ class AuthGroups extends BonfireAuthGroups
             'warehouselocations.view',
             'vehicles.list',
             'vehicles.view',
+            'documents.list',
+            'documents.all_access',
+            'documents.view',            
         ],          
 
     ];

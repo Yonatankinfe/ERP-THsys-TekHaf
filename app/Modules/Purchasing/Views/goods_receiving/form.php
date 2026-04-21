@@ -178,7 +178,6 @@ class="back">&larr;
     </div>
     </div>
 
-
     <!-- Delivery Note Number -->
     <div class="col-sm-3">
     <div class="form-group">
@@ -189,7 +188,6 @@ class="back">&larr;
                    placeholder="<?= lang('Purchasing.enterDeliveryNote') ?>">
     </div>
     </div>
-
 
     <!-- Carrier Name -->
     <div class="col-sm-3">
@@ -202,18 +200,16 @@ class="back">&larr;
     </div>
     </div>
 
-
-
-    <!-- Vehicle Number -->
-    <div class="col-sm-3">
-    <div class="form-group">
-    <label for="vehicle_number" class="form-label"><?= lang('Purchasing.labelVehicleNumber') ?></label>
-    <input type="text" class="form-control" id="vehicle_number" 
-                   name="vehicle_number" 
-                   value="<?= old('vehicle_number', $grv->vehicle_number ?? '') ?>"
-                   placeholder="<?= lang('Purchasing.enterVehicleNumber') ?>">
-    </div>
-    </div>
+<!-- Vehicle Number -->
+<div class="col-sm-3">
+<div class="form-group">
+<label for="vehicle_number" class="form-label"><?= lang('Purchasing.labelVehicleNumber') ?></label>
+<input type="text" class="form-control" id="vehicle_number" 
+               name="vehicle_number" 
+               value="<?= old('vehicle_number', $grv->vehicle_number ?? '') ?>"
+               placeholder="<?= lang('Purchasing.enterVehicleNumber') ?>">
+</div>
+</div>
 
 
 <div class="col-sm-3">
@@ -223,7 +219,6 @@ class="back">&larr;
 </div>
 </div>
 </div>
-
 
         <!-- Previous GRVs Alert (if any) -->
         <?php if (!empty($existingGRVs)): ?>
@@ -238,7 +233,6 @@ class="back">&larr;
             <?php endforeach; ?>
         </div>
         <?php endif; ?>
-
 
 <x-admin-box class="mt-3">
 <h5 class="mb-3"><?= lang('Purchasing.receivedItems') ?></h5>
@@ -269,7 +263,7 @@ class="back">&larr;
 
                     <input type="hidden" name="poitemid[]" id="poitemid_<?= $index + 1 ?>" value="<?= esc($item->po_item_id ?? '') ?>">
 
-                    <input type="text" class="form-control itemcode" name="itemcode[]" id="itemcode_<?= $index + 1 ?>" placeholder="<?= lang('Purchasing.labelMaterialCode') ?>" value="<?= esc($item->item_code ?? '') ?>" required>
+                    <input type="text" class="form-control itemcode" name="itemcode[]" id="itemcode_<?= $index + 1 ?>" placeholder="<?= lang('Purchasing.searchCode') ?>" value="<?= esc($item->item_code ?? '') ?>" required>
                 </div>
 
                 <div class="col-md-3 mb-2">                    
@@ -333,7 +327,7 @@ class="back">&larr;
                 
             <div class="col-md-2 mb-2">
                 <input type="hidden" class="itemid" name="itemid[]" id="itemid_1" value="" placeholder="Item ID" readonly>
-                <input type="text" class="form-control itemcode" name="itemcode[]" id="itemcode_1" placeholder="<?= lang('Purchasing.labelCode') ?>" value="" required>
+                <input type="text" class="form-control itemcode" name="itemcode[]" id="itemcode_1" placeholder="<?= lang('Purchasing.searchCode') ?>" value="" required>
             </div>
 
                 <div class="col-md-3 mb-2">                    
@@ -399,7 +393,7 @@ class="back">&larr;
 <?php if ($isEditable): ?>
 <!-- Add new item button -->
 <div class="mt-3 text-center">
-    <button name="addmore" id='addmore' type="button" class="d-inline-flex align-items-center btn btn-light text-decoration-none px-4 rounded-pill"><span class="fas fa-plus me-2"></span><?= lang('Purchasing.labelAddItem') ?></button>  
+    <button name="addmore" id='addmore' type="button" class="btn btn-light d-inline-flex align-items-center px-4 py-2 text-decoration-none rounded-pill"><span class="fas fa-plus me-2"></span><?= lang('Purchasing.labelAddItem') ?></button>  
 </div>  
 
 <?php endif; ?>
@@ -428,8 +422,6 @@ class="back">&larr;
     </div>
 </div>  
 
-
-
 <x-button-container>
 
     <?php if ($isEditable): ?>
@@ -442,21 +434,17 @@ class="back">&larr;
         </a>
 
 </x-button-container>
-
 </x-admin-box>    
-
 </form>        
 
 <div id="modals-container"></div>
 
 <?php $this->endSection() ?>
 
-
 <?php $this->section('scripts') ?>
 
 <?= asset_link('admin/jqueryui/jquery-ui.min.css', 'css') ?>
 <?= asset_link('admin/jqueryui/jquery-ui.min.js', 'js') ?>
-
 
 <script>
 $(document).ready(function () {
@@ -535,17 +523,14 @@ $(document).ready(function () {
             var itemid = response[0]["itemid"];
             var itemcode = response[0]["itemcode"];
             var itemdescription = response[0]["itemdescription"];
-            var itemunitofmeasure = response[0]["itemunitofmeasure"];
-           
+            var itemunitofmeasure = response[0]["itemunitofmeasure"];           
             var itemprice = 1;
             var receivedquantity = 1;
             var itemlinetotal = itemprice * receivedquantity;
-
             document.getElementById("itemid_" + index).value = itemid;
             document.getElementById("itemcode_" + index).value = itemcode;
             document.getElementById("itemdescription_" + index).value = itemdescription;             
-            document.getElementById("itemunitofmeasure_" + index).value = itemunitofmeasure;
-                   
+            document.getElementById("itemunitofmeasure_" + index).value = itemunitofmeasure;                  
             
             }
           },
@@ -572,7 +557,7 @@ $(document).ready(function () {
       index +
       "'><div class='row tr_input'><div class='form-group col-md-2 mb-2'><input type='hidden' placeholder='ITEM ID' class='form-control itemid' name='itemid[]'  id='itemid_" +
       index +
-      "'><input required type='text' placeholder='<?= lang('Purchasing.labelCode') ?>' class='form-control itemcode' name='itemcode[]' id='itemcode_" +
+      "'><input required type='text' placeholder='<?= lang('Purchasing.searchCode') ?>' class='form-control itemcode' name='itemcode[]' id='itemcode_" +
       index +
       "'></div><div class='form-group col-md-3 mb-2'><input required type='text' placeholder='<?= lang('Purchasing.labelDescription') ?>' class='form-control itemdescription' name='itemdescription[]' id='itemdescription_" +      
       index +
@@ -665,13 +650,9 @@ function calculateTotal() {
   $("#grand_total_amount").val(grand_total.toFixed(2));
 }
 
-
-
-
 });
 
 </script>
-
 
 <script>
 
@@ -708,8 +689,6 @@ flatpickr("#delivery_date", {
 
 </script>
 
-
-
 <script>
     // Add event listener for `hx:beforeRequest`
     document.addEventListener("htmx:beforeRequest", function (event) {
@@ -741,6 +720,5 @@ flatpickr("#delivery_date", {
     });
 
 </script>
-
 
 <?php $this->endSection() ?>

@@ -2,10 +2,8 @@
 <div id="modal-backdrop" class="modal-backdrop fade" style="display:block;"></div>
 <div id="modal" class="modal fade" style="display:block;">
 
-  
   <div class="modal-dialog modal-xl modal-dialog-centered">	
     <div class="modal-content">
-
         <form id="convert-to-grv-form"
               hx-post="<?= url_to('grv-create-from-po') ?>"
               hx-swap="none">
@@ -19,18 +17,14 @@
       </div>
       
       <div class="modal-body">
-        <!-- PR Summary -->
+        <!-- GRV Summary -->
         <div class="alert alert-info">
           <strong><?= lang('Purchasing.labelGRVNumber') ?>:</strong> <?= $referenceNumber ?><br>
           <strong><?= lang('Purchasing.labelOrderNumber') ?>:</strong> <?= $po->reference_number ?><br>
           <strong>Items:</strong> <?= count($items) ?><br>
           
         </div>
-
-
-          
           <input type="hidden" id="purchase_order_id" name="purchase_order_id" value="<?= $po->id ?>">
-
           <div class="row mt-3">               
           <div class="col-md-7">
                                   

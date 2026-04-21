@@ -41,6 +41,8 @@ class GoodsReceivingController extends AdminController
     protected $supplierModel;
     protected $userModel;
     protected $companyModel;
+    protected $approvalStatus;
+    protected $purchasingType;
     public $now;
     public $today;
     protected $adminLink;
@@ -70,8 +72,10 @@ class GoodsReceivingController extends AdminController
         $this->wlModel = new WarehouseLocationModel();
         $this->companyModel = new CompanyModel();
 
-        $this->now = date('Y-m-d H:i:s');
+        $this->purchasingType = 'goods_receiving';
+        $this->approvalStatus = 'draft';
         $this->today = date('Y-m-d');
+        $this->now = date('Y-m-d H:i:s');
 
         /** user code below */
         $this->adminLink = site_url(
@@ -787,9 +791,8 @@ class GoodsReceivingController extends AdminController
                 }
             } else {
                 // Create new GRV
-                //$goodsReceivingVoucher->fill($this->request->getPost());
-                $hashId = $this->generateUniqueHashId();
-                $referenceNumber = $this->generateReferenceNumber($type);
+                $hashId = $this->grvModel->generateUniqueHashId();
+                $referenceNumber = $this->grvModel->generateReferenceNumber($this->purchasingType);               
 
                 // Get purchase order and find the supplier ID
                 $purchaseOrderId = $this->request->getPost('purchase_order_id');

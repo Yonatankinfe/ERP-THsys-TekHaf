@@ -546,6 +546,8 @@ class GoodsReceivingModel extends Model
         $db = \Config\Database::connect();
         $db->transStart();
 
+        $purchasingType = 'goods_receiving';
+
         try {
             $poModel = new PurchaseOrderModel();
             $poItemsModel = new PurchaseOrderItemModel();
@@ -567,10 +569,8 @@ class GoodsReceivingModel extends Model
 
             // Generate IDs
             $hashId = $this->generateUniqueHashId();
-            $lastReferenceNumber = $this->getLatestReferenceNumber();
-            $referenceNumber = $this->generateNextReferenceNumber(
-                $lastReferenceNumber,
-            );
+            //$lastReferenceNumber = $this->getLatestReferenceNumber();
+            $referenceNumber = $this->generateReferenceNumber($purchasingType);
 
             // Prepare PO Data
             $grvData = [
@@ -863,7 +863,7 @@ class GoodsReceivingModel extends Model
         // Start transaction to lock the tracker table row
         $db->transStart();
 
-        // Check if an entry exists for the type and year
+        // Check if an entry exists for the type
         $query = $db
             ->table('purchasing_number_tracker')
             ->where(['type' => $type])
