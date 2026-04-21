@@ -15,6 +15,9 @@
                 <button type="button" class="btn btn-outline-primary rounded-pill" onclick="loadGenerateModal()">
                     <i data-lucide="plus" class="me-2"></i><?= lang('WorkEntries.generateWorkEntries') ?>
                 </button>
+                <button type="button" class="btn btn-outline-primary rounded-pill" onclick="loadRegenerateModal()">
+                    <i data-lucide="refresh-ccw" class="me-2"></i>Regenerate
+                </button>
                 <button type="button" class="btn btn-outline-primary rounded-pill" onclick="loadImportModal()">
                     <i data-lucide="upload" class="me-1" style="width: 16px; height: 16px;"></i>
                     <?= lang('WorkEntries.importAttendance') ?>
@@ -25,6 +28,10 @@
                     <i data-lucide="check-check" class="me-1" style="width: 16px; height: 16px;"></i>
                     Mass Approve
                 </button>
+                <button type="button" class="btn btn-outline-danger rounded-pill" onclick="loadMassUnapproveModal()">
+    <i data-lucide="rotate-ccw" class="me-1" style="width: 16px; height: 16px;"></i>
+    Mass Unapprove
+</button>
             <?php endif; ?>
         </div>
     </div>
@@ -376,6 +383,58 @@ function loadGenerateModal() {
         });
 }
 
+function loadRegenerateModal() {
+    const month = document.getElementById('calendarMonth').value;
+    const year  = document.getElementById('calendarYear').value;
+
+    fetch('<?= $adminLink ?>regenerate-modal?year=' + year + '&month=' + month)
+        .then(response => response.text())
+        .then(html => {
+            const container = document.getElementById('modals-container');
+
+            document.querySelectorAll('#modal, #modal-backdrop').forEach(function (el) {
+                el.remove();
+            });
+
+            container.innerHTML = html;
+
+            const scripts = container.querySelectorAll('script');
+            scripts.forEach(script => {
+                if (script.src) {
+                    script.remove();
+                    return;
+                }
+
+                if (script.textContent && script.textContent.indexOf('function newXHR') !== -1) {
+                    script.remove();
+                    return;
+                }
+
+                const newScript = document.createElement('script');
+                newScript.textContent = script.textContent;
+                document.body.appendChild(newScript);
+                script.remove();
+            });
+
+            if (typeof lucide !== 'undefined') {
+                lucide.createIcons();
+            }
+
+            const modal = document.getElementById('modal');
+            const backdrop = document.getElementById('modal-backdrop');
+            if (modal) {
+                modal.classList.add('show');
+            }
+            if (backdrop) {
+                backdrop.classList.add('show');
+            }
+        })
+        .catch(error => {
+            console.error('Error loading modal:', error);
+            showToast('Error loading modal', 'error');
+        });
+}
+
 function loadMassApproveModal() {
     const month = document.getElementById('calendarMonth').value;
     const year  = document.getElementById('calendarYear').value;
@@ -427,7 +486,47 @@ function loadMassApproveModal() {
             showToast('Error loading modal', 'error');
         });
 }
+function loadMassUnapproveModal() {
+    const month = document.getElementById('calendarMonth').value;
+    const year  = document.getElementById('calendarYear').value;
 
+    fetch('<?= $adminLink ?>mass-unapprove-modal?year=' + year + '&month=' + month)
+        .then(response => response.text())
+        .then(html => {
+            const container = document.getElementById('modals-container');
+
+            document.querySelectorAll('#modal, #modal-backdrop').forEach(function (el) {
+                el.remove();
+            });
+
+            container.innerHTML = html;
+
+            const scripts = container.querySelectorAll('script');
+            scripts.forEach(script => {
+                if (script.src) {
+                    script.remove();
+                    return;
+                }
+                const newScript = document.createElement('script');
+                newScript.textContent = script.textContent;
+                document.body.appendChild(newScript);
+                script.remove();
+            });
+
+            if (typeof lucide !== 'undefined') {
+                lucide.createIcons();
+            }
+
+            const modal = document.getElementById('modal');
+            const backdrop = document.getElementById('modal-backdrop');
+            if (modal) modal.classList.add('show');
+            if (backdrop) backdrop.classList.add('show');
+        })
+        .catch(error => {
+            console.error('Error loading modal:', error);
+            showToast('Error loading modal', 'error');
+        });
+}
 function loadEmployeeApproveModal(employeeId) {
     const month = document.getElementById('calendarMonth').value;
     const year  = document.getElementById('calendarYear').value;

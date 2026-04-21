@@ -12,6 +12,7 @@ use Psr\Log\LoggerInterface;
 use App\Modules\Hr\Models\EmployeesModel;
 use App\Modules\Departments\Models\DepartmentsModel;
 use App\Modules\Company\Models\CompanyWorkSettingsModel;
+use App\Modules\Payroll\Models\WorkEntryBatchesModel;
 
 class WorkEntriesController extends AdminController
 {
@@ -99,6 +100,8 @@ class WorkEntriesController extends AdminController
         $daysInMonth = (int) cal_days_in_month(CAL_GREGORIAN, $month, $year);
 
         $employees = [];
+        $batchByDay = [];
+        $batches = [];
 
         foreach ($workEntries as $entry) {
             $employeeId = (int) ($entry->employee_id ?? 0);
@@ -133,6 +136,19 @@ class WorkEntriesController extends AdminController
             }
 
             $employees[$employeeId]['entries'][$day] = $entry;
+
+            $batchId = (int) ($entry->work_entry_batch_id ?? 0);
+            if ($batchId > 0) {
+                $batchByDay[$day] = $batchId;
+
+                if (! isset($batches[$batchId])) {
+                    $batches[$batchId] = [
+                        'id' => $batchId,
+                        'start_date' => (string) ($entry->batch_start_date ?? ''),
+                        'end_date' => (string) ($entry->batch_end_date ?? ''),
+                    ];
+                }
+            }
         }
 
         $employeesList = array_values($employees);
@@ -145,6 +161,8 @@ class WorkEntriesController extends AdminController
             'month'      => $month,
             'daysInMonth' => $daysInMonth,
             'employees'   => $employeesList,
+            'batchByDay'  => $batchByDay,
+            'batches'     => array_values($batches),
         ];
     }
 
@@ -229,10 +247,11 @@ class WorkEntriesController extends AdminController
             return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized'));
         }
 
+        $existingBatchId = (int) ($this->request->getPost('existing_batch_id') ?? 0);
         $startDate = $this->request->getPost('start_date');
         $endDate = $this->request->getPost('end_date');
 
-        if (!$startDate || !$endDate) {
+        if (! $startDate || ! $endDate) {
             return redirect()->to($this->adminLink)->with('error', 'Start date and end date are required.');
         }
 
@@ -240,7 +259,25 @@ class WorkEntriesController extends AdminController
             return redirect()->to($this->adminLink)->with('error', 'Start date cannot be after end date.');
         }
 
-        $success = $this->workEntriesModel->generateWorkEntries($startDate, $endDate);
+        $departmentId = $this->getScopedDepartmentId();
+        $generatedBy = (int) auth()->user()->id;
+
+        $batchesModel = model(WorkEntryBatchesModel::class);
+        if ($existingBatchId > 0) {
+            $success = $this->workEntriesModel->generateMissingWorkEntriesForBatch($existingBatchId, $departmentId, $generatedBy);
+            if ($success) {
+                return redirect()->to($this->adminLink)->with('message', 'Missing work entries generated successfully for the selected batch.');
+            }
+
+            return redirect()->to($this->adminLink)->with('error', 'Failed to generate missing work entries for the selected batch.');
+        }
+
+        if ($batchesModel->hasOverlappingBatch($startDate, $endDate, $departmentId)) {
+            return redirect()->to($this->adminLink)
+                ->with('error', 'Work entries already exist for the selected date range. Please choose a different range.');
+        }
+
+        $success = $this->workEntriesModel->generateWorkEntries($startDate, $endDate, $departmentId, $generatedBy);
 
         if ($success) {
             return redirect()->to($this->adminLink)->with('message', 'Work entries generated successfully for the selected date range.');
@@ -634,15 +671,156 @@ class WorkEntriesController extends AdminController
 
         $monthName = date('F', mktime(0, 0, 0, $month, 1));
 
+        $baseDate  = sprintf('%04d-%02d-01', $year, $month);
+        $monthStartDate = date('Y-m-01', strtotime($baseDate));
+        $monthEndDate   = date('Y-m-t', strtotime($baseDate));
+
+        $scopedDepartmentId = $this->getScopedDepartmentId();
+        $batchesModel = model(WorkEntryBatchesModel::class);
+        $workEntryBatches = $batchesModel->getOverlappingBatches($monthStartDate, $monthEndDate, $scopedDepartmentId);
+
+        if (! empty($workEntryBatches)) {
+            $workEntryBatches = array_values(array_filter(
+                $workEntryBatches,
+                function ($batch) use ($scopedDepartmentId) {
+                    $batchId = (int) ($batch->id ?? 0);
+                    if ($batchId <= 0) {
+                        return false;
+                    }
+                    return $this->workEntriesModel->batchHasPendingEntries($batchId, $scopedDepartmentId);
+                }
+            ));
+        }
+
         return view($this->viewPrefix . '_mass_approve_modal', [
             'adminLink'    => $this->adminLink,
             'year'         => $year,
             'month'        => $month,
             'monthName'    => $monthName,
             'departments'  => $departments,
+            'workEntryBatches' => $workEntryBatches,
         ]);
     }
 
+    public function massUnapproveModal()
+    {
+        if (! auth()->user()->can('workentries.approve')) {
+            return $this->response->setStatusCode(403)->setBody(lang('Bonfire.notAuthorized'));
+        }
+
+        $year  = (int) ($this->request->getGet('year') ?? date('Y'));
+        $month = (int) ($this->request->getGet('month') ?? date('n'));
+
+        if ($month < 1 || $month > 12) {
+            $month = (int) date('n');
+        }
+
+        $departmentsModel = model(DepartmentsModel::class);
+        $departments      = $departmentsModel->getActiveDepartments();
+
+        $monthName = date('F', mktime(0, 0, 0, $month, 1));
+
+        $baseDate  = sprintf('%04d-%02d-01', $year, $month);
+        $monthStartDate = date('Y-m-01', strtotime($baseDate));
+        $monthEndDate   = date('Y-m-t', strtotime($baseDate));
+
+        $scopedDepartmentId = $this->getScopedDepartmentId();
+        $batchesModel = model(WorkEntryBatchesModel::class);
+        $workEntryBatches = $batchesModel->getOverlappingBatches($monthStartDate, $monthEndDate, $scopedDepartmentId);
+
+        if (! empty($workEntryBatches)) {
+            $workEntryBatches = array_values(array_filter(
+                $workEntryBatches,
+                function ($batch) use ($scopedDepartmentId) {
+                    $batchId = (int) ($batch->id ?? 0);
+                    if ($batchId <= 0) {
+                        return false;
+                    }
+                    return $this->workEntriesModel->batchHasApprovedEntries($batchId, $scopedDepartmentId);
+                }
+            ));
+        }
+
+        return view($this->viewPrefix . '_mass_unapprove_modal', [
+            'adminLink'    => $this->adminLink,
+            'year'         => $year,
+            'month'        => $month,
+            'monthName'    => $monthName,
+            'departments'  => $departments,
+            'workEntryBatches' => $workEntryBatches,
+        ]);
+    }
+public function massUnapprove()
+{
+    if (! auth()->user()->can('workentries.approve')) {
+        $message = lang('Bonfire.notAuthorized');
+        if ($this->request->isAJAX() || $this->request->hasHeader('HX-Request')) {
+            return $this->response->setJSON([
+                'success' => false,
+                'message' => $message,
+            ]);
+        }
+
+        session()->setFlashdata('error', $message);
+        return $this->renderIndexForPeriod((int) date('Y'), (int) date('n'));
+    }
+
+    $year         = (int) $this->request->getPost('year');
+    $month        = (int) $this->request->getPost('month');
+    $departmentId = $this->request->getPost('department_id');
+    $batchId      = (int) ($this->request->getPost('work_entry_batch_id') ?? 0);
+
+    if ($batchId <= 0) {
+        $message = 'Work entry range is required.';
+        if ($this->request->isAJAX() || $this->request->hasHeader('HX-Request')) {
+            return $this->response->setJSON([
+                'success' => false,
+                'message' => $message,
+            ]);
+        }
+
+        session()->setFlashdata('error', $message);
+        return $this->renderIndexForPeriod((int) date('Y'), (int) date('n'));
+    }
+
+    $departmentFilter = ($departmentId !== null && $departmentId !== '')
+        ? (int) $departmentId
+        : null;
+
+    $scopedDepartmentId = $this->getScopedDepartmentId();
+    if ($scopedDepartmentId !== null) {
+        $departmentFilter = $scopedDepartmentId;
+    }
+
+    $workEntries = $this->workEntriesModel->getApprovedEntriesForBatch($batchId, $departmentFilter);
+    if (empty($workEntries)) {
+        $message = 'No approved work entries found for the selected period.';
+        return redirect()
+            ->to($this->adminLink)
+            ->with('error', $message);
+    }
+
+    $unapprovedCount = 0;
+    $failedCount     = 0;
+
+    foreach ($workEntries as $entry) {
+        $success = $this->workEntriesModel->updateStatus($entry->hash_id, 'Logged', null);
+        if ($success) {
+            $unapprovedCount++;
+        } else {
+            $failedCount++;
+        }
+    }
+
+    $message = "Successfully unapproved {$unapprovedCount} work entries.";
+    if ($failedCount > 0) {
+        $message .= " {$failedCount} failed.";
+    }
+
+    return redirect()
+        ->to($this->adminLink . '?year=' . $year . '&month=' . $month)
+        ->with('message', $message);
+}
     public function employeeApproveModal()
     {
         if (! auth()->user()->can('workentries.approve')) {
@@ -712,6 +890,46 @@ class WorkEntriesController extends AdminController
         $startDate = date('Y-m-01', strtotime($baseDate));
         $endDate   = date('Y-m-t', strtotime($baseDate));
 
+        $departmentId = $this->getScopedDepartmentId();
+
+        $existingDates = [];
+        $batchesModel = model(WorkEntryBatchesModel::class);
+        $overlappingBatches = $batchesModel->getOverlappingBatches($startDate, $endDate, $departmentId);
+
+        if (! empty($overlappingBatches)) {
+            $rangeStart = new \DateTimeImmutable($startDate);
+            $rangeEnd = new \DateTimeImmutable($endDate);
+
+            foreach ($overlappingBatches as $batch) {
+                $batchStartRaw = (string) ($batch->start_date ?? '');
+                $batchEndRaw = (string) ($batch->end_date ?? '');
+                if ($batchStartRaw === '' || $batchEndRaw === '') {
+                    continue;
+                }
+
+                try {
+                    $batchStart = new \DateTimeImmutable($batchStartRaw);
+                    $batchEnd = new \DateTimeImmutable($batchEndRaw);
+                } catch (\Throwable $e) {
+                    continue;
+                }
+
+                if ($batchStart > $rangeEnd || $batchEnd < $rangeStart) {
+                    continue;
+                }
+
+                $effectiveStart = $batchStart > $rangeStart ? $batchStart : $rangeStart;
+                $effectiveEnd = $batchEnd < $rangeEnd ? $batchEnd : $rangeEnd;
+
+                for ($d = $effectiveStart; $d <= $effectiveEnd; $d = $d->modify('+1 day')) {
+                    $existingDates[] = $d->format('Y-m-d');
+                }
+            }
+
+            $existingDates = array_values(array_unique($existingDates));
+            sort($existingDates);
+        }
+
         $approvedBy = $status === 'Approved' ? auth()->user()->id : null;
         $this->workEntriesModel->bulkUpdateEmployeeStatusByDateRange($employeeId, $startDate, $endDate, $status, $approvedBy);
 
@@ -740,9 +958,10 @@ class WorkEntriesController extends AdminController
         $year         = (int) $this->request->getPost('year');
         $month        = (int) $this->request->getPost('month');
         $departmentId = $this->request->getPost('department_id');
+        $batchId      = (int) ($this->request->getPost('work_entry_batch_id') ?? 0);
 
-        if (! $year || ! $month) {
-            $message = 'Year and month are required.';
+        if ($batchId <= 0) {
+            $message = 'Work entry range is required.';
             if ($this->request->isAJAX() || $this->request->hasHeader('HX-Request')) {
                 return $this->response->setJSON([
                     'success' => false,
@@ -763,7 +982,7 @@ class WorkEntriesController extends AdminController
             $departmentFilter = $scopedDepartmentId;
         }
 
-        $workEntries = $this->workEntriesModel->getPendingEntriesForMonth($year, $month, $departmentFilter);
+        $workEntries = $this->workEntriesModel->getPendingEntriesForBatch($batchId, $departmentFilter);
         if (empty($workEntries)) {
             $message = 'No pending work entries found for the selected period.';
             if ($this->request->isAJAX() || $this->request->hasHeader('HX-Request')) {
@@ -899,16 +1118,81 @@ class WorkEntriesController extends AdminController
         $startDate = date('Y-m-01', strtotime($baseDate));
         $endDate   = date('Y-m-t', strtotime($baseDate));
 
+        $departmentId = $this->getScopedDepartmentId();
+
+        $existingDates = [];
+        $batchesModel = model(WorkEntryBatchesModel::class);
+        $overlappingBatches = $batchesModel->getOverlappingBatches($startDate, $endDate, $departmentId);
+
+        if (! empty($overlappingBatches)) {
+            $rangeStart = new \DateTimeImmutable($startDate);
+            $rangeEnd   = new \DateTimeImmutable($endDate);
+
+            foreach ($overlappingBatches as $batch) {
+                $batchStartRaw = (string) ($batch->start_date ?? '');
+                $batchEndRaw   = (string) ($batch->end_date ?? '');
+                if ($batchStartRaw === '' || $batchEndRaw === '') {
+                    continue;
+                }
+
+                try {
+                    $batchStart = new \DateTimeImmutable($batchStartRaw);
+                    $batchEnd   = new \DateTimeImmutable($batchEndRaw);
+                } catch (\Throwable $e) {
+                    continue;
+                }
+
+                if ($batchStart > $rangeEnd || $batchEnd < $rangeStart) {
+                    continue;
+                }
+
+                for ($d = $batchStart; $d <= $batchEnd; $d = $d->modify('+1 day')) {
+                    $existingDates[] = $d->format('Y-m-d');
+                }
+            }
+
+            $existingDates = array_values(array_unique($existingDates));
+            sort($existingDates);
+        }
+
         $workSettingsModel = model(CompanyWorkSettingsModel::class);
         $workSettings      = $workSettingsModel->getWorkSettings();
         $workingDays       = $workSettingsModel->getWorkingDaysArray();
 
         $view = $this->viewPrefix . '_generate_modal';
         $data = [
-            'workSettings' => $workSettings,
-            'workingDays'  => $workingDays,
-            'startDate'    => $startDate,
-            'endDate'      => $endDate,
+            'workSettings'       => $workSettings,
+            'workingDays'        => $workingDays,
+            'startDate'          => $startDate,
+            'endDate'            => $endDate,
+            'existingDates'      => $existingDates,
+            'overlappingBatches' => $overlappingBatches,
+        ];
+
+        return $this->render($view, $data);
+    }
+
+    public function loadRegenerateModal()
+    {
+        if (! auth()->user()->can('workentries.create')) {
+            return $this->response->setJSON(['error' => lang('Bonfire.notAuthorized')]);
+        }
+
+        $year  = (int) ($this->request->getGet('year') ?? date('Y'));
+        $month = (int) ($this->request->getGet('month') ?? date('n'));
+
+        $baseDate  = sprintf('%04d-%02d-01', $year, $month);
+        $startDate = date('Y-m-01', strtotime($baseDate));
+        $endDate   = date('Y-m-t', strtotime($baseDate));
+
+        $departmentId = $this->getScopedDepartmentId();
+
+        $batchesModel = model(WorkEntryBatchesModel::class);
+        $overlappingBatches = $batchesModel->getOverlappingBatches($startDate, $endDate, $departmentId);
+
+        $view = $this->viewPrefix . '_regenerate_modal';
+        $data = [
+            'overlappingBatches' => $overlappingBatches,
         ];
 
         return $this->render($view, $data);

@@ -72,7 +72,7 @@ class EmployeeBenefitModel extends Model
      */
     public function getEmployeeBenefitsWithDetails($employeeId)
     {
-        return $this->select('employee_benefits.*, benefit_types.name as benefit_name, benefit_types.is_taxable, benefit_types.calculation_method')
+        return $this->select('employee_benefits.*, benefit_types.name as benefit_name, benefit_types.default_amount as benefit_type_amount, benefit_types.is_taxable, benefit_types.calculation_method')
                    ->join('benefit_types', 'benefit_types.id = employee_benefits.benefit_type_id')
                    ->where('employee_id', $employeeId)
                    ->where('employee_benefits.status', 'Active')

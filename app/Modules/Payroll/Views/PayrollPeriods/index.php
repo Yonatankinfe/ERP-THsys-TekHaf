@@ -10,13 +10,13 @@
         </div>
         <div class="d-flex gap-2">
             
-            <button type="button" 
+            <!-- <button type="button" 
                     class="btn btn-outline-primary rounded-pill" 
                     hx-get="<?= $adminLink ?>generate-next-modal" 
                     hx-target="#modalContainer" 
                     hx-swap="innerHTML">
                 <i data-lucide="plus-circle" class="me-2"></i><?= lang('PayrollPeriods.generateNext') ?>
-            </button>
+            </button> -->
             <button type="button" 
                     class="btn btn-outline-primary rounded-pill" 
                     hx-get="<?= $adminLink ?>create-period-modal" 
@@ -318,9 +318,13 @@
                     <i data-lucide="calendar-x" class="mb-3 text-muted" style="width: 64px; height: 64px;"></i>
                     <h5 class="text-muted"><?= lang('PayrollPeriods.noPeriodsFound') ?></h5>
                     <p class="text-muted mb-4"><?= lang('PayrollPeriods.noPeriodsDescription') ?></p>
-                    <a href="<?= $adminLink ?>create" class="btn btn-primary">
+                    <button type="button"
+                            class="btn btn-primary"
+                            hx-get="<?= $adminLink ?>create-period-modal"
+                            hx-target="#modalContainer"
+                            hx-swap="innerHTML">
                         <i data-lucide="plus" class="me-2"></i><?= lang('PayrollPeriods.createFirstPeriod') ?>
-                    </a>
+                    </button>
                 </div>
             <?php endif; ?>
         </div>

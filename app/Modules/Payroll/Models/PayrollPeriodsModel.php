@@ -14,6 +14,7 @@ class PayrollPeriodsModel extends Model
 
     protected $allowedFields = [
         'hash_id',
+        'work_entry_batch_id',
         'period_name',
         'period_year',
         'period_month',
@@ -25,6 +26,7 @@ class PayrollPeriodsModel extends Model
 
     protected $validationRules = [
         'period_name' => 'required|max_length[255]',
+        'work_entry_batch_id' => 'permit_empty|integer',
         'period_year' => 'required|integer|greater_than[2020]|less_than_equal_to[2050]',
         'period_month' => 'required|integer|greater_than[0]|less_than[13]',
         'start_date' => 'required|valid_date',
@@ -244,27 +246,27 @@ class PayrollPeriodsModel extends Model
      */
     public function getPaginatedPeriods(int $perPage = 20, array $filters = []): array
     {
-        $builder = $this->builder();
+        $this->resetQuery();
         
         if (!empty($filters['year'])) {
-            $builder->where('period_year', $filters['year']);
+            $this->where('period_year', $filters['year']);
         }
         
         if (!empty($filters['status'])) {
-            $builder->where('status', $filters['status']);
+            $this->where('status', $filters['status']);
         }
         
         if (!empty($filters['search'])) {
-            $builder->groupStart()
+            $this->groupStart()
                    ->like('period_name', $filters['search'])
                    ->orLike('period_year', $filters['search'])
                    ->groupEnd();
         }
         
-        $total = $builder->countAllResults(false);
-        $periods = $builder->orderBy('period_year', 'DESC')
-                          ->orderBy('period_month', 'DESC')
-                          ->paginate($perPage);
+        $total = $this->countAllResults(false);
+        $periods = $this->orderBy('period_year', 'DESC')
+            ->orderBy('period_month', 'DESC')
+            ->paginate($perPage);
         
         return [
             'periods' => $periods,

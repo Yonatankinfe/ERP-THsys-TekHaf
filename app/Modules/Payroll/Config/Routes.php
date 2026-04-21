@@ -119,7 +119,10 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Payroll\Controllers'], s
         $routes->group('work-entries', static function ($routes) {
             $routes->get('/', 'WorkEntriesController::index', ['as' => 'payroll-work-entries-list']);
             $routes->get('generate-modal', 'WorkEntriesController::loadGenerateModal', ['as' => 'payroll-work-entries-generate-modal']);
+            $routes->get('regenerate-modal', 'WorkEntriesController::loadRegenerateModal', ['as' => 'payroll-work-entries-regenerate-modal']);
             $routes->get('mass-approve-modal', 'WorkEntriesController::massApproveModal', ['as' => 'payroll-work-entries-mass-approve-modal']);
+            $routes->get('mass-unapprove-modal', 'WorkEntriesController::massUnapproveModal', ['as' => 'payroll-work-entries-mass-unapprove-modal']);
+            $routes->post('mass-unapprove', 'WorkEntriesController::massUnapprove', ['as' => 'payroll-work-entries-mass-unapprove']);
             $routes->get('employee-approve-modal', 'WorkEntriesController::employeeApproveModal', ['as' => 'payroll-work-entries-employee-approve-modal']);
             $routes->post('generate', 'WorkEntriesController::generateEntries', ['as' => 'payroll-work-entries-generate']);
             $routes->get('show/(:segment)', 'WorkEntriesController::show/$1', ['as' => 'payroll-work-entries-show']);
