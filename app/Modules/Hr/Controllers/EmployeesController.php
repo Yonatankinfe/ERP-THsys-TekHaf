@@ -507,7 +507,7 @@ class EmployeesController extends AdminController
                 ->join('benefit_types bt', 'bt.id = eb.benefit_type_id')
                 ->whereIn('eb.employee_id', $employeeIds)
                 ->where('eb.status', 'Active')
-                ->where('deleted_at IS NULL')
+                ->where('eb.deleted_at IS NULL')
                 ->where('bt.status', 'Active')
                 ->where('eb.effective_date <=', date('Y-m-d'))
                 ->groupStart()
