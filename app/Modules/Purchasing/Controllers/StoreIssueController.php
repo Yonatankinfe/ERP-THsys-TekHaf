@@ -17,13 +17,12 @@ use App\Modules\Items\Models\ItemModel;
 use App\Modules\Departments\Models\DepartmentsModel;
 use App\Modules\Production\Models\ProductionOrderModel;
 use App\Modules\Inventory\Models\WarehouseLocationModel;
-use App\Modules\RawMaterials\Models\RawMaterialLedgerModel;
+use App\Modules\Inventory\Models\RawMaterialLedgerModel;
 
 use Bonfire\Core\AdminController;
 use CodeIgniter\HTTP\RedirectResponse;
 use Config\Services;
-use App\Modules\Purchasing\Entities\StoreIssueVoucher;
-
+use App\Modules\Purchasing\Entities\StoreIssue;
 
 /**
  * Handles the logic for Store Issue Vouchers (SIV), including approval.
@@ -273,9 +272,6 @@ class StoreIssueController extends AdminController
         return $this->response->setJSON(['data' => $dataSet]);
     }
 
-
-
-
     /**
      * Display the form to create a new SIV.
      */
@@ -285,7 +281,7 @@ class StoreIssueController extends AdminController
         // We will pass an empty object for a new form.
         $userId = auth()->id();
 
-        $siv = new StoreIssueVoucher();
+        $siv = new StoreIssue();
         $requestor = $this->userModel->find($userId);
         $departments = $this->departmentModel
             ->orderBy('title', 'ASC')

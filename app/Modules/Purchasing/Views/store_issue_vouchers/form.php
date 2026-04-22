@@ -31,13 +31,8 @@ class="back">&larr;
 <a href="<?= url_to('store-issue-voucher-show', $siv->hash_id) ?>" class="d-inline-flex align-items-center btn btn-outline-primary text-decoration-none px-3 rounded-pill"><?= lang('Purchasing.show') ?></a>
 </div>
 <?php endif ?>
-
-
 </div>
 </x-page-head>
-
-
-
 
 <div id="hx_response"></div>
 <form id="myForm" method="POST" autocomplete="off" hx-post="<?= $adminLink . 'save' ?>" hx-target="#hx_response" hx-swap="innerHTML" class="needs-validation" novalidate>
@@ -56,8 +51,6 @@ class="back">&larr;
     <input type="hidden" name="issued_by" id="issued_by" value="<?= $siv->issued_by ?>">
 <?php endif; ?>
 
-
-
 <x-admin-box>
 
     <div class="row">
@@ -67,7 +60,6 @@ class="back">&larr;
         <label for="issued_by_name" class="form-label"><?= lang('Purchasing.labelIssuedBy') ?></label>
         <input type="text" class="form-control" id="issued_by_name" name="issued_by_name" placeholder="<?= lang('Purchasing.labelIssuedBy') ?>" value="<?= $requestor->first_name ?> <?= $requestor->last_name ?>" readonly <?= $isEditable ? '' : 'disabled' ?>>
         </div>
-
 
         <div class="mb-3">
             <label for="department_id" class="form-label"><?= lang('Purchasing.labelIssuedTo') ?></label>
@@ -80,8 +72,6 @@ class="back">&larr;
             <?php endforeach; ?>
             </select>
         </div>
-
-
         </div>
 
         <div class="col-md-4">
@@ -102,8 +92,7 @@ class="back">&larr;
             <label for="reference_number" class="form-label"><?= lang('Purchasing.labelSIVNumber') ?></label>
             <input type="text" class="form-control" id="reference_number" name="reference_number" placeholder="<?= lang('Purchasing.labelSIVNumber') ?>" value="<?= old('reference_number', $siv->reference_number ?? $requisitionNumber) ?>" readonly <?= $isEditable ? '' : 'disabled' ?>>
             </div>
-        </div>
-        
+        </div>        
     </div>
 </x-admin-box>
 
@@ -114,7 +103,6 @@ class="back">&larr;
 <label for="item_type" class="form-label"><?= lang('Purchasing.labelItemCategory') ?></label>
 
 <select class="form-select" id="item_type" name="item_type" required>
-    <option value="raw_material" <?= isset($siv->item_type) && $siv->item_type == 'raw_material' ? 'selected' : '' ?>>Raw Material</option>
     <option value="finished_goods" <?= isset($siv->item_type) && $siv->item_type == 'finished_goods' ? 'selected' : '' ?>>Finished Goods</option>
     <option value="consumable" <?= isset($siv->item_type) && $siv->item_type == 'consumable' ? 'selected' : '' ?>>Consumable</option>
     <option value="equipment" <?= isset($siv->item_type) && $siv->item_type == 'equipment' ? 'selected' : '' ?>>Equipment</option>
@@ -122,11 +110,8 @@ class="back">&larr;
 
 </div>
 </div>
-
 </div>
-
 <x-admin-box>
-
 <div class="row pb-2 mb-2">
 <div class="col-md-2"><label class="form-label text-uppercase"><?= lang('Purchasing.labelMaterialCode') ?></label></div>        
 <div class="col-md-4"><label class="form-label text-uppercase"><?= lang('Purchasing.labelMaterialDescription') ?></label></div>       
@@ -134,7 +119,6 @@ class="back">&larr;
 <div class="col-md-1"><label class="form-label text-uppercase"><?= lang('Purchasing.labelMaterialQty') ?></label></div>
 <div class="col-md-2"><label class="form-label text-uppercase"><?= lang('Purchasing.labelWarehouseLocation') ?></label></div>
 </div>
-
 
 <div id="siv-items-container">
 <!-- Dynamic item rows will be added here via HTMX -->
@@ -162,12 +146,9 @@ class="back">&larr;
                     <input type="text" class="form-control itemquantity" name="itemquantity[]" id="itemquantity_<?= $index + 1 ?>" placeholder="<?= lang('Purchasing.labelMaterialQty') ?>" value="<?= esc($item->quantity_issued) ?? '1' ?>" min="1" required>
                 </div>
 
-                <div class="col-md-2 mb-2">
-                    
+                <div class="col-md-2 mb-2">                    
                 <select class="form-control warehouselocation" name="warehouselocation[]" id="warehouselocation_<?= $index + 1 ?>">
                     <option value="0">Select location</option>
-
-
                     <?php if (!empty($locations)): ?>
                         <?php foreach ($locations as $location) : ?>
                         <option value="<?= $location->id ?>" <?= old('warehouse_location_id', $item->warehouse_location_id ?? '') == $location->id ? 'selected' : '' ?>>
@@ -177,9 +158,7 @@ class="back">&larr;
                     <?php endif; ?>
 
                 </select>                    
-                </div>                
-
-
+                </div>
                 <div class="col-md-1 mb-2">
                     <span name="remove" id="<?= $index + 1 ?>" class="text-danger remove" onclick="this.closest('.row').remove();"><span class="fas fa-trash-alt"></span></span>
                 </div>
@@ -223,16 +202,13 @@ class="back">&larr;
                 <?php endif; ?>
             </select>  
 
-        </div> 
-
-
+        </div>
         <div class="col-md-1 mb-2"> </div>
         </div>
         <input type="hidden" name="next_item_index" id="next_item_index" value="2">
 
     <?php endif; ?>
 </div>
-
 
 <?php if ($isEditable): ?>
 <div class="mt-3 text-center">
@@ -262,20 +238,14 @@ hx-include="#next_item_index"
 </x-button-container>
 
 </x-admin-box>
-
-
 </form>
 
-
 <?= $this->endSection() ?>
-
-
 
 <?php $this->section('scripts') ?>
 
 <?= asset_link('admin/jqueryui/jquery-ui.min.css', 'css') ?>
 <?= asset_link('admin/jqueryui/jquery-ui.min.js', 'js') ?>
-
 
 <script>
 
@@ -337,16 +307,13 @@ hx-include="#next_item_index"
 
 </script>
 
-
 <script>
 
 <?php
-
 $today = date('Y-m-d', strtotime("today"));
 $startDate = date('Y-m-d', strtotime("-5 years"));
 $endDate = date('Y-m-d', strtotime("today"));
 $endDateForDueDate = date('Y-m-d', strtotime("+60 days"));
-
 ?>
 
 flatpickr("#issue_date", {
@@ -361,8 +328,6 @@ flatpickr("#issue_date", {
   });
 
 </script>
-
-
 
 <script>
     // Add event listener for `hx:beforeRequest`
@@ -395,6 +360,5 @@ flatpickr("#issue_date", {
     });
 
 </script>
-
 
 <?php $this->endSection() ?>
