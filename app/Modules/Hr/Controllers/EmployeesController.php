@@ -409,46 +409,46 @@ class EmployeesController extends AdminController
      * Show Employee Print Selector Page (opens in new tab)
      * Updated with modal-style column selector + proper data formatting
      */
-    public function printEmployeeList()
+  public function printEmployeeList()
     {
         $columnOptions = [
-            'full_name'           => 'Full Name',
-            'grand_father_name'   => 'Grand Father Name',
-            'gender'              => 'Gender',
-            'job_title_display'   => 'Position',
-            'basic_salary'        => 'Base Salary',
-            'pension_rule_code'   => 'Is Under Pension',
-            'employee_code'       => 'Employee Code',
-            'employee_number'     => 'Employee Number',
-            'employment_status'   => 'Employment Status',
-            'branch_name'         => 'Branch',
-            'department_display'  => 'Department',
-            'date_of_birth'       => 'Date of Birth',
+            'full_name' => 'Full Name',
+            'grand_father_name' => 'Grand Father Name',
+            'gender' => 'Gender',
+            'job_title_display' => 'Position',
+            'basic_salary' => 'Base Salary',
+            'pension_rule_code' => 'Is Under Pension',
+            'employee_code' => 'Employee Code',
+            'employee_number' => 'Employee Number',
+            'employment_status' => 'Employment Status',
+            'branch_name' => 'Branch',
+            'department_display' => 'Department',
+            'date_of_birth' => 'Date of Birth',
             'place_of_assignment' => 'Place of Assignment',
-            'marital_status'      => 'Marital Status',
-            'nationality'         => 'Nationality',
-            'national_id_number'  => 'National ID Number',
-            'physical_status'     => 'Physical Status',
-            'postal_address'      => 'Postal Address',
-            'telephone_number'    => 'Telephone Number',
-            'company_id_number'   => 'Company ID Number',
-            'file_number'         => 'File Number',
-            'tin_number'          => 'TIN Number',
+            'marital_status' => 'Marital Status',
+            'nationality' => 'Nationality',
+            'national_id_number' => 'National ID Number',
+            'physical_status' => 'Physical Status',
+            'postal_address' => 'Postal Address',
+            'telephone_number' => 'Telephone Number',
+            'company_id_number' => 'Company ID Number',
+            'file_number' => 'File Number',
+            'tin_number' => 'TIN Number',
             'primary_bank_account' => 'Primary Bank Account',
-            'cell_phone'          => 'Cell Phone',
-            'supervisor_name'     => 'Supervisor Name',
-            'language'            => 'Language',
-            'secondary_email'     => 'Secondary Email',
-            'orientation'         => 'Orientation',
-            'induction'           => 'Induction',
+            'cell_phone' => 'Cell Phone',
+            'supervisor_name' => 'Supervisor Name',
+            'language' => 'Language',
+            'secondary_email' => 'Secondary Email',
+            'orientation' => 'Orientation',
+            'induction' => 'Induction',
             'hire_date_formatted' => 'Hire Date',
-            'tenure'              => 'Tenure',
-            'terminated_date'     => 'Terminated Date',
-            'terminated_reason'   => 'Terminated Reason',
-            'grade'               => 'Grade',
+            'tenure' => 'Tenure',
+            'terminated_date' => 'Terminated Date',
+            'terminated_reason' => 'Terminated Reason',
+            'grade' => 'Grade',
             'contract_working_days' => 'Contract Working Days',
+            'benefits' => 'Benefits',                   
         ];
-
         $defaultColumns = ['full_name', 'gender', 'job_title_display', 'basic_salary'];
 
         // Get data
@@ -464,7 +464,6 @@ class EmployeesController extends AdminController
         $primaryBankMap = [];
         if (!empty($employees)) {
             $employeeIds = array_map(fn($emp) => $emp->id, $employees);
-
             $db = \Config\Database::connect();
             $bankResults = $db->table('employee_bank eb')
                 ->select('eb.employee_id, eb.account_number, b.name as bank_name')
@@ -474,23 +473,73 @@ class EmployeesController extends AdminController
                 ->where('eb.status', 'Active')
                 ->get()
                 ->getResult();
-
             foreach ($bankResults as $bank) {
                 $primaryBankMap[$bank->employee_id] = trim($bank->bank_name . ' - ' . $bank->account_number);
             }
         }
-
-        // Attach to each employee object so the print view can use $employee->primary_bank_account
         foreach ($employees as $emp) {
             $emp->primary_bank_account = $primaryBankMap[$emp->id] ?? 'N/A';
         }
         // ============================================================================
 
+        // ==================== NEW: FETCH ALL ACTIVE BENEFIT TYPES (for dynamic columns) ====================
+        // These will become individual columns when user selects "Benefits"
+        $allBenefitTypes = [];
+        $allBenefitNames = [];
+        $benefitTypesModel = new \App\Modules\Payroll\Models\BenefitTypesModel();
+        $allBenefitTypes = $benefitTypesModel
+            ->where('status', 'Active')
+            ->orderBy('name', 'ASC')
+            ->findAll();
+        $allBenefitNames = array_map(fn($bt) => $bt->name, $allBenefitTypes);
+        // ==================================================================================================
+
+        // ==================== NEW: PRE-FETCH EMPLOYEE BENEFITS (per-benefit map) ====================
+        // Uses employee_benefits + benefit_types
+        // Amount = benefit_types.default_amount (explicitly ignores employee_benefits.amount)
+        // Each employee gets: benefit_amounts[benefit_name] = formatted default amount
+        $benefitsMap = [];
+        if (!empty($employees)) {
+            $employeeIds = array_map(fn($emp) => $emp->id, $employees);
+            $db = \Config\Database::connect();
+            $benefitResults = $db->table('employee_benefits eb')
+                ->select('eb.employee_id, bt.name as benefit_name, bt.default_amount')
+                ->join('benefit_types bt', 'bt.id = eb.benefit_type_id')
+                ->whereIn('eb.employee_id', $employeeIds)
+                ->where('eb.status', 'Active')
+                ->where('bt.status', 'Active')
+                ->where('eb.effective_date <=', date('Y-m-d'))
+                ->groupStart()
+                    ->where('eb.end_date >=', date('Y-m-d'))
+                    ->orWhere('eb.end_date IS NULL')
+                ->groupEnd()
+                ->orderBy('bt.name', 'ASC')
+                ->get()
+                ->getResult();
+
+            foreach ($benefitResults as $ben) {
+                if (!isset($benefitsMap[$ben->employee_id])) {
+                    $benefitsMap[$ben->employee_id] = [];
+                }
+                $amount = $ben->default_amount !== null
+                    ? number_format((float)$ben->default_amount, 2)
+                    : '0.00';
+                $benefitsMap[$ben->employee_id][$ben->benefit_name] = $amount;
+            }
+        }
+
+        // Attach benefit map to each employee (replaces the old single-string $emp->benefits)
+        foreach ($employees as $emp) {
+            $emp->benefit_amounts = $benefitsMap[$emp->id] ?? [];
+        }
+        // ============================================================================
+
         $data = [
-            'adminLink'       => $this->adminLink,
-            'columnOptions'   => $columnOptions,
-            'defaultColumns'  => $defaultColumns,
-            'employees'       => $employees,
+            'adminLink' => $this->adminLink,
+            'columnOptions' => $columnOptions,
+            'defaultColumns' => $defaultColumns,
+            'employees' => $employees,
+            'allBenefitNames' => $allBenefitNames,   // ← passed to JS for dynamic columns
         ];
 
         return $this->render($this->viewPrefix . 'employees/print', $data);
