@@ -628,6 +628,10 @@ function showToast(message, type = 'info') {
 function loadCalendarData() {
     const month = document.getElementById('calendarMonth').value;
     const year = document.getElementById('calendarYear').value;
+    const employeeSearch = document.getElementById('employeeSearch').value.toLowerCase();
+    const departmentFilterEl = document.getElementById('departmentFilter');
+    const departmentFilter = departmentFilterEl ? departmentFilterEl.value : '';
+    const attendanceFilter = document.getElementById('attendanceFilter').value;
 
     document.getElementById('calendar-container').innerHTML = `
         <div class="text-center py-5">
@@ -645,6 +649,14 @@ function loadCalendarData() {
             if (typeof lucide !== 'undefined') {
                 lucide.createIcons();
             }
+
+            document.getElementById('employeeSearch').value = employeeSearch;
+            if (departmentFilterEl) {
+                departmentFilterEl.value = departmentFilter;
+            }
+            document.getElementById('attendanceFilter').value = attendanceFilter;
+
+            filterCalendar();
         })
         .catch(error => {
             console.error('Error loading calendar:', error);
@@ -746,7 +758,8 @@ function loadImportModal() {
 
 function filterCalendar() {
     const employeeSearch = document.getElementById('employeeSearch').value.toLowerCase();
-    const departmentFilter = document.getElementById('departmentFilter').value;
+    const departmentFilterEl = document.getElementById('departmentFilter');
+    const departmentFilter = departmentFilterEl ? departmentFilterEl.value : '';
     const attendanceFilter = document.getElementById('attendanceFilter').value;
     
     const employeeRows = document.querySelectorAll('.employee-row');
@@ -833,7 +846,10 @@ function checkCellAttendance(cell, attendanceFilter) {
 
 function clearFilters() {
     document.getElementById('employeeSearch').value = '';
-    document.getElementById('departmentFilter').value = '';
+    const departmentFilterEl = document.getElementById('departmentFilter');
+    if (departmentFilterEl) {
+        departmentFilterEl.value = '';
+    }
     document.getElementById('attendanceFilter').value = '';
     
     const employeeRows = document.querySelectorAll('.employee-row');
@@ -841,12 +857,19 @@ function clearFilters() {
         row.style.display = '';
     });
     
-    document.getElementById('filterSummary').style.display = 'none';
+    const filterSummary = document.getElementById('filterSummary');
+    if (filterSummary) {
+        filterSummary.style.display = 'none';
+    }
 }
 
 function updateFilterSummary(visibleCount, totalCount) {
     const filterSummary = document.getElementById('filterSummary');
     const filterSummaryText = document.getElementById('filterSummaryText');
+
+    if (!filterSummary || !filterSummaryText) {
+        return;
+    }
     
     if (visibleCount < totalCount) {
         filterSummaryText.textContent = `<?= lang('WorkEntries.showingEmployees') ?>`.replace(':visible', visibleCount).replace(':total', totalCount);
@@ -860,6 +883,9 @@ function loadDepartments() {
     const departments = <?= json_encode($departments ?? []) ?>;
     
     const departmentFilter = document.getElementById('departmentFilter');
+    if (!departmentFilter) {
+        return;
+    }
     departments.forEach(dept => {
         const option = document.createElement('option');
         option.value = dept.id;

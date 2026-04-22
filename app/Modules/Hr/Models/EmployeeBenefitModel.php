@@ -89,6 +89,7 @@ class EmployeeBenefitModel extends Model
     {
         return $this->where('employee_id', $employeeId)
                    ->where('status', 'Active')
+                   ->where('deleted_at IS NULL')
                    ->where('effective_date <=', date('Y-m-d'))
                    ->groupStart()
                    ->where('end_date >=', date('Y-m-d'))
@@ -108,6 +109,7 @@ class EmployeeBenefitModel extends Model
         $result = $this->selectSum('amount')
                       ->where('employee_id', $employeeId)
                       ->where('status', 'Active')
+                       ->where('deleted_at IS NULL')
                       ->where('effective_date <=', date('Y-m-d'))
                       ->groupStart()
                       ->where('end_date >=', date('Y-m-d'))
