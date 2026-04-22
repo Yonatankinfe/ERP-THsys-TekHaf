@@ -495,9 +495,13 @@ class PayrollGenerationService
         $pensionCalculation = $this->calculatePensionContributions($employee, $proratedBasicSalary);
         $providentFundCalculation = $this->calculateProvidentFundContributions($employee, $proratedBasicSalary);
 
-        $grossPay = $proratedBasicSalary - $absenceCalculation['absence_deduction'] + $overtimePay + $totalBenefits;
+        // Calculate original gross pay (without employer pension) for net pay calculation
+        $originalGrossPay = $proratedBasicSalary - $absenceCalculation['absence_deduction'] + $overtimePay + $totalBenefits;
+        
+        // Calculate gross pay WITH employer pension for reporting
+        $grossPay = $originalGrossPay + $pensionCalculation['employer_amount'];
 
-        $taxableIncome = $grossPay - $nonTaxableBenefits;
+        $taxableIncome = $originalGrossPay - $nonTaxableBenefits;
         $incomeTax = $this->calculateIncomeTax($taxableIncome);
         $otherDeductions = $this->calculateOtherDeductions($employee->id, $period);
 
@@ -515,7 +519,7 @@ class PayrollGenerationService
                           $otherDeductions['provident_fund_bank_balance_deduction'] + 
                           $otherDeductions['other_deductions'];
 
-        $netPay = $grossPay - $totalDeductions;
+        $netPay = $originalGrossPay - $totalDeductions;
 
         // Prepare payroll data
         $payrollData = [
@@ -1339,6 +1343,27 @@ class PayrollGenerationService
     }
 
     /**
+     * Regenerate payroll for a specific employee in a period
+     */
+    public function regeneratePayrollForEmployee(int $employeeId, PayrollPeriod $period, int $preparedBy): ?object
+    {
+        $existingSheet = $this->payrollSheetsModel
+            ->where('employee_id', $employeeId)
+            ->where('payroll_period_id', $period->id)
+            ->first();
+
+        if ($existingSheet) {
+            $this->payrollSheetsModel->delete($existingSheet->id);
+        }
+
+        $employee = $this->employeesModel->find($employeeId);
+        if (!$employee) {
+            throw new \Exception("Employee not found");
+        }
+
+        return $this->generatePayrollForEmployee($employee, $period, $preparedBy);
+    }
+    /**
      * Write a detailed log entry for an employee's payroll calculation.
      *
      * Output file: writable/logs/payroll-calculations-YYYY-mm-dd.log
@@ -1374,6 +1399,8 @@ class PayrollGenerationService
             $basicSalary = (float) ($payrollData['basic_salary'] ?? 0);
             $absenceDays = (int) ($absenceCalculation['absence_days'] ?? 0);
             $absenceDeduction = (float) ($absenceCalculation['absence_deduction'] ?? 0);
+            $employerPension = (float) ($pensionCalculation['employer_amount'] ?? 0);
+            $originalGrossPay = $grossPay - $employerPension;
 
             $lines = [];
             $lines[] = $prefix . '===== PAYROLL CALCULATION START =====';
@@ -1393,17 +1420,18 @@ class PayrollGenerationService
             $lines[] = $prefix . '🎁 Calculating taxable benefits...';
             $lines[] = $prefix . '🎁 Taxable Benefits: ' . number_format($taxableBenefits, 2) . ' ETB';
 
-            $lines[] = $prefix . '📈 Calculating Gross Pay...';
-            $lines[] = $prefix . '📈 Gross Pay = Basic Salary - Absence Deduction + Overtime Pay + Total Benefits';
-            $lines[] = $prefix . '📈 Gross Pay = ' . number_format($basicSalary, 2) . ' - ' . number_format($absenceDeduction, 2) . ' + ' . number_format($overtimePay, 2) . ' + ' . number_format($taxableBenefits, 2);
-            $lines[] = $prefix . '📈 Gross Pay: ' . number_format($grossPay, 2) . ' ETB';
+            $lines[] = $prefix . '📈 Calculating Gross Pay (with Employer Pension)...';
+            $lines[] = $prefix . '📈 Original Gross Pay (without employer pension): ' . number_format($originalGrossPay, 2) . ' ETB';
+            $lines[] = $prefix . '📈 Employer Pension Added: + ' . number_format($employerPension, 2) . ' ETB';
+            $lines[] = $prefix . '📈 Final Gross Pay (with employer pension): ' . number_format($grossPay, 2) . ' ETB';
+            $lines[] = $prefix . '📈 Note: Net Pay is calculated from Original Gross Pay (without employer pension)';
 
             $lines[] = $prefix . '🏦 Calculating Pension Contributions...';
             if (empty($pensionCalculation['rule_code']) && (float) ($pensionCalculation['employee_amount'] ?? 0) === 0.0) {
                 $lines[] = $prefix . '⚠️ No pension rule set, skipping pension calculation';
             } else {
                 $lines[] = $prefix . '💳 Pension Employee Amount: ' . number_format((float) ($pensionCalculation['employee_amount'] ?? 0), 2) . ' ETB';
-                $lines[] = $prefix . '💳 Pension Employer Amount: ' . number_format((float) ($pensionCalculation['employer_amount'] ?? 0), 2) . ' ETB';
+                $lines[] = $prefix . '💳 Pension Employer Amount (Added to Gross Pay): ' . number_format($employerPension, 2) . ' ETB';
             }
 
             $lines[] = $prefix . '💳 Calculating Provident Fund Contributions...';
@@ -1416,8 +1444,8 @@ class PayrollGenerationService
             }
 
             $lines[] = $prefix . '📊 Calculating Taxable Income...';
-            $lines[] = $prefix . '📊 Taxable Income = Gross Pay - Non-taxable Benefits';
-            $lines[] = $prefix . '📊 Taxable Income = ' . number_format($grossPay, 2) . ' - ' . number_format((float) ($pensionCalculation['employee_amount'] ?? 0), 2) . ' - ' . number_format((float) ($providentFundCalculation['employee_share_amount'] ?? 0), 2);
+            $lines[] = $prefix . '📊 Taxable Income = Original Gross Pay - Non-taxable Benefits';
+            $lines[] = $prefix . '📊 Taxable Income = ' . number_format($originalGrossPay, 2) . ' - ' . number_format((float) ($pensionCalculation['employee_amount'] ?? 0), 2);
             $lines[] = $prefix . '📊 Taxable Income: ' . number_format($taxableIncome, 2) . ' ETB';
 
             $lines[] = $prefix . '💸 Calculating Income Tax...';
@@ -1467,8 +1495,8 @@ class PayrollGenerationService
             $lines[] = $prefix . '🧮 Total Deductions: ' . number_format($totalDeductions, 2) . ' ETB';
 
             $lines[] = $prefix . '💰 Calculating Net Pay...';
-            $lines[] = $prefix . '💰 Net Pay = Gross Pay - Total Deductions';
-            $lines[] = $prefix . '💰 Net Pay = ' . number_format($grossPay, 2) . ' - ' . number_format($totalDeductions, 2);
+            $lines[] = $prefix . '💰 Net Pay = Original Gross Pay - Total Deductions';
+            $lines[] = $prefix . '💰 Net Pay = ' . number_format($originalGrossPay, 2) . ' - ' . number_format($totalDeductions, 2);
             $lines[] = $prefix . '💰 Net Pay: ' . number_format($netPay, 2) . ' ETB';
 
             $lines[] = $prefix . '💾 Saving payroll sheet to database...';
@@ -1485,25 +1513,4 @@ class PayrollGenerationService
         }
     }
 
-    /**
-     * Regenerate payroll for a specific employee in a period
-     */
-    public function regeneratePayrollForEmployee(int $employeeId, PayrollPeriod $period, int $preparedBy): ?object
-    {
-        $existingSheet = $this->payrollSheetsModel
-            ->where('employee_id', $employeeId)
-            ->where('payroll_period_id', $period->id)
-            ->first();
-
-        if ($existingSheet) {
-            $this->payrollSheetsModel->delete($existingSheet->id);
-        }
-
-        $employee = $this->employeesModel->find($employeeId);
-        if (!$employee) {
-            throw new \Exception("Employee not found");
-        }
-
-        return $this->generatePayrollForEmployee($employee, $period, $preparedBy);
-    }
 }
