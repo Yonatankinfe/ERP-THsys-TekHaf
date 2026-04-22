@@ -163,8 +163,8 @@ if (auth()->user()->can('maintenanceactivity.create') && in_array($request->stat
 
 <div class="row justify-content-end">
 <div class="col-auto">
-<?php if (isset($requisition->id)): ?>
-<?= renderStepper($requisition->approval_status, 'maintenance_request') ?>
+<?php if (isset($request->id)): ?>
+<?= renderStepper($request->status, 'maintenance_request') ?>
 
 <?php else: ?>
 <?= renderStepper('requested', 'maintenance_request') ?>  

@@ -1855,15 +1855,12 @@ class AuthGroups extends BonfireAuthGroups
             'maintenancerequest.list',
             'maintenancerequest.all_access',
             'maintenancerequest.view',
-            'maintenancerequest.start',
-
             'maintenanceactivity.list',
             'maintenanceactivity.view',
             'maintenanceactivity.create',
             'maintenanceactivity.edit',
 
             'maintenancereport.list',
-            'maintenancereport.settings',
             'maintenancereport.view',
             'vehicles.list',
             'vehicles.view',
@@ -1913,6 +1910,29 @@ class AuthGroups extends BonfireAuthGroups
             'purchaserequisitions.view',
             'purchaserequisitions.settings',                       
         ],
+
+        'maintenance_team_leader' => [
+            'admin.access',
+            'me.security',
+            'maintenancerequest.list',
+            'maintenancerequest.all_access',
+            'maintenancerequest.view',
+            'maintenanceactivity.list',
+            'maintenanceactivity.view',
+            'vehicles.list',
+            'vehicles.view',
+            'parts.list',
+            'parts.view',            
+            'items.list',
+            'items.view',            
+            'storerequisitions.create',
+            'storerequisitions.edit',
+            'storerequisitions.list',
+            'storerequisitions.view', 
+            'purchaserequisitions.list',
+            'purchaserequisitions.view',                    
+        ],      
+       
         'mechanic' => [
             'admin.access', 
             'me.security',
@@ -1922,7 +1942,6 @@ class AuthGroups extends BonfireAuthGroups
             'storerequisitions.view',
             'purchaserequisitions.list',
             'purchaserequisitions.view',
-            'purchaserequisitions.settings',
         ],
         'general_management' => [
             'admin.access', 
