@@ -5227,7 +5227,7 @@ class EmployeesController extends AdminController
             if (
                 $this->employeeBenefitModel
                     ->where("hash_id", $benefitHashId)
-                    ->delete()
+                    ->delete(null, true)
             ) {
                 return redirect()
                     ->to($this->adminLink . "edit/" . $employee->hash_id)
