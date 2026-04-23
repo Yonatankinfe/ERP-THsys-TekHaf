@@ -43,7 +43,7 @@ function toEthiopian($gregorianDate) {
 
 
 <?php
-    $fullName = trim(esc($employee->first_name . ' ' . $employee->father_name . ' ' . $employee->last_name));
+    $fullName = mb_strtoupper(esc($employee->first_name . ' ' . $employee->last_name . ' ' . $employee->grand_father_name));
     /** @var array $positionHistory */
     $positionHistory = $positionHistory ?? [];
     $currentAssignment = ! empty($positionHistory) ? end($positionHistory) : null;
