@@ -960,32 +960,16 @@ class PayrollGenerationService
                 'employer_amount' => 0,
             ];
         }
-        
-        // Default rates for active employees without specific pension rule
+
+        // Skip pension if no specific pension rule is selected
         if (!$pensionRuleCode) {
-            if (isset($employee->employment_status) && strtolower($employee->employment_status) === 'active') {
-                $employeeRate = 7.00;
-                $employerRate = 11.00;
-                
-                $employeeAmount = ($basicSalary * $employeeRate) / 100;
-                $employerAmount = ($basicSalary * $employerRate) / 100;
-                
-                return [
-                    'rule_code' => 'DEFAULT',
-                    'employee_rate' => $employeeRate,
-                    'employer_rate' => $employerRate,
-                    'employee_amount' => $employeeAmount,
-                    'employer_amount' => $employerAmount,
-                ];
-            } else {
-                return [
-                    'rule_code' => null,
-                    'employee_rate' => 0,
-                    'employer_rate' => 0,
-                    'employee_amount' => 0,
-                    'employer_amount' => 0,
-                ];
-            }
+            return [
+                'rule_code' => null,
+                'employee_rate' => 0,
+                'employer_rate' => 0,
+                'employee_amount' => 0,
+                'employer_amount' => 0,
+            ];
         }
 
         // Get specific pension rule

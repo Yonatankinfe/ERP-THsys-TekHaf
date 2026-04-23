@@ -824,7 +824,7 @@ class PayrollReportsController extends AdminController
                 default:
                     $headers = ['#', 'Employee Name', 'TIN', 'Branch', 'Department', 'Basic Salary',
                                 'Overtime Pay', 'Commission & Incentive', 'Gross Pay', 'Pension Employee', 'Pension Employer',
-                                'Taxable Income', 'Income Tax', 'Total Deductions', 'Net Pay'];
+                                'Taxable Income', 'Income Tax', 'Other Deductions','Total Deductions', 'Net Pay'];
                     $rows = [];
                     foreach ($sheets as $index => $s) {
                         $rows[] = [
@@ -841,6 +841,7 @@ class PayrollReportsController extends AdminController
                             $s->pension_employer_amount,
                             $s->taxable_income,
                             $s->income_tax,
+                            $s->other_deductions ?? 0,
                             $s->total_deductions,
                             $s->net_pay,
                         ];
@@ -991,7 +992,7 @@ class PayrollReportsController extends AdminController
         $headers = ['#', 'Employee Name', 'TIN', 'Branch', 'Department', 'Basic Salary',
                     'Expected Working', 'Pay per Day', 'Absence Days', 'Actual Worked Day', 'Actual Working (Birr)',
                     'Overtime Pay', 'Commission & Incentive', 'Gross Pay', 'Pension Employee', 'Pension Employer',
-                    'Taxable Income', 'Income Tax', 'Total Deductions', 'Net Pay'];
+                    'Taxable Income', 'Income Tax','Other Deductions', 'Total Deductions', 'Net Pay'];
 
         $startRow = $this->applyExportTemplate($sheet, 'Payroll Sheet', $period, count($headers));
         $headerRow = $this->writeGroupedTwoRowHeaders($sheet, $headers, [
@@ -1039,6 +1040,7 @@ class PayrollReportsController extends AdminController
             'pension_employer'    => 0,
             'taxable_income'      => 0,
             'income_tax'          => 0,
+            'other_deductions'    => 0,
             'total_deductions'    => 0,
             'net_pay'             => 0,
         ];
@@ -1070,13 +1072,14 @@ class PayrollReportsController extends AdminController
                         ($departmentTotals['pension_employer'] ?? 0),
                         ($departmentTotals['taxable_income'] ?? 0),
                         ($departmentTotals['income_tax'] ?? 0),
+                        ($departmentTotals['other_deductions'] ?? 0),
                         ($departmentTotals['total_deductions'] ?? 0),
                         ($departmentTotals['net_pay'] ?? 0),
                     ], null, 'A' . $row);
 
-                    $sheet->getStyle('A' . $row . ':T' . $row)->getFont()->setBold(true);
-                    $sheet->getStyle('A' . $row . ':T' . $row)->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)->getStartColor()->setARGB('FFF2F2F2');
-                    $sheet->getStyle('A' . $row . ':T' . $row)->getAlignment()->setVertical(\PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_CENTER);
+                    $sheet->getStyle('A' . $row . ':U' . $row)->getFont()->setBold(true);
+                    $sheet->getStyle('A' . $row . ':U' . $row)->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)->getStartColor()->setARGB('FFF2F2F2');
+                    $sheet->getStyle('A' . $row . ':U' . $row)->getAlignment()->setVertical(\PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_CENTER);
                     $sheet->getStyle('A' . $row)->getAlignment()->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER);
                     $row++;
                 }
@@ -1094,6 +1097,7 @@ class PayrollReportsController extends AdminController
                     'pension_employer'    => 0,
                     'taxable_income'      => 0,
                     'income_tax'          => 0,
+                    'other_deductions'    => 0,
                     'total_deductions'    => 0,
                     'net_pay'             => 0,
                 ];
@@ -1128,6 +1132,7 @@ class PayrollReportsController extends AdminController
                 $departmentTotals['pension_employer'] += (float) ($s->pension_employer_amount ?? 0);
                 $departmentTotals['taxable_income'] += (float) ($s->taxable_income ?? 0);
                 $departmentTotals['income_tax'] += (float) ($s->income_tax ?? 0);
+                $departmentTotals['other_deductions'] += (float) ($s->other_deductions ?? 0);
                 $departmentTotals['total_deductions'] += (float) ($s->total_deductions ?? 0);
                 $departmentTotals['net_pay'] += (float) ($s->net_pay ?? 0);
             }
@@ -1140,6 +1145,7 @@ class PayrollReportsController extends AdminController
             $grandTotals['gross_pay'] += (float) ($s->gross_pay ?? 0);
             $grandTotals['pension_employee'] += (float) ($s->pension_employee_amount ?? 0);
             $grandTotals['pension_employer'] += (float) ($s->pension_employer_amount ?? 0);
+           $grandTotals['other_deductions'] += (float) ($s->other_deductions ?? 0);
             $grandTotals['taxable_income'] += (float) ($s->taxable_income ?? 0);
             $grandTotals['income_tax'] += (float) ($s->income_tax ?? 0);
             $grandTotals['total_deductions'] += (float) ($s->total_deductions ?? 0);
@@ -1165,6 +1171,7 @@ class PayrollReportsController extends AdminController
                 $s->pension_employer_amount,
                 $s->taxable_income,
                 $s->income_tax,
+                $s->other_deductions ?? 0,
                 $s->total_deductions,
                 $s->net_pay,
             ], null, 'A' . $row);
@@ -1194,13 +1201,14 @@ class PayrollReportsController extends AdminController
                 ($departmentTotals['pension_employer'] ?? 0),
                 ($departmentTotals['taxable_income'] ?? 0),
                 ($departmentTotals['income_tax'] ?? 0),
+                ($departmentTotals['other_deductions'] ?? 0),
                 ($departmentTotals['total_deductions'] ?? 0),
                 ($departmentTotals['net_pay'] ?? 0),
             ], null, 'A' . $row);
 
-            $sheet->getStyle('A' . $row . ':T' . $row)->getFont()->setBold(true);
-            $sheet->getStyle('A' . $row . ':T' . $row)->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)->getStartColor()->setARGB('FFF2F2F2');
-            $sheet->getStyle('A' . $row . ':T' . $row)->getAlignment()->setVertical(\PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_CENTER);
+            $sheet->getStyle('A' . $row . ':U' . $row)->getFont()->setBold(true);
+            $sheet->getStyle('A' . $row . ':U' . $row)->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)->getStartColor()->setARGB('FFF2F2F2');
+            $sheet->getStyle('A' . $row . ':U' . $row)->getAlignment()->setVertical(\PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_CENTER);
             $sheet->getStyle('A' . $row)->getAlignment()->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER);
             $row++;
         }
@@ -1226,18 +1234,19 @@ class PayrollReportsController extends AdminController
             ($grandTotals['pension_employer'] ?? 0),
             ($grandTotals['taxable_income'] ?? 0),
             ($grandTotals['income_tax'] ?? 0),
+            ($grandTotals['other_deductions'] ?? 0),
             ($grandTotals['total_deductions'] ?? 0),
             ($grandTotals['net_pay'] ?? 0),
         ], null, 'A' . $row);
 
-        $sheet->getStyle('A' . $row . ':T' . $row)->getFont()->setBold(true);
-        $sheet->getStyle('A' . $row . ':T' . $row)->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)->getStartColor()->setARGB('FFE8F5E9');
-        $sheet->getStyle('A' . $row . ':T' . $row)->getAlignment()->setVertical(\PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_CENTER);
+        $sheet->getStyle('A' . $row . ':U' . $row)->getFont()->setBold(true);
+        $sheet->getStyle('A' . $row . ':U' . $row)->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)->getStartColor()->setARGB('FFE8F5E9');
+        $sheet->getStyle('A' . $row . ':U' . $row)->getAlignment()->setVertical(\PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_CENTER);
         $sheet->getStyle('A' . $row)->getAlignment()->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER);
         $row++;
 
         $endRow = $row - 1;
-        $this->applyMoneyNumberFormats($sheet, $headerRow + 1, $endRow, ['F', 'H', 'K', 'L', 'M', 'N', 'O', 'P', 'Q', 'R', 'S', 'T']);
+        $this->applyMoneyNumberFormats($sheet, $headerRow + 1, $endRow, ['F', 'H', 'K', 'L', 'M', 'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U']);
         $this->applyTableGrid($sheet, $startRow, $endRow, 1, count($headers));
         $this->autoSizeColumns($sheet, 1, count($headers));
     }

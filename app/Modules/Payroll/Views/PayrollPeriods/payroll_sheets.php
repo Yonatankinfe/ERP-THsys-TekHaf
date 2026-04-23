@@ -180,8 +180,8 @@
                 <div class="tab-pane fade show active" id="payroll-sheet" role="tabpanel">
                     <div class="p-4">
                         <div class="d-flex justify-content-between align-items-center mb-3">
-                            <h5 class="mb-0"><?= lang('Payroll.payrollSheetTitle') ?> (<?= count($sheets) ?>)</h5>
                             <div class="d-flex align-items-center gap-2">
+                                <h5 class="mb-0"><?= lang('Payroll.payrollSheetTitle') ?> (<?= count($sheets) ?>)</h5>
                                 <div style="min-width: 260px;">
                                     <input
                                         type="search"
@@ -190,48 +190,49 @@
                                         placeholder="Search employee name or code"
                                         autocomplete="off">
                                 </div>
-                                <?php if ($period->status === 'Draft' || $period->status === 'Processing'): ?>
-                                    <div class="btn-group" role="group">
-                                        <button class="btn btn-outline-primary btn-sm" onclick="selectAll()">
-                                            <i data-lucide="check-square" class="me-1" style="width: 14px; height: 14px;"></i>
-                                            <?= lang('Payroll.selectAll') ?>
-                                        </button>
-                                        <div class="dropdown">
-                                            <button class="btn btn-outline-secondary btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown">
-                                                <?= lang('Payroll.bulkActions') ?>
-                                            </button>
-                                            <ul class="dropdown-menu">
-                                                <li id="bulk-action-verified"><a class="dropdown-item" href="#" onclick="openBulkModal('Verified')">
-                                                    <i data-lucide="check" class="me-2" style="width: 16px; height: 16px;"></i><?= lang('Payroll.markAsVerified') ?>
-                                                </a></li>
-                                                <li id="bulk-divider-verified"><hr class="dropdown-divider"></li>
-                                                <li id="bulk-action-approved"><a class="dropdown-item" href="#" onclick="openBulkModal('Approved')">
-                                                    <i data-lucide="check-circle" class="me-2" style="width: 16px; height: 16px;"></i><?= lang('Payroll.markAsApproved') ?>
-                                                </a></li>
-
-                                                <li id="bulk-divider-approved-to-verify"><hr class="dropdown-divider"></li>
-
-                                                <li id="bulk-action-back-to-verify"><a class="dropdown-item" href="#" onclick="openBulkModal('BackToVerify')">
-                                                    <i data-lucide="corner-left-up" class="me-2" style="width: 16px; height: 16px;"></i>Back to Verify
-                                                </a></li>
-
-                                                <li id="bulk-divider-approved"><hr class="dropdown-divider"></li>
-
-                                                <li id="bulk-action-paid"><a class="dropdown-item" href="#" onclick="openBulkModal('Paid')">
-                                                    <i data-lucide="dollar-sign" class="me-2" style="width: 16px; height: 16px;"></i><?= lang('Payroll.markAsPaid') ?>
-                                                </a></li>
-
-                                                <li id="bulk-divider-paid-to-draft"><hr class="dropdown-divider"></li>
-
-                                                <li id="bulk-action-return-to-draft"><a class="dropdown-item" href="#" onclick="openBulkModal('Draft')">
-                                                    <i data-lucide="corner-left-down" class="me-2" style="width: 16px; height: 16px;"></i>Return to Draft
-                                                </a></li>
-                                            </ul>
-                                        </div>
-                                    </div>
-                                <?php elseif ($period->status === 'Locked'): ?>
-                                <?php endif; ?>
                             </div>
+
+                            <?php if ($period->status === 'Draft' || $period->status === 'Processing'): ?>
+                                <div class="btn-group" role="group">
+                                    <button class="btn btn-outline-primary btn-sm" onclick="selectAll()">
+                                        <i data-lucide="check-square" class="me-1" style="width: 14px; height: 14px;"></i>
+                                        <?= lang('Payroll.selectAll') ?>
+                                    </button>
+                                    <div class="dropdown">
+                                        <button class="btn btn-outline-secondary btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                                            <?= lang('Payroll.bulkActions') ?>
+                                        </button>
+                                        <ul class="dropdown-menu">
+                                            <li id="bulk-action-verified"><a class="dropdown-item" href="#" onclick="openBulkModal('Verified')">
+                                                <i data-lucide="check" class="me-2" style="width: 16px; height: 16px;"></i><?= lang('Payroll.markAsVerified') ?>
+                                            </a></li>
+                                            <li id="bulk-divider-verified"><hr class="dropdown-divider"></li>
+                                            <li id="bulk-action-approved"><a class="dropdown-item" href="#" onclick="openBulkModal('Approved')">
+                                                <i data-lucide="check-circle" class="me-2" style="width: 16px; height: 16px;"></i><?= lang('Payroll.markAsApproved') ?>
+                                            </a></li>
+
+                                            <li id="bulk-divider-approved-to-verify"><hr class="dropdown-divider"></li>
+
+                                            <li id="bulk-action-back-to-verify"><a class="dropdown-item" href="#" onclick="openBulkModal('BackToVerify')">
+                                                <i data-lucide="corner-left-up" class="me-2" style="width: 16px; height: 16px;"></i>Back to Verify
+                                            </a></li>
+
+                                            <li id="bulk-divider-approved"><hr class="dropdown-divider"></li>
+
+                                            <li id="bulk-action-paid"><a class="dropdown-item" href="#" onclick="openBulkModal('Paid')">
+                                                <i data-lucide="dollar-sign" class="me-2" style="width: 16px; height: 16px;"></i><?= lang('Payroll.markAsPaid') ?>
+                                            </a></li>
+
+                                            <li id="bulk-divider-paid-to-draft"><hr class="dropdown-divider"></li>
+
+                                            <li id="bulk-action-return-to-draft"><a class="dropdown-item" href="#" onclick="openBulkModal('Draft')">
+                                                <i data-lucide="corner-left-down" class="me-2" style="width: 16px; height: 16px;"></i>Return to Draft
+                                            </a></li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            <?php elseif ($period->status === 'Locked'): ?>
+                            <?php endif; ?>
                         </div>
                         
                         <?php if (!empty($sheets)): ?>

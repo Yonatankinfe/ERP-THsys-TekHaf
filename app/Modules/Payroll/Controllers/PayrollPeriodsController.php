@@ -2243,6 +2243,16 @@ class PayrollPeriodsController extends AdminController
             }
             $benefitTotalsBySheetId[$sheetId] = ($benefitTotalsBySheetId[$sheetId] ?? 0) + $amount;
         }
+
+        $getSheetValue = static function ($sheet, string $key, $default = null) {
+            if (is_object($sheet)) {
+                return $sheet->{$key} ?? $default;
+            }
+            if (is_array($sheet)) {
+                return $sheet[$key] ?? $default;
+            }
+            return $default;
+        };
         
         $headers = [
             'Employee Code',
@@ -2260,6 +2270,7 @@ class PayrollPeriodsController extends AdminController
             'Provident Fund Employee',
             'Provident Fund Employer',
             'Income Tax',
+            'Other Deductions',
             'Total Deductions',
             'Net Pay',
             'Status',
@@ -2279,24 +2290,25 @@ class PayrollPeriodsController extends AdminController
 
             $benefitTotal = (float) ($benefitTotalsBySheetId[$sheetId] ?? 0);
             $row = [
-                $sheet->employee_code ?? '',
+                $getSheetValue($sheet, 'employee_code', ''),
                 $employeeName,
-                number_format((float) ($sheet->basic_salary ?? 0), 2),
-                number_format((float) ($sheet->overtime_pay ?? 0), 2),
-                number_format((float) ($sheet->commission_and_incentive ?? 0), 2),
-                number_format((float) ($sheet->gross_pay ?? 0), 2),
+                number_format((float) $getSheetValue($sheet, 'basic_salary', 0), 2),
+                number_format((float) $getSheetValue($sheet, 'overtime_pay', 0), 2),
+                number_format((float) $getSheetValue($sheet, 'commission_and_incentive', 0), 2),
+                number_format((float) $getSheetValue($sheet, 'gross_pay', 0), 2),
                 number_format($benefitTotal, 2),
             ];
             
             $row = array_merge($row, [
-                number_format((float) ($sheet->pension_employee_amount ?? 0), 2),
-                number_format((float) ($sheet->pension_employer_amount ?? 0), 2),
-                number_format((float) ($sheet->provident_fund_employee_share_amount ?? 0), 2),
-                number_format((float) ($sheet->provident_fund_employer_share_amount ?? 0), 2),
-                number_format((float) ($sheet->income_tax_with_provident_fund ?? 0), 2),
-                number_format((float) ($sheet->total_deductions ?? 0), 2),
-                number_format((float) ($sheet->net_pay ?? 0), 2),
-                $sheet->status,
+                number_format((float) $getSheetValue($sheet, 'pension_employee_amount', 0), 2),
+                number_format((float) $getSheetValue($sheet, 'pension_employer_amount', 0), 2),
+                number_format((float) $getSheetValue($sheet, 'provident_fund_employee_share_amount', 0), 2),
+                number_format((float) $getSheetValue($sheet, 'provident_fund_employer_share_amount', 0), 2),
+                number_format((float) $getSheetValue($sheet, 'income_tax_with_provident_fund', 0), 2),
+                number_format((float) $getSheetValue($sheet, 'other_deductions', 0), 2),
+                number_format((float) $getSheetValue($sheet, 'total_deductions', 0), 2),
+                number_format((float) $getSheetValue($sheet, 'net_pay', 0), 2),
+                $getSheetValue($sheet, 'status', ''),
             ]);
 
             fputcsv($output, $row);
