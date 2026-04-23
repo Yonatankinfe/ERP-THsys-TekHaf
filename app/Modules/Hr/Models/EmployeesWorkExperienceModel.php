@@ -12,7 +12,7 @@ class EmployeesWorkExperienceModel extends Model
     protected $table          = 'work_experience_employees';
     protected $primaryKey     = 'id';
     protected $returnType     = 'object'; // default array
-    protected $useSoftDeletes = true;
+    protected $useSoftDeletes = false;
 
     // should match the categories rule in_list
     public $employeeCategories   = [];

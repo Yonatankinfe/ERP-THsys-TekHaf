@@ -9,7 +9,7 @@ class EducationModel extends Model
     protected $table          = 'education_history';
     protected $primaryKey     = 'id';
     protected $returnType     = 'array'; // Changed to object if needed Signup::class
-    protected $useSoftDeletes = true;
+    protected $useSoftDeletes = false;
 
     protected $allowedFields = [
         'id',

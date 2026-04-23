@@ -8,7 +8,7 @@ class SignupModel extends Model
     protected $table          = 'applicants';
     protected $primaryKey     = 'id';
     protected $returnType     = 'array'; // Changed to object if needed Signup::class
-    protected $useSoftDeletes = true;
+    protected $useSoftDeletes = false;
 
     protected $allowedFields = [
         'id',

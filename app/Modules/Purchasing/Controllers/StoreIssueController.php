@@ -41,6 +41,7 @@ class StoreIssueController extends AdminController
     public $today;
 
     protected $adminLink;
+    protected $backLink;
 
     protected $theme = 'Admin';
     protected $viewPrefix = 'App\Modules\Purchasing\Views\\';
@@ -68,6 +69,7 @@ class StoreIssueController extends AdminController
 
         /** user code below */
         $this->adminLink = site_url(ADMIN_AREA . '/purchasing/store-issues/');
+        $this->backLink = site_url(ADMIN_AREA . '/purchasing/store-issues');
         
     }
 
@@ -310,6 +312,7 @@ class StoreIssueController extends AdminController
 			'now' => $this->now,
 			'today' => $this->today,
             'adminLink' => $this->adminLink,
+            'backLink' => $this->backLink,
         ];
         
         return $this->render($this->viewPrefix . 'store_issue_vouchers/form', $data);
@@ -393,6 +396,7 @@ class StoreIssueController extends AdminController
 			'now' => $this->now,
 			'today' => $this->today,
             'adminLink' => $this->adminLink,
+            'backLink' => $this->backLink,
         ];
         
         return $this->render($this->viewPrefix . 'store_issue_vouchers/form', $data);
@@ -465,17 +469,12 @@ class StoreIssueController extends AdminController
             'now' => $this->now,
             'today' => $this->today,
             'adminLink' => $this->adminLink,
+            'backLink' => $this->backLink,
         ];
 
         return $this->render($this->viewPrefix . 'store_issue_vouchers/show', $data);                
        
     }
-
-
-
-  
-
-
 
 	/**
      * Handles the HTMX request to add a new item row to the form.
