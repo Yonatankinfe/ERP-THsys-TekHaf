@@ -110,8 +110,7 @@ class="back">&larr;
         <h5><?= $company->company_name ?? '' ?></h5>
         <p>
           <?= $company->address ?? '' ?><br>
-          Email<?= lang('Purchasing.colon') ?> <?= $company->email ?? '' ?><br>
-          Phone<?= lang('Purchasing.colon') ?> <?= $company->phone_primary ?? '' ?>
+          Email<?= lang('Purchasing.colon') ?> <?= $company->email ?? '' ?>
         </p>
       </div>
     </div>

@@ -146,7 +146,7 @@
         <p>
           <?= $company->address ?? '' ?><br>
           Email<?= lang('Purchasing.colon') ?> <?= $company->email ?? '' ?><br>
-          Phone<?= lang('Purchasing.colon') ?> <?= $company->telephone_number ?? '' ?>
+          <span class="d-none">Phone<?= lang('Purchasing.colon') ?> <?= $company->telephone_number ?? '' ?> </span>
         </p>
       </div>
     </div>

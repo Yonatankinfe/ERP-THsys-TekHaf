@@ -131,8 +131,7 @@ hx-swap='innerHTML' _='on htmx:afterOnLoad wait 5ms then add .show to #modal the
         <h5>TEKHAF TRADING PLC</h5>
         <p>
           Kirkos Sub City Woreda 02<br>
-          Email<?= lang('Purchasing.colon') ?> info@tekhaftrading.com<br>
-          Phone<?= lang('Purchasing.colon') ?> +251 11 470 3793
+          Email<?= lang('Purchasing.colon') ?> info@tekhaftrading.com
         </p>
       </div>
     </div>
