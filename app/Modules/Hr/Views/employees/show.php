@@ -176,6 +176,18 @@ function toEthiopian($gregorianDate) {
         <div class="col-12">
             <h3 class="fs-5 fw-semibold text-dark mb-3 border-bottom pb-2"><?= lang('Hr.personalInformation') ?></h3>
             <div class="row gy-3">
+
+                <!-- Employee Code -->
+                <div class="col-sm-3 profile-info-label"><?= lang('Hr.employeeCode') ?></div>
+                <div class="col-sm-9">
+                    <span><?= esc($employee->employee_code ?? '-') ?></span>
+                    <?php if (! empty($employee->employee_code)): ?>
+                        <?= copyBtn((string) $employee->employee_code, 'Copy employee code') ?>
+                    <?php endif; ?>
+                </div>
+
+
+                
                 <?php if (!empty($employee->date_of_birth) && $employee->date_of_birth !== '0000-00-00'): ?>
                     <div class="col-sm-3 profile-info-label"><?= lang('Hr.dateOfBirth') ?></div>
                     <div class="col-sm-9">
@@ -203,14 +215,7 @@ function toEthiopian($gregorianDate) {
                     </div>
                 <?php endif; ?>
 
-                <!-- Employee Code -->
-                <div class="col-sm-3 profile-info-label"><?= lang('Hr.employeeCode') ?></div>
-                <div class="col-sm-9">
-                    <span><?= esc($employee->employee_code ?? '-') ?></span>
-                    <?php if (! empty($employee->employee_code)): ?>
-                        <?= copyBtn((string) $employee->employee_code, 'Copy employee code') ?>
-                    <?php endif; ?>
-                </div>
+
 
                 <!-- Grade (using current assignment) -->
                 <?php if (! empty($currentAssignment)): ?>
