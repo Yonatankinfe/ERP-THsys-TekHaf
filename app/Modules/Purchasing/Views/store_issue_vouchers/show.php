@@ -39,19 +39,11 @@ class="back">&larr;
 
   </ul>
 </div>
-
-
 </div>
-
 </div>
 </x-page-head>
 
-
-
-
-
 <x-admin-box>
-
 <!-- Header Section -->
     <div class="d-flex justify-content-between align-items-center mb-4">
       <div>
@@ -62,8 +54,7 @@ class="back">&larr;
         <h5>ZELAKI MANUFACTURING PLC</h5>
         <p>
           Mekelle Adi Haki<br>
-          Email<?= lang('Purchasing.colon') ?> info@tekhafaluminium.com<br>
-          Phone<?= lang('Purchasing.colon') ?> +251 11 470 3793
+          Email<?= lang('Purchasing.colon') ?> info@tekhafaluminium.com
         </p>
       </div>
     </div>
@@ -72,7 +63,6 @@ class="back">&larr;
     <?= view('App\Modules\Purchasing\Views\store_issue_vouchers\_header_info', ['department' => $department, 'issuer' => $issuer, 'siv' => $siv, 'adminLink' => $adminLink]) ?>
 
 </x-admin-box>
-
 
 <x-admin-box>
 <h5 class="mb-3"><?= lang('Purchasing.items') ?></h5>    
