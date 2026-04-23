@@ -74,7 +74,7 @@ if (!is_null($employee->id ?? null)) {
             <input type="text" id="first_name" name="first_name" 
                 class="form-control border-0 shadow-none px-3 fw-bold"
                 placeholder="<?= lang('Hr.firstName') ?>"
-                value="<?= old('first_name', $user->first_name ?? '') ?>" required>
+                value="<?= old('first_name', mb_strtoupper($user->first_name) ?? '') ?>" onblur="this.value=this.value.toUpperCase()" required>
         </div>
 
         <div class="col-md-3">
@@ -82,7 +82,7 @@ if (!is_null($employee->id ?? null)) {
             <input type="text" id="last_name" name="last_name" 
                 class="form-control border-0 shadow-none px-3 fw-bold"
                 placeholder="<?= lang('Hr.fatherName') ?>"
-                value="<?= old('last_name', $user->last_name ?? '') ?>" required>
+                value="<?= old('last_name', mb_strtoupper($user->last_name) ?? '') ?>" onblur="this.value=this.value.toUpperCase()" required>
         </div>
 
         <div class="col-md-3">
@@ -90,7 +90,7 @@ if (!is_null($employee->id ?? null)) {
             <input type="text" id="grand_father_name" name="grand_father_name" 
                 class="form-control border-0 shadow-none px-3 fw-bold"
                 placeholder="<?= lang('Hr.grandFatherName') ?>"
-                value="<?= old('grand_father_name', $employee->grand_father_name ?? '----') ?>" required>
+                value="<?= old('grand_father_name', mb_strtoupper($employee->grand_father_name) ?? '----') ?>" onblur="this.value=this.value.toUpperCase()" required>
         </div>
     </div>
 
