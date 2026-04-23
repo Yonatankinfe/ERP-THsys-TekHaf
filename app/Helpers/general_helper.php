@@ -583,8 +583,8 @@ if (!function_exists('formatDuration')) {
                 ],
                 // 'draft','requested','in_progress','ready_for_inspection','rework_required','completed','cancelled'
                 'maintenance_request' => [
-                    'draft' => 'Request',
-                    'requested' => 'Assignment',
+                    'draft' => 'Draft',
+                    'requested' => 'Request',
                     'in_progress' => ' In Progress',
                     //'ready_for_inspection' => 'Ready',
                     //'rework_required' => 'Rework',
@@ -616,6 +616,80 @@ if (!function_exists('formatDuration')) {
 
             return $html;
         }
+    }
+
+
+/**
+ * Calculates working hours, excluding Sundays (Day 7).
+ * Assumes 8:30 - 17:30 for all working days.
+ */
+function calculateWorkingHours($start, $end) {
+    // You can adjust these if Saturday has different hours
+    $workStart = "08:30:00";
+    $workEnd = "17:30:00";
+    
+    $startDate = new DateTime($start);
+    $endDate = new DateTime($end);
+    
+    $hours = 0;
+    
+    while($startDate < $endDate) {
+        $currentDay = $startDate->format('N'); // 1 (Mon) to 7 (Sun)
+        
+        // Count Monday to Saturday (1-6), Exclude Sunday (7)
+        if ($currentDay <= 6) {
+            $dayStart = clone $startDate;
+            $dayStart->setTime(8, 30);
+            
+            $dayEnd = clone $startDate;
+            $dayEnd->setTime(17, 30);
+            
+            $actualStart = max($startDate, $dayStart);
+            $actualEnd = min($endDate, $dayEnd);
+            
+            if ($actualStart < $actualEnd) {
+                $diff = $actualStart->diff($actualEnd);
+                // Add hours and minutes as a fraction
+                $hours += $diff->h + ($diff->i / 60);
+            }
+        }
+        // Move to next day at start time
+        $startDate->modify('+1 day')->setTime(8, 30);
+    }
+    return round($hours, 2);
+}
+
+    /**
+     * Calculates net working hours (8:30 - 17:30, Mon-Sat)
+     */
+    function getWorkingHours($start, $end) 
+    {
+        if (!$start || !$end) return 0;
+
+        $startDate = new DateTime($start);
+        $endDate = new DateTime($end);
+        $workStartStr = "08:30:00";
+        $workEndStr   = "17:30:00";
+        $hours = 0;
+
+        while($startDate < $endDate) {
+            $currentDay = (int)$startDate->format('N'); // 1=Mon, 7=Sun
+            
+            if ($currentDay <= 6) { // Monday to Saturday
+                $dayStart = (clone $startDate)->setTime(8, 30, 0);
+                $dayEnd   = (clone $startDate)->setTime(17, 30, 0);
+                
+                $actualStart = max($startDate, $dayStart);
+                $actualEnd   = min($endDate, $dayEnd);
+                
+                if ($actualStart < $actualEnd) {
+                    $diff = $actualStart->diff($actualEnd);
+                    $hours += $diff->h + ($diff->i / 60);
+                }
+            }
+            $startDate->modify('+1 day')->setTime(8, 30, 0);
+        }
+        return round($hours, 2);
     }
 
 }

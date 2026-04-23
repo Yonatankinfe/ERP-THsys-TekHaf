@@ -208,17 +208,25 @@ if (auth()->user()->can('maintenanceactivity.create') && in_array($request->stat
 
 <?php if ($request->start_date !== null): ?>
 <div class="mb-1">
-<?= lang('Maintenance.startDate') ?>: <?= esc(date('d-M-Y', strtotime($request->start_date))) ?> (<?= $request->start_date !== null ? custom_humanize($request->start_date) : '' ?>)
+<?= lang('Maintenance.startDate') ?>: <?= esc(date('H:i - d-M-y', strtotime($request->start_date))) ?> (<?= $request->start_date !== null ? custom_humanize($request->start_date) : '' ?>)
 </div>
 <?php endif; ?>
 
 <?php if ($request->end_date !== null): ?>
 <div class="mb-1">
-<?= lang('Maintenance.endDate') ?>: <?= esc(date('d-M-Y', strtotime($request->end_date))) ?> (<?= $request->end_date !== null ? custom_humanize($request->end_date) : '' ?>)
+<?= lang('Maintenance.endDate') ?>: <?= esc(date('H:i - d-M-y', strtotime($request->end_date))) ?> (<?= $request->end_date !== null ? custom_humanize($request->end_date) : '' ?>)
 </div>
 <?php endif; ?>
 
-
+    <?php if ($request->status === 'completed'): ?>
+            <div class="mb-1">Hours:
+                <?php
+                $workTime = getWorkingHours($request->start_date, $request->end_date);
+                echo $workTime . " working hours";
+                ?>
+            </div>
+        <?php endif; ?>
+    
 <div class="mb-1">
 <?php
 $requestStatus = ucwords(str_replace('_', ' ', esc($request->status)));

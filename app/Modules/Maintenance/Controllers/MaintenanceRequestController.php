@@ -706,7 +706,7 @@ class MaintenanceRequestController extends AdminController
                 // 3. Update maintenance request with Final Approval details
                 $maintenanceRequestModel->update($request->id, [
                     'status'                  => 'completed',
-                    'end_date'                => $today,
+                    'end_date'                => $now,
                     'inspection_date'         => $now,
                     'completion_confirmed_by' => $currentUserId,
                     'inspected_by'            => $currentUserId
