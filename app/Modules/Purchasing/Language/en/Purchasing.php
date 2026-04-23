@@ -188,6 +188,63 @@ return [
     'labelRequestedAt' => 'Requested at',
     'labelSIV' => 'SIV',    
     'saveSIV' => 'Save SIV',
+// Issue Type
+    'labelIssueType' => 'Issue Type',
+    'labelIssueTypeInternal' => 'Internal (Production/Work Order)',
+    'labelIssueTypeExternal' => 'External (Customer Sales)',
+    'labelIssueTypeSample' => 'Sample/Demo',
+    'labelIssueTypeDamaged' => 'Damaged/Return to Vendor',
+    
+    // Issue Reason
+    'labelIssueReason' => 'Issue Reason',
+    'issueReasonProduction' => 'Production',
+    'issueReasonRepair' => 'Repair/Maintenance',
+    'issueReasonSales' => 'Sales Order',
+    'issueReasonSample' => 'Sample/Demo',
+    'issueReasonInternalTransfer' => 'Internal Transfer',
+    'issueReasonDamaged' => 'Damaged/Scrap',
+    
+    // Project & Cost Center
+    'labelProject' => 'Project',
+    'labelSelectProject' => 'Select Project',
+    'labelCostCenter' => 'Cost Center',
+    'labelSelectCostCenter' => 'Select Cost Center',
+    
+    // Customer
+    'labelCustomer' => 'Customer',
+    'labelSelectCustomer' => 'Select Customer',
+    
+    // Shipping
+    'labelShippingAddress' => 'Shipping Address',
+    'labelShippingMethod' => 'Shipping Method',
+    'labelTrackingNumber' => 'Tracking Number',
+    'labelSalesInvoice' => 'Sales Invoice #',
+    'labelDeliveryNote' => 'Delivery Note #',
+    
+    // Pricing & Totals
+    'labelUnitCost' => 'Unit Cost',
+    'labelTotalCost' => 'Total',
+    'labelSubtotal' => 'Subtotal',
+    'labelVAT' => 'VAT (15%)',
+    'labelGrandTotal' => 'Total (incl. VAT)',
+    'labelTotalQuantity' => 'Total Quantity',
+    
+    // Placeholders
+    'placeholderSearchCode' => 'Search by code, description...',
+    'placeholderUnitCost' => '0.00',
+    'placeholderTotalCost' => '0.00',
+    'placeholderTrackingNumber' => 'Enter tracking number',
+    
+    // Shipping method options
+    'shippingMethodPickup' => 'Customer Pickup',
+    'shippingMethodDelivery' => 'Company Delivery',
+    'shippingMethodCourier' => 'Third-party Courier',
+    
+    // Status badges
+    'statusDraft' => 'Draft',
+    'statusApproved' => 'Approved',
+    'statusIssued' => 'Issued',
+    'statusCancelled' => 'Cancelled',    
     
     // Suppliers Lang
     'suppliersTitle'              => 'Suppliers',

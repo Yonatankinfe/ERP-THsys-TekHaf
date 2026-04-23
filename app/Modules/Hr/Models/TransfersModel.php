@@ -10,7 +10,7 @@ class TransfersModel extends Model
     protected $table          = 'transfer';
     protected $primaryKey     = 'id';
     protected $returnType     = Transfer::class; // default array
-    protected $useSoftDeletes = true;
+    protected $useSoftDeletes = false;
 
     // should match the categories rule in_list
     public $transferCategories   = [];

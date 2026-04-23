@@ -8,7 +8,7 @@ class EmployeeBenefitModel extends Model
 {
     protected $table = 'employee_benefits';
     protected $primaryKey = 'id';
-    protected $useSoftDeletes = true;
+    protected $useSoftDeletes = false;
     protected $allowedFields = [
         'id', 'hash_id', 'employee_id', 'benefit_type_id', 'amount', 'effective_date', 'end_date', 'status', 'created_at', 'updated_at'
     ];
