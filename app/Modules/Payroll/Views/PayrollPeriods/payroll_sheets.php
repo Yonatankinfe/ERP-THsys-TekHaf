@@ -181,47 +181,57 @@
                     <div class="p-4">
                         <div class="d-flex justify-content-between align-items-center mb-3">
                             <h5 class="mb-0"><?= lang('Payroll.payrollSheetTitle') ?> (<?= count($sheets) ?>)</h5>
-                            <?php if ($period->status === 'Draft' || $period->status === 'Processing'): ?>
-                                <div class="btn-group" role="group">
-                                    <button class="btn btn-outline-primary btn-sm" onclick="selectAll()">
-                                        <i data-lucide="check-square" class="me-1" style="width: 14px; height: 14px;"></i>
-                                        <?= lang('Payroll.selectAll') ?>
-                                    </button>
-                                    <div class="dropdown">
-                                        <button class="btn btn-outline-secondary btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown">
-                                            <?= lang('Payroll.bulkActions') ?>
-                                        </button>
-                                        <ul class="dropdown-menu">
-                                            <li id="bulk-action-verified"><a class="dropdown-item" href="#" onclick="openBulkModal('Verified')">
-                                                <i data-lucide="check" class="me-2" style="width: 16px; height: 16px;"></i><?= lang('Payroll.markAsVerified') ?>
-                                            </a></li>
-                                            <li id="bulk-divider-verified"><hr class="dropdown-divider"></li>
-                                            <li id="bulk-action-approved"><a class="dropdown-item" href="#" onclick="openBulkModal('Approved')">
-                                                <i data-lucide="check-circle" class="me-2" style="width: 16px; height: 16px;"></i><?= lang('Payroll.markAsApproved') ?>
-                                            </a></li>
-
-                                            <li id="bulk-divider-approved-to-verify"><hr class="dropdown-divider"></li>
-
-                                            <li id="bulk-action-back-to-verify"><a class="dropdown-item" href="#" onclick="openBulkModal('BackToVerify')">
-                                                <i data-lucide="corner-left-up" class="me-2" style="width: 16px; height: 16px;"></i>Back to Verify
-                                            </a></li>
-
-                                            <li id="bulk-divider-approved"><hr class="dropdown-divider"></li>
-
-                                            <li id="bulk-action-paid"><a class="dropdown-item" href="#" onclick="openBulkModal('Paid')">
-                                                <i data-lucide="dollar-sign" class="me-2" style="width: 16px; height: 16px;"></i><?= lang('Payroll.markAsPaid') ?>
-                                            </a></li>
-
-                                            <li id="bulk-divider-paid-to-draft"><hr class="dropdown-divider"></li>
-
-                                            <li id="bulk-action-return-to-draft"><a class="dropdown-item" href="#" onclick="openBulkModal('Draft')">
-                                                <i data-lucide="corner-left-down" class="me-2" style="width: 16px; height: 16px;"></i>Return to Draft
-                                            </a></li>
-                                        </ul>
-                                    </div>
+                            <div class="d-flex align-items-center gap-2">
+                                <div style="min-width: 260px;">
+                                    <input
+                                        type="search"
+                                        id="payrollSheetSearch"
+                                        class="form-control form-control-sm"
+                                        placeholder="Search employee name or code"
+                                        autocomplete="off">
                                 </div>
-                            <?php elseif ($period->status === 'Locked'): ?>
-                            <?php endif; ?>
+                                <?php if ($period->status === 'Draft' || $period->status === 'Processing'): ?>
+                                    <div class="btn-group" role="group">
+                                        <button class="btn btn-outline-primary btn-sm" onclick="selectAll()">
+                                            <i data-lucide="check-square" class="me-1" style="width: 14px; height: 14px;"></i>
+                                            <?= lang('Payroll.selectAll') ?>
+                                        </button>
+                                        <div class="dropdown">
+                                            <button class="btn btn-outline-secondary btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                                                <?= lang('Payroll.bulkActions') ?>
+                                            </button>
+                                            <ul class="dropdown-menu">
+                                                <li id="bulk-action-verified"><a class="dropdown-item" href="#" onclick="openBulkModal('Verified')">
+                                                    <i data-lucide="check" class="me-2" style="width: 16px; height: 16px;"></i><?= lang('Payroll.markAsVerified') ?>
+                                                </a></li>
+                                                <li id="bulk-divider-verified"><hr class="dropdown-divider"></li>
+                                                <li id="bulk-action-approved"><a class="dropdown-item" href="#" onclick="openBulkModal('Approved')">
+                                                    <i data-lucide="check-circle" class="me-2" style="width: 16px; height: 16px;"></i><?= lang('Payroll.markAsApproved') ?>
+                                                </a></li>
+
+                                                <li id="bulk-divider-approved-to-verify"><hr class="dropdown-divider"></li>
+
+                                                <li id="bulk-action-back-to-verify"><a class="dropdown-item" href="#" onclick="openBulkModal('BackToVerify')">
+                                                    <i data-lucide="corner-left-up" class="me-2" style="width: 16px; height: 16px;"></i>Back to Verify
+                                                </a></li>
+
+                                                <li id="bulk-divider-approved"><hr class="dropdown-divider"></li>
+
+                                                <li id="bulk-action-paid"><a class="dropdown-item" href="#" onclick="openBulkModal('Paid')">
+                                                    <i data-lucide="dollar-sign" class="me-2" style="width: 16px; height: 16px;"></i><?= lang('Payroll.markAsPaid') ?>
+                                                </a></li>
+
+                                                <li id="bulk-divider-paid-to-draft"><hr class="dropdown-divider"></li>
+
+                                                <li id="bulk-action-return-to-draft"><a class="dropdown-item" href="#" onclick="openBulkModal('Draft')">
+                                                    <i data-lucide="corner-left-down" class="me-2" style="width: 16px; height: 16px;"></i>Return to Draft
+                                                </a></li>
+                                            </ul>
+                                        </div>
+                                    </div>
+                                <?php elseif ($period->status === 'Locked'): ?>
+                                <?php endif; ?>
+                            </div>
                         </div>
                         
                         <?php if (!empty($sheets)): ?>
@@ -680,12 +690,38 @@ function initExportModalHandlers() {
     });
 }
 
+function filterPayrollSheetRows() {
+    const input = document.getElementById('payrollSheetSearch');
+    const q = (input ? input.value : '').trim().toLowerCase();
+
+    const payrollSheetTab = document.getElementById('payroll-sheet');
+    if (!payrollSheetTab) {
+        return;
+    }
+
+    const rows = payrollSheetTab.querySelectorAll('table tbody tr');
+    rows.forEach(row => {
+        const nameEl = row.querySelector('a[href*="payroll-sheet-details"]');
+        const codeEl = row.querySelector('.text-muted.small');
+
+        const haystack = ((nameEl ? nameEl.textContent : '') + ' ' + (codeEl ? codeEl.textContent : '')).toLowerCase();
+        const match = q === '' || haystack.indexOf(q) !== -1;
+
+        row.style.display = match ? '' : 'none';
+    });
+}
+
 document.addEventListener('DOMContentLoaded', function() {
     if (typeof lucide !== 'undefined') {
         lucide.createIcons();
     }
 
     initExportModalHandlers();
+
+    const payrollSheetSearch = document.getElementById('payrollSheetSearch');
+    if (payrollSheetSearch) {
+        payrollSheetSearch.addEventListener('input', filterPayrollSheetRows);
+    }
 });
 
 // After HTMX finishes the generate-payroll request, reload the page so new sheets appear
