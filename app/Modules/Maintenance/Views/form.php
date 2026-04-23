@@ -46,7 +46,7 @@ class="back">&larr;
 </div>
 </x-page-head>
 
-
+<?= $request->status ?>
 <div id="hx_response"></div>
 
 <div class="row justify-content-end">
@@ -55,7 +55,7 @@ class="back">&larr;
 <?= renderStepper($request->status, 'maintenance_request') ?>
 
 <?php else: ?>
-<?= renderStepper('draft', 'maintenance_request') ?>  
+<?= renderStepper('requested', 'maintenance_request') ?>  
 <?php endif ?>
 </div>
 </div>
