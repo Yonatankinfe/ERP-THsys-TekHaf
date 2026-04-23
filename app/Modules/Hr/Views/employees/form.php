@@ -94,7 +94,6 @@ if (!is_null($employee->id ?? null)) {
         </div>
     </div>
 
-
     <div class="d-flex flex-column flex-md-row align-items-md-start p-2 gap-3">
         <div class="flex-shrink-0">
             <label for="photoUpload" style="cursor: pointer;" title="<?= lang('Hr.changeProfilePhoto') ?>">
@@ -148,9 +147,7 @@ if (!is_null($employee->id ?? null)) {
                         id="residual_home_number" name="residual_home_number" placeholder="<?= lang('Hr.homeNo') ?>"  
                         value="<?= old('residual_home_number', $employee->residual_home_number ?? '') ?>">
                 </div>
-            </div>
-
-          
+            </div>          
 
             <div class="line-input-group d-flex align-items-center border-bottom">
                 <i class="bi bi-gender-ambiguous fs-5 text-secondary me-3"></i>
@@ -210,8 +207,6 @@ if (!is_null($employee->id ?? null)) {
         </div>
     </div>
 </x-admin-box>
-
-
 
 <x-admin-box>
         <ul class="nav nav-underline mb-3" id="infoTabs" role="tablist">

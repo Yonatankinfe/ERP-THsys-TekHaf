@@ -425,7 +425,7 @@ class EmployeesModel extends Model
 
             $row->full_name          = trim(($row->user_first_name ?? '') . ' ' . ($row->user_last_name ?? ''));
             $row->initials           = !empty($row->user_first_name) 
-                ? strtoupper(substr($row->user_first_name, 0, 1) . substr($row->user_last_name ?? '', 0, 1)) 
+                ? strtoupper(substr($row->user_first_name, 0, 1) . substr($row->user_last_name ?? '', 0, 0)) 
                 : 'N/A';
 
             $row->supervisor_name    = trim(($row->supervisor_first_name ?? '') . ' ' . ($row->supervisor_last_name ?? ''));
@@ -434,7 +434,7 @@ class EmployeesModel extends Model
             $row->department_display = $row->position_department_title ?? $row->department_name ?? '';
             $row->tenure             = $tenureString;
             $row->hire_date_formatted = !empty($row->hire_date) 
-                ? date('M j, Y', strtotime($row->hire_date)) 
+                ? date('d-M-Y', strtotime($row->hire_date)) 
                 : 'N/A';
         }
 

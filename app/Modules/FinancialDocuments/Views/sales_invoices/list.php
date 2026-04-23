@@ -143,6 +143,7 @@ echo
 ];
 $(document).ready(function() {
 new DataTable('#salesInvoicesDatatable', {
+
 columns: [
 { title: '<?= lang('FinancialDocuments.labelCustomerName') ?>' },
 { title: '<?= lang('FinancialDocuments.labelSalesInvoiceReferenceNumber') ?>' },
