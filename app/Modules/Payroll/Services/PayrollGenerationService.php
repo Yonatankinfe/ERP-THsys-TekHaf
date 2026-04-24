@@ -951,15 +951,15 @@ class PayrollGenerationService
     {
         $pensionRuleCode = $employee->pension_rule_code ?? null;
 
-        if (isset($employee->employment_status) && strtolower($employee->employment_status) === 'probation') {
-            return [
-                'rule_code' => $pensionRuleCode,
-                'employee_rate' => 0,
-                'employer_rate' => 0,
-                'employee_amount' => 0,
-                'employer_amount' => 0,
-            ];
-        }
+        // if (isset($employee->employment_status) && strtolower($employee->employment_status) === 'probation') {
+        //     return [
+        //         'rule_code' => $pensionRuleCode,
+        //         'employee_rate' => 0,
+        //         'employer_rate' => 0,
+        //         'employee_amount' => 0,
+        //         'employer_amount' => 0,
+        //     ];
+        // }
 
         // Skip pension if no specific pension rule is selected
         if (!$pensionRuleCode) {

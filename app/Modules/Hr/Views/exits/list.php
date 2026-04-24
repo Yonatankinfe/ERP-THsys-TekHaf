@@ -10,7 +10,7 @@
         </div>
         <div class="col-auto">
             <div class="d-flex align-items-center gap-2">
-                <?php if (! empty($employee) || (function_exists('auth') && auth()->user() && auth()->user()->inGroup('superadmin'))): ?>
+                <?php if (! empty($employee) || (function_exists('auth') && auth()->user() && auth()->user()->can('exits.create'))): ?>
                     <button
                         class="btn btn-primary rounded-pill"
                         hx-get="<?= $adminLink . 'requestExit/' . (! empty($employee->hash_id) ? $employee->hash_id : '0') ?>"
@@ -21,7 +21,7 @@
                         <?= lang('Hr.newExitRequest') ?>
                     </button>
                 <?php endif; ?>
-                <?php if (function_exists('auth') && auth()->user() && auth()->user()->inGroup('superadmin')): ?>
+                <?php if (function_exists('auth') && auth()->user() && (auth()->user()->can('exits.edit_template') || auth()->user()->inGroup('superadmin'))): ?>
                     <a
                         href="<?= $adminLink . 'clearance/templates' ?>"
                         class="btn btn-primary rounded-pill">

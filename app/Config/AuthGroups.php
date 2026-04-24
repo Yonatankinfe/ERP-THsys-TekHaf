@@ -342,6 +342,7 @@ class AuthGroups extends BonfireAuthGroups
         'exits.create'                => 'Can create exit requests',
         'exits.edit'                => 'Can edit exit requests',
         'exits.approve'             => 'Can review/approve/reject exit requests',
+        'exits.terminate_employee'      => 'Can select and terminate employees',
 
         'trainings.list'          => 'Can view list of trainings',
         'trainings.all_access'   => 'Can view all trainings across the entire system (Super View)',
@@ -1015,7 +1016,7 @@ class AuthGroups extends BonfireAuthGroups
             'storerequisitions.view',   
             'purchaserequisitions.list',
             'purchaserequisitions.view',     
-            'exits.*'                 
+                        
         ],
         'user' => [],
 
@@ -1793,7 +1794,10 @@ class AuthGroups extends BonfireAuthGroups
             'trainings.list',
             'documents.*',
             'loans.*',
-            'exits.*'                   
+            'exits.list',                   
+            'exits.view',                   
+            'exits.edit',                   
+            'exits.create',                   
         ],
 
         'transport_operation_officer' => [
@@ -1846,7 +1850,10 @@ class AuthGroups extends BonfireAuthGroups
             'purchaserequisitions.view',
             'leaves.*',
             'documents.*',
-            'exits.*'
+                  'exits.list',                   
+            'exits.view',                   
+            'exits.edit',                   
+            'exits.create',     
 
         ],
         'maintenance_officer' => [
