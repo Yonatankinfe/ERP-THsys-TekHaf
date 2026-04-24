@@ -213,7 +213,7 @@ class ExitsController extends AdminController
 
         $currentUser = auth()->user();
         $canSelectEmployee = $currentUser
-            && ($currentUser->inGroup('superadmin') || $currentUser->inGroup('hr_manager'));
+            && $currentUser->can('exits.terminate_employee');
 
         $targetEmployeeHashId = $hashId;
         if ($canSelectEmployee && ($targetEmployeeHashId === '' || $targetEmployeeHashId === '0')) {
@@ -274,7 +274,7 @@ class ExitsController extends AdminController
         $user        = auth()->user();
         $canReviewAll = $user && ($user->can('exits.approve') || $user->inGroup('superadmin'));
 
-        $canSelectEmployee = $user && ($user->inGroup('superadmin') || $user->inGroup('hr_manager'));
+        $canSelectEmployee = $user && $user->can('exits.terminate_employee');
 
         $hxHeader = $this->request->getHeaderLine('HX-Request');
         if ($hxHeader === '') {
