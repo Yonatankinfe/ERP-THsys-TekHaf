@@ -943,8 +943,10 @@ class PayrollPeriodsController extends AdminController
         if ($grossPay <= 0) {
             $grossPay = $basicSalary - $absenceDeduction + $overtimePay + $commissionAndIncentive;
         }
+        $taxableIncome = (float) ($sheet->taxable_income ?? 0);
 
-        $taxableIncome = $grossPay;
+        $taxableIncome = $taxableIncome - $previousCommission + $commissionAndIncentive;
+
         $incomeTax = $this->calculateIncomeTaxAmount($taxableIncome);
 
         $pensionEmployee = (float) ($sheet->pension_employee_amount ?? 0);
