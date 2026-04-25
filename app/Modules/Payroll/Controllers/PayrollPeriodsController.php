@@ -966,7 +966,9 @@ class PayrollPeriodsController extends AdminController
             (float) ($sheet->provident_fund_bank_balance_deduction ?? 0) +
             $otherDeductions;
 
-        $netPay = $grossPay - $totalDeductions;
+        $employerPension = (float) ($sheet->pension_employer_amount ?? 0);
+        $originalGrossPay = $grossPay - $employerPension;
+        $netPay = $originalGrossPay - $totalDeductions;
 
         $updateData = [
             'commission_and_incentive' => $commissionAndIncentive,
