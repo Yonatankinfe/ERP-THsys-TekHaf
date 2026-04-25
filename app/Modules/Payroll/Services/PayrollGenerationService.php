@@ -608,23 +608,23 @@ class PayrollGenerationService
                 ]);
             }
 
-            $this->logPayrollCalculation(
-                $employee,
-                $period,
-                $payrollData,
-                $absenceCalculation,
-                $overtimePay,
-                $taxableBenefits,
-                $pensionCalculation,
-                $providentFundCalculation,
-                $taxableIncome,
-                $incomeTax,
-                $otherDeductions,
-                $grossPay,
-                $totalDeductions,
-                $netPay,
-                (int) $payrollSheetId
-            );
+            // $this->logPayrollCalculation(
+            //     $employee,
+            //     $period,
+            //     $payrollData,
+            //     $absenceCalculation,
+            //     $overtimePay,
+            //     $taxableBenefits,
+            //     $pensionCalculation,
+            //     $providentFundCalculation,
+            //     $taxableIncome,
+            //     $incomeTax,
+            //     $otherDeductions,
+            //     $grossPay,
+            //     $totalDeductions,
+            //     $netPay,
+            //     (int) $payrollSheetId
+            // );
 
             return $this->payrollSheetsModel->find($payrollSheetId);
         }
@@ -1352,149 +1352,149 @@ class PayrollGenerationService
      *
      * Output file: writable/logs/payroll-calculations-YYYY-mm-dd.log
      */
-    protected function logPayrollCalculation(
-        $employee,
-        PayrollPeriod $period,
-        array $payrollData,
-        array $absenceCalculation,
-        float $overtimePay,
-        float $taxableBenefits,
-        array $pensionCalculation,
-        array $providentFundCalculation,
-        float $taxableIncome,
-        float $incomeTax,
-        array $otherDeductions,
-        float $grossPay,
-        float $totalDeductions,
-        float $netPay,
-        ?int $payrollSheetId = null
-    ): void {
-        try {
-            $logDir = WRITEPATH . 'logs';
+    // protected function logPayrollCalculation(
+    //     $employee,
+    //     PayrollPeriod $period,
+    //     array $payrollData,
+    //     array $absenceCalculation,
+    //     float $overtimePay,
+    //     float $taxableBenefits,
+    //     array $pensionCalculation,
+    //     array $providentFundCalculation,
+    //     float $taxableIncome,
+    //     float $incomeTax,
+    //     array $otherDeductions,
+    //     float $grossPay,
+    //     float $totalDeductions,
+    //     float $netPay,
+    //     ?int $payrollSheetId = null
+    //     ): void {
+    //     try {
+    //         $logDir = WRITEPATH . 'logs';
 
-            if (! is_dir($logDir)) {
-                return;
-            }
+    //         if (! is_dir($logDir)) {
+    //             return;
+    //         }
 
-            $filePath = $logDir . DIRECTORY_SEPARATOR . 'payroll-calculations-' . date('Y-m-d') . '.log';
-            $timestamp = date('Y-m-d H:i:s');
-            $prefix = '[' . $timestamp . '] ';
+    //         $filePath = $logDir . DIRECTORY_SEPARATOR . 'payroll-calculations-' . date('Y-m-d') . '.log';
+    //         $timestamp = date('Y-m-d H:i:s');
+    //         $prefix = '[' . $timestamp . '] ';
 
-            $basicSalary = (float) ($payrollData['basic_salary'] ?? 0);
-            $absenceDays = (int) ($absenceCalculation['absence_days'] ?? 0);
-            $absenceDeduction = (float) ($absenceCalculation['absence_deduction'] ?? 0);
-            $employerPension = (float) ($pensionCalculation['employer_amount'] ?? 0);
-            $originalGrossPay = $grossPay - $employerPension;
+    //         $basicSalary = (float) ($payrollData['basic_salary'] ?? 0);
+    //         $absenceDays = (int) ($absenceCalculation['absence_days'] ?? 0);
+    //         $absenceDeduction = (float) ($absenceCalculation['absence_deduction'] ?? 0);
+    //         $employerPension = (float) ($pensionCalculation['employer_amount'] ?? 0);
+    //         $originalGrossPay = $grossPay - $employerPension;
 
-            $lines = [];
-            $lines[] = $prefix . '===== PAYROLL CALCULATION START =====';
-            $lines[] = $prefix . 'Employee: ' . ($employee->employee_code ?? 'N/A') . ' (ID: ' . $employee->id . ')';
-            $lines[] = $prefix . 'Period: ' . ($period->period_name ?? '') . ' (' . $period->start_date->format('Y-m-d') . ' to ' . $period->end_date->format('Y-m-d') . ')';
-            $lines[] = $prefix . '💰 Basic Salary: ' . number_format($basicSalary, 2) . ' ETB';
+    //         $lines = [];
+    //         $lines[] = $prefix . '===== PAYROLL CALCULATION START =====';
+    //         $lines[] = $prefix . 'Employee: ' . ($employee->employee_code ?? 'N/A') . ' (ID: ' . $employee->id . ')';
+    //         $lines[] = $prefix . 'Period: ' . ($period->period_name ?? '') . ' (' . $period->start_date->format('Y-m-d') . ' to ' . $period->end_date->format('Y-m-d') . ')';
+    //         $lines[] = $prefix . '💰 Basic Salary: ' . number_format($basicSalary, 2) . ' ETB';
 
-            $lines[] = $prefix . '🕰️ Calculating overtime pay...';
-            $lines[] = $prefix . '🕰️ Overtime Pay: ' . number_format($overtimePay, 2) . ' ETB';
+    //         $lines[] = $prefix . '🕰️ Calculating overtime pay...';
+    //         $lines[] = $prefix . '🕰️ Overtime Pay: ' . number_format($overtimePay, 2) . ' ETB';
 
-            $lines[] = $prefix . '🚫 Calculating absence deduction...';
-            if ($absenceDays === 0 && $absenceDeduction == 0.0) {
-                $lines[] = $prefix . 'ℹ️ No work entries found, absence deduction: 0 ETB';
-            }
-            $lines[] = $prefix . '🚫 Absence Deduction: ' . number_format($absenceDeduction, 2) . ' ETB';
+    //         $lines[] = $prefix . '🚫 Calculating absence deduction...';
+    //         if ($absenceDays === 0 && $absenceDeduction == 0.0) {
+    //             $lines[] = $prefix . 'ℹ️ No work entries found, absence deduction: 0 ETB';
+    //         }
+    //         $lines[] = $prefix . '🚫 Absence Deduction: ' . number_format($absenceDeduction, 2) . ' ETB';
 
-            $lines[] = $prefix . '🎁 Calculating taxable benefits...';
-            $lines[] = $prefix . '🎁 Taxable Benefits: ' . number_format($taxableBenefits, 2) . ' ETB';
+    //         $lines[] = $prefix . '🎁 Calculating taxable benefits...';
+    //         $lines[] = $prefix . '🎁 Taxable Benefits: ' . number_format($taxableBenefits, 2) . ' ETB';
 
-            $lines[] = $prefix . '📈 Calculating Gross Pay (with Employer Pension)...';
-            $lines[] = $prefix . '📈 Original Gross Pay (without employer pension): ' . number_format($originalGrossPay, 2) . ' ETB';
-            $lines[] = $prefix . '📈 Employer Pension Added: + ' . number_format($employerPension, 2) . ' ETB';
-            $lines[] = $prefix . '📈 Final Gross Pay (with employer pension): ' . number_format($grossPay, 2) . ' ETB';
-            $lines[] = $prefix . '📈 Note: Net Pay is calculated from Original Gross Pay (without employer pension)';
+    //         $lines[] = $prefix . '📈 Calculating Gross Pay (with Employer Pension)...';
+    //         $lines[] = $prefix . '📈 Original Gross Pay (without employer pension): ' . number_format($originalGrossPay, 2) . ' ETB';
+    //         $lines[] = $prefix . '📈 Employer Pension Added: + ' . number_format($employerPension, 2) . ' ETB';
+    //         $lines[] = $prefix . '📈 Final Gross Pay (with employer pension): ' . number_format($grossPay, 2) . ' ETB';
+    //         $lines[] = $prefix . '📈 Note: Net Pay is calculated from Original Gross Pay (without employer pension)';
 
-            $lines[] = $prefix . '🏦 Calculating Pension Contributions...';
-            if (empty($pensionCalculation['rule_code']) && (float) ($pensionCalculation['employee_amount'] ?? 0) === 0.0) {
-                $lines[] = $prefix . '⚠️ No pension rule set, skipping pension calculation';
-            } else {
-                $lines[] = $prefix . '💳 Pension Employee Amount: ' . number_format((float) ($pensionCalculation['employee_amount'] ?? 0), 2) . ' ETB';
-                $lines[] = $prefix . '💳 Pension Employer Amount (Added to Gross Pay): ' . number_format($employerPension, 2) . ' ETB';
-            }
+    //         $lines[] = $prefix . '🏦 Calculating Pension Contributions...';
+    //         if (empty($pensionCalculation['rule_code']) && (float) ($pensionCalculation['employee_amount'] ?? 0) === 0.0) {
+    //             $lines[] = $prefix . '⚠️ No pension rule set, skipping pension calculation';
+    //         } else {
+    //             $lines[] = $prefix . '💳 Pension Employee Amount: ' . number_format((float) ($pensionCalculation['employee_amount'] ?? 0), 2) . ' ETB';
+    //             $lines[] = $prefix . '💳 Pension Employer Amount (Added to Gross Pay): ' . number_format($employerPension, 2) . ' ETB';
+    //         }
 
-            $lines[] = $prefix . '💳 Calculating Provident Fund Contributions...';
-            if (empty($providentFundCalculation['plan_code'])) {
-                $lines[] = $prefix . '⚠️ No provident fund plan set, skipping provident fund calculation';
-            } else {
-                $lines[] = $prefix . '💳 Provident Fund Employee Share: ' . number_format((float) ($providentFundCalculation['employee_share_amount'] ?? 0), 2) . ' ETB';
-                $lines[] = $prefix . '💳 Provident Fund Employer Share: ' . number_format((float) ($providentFundCalculation['employer_share_amount'] ?? 0), 2) . ' ETB';
-                $lines[] = $prefix . '💳 Provident Fund Total Deposited: ' . number_format((float) ($providentFundCalculation['total_deposited'] ?? 0), 2) . ' ETB';
-            }
+    //         $lines[] = $prefix . '💳 Calculating Provident Fund Contributions...';
+    //         if (empty($providentFundCalculation['plan_code'])) {
+    //             $lines[] = $prefix . '⚠️ No provident fund plan set, skipping provident fund calculation';
+    //         } else {
+    //             $lines[] = $prefix . '💳 Provident Fund Employee Share: ' . number_format((float) ($providentFundCalculation['employee_share_amount'] ?? 0), 2) . ' ETB';
+    //             $lines[] = $prefix . '💳 Provident Fund Employer Share: ' . number_format((float) ($providentFundCalculation['employer_share_amount'] ?? 0), 2) . ' ETB';
+    //             $lines[] = $prefix . '💳 Provident Fund Total Deposited: ' . number_format((float) ($providentFundCalculation['total_deposited'] ?? 0), 2) . ' ETB';
+    //         }
 
-            $lines[] = $prefix . '📊 Calculating Taxable Income...';
-            $lines[] = $prefix . '📊 Taxable Income = Original Gross Pay - Non-taxable Benefits';
-            $lines[] = $prefix . '📊 Taxable Income = ' . number_format($originalGrossPay, 2) . ' - ' . number_format((float) ($pensionCalculation['employee_amount'] ?? 0), 2);
-            $lines[] = $prefix . '📊 Taxable Income: ' . number_format($taxableIncome, 2) . ' ETB';
+    //         $lines[] = $prefix . '📊 Calculating Taxable Income...';
+    //         $lines[] = $prefix . '📊 Taxable Income = Original Gross Pay - Non-taxable Benefits';
+    //         $lines[] = $prefix . '📊 Taxable Income = ' . number_format($originalGrossPay, 2) . ' - ' . number_format((float) ($pensionCalculation['employee_amount'] ?? 0), 2);
+    //         $lines[] = $prefix . '📊 Taxable Income: ' . number_format($taxableIncome, 2) . ' ETB';
 
-            $lines[] = $prefix . '💸 Calculating Income Tax...';
-            $lines[] = $prefix . '💸 Taxable Income for tax calculation: ' . number_format($taxableIncome, 2) . ' ETB';
-            $lines[] = $prefix . '💸 Final Income Tax: ' . number_format($incomeTax, 2) . ' ETB';
+    //         $lines[] = $prefix . '💸 Calculating Income Tax...';
+    //         $lines[] = $prefix . '💸 Taxable Income for tax calculation: ' . number_format($taxableIncome, 2) . ' ETB';
+    //         $lines[] = $prefix . '💸 Final Income Tax: ' . number_format($incomeTax, 2) . ' ETB';
 
-            $lines[] = $prefix . '🔧 Calculating Other Deductions...';
-            $lines[] = $prefix . '📊 Other Deductions Summary:';
-            foreach ($otherDeductions as $key => $value) {
-                $amount = (float) $value;
-                if ($amount == 0.0) {
-                    continue;
-                }
-                $label = ucwords(str_replace('_', ' ', $key));
-                $lines[] = $prefix . '📊   ' . $label . ': ' . number_format($amount, 2) . ' ETB';
-            }
+    //         $lines[] = $prefix . '🔧 Calculating Other Deductions...';
+    //         $lines[] = $prefix . '📊 Other Deductions Summary:';
+    //         foreach ($otherDeductions as $key => $value) {
+    //             $amount = (float) $value;
+    //             if ($amount == 0.0) {
+    //                 continue;
+    //             }
+    //             $label = ucwords(str_replace('_', ' ', $key));
+    //             $lines[] = $prefix . '📊   ' . $label . ': ' . number_format($amount, 2) . ' ETB';
+    //         }
 
-            // Detailed total deductions breakdown
-            $pensionEmployee   = (float) ($pensionCalculation['employee_amount'] ?? 0);
-            $pfEmployee        = (float) ($providentFundCalculation['employee_share_amount'] ?? 0);
-            $incomeTaxAmount   = (float) $incomeTax;
-            $costSharing       = (float) ($otherDeductions['cost_sharing'] ?? 0);
-            $lifeInsurance     = (float) ($otherDeductions['life_insurance'] ?? 0);
-            $medicalExcess     = (float) ($otherDeductions['medical_excess_deduction'] ?? 0);
-            $labourUnion       = (float) ($otherDeductions['labour_union'] ?? 0);
-            $penalty           = (float) ($otherDeductions['penalty'] ?? 0);
-            $staffLoans        = (float) ($otherDeductions['staff_loan_short_term'] ?? 0) + (float) ($otherDeductions['staff_loan_long_term'] ?? 0);
-            $telephoneExcess   = (float) ($otherDeductions['telephone_excess_deduction'] ?? 0);
-            $pfBankBalance     = (float) ($otherDeductions['provident_fund_bank_balance_deduction'] ?? 0);
-            $otherDeductionsAmt = (float) ($otherDeductions['other_deductions'] ?? 0);
+    //         // Detailed total deductions breakdown
+    //         $pensionEmployee   = (float) ($pensionCalculation['employee_amount'] ?? 0);
+    //         $pfEmployee        = (float) ($providentFundCalculation['employee_share_amount'] ?? 0);
+    //         $incomeTaxAmount   = (float) $incomeTax;
+    //         $costSharing       = (float) ($otherDeductions['cost_sharing'] ?? 0);
+    //         $lifeInsurance     = (float) ($otherDeductions['life_insurance'] ?? 0);
+    //         $medicalExcess     = (float) ($otherDeductions['medical_excess_deduction'] ?? 0);
+    //         $labourUnion       = (float) ($otherDeductions['labour_union'] ?? 0);
+    //         $penalty           = (float) ($otherDeductions['penalty'] ?? 0);
+    //         $staffLoans        = (float) ($otherDeductions['staff_loan_short_term'] ?? 0) + (float) ($otherDeductions['staff_loan_long_term'] ?? 0);
+    //         $telephoneExcess   = (float) ($otherDeductions['telephone_excess_deduction'] ?? 0);
+    //         $pfBankBalance     = (float) ($otherDeductions['provident_fund_bank_balance_deduction'] ?? 0);
+    //         $otherDeductionsAmt = (float) ($otherDeductions['other_deductions'] ?? 0);
 
-            $lines[] = $prefix . '🧮 Calculating Total Deductions...';
-            $lines[] = $prefix . '🧮 Total Deductions = Pension Employee + Provident Fund Employee + Income Tax + Cost Sharing + Life Insurance + Medical Excess + Labour Union + Penalty + Staff Loans + Telephone Excess + PF Bank Balance + Other Deductions';
-            $lines[] = $prefix . '🧮 Total Deductions = '
-                . number_format($pensionEmployee, 2) . ' + '
-                . number_format($pfEmployee, 2) . ' + '
-                . number_format($incomeTaxAmount, 2) . ' + '
-                . number_format($costSharing, 2) . ' + '
-                . number_format($lifeInsurance, 2) . ' + '
-                . number_format($medicalExcess, 2) . ' + '
-                . number_format($labourUnion, 2) . ' + '
-                . number_format($penalty, 2) . ' + '
-                . number_format($staffLoans, 2) . ' + '
-                . number_format($telephoneExcess, 2) . ' + '
-                . number_format($pfBankBalance, 2) . ' + '
-                . number_format($otherDeductionsAmt, 2);
-            $lines[] = $prefix . '🧮 Total Deductions: ' . number_format($totalDeductions, 2) . ' ETB';
+    //         $lines[] = $prefix . '🧮 Calculating Total Deductions...';
+    //         $lines[] = $prefix . '🧮 Total Deductions = Pension Employee + Provident Fund Employee + Income Tax + Cost Sharing + Life Insurance + Medical Excess + Labour Union + Penalty + Staff Loans + Telephone Excess + PF Bank Balance + Other Deductions';
+    //         $lines[] = $prefix . '🧮 Total Deductions = '
+    //             . number_format($pensionEmployee, 2) . ' + '
+    //             . number_format($pfEmployee, 2) . ' + '
+    //             . number_format($incomeTaxAmount, 2) . ' + '
+    //             . number_format($costSharing, 2) . ' + '
+    //             . number_format($lifeInsurance, 2) . ' + '
+    //             . number_format($medicalExcess, 2) . ' + '
+    //             . number_format($labourUnion, 2) . ' + '
+    //             . number_format($penalty, 2) . ' + '
+    //             . number_format($staffLoans, 2) . ' + '
+    //             . number_format($telephoneExcess, 2) . ' + '
+    //             . number_format($pfBankBalance, 2) . ' + '
+    //             . number_format($otherDeductionsAmt, 2);
+    //         $lines[] = $prefix . '🧮 Total Deductions: ' . number_format($totalDeductions, 2) . ' ETB';
 
-            $lines[] = $prefix . '💰 Calculating Net Pay...';
-            $lines[] = $prefix . '💰 Net Pay = Original Gross Pay - Total Deductions';
-            $lines[] = $prefix . '💰 Net Pay = ' . number_format($originalGrossPay, 2) . ' - ' . number_format($totalDeductions, 2);
-            $lines[] = $prefix . '💰 Net Pay: ' . number_format($netPay, 2) . ' ETB';
+    //         $lines[] = $prefix . '💰 Calculating Net Pay...';
+    //         $lines[] = $prefix . '💰 Net Pay = Original Gross Pay - Total Deductions';
+    //         $lines[] = $prefix . '💰 Net Pay = ' . number_format($originalGrossPay, 2) . ' - ' . number_format($totalDeductions, 2);
+    //         $lines[] = $prefix . '💰 Net Pay: ' . number_format($netPay, 2) . ' ETB';
 
-            $lines[] = $prefix . '💾 Saving payroll sheet to database...';
-            if ($payrollSheetId !== null) {
-                $lines[] = $prefix . '✅ Payroll sheet saved successfully! ID: ' . $payrollSheetId;
-            }
-            $lines[] = $prefix . '===== PAYROLL CALCULATION COMPLETED =====';
-            $lines[] = '';
+    //         $lines[] = $prefix . '💾 Saving payroll sheet to database...';
+    //         if ($payrollSheetId !== null) {
+    //             $lines[] = $prefix . '✅ Payroll sheet saved successfully! ID: ' . $payrollSheetId;
+    //         }
+    //         $lines[] = $prefix . '===== PAYROLL CALCULATION COMPLETED =====';
+    //         $lines[] = '';
 
-            $text = implode(PHP_EOL, $lines) . PHP_EOL;
+    //         $text = implode(PHP_EOL, $lines) . PHP_EOL;
 
-            @file_put_contents($filePath, $text, FILE_APPEND | LOCK_EX);
-        } catch (\Throwable $e) {
-        }
-    }
+    //         @file_put_contents($filePath, $text, FILE_APPEND | LOCK_EX);
+    //     } catch (\Throwable $e) {
+    //     }
+    // }
 
 }
