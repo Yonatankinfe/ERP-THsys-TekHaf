@@ -1,5 +1,20 @@
 <?php $this->extend('master') ?>
 
+<?php
+    $canPayrollView = auth()->user()->can('payroll.view');
+    $canPayrollCreate = auth()->user()->can('payroll.create');
+    $canPayrollEdit = auth()->user()->can('payroll.edit');
+    $canPayrollDelete = auth()->user()->can('payroll.delete');
+
+    $canPayrollGenerate = auth()->user()->can('payroll.generate');
+    $canPayrollRegenerate = auth()->user()->can('payroll.regenerate');
+    $canPayrollExport = auth()->user()->can('payroll.export');
+    $canPayrollVerify = auth()->user()->can('payroll.verify');
+    $canPayrollApprove = auth()->user()->can('payroll.approve');
+    $canPayrollMarkPaid = auth()->user()->can('payroll.mark_paid');
+    $canPayrollBulkActions = auth()->user()->can('payroll.bulk_actions');
+?>
+
 <?php $this->section('styles') ?>
 
 <style>
@@ -45,6 +60,7 @@
         </div>
         
         <div class="d-flex gap-2">
+            <?php if ($canPayrollCreate || $canPayrollGenerate): ?>
             <button type="button" 
                     class="btn btn-outline-primary rounded-pill" 
                     hx-get="<?= $adminLink ?>generate-for-branch-modal/<?= $period->hash_id ?>" 
@@ -52,12 +68,16 @@
                     hx-swap="innerHTML">
                 <i data-lucide="plus-circle" class="me-1" style="width: 16px; height: 16px;"></i><?= lang('Payroll.generateForBranch') ?>
             </button>
+            <?php endif; ?>
        
 
+            <?php if ($canPayrollView): ?>
             <a class="btn btn-outline-secondary rounded-pill" href="<?= site_url('payroll-sheet/' . $period->hash_id) ?>" target="_blank" rel="noopener noreferrer">
                                                         <i data-lucide="file-text" class="me-2" style="width: 16px; height: 16px;"></i>
                                                         Payroll Sheet
                                                     </a>
+            <?php endif; ?>
+            <?php if ($canPayrollExport): ?>
             <button type="button"
                     class="btn btn-primary rounded-pill"
                     hx-get="<?= $adminLink ?>export-modal/<?= $period->hash_id ?>"
@@ -65,6 +85,7 @@
                     hx-swap="innerHTML">
                 <i data-lucide="download" class="me-1" style="width: 16px; height: 16px;"></i><?= lang('Payroll.exportToExcel') ?>
             </button>
+            <?php endif; ?>
             <a href="<?= $adminLink ?>" class="btn btn-outline-secondary rounded-pill">
                 <i data-lucide="arrow-left" class="me-1" style="width: 16px; height: 16px;"></i><?= lang('PayrollPeriods.back') ?>
             </a>
@@ -192,7 +213,7 @@
                                 </div>
                             </div>
 
-                            <?php if ($period->status === 'Draft' || $period->status === 'Processing'): ?>
+                            <?php if (($period->status === 'Draft' || $period->status === 'Processing') && $canPayrollBulkActions): ?>
                                 <div class="btn-group" role="group">
                                     <button class="btn btn-outline-primary btn-sm" onclick="selectAll()">
                                         <i data-lucide="check-square" class="me-1" style="width: 14px; height: 14px;"></i>
@@ -206,28 +227,39 @@
                                             <li id="bulk-action-verified"><a class="dropdown-item" href="#" onclick="openBulkModal('Verified')">
                                                 <i data-lucide="check" class="me-2" style="width: 16px; height: 16px;"></i><?= lang('Payroll.markAsVerified') ?>
                                             </a></li>
-                                            <li id="bulk-divider-verified"><hr class="dropdown-divider"></li>
-                                            <li id="bulk-action-approved"><a class="dropdown-item" href="#" onclick="openBulkModal('Approved')">
-                                                <i data-lucide="check-circle" class="me-2" style="width: 16px; height: 16px;"></i><?= lang('Payroll.markAsApproved') ?>
-                                            </a></li>
+                                            <?php if ($canPayrollApprove || $canPayrollMarkPaid || $canPayrollVerify): ?>
+                                                <li id="bulk-divider-verified"><hr class="dropdown-divider"></li>
+                                            <?php endif; ?>
 
-                                            <li id="bulk-divider-approved-to-verify"><hr class="dropdown-divider"></li>
+                                            <?php if ($canPayrollApprove): ?>
+                                                <li id="bulk-action-approved"><a class="dropdown-item" href="#" onclick="openBulkModal('Approved')">
+                                                    <i data-lucide="check-circle" class="me-2" style="width: 16px; height: 16px;"></i><?= lang('Payroll.markAsApproved') ?>
+                                                </a></li>
 
-                                            <li id="bulk-action-back-to-verify"><a class="dropdown-item" href="#" onclick="openBulkModal('BackToVerify')">
-                                                <i data-lucide="corner-left-up" class="me-2" style="width: 16px; height: 16px;"></i>Back to Verify
-                                            </a></li>
+                                                <li id="bulk-divider-approved-to-verify"><hr class="dropdown-divider"></li>
 
-                                            <li id="bulk-divider-approved"><hr class="dropdown-divider"></li>
+                                                <li id="bulk-action-back-to-verify"><a class="dropdown-item" href="#" onclick="openBulkModal('BackToVerify')">
+                                                    <i data-lucide="corner-left-up" class="me-2" style="width: 16px; height: 16px;"></i>Back to Verify
+                                                </a></li>
 
-                                            <li id="bulk-action-paid"><a class="dropdown-item" href="#" onclick="openBulkModal('Paid')">
-                                                <i data-lucide="dollar-sign" class="me-2" style="width: 16px; height: 16px;"></i><?= lang('Payroll.markAsPaid') ?>
-                                            </a></li>
+                                                <?php if ($canPayrollMarkPaid): ?>
+                                                    <li id="bulk-divider-approved"><hr class="dropdown-divider"></li>
+                                                <?php endif; ?>
+                                            <?php endif; ?>
 
-                                            <li id="bulk-divider-paid-to-draft"><hr class="dropdown-divider"></li>
+                                            <?php if ($canPayrollMarkPaid): ?>
+                                                <li id="bulk-action-paid"><a class="dropdown-item" href="#" onclick="openBulkModal('Paid')">
+                                                    <i data-lucide="dollar-sign" class="me-2" style="width: 16px; height: 16px;"></i><?= lang('Payroll.markAsPaid') ?>
+                                                </a></li>
+                                            <?php endif; ?>
 
-                                            <li id="bulk-action-return-to-draft"><a class="dropdown-item" href="#" onclick="openBulkModal('Draft')">
-                                                <i data-lucide="corner-left-down" class="me-2" style="width: 16px; height: 16px;"></i>Return to Draft
-                                            </a></li>
+                                            <?php if ($canPayrollVerify): ?>
+                                                <li id="bulk-divider-paid-to-draft"><hr class="dropdown-divider"></li>
+
+                                                <li id="bulk-action-return-to-draft"><a class="dropdown-item" href="#" onclick="openBulkModal('Draft')">
+                                                    <i data-lucide="corner-left-down" class="me-2" style="width: 16px; height: 16px;"></i>Return to Draft
+                                                </a></li>
+                                            <?php endif; ?>
                                         </ul>
                                     </div>
                                 </div>
@@ -281,7 +313,7 @@
                                 <table class="table table-hover mb-0">
                                     <thead class="table-light">
                                         <tr>
-                                            <?php if ($period->status === 'Draft' || $period->status === 'Processing'): ?>
+                                            <?php if (($period->status === 'Draft' || $period->status === 'Processing') && $canPayrollBulkActions): ?>
                                                 <th width="50">
                                                     <input type="checkbox" id="selectAllCheckbox" onchange="toggleSelectAll()">
                                                 </th>
@@ -303,7 +335,7 @@
                                     <tbody>
                                         <?php foreach ($sheets as $sheet): ?>
                                             <tr>
-                                                <?php if ($period->status === 'Draft' || $period->status === 'Processing'): ?>
+                                                <?php if (($period->status === 'Draft' || $period->status === 'Processing') && $canPayrollBulkActions): ?>
                                                     <td>
                                                         <input type="checkbox" class="sheet-checkbox" value="<?= $sheet->id ?>" data-status="<?= esc($sheet->status) ?>">
                                                     </td>
@@ -367,12 +399,14 @@
                                                             data-bs-toggle="dropdown"
                                                             aria-expanded="false"></button>
                                                         <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="actionsDropdown<?= $sheet->id ?>">
-                                                            <li>
-                                                                <a class="dropdown-item" href="#" onclick="viewPayrollSheet('<?= $sheet->hash_id ?>')">
-                                                                    <i data-lucide="eye" class="me-2" style="width: 16px; height: 16px;"></i><?= lang('Payroll.viewDetails') ?>
-                                                                </a>
-                                                            </li>
-                                                            <?php if ($sheet->canEdit() && ($period->status === 'Draft' || $period->status === 'Processing')): ?>
+                                                            <?php if ($canPayrollView): ?>
+                                                                <li>
+                                                                    <a class="dropdown-item" href="#" onclick="viewPayrollSheet('<?= $sheet->hash_id ?>')">
+                                                                        <i data-lucide="eye" class="me-2" style="width: 16px; height: 16px;"></i><?= lang('Payroll.viewDetails') ?>
+                                                                    </a>
+                                                                </li>
+                                                            <?php endif; ?>
+                                                            <?php if ($sheet->canEdit() && ($period->status === 'Draft' || $period->status === 'Processing') && $canPayrollEdit): ?>
                                                                 <li><hr class="dropdown-divider"></li>
                                                                 <li>
                                                                     <a class="dropdown-item" href="#"
@@ -386,7 +420,7 @@
                                                                 </li>
                                                             <?php elseif ($period->status === 'Locked'): ?>
                                                             <?php endif; ?>
-                                                            <?php if ($period->status === 'Draft' || $period->status === 'Processing'): ?>
+                                                            <?php if (($period->status === 'Draft' || $period->status === 'Processing') && $canPayrollRegenerate): ?>
                                                                 <li><hr class="dropdown-divider"></li>
                                                                 <li>
                                                                     <a class="dropdown-item" href="#"
@@ -400,7 +434,7 @@
                                                                 </li>
                                                             <?php elseif ($period->status === 'Locked'): ?>
                                                             <?php endif; ?>
-                                                            <?php if ($sheet->canVerify() && ($period->status !== 'Locked')): ?>
+                                                            <?php if ($sheet->canVerify() && ($period->status !== 'Locked') && $canPayrollVerify): ?>
                                                                 <li><hr class="dropdown-divider"></li>
                                                                 <li>
                                                                     <a class="dropdown-item" href="#"
@@ -415,7 +449,7 @@
                                                             <?php elseif ($period->status === 'Locked'): ?>
                                                                 <!-- No verify when Locked -->
                                                             <?php endif; ?>
-                                                            <?php if ($sheet->canApprove() && ($period->status !== 'Locked')): ?>
+                                                            <?php if ($sheet->canApprove() && ($period->status !== 'Locked') && $canPayrollApprove): ?>
                                                                 <li><hr class="dropdown-divider"></li>
                                                                 <li>
                                                                     <a class="dropdown-item" href="#"
@@ -431,7 +465,7 @@
                                                                 <!-- No approve when Locked -->
                                                             <?php endif; ?>
 
-                                                            <?php if (method_exists($sheet, 'canReturnToDraft') && $sheet->canReturnToDraft() && ($period->status !== 'Locked')): ?>
+                                                            <?php if (method_exists($sheet, 'canReturnToDraft') && $sheet->canReturnToDraft() && ($period->status !== 'Locked') && $canPayrollVerify): ?>
                                                                 <li><hr class="dropdown-divider"></li>
                                                                 <li>
                                                                     <a class="dropdown-item" href="#"
@@ -445,7 +479,7 @@
                                                                 </li>
                                                             <?php endif; ?>
 
-                                                            <?php if (method_exists($sheet, 'canBackToVerify') && $sheet->canBackToVerify() && ($period->status !== 'Locked')): ?>
+                                                            <?php if (method_exists($sheet, 'canBackToVerify') && $sheet->canBackToVerify() && ($period->status !== 'Locked') && $canPayrollApprove): ?>
                                                                 <li><hr class="dropdown-divider"></li>
                                                                 <li>
                                                                     <a class="dropdown-item" href="#"
@@ -458,7 +492,7 @@
                                                                     </a>
                                                                 </li>
                                                             <?php endif; ?>
-                                                            <?php if ($sheet->canMarkPaid() && ($period->status !== 'Locked')): ?>
+                                                            <?php if ($sheet->canMarkPaid() && ($period->status !== 'Locked') && $canPayrollMarkPaid): ?>
                                                                 <li><hr class="dropdown-divider"></li>
                                                                 <li>
                                                                     <a class="dropdown-item" href="#"
@@ -793,6 +827,9 @@ const bulkAllowedCurrentStatuses = {
 function selectAll() {
     const checkboxes = document.querySelectorAll('.sheet-checkbox');
     const selectAllCheckbox = document.getElementById('selectAllCheckbox');
+    if (!selectAllCheckbox) {
+        return;
+    }
     const allChecked = Array.from(checkboxes).every(cb => cb.checked);
     
     checkboxes.forEach(cb => cb.checked = !allChecked);
@@ -802,6 +839,19 @@ function selectAll() {
 
 function updateBulkActionsVisibility() {
     const selectedCheckboxes = document.querySelectorAll('.sheet-checkbox:checked');
+    if (selectedCheckboxes.length === 0) {
+        setVisible('bulk-action-verified', false);
+        setVisible('bulk-action-approved', false);
+        setVisible('bulk-action-back-to-verify', false);
+        setVisible('bulk-action-paid', false);
+        setVisible('bulk-action-return-to-draft', false);
+
+        setVisible('bulk-divider-verified', false);
+        setVisible('bulk-divider-approved-to-verify', false);
+        setVisible('bulk-divider-approved', false);
+        setVisible('bulk-divider-paid-to-draft', false);
+        return;
+    }
     const statuses = Array.from(selectedCheckboxes)
         .map(cb => (cb.dataset.status || '').trim())
         .filter(s => s !== 'Onhold');
@@ -851,6 +901,9 @@ document.addEventListener('DOMContentLoaded', function () {
 
 function toggleSelectAll() {
     const selectAllCheckbox = document.getElementById('selectAllCheckbox');
+    if (!selectAllCheckbox) {
+        return;
+    }
     const checkboxes = document.querySelectorAll('.sheet-checkbox');
     
     checkboxes.forEach(cb => cb.checked = selectAllCheckbox.checked);

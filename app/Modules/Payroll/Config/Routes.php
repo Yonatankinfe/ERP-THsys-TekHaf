@@ -184,7 +184,7 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Payroll\Controllers'], s
             $routes->post('delete-payroll-sheet/(:segment)', 'PayrollPeriodsController::deletePayrollSheet/$1');
             $routes->get('delete-payroll-sheet-modal/(:segment)', 'PayrollPeriodsController::deletePayrollSheetModal/$1');
             $routes->get('regenerate-sheet-modal/(:segment)', 'PayrollPeriodsController::regenerateSheetModal/$1');
-            $routes->post('regenerate-payroll-sheet/(:segment)', 'PayrollPeriodsController::regeneratePayrollSheet/$1');
+            $routes->match(['GET', 'POST'], 'regenerate-payroll-sheet/(:segment)', 'PayrollPeriodsController::regeneratePayrollSheet/$1');
             $routes->get('edit-sheet-modal/(:segment)', 'PayrollPeriodsController::editSheetModal/$1');
             $routes->post('update-payroll-sheet/(:segment)', 'PayrollPeriodsController::updatePayrollSheet/$1');
         });

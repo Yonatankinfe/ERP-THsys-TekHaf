@@ -85,7 +85,12 @@
                             <strong><?= esc($overallStartText) ?></strong> to <strong><?= esc($overallEndText) ?></strong>.
                         </p>
 
-                        <?php if (! empty($positionHistory)): ?>
+                        <?php
+                            /** @var array $workExpPositionHistory */
+                            $workExpPositionHistory = $workExpPositionHistory ?? ($positionHistory ?? []);
+                        ?>
+
+                        <?php if (! empty($workExpPositionHistory)): ?>
                             <p class="small mb-2" style="text-align:justify;">
                                 During this time, <?= esc($employeeFirstName) ?> held the following positions:
                             </p>
@@ -99,11 +104,23 @@
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    <?php foreach ($positionHistory as $assignment): ?>
+                                    <?php foreach ($workExpPositionHistory as $assignment): ?>
                                         <tr>
                                             <td><?= esc($assignment->position_title ?? 'N/A') ?></td>
                                             <td><?= ! empty($assignment->start_date) ? esc(date('M Y', strtotime($assignment->start_date))) : 'Unknown' ?></td>
-                                            <td><?= ! empty($assignment->end_date) ? esc(date('M Y', strtotime($assignment->end_date))) : 'Present' ?></td>
+                                            <td>
+                                                <?php
+                                                    $endDateRaw = $assignment->end_date ?? null;
+                                                    if (empty($endDateRaw) && (($employee->employment_status ?? null) === 'terminated') && ! empty($employee->terminated_date)) {
+                                                        $endDateText = date('M Y', strtotime($employee->terminated_date));
+                                                    } elseif (! empty($endDateRaw)) {
+                                                        $endDateText = date('M Y', strtotime($endDateRaw));
+                                                    } else {
+                                                        $endDateText = 'Present';
+                                                    }
+                                                ?>
+                                                <?= esc($endDateText) ?>
+                                            </td>
                                         </tr>
                                     <?php endforeach; ?>
                                 </tbody>

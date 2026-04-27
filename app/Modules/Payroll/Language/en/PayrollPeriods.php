@@ -2,7 +2,7 @@
 
 return [
     // Page headers
-    'payrollPeriodsTitle' => 'Payroll periods',
+    'payrollPeriodsTitle' => 'Payroll sheets',
     'managePayrollPeriods' => 'Manage payroll periods and processing cycles',
     'createPeriod' => 'New period',
     'editPeriod' => 'Edit period',

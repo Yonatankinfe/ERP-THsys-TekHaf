@@ -46,7 +46,11 @@ function toEthiopian($gregorianDate) {
     $fullName = mb_strtoupper(esc($employee->first_name . ' ' . $employee->last_name . ' ' . $employee->grand_father_name));
     /** @var array $positionHistory */
     $positionHistory = $positionHistory ?? [];
+
     $currentAssignment = ! empty($positionHistory) ? end($positionHistory) : null;
+
+    /** @var array $workExpPositionHistory */
+    $workExpPositionHistory = $workExpPositionHistory ?? [];
 
     $jobTitleValue = $currentAssignment->position_title ?? ($employee->job_title ?? null);
     $jobTitle = esc($jobTitleValue ?? 'Job Title Not Set'); // Added job title
@@ -828,6 +832,11 @@ function toEthiopian($gregorianDate) {
                     <span><?= lang('Hr.positionHistory')?></span>
                 </h4>
 
+                <?php
+                    $isTerminated = (($employee->employment_status ?? null) === 'terminated');
+                    $terminatedDate = $employee->terminated_date ?? null;
+                ?>
+
                 <div class="table-responsive">
                     <table class="table table-sm table-hover align-middle mb-0">
                         <thead>
@@ -865,7 +874,12 @@ function toEthiopian($gregorianDate) {
                                     <td class="px-3 py-2">
                                         <?php
                                             $start = $assignment->start_date ?? '';
-                                            $end   = $assignment->end_date ?? 'Current';
+                                            $endRaw = $assignment->end_date ?? null;
+                                            if (empty($endRaw) && $isTerminated && ! empty($terminatedDate)) {
+                                                $end = $terminatedDate;
+                                            } else {
+                                                $end = $endRaw ?? 'Current';
+                                            }
                                         ?>
                                         <?= esc(trim($start . ' - ' . $end)) ?>
                                     </td>
@@ -1669,18 +1683,28 @@ function toEthiopian($gregorianDate) {
             <div class="p-3">
                 <h6 class="fw-semibold text-dark mb-2"><?= lang('Hr.workExperience') ?></h6>
 
-                <?php if (!empty($positionHistory)): ?>
+                <?php if (!empty($workExpPositionHistory)): ?>
                     <p class="text-muted small mb-2">
                         The following internal positions at the company will be included in the work experience letter:
                     </p>
                     <ul class="small text-muted mb-3">
-                        <?php foreach ($positionHistory as $assignment): ?>
+                        <?php foreach ($workExpPositionHistory as $assignment): ?>
                             <li>
                                 <strong><?= esc($assignment->position_title ?? 'N/A') ?></strong>
                                 <?php if (!empty($assignment->start_date) || !empty($assignment->end_date)): ?>
                                     (<?= !empty($assignment->start_date) ? date('M Y', strtotime($assignment->start_date)) : 'Unknown' ?>
                                     &ndash;
-                                    <?= !empty($assignment->end_date) ? date('M Y', strtotime($assignment->end_date)) : 'Present' ?>)
+                                    <?php
+                                        $endDateRaw = $assignment->end_date ?? null;
+                                        if (empty($endDateRaw) && (($employee->employment_status ?? null) === 'terminated') && ! empty($employee->terminated_date)) {
+                                            $endDateText = date('M Y', strtotime($employee->terminated_date));
+                                        } elseif (! empty($endDateRaw)) {
+                                            $endDateText = date('M Y', strtotime($endDateRaw));
+                                        } else {
+                                            $endDateText = 'Present';
+                                        }
+                                    ?>
+                                    <?= esc($endDateText) ?>)
                                 <?php endif; ?>
                             </li>
                         <?php endforeach; ?>

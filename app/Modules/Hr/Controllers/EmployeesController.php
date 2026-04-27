@@ -1618,6 +1618,54 @@ class EmployeesController extends AdminController
          $employeePositionsModel = new EmployeePositionsModel();
         $positionHistory = $employeePositionsModel->getHistory((int) $employee->id);
 
+        $workExpPositionHistory = [];
+        try {
+            $dedupedWorkExpHistory = [];
+            foreach (($positionHistory ?? []) as $assignment) {
+                $keyParts = [
+                    (string) ($assignment->position_title ?? ''),
+                    (string) ($assignment->grade_code ?? ''),
+                    (string) ($assignment->grade_name ?? ''),
+                    (string) ($assignment->level_number ?? ''),
+                    (string) ($assignment->salary ?? ''),
+                    (string) ($assignment->start_date ?? ''),
+                    (string) ($assignment->end_date ?? ''),
+                ];
+                $key = implode('|', $keyParts);
+
+                $changedAt = $assignment->changed_at ?? null;
+                $endDate   = $assignment->end_date ?? null;
+                $startDate = $assignment->start_date ?? null;
+
+                $ts = 0;
+                if (! empty($changedAt)) {
+                    $ts = (int) strtotime((string) $changedAt);
+                } elseif (! empty($endDate)) {
+                    $ts = (int) strtotime((string) $endDate);
+                } elseif (! empty($startDate)) {
+                    $ts = (int) strtotime((string) $startDate);
+                }
+
+                if (! isset($dedupedWorkExpHistory[$key]) || $ts >= (int) ($dedupedWorkExpHistory[$key]['ts'] ?? 0)) {
+                    $dedupedWorkExpHistory[$key] = ['ts' => $ts, 'row' => $assignment];
+                }
+            }
+
+            $workExpPositionHistory = array_values(array_map(static fn ($item) => $item['row'], $dedupedWorkExpHistory));
+            usort($workExpPositionHistory, static function ($a, $b) {
+                $aTs = ! empty($a->start_date ?? null) ? (int) strtotime((string) ($a->start_date)) : 0;
+                $bTs = ! empty($b->start_date ?? null) ? (int) strtotime((string) ($b->start_date)) : 0;
+                if ($aTs === $bTs) {
+                    $aChanged = ! empty($a->changed_at ?? null) ? (int) strtotime((string) ($a->changed_at)) : 0;
+                    $bChanged = ! empty($b->changed_at ?? null) ? (int) strtotime((string) ($b->changed_at)) : 0;
+                    return $aChanged <=> $bChanged;
+                }
+                return $aTs <=> $bTs;
+            });
+        } catch (\Throwable $e) {
+            $workExpPositionHistory = [];
+        }
+
         $employeeBanks = [];
         try {
             $employeeBanks = $this->getEmployeeBanks((int) $employee->id);
@@ -1871,6 +1919,7 @@ class EmployeesController extends AdminController
             "probationMessage" => $probationMessage,
             "completedTrainings" => $completedTrainings ?? [],
             'positionHistory' => $positionHistory,
+            'workExpPositionHistory' => $workExpPositionHistory,
             'changedByUsers' => $changedByUsers,
             'employeeJobTitle' => $employeeJobTitle,
             'employeeLoans' => $employeeLoans,
@@ -2590,6 +2639,54 @@ class EmployeesController extends AdminController
         $employeePositionsModel = new EmployeePositionsModel();
         $positionHistory        = $employeePositionsModel->getHistory((int) $employee->id);
 
+        $workExpPositionHistory = [];
+        try {
+            $dedupedWorkExpHistory = [];
+            foreach (($positionHistory ?? []) as $assignment) {
+                $keyParts = [
+                    (string) ($assignment->position_title ?? ''),
+                    (string) ($assignment->grade_code ?? ''),
+                    (string) ($assignment->grade_name ?? ''),
+                    (string) ($assignment->level_number ?? ''),
+                    (string) ($assignment->salary ?? ''),
+                    (string) ($assignment->start_date ?? ''),
+                    (string) ($assignment->end_date ?? ''),
+                ];
+                $key = implode('|', $keyParts);
+
+                $changedAt = $assignment->changed_at ?? null;
+                $endDate   = $assignment->end_date ?? null;
+                $startDate = $assignment->start_date ?? null;
+
+                $ts = 0;
+                if (! empty($changedAt)) {
+                    $ts = (int) strtotime((string) $changedAt);
+                } elseif (! empty($endDate)) {
+                    $ts = (int) strtotime((string) $endDate);
+                } elseif (! empty($startDate)) {
+                    $ts = (int) strtotime((string) $startDate);
+                }
+
+                if (! isset($dedupedWorkExpHistory[$key]) || $ts >= (int) ($dedupedWorkExpHistory[$key]['ts'] ?? 0)) {
+                    $dedupedWorkExpHistory[$key] = ['ts' => $ts, 'row' => $assignment];
+                }
+            }
+
+            $workExpPositionHistory = array_values(array_map(static fn ($item) => $item['row'], $dedupedWorkExpHistory));
+            usort($workExpPositionHistory, static function ($a, $b) {
+                $aTs = ! empty($a->start_date ?? null) ? (int) strtotime((string) ($a->start_date)) : 0;
+                $bTs = ! empty($b->start_date ?? null) ? (int) strtotime((string) ($b->start_date)) : 0;
+                if ($aTs === $bTs) {
+                    $aChanged = ! empty($a->changed_at ?? null) ? (int) strtotime((string) ($a->changed_at)) : 0;
+                    $bChanged = ! empty($b->changed_at ?? null) ? (int) strtotime((string) ($b->changed_at)) : 0;
+                    return $aChanged <=> $bChanged;
+                }
+                return $aTs <=> $bTs;
+            });
+        } catch (\Throwable $e) {
+            $workExpPositionHistory = [];
+        }
+
         if (empty($positionHistory)) {
             return redirect()->to($this->adminLink . 'show/' . $hashId)
                 ->with('error', 'No internal position history available for this employee.');
@@ -2617,7 +2714,7 @@ class EmployeesController extends AdminController
         $overallStart = null;
         $overallEnd   = null;
 
-        foreach ($positionHistory as $assignment) {
+        foreach ($workExpPositionHistory as $assignment) {
             if (! empty($assignment->start_date) && ($overallStart === null || strtotime($assignment->start_date) < strtotime($overallStart))) {
                 $overallStart = $assignment->start_date;
             }
@@ -2625,6 +2722,10 @@ class EmployeesController extends AdminController
             if (! empty($assignment->end_date) && ($overallEnd === null || strtotime($assignment->end_date) > strtotime($overallEnd))) {
                 $overallEnd = $assignment->end_date;
             }
+        }
+
+        if ($overallEnd === null && (($employee->employment_status ?? null) === 'terminated') && ! empty($employee->terminated_date)) {
+            $overallEnd = $employee->terminated_date;
         }
 
         $overallStartText = $overallStart ? date('M Y', strtotime($overallStart)) : '';
@@ -2674,6 +2775,7 @@ class EmployeesController extends AdminController
             'employeePhone'            => $employeePhone,
             'employeeEmail'            => $employeeEmail,
             'positionHistory'          => $positionHistory,
+            'workExpPositionHistory'   => $workExpPositionHistory,
             'overallStartText'         => $overallStartText,
             'overallEndText'           => $overallEndText,
             'letterDate'               => $letterDate,
