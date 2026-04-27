@@ -402,4 +402,22 @@ return [
     'noFileChosen' => 'No file chosen',
     'maxFileSize' => 'Max file size: 10MB',
     'allowedFormats' => 'Allowed formats: PDF, DOC, DOCX, JPG, PNG',
+
+    // Holiday Modal Translations
+    'manage_holidays' => 'Manage holidays',
+    'manage_holidays_subtitle' => 'Add and organize important dates',
+    'holiday_name' => 'Holiday name',
+    'holiday_date' => 'Date',
+    'holiday_description' => 'Description',
+    'holiday_description_optional' => 'Description (Optional)',
+    'add_holiday' => 'Add holiday',
+    'update_holiday' => 'Update holiday',
+    'added_holidays' => 'Added holidays',
+    'no_holidays' => 'No holidays added yet. Let\'s add some!',
+    'no_description' => 'No description provided for this holiday.',
+    'save' => 'Save',
+    'cancel' => 'Cancel',
+    'close' => 'Close',
+    'validation_error' => 'Oops! Please provide both a holiday name and date.',
+    'remove' => 'Remove',
 ];

@@ -192,6 +192,9 @@
                         </svg>
                         <?= lang('Hr.print') ?>
                     </button>
+                    <button onclick="exportExcel()" class="no-print btn btn-success d-flex align-items-center gap-2 px-4 py-2 rounded-pill shadow-sm">
+                        Export Excel
+                    </button>
                 </div>
             </div>
 
@@ -267,20 +270,37 @@
         </div>
     </div>
 
-    <script>
+<script>
         // Data from PHP (all employees)
-        const employees      = <?= json_encode($employees) ?>;
-        const columnLabels   = <?= json_encode($columnOptions) ?>;
-        const defaultKeys    = <?= json_encode($defaultColumns) ?>;
+        const employees = <?= json_encode($employees) ?>;
+        const columnLabels = <?= json_encode($columnOptions) ?>;
+        const defaultKeys = <?= json_encode($defaultColumns) ?>;
+        const allBenefitNames = <?= json_encode($allBenefitNames ?? []) ?>;   // ← NEW: all benefit columns
 
         let extraColumns = [];
         let tomSelectInstance = null;
-        let showOnlyActive = true;   // ← Default: Active employees only
+        let showOnlyActive = true;
 
         function getSelectedColumns() {
             const checkedDefaults = Array.from(document.querySelectorAll('#default-columns .em-check-input:checked'))
                                         .map(cb => cb.id.replace('col_', ''));
             return [...checkedDefaults, ...extraColumns];
+        }
+
+        /**
+         * NEW: Returns the actual columns to display.
+         * When "benefits" is selected, it is replaced by ALL individual benefit columns.
+         */
+        function getDisplayColumns() {
+            let base = getSelectedColumns();
+            // Remove the "Benefits" trigger (we expand it)
+            base = base.filter(col => col !== 'benefits');
+
+            if (getSelectedColumns().includes('benefits')) {
+                // Append every active benefit as its own column
+                base = [...base, ...allBenefitNames];
+            }
+            return base;
         }
 
         function getFilteredEmployees() {
@@ -299,7 +319,6 @@
         function renderAddedColumns() {
             const container = document.getElementById('added-columns');
             container.innerHTML = '';
-
             extraColumns.forEach(key => {
                 const pill = document.createElement('div');
                 pill.className = 'em-pill';
@@ -315,7 +334,6 @@
             if (!tomSelectInstance) return;
             const key = tomSelectInstance.getValue();
             if (!key || extraColumns.includes(key)) return;
-
             extraColumns.push(key);
             renderAddedColumns();
             tomSelectInstance.clear();
@@ -329,7 +347,7 @@
         }
 
         function renderTable() {
-            const selected = getSelectedColumns();
+            const displayColumns = getDisplayColumns();           // ← uses expanded benefits
             const filteredEmployees = getFilteredEmployees();
 
             const thead = document.createElement('thead');
@@ -337,7 +355,8 @@
             thead.className = "table-light";
 
             let headerHTML = `<tr><th class="text-center text-muted" style="width:60px">SN</th>`;
-            selected.forEach(col => {
+            displayColumns.forEach(col => {
+                // benefit columns use their own name as header
                 headerHTML += `<th>${columnLabels[col] || col}</th>`;
             });
             headerHTML += `</tr>`;
@@ -345,10 +364,18 @@
 
             filteredEmployees.forEach((emp, index) => {
                 let rowHTML = `<tr><td class="text-center fw-medium text-secondary">${index + 1}</td>`;
-                
-                selected.forEach(col => {
-                    let value = emp[col] ?? '—';
-                    
+
+                displayColumns.forEach(col => {
+                    let value;
+
+                    // SPECIAL HANDLING FOR BENEFIT COLUMNS
+                    if (allBenefitNames.includes(col)) {
+                        value = emp.benefit_amounts?.[col] ?? ' - ';
+                    } else {
+                        value = emp[col] ?? '—';
+                    }
+
+                    // Existing formatting (only for non-benefit columns)
                     if (col === 'basic_salary' && !isNaN(parseFloat(value))) {
                         value = parseFloat(value).toLocaleString('en-US', {minimumFractionDigits: 2});
                     } else if (col === 'full_name' || col === 'job_title_display' || col === 'supervisor_name') {
@@ -356,9 +383,10 @@
                     } else if (col === 'gender') {
                         value = (value || '').charAt(0).toUpperCase() + (value || '').slice(1);
                     }
-                    
+
                     rowHTML += `<td>${value}</td>`;
                 });
+
                 rowHTML += `</tr>`;
                 tbody.innerHTML += rowHTML;
             });
@@ -368,7 +396,33 @@
             table.appendChild(thead);
             table.appendChild(tbody);
 
-            document.getElementById('employee-count').textContent = `${filteredEmployees.length} employees • ${selected.length} columns`;
+            // Updated count now reflects expanded benefit columns
+            document.getElementById('employee-count').textContent = 
+                `${filteredEmployees.length} employees • ${displayColumns.length} columns`;
+        }
+
+        function exportExcel() {
+            const columns = getDisplayColumns();
+
+            const form = document.createElement('form');
+            form.method = 'POST';
+            form.action = "<?= site_url('admin/hr/employees/export-excel') ?>";
+
+            // columns
+            const input = document.createElement('input');
+            input.type = 'hidden';
+            input.name = 'columns';
+            input.value = JSON.stringify(columns);
+            form.appendChild(input);
+
+            const statusInput = document.createElement('input');
+            statusInput.type = 'hidden';
+            statusInput.name = 'active_only';
+            statusInput.value = document.getElementById('active-only').checked ? 1 : 0;
+            form.appendChild(statusInput);
+
+            document.body.appendChild(form);
+            form.submit();
         }
 
         function initTomSelect() {
@@ -395,8 +449,8 @@
             initTomSelect();
             renderAddedColumns();
             renderTable();
-            
-            console.log('%c✅ Active employee print page ready (default = Active + Probation)', 'color: #0d6efd; font-weight: 600');
+           
+            console.log('%c✅ Active employee print page ready (Benefits now expands into individual columns)', 'color: #0d6efd; font-weight: 600');
         };
     </script>
 </body>

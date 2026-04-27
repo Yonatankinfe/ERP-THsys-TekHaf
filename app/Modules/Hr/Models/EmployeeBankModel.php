@@ -95,4 +95,24 @@ class EmployeeBankModel extends Model
                    ->where('employee_bank.status', 'Active')
                    ->first();
     }
+
+    /**
+     * Get bank accounts for multiple employees
+     * 
+     * @param array $employeeIds
+     * @return array
+     */
+    public function getEmployeeBankAccount($employeeIds)
+    {
+        $db = \Config\Database::connect();
+        return $db->table('employee_bank eb')
+            ->select('eb.employee_id, eb.account_number, b.name as bank_name')
+            ->join('banks b', 'b.id = eb.bank_id')
+            ->whereIn('eb.employee_id', $employeeIds)
+            ->where('eb.is_primary', 1)
+            ->where('eb.status', 'Active')
+            ->get()
+            ->getResult();
+
+    }
 }

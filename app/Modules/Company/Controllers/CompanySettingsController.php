@@ -1312,6 +1312,23 @@ class CompanySettingsController extends AdminController
     }
 
     /**
+     * Show form to add holiday
+     * 
+     * @return string Rendered add holiday form
+     */
+    public function addHoliday()
+    {
+        helper('form');
+        $data = [
+            'adminLink' => $this->adminLink
+        ];
+        $view = $this->viewPrefix . '_add_holiday';
+
+        return $this->render($view, $data);
+
+    }
+
+    /**
      * Generate a unique hash ID.
      * @return string
      */

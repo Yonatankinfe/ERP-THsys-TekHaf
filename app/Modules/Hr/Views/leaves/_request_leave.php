@@ -418,7 +418,7 @@
         const calcDays = calculateDays(startDatePicker.element.value, endDatePicker.element.value);
         const requiredSpan = Math.ceil(daysValue);
         if (calcDays && calcDays > requiredSpan) {
-            confirmBtn.disabled = true;
+            //confirmBtn.disabled = true;
             return; // Already shown in UI, but disable submit
         }
         const selectedLeaveType = leaveTypes.find(type => type.id == leaveType.value);

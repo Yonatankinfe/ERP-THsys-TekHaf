@@ -70,6 +70,7 @@ class EmployeesModel extends Model
         'is_under_pension',
         'job_title',
         'hire_date',
+        'probation_end_date',
         'terminated_date',
         'terminated_reason',
         'grade',
@@ -279,7 +280,8 @@ class EmployeesModel extends Model
         $builder->join('users u', 'u.id = employees.user_id', 'left');
 
         // === DEFAULT SORT: ASCENDING BY EMPLOYEE NAME ===
-        $builder->orderBy('u.first_name', 'ASC');
+        $builder->orderBy('u.first_name ASC, u.last_name ASC, employees.grand_father_name ASC');
+        
         // Tab filter
         if ($tab === 'probation') {
             $builder->where('employees.employment_status', 'probation');
@@ -423,9 +425,9 @@ class EmployeesModel extends Model
                 if (!$tenureString) $tenureString = 'Less than a month';
             }
 
-            $row->full_name          = trim(($row->user_first_name ?? '') . ' ' . ($row->user_last_name ?? ''));
+            $row->full_name          = trim(($row->user_first_name ?? '') . ' ' . ($row->user_last_name ?? ''). ' ' . ($row->grand_father_name ?? ''));
             $row->initials           = !empty($row->user_first_name) 
-                ? strtoupper(substr($row->user_first_name, 0, 1) . substr($row->user_last_name ?? '', 0, 1)) 
+                ? strtoupper(substr($row->user_first_name, 0, 1)) 
                 : 'N/A';
 
             $row->supervisor_name    = trim(($row->supervisor_first_name ?? '') . ' ' . ($row->supervisor_last_name ?? ''));

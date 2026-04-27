@@ -120,6 +120,20 @@ class BenefitTypesModel extends Model
         return $this->where('is_taxable', 0)->where('status', 'Active')->findAll();
     }
 
+    
+    /**
+     * Get all benefit types 
+     * 
+     * @return array|BenefitType[]
+     */
+    public function getAllBenefitType()
+    {
+        return $this->where('status', 'Active')
+                    ->orderBy('name', 'ASC')
+                    ->findAll();
+
+    }
+
     /**
      * Get benefit types by status
      *
