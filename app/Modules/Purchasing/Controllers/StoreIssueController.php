@@ -304,7 +304,7 @@ class StoreIssueController extends AdminController
         $locations = $this->warehouseLocationModel->getLocations();
 
         $data = [
-            //'siv' => $siv,
+            'siv' => $siv,
             'requestor' => $requestor,
             'departments' => $departments,
             'requisitionNumber' => $referenceNumber,
@@ -482,7 +482,6 @@ class StoreIssueController extends AdminController
 	public function addItemRow(): string
 	{
 	    $index = (int) ($this->request->getPost('next_item_index') ?? 0);
-
 	    // Use the current index for this row
 	    $currentIndex = $index;
 
@@ -496,6 +495,7 @@ class StoreIssueController extends AdminController
         $view = $this->viewPrefix . 'store_issue_vouchers/_item_row';
         $data = [
                 'index' => $currentIndex,
+                'nextIndex' => $nextIndex,
                 'rawMaterials' => $rawMaterials,
                 'locations' => $locations,
                 ];
