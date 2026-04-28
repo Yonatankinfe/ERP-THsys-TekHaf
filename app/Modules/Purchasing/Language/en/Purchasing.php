@@ -207,11 +207,12 @@ return [
     // Project & Cost Center
     'labelProject' => 'Project',
     'labelSelectProject' => 'Select project',
-    'labelCostCenter' => 'Cost Center',
+    'labelCostCenter' => 'Cost center',
     'labelSelectCostCenter' => 'Select cost center',
     
     // Customer
     'labelCustomer' => 'Customer',
+    'labelCustomerName' => 'Customer name',
     'labelSelectCustomer' => 'Select customer',
     
     // Shipping

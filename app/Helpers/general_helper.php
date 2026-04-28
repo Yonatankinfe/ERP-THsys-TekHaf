@@ -583,6 +583,7 @@ if (!function_exists('formatDuration')) {
                 ],
                 'store_issues' => [
                     'draft' => 'Draft',
+                    'pending' => 'Pending',
                     'approved' => 'Approved',
                     'issued' => 'Issued',
                 ],

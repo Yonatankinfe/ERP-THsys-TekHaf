@@ -71,8 +71,9 @@ class="back">&larr;
     <!-- ========== SECTION 1: BASIC INFORMATION ========== -->
     <div class="row">
         <div class="col-md-6">
-                <div class="mb-3">
-                <label for="issue_type" class="form-label required"><?= lang('Purchasing.labelIssueType') ?></label>
+                <div class="mb-3 row">
+                <label for="issue_type" class="col-md-4 form-label required"><?= lang('Purchasing.labelIssueType') ?></label>
+                <div class="col-md-8">
                 <select class="form-control" id="issue_type" name="issue_type" required>
                     <option value="internal" <?= isset($siv->issue_type) && $siv->issue_type === 'internal' ? 'selected' : '' ?>>
                         Internal (Production/Work Order)
@@ -86,12 +87,15 @@ class="back">&larr;
                     <option style="display: none;" value="damaged" <?= isset($siv->issue_type) && $siv->issue_type === 'damaged' ? 'selected' : '' ?>>
                         Damaged/Return to Vendor
                     </option>
-                </select>
+                </select>                    
+                </div>
+
             </div>
 
         <div class="col-md-12" id="department_section">
-            <div class="mb-3">
-                <label for="department_id" class="form-label required"><?= lang('Purchasing.labelIssuedTo') ?> (Department)</label>
+            <div class="mb-3 row">
+                <label for="department_id" class="col-md-4 form-label required"><?= lang('Purchasing.labelIssuedTo') ?> (Department)</label>
+                <div class="col-md-8">
                 <select class="form-control" id="department_id" name="department_id">
                     <option value=""><?= lang('Purchasing.labelSelectDepartment') ?></option>
                     <?php foreach ($departments as $dept): ?>
@@ -101,19 +105,30 @@ class="back">&larr;
                     <?php endforeach; ?>
                 </select>
             </div>
-        </div>
-        <div class="col-md-12" id="customer_section" style="display: none;">
-            <div class="mb-3">
-                <label for="customer_id" class="form-label required"><?= lang('Purchasing.labelCustomer') ?></label>
-                <select class="form-control" id="customer_id" name="customer_id">
-                    <option value="">Select Customer</option>
-                    <?php foreach ($customers ?? [] as $customer): ?>
-                    <option value="<?= $customer->id ?>" <?= isset($siv->customer_id) && $siv->customer_id == $customer->id ? 'selected' : '' ?>>
-                                        <?= esc($customer->company_name ?? $customer->name) ?>
-                                    </option>
-                    <?php endforeach; ?>
-                </select>
             </div>
+        </div>
+
+        <div class="col-md-12" id="customer_section" style="display: none;">
+        <div class="mb-3 row">
+            <label for="customer_name" class="col-md-4 form-label required"><?= lang('Purchasing.labelCustomerName') ?></label>
+            <div class="col-md-8">           
+            <input type="text" class="form-control" id="customer_name" name="customer_name" value="<?= !is_null($siv->customer_id) ? mb_strtoupper($customer->name) : '' ?>" required autocomplete="off" placeholder="<?= lang('Purchasing.placeholderSearchCompany') ?>">     
+            <input type="hidden" class="form-control" id="customer_id" name="customer_id" value="<?= old('customer_id', $siv->customer_id ?? '') ?>" readonly>     
+            </div>
+        </div>
+        <div class="mb-2 row">
+            <label for="customer_tin" class="col-md-4 form-label"><?= lang('Purchasing.labelTin') ?></label>
+            <div class="col-md-8">
+            <input type="text" class="form-control" id="customer_tin" name="customer_tin" value="<?= !is_null($siv->customer_id) ? $customer->tin : '' ?>" readonly>
+            </div>
+        </div>
+        
+        <div class="mb-3 row">
+            <label for="customer_phone" class="col-md-4 form-label"><?= lang('Purchasing.labelMobilePhone') ?></label>
+            <div class="col-md-8">
+            <input type="text" class="form-control" id="customer_phone" name="customer_phone" value="<?= !is_null($siv->customer_id) ? $customer->phone : '' ?>" readonly>
+            </div>
+        </div>
         </div>
 
         <div class="col-md-12 d-none">
@@ -185,6 +200,26 @@ class="back">&larr;
 
  <!-- ========== SECTION 3: WORK ORDER & PROJECT (FOR INTERNAL) ========== -->
     <div class="row mb-3" id="internal_fields">
+
+    <div class="col-md-3">
+    <div class="form-group">
+        <label for="po_selector" class="form-label"><?= lang('Purchasing.labelSelectStoreRequisition') ?></label>
+        <select id="po_selector" name="purchase_order_id" class="form-control" 
+            hx-post="<?= $adminLink . 'get-po-items' ?>"
+            hx-target="#po-items-container"
+            hx-swap="innerHTML"
+            hx-trigger="change">
+            <option value="">-- Select a SR --</option>
+             <?php foreach ($approvedSRs ?? [] as $sr): ?>
+                <option value="<?= $sr->id ?>" <?= isset($siv->store_requisition_id) && $siv->store_requisition_id == esc($sr->id) ? 'selected' : '' ?>><?= esc($sr->reference_number) ?></option>
+            <?php endforeach; ?>            
+            
+        </select>
+
+    </div>
+    </div>
+
+
         <div class="col-md-3">
             <div class="mb-0">
                 <label for="work_order_id" class="form-label"><?= lang('Purchasing.workOrderId') ?></label>
@@ -213,7 +248,7 @@ class="back">&larr;
             <div class="mb-0">
                 <label for="cost_center_id" class="form-label"><?= lang('Purchasing.labelCostCenter') ?></label>
                 <select class="form-control" id="cost_center_id" name="cost_center_id">
-                    <option value="">Select Cost Center</option>
+                    <option value=""><?= lang('Purchasing.labelSelectCostCenter') ?></option>
                     <?php foreach ($costCenters ?? [] as $cc): ?>
                     <option value="<?= $cc->id ?>" <?= isset($siv->cost_center_id) && $siv->cost_center_id == $cc->id ? 'selected' : '' ?>>
                         <?= esc($cc->name) ?>
@@ -226,6 +261,23 @@ class="back">&larr;
 
     <!-- ========== SECTION 4: SHIPPING DETAILS (FOR EXTERNAL) ========== -->
     <div id="shipping_fields" style="display: none;">
+
+        <div class="row mb-3">
+            <div class="col-md-3">
+                <div class="mb-0">
+                    <label for="sales_invoice_id" class="form-label">Sales invoice #</label>
+                    <input type="text" class="form-control" id="sales_invoice_id" name="sales_invoice_id" 
+                        value="<?= esc($siv->sales_invoice_id ?? '') ?>">
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="mb-0">
+                    <label for="delivery_note_number" class="form-label">Delivery note #</label>
+                    <input type="text" class="form-control" id="delivery_note_number" name="delivery_note_number" 
+                        value="<?= esc($siv->delivery_note_number ?? '') ?>">
+                </div>
+            </div>
+        </div>        
         <div class="row">
             <div class="col-md-12">
                 <h6 class="border-bottom pb-2 mb-2">Shipping & Delivery Information</h6>
@@ -258,22 +310,7 @@ class="back">&larr;
                 </div>
             </div>
         </div>
-        <div class="row">
-            <div class="col-md-3">
-                <div class="mb-0">
-                    <label for="sales_invoice_id" class="form-label">Sales invoice #</label>
-                    <input type="text" class="form-control" id="sales_invoice_id" name="sales_invoice_id" 
-                        value="<?= esc($siv->sales_invoice_id ?? '') ?>">
-                </div>
-            </div>
-            <div class="col-md-3">
-                <div class="mb-0">
-                    <label for="delivery_note_number" class="form-label">Delivery note #</label>
-                    <input type="text" class="form-control" id="delivery_note_number" name="delivery_note_number" 
-                        value="<?= esc($siv->delivery_note_number ?? '') ?>">
-                </div>
-            </div>
-        </div>
+
     </div>
 
     <!-- ========== SECTION 5: NOTES ========== -->
