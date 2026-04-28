@@ -542,6 +542,18 @@ class StoreRequisitionModel extends Model
             ->getResult();
     }
 
+
+    /**
+     * Get the approved reference number
+     */
+    public function getApprovedSRs()
+    {
+        return $this->select('id, reference_number')
+                    ->whereIn('approval_status', ['approved','issued','converted_to_pr','converted_to_po'])
+                    ->orderBy('reference_number', 'DESC')
+                    ->findAll();
+    }    
+
     /**
      * Generate unique hash id
      */

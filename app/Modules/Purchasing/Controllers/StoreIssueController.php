@@ -15,6 +15,7 @@ use App\Modules\Purchasing\Models\StoreIssueItemModel;
 use App\Modules\Purchasing\Models\StockLedgerModel;
 use App\Modules\Items\Models\ItemModel;
 use App\Modules\Departments\Models\DepartmentsModel;
+use App\Modules\Purchasing\Models\StoreRequisitionModel;
 use App\Modules\Production\Models\ProductionOrderModel;
 use App\Modules\Inventory\Models\WarehouseLocationModel;
 use App\Modules\Inventory\Models\RawMaterialLedgerModel;
@@ -31,12 +32,13 @@ class StoreIssueController extends AdminController
 {
     protected $storeIssueVoucherModel;
     protected $storeIssueVoucherItemModel;
-    protected $rawMaterialModel;
+    protected $itemModel;
     protected $departmentModel;
     protected $productionOrderModel;
     protected $warehouseLocationModel;
     protected $rawMaterialLedgerModel;
     protected $userModel;
+    protected $srModel;
     public $now;
     public $today;
 
@@ -47,8 +49,6 @@ class StoreIssueController extends AdminController
     protected $viewPrefix = 'App\Modules\Purchasing\Views\\';
     protected $modelPrefix = 'App\Modules\Purchasing\Models\\';
 
-
-
     public function initController(
         RequestInterface $request,
         ResponseInterface $response,
@@ -58,10 +58,11 @@ class StoreIssueController extends AdminController
 
         $this->storeIssueVoucherModel = new StoreIssueModel();
         $this->storeIssueVoucherItemModel = new StoreIssueItemModel();
-        $this->rawMaterialModel = new ItemModel();
+        $this->itemModel = new ItemModel();
         
         $this->departmentModel = new DepartmentsModel();
         $this->userModel = new UserModel();
+        $this->srModel = new StoreRequisitionModel();
         $this->warehouseLocationModel = new WarehouseLocationModel();
         
         $this->now = date('Y-m-d H:i:s');
@@ -72,7 +73,6 @@ class StoreIssueController extends AdminController
         $this->backLink = site_url(ADMIN_AREA . '/purchasing/store-issues');
         
     }
-
 
     /**
      * Display a list of all SIVs.
@@ -281,33 +281,39 @@ class StoreIssueController extends AdminController
     {
         // For now, we will assume you have a way to select a work order.
         // We will pass an empty object for a new form.
-        $userId = auth()->id();
+        if (!auth()->user()->can('storeissuevouchers.create')) {
+            return redirect()
+                ->to($this->adminLink)
+                ->with('error', lang('Bonfire.notAuthorized'));
+        }
 
+        $userId = auth()->id();
         $siv = new StoreIssue();
+
         $requestor = $this->userModel->find($userId);
         $departments = $this->departmentModel
             ->orderBy('title', 'ASC')
-            ->findAll();        
+            ->findAll();
 
-
-        // Get the latest requisition reference number (for the current year)
-        $lastReferenceNumber = $this->storeIssueVoucherModel
-            ->select('reference_number')
-            ->orderBy('id', 'DESC') // Sort by id to get the latest
-            ->first();
+        $lastReferenceNumber = $this->storeIssueVoucherModel->getLatestReferenceNumber();
 
         // Extract the number part from the reference number
-        $referenceNumber = $this->generateNextReferenceNumber(
+        $referenceNumber = $this->storeIssueVoucherModel->generateNextReferenceNumber(
             $lastReferenceNumber,
-        );
+        );        
 
+        $approvedSRs = $this->srModel->getApprovedSRs();
         $locations = $this->warehouseLocationModel->getLocations();
+        $currentUser = $this->userModel->find($userId);
 
+        $view = $this->viewPrefix . 'store_issue_vouchers/form';
         $data = [
             'siv' => $siv,
             'requestor' => $requestor,
             'departments' => $departments,
             'requisitionNumber' => $referenceNumber,
+            'currentUser' => $currentUser,
+            'approvedSRs' => $approvedSRs,
             'locations' => $locations,
 			'now' => $this->now,
 			'today' => $this->today,
@@ -315,9 +321,8 @@ class StoreIssueController extends AdminController
             'backLink' => $this->backLink,
         ];
         
-        return $this->render($this->viewPrefix . 'store_issue_vouchers/form', $data);
+        return $this->render($view, $data);
     }
-
 	
 
 	/**
@@ -488,15 +493,13 @@ class StoreIssueController extends AdminController
 	    // Calculate the next index
 	    $nextIndex = $index + 1;
 
-	    // Fetch raw materials for dropdown
-	    $rawMaterials = $this->rawMaterialModel->findAll();
-        $locations = $this->warehouseLocationModel->getLocations();
+	    // Fetch warehouse locations for dropdown
+	    $locations = $this->warehouseLocationModel->getLocations();
 
         $view = $this->viewPrefix . 'store_issue_vouchers/_item_row';
         $data = [
                 'index' => $currentIndex,
                 'nextIndex' => $nextIndex,
-                'rawMaterials' => $rawMaterials,
                 'locations' => $locations,
                 ];
 

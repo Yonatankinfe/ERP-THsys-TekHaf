@@ -321,7 +321,7 @@ class GoodsReceivingController extends AdminController
         // Get current user
         $currentUser = $this->userModel->find(auth()->id());
 
-        $view = $this->viewPrefix . 'goods_receiving/' . 'form';
+        $view = $this->viewPrefix . 'goods_receiving/form';
         $data = [
             'grv' => $grv,
             'purchaseOrder' => null,

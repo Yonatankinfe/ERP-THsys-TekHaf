@@ -25,6 +25,7 @@ class StoreIssueModel extends Model
         'cost_center_id',
         'customer_id',
         'department_id',
+        'store_requisition_id',
         'financial_document_id',
         'delivery_note_number',
         'item_type',
@@ -454,4 +455,74 @@ class StoreIssueModel extends Model
         $result = $builder->get()->getRow();
         return (float) ($result->quantity_issued ?? 0);
     }
+
+    /**
+     * Get the latest reference number
+     */
+    public function getLatestReferenceNumber()
+    {
+        return $this->select('reference_number')
+            ->orderBy('id', 'DESC')
+            ->first();
+    }
+
+/**
+     * Generate the next sequential reference number for a Purchase Requisition (PR) for the current year.
+     *
+     * The reference number follows the format: PR-YYYY-XXXX
+     * - PI: A fixed prefix indicating Purchase Requisition.
+     * - YYYY: The current year.
+     * - XXXX: A 4-digit incrementing number starting from 0001 each year.
+     *
+     * If a last reference number exists and is from the current year, this method increments its numeric part.
+     * If no reference exists or the last reference is from a different year, numbering starts from 0001.
+     *
+     * @param object|null $lastReference The last reference object containing `reference_number` (e.g., "PR-2025-0032").
+     * @return string The next formatted reference number (e.g., "PR-2025-0033").
+     */
+
+    public function generateNextReferenceNumber($lastReference)
+    {
+        // If there is no last reference, start from 1
+        if (!$lastReference || !$lastReference->reference_number) {
+            return sprintf('%07d', 1);
+        }
+
+        $lastReferenceNumber = $lastReference->reference_number;
+
+        // Check if the reference number is already in the 7-digit format
+        if (preg_match('/^\d{7}$/', $lastReferenceNumber)) {
+            // It's already a 7-digit number, just increment it
+            $lastNumber = (int) $lastReferenceNumber;
+            $newNumber = $lastNumber + 1;
+            return sprintf('%07d', $newNumber);
+        }
+
+        // Try to extract number from hyphen-separated format
+        $lastParts = explode('-', $lastReferenceNumber);
+
+        // If we have multiple parts, try to find the numeric part
+        if (count($lastParts) > 1) {
+            // Look for the numeric part (could be in different positions)
+            foreach ($lastParts as $part) {
+                if (is_numeric($part)) {
+                    $lastNumber = (int) $part;
+                    $newNumber = $lastNumber + 1;
+                    return sprintf('%07d', $newNumber);
+                }
+            }
+        } else {
+            // If it's not hyphen-separated, try to extract the number directly
+            if (is_numeric($lastReferenceNumber)) {
+                $lastNumber = (int) $lastReferenceNumber;
+                $newNumber = $lastNumber + 1;
+                return sprintf('%07d', $newNumber);
+            }
+        }
+
+        // Fallback: if nothing works, start from 1
+        return sprintf('%07d', 1);
+    } 
+
+
 }
