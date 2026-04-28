@@ -335,7 +335,7 @@ class PayrollSheetsModel extends Model
         $builder = $this->db->table('payroll_sheets ps');
 
         $builder->select('ps.*, 
-            u.first_name, u.last_name as father_name, "" as grand_father_name,
+            u.first_name, u.last_name as father_name, e.grand_father_name,
             e.tin_number, e.hire_date as employment_date, e.branch_id,
             br.branch_name,
             d.title as department_name,
