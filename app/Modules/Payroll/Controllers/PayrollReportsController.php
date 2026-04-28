@@ -744,11 +744,12 @@ class PayrollReportsController extends AdminController
                         $empBank = $bankMap[$s->employee_id];
                         $rows[] = [
                             $index + 1,
-                            strtoupper(trim($s->first_name . ' ' . $s->father_name)),
+                            strtoupper(trim((string) ($s->first_name ?? '') . ' ' . (string) ($s->father_name ?? '') . ' ' . (string) ($s->grand_father_name ?? ''))),
                             $empBank->bank_name ?? '',
                             $empBank->account_number ?? '',
                             $s->net_pay,
                         ];
+
                         $total += (float) ($s->net_pay ?? 0);
                     }
                     $rows[] = ['', '', '', 'Total:', $total];
@@ -780,7 +781,7 @@ class PayrollReportsController extends AdminController
                     foreach ($sheets as $index => $s) {
                         $rows[] = [
                             $index + 1,
-                            strtoupper(trim($s->first_name . ' ' . $s->father_name)),
+                            strtoupper(trim((string) ($s->first_name ?? '') . ' ' . (string) ($s->father_name ?? '') . ' ' . (string) ($s->grand_father_name ?? ''))),
                             $s->tin_number ?? '',
                             $s->taxable_income,
                             $s->income_tax,
@@ -795,7 +796,7 @@ class PayrollReportsController extends AdminController
                     foreach ($sheets as $index => $s) {
                         $rows[] = [
                             $index + 1,
-                            strtoupper(trim($s->first_name . ' ' . $s->father_name)),
+                            strtoupper(trim((string) ($s->first_name ?? '') . ' ' . (string) ($s->father_name ?? '') . ' ' . (string) ($s->grand_father_name ?? ''))),
                             $s->branch_name ?? '',
                             $s->basic_salary,
                             $s->pension_employee_amount,
@@ -811,7 +812,7 @@ class PayrollReportsController extends AdminController
                     foreach ($sheets as $index => $s) {
                         $rows[] = [
                             $index + 1,
-                            strtoupper(trim($s->first_name . ' ' . $s->father_name)),
+                            strtoupper(trim((string) ($s->first_name ?? '') . ' ' . (string) ($s->father_name ?? '') . ' ' . (string) ($s->grand_father_name ?? ''))),
                             $s->branch_name ?? '',
                             $s->basic_salary,
                             $s->provident_fund_employee_amount ?? '',
@@ -829,7 +830,7 @@ class PayrollReportsController extends AdminController
                     foreach ($sheets as $index => $s) {
                         $rows[] = [
                             $index + 1,
-                            strtoupper(trim($s->first_name . ' ' . $s->father_name)),
+                            strtoupper(trim((string) ($s->first_name ?? '') . ' ' . (string) ($s->father_name ?? '') . ' ' . (string) ($s->grand_father_name ?? ''))),
                             $s->tin_number ?? '',
                             $s->branch_name ?? '',
                             $s->department_name ?? '',
@@ -1020,8 +1021,8 @@ class PayrollReportsController extends AdminController
                     return $branchA <=> $branchB;
                 }
 
-                $nameA = strtolower(trim((string) (($a->first_name ?? '') . ' ' . ($a->father_name ?? ''))));
-                $nameB = strtolower(trim((string) (($b->first_name ?? '') . ' ' . ($b->father_name ?? ''))));
+                $nameA = strtolower(trim((string) (($a->first_name ?? '') . ' ' . ($a->father_name ?? '') . ' ' . ($a->grand_father_name ?? ''))));
+                $nameB = strtolower(trim((string) (($b->first_name ?? '') . ' ' . ($b->father_name ?? '') . ' ' . ($b->grand_father_name ?? ''))));
                 return $nameA <=> $nameB;
             });
         }
@@ -1182,7 +1183,7 @@ class PayrollReportsController extends AdminController
 
             $sheet->fromArray([
                 $sn,
-                strtoupper(trim($s->first_name . ' ' . $s->father_name)),
+                strtoupper(trim((string) ($s->first_name ?? '') . ' ' . (string) ($s->father_name ?? '') . ' ' . (string) ($s->grand_father_name ?? ''))),
 
                 $s->tin_number ?? '',
                 $s->branch_name ?? '',
@@ -1302,7 +1303,7 @@ class PayrollReportsController extends AdminController
             }
             $empBank = $bankMap[$s->employee_id];
 
-            $employeeName = trim((string) ($s->first_name ?? '') . ' ' . (string) ($s->father_name ?? ''));
+            $employeeName = trim((string) ($s->first_name ?? '') . ' ' . (string) ($s->father_name ?? '') . ' ' . (string) ($s->grand_father_name ?? ''));
             $employeeName = strtoupper($employeeName);
             $rows[] = [
                 'employee_name' => $employeeName,
@@ -1418,8 +1419,8 @@ class PayrollReportsController extends AdminController
                     return $deptA <=> $deptB;
                 }
 
-                $nameA = strtolower(trim((string) (($a->first_name ?? '') . ' ' . ($a->father_name ?? ''))));
-                $nameB = strtolower(trim((string) (($b->first_name ?? '') . ' ' . ($b->father_name ?? ''))));
+                $nameA = strtolower(trim((string) (($a->first_name ?? '') . ' ' . ($a->father_name ?? '') . ' ' . ($a->grand_father_name ?? ''))));
+                $nameB = strtolower(trim((string) (($b->first_name ?? '') . ' ' . ($b->father_name ?? '') . ' ' . ($b->grand_father_name ?? ''))));
                 return $nameA <=> $nameB;
             });
         }
@@ -1455,7 +1456,7 @@ class PayrollReportsController extends AdminController
 
             $sheet->fromArray([
                 $sn,
-                strtoupper(trim((string) ($s->first_name ?? '') . ' ' . (string) ($s->father_name ?? ''))),
+                strtoupper(trim((string) ($s->first_name ?? '') . ' ' . (string) ($s->father_name ?? '') . ' ' . (string) ($s->grand_father_name ?? ''))),
                 $s->department_name ?? '',
                 $netPay,
             ], null, 'A' . $row);
@@ -1502,8 +1503,8 @@ class PayrollReportsController extends AdminController
                     return $branchA <=> $branchB;
                 }
 
-                $nameA = strtolower(trim((string) (($a->first_name ?? '') . ' ' . ($a->father_name ?? ''))));
-                $nameB = strtolower(trim((string) (($b->first_name ?? '') . ' ' . ($b->father_name ?? ''))));
+                $nameA = strtolower(trim((string) (($a->first_name ?? '') . ' ' . ($a->father_name ?? '') . ' ' . ($a->grand_father_name ?? ''))));
+                $nameB = strtolower(trim((string) (($b->first_name ?? '') . ' ' . ($b->father_name ?? '') . ' ' . ($b->grand_father_name ?? ''))));
                 return $nameA <=> $nameB;
             });
         }
@@ -1553,7 +1554,7 @@ class PayrollReportsController extends AdminController
 
             $sheet->fromArray([
                 $sn,
-                strtoupper(trim((string) ($s->first_name ?? '') . ' ' . (string) ($s->father_name ?? ''))),
+                strtoupper(trim((string) ($s->first_name ?? '') . ' ' . (string) ($s->father_name ?? '') . ' ' . (string) ($s->grand_father_name ?? ''))),
                 $s->tin_number ?? '',
                 $taxableIncome,
                 $incomeTax,
@@ -1617,8 +1618,8 @@ class PayrollReportsController extends AdminController
                     return $branchA <=> $branchB;
                 }
 
-                $nameA = strtolower(trim((string) (($a->first_name ?? '') . ' ' . ($a->father_name ?? ''))));
-                $nameB = strtolower(trim((string) (($b->first_name ?? '') . ' ' . ($b->father_name ?? ''))));
+                $nameA = strtolower(trim((string) (($a->first_name ?? '') . ' ' . ($a->father_name ?? '') . ' ' . ($a->grand_father_name ?? ''))));
+                $nameB = strtolower(trim((string) (($b->first_name ?? '') . ' ' . ($b->father_name ?? '') . ' ' . ($b->grand_father_name ?? ''))));
                 return $nameA <=> $nameB;
             });
         }
@@ -1676,7 +1677,7 @@ class PayrollReportsController extends AdminController
 
             $sheet->fromArray([
                 $sn,
-                strtoupper(trim((string) ($s->first_name ?? '') . ' ' . (string) ($s->father_name ?? ''))),
+                strtoupper(trim((string) ($s->first_name ?? '') . ' ' . (string) ($s->father_name ?? '') . ' ' . (string) ($s->grand_father_name ?? ''))),
                 $s->tin_number ?? '',
                 $basicSalary,
                 $empAmount,
@@ -1736,8 +1737,8 @@ class PayrollReportsController extends AdminController
                     return $branchA <=> $branchB;
                 }
 
-                $nameA = strtolower(trim((string) (($a->first_name ?? '') . ' ' . ($a->father_name ?? ''))));
-                $nameB = strtolower(trim((string) (($b->first_name ?? '') . ' ' . ($b->father_name ?? ''))));
+                $nameA = strtolower(trim((string) (($a->first_name ?? '') . ' ' . ($a->father_name ?? '') . ' ' . ($a->grand_father_name ?? ''))));
+                $nameB = strtolower(trim((string) (($b->first_name ?? '') . ' ' . ($b->father_name ?? '') . ' ' . ($b->grand_father_name ?? ''))));
                 return $nameA <=> $nameB;
             });
         }
@@ -1795,7 +1796,7 @@ class PayrollReportsController extends AdminController
 
             $sheet->fromArray([
                 $sn,
-                strtoupper(trim((string) ($s->first_name ?? '') . ' ' . (string) ($s->father_name ?? ''))),
+                strtoupper(trim((string) ($s->first_name ?? '') . ' ' . (string) ($s->father_name ?? '') . ' ' . (string) ($s->grand_father_name ?? ''))),
                 $s->tin_number ?? '',
                 $basicSalary,
                 $empContribution,
