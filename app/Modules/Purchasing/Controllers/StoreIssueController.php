@@ -19,6 +19,7 @@ use App\Modules\Purchasing\Models\StoreRequisitionModel;
 use App\Modules\Production\Models\ProductionOrderModel;
 use App\Modules\Inventory\Models\WarehouseLocationModel;
 use App\Modules\Inventory\Models\RawMaterialLedgerModel;
+use App\Modules\Clients\Models\ClientModel;
 
 use Bonfire\Core\AdminController;
 use CodeIgniter\HTTP\RedirectResponse;
@@ -37,6 +38,7 @@ class StoreIssueController extends AdminController
     protected $productionOrderModel;
     protected $warehouseLocationModel;
     protected $rawMaterialLedgerModel;
+    protected $clientModel;    
     protected $userModel;
     protected $srModel;
     public $now;
@@ -64,6 +66,7 @@ class StoreIssueController extends AdminController
         $this->userModel = new UserModel();
         $this->srModel = new StoreRequisitionModel();
         $this->warehouseLocationModel = new WarehouseLocationModel();
+        $this->clientModel = new ClientModel();
         
         $this->now = date('Y-m-d H:i:s');
         $this->today = date('Y-m-d');
@@ -983,6 +986,56 @@ class StoreIssueController extends AdminController
 
 
 
+
+    /**
+     * Handles customer name autocomplete for AJAX requests.
+     *
+     * This method is used to provide dynamic customer suggestions based on a search term
+     * entered by the user. It checks the user's role and limits the results accordingly:
+     *
+     * - Admin, Superadmin, and Procurement users can search all suppliers.
+     * - Other users can only search suppliers associated with their own user ID.
+     *
+     * The search term is matched against the `name`, `tin`, and `phone` fields.
+     * Results are limited to 10 and sorted alphabetically by name.
+     *
+     * The response is returned in JSON format, suitable for autocomplete inputs.
+     *
+     * Expected GET parameter:
+     * - term: the search string input by the user.
+     *
+     * @return \CodeIgniter\HTTP\ResponseInterface JSON response containing matched customer data.
+     *
+     * @throws \CodeIgniter\Exceptions\PageNotFoundException If the request is not an AJAX call.
+     */
+    public function searchCustomer()
+    {
+        if ($this->request->isAJAX()) {
+            $searchTerm = $this->request->getGet('term');
+
+            // Search clients matching the term
+            $clients = $this->clientModel->searchForAutocomplete($searchTerm);
+
+            // Prepare response data
+            $data = [];
+            foreach ($clients as $client) {
+                $data[] = [
+                    'id' => $client->id,
+                    'value' => strtoupper(strtolower($client->title)),
+                    'title' =>
+                        strtoupper(strtolower($client->title)) .
+                        ' ' .
+                        $client->phone,
+                    'tin' => $client->tin,
+                    'phone' => $client->phone,
+                ];
+            }
+
+            return $this->response->setJSON($data);
+        }
+
+        throw new \CodeIgniter\Exceptions\PageNotFoundException();
+    }
 
 
  	/**

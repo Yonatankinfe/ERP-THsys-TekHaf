@@ -540,6 +540,40 @@ $(document).ready(function() {
     $('#issue_type').change(toggleIssueFields);
     toggleIssueFields();
 
+    // ========== AUTOCOMPLETE FOR CUSTOMER NAME ==========
+      $("#customer_name").autocomplete({
+        source: function (request, response) {
+          $.ajax({
+            url: "<?= $adminLink . 'searchCustomer/' ?>",
+            type: "GET",
+            dataType: "json",
+            data: {
+              term: request.term, // Send the search term
+            },
+            success: function (data) {
+              response(
+                $.map(data, function (item) {
+                  return {
+                    label: item.title, // Display name
+                    value: item.value, // Input value
+                    id: item.id, // Customer ID
+                    tin: item.tin,
+                    phone: item.phone,
+                  };
+                }),
+              );
+            },
+          });
+        },
+        minLength: 2, // Minimum characters to start search
+        select: function (event, ui) {
+          $("#customer_name").val(ui.item.value); // Set selected value
+          $("#customer_id").val(ui.item.id); // Set hidden customer ID
+          $("#customer_tin").val(ui.item.tin);
+          $("#customer_phone").val(ui.item.phone);
+        },
+      });
+      
     // ========== AUTOCOMPLETE FOR ITEM CODE ==========
     $(document).on("focus", ".itemcode", function() {
         var $input = $(this);
