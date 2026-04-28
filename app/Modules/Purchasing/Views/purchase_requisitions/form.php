@@ -209,9 +209,7 @@ class="back">&larr;
             <div class="col-md-1 mb-2">
             <button type="button" class="btn btn-sm btn-danger remove-row" id="<?= $index + 1 ?>" onclick="this.closest('.row').remove();"><span class="fas fa-trash-alt"></span></button>
             </div>
-            </div>
-
-            </div>
+            </div>           
 
             </span>
 

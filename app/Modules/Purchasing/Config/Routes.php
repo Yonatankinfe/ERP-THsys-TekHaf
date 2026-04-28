@@ -188,6 +188,7 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Purchasing\Controllers']
         $routes->get('getItemDetails', 'StoreIssueController::getItemDetails');
         $routes->post('update-status/(:num)', 'StoreIssueController::updateStatus/$1', ['as' => 'siv-update-status']);
         $routes->post('approve/(:num)', 'StoreIssueController::approveSIV/$1', ['as' => 'store-issue-voucher-approve']);
+        $routes->get('searchCustomer', 'StoreIssueController::searchCustomer');        
     });
 
     // --- Suppliers Routes ---
