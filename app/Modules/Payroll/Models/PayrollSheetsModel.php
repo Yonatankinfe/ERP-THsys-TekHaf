@@ -500,8 +500,26 @@ class PayrollSheetsModel extends Model
         }
 
         return $this->db->table('employee_benefits eb')
-            ->select('eb.employee_id, bt.name as benefit_name, COALESCE(NULLIF(eb.amount, 0), bt.default_amount) as amount, bt.is_taxable, bt.calculation_method, bt.percentage_rate, bt.default_amount')
+            ->select(
+                "eb.employee_id,
+                bt.name as benefit_name,
+                CASE
+                    WHEN LOWER(TRIM(COALESCE(bt.calculation_method, ''))) = 'percentage' THEN
+                        CASE
+                            WHEN LOWER(TRIM(COALESCE(NULLIF(bt.percentage_base, ''), 'basic_salary'))) IN ('basic_salary', 'n/a', 'na') THEN
+                                (COALESCE(e.basic_salary, 0) * COALESCE(bt.percentage_rate, 0)) / 100
+                            ELSE 0
+                        END
+                    ELSE COALESCE(NULLIF(eb.amount, 0), bt.default_amount)
+                END as amount,
+                bt.is_taxable,
+                bt.calculation_method,
+                bt.percentage_rate,
+                bt.percentage_base,
+                bt.default_amount"
+            )
             ->join('benefit_types bt', 'bt.id = eb.benefit_type_id')
+            ->join('employees e', 'e.id = eb.employee_id', 'left')
             ->whereIn('eb.employee_id', $employeeIds)
             ->where('eb.status', 'Active')
             ->where('eb.deleted_at IS NULL')

@@ -114,6 +114,19 @@ class AuthGroups extends BonfireAuthGroups
             'description' =>
                 'Processes payroll, manages employee salary information, and handles tax deductions.',
         ],
+
+        'senior_finance_officer' => [
+            'title' => 'Senior Finance Officer',
+            'description' =>
+                'Handles finance operations with broader responsibilities, including payroll processing and reporting.',
+        ],
+
+        'junior_finance_officer' => [
+            'title' => 'Junior Finance Officer',
+            'description' =>
+                'Supports finance operations with limited responsibilities and restricted access compared to senior roles.',
+        ],
+
         'procurement' => [
             'title' => 'Procurement',
             'description' =>
@@ -369,6 +382,12 @@ class AuthGroups extends BonfireAuthGroups
         'payroll.settings'      => 'Can manage payroll settings in admin area',
         'payroll.approve'       => 'Can approve payroll',
         'payroll.reject'        => 'Can reject payroll',
+        'payroll.generate'      => 'Can generate payroll sheets',
+        'payroll.regenerate'    => 'Can regenerate payroll sheets',
+        'payroll.export'        => 'Can export payroll reports and sheets',
+        'payroll.verify'        => 'Can verify payroll sheets',
+        'payroll.mark_paid'     => 'Can mark payroll sheets as paid',
+        'payroll.bulk_actions'  => 'Can perform bulk actions on payroll sheets',
 
         /*
         |--------------------------------------------------------------------------
@@ -1388,6 +1407,138 @@ class AuthGroups extends BonfireAuthGroups
             'documents.*',             
 
         ],
+        'senior_finance_officer' => [
+            'admin.access',
+            'me.security',
+            
+            // Sales & Billing (Daily Work)
+            'salesinvoices.list',
+            'salesinvoices.view',
+            'salesinvoices.create',
+            'salesinvoices.edit',   // Officers usually need to edit drafts
+            'quotes.list',
+            'quotes.view',
+            //'quotes.create',
+            //'quotes.edit',
+            'clients.list',
+            'clients.view',
+            'clients.create',
+            'clients.edit',
+                  'users.*',
+
+            // Reporting (Viewing only)
+            'reports.list',
+            'quotereports.list',
+            'salesreports.list',
+            'statusreports.list',
+
+            // Banking & Tax (Viewing only)
+            'banks.list',
+            'banks.view',
+            'taxrates.list',
+            'taxrates.view',
+
+            // Inventory & Pricing (Viewing only)
+            'items.list',
+            'items.view',
+            'itemprices.list',
+            'itemprices.view',
+            'pricelevels.list',
+            'pricelevels.view',
+            'rawmaterials.list',
+            'rawmaterials.view',
+            'itemsadjustment.list',
+            'itemsadjustment.view',   
+
+            // Vouchers - View Only (to verify stock vs. payments)
+            'goodsreceivingvouchers.list',
+            'goodsreceivingvouchers.view',
+            'goodsreceivingvouchers.print',
+            'storeissuevouchers.list',
+            'storeissuevouchers.view',
+            'storeissuevouchers.print',
+            'fprv.list',
+            'fprv.view',
+            'fpiv.list',
+            'fpiv.view',             
+
+            // Organization
+            'departments.list',
+            'departments.view',
+
+            //payroll
+
+            'payroll.list',
+            'payroll.all_access',
+            'payroll.view',
+            'payroll.create',
+            'payroll.edit',
+            'payroll.generate',
+            'payroll.regenerate',
+            'payroll.export',
+            'payroll.verify',
+            'payroll.bulk_actions',
+        ],
+        'junior_finance_officer' => [
+            'admin.access',
+            'me.security',
+            
+            // Sales & Billing (Daily Work)
+            'salesinvoices.list',
+            'salesinvoices.view',
+            'salesinvoices.create',
+            'salesinvoices.edit',   // Officers usually need to edit drafts
+            'quotes.list',
+            'quotes.view',
+            //'quotes.create',
+            //'quotes.edit',
+            'clients.list',
+            'clients.view',
+            'clients.create',
+            'clients.edit',
+
+            // Reporting (Viewing only)
+            'reports.list',
+            'quotereports.list',
+            'salesreports.list',
+            'statusreports.list',
+
+            // Banking & Tax (Viewing only)
+            'banks.list',
+            'banks.view',
+            'taxrates.list',
+            'taxrates.view',
+
+            // Inventory & Pricing (Viewing only)
+            'items.list',
+            'items.view',
+            'itemprices.list',
+            'itemprices.view',
+            'pricelevels.list',
+            'pricelevels.view',
+            'rawmaterials.list',
+            'rawmaterials.view',
+            'itemsadjustment.list',
+            'itemsadjustment.view',   
+      
+            // Vouchers - View Only (to verify stock vs. payments)
+            'goodsreceivingvouchers.list',
+            'goodsreceivingvouchers.view',
+            'goodsreceivingvouchers.print',
+            'storeissuevouchers.list',
+            'storeissuevouchers.view',
+            'storeissuevouchers.print',
+            'fprv.list',
+            'fprv.view',
+            'fpiv.list',
+            'fpiv.view',             
+
+            // Organization
+            'departments.list',
+            'departments.view',
+
+        
+        ],
         'finance_payroll' => [
             'admin.access',
             'me.security',
@@ -1421,7 +1572,6 @@ class AuthGroups extends BonfireAuthGroups
             'workentries.list',
             'workentries.all_access',
             'workentries.view',
-            'payroll.*',
             'loans.*',
             'leaves.list',
             'leaves.all_access',
@@ -1431,7 +1581,20 @@ class AuthGroups extends BonfireAuthGroups
             'banks.list',
             'banks.settings',
             'banks.view',
-            'documents.*',                   
+            'documents.*', 
+            
+            //payroll
+
+            'payroll.list',
+            'payroll.all_access',
+            'payroll.view',
+            'payroll.create',
+            'payroll.edit',
+            'payroll.generate',
+            'payroll.regenerate',
+            'payroll.export',
+            'payroll.verify',
+            'payroll.bulk_actions',
         ],
         'procurement' => [
             'admin.access',

@@ -1,5 +1,12 @@
 <?php $this->extend('master') ?>
 
+<?php
+    $canPayrollView = auth()->user()->can('payroll.view');
+    $canPayrollCreate = auth()->user()->can('payroll.create');
+    $canPayrollEdit = auth()->user()->can('payroll.edit');
+    $canPayrollDelete = auth()->user()->can('payroll.delete');
+?>
+
 <?php $this->section('main') ?>
     <x-page-head>
     <!-- Page Header -->
@@ -17,14 +24,15 @@
                     hx-swap="innerHTML">
                 <i data-lucide="plus-circle" class="me-2"></i><?= lang('PayrollPeriods.generateNext') ?>
             </button> -->
-            <button type="button" 
-                    class="btn btn-outline-primary rounded-pill" 
-                    hx-get="<?= $adminLink ?>create-period-modal" 
-                    hx-target="#modalContainer" 
-                    hx-swap="innerHTML">
-                <i data-lucide="plus-circle" class="me-2"></i><?= lang('PayrollPeriods.createPeriod') ?>
-            </button>
-
+            <?php if ($canPayrollCreate): ?>
+                <button type="button" 
+                        class="btn btn-outline-primary rounded-pill" 
+                        hx-get="<?= $adminLink ?>create-period-modal" 
+                        hx-target="#modalContainer" 
+                        hx-swap="innerHTML">
+                    <i data-lucide="plus-circle" class="me-2"></i><?= lang('PayrollPeriods.createPeriod') ?>
+                </button>
+            <?php endif; ?>
      
         </div>
     </div>
@@ -165,14 +173,16 @@
                         <option value="Completed"><?= lang('PayrollPeriods.bulkMarkCompleted') ?></option>
                         <option value="Locked"><?= lang('PayrollPeriods.bulkMarkLocked') ?></option>
                     </select>
-                    <button type="button" class="btn btn-primary btn-sm" onclick="applyBulkAction()">
-                        <i data-lucide="check" class="me-1" style="width: 14px; height: 14px;"></i>
-                        <?= lang('PayrollPeriods.apply') ?>
-                    </button>
-                    <button type="button" class="btn btn-outline-secondary btn-sm" onclick="clearSelection()">
-                        <i data-lucide="x" class="me-1" style="width: 14px; height: 14px;"></i>
-                        <?= lang('PayrollPeriods.cancel') ?>
-                    </button>
+                    <?php if ($canPayrollEdit): ?>
+                        <button type="button" class="btn btn-primary btn-sm" onclick="applyBulkAction()">
+                            <i data-lucide="check" class="me-1" style="width: 14px; height: 14px;"></i>
+                            <?= lang('PayrollPeriods.apply') ?>
+                        </button>
+                        <button type="button" class="btn btn-outline-secondary btn-sm" onclick="clearSelection()">
+                            <i data-lucide="x" class="me-1" style="width: 14px; height: 14px;"></i>
+                            <?= lang('PayrollPeriods.cancel') ?>
+                        </button>
+                    <?php endif; ?>
                 </div>
             </div>
         </div>
@@ -184,7 +194,9 @@
                         <thead class="bg-light">
                             <tr>
                                 <th class="px-4 py-3" style="width: 40px;">
-                                    <input type="checkbox" class="form-check-input" id="selectAll" onchange="toggleSelectAllPeriods()">
+                                    <?php if ($canPayrollEdit): ?>
+                                        <input type="checkbox" class="form-check-input" id="selectAll" onchange="toggleSelectAllPeriods()">
+                                    <?php endif; ?>
                                 </th>
                                 <th class="px-4 py-3 text-muted fw-medium"><?= lang('PayrollPeriods.periodName') ?></th>
                                 <th class="px-4 py-3 text-muted fw-medium"><?= lang('PayrollPeriods.dateRange') ?></th>
@@ -197,7 +209,9 @@
                             <?php foreach ($periods as $period): ?>
                                 <tr>
                                     <td class="px-4 py-3">
-                                        <input type="checkbox" class="form-check-input period-checkbox" value="<?= $period->hash_id ?>" onchange="updateBulkActions()">
+                                        <?php if ($canPayrollEdit): ?>
+                                            <input type="checkbox" class="form-check-input period-checkbox" value="<?= $period->hash_id ?>" onchange="updateBulkActions()">
+                                        <?php endif; ?>
                                     </td>
                                     <td class="px-4 py-3">
                                         <div class="d-flex align-items-center">
@@ -206,9 +220,13 @@
                                             </div> -->
                                             <div>
                                                 <div class="fw-medium">
-                                                    <a href="<?= $adminLink ?>payroll-sheets/<?= $period->hash_id ?>" class="text-decoration-none">
+                                                    <?php if ($canPayrollView): ?>
+                                                        <a href="<?= $adminLink ?>payroll-sheets/<?= $period->hash_id ?>" class="text-decoration-none">
+                                                            <?= esc($period->getFormattedPeriodName()) ?>
+                                                        </a>
+                                                    <?php else: ?>
                                                         <?= esc($period->getFormattedPeriodName()) ?>
-                                                    </a>
+                                                    <?php endif; ?>
                                                 </div>
                                                 <div class="text-muted small">
                                                     <?= $period->getMonthName() ?> <?= $period->period_year ?>
@@ -241,22 +259,24 @@
                                                 <i data-lucide="more-horizontal" style="width: 16px; height: 16px;"></i>
                                             </button>
                                             <ul class="dropdown-menu dropdown-menu-end">
-                                                <li>
-                                                    <a class="dropdown-item" href="<?= $adminLink ?>payroll-sheets/<?= $period->hash_id ?>">
-                                                        <i data-lucide="eye" class="me-2" style="width: 16px; height: 16px;"></i>
-                                                        <?= lang('PayrollPeriods.view') ?>
-                                                    </a>
-                                                </li>
-                                                                                                    <li><hr class="dropdown-divider"></li>
+                                                <?php if ($canPayrollView): ?>
+                                                    <li>
+                                                        <a class="dropdown-item" href="<?= $adminLink ?>payroll-sheets/<?= $period->hash_id ?>">
+                                                            <i data-lucide="eye" class="me-2" style="width: 16px; height: 16px;"></i>
+                                                            <?= lang('PayrollPeriods.view') ?>
+                                                        </a>
+                                                    </li>
+                                                    <li><hr class="dropdown-divider"></li>
 
-                                                <li>
-                                                    <a class="dropdown-item" href="<?= site_url('payroll-sheet/' . $period->hash_id) ?>" target="_blank" rel="noopener noreferrer">
-                                                        <i data-lucide="file-text" class="me-2" style="width: 16px; height: 16px;"></i>
-                                                        Payroll Sheet
-                                                    </a>
-                                                </li>
-                                                <?php if ($period->canEdit()): ?>
-                                                                                                        <li><hr class="dropdown-divider"></li>
+                                                    <li>
+                                                        <a class="dropdown-item" href="<?= site_url('payroll-sheet/' . $period->hash_id) ?>" target="_blank" rel="noopener noreferrer">
+                                                            <i data-lucide="file-text" class="me-2" style="width: 16px; height: 16px;"></i>
+                                                            Payroll Sheet
+                                                        </a>
+                                                    </li>
+                                                <?php endif; ?>
+                                                <?php if ($period->canEdit() && $canPayrollEdit): ?>
+                                                    <li><hr class="dropdown-divider"></li>
 
                                                     <li>
                                                         <a class="dropdown-item"
@@ -272,7 +292,7 @@
                                                 <?php endif; ?>
                                                 
                                                 <!-- Status Change Options -->
-                                                <?php if (!empty($period->getNextAllowedStatuses())): ?>
+                                                <?php if (!empty($period->getNextAllowedStatuses()) && $canPayrollEdit): ?>
                                                     <?php foreach ($period->getNextAllowedStatuses() as $nextStatus): ?>
                                                         <li><hr class="dropdown-divider"></li>
 
@@ -289,7 +309,7 @@
                                                     <?php endforeach; ?>
                                                 <?php endif; ?>
                                                 
-                                                <?php if (auth()->user()->can('payroll.delete')): ?>
+                                                <?php if ($canPayrollDelete): ?>
                                                     <li><hr class="dropdown-divider"></li>
                                                     <li>
                                                         <a class="dropdown-item text-danger" href="#"
@@ -318,13 +338,15 @@
                     <i data-lucide="calendar-x" class="mb-3 text-muted" style="width: 64px; height: 64px;"></i>
                     <h5 class="text-muted"><?= lang('PayrollPeriods.noPeriodsFound') ?></h5>
                     <p class="text-muted mb-4"><?= lang('PayrollPeriods.noPeriodsDescription') ?></p>
-                    <button type="button"
-                            class="btn btn-primary"
-                            hx-get="<?= $adminLink ?>create-period-modal"
-                            hx-target="#modalContainer"
-                            hx-swap="innerHTML">
-                        <i data-lucide="plus" class="me-2"></i><?= lang('PayrollPeriods.createFirstPeriod') ?>
-                    </button>
+                    <?php if ($canPayrollCreate): ?>
+                        <button type="button"
+                                class="btn btn-primary"
+                                hx-get="<?= $adminLink ?>create-period-modal"
+                                hx-target="#modalContainer"
+                                hx-swap="innerHTML">
+                            <i data-lucide="plus" class="me-2"></i><?= lang('PayrollPeriods.createFirstPeriod') ?>
+                        </button>
+                    <?php endif; ?>
                 </div>
             <?php endif; ?>
         </div>
@@ -499,6 +521,9 @@ function deletePeriod(hashId) {
 // Bulk Actions Functions
 function toggleSelectAllPeriods() {
     const selectAll = document.getElementById('selectAll');
+    if (!selectAll) {
+        return;
+    }
     const checkboxes = document.querySelectorAll('.period-checkbox');
 
     const allChecked = Array.from(checkboxes).every(cb => cb.checked);
@@ -518,13 +543,16 @@ function updateBulkActions() {
     const count = checkboxes.length;
     const bulkActionsBar = document.getElementById('bulkActionsBar');
     const selectedCount = document.getElementById('selectedCount');
+    const selectAll = document.getElementById('selectAll');
     
     if (count > 0) {
         bulkActionsBar.style.display = 'block';
         selectedCount.textContent = count;
     } else {
         bulkActionsBar.style.display = 'none';
-        document.getElementById('selectAll').checked = false;
+        if (selectAll) {
+            selectAll.checked = false;
+        }
     }
     
     if (typeof lucide !== 'undefined') {
@@ -533,7 +561,10 @@ function updateBulkActions() {
 }
 
 function clearSelection() {
-    document.getElementById('selectAll').checked = false;
+    const selectAll = document.getElementById('selectAll');
+    if (selectAll) {
+        selectAll.checked = false;
+    }
     document.querySelectorAll('.period-checkbox').forEach(checkbox => {
         checkbox.checked = false;
     });

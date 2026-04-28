@@ -991,15 +991,15 @@ class PayrollReportsController extends AdminController
     {
         $headers = ['#', 'Employee Name', 'TIN', 'Branch', 'Department', 'Basic Salary',
                     'Expected Working', 'Pay per Day', 'Absence Days', 'Actual Worked Day', 'Actual Working (Birr)',
-                    'Overtime Pay', 'Commission & Incentive', 'Gross Pay', 'Pension Employee', 'Pension Employer',
+                    'Overtime Pay', 'Commission & Incentive', 'Gross Pay', 'Benefits/Allowances', 'Pension Employee', 'Pension Employer',
                     'Taxable Income', 'Income Tax','Other Deductions', 'Total Deductions', 'Net Pay'];
 
         $startRow = $this->applyExportTemplate($sheet, 'Payroll Sheet', $period, count($headers));
         $headerRow = $this->writeGroupedTwoRowHeaders($sheet, $headers, [
             [
                 'label'      => 'Pension',
-                'startIndex' => 15,
-                'endIndex'   => 16,
+                'startIndex' => 16,
+                'endIndex'   => 17,
                 'subLabels'  => ['7%', '11%'],
             ],
         ], $startRow);
@@ -1026,6 +1026,27 @@ class PayrollReportsController extends AdminController
             });
         }
 
+        $sheetIds = [];
+        foreach (($sheets ?? []) as $s) {
+            $sheetId = (int) ($s->id ?? 0);
+            if ($sheetId > 0) {
+                $sheetIds[$sheetId] = true;
+            }
+        }
+        $sheetIds = array_keys($sheetIds);
+
+        $benefitTotalsBySheetId = [];
+        if (! empty($sheetIds)) {
+            $benefitSnapshots = $this->payrollSheetsModel->getBenefitSnapshotsForSheets($sheetIds);
+            foreach ($benefitSnapshots as $snapshot) {
+                $sid = (int) ($snapshot->payroll_sheet_id ?? 0);
+                if ($sid < 1) {
+                    continue;
+                }
+                $benefitTotalsBySheetId[$sid] = ($benefitTotalsBySheetId[$sid] ?? 0) + (float) ($snapshot->amount ?? 0);
+            }
+        }
+
         $row = $headerRow + 1;
         $currentDepartment = null;
         $departmentTotals = null;
@@ -1036,6 +1057,7 @@ class PayrollReportsController extends AdminController
             'overtime_pay'        => 0,
             'commission_and_incentive' => 0,
             'gross_pay'           => 0,
+            'benefits_allowances' => 0,
             'pension_employee'    => 0,
             'pension_employer'    => 0,
             'taxable_income'      => 0,
@@ -1044,6 +1066,7 @@ class PayrollReportsController extends AdminController
             'total_deductions'    => 0,
             'net_pay'             => 0,
         ];
+
         $sn = 1;
         foreach ($sheets as $index => $s) {
             $departmentName = trim((string) ($s->department_name ?? ''));
@@ -1068,6 +1091,7 @@ class PayrollReportsController extends AdminController
                         ($departmentTotals['overtime_pay'] ?? 0),
                         ($departmentTotals['commission_and_incentive'] ?? 0),
                         ($departmentTotals['gross_pay'] ?? 0),
+                        ($departmentTotals['benefits_allowances'] ?? 0),
                         ($departmentTotals['pension_employee'] ?? 0),
                         ($departmentTotals['pension_employer'] ?? 0),
                         ($departmentTotals['taxable_income'] ?? 0),
@@ -1077,9 +1101,9 @@ class PayrollReportsController extends AdminController
                         ($departmentTotals['net_pay'] ?? 0),
                     ], null, 'A' . $row);
 
-                    $sheet->getStyle('A' . $row . ':U' . $row)->getFont()->setBold(true);
-                    $sheet->getStyle('A' . $row . ':U' . $row)->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)->getStartColor()->setARGB('FFF2F2F2');
-                    $sheet->getStyle('A' . $row . ':U' . $row)->getAlignment()->setVertical(\PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_CENTER);
+                    $sheet->getStyle('A' . $row . ':V' . $row)->getFont()->setBold(true);
+                    $sheet->getStyle('A' . $row . ':V' . $row)->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)->getStartColor()->setARGB('FFF2F2F2');
+                    $sheet->getStyle('A' . $row . ':V' . $row)->getAlignment()->setVertical(\PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_CENTER);
                     $sheet->getStyle('A' . $row)->getAlignment()->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER);
                     $row++;
                 }
@@ -1093,6 +1117,7 @@ class PayrollReportsController extends AdminController
                     'overtime_pay'        => 0,
                     'commission_and_incentive' => 0,
                     'gross_pay'           => 0,
+                    'benefits_allowances' => 0,
                     'pension_employee'    => 0,
                     'pension_employer'    => 0,
                     'taxable_income'      => 0,
@@ -1121,6 +1146,8 @@ class PayrollReportsController extends AdminController
                 ? ($payPerDay * $actualWorkedDays)
                 : max(0, $basicSalary - $absenceDeduction);
 
+            $benefitTotal = (float) ($benefitTotalsBySheetId[(int) ($s->id ?? 0)] ?? 0);
+
             if (is_array($departmentTotals)) {
                 $departmentTotals['basic_salary'] += $basicSalary;
                 $departmentTotals['pay_per_day'] += (float) $payPerDay;
@@ -1128,6 +1155,7 @@ class PayrollReportsController extends AdminController
                 $departmentTotals['overtime_pay'] += (float) ($s->overtime_pay ?? 0);
                 $departmentTotals['commission_and_incentive'] += (float) ($s->commission_and_incentive ?? 0);
                 $departmentTotals['gross_pay'] += (float) ($s->gross_pay ?? 0);
+                $departmentTotals['benefits_allowances'] += $benefitTotal;
                 $departmentTotals['pension_employee'] += (float) ($s->pension_employee_amount ?? 0);
                 $departmentTotals['pension_employer'] += (float) ($s->pension_employer_amount ?? 0);
                 $departmentTotals['taxable_income'] += (float) ($s->taxable_income ?? 0);
@@ -1143,9 +1171,10 @@ class PayrollReportsController extends AdminController
             $grandTotals['overtime_pay'] += (float) ($s->overtime_pay ?? 0);
             $grandTotals['commission_and_incentive'] += (float) ($s->commission_and_incentive ?? 0);
             $grandTotals['gross_pay'] += (float) ($s->gross_pay ?? 0);
+            $grandTotals['benefits_allowances'] += $benefitTotal;
             $grandTotals['pension_employee'] += (float) ($s->pension_employee_amount ?? 0);
             $grandTotals['pension_employer'] += (float) ($s->pension_employer_amount ?? 0);
-           $grandTotals['other_deductions'] += (float) ($s->other_deductions ?? 0);
+            $grandTotals['other_deductions'] += (float) ($s->other_deductions ?? 0);
             $grandTotals['taxable_income'] += (float) ($s->taxable_income ?? 0);
             $grandTotals['income_tax'] += (float) ($s->income_tax ?? 0);
             $grandTotals['total_deductions'] += (float) ($s->total_deductions ?? 0);
@@ -1167,6 +1196,7 @@ class PayrollReportsController extends AdminController
                 $s->overtime_pay,
                 $s->commission_and_incentive,
                 $s->gross_pay,
+                $benefitTotal,
                 $s->pension_employee_amount,
                 $s->pension_employer_amount,
                 $s->taxable_income,
@@ -1197,6 +1227,7 @@ class PayrollReportsController extends AdminController
                 ($departmentTotals['overtime_pay'] ?? 0),
                 ($departmentTotals['commission_and_incentive'] ?? 0),
                 ($departmentTotals['gross_pay'] ?? 0),
+                ($departmentTotals['benefits_allowances'] ?? 0),
                 ($departmentTotals['pension_employee'] ?? 0),
                 ($departmentTotals['pension_employer'] ?? 0),
                 ($departmentTotals['taxable_income'] ?? 0),
@@ -1206,9 +1237,9 @@ class PayrollReportsController extends AdminController
                 ($departmentTotals['net_pay'] ?? 0),
             ], null, 'A' . $row);
 
-            $sheet->getStyle('A' . $row . ':U' . $row)->getFont()->setBold(true);
-            $sheet->getStyle('A' . $row . ':U' . $row)->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)->getStartColor()->setARGB('FFF2F2F2');
-            $sheet->getStyle('A' . $row . ':U' . $row)->getAlignment()->setVertical(\PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_CENTER);
+            $sheet->getStyle('A' . $row . ':V' . $row)->getFont()->setBold(true);
+            $sheet->getStyle('A' . $row . ':V' . $row)->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)->getStartColor()->setARGB('FFF2F2F2');
+            $sheet->getStyle('A' . $row . ':V' . $row)->getAlignment()->setVertical(\PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_CENTER);
             $sheet->getStyle('A' . $row)->getAlignment()->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER);
             $row++;
         }
@@ -1230,6 +1261,7 @@ class PayrollReportsController extends AdminController
             ($grandTotals['overtime_pay'] ?? 0),
             ($grandTotals['commission_and_incentive'] ?? 0),
             ($grandTotals['gross_pay'] ?? 0),
+            ($grandTotals['benefits_allowances'] ?? 0),
             ($grandTotals['pension_employee'] ?? 0),
             ($grandTotals['pension_employer'] ?? 0),
             ($grandTotals['taxable_income'] ?? 0),
@@ -1239,9 +1271,9 @@ class PayrollReportsController extends AdminController
             ($grandTotals['net_pay'] ?? 0),
         ], null, 'A' . $row);
 
-        $sheet->getStyle('A' . $row . ':U' . $row)->getFont()->setBold(true);
-        $sheet->getStyle('A' . $row . ':U' . $row)->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)->getStartColor()->setARGB('FFE8F5E9');
-        $sheet->getStyle('A' . $row . ':U' . $row)->getAlignment()->setVertical(\PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_CENTER);
+        $sheet->getStyle('A' . $row . ':V' . $row)->getFont()->setBold(true);
+        $sheet->getStyle('A' . $row . ':V' . $row)->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)->getStartColor()->setARGB('FFE8F5E9');
+        $sheet->getStyle('A' . $row . ':V' . $row)->getAlignment()->setVertical(\PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_CENTER);
         $sheet->getStyle('A' . $row)->getAlignment()->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER);
         $row++;
 

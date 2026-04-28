@@ -849,36 +849,39 @@ class PayrollGenerationService
                 ->where('id', $benefit['benefit_type_id'])
                 ->get()
                 ->getRowArray();
-                
-            if (!$benefitTypeData) {
+
+            if (! $benefitTypeData) {
                 continue;
             }
-            
+
             $benefitAmount = 0;
             $calculationMethod = $benefitTypeData['calculation_method'] ?? 'Fixed';
-            
+
             if ($calculationMethod === 'Percentage') {
-                $percentageRate = $benefitTypeData['percentage_rate'] ?? 0;
-                $percentageBase = $benefitTypeData['percentage_base'] ?? 'basic_salary';
-                $baseAmount = 0;
-                
-                // Get base amount for percentage calculation
+                $percentageRate = (float) ($benefitTypeData['percentage_rate'] ?? 0);
+
+                $percentageBaseRaw = $benefitTypeData['percentage_base'] ?? 'basic_salary';
+                $percentageBase = strtolower(trim((string) $percentageBaseRaw));
+                if ($percentageBase === '' || $percentageBase === 'n/a' || $percentageBase === 'na') {
+                    $percentageBase = 'basic_salary';
+                }
+
+                $baseAmount = 0.0;
                 if ($percentageBase === 'basic_salary') {
                     $employeeData = $db->table('employees')
                         ->select('basic_salary')
                         ->where('id', $employeeId)
                         ->get()
                         ->getRowArray();
-                    $baseAmount = $employeeData['basic_salary'] ?? 0;
+                    $baseAmount = (float) ($employeeData['basic_salary'] ?? 0);
                 }
-                
+
                 $benefitAmount = ($baseAmount * $percentageRate) / 100;
             } else {
-                $benefitAmount = $benefitTypeData['default_amount'] ?? 0;
+                $benefitAmount = (float) ($benefitTypeData['default_amount'] ?? 0);
             }
-            
-            // Only add taxable benefits
-            if ($benefitTypeData['is_taxable']) {
+
+            if (! empty($benefitTypeData['is_taxable'])) {
                 $totalBenefits += $benefitAmount;
             }
         }
@@ -894,7 +897,7 @@ class PayrollGenerationService
         $benefits = $db->table('employee_benefits')
             ->where('employee_id', $employeeId)
             ->where('status', 'Active')
-             ->where('deleted_at IS NULL')
+            ->where('deleted_at IS NULL')
             ->where('effective_date <=', $period->end_date->format('Y-m-d'))
             ->groupStart()
                 ->where('end_date IS NULL')
@@ -909,34 +912,39 @@ class PayrollGenerationService
                 ->where('id', $benefit['benefit_type_id'])
                 ->get()
                 ->getRowArray();
-                
-            if (!$benefitTypeData) {
+
+            if (! $benefitTypeData) {
                 continue;
             }
-            
+
             $benefitAmount = 0;
             $calculationMethod = $benefitTypeData['calculation_method'] ?? 'Fixed';
-            
+
             if ($calculationMethod === 'Percentage') {
-                $percentageRate = $benefitTypeData['percentage_rate'] ?? 0;
-                $percentageBase = $benefitTypeData['percentage_base'] ?? 'basic_salary';
-                $baseAmount = 0;
-                
+                $percentageRate = (float) ($benefitTypeData['percentage_rate'] ?? 0);
+
+                $percentageBaseRaw = $benefitTypeData['percentage_base'] ?? 'basic_salary';
+                $percentageBase = strtolower(trim((string) $percentageBaseRaw));
+                if ($percentageBase === '' || $percentageBase === 'n/a' || $percentageBase === 'na') {
+                    $percentageBase = 'basic_salary';
+                }
+
+                $baseAmount = 0.0;
                 if ($percentageBase === 'basic_salary') {
                     $employeeData = $db->table('employees')
                         ->select('basic_salary')
                         ->where('id', $employeeId)
                         ->get()
                         ->getRowArray();
-                    $baseAmount = $employeeData['basic_salary'] ?? 0;
+                    $baseAmount = (float) ($employeeData['basic_salary'] ?? 0);
                 }
-                
+
                 $benefitAmount = ($baseAmount * $percentageRate) / 100;
             } else {
-                $benefitAmount = $benefitTypeData['default_amount'] ?? 0;
+                $benefitAmount = (float) ($benefitTypeData['default_amount'] ?? 0);
             }
-            
-            if (! $benefitTypeData['is_taxable']) {
+
+            if (empty($benefitTypeData['is_taxable'])) {
                 $totalBenefits += $benefitAmount;
             }
         }
