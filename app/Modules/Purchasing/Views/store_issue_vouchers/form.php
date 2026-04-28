@@ -9,7 +9,7 @@ $isEditable = !isset($siv) || (isset($siv) && $siv->status === 'draft');
 <x-page-head>
 <div class="row">
 <div class="col">
-<a href="<?= site_url(ADMIN_AREA . '/purchasing/store-issues') ?>"
+<a href="<?= $backLink ?>"
 class="back">&larr;
 <?= lang('Purchasing.storeIssueVouchersTitle') ?></a>
 
@@ -29,13 +29,22 @@ class="back">&larr;
         <?= ucfirst($siv->status ?? 'draft') ?>
     </span>
 </div>
-<div class="col-auto">
-<a href="<?= url_to('store-issue-voucher-show', $siv->hash_id) ?>" class="d-inline-flex align-items-center btn btn-outline-primary text-decoration-none px-3 rounded-pill"><?= lang('Purchasing.show') ?></a>
-</div>
+
 <?php else: ?>
-<div class="col-auto">    
-<a href="<?= url_to('store-issue-voucher-new') ?>" class="d-inline-flex align-items-center btn btn-secondary text-decoration-none px-3 rounded-pill"><?= lang('Purchasing.new') ?></a>    
+
+<div class="col-auto">
+<?php if (isset($siv->id)): ?>
+<?= renderStepper($siv->status, 'store_issues') ?>
+
+<a href="<?= url_to('store-issue-voucher-show', $siv->hash_id) ?>" class="d-inline-flex align-items-center btn btn-outline-primary text-decoration-none px-3 rounded-pill"><?= lang('Purchasing.show') ?></a>
+
+<?php else: ?>
+<?= renderStepper('draft', 'store_issues') ?>  
+<?php endif ?>
 </div>
+
+
+
 <?php endif; ?>
 </div>
 </x-page-head>
@@ -61,61 +70,29 @@ class="back">&larr;
 
     <!-- ========== SECTION 1: BASIC INFORMATION ========== -->
     <div class="row">
-        <div class="col-md-4">
-            <div class="mb-3">
-                <label for="issued_by_name" class="form-label"><?= lang('Purchasing.labelIssuedBy') ?></label>
-                <input type="text" class="form-control" id="issued_by_name" name="issued_by_name" 
-                    placeholder="<?= lang('Purchasing.labelIssuedBy') ?>" 
-                    value="<?= $requestor->first_name ?> <?= $requestor->last_name ?>" 
-                    readonly <?= $isEditable ? '' : 'disabled' ?>>
-            </div>
-        </div>
-
-        <div class="col-md-4">
-            <div class="mb-3">
-                <label for="issue_date" class="form-label"><?= lang('Purchasing.labelIssueDate') ?> *</label>
-                <input type="text" name="issue_date" id="issue_date" class="form-control" 
-                    value="<?= esc($siv->issue_date ?? date('Y-m-d')) ?>" required <?= $isEditable ? '' : 'disabled' ?>>
-            </div>
-        </div>
-
-        <div class="col-md-4">
-            <div class="mb-3">
-                <label for="reference_number" class="form-label"><?= lang('Purchasing.labelSIVNumber') ?></label>
-                <input type="text" class="form-control" id="reference_number" name="reference_number" 
-                    placeholder="<?= lang('Purchasing.labelSIVNumber') ?>" 
-                    value="<?= old('reference_number', $siv->reference_number ?? $requisitionNumber) ?>" 
-                    readonly <?= $isEditable ? '' : 'disabled' ?>>
-            </div>
-        </div>
-    </div>
-
-    <!-- ========== SECTION 2: ISSUE TYPE (INTERNAL VS EXTERNAL) ========== -->
-    <div class="row">
-        <div class="col-md-3">
-            <div class="mb-3">
-                <label for="issue_type" class="form-label"><?= lang('Purchasing.labelIssueType') ?> *</label>
-                <select class="form-control" id="issue_type" name="issue_type" required <?= $isEditable ? '' : 'disabled' ?>>
+        <div class="col-md-6">
+                <div class="mb-3">
+                <label for="issue_type" class="form-label required"><?= lang('Purchasing.labelIssueType') ?></label>
+                <select class="form-control" id="issue_type" name="issue_type" required>
                     <option value="internal" <?= isset($siv->issue_type) && $siv->issue_type === 'internal' ? 'selected' : '' ?>>
-                        🔧 Internal (Production/Work Order)
+                        Internal (Production/Work Order)
                     </option>
                     <option value="external" <?= isset($siv->issue_type) && $siv->issue_type === 'external' ? 'selected' : '' ?>>
-                        🚚 External (Customer Sales)
+                        External (Customer Sales)
                     </option>
-                    <option value="sample" <?= isset($siv->issue_type) && $siv->issue_type === 'sample' ? 'selected' : '' ?>>
-                        📦 Sample/Demo
+                    <option style="display: none;" value="sample" <?= isset($siv->issue_type) && $siv->issue_type === 'sample' ? 'selected' : '' ?>>
+                        Sample/Demo
                     </option>
-                    <option value="damaged" <?= isset($siv->issue_type) && $siv->issue_type === 'damaged' ? 'selected' : '' ?>>
-                        ⚠️ Damaged/Return to Vendor
+                    <option style="display: none;" value="damaged" <?= isset($siv->issue_type) && $siv->issue_type === 'damaged' ? 'selected' : '' ?>>
+                        Damaged/Return to Vendor
                     </option>
                 </select>
             </div>
-        </div>
 
-        <div class="col-md-3" id="department_section">
+        <div class="col-md-12" id="department_section">
             <div class="mb-3">
-                <label for="department_id" class="form-label"><?= lang('Purchasing.labelIssuedTo') ?> (Department)</label>
-                <select class="form-control" id="department_id" name="department_id" <?= $isEditable ? '' : 'disabled' ?>>
+                <label for="department_id" class="form-label required"><?= lang('Purchasing.labelIssuedTo') ?> (Department)</label>
+                <select class="form-control" id="department_id" name="department_id">
                     <option value=""><?= lang('Purchasing.labelSelectDepartment') ?></option>
                     <?php foreach ($departments as $dept): ?>
                     <option value="<?= $dept->id ?>" <?= isset($siv->department_id) && $siv->department_id == $dept->id ? 'selected' : '' ?>>
@@ -125,11 +102,10 @@ class="back">&larr;
                 </select>
             </div>
         </div>
-
-        <div class="col-md-3" id="customer_section" style="display: none;">
+        <div class="col-md-12" id="customer_section" style="display: none;">
             <div class="mb-3">
-                <label for="customer_id" class="form-label"><?= lang('Purchasing.labelCustomer') ?> *</label>
-                <select class="form-control" id="customer_id" name="customer_id" <?= $isEditable ? '' : 'disabled' ?>>
+                <label for="customer_id" class="form-label required"><?= lang('Purchasing.labelCustomer') ?></label>
+                <select class="form-control" id="customer_id" name="customer_id">
                     <option value="">Select Customer</option>
                     <?php foreach ($customers ?? [] as $customer): ?>
                     <option value="<?= $customer->id ?>" <?= isset($siv->customer_id) && $siv->customer_id == $customer->id ? 'selected' : '' ?>>
@@ -140,10 +116,10 @@ class="back">&larr;
             </div>
         </div>
 
-        <div class="col-md-3">
+        <div class="col-md-12 d-none">
             <div class="mb-3">
                 <label for="issue_reason" class="form-label"><?= lang('Purchasing.labelIssueReason') ?></label>
-                <select class="form-control" id="issue_reason" name="issue_reason" <?= $isEditable ? '' : 'disabled' ?>>
+                <select class="form-control" id="issue_reason" name="issue_reason">
                     <option value="production" <?= isset($siv->issue_reason) && $siv->issue_reason === 'production' ? 'selected' : '' ?>>Production</option>
                     <option value="repair" <?= isset($siv->issue_reason) && $siv->issue_reason === 'repair' ? 'selected' : '' ?>>Repair/Maintenance</option>
                     <option value="sales" <?= isset($siv->issue_reason) && $siv->issue_reason === 'sales' ? 'selected' : '' ?>>Sales Order</option>
@@ -153,25 +129,77 @@ class="back">&larr;
                 </select>
             </div>
         </div>
+        </div>
+
+        <div class="col-md-3">
+
+        <div class="form-floating mb-3">
+        <input type="text" class="form-control" id="issue_date" name="issue_date" placeholder="<?= lang('Purchasing.labelIssueDate') ?>" value="<?= old('issue_date', $siv->issue_date ?? date('Y-m-d')) ?>" required>
+        <label class="required" for="receipt_date"><?= lang('Purchasing.labelIssueDate') ?></label>
+        </div>
+
+        <div class="form-floating mb-3">
+             <input type="text" class="form-control" id="issued_by_name" name="issued_by_name" 
+                    placeholder="<?= lang('Purchasing.labelIssuedBy') ?>" 
+                    value="<?= $requestor->first_name ?> <?= $requestor->last_name ?>" 
+                    readonly>
+            <label for="issued_by_name"><?= lang('Purchasing.labelIssuedBy') ?></label>
+        </div>
+        </div>
+
+        <div class="col-md-3">
+
+            <div class="form-floating mb-3">
+            <input type="text" class="form-control" id="reference_number" name="reference_number" 
+                    placeholder="<?= lang('Purchasing.labelSIVNumber') ?>" 
+                    value="<?= old('reference_number', $siv->reference_number ?? $requisitionNumber) ?>" 
+                    readonly>
+            <label for="reference_number"><?= lang('Purchasing.labelSIVNumber') ?></label>
+            </div>
+
+    <!-- Status (Hidden for new, shown for edit) -->
+    <?php if (!is_null($siv)): ?>
+    <div class="form-floating mb-3">
+        <select class="form-select" id="status" name="status" disabled>
+            <option value="draft" <?= ($grv->status ?? 'draft') === 'draft' ? 'selected' : '' ?>>
+                <?= lang('Purchasing.statusDraft') ?>
+            </option>
+            <option value="pending_inspection" <?= ($grv->status ?? '') === 'pending_inspection' ? 'selected' : '' ?>>
+                <?= lang('Purchasing.statusPendingInspection') ?>
+            </option>
+            <option value="posted" <?= ($grv->status ?? '') === 'posted' ? 'selected' : '' ?>>
+                <?= lang('Purchasing.statusPosted') ?>
+            </option>
+        </select>
+        <label for="status"><?= lang('Purchasing.labelStatus') ?></label>
+    </div>
+    <?php else: ?>
+    <input type="hidden" name="status" value="draft">
+    <?php endif; ?>            
+
+        </div>
     </div>
 
-    <!-- ========== SECTION 3: WORK ORDER & PROJECT (FOR INTERNAL) ========== -->
-    <div class="row" id="internal_fields">
+    
+</x-admin-box>
+
+ <!-- ========== SECTION 3: WORK ORDER & PROJECT (FOR INTERNAL) ========== -->
+    <div class="row mb-3" id="internal_fields">
         <div class="col-md-3">
-            <div class="mb-3">
+            <div class="mb-0">
                 <label for="work_order_id" class="form-label"><?= lang('Purchasing.workOrderId') ?></label>
                 <input type="number" name="work_order_id" id="work_order_id" class="form-control" 
                     value="<?= esc($siv->work_order_id ?? '') ?>" 
-                    placeholder="WO-XXXX" <?= $isEditable ? '' : 'disabled' ?>>
+                    placeholder="WO-XXXX">
                 <small class="form-text text-muted">Work Order or Production Order ID</small>
             </div>
         </div>
 
         <div class="col-md-3">
-            <div class="mb-3">
+            <div class="mb-0">
                 <label for="project_id" class="form-label"><?= lang('Purchasing.labelProject') ?></label>
-                <select class="form-control" id="project_id" name="project_id" <?= $isEditable ? '' : 'disabled' ?>>
-                    <option value="">Select Project</option>
+                <select class="form-control" id="project_id" name="project_id">
+                    <option value=""><?= lang('Purchasing.labelSelectProject') ?></option>
                     <?php foreach ($projects ?? [] as $project): ?>
                     <option value="<?= $project->id ?>" <?= isset($siv->project_id) && $siv->project_id == $project->id ? 'selected' : '' ?>>
                         <?= esc($project->name) ?>
@@ -182,9 +210,9 @@ class="back">&larr;
         </div>
 
         <div class="col-md-3">
-            <div class="mb-3">
+            <div class="mb-0">
                 <label for="cost_center_id" class="form-label"><?= lang('Purchasing.labelCostCenter') ?></label>
-                <select class="form-control" id="cost_center_id" name="cost_center_id" <?= $isEditable ? '' : 'disabled' ?>>
+                <select class="form-control" id="cost_center_id" name="cost_center_id">
                     <option value="">Select Cost Center</option>
                     <?php foreach ($costCenters ?? [] as $cc): ?>
                     <option value="<?= $cc->id ?>" <?= isset($siv->cost_center_id) && $siv->cost_center_id == $cc->id ? 'selected' : '' ?>>
@@ -200,21 +228,21 @@ class="back">&larr;
     <div id="shipping_fields" style="display: none;">
         <div class="row">
             <div class="col-md-12">
-                <h6 class="border-bottom pb-2 mb-3">🚚 Shipping & Delivery Information</h6>
+                <h6 class="border-bottom pb-2 mb-2">Shipping & Delivery Information</h6>
             </div>
         </div>
         <div class="row">
             <div class="col-md-6">
-                <div class="mb-3">
-                    <label for="shipping_address" class="form-label">Shipping Address</label>
+                <div class="mb-0">
+                    <label for="shipping_address" class="form-label">Shipping address</label>
                     <textarea class="form-control" id="shipping_address" name="shipping_address" 
-                        rows="2" <?= $isEditable ? '' : 'disabled' ?>><?= esc($siv->shipping_address ?? '') ?></textarea>
+                        rows="2"><?= esc($siv->shipping_address ?? '') ?></textarea>
                 </div>
             </div>
             <div class="col-md-3">
-                <div class="mb-3">
-                    <label for="shipping_method" class="form-label">Shipping Method</label>
-                    <select class="form-control" id="shipping_method" name="shipping_method" <?= $isEditable ? '' : 'disabled' ?>>
+                <div class="mb-0">
+                    <label for="shipping_method" class="form-label">Shipping method</label>
+                    <select class="form-control" id="shipping_method" name="shipping_method">
                         <option value="">Select Method</option>
                         <option value="pickup" <?= isset($siv->shipping_method) && $siv->shipping_method === 'pickup' ? 'selected' : '' ?>>Customer Pickup</option>
                         <option value="delivery" <?= isset($siv->shipping_method) && $siv->shipping_method === 'delivery' ? 'selected' : '' ?>>Company Delivery</option>
@@ -223,26 +251,26 @@ class="back">&larr;
                 </div>
             </div>
             <div class="col-md-3">
-                <div class="mb-3">
-                    <label for="tracking_number" class="form-label">Tracking Number</label>
+                <div class="mb-0">
+                    <label for="tracking_number" class="form-label">Tracking number</label>
                     <input type="text" class="form-control" id="tracking_number" name="tracking_number" 
-                        value="<?= esc($siv->tracking_number ?? '') ?>" <?= $isEditable ? '' : 'disabled' ?>>
+                        value="<?= esc($siv->tracking_number ?? '') ?>">
                 </div>
             </div>
         </div>
         <div class="row">
             <div class="col-md-3">
-                <div class="mb-3">
-                    <label for="sales_invoice_id" class="form-label">Sales Invoice #</label>
+                <div class="mb-0">
+                    <label for="sales_invoice_id" class="form-label">Sales invoice #</label>
                     <input type="text" class="form-control" id="sales_invoice_id" name="sales_invoice_id" 
-                        value="<?= esc($siv->sales_invoice_id ?? '') ?>" <?= $isEditable ? '' : 'disabled' ?>>
+                        value="<?= esc($siv->sales_invoice_id ?? '') ?>">
                 </div>
             </div>
             <div class="col-md-3">
-                <div class="mb-3">
-                    <label for="delivery_note_number" class="form-label">Delivery Note #</label>
+                <div class="mb-0">
+                    <label for="delivery_note_number" class="form-label">Delivery note #</label>
                     <input type="text" class="form-control" id="delivery_note_number" name="delivery_note_number" 
-                        value="<?= esc($siv->delivery_note_number ?? '') ?>" <?= $isEditable ? '' : 'disabled' ?>>
+                        value="<?= esc($siv->delivery_note_number ?? '') ?>">
                 </div>
             </div>
         </div>
@@ -253,13 +281,12 @@ class="back">&larr;
         <div class="col-md-12">
             <div class="mb-3">
                 <label for="notes" class="form-label"><?= lang('Purchasing.labelNotes') ?></label>
-                <textarea class="form-control" id="notes" name="notes" rows="2" 
-                    <?= $isEditable ? '' : 'disabled' ?>><?= esc($siv->notes ?? '') ?></textarea>
+                <textarea class="form-control" id="notes" name="notes" rows="2"><?= esc($siv->notes ?? '') ?></textarea>
             </div>
         </div>
-    </div>
+    </div>    
 
-</x-admin-box>
+
 
 <!-- ========== SECTION 6: ITEMS TABLE ========== -->
 <x-admin-box>
@@ -292,8 +319,31 @@ class="back">&larr;
                             value="<?= esc($item->item_description ?? '') ?>" required>               
                     </div>
                     <div class="col-md-1">
-                        <input type="text" class="form-control itemunitofmeasure" name="itemunitofmeasure[]" 
-                            placeholder="UOM" value="<?= esc($item->unit_of_measure ?? '') ?>" readonly>
+                                        
+                    <?= getUomSelectOptions($item->unit_of_measure, $index + 1, [], true) ?>
+
+                    <select class="form-control itemunitofmeasure" name="itemunitofmeasure[<?= esc($index) ?>]" id="itemunitofmeasure_<?= $index + 1 ?>">
+                        <?php $current_uom = esc($item->unit_of_measure); ?>
+
+                        <option value="PCS" <?= ($current_uom == 'PCS') ? 'selected' : '' ?>>PCS (Pieces)</option>
+                        <option value="UNIT" <?= ($current_uom == 'UNIT') ? 'selected' : '' ?>>UNIT</option>
+                        <option value="SET" <?= ($current_uom == 'SET') ? 'selected' : '' ?>>SET</option>
+                        <option value="PAIR" <?= ($current_uom == 'PAIR') ? 'selected' : '' ?>>PAIR</option>
+                        <option value="KIT" <?= ($current_uom == 'KIT') ? 'selected' : '' ?>>KIT</option>
+                        <option value="LTR" <?= ($current_uom == 'LTR') ? 'selected' : '' ?>>LTR (Liter)</option>
+                        <option value="CAN" <?= ($current_uom == 'CAN') ? 'selected' : '' ?>>CAN</option>
+                        <option value="DRUM" <?= ($current_uom == 'DRUM') ? 'selected' : '' ?>>DRUM</option>
+                        <option value="BOTTLE" <?= ($current_uom == 'BOTTLE') ? 'selected' : '' ?>>BOTTLE</option>
+                        <option value="PKT" <?= ($current_uom == 'PKT') ? 'selected' : '' ?>>PKT (Packet)</option>
+                        <option value="BOX" <?= ($current_uom == 'BOX') ? 'selected' : '' ?>>BOX</option>
+                        <option value="BAG" <?= ($current_uom == 'BAG') ? 'selected' : '' ?>>BAG</option>
+                        <option value="REEM" <?= ($current_uom == 'REEM') ? 'selected' : '' ?>>REEM</option>
+                        <option value="KG" <?= ($current_uom == 'KG') ? 'selected' : '' ?>>KG (Kilogram)</option>
+                        <option value="METER" <?= ($current_uom == 'METER') ? 'selected' : '' ?>>METER</option>
+                        <option value="ROLL" <?= ($current_uom == 'ROLL') ? 'selected' : '' ?>>ROLL</option>
+                        <option value="FT" <?= ($current_uom == 'FT') ? 'selected' : '' ?>>FEET</option>
+                        <option value="HOUR" <?= ($current_uom == 'HOUR') ? 'selected' : '' ?>>HOUR</option>
+                    </select>                           
                     </div>
                     <div class="col-md-1">
                         <input type="number" step="0.01" class="form-control itemquantity" name="itemquantity[]" 
@@ -328,7 +378,8 @@ class="back">&larr;
                 </div>
             <?php endforeach; ?>
         <?php else: ?>
-            <div class="row tr_input mb-2">
+            <?php $rowIndex = 1; ?>
+            <div class="row tr_input mb-2" data-row-id="<?= $rowIndex ?>">
                 <div class="col-md-2">
                     <input type="hidden" class="itemid" name="itemid[]">
                     <input type="text" class="form-control itemcode" name="itemcode[]" 
@@ -339,8 +390,7 @@ class="back">&larr;
                         placeholder="<?= lang('Purchasing.labelMaterialDescription') ?>" required>
                 </div>
                 <div class="col-md-1">                    
-                    <input type="text" class="form-control itemunitofmeasure" name="itemunitofmeasure[]" 
-                        placeholder="UOM" readonly>
+                    <?= getUomSelectOptions(null, $rowIndex) ?>
                 </div>
                 <div class="col-md-1">
                     <input type="number" step="0.01" class="form-control itemquantity" name="itemquantity[]" 
@@ -370,8 +420,7 @@ class="back">&larr;
         <?php endif; ?>
     </div>
 
-    <?php if ($isEditable): ?>
-    <div class="mt-3 text-center">
+   <div class="mt-4 text-center">
         <button type="button" class="btn btn-light rounded-pill px-4"
             hx-post="<?= $adminLink . 'add-item-row' ?>"
             hx-target="#siv-items-container"
@@ -380,8 +429,7 @@ class="back">&larr;
             <span class="fas fa-plus me-2"></span><?= lang('Purchasing.labelAddItem') ?>
         </button>
     </div>
-    <?php endif; ?>
-
+    
     <!-- ========== SECTION 7: SUMMARY TOTALS ========== -->
     <div class="row mt-4 pt-2 border-top">
         <div class="col-md-8"></div>
@@ -414,6 +462,7 @@ class="back">&larr;
             <x-button><?= lang('Purchasing.save') ?></x-button>
             <a href="<?= $backLink ?>" class="btn btn-light btn-lg text-decoration-none rounded-pill px-4"><?= lang('Purchasing.cancel') ?></a>
         <?php else: ?>
+            <x-button><?= lang('Purchasing.save') ?></x-button>
             <a href="<?= $backLink ?>" class="btn btn-light btn-lg text-decoration-none rounded-pill px-4"><?= lang('Purchasing.cancel') ?></a>
         <?php endif; ?>
     </x-button-container>

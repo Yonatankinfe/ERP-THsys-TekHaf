@@ -4,6 +4,7 @@ namespace App\Modules\Purchasing\Models;
 
 use CodeIgniter\Model;
 
+use App\Modules\Purchasing\Models\StoreIssueItemModel;
 use App\Modules\Items\Models\ItemModel;
 use App\Modules\Purchasing\Models\StockLedgerModel;
 
@@ -17,13 +18,25 @@ class StoreIssueModel extends Model
     protected $protectFields = true;
     protected $allowedFields = [
         'hash_id',
+        'transaction_type',
         'reference_number',
         'work_order_id',
+        'project_id',
+        'cost_center_id',
+        'customer_id',
         'department_id',
+        'financial_document_id',
+        'delivery_note_number',
         'item_type',
         'issue_date',
         'issued_by',
         'notes',
+        'grand_total',
+        'total_quantity',
+        'shipping_address',
+        'shipping_method',
+        'tracking_number',
+        'issue_reason',
         'status',
         'approved_by',
         'approved_at',
@@ -34,27 +47,28 @@ class StoreIssueModel extends Model
     protected $dateFormat = 'datetime';
     protected $createdField = 'created_at';
     protected $updatedField = 'updated_at';
+    protected $deletedField = 'deleted_at';
 
     // Validation
-    protected $validationRules      = [];
-    protected $validationMessages   = [];
-    protected $skipValidation       = false;
+    protected $validationRules = [];
+    protected $validationMessages = [];
+    protected $skipValidation = false;
     protected $cleanValidationRules = true;
 
     // Callbacks
     protected $allowCallbacks = true;
-    protected $beforeInsert   = [];
-    protected $afterInsert    = [];
-    protected $beforeUpdate   = [];
-    protected $afterUpdate    = ['updateStockAndLedger'];
-    protected $beforeFind     = [];
-    protected $afterFind      = [];
-    protected $beforeDelete   = [];
-    protected $afterDelete    = [];
+    protected $beforeInsert = [];
+    protected $afterInsert = [];
+    protected $beforeUpdate = [];
+    protected $afterUpdate = ['updateStockAndLedger'];
+    protected $beforeFind = [];
+    protected $afterFind = [];
+    protected $beforeDelete = [];
+    protected $afterDelete = [];
 
     // Model Instances
     private StoreIssueItemModel $storeIssueVoucherItemModel;
-    private ItemModel $rawMaterialModel;
+    private ItemModel $itemModel;
     private RawMaterialBatchModel $rawMaterialBatchModel;
     private StockLedgerModel $stockLedgerModel;
 
@@ -62,7 +76,7 @@ class StoreIssueModel extends Model
     {
         parent::__construct();
         $this->storeIssueVoucherItemModel = new StoreIssueItemModel();
-        $this->rawMaterialModel = new ItemModel();
+        $this->itemModel = new ItemModel();
         $this->rawMaterialBatchModel = new RawMaterialBatchModel();
         $this->stockLedgerModel = new StockLedgerModel();
     }
@@ -102,14 +116,9 @@ class StoreIssueModel extends Model
                                                             
                 ',
             )
-            ->join(
-                'store_issue_items as sivi',
-                'sivi.siv_id = siv.id',
-                'left',
-            )
+            ->join('store_issue_items as sivi', 'sivi.siv_id = siv.id', 'left')
             ->join('users as u', 'u.id = siv.issued_by', 'left')
             ->join('departments as d', 'd.id = siv.department_id', 'left');
-
 
         // Apply filters
         if (!empty($filters['start_date'])) {
@@ -127,7 +136,7 @@ class StoreIssueModel extends Model
             } else {
                 $builder->where('d.title', $filters['dept_name']);
             }
-        }        
+        }
 
         if (!empty($filters['approval_status'])) {
             // Allow multiple types if passed as an array
@@ -136,10 +145,9 @@ class StoreIssueModel extends Model
             } else {
                 $builder->where('siv.status', $filters['approval_status']);
             }
-        }        
+        }
 
         if (!empty($filters['item_search'])) {
-
             $search = $filters['item_search'];
             $builder
                 ->groupStart()
@@ -193,18 +201,20 @@ class StoreIssueModel extends Model
 
             if ($sivId) {
                 // Get all items associated with this SIV
-                $sivItems = $this->storeIssueVoucherItemModel->where('siv_id', $sivId)->findAll();
+                $sivItems = $this->storeIssueVoucherItemModel
+                    ->where('siv_id', $sivId)
+                    ->findAll();
 
                 foreach ($sivItems as $item) {
                     $itemId = $item->item_id;
                     $quantityToDeduct = $item->quantity_issued;
-                    
+
                     // Find the oldest batches with available stock for this item
                     $batches = $this->rawMaterialBatchModel
-                                    ->where('item_id', $itemId)
-                                    ->where('current_stock >', 0)
-                                    ->orderBy('created_at', 'ASC')
-                                    ->findAll();
+                        ->where('item_id', $itemId)
+                        ->where('current_stock >', 0)
+                        ->orderBy('created_at', 'ASC')
+                        ->findAll();
 
                     foreach ($batches as $batch) {
                         if ($quantityToDeduct <= 0) {
@@ -212,23 +222,33 @@ class StoreIssueModel extends Model
                         }
 
                         // Determine how much to deduct from the current batch
-                        $deductQuantity = min($quantityToDeduct, $batch->current_stock);
-                        $newBatchStock = $batch->current_stock - $deductQuantity;
-                        
+                        $deductQuantity = min(
+                            $quantityToDeduct,
+                            $batch->current_stock,
+                        );
+                        $newBatchStock =
+                            $batch->current_stock - $deductQuantity;
+
                         // Update the batch's current stock
-                        $this->rawMaterialBatchModel->update($batch->id, ['current_stock' => $newBatchStock]);
-                        
+                        $this->rawMaterialBatchModel->update($batch->id, [
+                            'current_stock' => $newBatchStock,
+                        ]);
+
                         // Update the RawMaterial master stock
-                        $this->rawMaterialModel->deductStock($itemId, $deductQuantity);
+                        $this->rawMaterialModel->deductStock(
+                            $itemId,
+                            $deductQuantity,
+                        );
 
                         // Create a new Stock Ledger entry
                         $this->stockLedgerModel->addEntry([
-                            'batch_id'                    => $batch->id,
-                            'transaction_type'            => 'issue',
-                            'transaction_reference_id'    => $sivId,
+                            'batch_id' => $batch->id,
+                            'transaction_type' => 'issue',
+                            'transaction_reference_id' => $sivId,
                             'transaction_reference_table' => 'store_issues',
-                            'quantity'                    => -$deductQuantity, // Use negative for issues
-                            'balance'                     => $this->rawMaterialModel->find($itemId)->current_stock,
+                            'quantity' => -$deductQuantity, // Use negative for issues
+                            'balance' => $this->rawMaterialModel->find($itemId)
+                                ->current_stock,
                         ]);
 
                         $quantityToDeduct -= $deductQuantity;
@@ -238,7 +258,7 @@ class StoreIssueModel extends Model
         }
         return $data;
     }
-    
+
     /**
      * Retrieves all raw material items linked to a specific SIV.
      * Joins the main SIV table to its items table.
@@ -248,11 +268,12 @@ class StoreIssueModel extends Model
     public function getSIVItems(int $sivId)
     {
         // Fetch raw material ID and the required quantity from the junction table
-        return $this->db->table('store_issue_voucher_items')
-                        ->select('item_id, quantity_issued, warehouse_location_id')
-                        ->where('siv_id', $sivId)
-                        ->get()
-                        ->getResult();
+        return $this->db
+            ->table('store_issue_voucher_items')
+            ->select('item_id, quantity_issued, warehouse_location_id')
+            ->where('siv_id', $sivId)
+            ->get()
+            ->getResult();
     }
 
     /**
@@ -279,8 +300,9 @@ class StoreIssueModel extends Model
      * @return string The generated reference number, e.g., "SIV-2025-0003".
      * @throws \RuntimeException If the database transaction fails.
      */
-    public function generateReferenceNumber(string $type = 'store_issues'): string
-    {
+    public function generateReferenceNumber(
+        string $type = 'store_issues',
+    ): string {
         $db = \Config\Database::connect();
         $currentYear = date('Y');
         $invoiceNumber = '';
@@ -317,7 +339,9 @@ class StoreIssueModel extends Model
 
         if ($db->transStatus() === false) {
             // If the transaction failed, throw an exception
-            throw new RuntimeException('Failed to generate reference number for type: ' . $type);
+            throw new RuntimeException(
+                'Failed to generate reference number for type: ' . $type,
+            );
         }
 
         // Determine the prefix based on the type
@@ -332,11 +356,102 @@ class StoreIssueModel extends Model
             '%s-%d-%04d',
             $prefix,
             $currentYear,
-            $newNumber
+            $newNumber,
         );
 
         return $invoiceNumber;
-    }    
+    }
 
+    /**
+     * Retrieves the total count of SIVs for a specific department.
+     *
+     * @param int $departmentId The ID of the department.
+     * @return int The count of SIVs.
+     */
+    public function countByDepartment(int $departmentId): int
+    {
+        return $this->where('department_id', $departmentId)->countAllResults();
+    }
 
+    /**
+     * Retrieves SIVs that are pending approval.
+     *
+     * @return array List of pending SIV objects.
+     */
+    public function getPendingSIVs()
+    {
+        return $this->where('status', 'pending')->findAll();
+    }
+
+    /**
+     * Retrieves the total count of SIVs based on their status.
+     *
+     * @param string $status The status to filter by (e.g., 'pending', 'issued', 'cancelled').
+     * @return int The count of SIVs with the specified status.
+     */
+    public function countByStatus(string $status): int
+    {
+        return $this->where('status', $status)->countAllResults();
+    }
+
+    /**
+     * Retrieves the most recent SIVs with their department and issuer details.
+     *
+     * @param int $limit The number of records to retrieve.
+     * @return array List of recent SIV objects.
+     */
+    public function getRecentSIVs(int $limit = 5)
+    {
+        return $this->select(
+            'store_issues.*, departments.title as dept_name, users.first_name, users.last_name',
+        )
+            ->join(
+                'departments',
+                'departments.id = store_issues.department_id',
+                'left',
+            )
+            ->join('users', 'users.id = store_issues.issued_by', 'left')
+            ->orderBy('store_issues.created_at', 'DESC')
+            ->findAll($limit);
+    }
+
+    /**
+     * Retrieves the total quantity of items issued within a specific date range.
+     *
+     * @param string $startDate The start date (YYYY-MM-DD).
+     * @param string $endDate The end date (YYYY-MM-DD).
+     * @return float The total quantity issued.
+     */
+    public function getTotalIssuedQuantityByDateRange(
+        string $startDate,
+        string $endDate,
+    ): float {
+        $builder = $this->db->table('store_issue_items as sivi');
+        $builder->selectSum('sivi.quantity_issued');
+        $builder->join('store_issues as siv', 'siv.id = sivi.siv_id');
+        $builder->where('siv.issue_date >=', $startDate);
+        $builder->where('siv.issue_date <=', $endDate);
+        $builder->where('siv.status', 'issued');
+
+        $result = $builder->get()->getRow();
+        return (float) ($result->quantity_issued ?? 0);
+    }
+
+    /**
+     * Retrieves the total quantity of items issued for a specific item.
+     *
+     * @param int $itemId The ID of the item.
+     * @return float The total quantity issued for the item.
+     */
+    public function getTotalIssuedQuantityByItem(int $itemId): float
+    {
+        $builder = $this->db->table('store_issue_items as sivi');
+        $builder->selectSum('sivi.quantity_issued');
+        $builder->join('store_issues as siv', 'siv.id = sivi.siv_id');
+        $builder->where('sivi.item_id', $itemId);
+        $builder->where('siv.status', 'issued');
+
+        $result = $builder->get()->getRow();
+        return (float) ($result->quantity_issued ?? 0);
+    }
 }

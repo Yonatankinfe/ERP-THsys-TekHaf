@@ -581,7 +581,11 @@ if (!function_exists('formatDuration')) {
                     'approved' => 'Approved',
                     'cancelled' => 'Cancelled',
                 ],
-                // 'draft','requested','in_progress','ready_for_inspection','rework_required','completed','cancelled'
+                'store_issues' => [
+                    'draft' => 'Draft',
+                    'approved' => 'Approved',
+                    'issued' => 'Issued',
+                ],
                 'maintenance_request' => [
                     'draft' => 'Draft',
                     'requested' => 'Request',
@@ -691,5 +695,89 @@ function calculateWorkingHours($start, $end) {
         }
         return round($hours, 2);
     }
+    
+
+    /**
+     * Get UOM select options with dynamic ID support for HTMX and Edit forms
+     * 
+     * @param string|null $selected Selected UOM code
+     * @param int|string|null $rowId Row identifier for unique IDs
+     * @param array $attributes Additional HTML attributes
+     * @param bool $useArrayName Whether to use array syntax for name attribute (for edit forms)
+     * @return string
+     */
+    function getUomSelectOptions($selected = null, $rowId = null, $attributes = [], $useArrayName = false)
+    {
+        $config = config('Uom');
+        
+        // Determine the row identifier
+        $rowIdentifier = $rowId ?? '1';
+        $uniqueId = 'itemunitofmeasure_' . $rowIdentifier;
+        
+        // Build name attribute based on use case
+        $nameAttribute = $useArrayName 
+            ? 'itemunitofmeasure[' . $rowIdentifier . ']' 
+            : 'itemunitofmeasure[]';
+        
+        // Merge default attributes
+        $defaultAttrs = [
+            'class' => 'form-control itemunitofmeasure',
+            'name' => $nameAttribute,
+            'id' => $uniqueId,
+            'data-row-id' => $rowIdentifier
+        ];
+        
+        $attrs = array_merge($defaultAttrs, $attributes);
+        
+        // Build attributes string
+        $attrsString = '';
+        foreach ($attrs as $key => $value) {
+            $attrsString .= ' ' . $key . '="' . esc($value) . '"';
+        }
+        
+        // Build select options
+        $html = '<select' . $attrsString . '>';
+        
+        foreach ($config->uoms as $code => $name) {
+            $selectAttr = ($selected == $code) ? 'selected' : '';
+            $html .= sprintf(
+                '<option value="%s" %s>%s</option>',
+                esc($code),
+                $selectAttr,
+                esc($name)
+            );
+        }
+        
+        $html .= '</select>';
+        return $html;
+    }
+
+    /**
+     * For backward compatibility - simple select without array name
+     */
+    function getSimpleUomSelect($selected = null, $attributes = [])
+    {
+        return getUomSelectOptions($selected, null, $attributes, false);
+    }
+
+    /**
+     * For edit forms with array name syntax
+     */
+    function getEditUomSelect($selected = null, $index = 0, $attributes = [])
+    {
+        // For edit forms, use index+1 for ID to match your original
+        $rowId = $index + 1;
+        return getUomSelectOptions($selected, $rowId, $attributes, true);
+    }
+
+    /**
+     * Get UOM select as array for JavaScript
+     */
+    function getUomArrayForJs()
+    {
+        $config = config('Uom');
+        return json_encode($config->uoms);
+    }
+
 
 }
