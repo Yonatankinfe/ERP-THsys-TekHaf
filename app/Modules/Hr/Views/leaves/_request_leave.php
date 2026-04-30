@@ -8,6 +8,7 @@
               hx-swap="innerHTML"
               hx-disabled-elt="#confirmApprovalBtn"
               hx-indicator="#loading-spinner"
+              hx-encoding="multipart/form-data"
               enctype="multipart/form-data">
 
             <?= csrf_field() ?>
@@ -148,7 +149,7 @@
                     </div>
 
                     <!-- Document Upload Section -->
-                    <div id="documentUploadSection" class="mt-4" style="display: none;">
+                    <!-- <div id="documentUploadSection" class="mt-4" style="display: none;">
                         <label class="form-label"><?= lang('Hr.uploadSupportingDocuments') ?> <span class="text-danger">*</span></label>
                         <div id="dropZone" class="border border-2 border-dashed rounded p-4 text-center">
                             <input type="file" name="documents[]" multiple accept=".pdf,.doc,.docx,.jpg,.png" class="d-none" id="fileInput">
@@ -161,7 +162,7 @@
                                 <ul class="list-group" id="fileListItems"></ul>
                             </div>
                         </div>
-                    </div>
+                    </div> -->
                 </div>
 
                 <div class="modal-footer border-top-0">
@@ -318,19 +319,20 @@
     const noFilesMessage = document.getElementById('noFilesMessage');
     const fileList = document.getElementById('fileList');
     const fileListItems = document.getElementById('fileListItems');
-    let files = [];
+    //let files = [];
     // Disable button by default
     confirmBtn.disabled = true;
     // Function to check if selected leave type requires document upload
     function isSpecialLeave() {
-        const selectedText = leaveType.options[leaveType.selectedIndex]?.text.toLowerCase();
-        return ['exam leave', 'sick leave', 'court leave'].includes(selectedText);
+       const selectedText = leaveType.options[leaveType.selectedIndex]?.text.toLowerCase();
+       return ['exam leave', 'sick leave', 'court leave'].includes(selectedText);
     }
+
     // Function to toggle document upload section visibility
-    function toggleDocumentUploadSection() {
+    /** function toggleDocumentUploadSection() {
         documentUploadSection.style.display = isSpecialLeave() ? 'block' : 'none';
         validateRequest();
-    }
+    } **/
     // Function to add files to the list
     function addFiles(newFiles) {
         const validTypes = ['application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'image/jpeg', 'image/png'];
@@ -474,17 +476,18 @@
             }
         }
         // Require files for special leave types
-        if (isSpecialLeaveType && files.length === 0) {
+        /**if (isSpecialLeaveType && files.length === 0) {
             confirmBtn.disabled = true;
             alert('Please upload at least one supporting document for Exam, Sick, or Court leave.');
             return;
         }
+            */
         // Enable button if all validations pass
         confirmBtn.disabled = false;
     }
     // Re-check whenever fields change
     leaveType.addEventListener('change', () => {
-        toggleDocumentUploadSection();
+        //toggleDocumentUploadSection();
         validateRequest();
     });
     daysNeeded.addEventListener('input', () => {
@@ -497,7 +500,7 @@
     });
     fileInput.addEventListener('change', validateRequest);
     // Initial calculation and validation
-    toggleDocumentUploadSection();
+    //toggleDocumentUploadSection();
     updateDateCalculation();
     validateRequest();
 </script>

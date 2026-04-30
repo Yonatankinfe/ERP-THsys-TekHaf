@@ -231,7 +231,7 @@ class LeavesController extends AdminController
             'employeeName' => $employeeName ? $employeeName->first_name . ' ' . $employeeName->last_name : '',
             'leave' => $leave,
             'leaveTypeNames' => $leaveTypeNames,
-           'pager' => $this->leavesFilter->pager,
+            'pager' => $this->leavesFilter->pager,
             'adminLink' => $this->adminLink,
         ];
 
@@ -255,19 +255,33 @@ class LeavesController extends AdminController
             $leavePlan = null;
         }
 
-        $approverRequest = $this->leavesModel->getRequestsForApprover($userId, ['pending', 'approved']);
-        $requestName = $this->leavesModel->getPendingRequestsWithDetails($userId);
-        $leaveRequest = $this->leavesModel->getRequestsForApprover($userId, ['pending', 'approved']);
+         $isGeneralManager = auth()->user()->inGroup( 'general_manager');
 
-        return [
-            'leaveBalance' => $leaveBalance,
-            'Allleavebalance' => $Allleavebalance,
-            'leavePlan' => $leavePlan,
-            'approverRequest' => $approverRequest,
-            'requestName' => $requestName,
-            'leaveRequest' => $leaveRequest,
-        ];
+        if ($isGeneralManager) {
+                // GM sees EVERYTHING
+                $approverRequest = $this->leavesModel->getAllPendingLeaves();
+
+
+                $leaveRequest = $approverRequest;
+
+                $requestName = $leaveRequest; 
+            } else {
+                // Normal behavior
+                $approverRequest = $this->leavesModel->getRequestsForApprover($userId, ['pending', 'approved']);
+                $requestName = $this->leavesModel->getPendingRequestsWithDetails($userId);
+                $leaveRequest = $this->leavesModel->getRequestsForApprover($userId, ['pending', 'approved']);
+            }
+
+            return [
+                'leaveBalance' => $leaveBalance,
+                'Allleavebalance' => $Allleavebalance,
+                'leavePlan' => $leavePlan,
+                'approverRequest' => $approverRequest,
+                'requestName' => $requestName,
+                'leaveRequest' => $leaveRequest,
+            ];
     }
+    
 
     /**
      * display import modal
@@ -1049,23 +1063,24 @@ class LeavesController extends AdminController
 
         // Determine if special leave type
         $leaveTypeName = strtolower($leaveType->name ?? '');
-        $specialLeaves = ['sick leave', 'court leave', 'exam leave'];
-        $isSpecial = in_array($leaveTypeName, $specialLeaves);
+        //$specialLeaves = ['sick leave', 'court leave', 'exam leave'];
+       // $isSpecial = in_array($leaveTypeName, $specialLeaves);
 
-        if ($isSpecial) {
-            $result = $this->handleSpecialLeaveDocuments($leaveId, $leaveTypeName, $employeeName, $leaveTypeDisplayName);
+        /**  if ($isSpecial) {
+         *      $result = $this->handleSpecialLeaveDocuments($leaveId, $leaveTypeName, $employeeName, $leaveTypeDisplayName);
 
-            if (!$result['success']) {
-                // Rollback
-                $this->leavesModel->delete($leaveId);
+         *    if (!$result['success']) {
+         *       // Rollback
+         *         $this->leavesModel->delete($leaveId);
 
-                if ($isHtmx) {
-                    echo alert('danger', $result['message']);
-                    exit();
-                }
-                return redirect()->to($this->adminLink)->with('error', $result['message']);
-            }
-        }
+         *          if ($isHtmx) {
+         *              echo alert('danger', $result['message']);
+         *              exit();
+         *          }
+         *          return redirect()->to($this->adminLink)->with('error', $result['message']);
+         *      }
+         *  } 
+        */
 
         // SUCCESS
         if ($isHtmx) {
