@@ -18,7 +18,7 @@
                 <button type="button" class="position-absolute top-0 end-0 p-3 m-3 btn-close bg-secondary bg-opacity-10 rounded-pill" data-bs-dismiss="modal" aria-label="<?= lang('Branches.close') ?>"onclick="closeModal()"></button>
             </div>
 
-            <form action="<?= site_url(ADMIN_AREA . '/settings/company/holidays-save') ?>" method="post">
+            <form action="<?= site_url(ADMIN_AREA . '/settings/company/holidays-add') ?>" method="post">
                 <?= csrf_field() ?>
 
                 <div class="modal-body px-4">
@@ -26,23 +26,36 @@
                     <div class="card border-0 shadow-sm rounded-4 mb-4 bg-white">
                         <div class="card-body p-4">
                             <div class="row g-3">
-                                <div class="col-md-6">
+                                <div class="col-md-4">
                                     <div class="form-floating">
-                                        <input type="text" id="holiday_name" class="form-control rounded-4 shadow-none" placeholder="Holiday Name">
+                                        <input type="text" id="holiday_name" name="holiday_name" class="form-control rounded-4 shadow-none" placeholder="Holiday Name">
                                         <label class="text-muted"><?= lang('Company.holiday_name') ?></label>
                                     </div>
                                 </div>
 
-                                <div class="col-md-6">
+                                <div class="col-md-4">
                                     <div class="form-floating">
                                         <input type="date" id="holiday_date" name="holiday_date" class="form-control rounded-4 shadow-none">
                                         <label class="text-muted"><?= lang('Company.holiday_date') ?></label>
                                     </div>
                                 </div>
 
+                                <div class="col-md-4">
+                                    <div class="form-floating">
+                                        <select id="holiday_type" name="holiday_type" class="form-select rounded-4 shadow-none">
+                                            <option value="religion"><?= lang('Company.holiday_type_religion') ?></option>
+                                            <option value="national"><?= lang('Company.holiday_type_national') ?></option>
+                                            <option value="cultural"><?= lang('Company.holiday_type_cultural') ?></option>
+                                            <option value="public"><?= lang('Company.holiday_type_public') ?></option>
+                                            <option value="other"><?= lang('Company.holiday_type_other') ?></option>
+                                        </select>
+                                        <label class="text-muted"><?= lang('Company.holiday_type') ?></label>
+                                    </div>
+                                </div>
+
                                 <div class="col-md-12">
                                     <div class="form-floating">
-                                        <textarea id="holiday_description" class="form-control rounded-4 shadow-none" style="height: 80px" placeholder="Description"></textarea>
+                                        <textarea id="holiday_description" class="form-control rounded-4 shadow-none" name="holiday_description" style="height: 80px" placeholder="Description"></textarea>
                                         <label class="text-muted"><?= lang('Company.holiday_description_optional') ?></label>
                                     </div>
                                 </div>
@@ -104,6 +117,7 @@
     function addHoliday() {
         const name = document.getElementById('holiday_name').value.trim();
         const date = document.getElementById('holiday_date').value;
+        const type = document.getElementById('holiday_type').value;
         const description = document.getElementById('holiday_description').value.trim();
         const errorBox = document.getElementById('form_error');
 
@@ -116,7 +130,7 @@
 
         errorBox.classList.add('d-none');
 
-        const holiday = { name, date, description };
+        const holiday = { name, date, type, description };
 
         if (editIndex !== null) {
             holidays[editIndex] = holiday;
@@ -161,7 +175,7 @@
                                 data-bs-toggle="collapse"
                                 data-bs-target="#collapse${index}">
                             <span class="text-primary me-2">•</span> ${h.name} 
-                            <span class="badge bg-light text-secondary ms-auto fw-normal rounded-pill px-3 py-2 border">${displayDate}</span>
+                            <span class="badge bg-light text-secondary ms-auto fw-normal rounded-pill px-3 py-2 border">${displayDate} - ${h.type}</span>
                         </button>
                     </h2>
 
@@ -188,6 +202,7 @@
             hidden.innerHTML += `
                 <input type="hidden" name="holidays[${index}][name]" value="${escapeHtml(h.name)}">
                 <input type="hidden" name="holidays[${index}][date]" value="${h.date}">
+                <input type="hidden" name="holidays[${index}][type]" value="${h.type}">
                 <input type="hidden" name="holidays[${index}][description]" value="${escapeHtml(h.description)}">
             `;
         });
@@ -203,6 +218,7 @@
 
         document.getElementById('holiday_name').value = h.name;
         document.getElementById('holiday_date').value = h.date;
+        document.getElementById('holiday_type').value = h.type;
         document.getElementById('holiday_description').value = h.description;
 
         editIndex = index;
@@ -216,6 +232,7 @@
     function clearInputs() {
         document.getElementById('holiday_name').value = '';
         document.getElementById('holiday_date').value = '';
+        document.getElementById('holiday_type').value = 'religion';
         document.getElementById('holiday_description').value = '';
     }
 
@@ -223,11 +240,11 @@
         const btn = document.getElementById('addBtn');
 
         if (editIndex !== null) {
-            btn.innerHTML = "<span class='me-1'>✏️</span> Update Holiday";
+            btn.innerHTML = "<span class='me-1'></span> Update Holiday";
             btn.classList.replace('btn-primary', 'btn-warning');
             btn.classList.replace('text-white', 'text-dark'); // Ensure warning text is readable
         } else {
-            btn.innerHTML = "<span class='me-1'>➕</span> Add Holiday";
+            btn.innerHTML = "<span class='me-1'></span> Add Holiday";
             btn.classList.replace('btn-warning', 'btn-primary');
             btn.classList.replace('text-dark', 'text-white');
         }
@@ -245,4 +262,12 @@
 
     // Call on load to show empty state
     document.addEventListener("DOMContentLoaded", renderHolidays);
+
+
+    function closeModal() {
+    const modal = document.getElementById('modal');
+    const backdrop = document.getElementById('modal-backdrop');
+    if (modal) modal.remove();
+    if (backdrop) backdrop.remove();
+}
 </script>

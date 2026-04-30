@@ -382,51 +382,59 @@ $(document).ready(function() {
 
     // All Employees Table
     employeesTable = $('#employees-table').DataTable({
-    responsive: false,    
+    responsive: false,
     processing: true,
-        serverSide: false,
-        ajax: {
-            url: '<?= $adminLink ?>get-employees-data',
-            dataSrc: 'data',
-            data: function(d) {
-                d.tab        = 'all';
-                d.job_title  = $('#job-title-filter').val();
-                d.gender     = $('#gender-filter').val();
-                d.status     = $('#status-filter').val();
-                d.pension    = $('#pension-filter').val();
-                d.hire_from  = $('#hire-from').val();
-                d.hire_to    = $('#hire-to').val();
-                d.birth_from = $('#birth-from').val();
-                d.birth_to   = $('#birth-to').val();
-                d.salary_op  = $('#salary-op').val();
-                d.salary_amt = $('#salary-amt').val();
-                d.search     = $('#search-filter').val();
-                d.department = $('#department-filter').val();
-                d.branch     = $('#branch-filter').val();
-            }
-        },
-        order: [[0, 'asc']],
-        pageLength: 10,
-        columns: [
-            { data: null, render: renderEmployeeName },
-            { data: null, render: renderJobAndDept },
-            { data: null, render: renderHireTenure },
-            { data: null, render: renderSupervisorName, searchable: false },
-            { data: null, render: renderPension },
-            { data: null, render: renderStatus },
-            { data: null, render: renderActions }
-        ],
-        layout: {
-            topStart: {
-                search: {
-                    placeholder: 'Search'
+    serverSide: false,
+    ajax: {
+        url: '<?= $adminLink ?>get-employees-data',
+        dataSrc: 'data',
+        data: function(d) {
+            d.tab = 'all';
+            d.job_title = $('#job-title-filter').val();
+            d.gender = $('#gender-filter').val();
+            d.status = $('#status-filter').val();
+            d.pension = $('#pension-filter').val();
+            d.hire_from = $('#hire-from').val();
+            d.hire_to = $('#hire-to').val();
+            d.birth_from = $('#birth-from').val();
+            d.birth_to = $('#birth-to').val();
+            d.salary_op = $('#salary-op').val();
+            d.salary_amt = $('#salary-amt').val();
+            d.search = $('#search-filter').val();
+            d.department = $('#department-filter').val();
+            d.branch = $('#branch-filter').val();
+        }
+    },
+    order: [[0, 'asc']],
+    pageLength: 10,
+    columns: [
+        { data: null, render: renderEmployeeName },
+        { data: null, render: renderJobAndDept },
+        { data: null, render: renderHireTenure },
+        { data: null, render: renderSupervisorName, searchable: false },
+        { data: null, render: renderPension },
+        { data: null, render: renderStatus },
+        { data: null, render: renderActions }
+    ],
+    layout: {
+        topStart: {
+            buttons: [
+                {
+                    extend: 'collection',
+                    text: 'Export',
+                    className: 'btn btn-primary rounded-pill px-3',
+                    buttons: [
+                        'excel',
+                        'csv',
+                        'pdf',
+                    ]
                 }
-            },
-            topEnd: 'pageLength',
+            ]
         },
+        topEnd: 'pageLength'
+    },
     autoWidth: false
-    });
-
+});
     
     // Probation Table
     probationTable = $('#probation-table').DataTable({

@@ -22,6 +22,7 @@ use App\Modules\Company\Models\PositionsModel;
 use App\Modules\Company\Models\SuccessionRulesModel;
 use App\Modules\Payroll\Models\BanksModel;
 use App\Modules\Company\Models\JobSettingsModel;
+use App\Modules\Company\Models\HolidaysModel;
 
 
 class CompanySettingsController extends AdminController
@@ -39,6 +40,7 @@ class CompanySettingsController extends AdminController
     protected $JobSettingsModel;
     protected $SuccessionRulesModel;
     protected $WorkSettingsModel;
+    protected $holidaysModel;
     protected $workSettingsLink;
     protected $jobSettingsModel;
     protected $jobSettingsLink;
@@ -67,6 +69,7 @@ class CompanySettingsController extends AdminController
         $this->WorkSettingsModel = new CompanyWorkSettingsModel();
         $this->jobSettingsModel = new JobSettingsModel();
         $this->PositionsModel = new PositionsModel();
+        $this->holidaysModel = new HolidaysModel();
 
     }
 
@@ -1326,6 +1329,49 @@ class CompanySettingsController extends AdminController
 
         return $this->render($view, $data);
 
+    }
+
+
+    /**
+     * Save holiday (Add or Edit via AJAX or normal POST)
+     * 
+     * @return \CodeIgniter\HTTP\RedirectResponse|\CodeIgniter\HTTP\Response
+     */
+    public function saveHoliday()
+    {
+        $holidays = $this->request->getPost('holidays');
+
+        if (empty($holidays)) {
+            return redirect()->back()->with('errors', ['holidays' => 'Please add at least one holiday']);
+        }
+
+        foreach ($holidays as $holiday) {
+
+            $rules = [
+                'name' => 'required|min_length[2]|max_length[255]',
+                'date' => 'required|valid_date',
+                'type' => 'required|in_list[religion,national,cultural,public,other]',
+            ];
+
+            if (!$this->validateData($holiday, $rules)) {
+                return redirect()->back()->with('errors', $this->validator->getErrors());
+            }
+
+            $data = [
+                'hash_id'     => $this->generateUniqueHashId(),
+                'name'        => trim($holiday['name']),
+                'date'        => $holiday['date'],
+                'type'        => $holiday['type'],
+                'description' => trim($holiday['description'] ?? ''),
+                'country_name'=> session('company_country') ?? 'Default',
+                'created_at'  => date('Y-m-d H:i:s'),
+                'updated_at'  => date('Y-m-d H:i:s'),
+            ];
+
+            $this->holidaysModel->insert($data);
+        }
+
+        return redirect()->to($this->adminLink)->with('message', 'Holidays saved successfully');
     }
 
     /**

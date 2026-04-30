@@ -24,7 +24,8 @@ use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use PhpOffice\PhpSpreadsheet\Style\Fill;
 use PhpOffice\PhpSpreadsheet\Style\Alignment;
-
+use App\Modules\Company\Models\HolidaysModel;
+use App\Modules\Company\Models\CompanyWorkSettingsModel;
 use App\Modules\Hr\Models\EmployeesModel;
 use CodeIgniter\I18n\Time;
 use Bonfire\Users\Models\UserModel;
@@ -95,6 +96,13 @@ class LeavesController extends AdminController
      * @var DocumentsModel
      */
     protected $documentsModel;
+
+    /**
+     * Holidays model instance
+     * 
+     * @var HolidaysModel
+     */
+    protected $holidaysModel;
     
     /**
      * Leave plan model instance
@@ -116,7 +124,14 @@ class LeavesController extends AdminController
      * @var string
      */
     protected $leaveBalanceYearlyModel;
-    
+
+    /**
+     * Company work settings model instance
+     * 
+     * @var CompanyWorkSettingsModel
+     */
+    protected $workSettingsModel;
+
     /**
      * Admin link for leave operations
      * 
@@ -172,6 +187,8 @@ class LeavesController extends AdminController
         $this->leavePlanDateModel = new LeavePlanDateModel();
         $this->leaveTypeModel = new LeaveTypeModel();
         $this->positionsModel = new PositionsModel();
+        $this->holidaysModel = new HolidaysModel();
+        $this->workSettingsModel = new CompanyWorkSettingsModel();
         $this->adminLink = site_url(ADMIN_AREA . '/hr/leaves/');
     }
 
@@ -863,7 +880,36 @@ class LeavesController extends AdminController
         $leaveTypes = $this->leaveTypeModel->findAll();
 
         // Get supervisor information
-        $supervisorInfo = $this->getSupervisorInfo($employee);
+        //$supervisorInfo = $this->getSupervisorInfo($employee);
+
+
+
+
+        $departmentHeadFullname = 'N/B';
+
+        if ($employee->department_id) {
+            $departmentsModel = new DepartmentsModel();
+            $department = $departmentsModel->getDepartmentById($employee->department_id);
+            
+            if ($department && $department->employee_id) {
+                $headEmployee = $this->employeesModel->getEmployeeById($department->employee_id);
+                if ($headEmployee && $headEmployee->user_id) {
+                    $headUser = $this->userModel->find($headEmployee->user_id);
+                    if ($headUser) {
+                        $departmentHeadFullname = trim($headUser->first_name . ' ' . $headUser->last_name);
+                    }
+                }
+            }
+        }
+
+        // Fallback to supervisor if no department head found
+        if ($departmentHeadFullname === 'N/B') {
+            $supervisorInfo = $this->getSupervisorInfo($employee);
+            $departmentHeadFullname = $supervisorInfo['fullname'] ?? 'N/B';
+        }
+
+
+
         $morningLeave   = $this->leaveTypeModel->getAnnualLeaveTypeByCode('ML');
         $marriageLeave   = $this->leaveTypeModel->getAnnualLeaveTypeByCode('MA');
         $leaveBalance = $this->leaveBalanceModel->getLatestBalanceForEmployee($employee->id);
@@ -879,6 +925,11 @@ class LeavesController extends AdminController
             );
         }
 
+        $holidays = $this->holidaysModel->findAll();
+
+        // Extract only dates
+        $holidayDates = array_map(fn($h) => $h->date, $holidays);
+        $workingDays = $this->workSettingsModel->getWorkingDaysArray();
 
 
         helper('form');
@@ -892,7 +943,10 @@ class LeavesController extends AdminController
             'annualLeaveTypeId' => $annualLeaveType ? $annualLeaveType->id : null,
             'morningLeave' => $morningLeave,
             'marriageLeave' => $marriageLeave,
-            'supervisorFullname' => $supervisorInfo['fullname'] ?? 'N/B',
+            'workingDays'  => $workingDays,
+            'holidayDates' => $holidayDates,
+            //'supervisorFullname' => $supervisorInfo['fullname'] ?? 'N/B',
+            'departmentHeadFullname' => $departmentHeadFullname,            
             'leaveTypes' => $leaveTypes,
             'adminLink' => $this->adminLink,
         ];

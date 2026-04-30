@@ -57,7 +57,7 @@
                             <label for="approver_name">
                                 <?= lang('Hr.directoryApprover') ?> <span class="text-danger">*</span>
                             </label>
-                            <input type="text" class="form-control" id="approver_name" value="<?= old('approver_name', $supervisorFullname ?? '') ?>" readonly required>
+                            <input type="text" class="form-control" id="approver_name" value="<?= old('approver_name', $departmentHeadFullname  ?? '') ?>" readonly required>
                             <input type="hidden" id="approver" name="approver" value="<?= old('approver', $employee->supervisor_id ?? '') ?>">
                             <input type="hidden" id="gender" name="gender" value="<?= old('gender', $employee->gender ?? '') ?>">
                         </div>
@@ -166,7 +166,7 @@
                 </div>
 
                 <div class="modal-footer border-top-0">
-                    <?php if ('N/B' == $supervisorFullname): ?>
+                    <?php if ('N/B' == $departmentHeadFullname): ?>
                         <div class="alert alert-warning d-flex align-items-center w-100" role="alert">
                             <i data-lucide="alert-triangle" class="me-2"></i>
                             <div>
@@ -190,6 +190,8 @@
 <script>
     // Initialize Lucide Icons
     lucide.createIcons();
+    const holidayDates = <?= json_encode($holidayDates ?? []) ?>;
+    
     // Base Flatpickr Config
     const flatpickrConfig = {
         enableTime: false,
@@ -198,6 +200,7 @@
         locale: {
             firstDayOfWeek: 1
         },
+        disable: holidayDates
     };
     // Initialize Flatpickr instances with linked dates
     const startDatePicker = flatpickr("#start_date", {
@@ -249,27 +252,71 @@
     function autoFillEndAndReturn() {
         const days = parseFloat(daysNeeded.value);
         if (isNaN(days) || days < 0.5) return;
+
         const start = startDatePicker.selectedDates[0];
         if (!start) return;
-        // End date = start + (ceil(days) - 1)
-        const end = new Date(start);
-        end.setDate(end.getDate() + Math.ceil(days) - 1);
+
+        // End date = calculated working days
+        const end = addWorkingDays(start, days - 1); 
         endDatePicker.setDate(end);
-        // Return date = end + 1
-        const returnDate = new Date(end);
-        returnDate.setDate(returnDate.getDate() + 1);
+
+        // Return date = next working day after end
+        let returnDate = new Date(end);
+
+        do {
+            returnDate.setDate(returnDate.getDate() + 1);
+        } while (isHoliday(returnDate));
+
         returnDatePicker.setDate(returnDate);
     }
+
+    function addWorkingDays(startDate, daysNeeded) {
+        let date = new Date(startDate);
+        let addedDays = 0;
+
+        while (addedDays < Math.ceil(daysNeeded)) {
+            // Move to next day
+            date.setDate(date.getDate() + 1);
+
+            // Skip holidays
+            if (isHoliday(date)) {
+                continue;
+            }
+
+            addedDays++;
+        }
+
+        return date;
+    }
+
+    function isHoliday(date) {
+        const formatted = date.toISOString().split('T')[0];
+        return holidayDates.includes(formatted);
+    }
+
     // Function to calculate days between start and end (inclusive)
     function calculateDays(startStr, endStr) {
+
         if (!startStr || !endStr) return null;
-        const start = new Date(startStr);
-        const end = new Date(endStr);
+
+        let start = new Date(startStr);
+        let end = new Date(endStr);
+
         if (start > end) return null;
-        const diffTime = end.getTime() - start.getTime();
-        const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1; // Inclusive
-        return diffDays;
+
+        let count = 0;
+        let current = new Date(start);
+
+        while (current <= end) {
+            if (!isHoliday(current)) {
+                count++;
+            }
+            current.setDate(current.getDate() + 1);
+        }
+
+        return count;
     }
+
     // Function to update date calculation display
     function updateDateCalculation() {
         const calcDays = calculateDays(startDatePicker.element.value, endDatePicker.element.value);

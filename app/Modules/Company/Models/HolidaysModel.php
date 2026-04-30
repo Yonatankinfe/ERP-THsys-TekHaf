@@ -18,6 +18,7 @@ class HolidaysModel extends Model
         'date',
         'country_name',
         'description',
+        'type',
         'created_at',
         'updated_at',
         'deleted_at'

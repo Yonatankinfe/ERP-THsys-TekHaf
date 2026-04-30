@@ -404,6 +404,7 @@ return [
     'allowedFormats' => 'Allowed formats: PDF, DOC, DOCX, JPG, PNG',
 
     // Holiday Modal Translations
+    'tabHolidays' => 'Holidays',
     'manage_holidays' => 'Manage holidays',
     'manage_holidays_subtitle' => 'Add and organize important dates',
     'holiday_name' => 'Holiday name',
@@ -420,4 +421,10 @@ return [
     'close' => 'Close',
     'validation_error' => 'Oops! Please provide both a holiday name and date.',
     'remove' => 'Remove',
+    'holiday_type' => 'Holiday type',
+    'holiday_type_religion' => 'Religion',
+    'holiday_type_national' => 'National',
+    'holiday_type_cultural' => 'Cultural',
+    'holiday_type_public' => 'Public',
+    'holiday_type_other' => 'Other',
 ];

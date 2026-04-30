@@ -62,4 +62,5 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Company\Controllers'], s
 
     //Hoilday Routes
     $routes->get('settings/company/holidays-add', 'CompanySettingsController::addHoliday',['as' => 'add-holiday']);
+    $routes->post('settings/company/holidays-add', 'CompanySettingsController::saveHoliday');
 });
