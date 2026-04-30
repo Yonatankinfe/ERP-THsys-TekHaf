@@ -10,17 +10,16 @@ $reportedById = $request->reported_by ?? $userId;
 $userReportedBy = $userModel->find($reportedById);
 $reportedByFullName = $userReportedBy->first_name . ' ' . $userReportedBy->last_name;
 
+$now = date('Y-m-d H:i:s');
 $today = date('Y-m-d', strtotime("today"));
 $startDate = date('Y-m-d', strtotime("-5 years"));
 $endDate = date('Y-m-d', strtotime("today"));
 $endDateForDueDate = date('Y-m-d', strtotime("+60 days"));
 $endDateForMaturityDate = date('Y-m-d', strtotime("+365 days"));
-
 ?>
 
 <?php $this->extend('master') ?>
 <?php $this->section('main') ?>
-
 
 <x-page-head>
 <div class="row">
@@ -68,12 +67,10 @@ class="back">&larr;
     <input type="hidden" id="id" name="id" value="<?= $request->id ?>">
     <?php endif; ?>
 
-
     <?php if (! is_null($request->hash_id)) : ?>
     <input type="hidden" id="hash_id" name="hash_id" value="<?= $request->hash_id ?>">
     <?php endif; ?>
-
-
+    
     <input type="hidden"  id="client_id" name="client_id" value="<?= old('client_id', $request->client_id ?? '') ?>">
 
     <x-admin-box>
@@ -100,7 +97,7 @@ class="back">&larr;
 
     <div class="mb-3">
     <label for="requested_date" class="form-label"><?= lang('Maintenance.requestedDate') ?></label>
-    <input type="text" class="form-control" id="requested_date" name="requested_date" placeholder="<?= lang('Maintenance.requestedDate') ?>" value="<?= old('requested_date', $request->requested_date ?? $today) ?>" readonly>
+    <input type="text" class="form-control" id="requested_date" name="requested_date" placeholder="<?= lang('Maintenance.requestedDate') ?>" value="<?= old('requested_date', $request->requested_date ?? $now) ?>" readonly>
     </div>
 
     <div class="row">
