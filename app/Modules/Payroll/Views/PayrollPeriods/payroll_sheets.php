@@ -556,6 +556,7 @@
                         'sheets' => $sheets,
                         'employeeBanks' => $employeeBanks ?? [],
                         'companyPaymentBank' => $companyPaymentBank ?? null,
+                        'periodHashId' => $period->hash_id,
                         'printUrl' => site_url(ADMIN_AREA . '/payroll/reports/print/' . $period->hash_id . '/bank-summary'),
                     ]) ?>
                 </div>

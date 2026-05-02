@@ -469,6 +469,7 @@ class EmployeesModel extends Model
      */
     public function find($id = null)
     {
+        $this->builder()->resetQuery();
         $this->select(
             'employees.*, users.first_name, users.last_name, departments.title as department_name',
         );
@@ -518,6 +519,7 @@ class EmployeesModel extends Model
 
     public function findAll(?int $limit = null, int $offset = 0)
     {
+        $this->builder()->resetQuery();
         $this->select(
             'employees.*, users.first_name, users.last_name, departments.title as department_name',
         );
@@ -532,6 +534,7 @@ class EmployeesModel extends Model
 
     public function where(...$params)
     {
+        $this->builder()->resetQuery();
         $this->select(
             'employees.*, users.first_name, users.last_name, departments.title as department_name',
         );
@@ -656,7 +659,10 @@ class EmployeesModel extends Model
      */
     public function getEmployeeByUserId(int $userId): ?object
     {
-        return $this->where('user_id', $userId)->first();
+        return $this->db->table($this->table)
+            ->where('user_id', $userId)
+            ->get()
+            ->getFirstRow();
     }
 
 /**
@@ -906,7 +912,10 @@ public function findByNameSimple(string $name): ?object
 
     public function getEmployeesByDepartment(int $departmentId): array
     {
-        return $this->where('department_id', $departmentId)->findAll();
+        return $this->db->table($this->table)
+            ->where('department_id', $departmentId)
+            ->get()
+            ->getResult();
     }
 
     public function getEmployeesByBranch(int $branchId): array
@@ -926,7 +935,10 @@ public function findByNameSimple(string $name): ?object
 
     public function getDirectReports(int $supervisorId): array
     {
-        return $this->where('supervisor_id', $supervisorId)->findAll();
+        return $this->db->table($this->table)
+            ->where('supervisor_id', $supervisorId)
+            ->get()
+            ->getResult();
     }
 
     public function getEmployeesWithUpcomingBirthdays(int $days = 30): array

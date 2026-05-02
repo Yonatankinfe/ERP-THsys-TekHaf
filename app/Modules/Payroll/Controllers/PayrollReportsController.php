@@ -8,6 +8,7 @@ use Bonfire\Core\AdminController;
 use CodeIgniter\HTTP\RequestInterface;
 use CodeIgniter\HTTP\ResponseInterface;
 use App\Modules\Company\Models\CompanyModel;
+use App\Modules\Company\Models\CompanyBankModel;
 use App\Modules\Payroll\Models\PayrollSheetsModel;
 use Psr\Log\LoggerInterface;
 
@@ -15,6 +16,7 @@ class PayrollReportsController extends AdminController
 {
     protected $payrollPeriodsModel;
     protected $payrollSheetsModel;
+    protected $companyBankModel;
 
     protected $adminLink;
     protected $theme       = 'Admin';
@@ -29,6 +31,7 @@ class PayrollReportsController extends AdminController
         parent::initController($request, $response, $logger);
         $this->payrollPeriodsModel = model($this->modelPrefix . 'PayrollPeriodsModel');
         $this->payrollSheetsModel  = model(PayrollSheetsModel::class);
+        $this->companyBankModel    = model(CompanyBankModel::class);
         $this->adminLink  = site_url(ADMIN_AREA . '/payroll/reports/');
     }
 
@@ -661,6 +664,282 @@ class PayrollReportsController extends AdminController
             'isPrint' => true,
             'autoPrint' => true,
         ]);
+    }
+
+    public function printBankLetter(string $hashId, int $bankId)
+    {
+        if (! auth()->user()->can('payroll.view')) {
+            return redirect()->to(ADMIN_AREA)->with('error', lang('Bonfire.notAuthorized'));
+        }
+
+        $period = $this->payrollPeriodsModel->findByHashId($hashId);
+        if (! $period) {
+            throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
+        }
+
+        $sheets = $this->payrollSheetsModel->getWithDetails($period->id);
+        $employeeIds = array_column($sheets, 'employee_id');
+
+        $employeeBanks = [];
+        if (! empty($employeeIds)) {
+            $employeeBanks = $this->payrollSheetsModel->getEmployeeBanksForEmployees($employeeIds);
+        }
+
+        $bankMap = [];
+        foreach ($employeeBanks as $row) {
+            $bankMap[(int) $row->employee_id] = $row;
+        }
+
+        $bankId = (int) $bankId;
+        $bankName = '';
+        $amount = 0.0;
+
+        foreach ($sheets as $sheet) {
+            if (((string) ($sheet->status ?? '')) === 'Onhold') {
+                continue;
+            }
+            $empBank = $bankMap[(int) $sheet->employee_id] ?? null;
+            if (! $empBank) {
+                continue;
+            }
+            if ((int) ($empBank->bank_id ?? 0) !== $bankId) {
+                continue;
+            }
+            if ($bankName === '') {
+                $bankName = (string) ($empBank->name ?? $empBank->bank_name ?? '');
+            }
+            $amount += (float) ($sheet->net_pay ?? 0);
+        }
+
+        $company = (new CompanyModel())->orderBy('id', 'DESC')->first();
+
+        $companyBank = null;
+        if ($company && ! empty($company->id)) {
+            $companyBank = (new CompanyBankModel())
+                ->where('company_id', (int) $company->id)
+                ->where('bank_id', (int) $bankId)
+                ->first();
+        }
+
+        if (! $companyBank) {
+            $companyBank = (new CompanyBankModel())
+                ->where('bank_id', (int) $bankId)
+                ->first();
+        }
+
+        $companyAccountNumber = (string) ($companyBank->account_number ?? '');
+        $companyBankBranch = (string) ($companyBank->branch_name ?? '');
+
+        $periodMonth = strtoupper(date('M Y', strtotime((string) ($period->start_date ?? 'now'))));
+        $amountFormatted = number_format($amount, 2, '.', ',');
+        $amountWords = $this->amountToWords($amount);
+
+        $content = view($this->viewPrefix . 'Tabs\\_bank_letter', [
+            'company' => $company,
+            'period' => $period,
+            'periodMonth' => $periodMonth,
+            'bankName' => $bankName,
+            'bankBranch' => $companyBankBranch,
+            'companyAccountNumber' => $companyAccountNumber,
+            'amount' => $amount,
+            'amountFormatted' => $amountFormatted,
+            'amountWords' => $amountWords,
+            'letterDate' => date('d/m/Y'),
+        ]);
+
+        return view($this->viewPrefix . 'print', [
+            'title' => 'Bank Letter - ' . ($bankName !== '' ? $bankName : 'Bank'),
+            'company' => $company,
+            'period' => $period,
+            'content' => $content,
+            'isPrint' => true,
+            'autoPrint' => true,
+        ]);
+    }
+
+    public function printBankLetters(string $hashId)
+    {
+        if (! auth()->user()->can('payroll.view')) {
+            return redirect()->to(ADMIN_AREA)->with('error', lang('Bonfire.notAuthorized'));
+        }
+
+        $period = $this->payrollPeriodsModel->findByHashId($hashId);
+        if (! $period) {
+            throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
+        }
+
+        $sheets = $this->payrollSheetsModel->getWithDetails($period->id);
+        $employeeIds = array_column($sheets, 'employee_id');
+
+        $employeeBanks = [];
+        if (! empty($employeeIds)) {
+            $employeeBanks = $this->payrollSheetsModel->getEmployeeBanksForEmployees($employeeIds);
+        }
+
+        $bankMap = [];
+        foreach ($employeeBanks as $row) {
+            $bankMap[(int) $row->employee_id] = $row;
+        }
+
+        $bankTotals = [];
+        $bankNames = [];
+
+        foreach ($sheets as $sheet) {
+            if (((string) ($sheet->status ?? '')) === 'Onhold') {
+                continue;
+            }
+            $empBank = $bankMap[(int) $sheet->employee_id] ?? null;
+            if (! $empBank) {
+                continue;
+            }
+            $bId = (int) ($empBank->bank_id ?? 0);
+            if (! isset($bankTotals[$bId])) {
+                $bankTotals[$bId] = 0.0;
+                $bankNames[$bId] = (string) ($empBank->name ?? $empBank->bank_name ?? '');
+            }
+            $bankTotals[$bId] += (float) ($sheet->net_pay ?? 0);
+        }
+
+        ksort($bankTotals);
+
+        $company = (new CompanyModel())->orderBy('id', 'DESC')->first();
+        $periodMonth = strtoupper(date('M Y', strtotime((string) ($period->start_date ?? 'now'))));
+
+        $letters = [];
+        foreach ($bankTotals as $bId => $amount) {
+            $companyBank = null;
+            if ($company && ! empty($company->id)) {
+                $companyBank = (new CompanyBankModel())
+                    ->where('company_id', (int) $company->id)
+                    ->where('bank_id', (int) $bId)
+                    ->first();
+            }
+
+            if (! $companyBank) {
+                $companyBank = (new CompanyBankModel())
+                    ->where('bank_id', (int) $bId)
+                    ->first();
+            }
+
+            $letters[] = [
+                'bank_id' => (int) $bId,
+                'bankName' => (string) ($bankNames[$bId] ?? ''),
+                'bankBranch' => (string) ($companyBank->branch_name ?? ''),
+                'companyAccountNumber' => (string) ($companyBank->account_number ?? ''),
+                'amount' => (float) $amount,
+                'amountFormatted' => number_format((float) $amount, 2, '.', ','),
+                'amountWords' => $this->amountToWords((float) $amount),
+            ];
+        }
+
+        $content = view($this->viewPrefix . 'Tabs\\_bank_letters', [
+            'company' => $company,
+            'period' => $period,
+            'periodMonth' => $periodMonth,
+            'letters' => $letters,
+            'letterDate' => date('d/m/Y'),
+        ]);
+
+        return view($this->viewPrefix . 'print', [
+            'title' => 'Bank Letters',
+            'company' => $company,
+            'period' => $period,
+            'content' => $content,
+            'isPrint' => true,
+            'autoPrint' => true,
+        ]);
+    }
+
+    private function amountToWords(float $number): string
+    {
+        $number = abs($number);
+        $intPart = (int) floor($number);
+        $decPart = (int) round(($number - $intPart) * 100);
+
+        $intWords = $this->integerToWords($intPart);
+        $intWords = ucwords($intWords);
+
+        return $intWords . ' and ' . str_pad((string) $decPart, 2, '0', STR_PAD_LEFT) . '/100';
+    }
+
+    private function integerToWords(int $number): string
+    {
+        $dictionary = [
+            0 => 'zero',
+            1 => 'one',
+            2 => 'two',
+            3 => 'three',
+            4 => 'four',
+            5 => 'five',
+            6 => 'six',
+            7 => 'seven',
+            8 => 'eight',
+            9 => 'nine',
+            10 => 'ten',
+            11 => 'eleven',
+            12 => 'twelve',
+            13 => 'thirteen',
+            14 => 'fourteen',
+            15 => 'fifteen',
+            16 => 'sixteen',
+            17 => 'seventeen',
+            18 => 'eighteen',
+            19 => 'nineteen',
+            20 => 'twenty',
+            30 => 'thirty',
+            40 => 'forty',
+            50 => 'fifty',
+            60 => 'sixty',
+            70 => 'seventy',
+            80 => 'eighty',
+            90 => 'ninety',
+        ];
+
+        if ($number < 0) {
+            return 'zero';
+        }
+
+        if ($number < 21) {
+            return $dictionary[$number] ?? 'zero';
+        }
+
+        if ($number < 100) {
+            $tens = (int) (floor($number / 10) * 10);
+            $remainder = $number % 10;
+            return ($dictionary[$tens] ?? '') . ($remainder ? '-' . ($dictionary[$remainder] ?? '') : '');
+        }
+
+        if ($number < 1000) {
+            $hundreds = (int) floor($number / 100);
+            $remainder = $number % 100;
+            $result = ($dictionary[$hundreds] ?? '') . ' hundred';
+            if ($remainder) {
+                $result .= ' ' . $this->integerToWords($remainder);
+            }
+            return trim($result);
+        }
+
+        if ($number < 1000000) {
+            $thousands = (int) floor($number / 1000);
+            $remainder = $number % 1000;
+            $result = $this->integerToWords($thousands) . ' thousand';
+            if ($remainder) {
+                $result .= ' ' . $this->integerToWords($remainder);
+            }
+            return trim($result);
+        }
+
+        if ($number < 1000000000) {
+            $millions = (int) floor($number / 1000000);
+            $remainder = $number % 1000000;
+            $result = $this->integerToWords($millions) . ' million';
+            if ($remainder) {
+                $result .= ' ' . $this->integerToWords($remainder);
+            }
+            return trim($result);
+        }
+
+        return 'zero';
     }
 
     /**

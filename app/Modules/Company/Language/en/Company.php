@@ -394,9 +394,12 @@ return [
     'invalidEmail' => 'Please enter a valid email address',
     'invalidPhone' => 'Please enter a valid phone number',
     
-    // Bank Selection
+    // Bank 
     'selectBank' => 'Select Bank',
-    
+    'branch'=>'Branch',
+    'accountNumber'=>'Account number',
+    'confirmDeleteBank' => 'Are you sure you want to delete this bank account?',
+
     // File Upload
     'chooseFile' => 'Choose file...',
     'noFileChosen' => 'No file chosen',

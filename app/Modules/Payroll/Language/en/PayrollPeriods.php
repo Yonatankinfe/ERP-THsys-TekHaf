@@ -4,7 +4,7 @@ return [
     // Page headers
     'payrollPeriodsTitle' => 'Payroll sheets',
     'managePayrollPeriods' => 'Manage payroll periods and processing cycles',
-    'createPeriod' => 'New period',
+    'createPeriod' => 'Generate payroll',
     'editPeriod' => 'Edit period',
     'periodDetails' => 'Period details',
     'createPeriodDescription' => 'Create a new payroll period for processing employee salaries',
