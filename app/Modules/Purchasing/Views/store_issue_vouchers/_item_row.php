@@ -1,7 +1,7 @@
 <?php
 $nextIndex = $_POST['next_item_index'] ?? 1;
 ?>
-<div class="row tr_input mb-2">
+<div class="row tr_input mb-2" data-row-id="<?= $nextIndex ?>">
     <div class="col-md-2">
         <input type="hidden" class="itemid" name="itemid[]">
         <input type="text" class="form-control itemcode" name="itemcode[]" 
@@ -12,8 +12,7 @@ $nextIndex = $_POST['next_item_index'] ?? 1;
             placeholder="Description" required>
     </div>
     <div class="col-md-1">                    
-        <input type="text" class="form-control itemunitofmeasure" name="itemunitofmeasure[]" 
-            placeholder="UOM" readonly>
+    <?= getUomSelectOptions(null, $nextIndex) ?>
     </div>
     <div class="col-md-1">
         <input type="number" step="0.01" class="form-control itemquantity" name="itemquantity[]" 

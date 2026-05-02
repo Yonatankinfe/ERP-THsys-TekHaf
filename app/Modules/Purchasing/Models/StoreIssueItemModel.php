@@ -16,13 +16,16 @@ class StoreIssueItemModel extends Model
     protected $useSoftDeletes = false;
     protected $protectFields = true;
     protected $allowedFields = [
+        'id',
         'siv_id',
         'item_id',
-        'item_type',
         'item_code',
         'item_description',
         'quantity_issued',
         'unit_of_measure',
+        'unit_cost',
+        'total_cost',
+        'unit_price',
         'batch_id',
         'warehouse_location_id',
     ];
@@ -32,12 +35,11 @@ class StoreIssueItemModel extends Model
     protected $dateFormat = 'datetime';
     protected $createdField = 'created_at';
     protected $updatedField = 'updated_at';
+    protected $deletedField = 'deleted_at';
 
-    /*
-    *
-
-    */
-
+    /**
+     *
+     */
     public function getItemsForSIV($sivId)
     {
         return $this->where('siv_id', $sivId)->findAll();
@@ -53,6 +55,4 @@ class StoreIssueItemModel extends Model
     {
         return $this->where('siv_id', $sivId)->delete();
     }
-
-    
 }

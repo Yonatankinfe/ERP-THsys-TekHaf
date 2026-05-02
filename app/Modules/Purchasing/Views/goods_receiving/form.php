@@ -12,9 +12,7 @@ $isEditable = !isset($grv) || (isset($grv) && $grv->status !== 'approved');
 <a href="<?= $backLink ?>"
 class="back">&larr;
 <?= lang('Purchasing.goodsReceivingVouchersTitle') ?></a>
-
 <h2><?= ! is_null($grv->id) ? lang('Purchasing.editGoodsReceivingVoucherPage') : lang('Purchasing.newGoodsReceivingVoucherPage') ?></h2>
-
 </div>
 
 <div class="col-auto">

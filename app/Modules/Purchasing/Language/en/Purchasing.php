@@ -189,14 +189,14 @@ return [
     'labelSIV' => 'SIV',    
     'saveSIV' => 'Save SIV',
 // Issue Type
-    'labelIssueType' => 'Issue Type',
+    'labelIssueType' => 'Issue type',
     'labelIssueTypeInternal' => 'Internal (Production/Work Order)',
     'labelIssueTypeExternal' => 'External (Customer Sales)',
     'labelIssueTypeSample' => 'Sample/Demo',
     'labelIssueTypeDamaged' => 'Damaged/Return to Vendor',
     
     // Issue Reason
-    'labelIssueReason' => 'Issue Reason',
+    'labelIssueReason' => 'Issue reason',
     'issueReasonProduction' => 'Production',
     'issueReasonRepair' => 'Repair/Maintenance',
     'issueReasonSales' => 'Sales Order',
@@ -206,13 +206,14 @@ return [
     
     // Project & Cost Center
     'labelProject' => 'Project',
-    'labelSelectProject' => 'Select Project',
-    'labelCostCenter' => 'Cost Center',
-    'labelSelectCostCenter' => 'Select Cost Center',
+    'labelSelectProject' => 'Select project',
+    'labelCostCenter' => 'Cost center',
+    'labelSelectCostCenter' => 'Select cost center',
     
     // Customer
     'labelCustomer' => 'Customer',
-    'labelSelectCustomer' => 'Select Customer',
+    'labelCustomerName' => 'Customer name',
+    'labelSelectCustomer' => 'Select customer',
     
     // Shipping
     'labelShippingAddress' => 'Shipping Address',

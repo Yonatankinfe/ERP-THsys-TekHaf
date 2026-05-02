@@ -185,7 +185,7 @@ if (auth()->user()->can('maintenanceactivity.create') && in_array($request->stat
 </div>
 
 <div class="mb-1">
-<?= lang('Maintenance.requestedDate') ?>: <?= esc(date('d-M-Y', strtotime($request->requested_date))) ?> (<?= $request->requested_date !== null ? custom_humanize($request->requested_date) : '' ?>)
+<?= lang('Maintenance.requestedDate') ?>: <?= esc(date('H:i - d-M-y', strtotime($request->requested_date))) ?> (<?= $request->requested_date !== null ? custom_humanize($request->requested_date) : '' ?>)
 </div>
 
 <div class="mb-1">

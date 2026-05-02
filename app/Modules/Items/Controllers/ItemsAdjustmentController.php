@@ -322,18 +322,7 @@ class ItemsAdjustmentController extends AdminController
             $searchTerm = $this->request->getGet('term');
             
             // Search items matching the term
-               /* $records = $this->itemModel
-                    ->groupStart()
-                    ->like('title', $searchTerm)
-                    ->orLike('code', $searchTerm)
-                    ->orLike('description', $searchTerm)
-                    ->groupEnd()
-                    ->orderBy('title', 'ASC')
-                    ->findAll(10); 
-                
-                */
-                $records = $this->itemModel->searchForAutocomplete($searchTerm);    
-
+            $records = $this->itemModel->searchForAutocomplete($searchTerm);
             // Prepare response data
             $data = [];
             foreach ($records as $record) {

@@ -15,9 +15,11 @@ use App\Modules\Purchasing\Models\StoreIssueItemModel;
 use App\Modules\Purchasing\Models\StockLedgerModel;
 use App\Modules\Items\Models\ItemModel;
 use App\Modules\Departments\Models\DepartmentsModel;
+use App\Modules\Purchasing\Models\StoreRequisitionModel;
 use App\Modules\Production\Models\ProductionOrderModel;
 use App\Modules\Inventory\Models\WarehouseLocationModel;
 use App\Modules\Inventory\Models\RawMaterialLedgerModel;
+use App\Modules\Clients\Models\ClientModel;
 
 use Bonfire\Core\AdminController;
 use CodeIgniter\HTTP\RedirectResponse;
@@ -31,12 +33,14 @@ class StoreIssueController extends AdminController
 {
     protected $storeIssueVoucherModel;
     protected $storeIssueVoucherItemModel;
-    protected $rawMaterialModel;
+    protected $itemModel;
     protected $departmentModel;
     protected $productionOrderModel;
     protected $warehouseLocationModel;
     protected $rawMaterialLedgerModel;
+    protected $clientModel;    
     protected $userModel;
+    protected $srModel;
     public $now;
     public $today;
 
@@ -47,8 +51,6 @@ class StoreIssueController extends AdminController
     protected $viewPrefix = 'App\Modules\Purchasing\Views\\';
     protected $modelPrefix = 'App\Modules\Purchasing\Models\\';
 
-
-
     public function initController(
         RequestInterface $request,
         ResponseInterface $response,
@@ -58,11 +60,13 @@ class StoreIssueController extends AdminController
 
         $this->storeIssueVoucherModel = new StoreIssueModel();
         $this->storeIssueVoucherItemModel = new StoreIssueItemModel();
-        $this->rawMaterialModel = new ItemModel();
+        $this->itemModel = new ItemModel();
         
         $this->departmentModel = new DepartmentsModel();
         $this->userModel = new UserModel();
+        $this->srModel = new StoreRequisitionModel();
         $this->warehouseLocationModel = new WarehouseLocationModel();
+        $this->clientModel = new ClientModel();
         
         $this->now = date('Y-m-d H:i:s');
         $this->today = date('Y-m-d');
@@ -72,7 +76,6 @@ class StoreIssueController extends AdminController
         $this->backLink = site_url(ADMIN_AREA . '/purchasing/store-issues');
         
     }
-
 
     /**
      * Display a list of all SIVs.
@@ -281,33 +284,39 @@ class StoreIssueController extends AdminController
     {
         // For now, we will assume you have a way to select a work order.
         // We will pass an empty object for a new form.
-        $userId = auth()->id();
+        if (!auth()->user()->can('storeissuevouchers.create')) {
+            return redirect()
+                ->to($this->adminLink)
+                ->with('error', lang('Bonfire.notAuthorized'));
+        }
 
+        $userId = auth()->id();
         $siv = new StoreIssue();
+
         $requestor = $this->userModel->find($userId);
         $departments = $this->departmentModel
             ->orderBy('title', 'ASC')
-            ->findAll();        
+            ->findAll();
 
-
-        // Get the latest requisition reference number (for the current year)
-        $lastReferenceNumber = $this->storeIssueVoucherModel
-            ->select('reference_number')
-            ->orderBy('id', 'DESC') // Sort by id to get the latest
-            ->first();
+        $lastReferenceNumber = $this->storeIssueVoucherModel->getLatestReferenceNumber();
 
         // Extract the number part from the reference number
-        $referenceNumber = $this->generateNextReferenceNumber(
+        $referenceNumber = $this->storeIssueVoucherModel->generateNextReferenceNumber(
             $lastReferenceNumber,
-        );
+        );        
 
+        $approvedSRs = $this->srModel->getApprovedSRs();
         $locations = $this->warehouseLocationModel->getLocations();
+        $currentUser = $this->userModel->find($userId);
 
+        $view = $this->viewPrefix . 'store_issue_vouchers/form';
         $data = [
-            //'siv' => $siv,
+            'siv' => $siv,
             'requestor' => $requestor,
             'departments' => $departments,
             'requisitionNumber' => $referenceNumber,
+            'currentUser' => $currentUser,
+            'approvedSRs' => $approvedSRs,
             'locations' => $locations,
 			'now' => $this->now,
 			'today' => $this->today,
@@ -315,9 +324,8 @@ class StoreIssueController extends AdminController
             'backLink' => $this->backLink,
         ];
         
-        return $this->render($this->viewPrefix . 'store_issue_vouchers/form', $data);
+        return $this->render($view, $data);
     }
-
 	
 
 	/**
@@ -482,21 +490,19 @@ class StoreIssueController extends AdminController
 	public function addItemRow(): string
 	{
 	    $index = (int) ($this->request->getPost('next_item_index') ?? 0);
-
 	    // Use the current index for this row
 	    $currentIndex = $index;
 
 	    // Calculate the next index
 	    $nextIndex = $index + 1;
 
-	    // Fetch raw materials for dropdown
-	    $rawMaterials = $this->rawMaterialModel->findAll();
-        $locations = $this->warehouseLocationModel->getLocations();
+	    // Fetch warehouse locations for dropdown
+	    $locations = $this->warehouseLocationModel->getLocations();
 
         $view = $this->viewPrefix . 'store_issue_vouchers/_item_row';
         $data = [
                 'index' => $currentIndex,
-                'rawMaterials' => $rawMaterials,
+                'nextIndex' => $nextIndex,
                 'locations' => $locations,
                 ];
 
@@ -980,6 +986,56 @@ class StoreIssueController extends AdminController
 
 
 
+
+    /**
+     * Handles customer name autocomplete for AJAX requests.
+     *
+     * This method is used to provide dynamic customer suggestions based on a search term
+     * entered by the user. It checks the user's role and limits the results accordingly:
+     *
+     * - Admin, Superadmin, and Procurement users can search all suppliers.
+     * - Other users can only search suppliers associated with their own user ID.
+     *
+     * The search term is matched against the `name`, `tin`, and `phone` fields.
+     * Results are limited to 10 and sorted alphabetically by name.
+     *
+     * The response is returned in JSON format, suitable for autocomplete inputs.
+     *
+     * Expected GET parameter:
+     * - term: the search string input by the user.
+     *
+     * @return \CodeIgniter\HTTP\ResponseInterface JSON response containing matched customer data.
+     *
+     * @throws \CodeIgniter\Exceptions\PageNotFoundException If the request is not an AJAX call.
+     */
+    public function searchCustomer()
+    {
+        if ($this->request->isAJAX()) {
+            $searchTerm = $this->request->getGet('term');
+
+            // Search clients matching the term
+            $clients = $this->clientModel->searchForAutocomplete($searchTerm);
+
+            // Prepare response data
+            $data = [];
+            foreach ($clients as $client) {
+                $data[] = [
+                    'id' => $client->id,
+                    'value' => strtoupper(strtolower($client->title)),
+                    'title' =>
+                        strtoupper(strtolower($client->title)) .
+                        ' ' .
+                        $client->phone,
+                    'tin' => $client->tin,
+                    'phone' => $client->phone,
+                ];
+            }
+
+            return $this->response->setJSON($data);
+        }
+
+        throw new \CodeIgniter\Exceptions\PageNotFoundException();
+    }
 
 
  	/**
