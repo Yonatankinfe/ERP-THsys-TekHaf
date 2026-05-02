@@ -196,6 +196,9 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Payroll\Controllers'], s
             $routes->get('/', 'PayrollReportsController::index');
             $routes->get('export/(:segment)', 'PayrollReportsController::export/$1');
             $routes->get('print/(:segment)/(:segment)', 'PayrollReportsController::print/$1/$2');
+
+            $routes->get('print-bank-letter/(:segment)/(:num)', 'PayrollReportsController::printBankLetter/$1/$2');
+            $routes->get('print-bank-letters/(:segment)', 'PayrollReportsController::printBankLetters/$1');
             
             $routes->get('analytics/summary', 'PayrollReportsController::analyticsSummary');
             $routes->get('analytics/gross-pay-trend', 'PayrollReportsController::analyticsGrossPayTrend');

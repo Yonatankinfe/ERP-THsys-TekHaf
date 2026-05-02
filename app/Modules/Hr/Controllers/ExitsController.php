@@ -89,25 +89,12 @@ class ExitsController extends AdminController
         $employeesModel = $this->employeesModel;
         $userModel      = $this->userModel;
 
-        $canReviewAll = $user && ($user->can('exits.approve') || $user->inGroup('superadmin'));
+        if (! $user) {
+            return redirect()->to(ADMIN_AREA)->with('error', lang('Bonfire.notAuthorized'));
+        }
 
-        if ($canReviewAll) {
-            $selfEmployee = $employeesModel->getEmployeeByUserId((int) $user->id);
-            $selfEmployeeId = $selfEmployee ? (int) $selfEmployee->id : null;
-
-            $exits = $this->exitsModel->getExitsForReview($selfEmployeeId, $user->inGroup('superadmin'));
-
-            $view = $this->viewPrefix . 'list';
-            $data = [
-                'employee'          => $selfEmployee,
-                'employeeFullName'  => null,
-                'exits'             => $exits,
-                'adminLink'         => $this->adminLink,
-                'canReviewAll'      => true,
-                'currentEmployeeId' => $selfEmployeeId,
-            ];
-
-            return $this->render($view, $data);
+        if (! $user->can('exits.list') && ! $user->can('exits.view') && ! $user->inGroup('superadmin')) {
+            return redirect()->to(ADMIN_AREA)->with('error', lang('Bonfire.notAuthorized'));
         }
 
         $employee = $employeesModel->getEmployeeByUserId((int) $user->id);
@@ -115,6 +102,44 @@ class ExitsController extends AdminController
         if (! $employee) {
             return redirect()->to(ADMIN_AREA)->with('error', 'No employee record found for current user.');
         }
+
+        $selfEmployeeId = (int) ($employee->id ?? 0);
+        $canAllAccess = $user->can('exits.all_access') || $user->inGroup('superadmin');
+
+        // Visibility list of employees whose exit requests are visible to the current user.
+        $visibleEmployeeIds = [$selfEmployeeId];
+
+        // Supervisors can see exits for direct reports.
+        $directReports = $employeesModel->getDirectReports($selfEmployeeId);
+        foreach ($directReports as $dr) {
+            $drId = (int) ($dr->id ?? 0);
+            if ($drId > 0) {
+                $visibleEmployeeIds[] = $drId;
+            }
+        }
+
+        // Department heads can see exits for employees in their department(s).
+        $departmentsModel = new DepartmentsModel();
+        $headedDepartments = $departmentsModel->getDepartmentsByHeadEmployeeId($selfEmployeeId);
+        foreach ($headedDepartments as $dept) {
+            $departmentId = (int) ($dept->id ?? 0);
+            if ($departmentId < 1) {
+                continue;
+            }
+
+            $deptEmployees = $employeesModel->getEmployeesByDepartment($departmentId);
+            foreach ($deptEmployees as $de) {
+                $deId = (int) ($de->id ?? 0);
+                if ($deId > 0) {
+                    $visibleEmployeeIds[] = $deId;
+                }
+            }
+        }
+
+        $visibleEmployeeIds = array_values(array_unique(array_filter(array_map('intval', $visibleEmployeeIds), static fn(int $id) => $id > 0)));
+
+        // canReviewAll only controls UI (showing employee name column); it should be true when you are seeing other employees.
+        $canReviewAll = $canAllAccess || count($visibleEmployeeIds) > 1;
 
         $employeeUser = $userModel->find($employee->user_id);
         $firstName    = trim($employeeUser->first_name ?? '');
@@ -125,7 +150,11 @@ class ExitsController extends AdminController
             $employeeFullName = 'N/B';
         }
 
-        $exits = $this->exitsModel->getExitsForEmployee((int) $employee->id);
+        if ($canAllAccess) {
+            $exits = $this->exitsModel->getExitsForReview($selfEmployeeId, false);
+        } else {
+            $exits = $this->exitsModel->getExitsForEmployees($visibleEmployeeIds, $selfEmployeeId, false);
+        }
 
         $view = $this->viewPrefix . 'list';
         $data = [
@@ -133,8 +162,8 @@ class ExitsController extends AdminController
             'employeeFullName'  => $employeeFullName,
             'exits'             => $exits,
             'adminLink'         => $this->adminLink,
-            'canReviewAll'      => false,
-            'currentEmployeeId' => $employee->id ?? null,
+            'canReviewAll'      => $canReviewAll,
+            'currentEmployeeId' => $selfEmployeeId,
         ];
 
         return $this->render($view, $data);
@@ -272,7 +301,7 @@ class ExitsController extends AdminController
         $employeesModel = $this->employeesModel;
 
         $user        = auth()->user();
-        $canReviewAll = $user && ($user->can('exits.approve') || $user->inGroup('superadmin'));
+        $canReviewAll = $user && ($user->can('exits.all_access') ||  $user->inGroup('superadmin'));
 
         $canSelectEmployee = $user && $user->can('exits.terminate_employee');
 
@@ -494,7 +523,7 @@ class ExitsController extends AdminController
         $employeesModel = $this->employeesModel;
         $userModel      = $this->userModel;
 
-        $canReviewAll = $user && ($user->can('exits.approve') || $user->inGroup('superadmin'));
+        $canReviewAll = $user && ($user->can('exits.all_access') || $user->inGroup('superadmin'));
 
         $hxHeader = $this->request->getHeaderLine('HX-Request');
         if ($hxHeader === '') {
@@ -740,7 +769,7 @@ class ExitsController extends AdminController
         $employeesModel = $this->employeesModel;
         $userModel      = $this->userModel;
 
-        $canReviewAll = $user && ($user->can('exits.approve') || $user->inGroup('superadmin'));
+        $canReviewAll = $user && ($user->can('exits.all_access') || $user->inGroup('superadmin'));
 
         $hxHeader = $this->request->getHeaderLine('HX-Request');
         if ($hxHeader === '') {
@@ -811,7 +840,7 @@ class ExitsController extends AdminController
         $user           = auth()->user();
         $employeesModel = $this->employeesModel;
 
-		$canReviewAll = $user && ($user->can('exits.approve') || $user->inGroup('superadmin'));
+		$canReviewAll = $user && ($user->can('exits.all_access') || $user->can('exits.review') || $user->inGroup('superadmin'));
 
         $hxHeader = $this->request->getHeaderLine('HX-Request');
         if ($hxHeader === '') {
@@ -919,7 +948,7 @@ class ExitsController extends AdminController
         $user           = auth()->user();
         $employeesModel = $this->employeesModel;
 
-        $canReviewAll = $user && ($user->can('exits.approve') || $user->inGroup('superadmin'));
+        $canReviewAll = $user && ($user->can('exits.all_access') || $user->inGroup('superadmin'));
 
         $hxHeader = $this->request->getHeaderLine('HX-Request');
         if ($hxHeader === '') {
@@ -998,7 +1027,7 @@ class ExitsController extends AdminController
         $user           = auth()->user();
         $employeesModel = $this->employeesModel;
 
-        $canReviewAll = $user && ($user->can('exits.approve') || $user->inGroup('superadmin'));
+        $canReviewAll = $user && ($user->can('exits.all_access') || $user->inGroup('superadmin'));
 
         $employee = $employeesModel->getEmployeeByUserId((int) $user->id);
 
@@ -1145,7 +1174,7 @@ class ExitsController extends AdminController
             return redirect()->to($this->adminLink)->with('error', 'Exit request not found.');
         }
 
-        $canReviewAll = $user->can('exits.approve') || $user->inGroup('superadmin');
+        $canReviewAll = $user->can('exits.all_access') || $user->inGroup('superadmin');
         $ownsExit     = false;
         $isSupervisor = false;
 
@@ -1258,7 +1287,7 @@ class ExitsController extends AdminController
             'exitInterviewConductedByName' => $exitInterviewConductedByName,
             'exitInterviewConductedAt'     => $exitInterviewConductedAt,
             'canApproveExit'     => $user->can('exits.approve') || $user->inGroup('superadmin') || $isSupervisor,
-            'canTerminateExit'   => $user->can('exits.approve') || $user->inGroup('superadmin'),
+            'canTerminateExit'   => $user->can('exits.terminate_employee') || $user->inGroup('superadmin'),
         ];
 
         return $this->render($view, $data);
@@ -1268,7 +1297,7 @@ class ExitsController extends AdminController
     {
         $user = auth()->user();
 
-        if (! $user || ! $user->can('exits.approve')) {
+        if (! $user || (! $user->can('exits.clearance') && ! $user->inGroup('superadmin'))) {
             return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized') ?? 'Not authorized to view clearance certificates.');
         }
 
@@ -1345,7 +1374,7 @@ class ExitsController extends AdminController
     {
         $user = auth()->user();
 
-        if (! $user || ! $user->can('exits.approve')) {
+        if (! $user || (! $user->can('exits.clearance') && ! $user->inGroup('superadmin'))) {
             return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized') ?? 'Not authorized to view clearance certificates.');
         }
 
@@ -1423,7 +1452,7 @@ class ExitsController extends AdminController
     {
         $user = auth()->user();
 
-        if (! $user || ! $user->can('exits.approve')) {
+        if (! $user || (! $user->can('exits.clearance') && ! $user->inGroup('superadmin'))) {
             return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized') ?? 'Not authorized to manage exit clearances.');
         }
 
@@ -1572,7 +1601,7 @@ class ExitsController extends AdminController
         $comment = (string) $this->request->getPost('approval_comment');
 
         $update = [
-            'status'           => 'interview_pending',
+            'status'           => 'clearing',
             'approved_by'      => $user->id,
             'approved_at'      => date('Y-m-d H:i:s'),
             'approval_comment' => $comment !== '' ? $comment : $exit['approval_comment'],
@@ -1621,7 +1650,7 @@ class ExitsController extends AdminController
             $selfEmployeeId = $selfEmployee ? (int) $selfEmployee->id : null;
             $exits          = $this->exitsModel->getExitsForReview($selfEmployeeId, $user->inGroup('superadmin'));
 
-            $canReviewAll = $user->can('exits.approve') || $user->inGroup('superadmin');
+            $canReviewAll = $user->can('exits.all_access') || $user->inGroup('superadmin');
 
             $view = $this->viewPrefix . '_list_tbody_oob';
             $data = [
@@ -1664,7 +1693,7 @@ class ExitsController extends AdminController
             || $this->request->hasHeader('Hx-Request')
             || (isset($_SERVER['HTTP_HX_REQUEST']) && strtolower((string) $_SERVER['HTTP_HX_REQUEST']) === 'true');
 
-        if (! $user || (! $user->can('exits.approve') && ! $user->inGroup('superadmin'))) {
+        if (! $user || (! $user->can('exits.terminate_employee') && ! $user->inGroup('superadmin'))) {
             if ($this->request->isAJAX() || $isHtmx) {
                 helper('alert');
                 return $this->response
@@ -1778,7 +1807,7 @@ class ExitsController extends AdminController
             $selfEmployeeId = $selfEmployee ? (int) $selfEmployee->id : null;
             $exits          = $this->exitsModel->getExitsForReview($selfEmployeeId, $user->inGroup('superadmin'));
 
-            $canReviewAll = $user->can('exits.approve') || $user->inGroup('superadmin');
+            $canReviewAll = $user->can('exits.all_access') || $user->inGroup('superadmin');
 
             $view = $this->viewPrefix . '_list_tbody_oob';
             $data = [
@@ -1901,7 +1930,7 @@ class ExitsController extends AdminController
             $selfEmployeeId = $selfEmployee ? (int) $selfEmployee->id : null;
             $exits          = $this->exitsModel->getExitsForReview($selfEmployeeId, $user->inGroup('superadmin'));
 
-            $canReviewAll = $user->can('exits.approve') || $user->inGroup('superadmin');
+            $canReviewAll = $user->can('exits.all_access') || $user->inGroup('superadmin');
 
             $view = $this->viewPrefix . '_list_tbody_oob';
             $data = [
@@ -1934,7 +1963,7 @@ class ExitsController extends AdminController
         $employeesModel = $this->employeesModel;
         $userModel      = $this->userModel;
 
-        $canReviewAll = $user->can('exits.approve') || $user->inGroup('superadmin');
+        $canReviewAll = $user->can('exits.all_access') || $user->inGroup('superadmin');
 
         $hxHeader = $this->request->getHeaderLine('HX-Request');
         if ($hxHeader === '') {
@@ -2052,7 +2081,7 @@ class ExitsController extends AdminController
             || $this->request->hasHeader('Hx-Request')
             || (isset($_SERVER['HTTP_HX_REQUEST']) && strtolower((string) $_SERVER['HTTP_HX_REQUEST']) === 'true');
 
-        if (! $user || ! ($user->can('exits.approve') || $user->inGroup('superadmin'))) {
+        if (! $user || (! $user->can('exits.clearance') && ! $user->inGroup('superadmin'))) {
             return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized') ?? 'Not authorized to manage exit clearances.');
         }
 
@@ -2235,7 +2264,7 @@ class ExitsController extends AdminController
         $user           = auth()->user();
         $employeesModel = $this->employeesModel;
 
-        $canReviewAll = $user->can('exits.approve') || $user->inGroup('superadmin');
+        $canReviewAll = $user->can('exits.all_access') || $user->inGroup('superadmin');
 
         $employee = $employeesModel->getEmployeeByUserId((int) $user->id);
 
@@ -2264,7 +2293,7 @@ class ExitsController extends AdminController
     {
         $user = auth()->user();
 
-        if (! $user || ! $user->can('exits.approve')) {
+        if (! $user || (! $user->can('exits.exit_profile') && ! $user->inGroup('superadmin'))) {
             return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized') ?? 'Not authorized to view exit profiles.');
         }
 
@@ -2464,7 +2493,7 @@ class ExitsController extends AdminController
             $employeeName = trim($firstName . ' ' . $lastName) ?: 'N/B';
         }
 
-        $canReviewAll = $user->can('exits.approve');
+        $canReviewAll = $user->can('exits.all_access') || $user->inGroup('superadmin');
 
         if (! $canReviewAll) {
             $currentEmployee = $employeesModel->getEmployeeByUserId((int) $user->id);
@@ -2494,7 +2523,7 @@ class ExitsController extends AdminController
     {
         $user = auth()->user();
 
-        if (! $user || ! $user->can('exits.approve')) {
+        if (! $user || (! $user->can('exits.clearance_templates') && ! $user->inGroup('superadmin'))) {
             return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized') ?? 'Not authorized to manage clearance templates.');
         }
 
@@ -2517,7 +2546,7 @@ class ExitsController extends AdminController
     {
         $user = auth()->user();
 
-        if (! $user || ! $user->can('exits.approve')) {
+        if (! $user || (! $user->can('exits.clearance_templates') && ! $user->inGroup('superadmin'))) {
             return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized') ?? 'Not authorized to manage clearance templates.');
         }
 
@@ -2573,7 +2602,7 @@ class ExitsController extends AdminController
     {
         $user = auth()->user();
 
-        if (! $user || ! $user->can('exits.approve')) {
+        if (! $user || (! $user->can('exits.clearance_templates') && ! $user->inGroup('superadmin'))) {
             return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized') ?? 'Not authorized to manage clearance templates.');
         }
 
@@ -2618,7 +2647,7 @@ class ExitsController extends AdminController
     {
         $user = auth()->user();
 
-        if (! $user || ! $user->can('exits.approve')) {
+        if (! $user || (! $user->can('exits.clearance_templates') && ! $user->inGroup('superadmin'))) {
             return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized') ?? 'Not authorized to manage clearance templates.');
         }
 
@@ -2737,7 +2766,7 @@ class ExitsController extends AdminController
 
         $employeesModel = $this->employeesModel;
 
-        $canReviewAll = $user->can('exits.approve');
+        $canReviewAll = $user->can('exits.all_access') ||  $user->inGroup('superadmin');
 
         if (! $canReviewAll) {
             $currentEmployee = $employeesModel->getEmployeeByUserId((int) $user->id);
@@ -2811,9 +2840,7 @@ class ExitsController extends AdminController
             return redirect()->to($this->adminLink)->with('error', 'Employee record not found for this exit.');
         }
 
-        $canReviewAll = $user->can('exits.approve');
-
-        if (! $canReviewAll) {
+        if (! ($user->can('exits.exit_interview') || $user->inGroup('superadmin'))) {
             return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized') ?? 'Not authorized to fill this exit interview.');
         }
 
@@ -2849,7 +2876,7 @@ class ExitsController extends AdminController
     {
         $user = auth()->user();
 
-        if (! $user || ! $user->can('exits.approve')) {
+        if (! $user || (! $user->can('exits.exit_interview') && ! $user->inGroup('superadmin'))) {
             return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized') ?? 'Not authorized to submit exit interviews.');
         }
 
@@ -2911,7 +2938,7 @@ class ExitsController extends AdminController
         }
 
         $this->exitsModel->update($exitId, [
-            'status'     => 'interview_completed',
+            'status'     => 'completed',
             'updated_by' => (int) $user->id,
         ]);
 
@@ -2920,7 +2947,7 @@ class ExitsController extends AdminController
             $selfEmployee   = $employeesModel->getEmployeeByUserId((int) $user->id);
             $selfEmployeeId = $selfEmployee ? (int) $selfEmployee->id : null;
 
-            $canReviewAll = $user->can('exits.approve') || $user->inGroup('superadmin');
+            $canReviewAll = $user->can('exits.all_access') || $user->inGroup('superadmin');
 
             $exits = $canReviewAll
                 ? $this->exitsModel->getExitsForReview($selfEmployeeId, $user->inGroup('superadmin'))

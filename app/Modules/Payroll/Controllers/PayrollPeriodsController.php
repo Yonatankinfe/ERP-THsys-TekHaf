@@ -1110,7 +1110,7 @@ class PayrollPeriodsController extends AdminController
 
             $unapprovedCount = (int) $workEntriesModel
                 ->where('work_entry_batch_id', $batchId)
-                ->where('status !=', 'Approved')
+                ->whereNotIn('status', ['Approved', 'Onhold'])
                 ->countAllResults();
 
             return $unapprovedCount === 0;
@@ -1191,7 +1191,7 @@ class PayrollPeriodsController extends AdminController
 
             $unapprovedCount = (int) $workEntriesModel
                 ->where('work_entry_batch_id', $batchId)
-                ->where('status !=', 'Approved')
+                ->whereNotIn('status', ['Approved', 'Onhold'])
                 ->countAllResults();
 
             return $unapprovedCount === 0 || $batchId === $currentBatchId;
