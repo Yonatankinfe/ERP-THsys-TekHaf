@@ -527,6 +527,8 @@ if (!function_exists('formatDuration')) {
         }
     }
 
+}    
+
 
     /**
      * 
@@ -696,6 +698,136 @@ function calculateWorkingHours($start, $end) {
         }
         return round($hours, 2);
     }
+
+
+
+
+/**
+ * Converts a number string (with or without commas/decimals) into Words.
+ * Handles Dollars and Cents formatting.
+ */
+if (!function_exists('amountToWords')) {
+    function amountToWords($input)
+    {
+        // 1. Clean the input: remove commas and whitespace
+        $cleanInput = str_replace([',', ' '], '', $input);
+
+        if (!is_numeric($cleanInput)) {
+            return 'Invalid numeric input';
+        }
+
+        // 2. Separate Whole Number from Decimals
+        $parts = explode('.', $cleanInput);
+        $wholeNumber = (int) $parts[0];
+        $decimalPart = isset($parts[1]) ? $parts[1] : null;
+
+        // 3. Process Dollars
+        $result = helperNumberToWords($wholeNumber);
+        $result .= $wholeNumber == 1 ? ' Birr' : ' Birr';
+
+        // 4. Process Cents
+        if ($decimalPart !== null) {
+            // Normalize cents: ".5" becomes "50", ".05" stays "05", ".555" becomes "55"
+            $cents = substr(str_pad($decimalPart, 2, '0', STR_PAD_RIGHT), 0, 2);
+            $centsInt = (int) $cents;
+
+            if ($centsInt > 0) {
+                $result .= ' and ' . helperNumberToWords($centsInt);
+                $result .= $centsInt == 1 ? ' Santim' : ' Santim';
+            }
+        }
+
+        return ucwords($result);
+    }
+}
+
+/**
+ * Core recursive logic to turn integers into words
+ */
+if (!function_exists('helperNumberToWords')) {
+    function helperNumberToWords($number)
+    {
+        $hyphen = '-';
+        $conjunction = ' and ';
+        $separator = ', ';
+        $dictionary = [
+            0 => 'zero',
+            1 => 'one',
+            2 => 'two',
+            3 => 'three',
+            4 => 'four',
+            5 => 'five',
+            6 => 'six',
+            7 => 'seven',
+            8 => 'eight',
+            9 => 'nine',
+            10 => 'ten',
+            11 => 'eleven',
+            12 => 'twelve',
+            13 => 'thirteen',
+            14 => 'fourteen',
+            15 => 'fifteen',
+            16 => 'sixteen',
+            17 => 'seventeen',
+            18 => 'eighteen',
+            19 => 'nineteen',
+            20 => 'twenty',
+            30 => 'thirty',
+            40 => 'forty',
+            50 => 'fifty',
+            60 => 'sixty',
+            70 => 'seventy',
+            80 => 'eighty',
+            90 => 'ninety',
+            100 => 'hundred',
+            1000 => 'thousand',
+            1000000 => 'million',
+            1000000000 => 'billion',
+        ];
+
+        if ($number < 0) {
+            return 'negative ' . helperNumberToWords(abs($number));
+        }
+
+        $string = null;
+
+        switch (true) {
+            case $number < 21:
+                $string = $dictionary[$number];
+                break;
+            case $number < 100:
+                $tens = ((int) ($number / 10)) * 10;
+                $units = $number % 10;
+                $string = $dictionary[$tens];
+                if ($units) {
+                    $string .= $hyphen . $dictionary[$units];
+                }
+                break;
+            case $number < 1000:
+                $hundreds = (int) ($number / 100);
+                $remainder = $number % 100;
+                $string = $dictionary[$hundreds] . ' ' . $dictionary[100];
+                if ($remainder) {
+                    $string .= $conjunction . helperNumberToWords($remainder);
+                }
+                break;
+            default:
+                $baseUnit = pow(1000, floor(log($number, 1000)));
+                $numBaseUnits = (int) ($number / $baseUnit);
+                $remainder = $number % $baseUnit;
+                $string =
+                    helperNumberToWords($numBaseUnits) .
+                    ' ' .
+                    $dictionary[$baseUnit];
+                if ($remainder) {
+                    $string .= $remainder < 100 ? $conjunction : $separator;
+                    $string .= helperNumberToWords($remainder);
+                }
+                break;
+        }
+        return $string;
+    }
+}   
     
 
     /**
@@ -779,6 +911,3 @@ function calculateWorkingHours($start, $end) {
         $config = config('Uom');
         return json_encode($config->uoms);
     }
-
-
-}
