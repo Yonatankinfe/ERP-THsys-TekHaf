@@ -30,13 +30,13 @@
                     <?php 
                     $total = 0;
                     $index = 1;
-                    foreach ($deductions as $deduction):
-                        $total += $deduction->amount;
+                    foreach ((array) ($deductions ?? []) as $deduction):
+                        $total += (float) ($deduction->amount ?? 0);
                         $employeeName = 'N/A';
                         $branchName = 'N/A';
                         $deptName = 'N/A';
-                        foreach ($sheets as $sheet) {
-                            if ($sheet->employee_id == $deduction->employee_id) {
+                        foreach (($sheets ?? []) as $sheet) {
+                            if ((int) ($sheet->employee_id ?? 0) === (int) ($deduction->employee_id ?? 0)) {
                                 $fatherPart = trim((string) ($sheet->last_name ?? ($sheet->father_name ?? '')));
                                 $grandPart  = trim((string) ($sheet->grand_father_name ?? ''));
 
@@ -49,6 +49,7 @@
                                 }
 
                                 $employeeName = trim(implode(' ', array_filter($nameParts, static fn ($p) => $p !== '')));
+                                $employeeName = function_exists('mb_strtoupper') ? mb_strtoupper($employeeName, 'UTF-8') : strtoupper($employeeName);
                                 $branchName = $sheet->branch_name ?? 'N/A';
                                 $deptName = $sheet->department_name ?? 'N/A';
                                 break;
@@ -60,7 +61,7 @@
                             <td><?= esc($employeeName) ?></td>
                             <td><?= esc($branchName) ?></td>
                             <td><?= esc($deptName) ?></td>
-                            <td class="text-end"><?= number_format($deduction->amount, 2) ?></td>
+                            <td class="text-end"><?= number_format((float) ($deduction->amount ?? 0), 2) ?></td>
                         </tr>
                     <?php endforeach; ?>
                     <tr class="table-secondary fw-bold">

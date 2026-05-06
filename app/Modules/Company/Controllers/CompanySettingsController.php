@@ -23,6 +23,7 @@ use App\Modules\Company\Models\SuccessionRulesModel;
 use App\Modules\Payroll\Models\BanksModel;
 use App\Modules\Company\Models\JobSettingsModel;
 use App\Modules\Company\Models\HolidaysModel;
+use App\Modules\Company\Models\CompanyBankModel;
 
 
 class CompanySettingsController extends AdminController
@@ -30,6 +31,7 @@ class CompanySettingsController extends AdminController
     protected $theme      = 'Admin';
     protected $adminLink;
     protected $viewPrefix = 'App\Modules\Company\Views\\';
+    protected $successionRulesLink;
     protected $companyModel;
     protected $leaveModel;
     protected $workSettingsModel;
@@ -45,6 +47,7 @@ class CompanySettingsController extends AdminController
     protected $jobSettingsModel;
     protected $jobSettingsLink;
     protected $PositionsModel;
+    protected $companyBankModel;
 
     public function initController(
         RequestInterface $request,
@@ -70,6 +73,7 @@ class CompanySettingsController extends AdminController
         $this->jobSettingsModel = new JobSettingsModel();
         $this->PositionsModel = new PositionsModel();
         $this->holidaysModel = new HolidaysModel();
+        $this->companyBankModel = new CompanyBankModel();
 
     }
 
@@ -84,7 +88,7 @@ class CompanySettingsController extends AdminController
         $adminLink        = $this->adminLink;
 
         // Try to load the first (and only) row from `company`
-        $company      = $this->companyModel->first();
+        $company      = $this->companyModel->orderBy('id', 'DESC')->first();
         $leave        = $this->leaveModel->findall();
         $workSettings = $this->workSettingsModel->findall();
         $banks        = $this->banksModel->findAll();
@@ -101,6 +105,11 @@ class CompanySettingsController extends AdminController
             $companyDocuments = $this->documentsModel->getCompanyDocuments($company->id);
         }
 
+        $companyBanks = [];
+        if ($company) {
+            $companyBanks = $this->companyBankModel->getCompanyBanksWithDetails((int) $company->id);
+        }
+
         $data = [
             'config'            => config('Company'),
             'activeTab'         => setting('Company.protocol') ?? 'smtp',
@@ -112,6 +121,7 @@ class CompanySettingsController extends AdminController
             'holidaysModel'     => $holidaysModel,
             //'documenTypes'      => $documenTypes,
             'companyDocuments'  => $companyDocuments,
+            'companyBanks'      => $companyBanks,
             'adminLink'         => $this->adminLink,
             'successionRulesLink' =>$successionRulesLink,
             'workSettingsLink'  => $this->workSettingsLink,
@@ -125,6 +135,160 @@ class CompanySettingsController extends AdminController
         return $this->render($view,$data);
     }
 
+    public function addCompanyBankModal()
+    {
+        $company = $this->companyModel->orderBy('id', 'DESC')->first();
+
+        if (! $company) {
+            return redirect()->back()->with('error', 'Company record not found. Save company settings first.');
+        }
+
+        $banks = $this->banksModel->findAll();
+
+        helper('form');
+
+        $data = [
+            'banks'     => $banks,
+            'adminLink' => $this->adminLink,
+        ];
+
+        $view = $this->viewPrefix . '_add_company_bank';
+
+        return $this->render($view, $data);
+    }
+
+    public function addCompanyBank()
+    {
+        $company = $this->companyModel->orderBy('id', 'DESC')->first();
+
+        if (! $company) {
+            return redirect()->back()->with('error', 'Company record not found. Save company settings first.');
+        }
+
+        $rules = [
+            'bank_id'         => 'required|integer',
+            'account_number'  => 'required|string|min_length[5]|max_length[50]',
+            'branch_name'     => 'permit_empty|string|max_length[100]',
+        ];
+
+        if (! $this->validate($rules)) {
+            return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
+        }
+
+        $data = [
+            'hash_id'         => $this->generateUniqueHashId(),
+            'company_id'      => (int) $company->id,
+            'bank_id'         => (int) $this->request->getPost('bank_id'),
+            'account_number'  => (string) $this->request->getPost('account_number'),
+            'branch_name'     => (string) $this->request->getPost('branch_name') ?: null,
+        ];
+
+        if (! $this->companyBankModel->insert($data)) {
+            return redirect()->back()->withInput()->with('error', 'Company bank could not be saved.');
+        }
+
+        return redirect()->to($this->adminLink)->with('message', 'Company bank saved successfully.');
+    }
+
+    public function editCompanyBankModal(string $hashId)
+    {
+        $bankAccount = $this->companyBankModel->findByHashId($hashId);
+
+        if (! $bankAccount) {
+            return redirect()->to($this->adminLink)->with('error', 'Company bank not found.');
+        }
+
+        $banks = $this->banksModel->findAll();
+
+        helper('form');
+
+        $view = $this->viewPrefix . '_edit_company_bank';
+
+        $data = [
+            'bankAccount' => $bankAccount,
+            'banks'       => $banks,
+            'adminLink'   => $this->adminLink,
+        ];
+
+        return $this->render($view, $data);
+    }
+
+    public function editCompanyBank(string $hashId)
+    {
+        $bankAccount = $this->companyBankModel->findByHashId($hashId);
+
+        if (! $bankAccount) {
+            return redirect()->to($this->adminLink)->with('error', 'Company bank not found.');
+        }
+
+        $rules = [
+            'bank_id'         => 'required|integer',
+            'account_number'  => 'required|string|min_length[5]|max_length[50]',
+            'branch_name'     => 'permit_empty|string|max_length[100]',
+        ];
+
+        if (! $this->validate($rules)) {
+            return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
+        }
+
+        $data = [
+            'bank_id'         => (int) $this->request->getPost('bank_id'),
+            'account_number'  => (string) $this->request->getPost('account_number'),
+            'branch_name'     => (string) $this->request->getPost('branch_name') ?: null,
+        ];
+
+        if (! $this->companyBankModel->update((int) ($bankAccount->id ?? 0), $data)) {
+            return redirect()->back()->withInput()->with('error', 'Company bank could not be updated.');
+        }
+
+        return redirect()->to($this->adminLink)->with('message', 'Company bank updated successfully.');
+    }
+
+    public function deleteCompanyBank(string $hashId)
+    {
+        $bankAccount = $this->companyBankModel->findByHashId($hashId);
+
+        if (! $bankAccount) {
+            return redirect()->to($this->adminLink)->with('error', 'Company bank not found.');
+        }
+
+        $bankName = null;
+        try {
+            $bank = $this->banksModel->find((int) ($bankAccount->bank_id ?? 0));
+            if ($bank) {
+                $bankName = is_array($bank) ? ($bank['name'] ?? $bank['bank_name'] ?? null) : ($bank->name ?? $bank->bank_name ?? null);
+            }
+        } catch (\Throwable $e) {
+        }
+
+        helper('form');
+
+        $view = $this->viewPrefix . '_remove_company_bank';
+
+        $data = [
+            'bankAccount' => $bankAccount,
+            'bankName'    => $bankName,
+            'adminLink'   => $this->adminLink,
+        ];
+
+        return $this->render($view, $data);
+    }
+
+    public function removeCompanyBank(string $hashId)
+    {
+        $bankAccount = $this->companyBankModel->findByHashId($hashId);
+
+        if (! $bankAccount) {
+            return redirect()->to($this->adminLink)->with('error', 'Company bank not found.');
+        }
+
+        if (! $this->companyBankModel->delete((int) ($bankAccount->id ?? 0))) {
+            return redirect()->back()->withInput()->with('error', 'Company bank could not be removed.');
+        }
+
+        return redirect()->to($this->adminLink)->with('message', 'Company bank removed successfully.');
+    }
+
     /**
      * HTMX endpoint: show modal to add a new company document.
      * 
@@ -133,7 +297,7 @@ class CompanySettingsController extends AdminController
      */
     public function addCompanyDocumentModal()
     {
-        $company = $this->companyModel->first();
+        $company = $this->companyModel->orderBy('id', 'DESC')->first();
 
         if (! $company) {
             return redirect()->back()->with('error', 'Company record not found. Save company settings first.');
@@ -160,7 +324,7 @@ class CompanySettingsController extends AdminController
      */
     public function addCompanyDocument()
     {
-        $company = $this->companyModel->first();
+        $company = $this->companyModel->orderBy('id', 'DESC')->first();
 
         if (! $company) {
             return redirect()->back()->with('error', 'Company record not found. Save company settings first.');
@@ -402,11 +566,11 @@ class CompanySettingsController extends AdminController
         $website = $this->request->getPost('website');
         $paymentBankId = $this->request->getPost('payment_bank_id');
         // 3) Check if a row already exists
-        $existing = $this->companyModel->first();
+        $existing = $this->companyModel->orderBy('id', 'DESC')->first();
 
         if ($existing) {
             // Only update the name; keep existing hash_id
-            $data = [
+            $this->companyModel->update($existing->id, [
                 'hash_id' => $existing->hash_id, // Keep the existing hash_id
                 'company_name' => $companyName,
                 'company_trade_name' => $companyTradeName,
@@ -427,8 +591,7 @@ class CompanySettingsController extends AdminController
                 'vat' => $VAT,
                 'fax' => $fax,
                 'payment_bank_id' => $paymentBankId,
-            ];
-            $this->companyModel->update($existing->id, $data);
+            ]);
         } else {
             // Generate hash_id and insert new row
             $data = [

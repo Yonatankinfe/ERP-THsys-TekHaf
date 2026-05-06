@@ -17,6 +17,7 @@ class WorkEntriesModel extends Model
     protected $allowedFields = [
         'hash_id',
         'employee_id',
+        'work_entry_batch_id',
         'date',
         'timetable',
         'on_duty',
@@ -71,6 +72,10 @@ class WorkEntriesModel extends Model
                 'label' => 'Employee',
                 'rules' => 'required|numeric',
             ],
+            'work_entry_batch_id' => [
+                'label' => 'Work Entry Batch',
+                'rules' => 'permit_empty|numeric',
+            ],
             'date' => [
                 'label' => 'Date',
                 'rules' => 'required',
@@ -90,19 +95,67 @@ class WorkEntriesModel extends Model
         ];
     }
 
+    public function hasAnyEntriesInRange(string $startDate, string $endDate, ?int $departmentId = null): bool
+    {
+        $builder = $this->db->table($this->table)
+            ->select('work_entries.id');
+
+        $builder->where('work_entries.date >=', $startDate)
+            ->where('work_entries.date <=', $endDate);
+
+        if ($departmentId !== null) {
+            $builder->join('employees', 'employees.id = work_entries.employee_id', 'inner')
+                ->where('employees.department_id', $departmentId);
+        }
+
+        return ((int) $builder->countAllResults()) > 0;
+    }
+
+    public function getExistingDatesInRange(string $startDate, string $endDate, ?int $departmentId = null): array
+    {
+        $builder = $this->db->table($this->table)
+            ->select('work_entries.date')
+            ->distinct();
+
+        $builder->where('work_entries.date >=', $startDate)
+            ->where('work_entries.date <=', $endDate);
+
+        if ($departmentId !== null) {
+            $builder->join('employees', 'employees.id = work_entries.employee_id', 'inner')
+                ->where('employees.department_id', $departmentId);
+        }
+
+        $rows = $builder->get()->getResultArray();
+        $dates = [];
+        foreach ($rows as $row) {
+            if (! empty($row['date'])) {
+                $dates[] = (string) $row['date'];
+            }
+        }
+
+        sort($dates);
+        return $dates;
+    }
+
     /**
      * Generate work entries for all active employees within a date range
      *
      * @param string $startDate
      * @param string $endDate
+     * @param int|null $departmentId
+     * @param int|null $generatedBy
      * @return bool
      */
-    public function generateWorkEntries(string $startDate, string $endDate): bool
+    public function generateWorkEntries(string $startDate, string $endDate, ?int $departmentId = null, ?int $generatedBy = null): bool
     {
         $employeesModel = new EmployeesModel();
         $workSettingsModel = new CompanyWorkSettingsModel();
         
-        $employees = $employeesModel->findAll();
+        if ($departmentId !== null) {
+            $employees = $employeesModel->where('department_id', $departmentId)->findAll();
+        } else {
+            $employees = $employeesModel->findAll();
+        }
         
         $workSettings = $workSettingsModel->getWorkSettings();
         $workingDays = $workSettingsModel->getWorkingDaysArray();
@@ -118,8 +171,20 @@ class WorkEntriesModel extends Model
             return false;
         }
 
-        $currentMonthYear = (new \DateTime('now'))->format('Y-m');
-        if ($start->format('Y-m') !== $currentMonthYear || $endInclusive->format('Y-m') !== $currentMonthYear) {
+        $batchData = [
+            'hash_id'       => $this->generateUniqueBatchHashId(),
+            'start_date'    => $start->format('Y-m-d'),
+            'end_date'      => $endInclusive->format('Y-m-d'),
+            'department_id' => $departmentId,
+            'generated_by'  => $generatedBy,
+            'generated_at'  => date('Y-m-d H:i:s'),
+            'created_at'    => date('Y-m-d H:i:s'),
+            'updated_at'    => date('Y-m-d H:i:s'),
+        ];
+
+        $this->db->table('work_entry_batches')->insert($batchData);
+        $workEntryBatchId = (int) $this->db->insertID();
+        if ($workEntryBatchId <= 0) {
             return false;
         }
 
@@ -163,7 +228,15 @@ class WorkEntriesModel extends Model
             }
 
             if ($terminatedDateObj instanceof \DateTime) {
-                if ($terminatedDateObj->format('Y-m') !== $currentMonthYear) {
+                // Terminated employees can still have work entries generated within the selected range,
+                // as long as their termination date is not before the selected start date.
+                $rangeStart = clone $start;
+                $rangeStart->setTime(0, 0, 0);
+
+                $terminatedAt = clone $terminatedDateObj;
+                $terminatedAt->setTime(0, 0, 0);
+
+                if ($terminatedAt < $rangeStart) {
                     continue;
                 }
             } elseif (strtolower(trim((string) ($employee->employment_status ?? ''))) === 'terminated') {
@@ -196,11 +269,17 @@ class WorkEntriesModel extends Model
                     if ($existingEmploymentStatus === '') {
                         $existingEmploymentStatus = 'Active';
                     }
+                    $updateData = [
+                        'work_entry_batch_id' => $workEntryBatchId,
+                    ];
+
                     if ($existingEmploymentStatus !== $employmentStatus) {
-                        $this->where('id', $existing->id)
-                            ->set(['employment_status' => $employmentStatus])
-                            ->update();
+                        $updateData['employment_status'] = $employmentStatus;
                     }
+
+                    $this->where('id', $existing->id)
+                        ->set($updateData)
+                        ->update();
                     continue; 
                 }
 
@@ -236,6 +315,7 @@ class WorkEntriesModel extends Model
                   $workEntry = [
                       'hash_id' => $this->generateUniqueHashId(),
                       'employee_id' => $employee->id,
+                      'work_entry_batch_id' => $workEntryBatchId,
                       'date' => $dateString,
                       'timetable' => $isWorkingDay ? 'OfficeH' : 'OFF',
                       'on_duty' => $isWorkingDay ? $workSettings->work_start_time : null,
@@ -271,6 +351,184 @@ class WorkEntriesModel extends Model
         return true;
     }
 
+    public function generateMissingWorkEntriesForBatch(int $workEntryBatchId, ?int $departmentId = null, ?int $generatedBy = null): bool
+    {
+        $employeesModel = new EmployeesModel();
+        $workSettingsModel = new CompanyWorkSettingsModel();
+
+        $batch = $this->db->table('work_entry_batches')
+            ->select('id, start_date, end_date, department_id')
+            ->where('id', $workEntryBatchId)
+            ->get()
+            ->getRowObject();
+
+        if (! $batch) {
+            return false;
+        }
+
+        if ($departmentId !== null && (int) ($batch->department_id ?? 0) !== $departmentId) {
+            return false;
+        }
+
+        $workSettings = $workSettingsModel->getWorkSettings();
+        $workingDays = $workSettingsModel->getWorkingDaysArray();
+
+        if (! $workSettings) {
+            return false;
+        }
+
+        $batchStartRaw = (string) ($batch->start_date ?? '');
+        $batchEndRaw = (string) ($batch->end_date ?? '');
+        if ($batchStartRaw === '' || $batchEndRaw === '') {
+            return false;
+        }
+
+        try {
+            $start = new \DateTime($batchStartRaw);
+            $endInclusive = new \DateTime($batchEndRaw);
+        } catch (\Throwable $e) {
+            return false;
+        }
+
+        if ($departmentId !== null) {
+            $employees = $employeesModel->where('department_id', $departmentId)->findAll();
+        } else {
+            $employees = $employeesModel->findAll();
+        }
+
+        $interval = new \DateInterval('P1D');
+
+        foreach ($employees as $employee) {
+            $hireDateObj = null;
+            $terminatedDateObj = null;
+
+            $hireDate = trim((string) ($employee->hire_date ?? ''));
+            if (in_array($hireDate, ['0000-00-00', '0000-00-00 00:00:00'], true)) {
+                $hireDate = '';
+            }
+            if ($hireDate !== '') {
+                try {
+                    $hireDateObj = new \DateTime($hireDate);
+                } catch (\Throwable $e) {
+                    $hireDateObj = null;
+                    $hireDate = '';
+                }
+            }
+
+            $terminatedDate = trim((string) ($employee->terminated_date ?? ''));
+            if (in_array($terminatedDate, ['0000-00-00', '0000-00-00 00:00:00'], true)) {
+                $terminatedDate = '';
+            }
+            if ($terminatedDate !== '') {
+                try {
+                    $terminatedDateObj = new \DateTime($terminatedDate);
+                    if ($hireDateObj instanceof \DateTime && $terminatedDateObj < $hireDateObj) {
+                        $terminatedDateObj = null;
+                    }
+                } catch (\Throwable $e) {
+                    $terminatedDateObj = null;
+                }
+            }
+
+            $employeeStart = clone $start;
+            if ($hireDateObj instanceof \DateTime && $hireDateObj > $employeeStart) {
+                $employeeStart = clone $hireDateObj;
+            }
+
+            $employeeEndInclusive = clone $endInclusive;
+            if ($terminatedDateObj instanceof \DateTime && $terminatedDateObj < $employeeEndInclusive) {
+                $employeeEndInclusive = clone $terminatedDateObj;
+            }
+
+            if ($employeeStart > $employeeEndInclusive) {
+                continue;
+            }
+
+            $employeeEndExclusive = clone $employeeEndInclusive;
+            $employeeEndExclusive->modify('+1 day');
+
+            $period = new \DatePeriod($employeeStart, $interval, $employeeEndExclusive);
+
+            foreach ($period as $date) {
+                $dateString = $date->format('Y-m-d');
+                $dayOfWeek = $date->format('D');
+
+                $existing = $this->where([
+                    'employee_id' => $employee->id,
+                    'date' => $dateString,
+                ])->first();
+
+                if ($existing) {
+                    continue;
+                }
+
+                $isWorkingDay = in_array($dayOfWeek, $workingDays);
+                $isWeekend = ! $isWorkingDay;
+                $isHoliday = false;
+
+                $dayWorkTimes = $workSettingsModel->getWorkTimesForDay($dayOfWeek);
+                $expectedHours = $isWorkingDay ? $workSettingsModel->getWorkDurationMinutes($dayOfWeek) / 60 : 0;
+
+                $defaultClockIn = null;
+                $defaultClockOut = null;
+                $actualWorkHours = 0;
+
+                if ($isWorkingDay) {
+                    $defaultClockIn = $dayWorkTimes['start_time'];
+                    $defaultClockOut = $dayWorkTimes['end_time'];
+                    $actualWorkHours = $expectedHours;
+                }
+
+                $workEntry = [
+                    'hash_id' => $this->generateUniqueHashId(),
+                    'employee_id' => $employee->id,
+                    'work_entry_batch_id' => $workEntryBatchId,
+                    'date' => $dateString,
+                    'timetable' => $isWorkingDay ? 'OfficeH' : 'OFF',
+                    'on_duty' => $isWorkingDay ? $workSettings->work_start_time : null,
+                    'off_duty' => $isWorkingDay ? $workSettings->work_end_time : null,
+                    'clock_in' => $defaultClockIn,
+                    'clock_out' => $defaultClockOut,
+                    'normal' => $expectedHours,
+                    'real_time' => $actualWorkHours,
+                    'late_minutes' => 0,
+                    'early_minutes' => 0,
+                    'absent' => false,
+                    'work_time' => $actualWorkHours,
+                    'exception' => null,
+                    'overtime_time' => 0,
+                    'normal_days_overtime' => 0,
+                    'weekend_overtime' => 0,
+                    'holiday_overtime' => 0,
+                    'night_overtime' => 0,
+                    'is_weekend' => $isWeekend,
+                    'is_holiday' => $isHoliday,
+                    'normal_days' => $isWorkingDay ? 1 : 0,
+                    'calculated_hours' => $actualWorkHours,
+                    'calculated_overtime_hours' => 0,
+                    'status' => 'Logged',
+                    'employment_status' => 'Active',
+                    'approved_by' => null,
+                    'approved_at' => null,
+                ];
+
+                $this->insert($workEntry);
+            }
+        }
+
+        if ($generatedBy !== null) {
+            $this->db->table('work_entry_batches')
+                ->where('id', $workEntryBatchId)
+                ->update([
+                    'generated_by' => $generatedBy,
+                    'generated_at' => date('Y-m-d H:i:s'),
+                    'updated_at' => date('Y-m-d H:i:s'),
+                ]);
+        }
+
+        return true;
+    }
+
     /**
      * Get work entries for a specific month and year with employee and department info
      * used for the Work Entries calendar.
@@ -279,19 +537,27 @@ class WorkEntriesModel extends Model
      * @param int $month
      * @return array
      */
-    public function getCalendarEntriesByMonth(int $year, int $month): array
+    public function getCalendarEntriesByMonth(int $year, int $month, ?int $departmentId = null): array
     {
         $this->resetQuery();
 
-        return $this
+        $builder = $this
             ->select('work_entries.*, u.first_name, u.last_name as father_name,
                       employees.employee_code, employees.employee_number, employees.department_id,
-                      departments.title as department_name')
+                      departments.title as department_name,
+                      web.start_date as batch_start_date, web.end_date as batch_end_date')
             ->join('employees', 'employees.id = work_entries.employee_id', 'left')
             ->join('users u', 'u.id = employees.user_id', 'left')
             ->join('departments', 'departments.id = employees.department_id', 'left')
+            ->join('work_entry_batches web', 'web.id = work_entries.work_entry_batch_id', 'left')
             ->where('YEAR(work_entries.date)', $year)
-            ->where('MONTH(work_entries.date)', $month)
+            ->where('MONTH(work_entries.date)', $month);
+
+        if ($departmentId !== null) {
+            $builder->where('employees.department_id', $departmentId);
+        }
+
+        return $builder
             ->orderBy('u.first_name, work_entries.date')
             ->findAll();
     }
@@ -301,17 +567,22 @@ class WorkEntriesModel extends Model
      *
      * @return array
      */
-    public function getWorkEntriesStats(int $year, int $month): array
+    public function getWorkEntriesStats(int $year, int $month, ?int $departmentId = null): array
     {
         $baseDate  = sprintf('%04d-%02d-01', $year, $month);
         $startDate = date('Y-m-01', strtotime($baseDate));
         $endDate   = date('Y-m-t', strtotime($baseDate));
 
-        $countDistinctEmployees = function (callable $configure) use ($startDate, $endDate): int {
+        $countDistinctEmployees = function (callable $configure) use ($startDate, $endDate, $departmentId): int {
             $builder = $this->db->table($this->table)
                 ->select('COUNT(DISTINCT employee_id) AS cnt', false)
                 ->where('date >=', $startDate)
                 ->where('date <=', $endDate);
+
+            if ($departmentId !== null) {
+                $builder->join('employees', 'employees.id = work_entries.employee_id', 'left')
+                    ->where('employees.department_id', $departmentId);
+            }
 
             $configure($builder);
 
@@ -363,6 +634,110 @@ class WorkEntriesModel extends Model
 
         $builder = $this->where('date >=', $startDate)
             ->where('date <=', $endDate)
+            ->where('status', 'Logged');
+
+        if ($departmentId !== null) {
+            $rows = $this->db->table('employees')
+                ->select('id')
+                ->where('department_id', $departmentId)
+                ->get()
+                ->getResultArray();
+
+            $employeeIds = array_map(static fn ($r) => (int) $r['id'], $rows);
+
+            if (empty($employeeIds)) {
+                return [];
+            }
+
+            $builder->whereIn('employee_id', $employeeIds);
+        }
+
+        return $builder->findAll();
+    }
+
+    public function getApprovedEntriesForBatch(int $batchId, ?int $departmentId = null): array
+    {
+        $this->resetQuery();
+
+        $builder = $this->where('work_entry_batch_id', $batchId)
+            ->where('status', 'Approved');
+
+        if ($departmentId !== null) {
+            $rows = $this->db->table('employees')
+                ->select('id')
+                ->where('department_id', $departmentId)
+                ->get()
+                ->getResultArray();
+
+            $employeeIds = array_map(static fn ($r) => (int) $r['id'], $rows);
+
+            if (empty($employeeIds)) {
+                return [];
+            }
+
+            $builder->whereIn('employee_id', $employeeIds);
+        }
+
+        return $builder->findAll();
+    }
+
+    public function batchHasPendingEntries(int $batchId, ?int $departmentId = null): bool
+    {
+        $this->resetQuery();
+
+        $builder = $this->where('work_entry_batch_id', $batchId)
+            ->where('status', 'Logged');
+
+        if ($departmentId !== null) {
+            $rows = $this->db->table('employees')
+                ->select('id')
+                ->where('department_id', $departmentId)
+                ->get()
+                ->getResultArray();
+
+            $employeeIds = array_map(static fn ($r) => (int) $r['id'], $rows);
+
+            if (empty($employeeIds)) {
+                return false;
+            }
+
+            $builder->whereIn('employee_id', $employeeIds);
+        }
+
+        return (int) $builder->countAllResults() > 0;
+    }
+
+    public function batchHasApprovedEntries(int $batchId, ?int $departmentId = null): bool
+    {
+        $this->resetQuery();
+
+        $builder = $this->where('work_entry_batch_id', $batchId)
+            ->where('status', 'Approved');
+
+        if ($departmentId !== null) {
+            $rows = $this->db->table('employees')
+                ->select('id')
+                ->where('department_id', $departmentId)
+                ->get()
+                ->getResultArray();
+
+            $employeeIds = array_map(static fn ($r) => (int) $r['id'], $rows);
+
+            if (empty($employeeIds)) {
+                return false;
+            }
+
+            $builder->whereIn('employee_id', $employeeIds);
+        }
+
+        return (int) $builder->countAllResults() > 0;
+    }
+
+    public function getPendingEntriesForBatch(int $batchId, ?int $departmentId = null): array
+    {
+        $this->resetQuery();
+
+        $builder = $this->where('work_entry_batch_id', $batchId)
             ->where('status', 'Logged');
 
         if ($departmentId !== null) {
@@ -490,6 +865,19 @@ class WorkEntriesModel extends Model
             $hashId = bin2hex($randomBytes);
         } while ($this->where('hash_id', $hashId)->first());
         
+        return $hashId;
+    }
+
+    private function generateUniqueBatchHashId(): string
+    {
+        do {
+            $randomBytes = random_bytes(9);
+            $hashId = bin2hex($randomBytes);
+
+            $builder = $this->db->table('work_entry_batches');
+            $exists = (int) $builder->where('hash_id', $hashId)->countAllResults();
+        } while ($exists > 0);
+
         return $hashId;
     }
 }

@@ -204,6 +204,18 @@ class PayrollSheetsModel extends Model
                    ->findAll();
     }
 
+    public function getEmployeeHistoryWithPeriod(int $employeeId, int $limit = 24): array
+    {
+        return $this->db->table('payroll_sheets ps')
+            ->select('ps.id, ps.hash_id, ps.basic_salary, ps.overtime_pay, ps.commission_and_incentive, ps.gross_pay, ps.taxable_income, ps.income_tax, ps.pension_employee_amount, ps.other_deductions, ps.total_deductions, ps.net_pay, ps.status, ps.created_at, pp.period_name, pp.start_date, pp.end_date')
+            ->join('payroll_periods pp', 'pp.id = ps.payroll_period_id')
+            ->where('ps.employee_id', $employeeId)
+            ->orderBy('pp.start_date', 'DESC')
+            ->limit($limit)
+            ->get()
+            ->getResultArray();
+    }
+
     /**
      * Check if payroll sheet exists for employee in period
      */
@@ -323,7 +335,7 @@ class PayrollSheetsModel extends Model
         $builder = $this->db->table('payroll_sheets ps');
 
         $builder->select('ps.*, 
-            u.first_name, u.last_name as father_name, "" as grand_father_name,
+            u.first_name, u.last_name as father_name, e.grand_father_name,
             e.tin_number, e.hire_date as employment_date, e.branch_id,
             br.branch_name,
             d.title as department_name,
@@ -416,6 +428,68 @@ class PayrollSheetsModel extends Model
             ->getRow();
     }
 
+    public function getBenefitSnapshotsForSheets(array $sheetIds): array
+    {
+        if (empty($sheetIds)) {
+            return [];
+        }
+
+        return $this->db->table('payroll_sheet_benefits psb')
+            ->select('psb.payroll_sheet_id, psb.employee_id, psb.benefit_name, psb.amount, psb.is_taxable')
+            ->whereIn('psb.payroll_sheet_id', $sheetIds)
+            ->orderBy('psb.benefit_name', 'ASC')
+            ->get()
+            ->getResult();
+    }
+
+    public function getBenefitTypeNamesFromSnapshots(array $sheetIds): array
+    {
+        if (empty($sheetIds)) {
+            return [];
+        }
+
+        $rows = $this->db->table('payroll_sheet_benefits psb')
+            ->select('psb.benefit_name')
+            ->whereIn('psb.payroll_sheet_id', $sheetIds)
+            ->groupBy('psb.benefit_name')
+            ->orderBy('psb.benefit_name', 'ASC')
+            ->get()
+            ->getResultArray();
+
+        return array_column($rows, 'benefit_name');
+    }
+
+    public function getDeductionSnapshotsForSheets(array $sheetIds): array
+    {
+        if (empty($sheetIds)) {
+            return [];
+        }
+
+        return $this->db->table('payroll_sheet_deductions psd')
+            ->select('psd.payroll_sheet_id, psd.employee_id, psd.deduction_name, psd.amount')
+            ->whereIn('psd.payroll_sheet_id', $sheetIds)
+            ->orderBy('psd.deduction_name', 'ASC')
+            ->get()
+            ->getResult();
+    }
+
+    public function getDeductionTypeNamesFromSnapshots(array $sheetIds): array
+    {
+        if (empty($sheetIds)) {
+            return [];
+        }
+
+        $rows = $this->db->table('payroll_sheet_deductions psd')
+            ->select('psd.deduction_name')
+            ->whereIn('psd.payroll_sheet_id', $sheetIds)
+            ->groupBy('psd.deduction_name')
+            ->orderBy('psd.deduction_name', 'ASC')
+            ->get()
+            ->getResultArray();
+
+        return array_column($rows, 'deduction_name');
+    }
+
     /**
      * Get active benefits for employees within a period range.
      */
@@ -426,10 +500,29 @@ class PayrollSheetsModel extends Model
         }
 
         return $this->db->table('employee_benefits eb')
-            ->select('eb.employee_id, bt.name as benefit_name, COALESCE(NULLIF(eb.amount, 0), bt.default_amount) as amount, bt.is_taxable, bt.calculation_method, bt.percentage_rate, bt.default_amount')
+            ->select(
+                "eb.employee_id,
+                bt.name as benefit_name,
+                CASE
+                    WHEN LOWER(TRIM(COALESCE(bt.calculation_method, ''))) = 'percentage' THEN
+                        CASE
+                            WHEN LOWER(TRIM(COALESCE(NULLIF(bt.percentage_base, ''), 'basic_salary'))) IN ('basic_salary', 'n/a', 'na') THEN
+                                (COALESCE(e.basic_salary, 0) * COALESCE(bt.percentage_rate, 0)) / 100
+                            ELSE 0
+                        END
+                    ELSE COALESCE(NULLIF(eb.amount, 0), bt.default_amount)
+                END as amount,
+                bt.is_taxable,
+                bt.calculation_method,
+                bt.percentage_rate,
+                bt.percentage_base,
+                bt.default_amount"
+            )
             ->join('benefit_types bt', 'bt.id = eb.benefit_type_id')
+            ->join('employees e', 'e.id = eb.employee_id', 'left')
             ->whereIn('eb.employee_id', $employeeIds)
             ->where('eb.status', 'Active')
+            ->where('eb.deleted_at IS NULL')
             ->where('eb.effective_date <=', $endDate)
             ->groupStart()
                 ->where('eb.end_date >=', $startDate)
@@ -474,6 +567,7 @@ class PayrollSheetsModel extends Model
             ->join('benefit_types bt', 'bt.id = eb.benefit_type_id')
             ->whereIn('eb.employee_id', $employeeIds)
             ->where('eb.status', 'Active')
+             ->where('deleted_at IS NULL')
             ->where('eb.effective_date <=', $endDate)
             ->groupStart()
                 ->where('eb.end_date >=', $startDate)
@@ -494,6 +588,7 @@ class PayrollSheetsModel extends Model
             ->join('benefit_types bt', 'bt.id = eb.benefit_type_id')
             ->whereIn('eb.employee_id', $employeeIds)
             ->where('eb.status', 'Active')
+             ->where('deleted_at IS NULL')
             ->where('eb.effective_date <=', $endDate)
             ->groupStart()
                 ->where('eb.end_date >=', $startDate)

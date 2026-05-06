@@ -31,6 +31,8 @@ return [
     'grade'       => 'Grade',
     'level'       => 'Level',
     'salary'      => 'Salary',
+    'base'      => 'Base',
+    'celling'      => 'Celling',
     'department'  => 'Department',
     'selectDepartment'  => 'Select department',
     'isActive'    => 'Active',

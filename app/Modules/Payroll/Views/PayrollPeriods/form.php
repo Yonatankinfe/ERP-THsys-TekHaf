@@ -69,6 +69,33 @@
                         </div>
 
                         <div class="row">
+                            <div class="col-md-12 mb-3">
+                                <label for="work_entry_batch_id" class="form-label">Work entry range</label>
+                                <select class="form-select" id="work_entry_batch_id" name="work_entry_batch_id" onchange="applyBatchToPeriod()">
+                                    <option value="" <?= old('work_entry_batch_id', '') === '' ? 'selected' : '' ?>>Manual (use dates below)</option>
+                                    <?php if (! empty($workEntryBatches ?? [])): ?>
+                                        <?php foreach (($workEntryBatches ?? []) as $batch): ?>
+                                            <?php
+                                                $batchId = (int) ($batch->id ?? 0);
+                                                $batchStart = (string) ($batch->start_date ?? '');
+                                                $batchEnd = (string) ($batch->end_date ?? '');
+                                                $label = $batchStart !== '' && $batchEnd !== '' ? ($batchStart . ' to ' . $batchEnd) : ('Batch #' . $batchId);
+                                            ?>
+                                            <option
+                                                value="<?= $batchId ?>"
+                                                data-start="<?= esc($batchStart) ?>"
+                                                data-end="<?= esc($batchEnd) ?>"
+                                                <?= (string) old('work_entry_batch_id', '') === (string) $batchId ? 'selected' : '' ?>
+                                            >
+                                                <?= esc($label) ?>
+                                            </option>
+                                        <?php endforeach; ?>
+                                    <?php endif; ?>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="row">
                             <!-- Period Year -->
                             <div class="col-md-6 mb-3">
                                 <label for="period_year" class="form-label"><?= lang('PayrollPeriods.year') ?> <span class="text-danger">*</span></label>
@@ -167,10 +194,45 @@ document.addEventListener('DOMContentLoaded', function() {
         updatePeriodName();
     updateDateRange();
     updatePeriodSummary();
+    applyBatchToPeriod();
     
     document.getElementById('start_date').addEventListener('change', updatePeriodSummary);
     document.getElementById('end_date').addEventListener('change', updatePeriodSummary);
 });
+
+function applyBatchToPeriod() {
+    const batchSelect = document.getElementById('work_entry_batch_id');
+    const startDateInput = document.getElementById('start_date');
+    const endDateInput = document.getElementById('end_date');
+    const yearSelect = document.getElementById('period_year');
+    const monthSelect = document.getElementById('period_month');
+
+    if (!batchSelect || !startDateInput || !endDateInput || !yearSelect || !monthSelect) {
+        return;
+    }
+
+    const selectedOption = batchSelect.options[batchSelect.selectedIndex];
+    const start = selectedOption ? (selectedOption.getAttribute('data-start') || '') : '';
+    const end = selectedOption ? (selectedOption.getAttribute('data-end') || '') : '';
+
+    const usingBatch = batchSelect.value && start !== '' && end !== '';
+    if (usingBatch) {
+        startDateInput.value = start;
+        endDateInput.value = end;
+
+        const startDate = new Date(start);
+        if (!isNaN(startDate.getTime())) {
+            yearSelect.value = startDate.getFullYear();
+            monthSelect.value = startDate.getMonth() + 1;
+        }
+    }
+
+    startDateInput.readOnly = usingBatch;
+    endDateInput.readOnly = usingBatch;
+
+    updatePeriodName();
+    updatePeriodSummary();
+}
 
 function updatePeriodName() {
     const yearSelect = document.getElementById('period_year');
@@ -200,6 +262,11 @@ function updatePeriodName() {
 }
 
 function updateDateRange() {
+    const batchSelect = document.getElementById('work_entry_batch_id');
+    if (batchSelect && batchSelect.value) {
+        return;
+    }
+
     const yearSelect = document.getElementById('period_year');
     const monthSelect = document.getElementById('period_month');
     const startDateInput = document.getElementById('start_date');

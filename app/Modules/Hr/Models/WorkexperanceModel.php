@@ -5,12 +5,14 @@ namespace App\Modules\Hr\Models;
 use CodeIgniter\Model;
 
 // WorkExperienceModel
+// The correct spell must be WorkExperienceModel
+// MUST BE CHANGE WorkExperienceModel
 class WorkexperanceModel extends Model
 {
     protected $table          = 'work_experience';
     protected $primaryKey     = 'id';
     protected $returnType     = 'array'; // Changed to object if needed Signup::class
-    protected $useSoftDeletes = true;
+    protected $useSoftDeletes = false;
 
     protected $allowedFields = [
         'id',
@@ -28,11 +30,7 @@ class WorkexperanceModel extends Model
     protected $updatedField   = 'updated_at';
     protected $deletedField   = 'deleted_at';
 
-    protected $validationRules = [
-        
-        
-
-    ];
+    protected $validationRules = [];
 
     /**
      * getByApplicantID
@@ -76,7 +74,5 @@ class WorkexperanceModel extends Model
     public function __construct()
     {
         parent::__construct();
-    }
-
-  
+    }  
 }

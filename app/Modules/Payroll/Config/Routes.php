@@ -119,7 +119,10 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Payroll\Controllers'], s
         $routes->group('work-entries', static function ($routes) {
             $routes->get('/', 'WorkEntriesController::index', ['as' => 'payroll-work-entries-list']);
             $routes->get('generate-modal', 'WorkEntriesController::loadGenerateModal', ['as' => 'payroll-work-entries-generate-modal']);
+            $routes->get('regenerate-modal', 'WorkEntriesController::loadRegenerateModal', ['as' => 'payroll-work-entries-regenerate-modal']);
             $routes->get('mass-approve-modal', 'WorkEntriesController::massApproveModal', ['as' => 'payroll-work-entries-mass-approve-modal']);
+            $routes->get('mass-unapprove-modal', 'WorkEntriesController::massUnapproveModal', ['as' => 'payroll-work-entries-mass-unapprove-modal']);
+            $routes->post('mass-unapprove', 'WorkEntriesController::massUnapprove', ['as' => 'payroll-work-entries-mass-unapprove']);
             $routes->get('employee-approve-modal', 'WorkEntriesController::employeeApproveModal', ['as' => 'payroll-work-entries-employee-approve-modal']);
             $routes->post('generate', 'WorkEntriesController::generateEntries', ['as' => 'payroll-work-entries-generate']);
             $routes->get('show/(:segment)', 'WorkEntriesController::show/$1', ['as' => 'payroll-work-entries-show']);
@@ -181,7 +184,7 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Payroll\Controllers'], s
             $routes->post('delete-payroll-sheet/(:segment)', 'PayrollPeriodsController::deletePayrollSheet/$1');
             $routes->get('delete-payroll-sheet-modal/(:segment)', 'PayrollPeriodsController::deletePayrollSheetModal/$1');
             $routes->get('regenerate-sheet-modal/(:segment)', 'PayrollPeriodsController::regenerateSheetModal/$1');
-            $routes->post('regenerate-payroll-sheet/(:segment)', 'PayrollPeriodsController::regeneratePayrollSheet/$1');
+            $routes->match(['GET', 'POST'], 'regenerate-payroll-sheet/(:segment)', 'PayrollPeriodsController::regeneratePayrollSheet/$1');
             $routes->get('edit-sheet-modal/(:segment)', 'PayrollPeriodsController::editSheetModal/$1');
             $routes->post('update-payroll-sheet/(:segment)', 'PayrollPeriodsController::updatePayrollSheet/$1');
         });
@@ -193,6 +196,9 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Payroll\Controllers'], s
             $routes->get('/', 'PayrollReportsController::index');
             $routes->get('export/(:segment)', 'PayrollReportsController::export/$1');
             $routes->get('print/(:segment)/(:segment)', 'PayrollReportsController::print/$1/$2');
+
+            $routes->get('print-bank-letter/(:segment)/(:num)', 'PayrollReportsController::printBankLetter/$1/$2');
+            $routes->get('print-bank-letters/(:segment)', 'PayrollReportsController::printBankLetters/$1');
             
             $routes->get('analytics/summary', 'PayrollReportsController::analyticsSummary');
             $routes->get('analytics/gross-pay-trend', 'PayrollReportsController::analyticsGrossPayTrend');

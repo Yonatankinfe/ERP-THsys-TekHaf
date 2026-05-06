@@ -84,6 +84,7 @@ class StoreRequisitionController extends AdminController
     {
 
         $departments = $this->srModel->getDepartmentsForFilters();
+        $vehicles = $this->srModel->getVehiclesForFilters();
         $requisitionsToday = $this->srModel->getRequisitionsToday();
         $requisitions7Days = $this->srModel->getRequisitionsLast7Days();
         $requisitions30Days = $this->srModel->getRequisitionsLast30Days();
@@ -95,6 +96,7 @@ class StoreRequisitionController extends AdminController
                 'requisitions7Days' => $requisitions7Days,
                 'requisitions30Days' => $requisitions30Days,
                 'departments' => $departments,
+                'vehicles' => $vehicles,
                 'adminLink' => $this->adminLink,
                 'backLink' => $this->backLink,
             ]; 
@@ -193,6 +195,7 @@ class StoreRequisitionController extends AdminController
             'start_date' => $request->getGet('start_date'),
             'end_date' => $request->getGet('end_date'),
             'department_name' => $request->getGet('department_name'),
+            'vehicleId' => $request->getGet('vehicleId'),
             'requested_by_user_id' => $request->getGet('requested_by_user_id'),
             'approval_status' => $request->getGet('approvalStatus'),
             'item_search' => $request->getGet('item_search'),
@@ -681,9 +684,9 @@ class StoreRequisitionController extends AdminController
      */
     public function show($hashId)
     {
-
         $currentUser = auth()->user();
         $currentUserId = intval(auth()->id());
+        $db = \Config\Database::connect();
 
         $hasViewPermission = $currentUser->can('storerequisitions.view');
         $hasEditPermission = $currentUser->can('storerequisitions.edit');
@@ -718,13 +721,24 @@ class StoreRequisitionController extends AdminController
         // 2. Check if the logged-in user is the assigned supervisor for this request
         $isSupervisor = $this->employeeModel->checkIsSupervisor($requisition->requested_by_user_id, $this->authId);
 
+        $employee = $db->table('employees')->where('user_id', $this->authId)->get()->getRow();
+        
+        $managedDeptIds = [];
+        if ($employee) {
+            // Use your existing logic to find departments where this employee is the head
+            $deptModel = new \App\Modules\Departments\Models\DepartmentsModel();
+            $departments = $deptModel->getDepartmentsByHeadEmployeeId($employee->id);
+            foreach ($departments as $dept) {
+                $managedDeptIds[] = $dept->id;
+            }
+        }
+
         // 3. Update the condition to allow Admin, Superadmin, the Requester, OR the Supervisor
-        if (!$hasAllAccess && !$itsMe && !$isSupervisor) {
+        if (!$hasAllAccess && !$itsMe && !$isSupervisor && !$managedDeptIds) {
             return redirect()
                 ->to(ADMIN_AREA)
                 ->with('error', lang('Bonfire.notAuthorized'));
         }
-
 
         // 
         $items = $this->srItemModel->getItemsForSRWithRelations(
@@ -760,8 +774,9 @@ class StoreRequisitionController extends AdminController
                 'purchaseRequisition' => $purchaseRequisition,
                 'user' => $user,
                 'supervisor' => $supervisor,
-                'company' => $company,
                 'isSupervisor' => $isSupervisor,
+                'managedDeptIds' => $managedDeptIds,
+                'company' => $company,
                 'adminLink' => $this->adminLink,
                 'backLink' => $this->backLink,
             ];

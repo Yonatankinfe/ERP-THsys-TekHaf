@@ -1,3 +1,21 @@
+<?php
+    $batchesById = [];
+    foreach (($calendarData['batches'] ?? []) as $b) {
+        $id = (int) ($b['id'] ?? 0);
+        if ($id > 0) {
+            $batchesById[$id] = $b;
+        }
+    }
+
+    $palette = ['primary', 'success', 'warning', 'info', 'danger', 'secondary', 'dark'];
+    $batchColorById = [];
+    $batchIds = array_keys($batchesById);
+    sort($batchIds);
+    foreach ($batchIds as $i => $id) {
+        $batchColorById[$id] = $palette[(($id - 1) % count($palette) + count($palette)) % count($palette)];
+    }
+?>
+
 <div class="table-responsive">
     <table class="table table-borderless mb-0">
         <thead class="bg-light">
@@ -8,14 +26,23 @@
                         $date = sprintf('%04d-%02d-%02d', $calendarData['year'], $calendarData['month'], $day);
                         $dayOfWeek = date('D', strtotime($date));
                         $isWeekend = in_array($dayOfWeek, ['Sat', 'Sun']);
+
+                        $batchId = (int) (($calendarData['batchByDay'][$day] ?? 0));
+                        $batchColor = $batchId > 0 ? ($batchColorById[$batchId] ?? 'secondary') : '';
+                        $batchStart = $batchId > 0 ? (string) (($batchesById[$batchId]['start_date'] ?? '') ?? '') : '';
+                        $batchEnd = $batchId > 0 ? (string) (($batchesById[$batchId]['end_date'] ?? '') ?? '') : '';
+                        $batchTitle = ($batchId > 0 && $batchStart !== '' && $batchEnd !== '')
+                            ? ('Batch ' . $batchStart . ' to ' . $batchEnd)
+                            : ($batchId > 0 ? ('Batch #' . $batchId) : '');
                     ?>
-                    <th class="text-center px-2 py-3 <?= $isWeekend ? 'bg-light text-muted' : '' ?>" style="min-width: 40px;">
+                    <th class="text-center px-2 py-3 <?= $batchId > 0 ? ('bg-' . esc($batchColor) . ' bg-opacity-10') : '' ?>" style="min-width: 40px;" <?= $batchTitle !== '' ? 'title="' . esc($batchTitle) . '"' : '' ?>>
                         <div class="small fw-medium"><?= $day ?></div>
                         <div class="text-muted" style="font-size: 0.75rem;"><?= $dayOfWeek ?></div>
                     </th>
                 <?php endfor; ?>
             </tr>
         </thead>
+
         <tbody>
             <?php if (!empty($calendarData['employees'])): ?>
                 <?php foreach ($calendarData['employees'] as $employee): ?>
@@ -26,6 +53,7 @@
                         data-department="<?= esc($employee['department_id'] ?? '') ?>"
                         data-department-name="<?= esc($employee['department_name'] ?? '') ?>">
                         <td class="px-4 py-2 align-middle">
+
                             <?php
                                 $hasOnhold = false;
                                 foreach (($employee['entries'] ?? []) as $entryRow) {
@@ -35,26 +63,41 @@
                                     }
                                 }
                             ?>
-                            <a class="fw-medium position-relative d-inline-block text-primary text-decoration-underline" role="button" tabindex="0" style="cursor: pointer;" onclick="loadEmployeeApproveModal('<?= esc($employee['id']) ?>')" title="Click to view/approve this employee's work entries">
-                                <?= esc(mb_strtoupper((string) ($employee['name'] ?? ''), 'UTF-8')) ?>
-                                <?php if ($hasOnhold): ?>
-                                    <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-warning text-dark" style="font-size: 0.6rem; line-height: 1; padding: 1px 4px;">
-                                        !
-                                    </span>
-                                <?php endif; ?>
-                            </a>
+                            <?php if (auth()->user()->can('workentries.approve')): ?>
+                                <a class="fw-medium position-relative d-inline-block text-primary text-decoration-underline" role="button" tabindex="0" style="cursor: pointer;" onclick="loadEmployeeApproveModal('<?= esc($employee['id']) ?>')" title="Click to view/approve this employee's work entries">
+                                    <?= esc(mb_strtoupper((string) ($employee['name'] ?? ''), 'UTF-8')) ?>
+                                    <?php if ($hasOnhold): ?>
+                                        <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-warning text-dark" style="font-size: 0.6rem; line-height: 1; padding: 1px 4px;">
+                                            !
+                                        </span>
+                                    <?php endif; ?>
+                                </a>
+                            <?php else: ?>
+                                <div class="fw-medium position-relative d-inline-block">
+                                    <?= esc(mb_strtoupper((string) ($employee['name'] ?? ''), 'UTF-8')) ?>
+                                    <?php if ($hasOnhold): ?>
+                                        <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-warning text-dark" style="font-size: 0.6rem; line-height: 1; padding: 1px 4px;">
+                                            !
+                                        </span>
+                                    <?php endif; ?>
+                                </div>
+                            <?php endif; ?>
                             <div class="text-muted small">
                                 <?= esc($employee['employee_code'] ?? $employee['employee_number'] ?? lang('WorkEntries.noId')) ?>
                             </div>
                         </td>
+
                         <?php for ($day = 1; $day <= $calendarData['daysInMonth']; $day++): ?>
                             <?php 
                                 $date = sprintf('%04d-%02d-%02d', $calendarData['year'], $calendarData['month'], $day);
                                 $dayOfWeek = date('D', strtotime($date));
                                 $isWeekend = in_array($dayOfWeek, ['Sat', 'Sun']);
                                 $entry = $employee['entries'][$day] ?? null;
+
+                                $batchId = (int) (($calendarData['batchByDay'][$day] ?? 0));
+                                $batchColor = $batchId > 0 ? ($batchColorById[$batchId] ?? 'secondary') : '';
                             ?>
-                                <td class="text-center px-1 py-2 <?= $isWeekend ? 'bg-light' : '' ?>" 
+                                <td class="text-center px-1 py-2 <?= $batchId > 0 ? ('bg-' . esc($batchColor) . ' bg-opacity-10') : '' ?>" 
                                     style="min-width: 40px;"
                                     data-attendance-status="<?= $entry ? $entry->getAttendanceStatus() : 'none' ?>"
                                     data-has-overtime="<?= $entry && $entry->calculated_overtime_hours > 0 ? 'true' : 'false' ?>"
@@ -162,9 +205,11 @@
                     <td colspan="<?= $calendarData['daysInMonth'] + 1 ?>" class="text-center py-5 text-muted">
                         <i data-lucide="calendar-x" class="mb-2" style="width: 48px; height: 48px;"></i>
                         <div><?= lang('WorkEntries.noWorkEntriesFound') ?></div>
-                        <button type="button" class="btn btn-primary btn-sm mt-2" onclick="loadGenerateModal()">
-                            <?= lang('WorkEntries.generateWorkEntries') ?>
-                        </button>
+                        <?php if (auth()->user()->can('workentries.create')): ?>
+                            <button type="button" class="btn btn-primary btn-sm mt-2" onclick="loadGenerateModal()">
+                                <?= lang('WorkEntries.generateWorkEntries') ?>
+                            </button>
+                        <?php endif; ?>
                     </td>
                 </tr>
             <?php endif; ?>

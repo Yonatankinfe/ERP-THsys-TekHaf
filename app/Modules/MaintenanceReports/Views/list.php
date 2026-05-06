@@ -107,8 +107,6 @@
             chart.draw(data, google.charts.Line.convertOptions(options)); // convertOptions is important!
         }
 
-
-
         // numberOfMaintenanceRequestsOverTime
         function drawNumberOfMaintenanceRequestsOverTimeChart() {
             var chartData = JSON.parse('<?= $numberOfMaintenanceRequestsOverTimeData ?>');
@@ -146,15 +144,14 @@
 
             var options = {
                 chart: {
-                    title: '<?= esc($vehicleDowntimeHoursOverTimeTitle) ?>',
-                    subtitle: '<?= esc($vehicleDowntimeHoursOverTimeSubtitle) ?>'
+                    title: ' '                    
                 },
                 legend: { position: "none" },
                 hAxis: {
                     title: '<?= lang('MaintenanceReports.month') ?>',
                 },
                 vAxis: {
-                    title: '<?= lang('MaintenanceReports.totalDowntimeHours') ?>',
+                    title: '<?= lang('MaintenanceReports.totalNetDowntimeHours') ?>',
                     minValue: 0,
                     format: '0' // Downtime hours can be integers
                 },
@@ -209,14 +206,12 @@
                 <?= $top5MechanicsByCompletedRequestsChartData ?>
             );
 
-
             var options = {
 
                 chart: {
                     title: ' '
                     
-                },
-                
+                },                
                 bars: 'vertical', // Make it a vertical column chart
                 vAxis: {
                     title: '<?= lang('MaintenanceReports.numberOfRequests') ?>', // Vertical axis for count
@@ -349,7 +344,6 @@
 <x-page-head>
 <div class="row align-items-center mb-4">
     <div class="col">
-
         
         <h2><?= lang('MaintenanceReports.pageTitle') ?></h2>
     </div>
@@ -368,38 +362,42 @@
 
 </x-page-head>
 
-<div class="row mb-3 d-none">
+<div class="row mb-3 d-none3">
 
 <div class="col-12 col-lg-6 col-xl mb-3">
-<div class="card" >
+<div class="card border rounded-3 shadow-sm">
 <div class="card-body">
-<h6 class="card-title"><?= lang('MaintenanceReports.labelPast7Days') ?><br/><br/>
-<span class="h2">
-<?= short_number($past7DaysCount) ?> <?= lang('MaintenanceReports.verticalBar') ?> <?= short_number($past7DaysSum) ?>
-</span>
+<h6 class="card-title">Requests  
+<br><span class="card-subtitle font-weight-light text-sm">Past 7 days</span>  
+<br>
+<span class="h2"><?= short_number($past7DaysCount) ?></span>
 </h6>
 </div>
 </div>
 </div>
 
 <div class="col-12 col-lg-6 col-xl mb-3">
-<div class="card" >
+<div class="card border rounded-3 shadow-sm">
 <div class="card-body">
-<h6 class="card-title"><?= lang('MaintenanceReports.labelPast30Days') ?><br/><br/>
-<span class="h2">
-<?= short_number($past30DaysCount) ?> <?= lang('MaintenanceReports.verticalBar') ?> <?= short_number($past30DaysSum) ?>
-</span>
+<h6 class="card-title mb-1">Requests 
+<br>
+<span class="font-weight-light text-sm">Past 30 days</span>
+<br>
+<span class="h2"><?= short_number($past30DaysCount) ?></span>
 </h6>
 </div>
 </div>
 </div>
 
 <div class="col-12 col-lg-6 col-xl mb-3">
-<div class="card" >
+<div class="card border rounded-3 shadow-sm">
 <div class="card-body">
-<h6 class="card-title"><?= esc($rangeLabel) ?> (<?= $startDate ?> to <?= $endDate ?>)<br/><br/>
+<h6 class="card-title mb-1">Requests Vs Completed
+<br>
+<span class="font-weight-light text-sm"><?= esc($rangeLabel) ?> (<?= $startDate ?> to <?= $endDate ?>)</span>
+<br/>
 <span class="h2">
-<?= short_number($past90DaysCount) ?> <?= lang('MaintenanceReports.verticalBar') ?> <?= short_number($past90DaysSum) ?>
+<span data-bs-toggle="tooltip" data-bs-title="Requests"><?= short_number($past90DaysCountAllStatus) ?></span> <?= lang('MaintenanceReports.verticalBar') ?> <span data-bs-toggle="tooltip" data-bs-title="Completed"><?= short_number($past90DaysCountCompletedStatus) ?></span>
 </span>
 </h6>
 </div>
@@ -407,8 +405,6 @@
 </div>
 
 </div>
-
-
 
 <div class="row">
 <!-- Line Google Chart -->
@@ -423,7 +419,6 @@
 </div>
 
 </div>
-
 
 <div class="col-12 col-lg-5">
 <x-admin-box>
@@ -450,7 +445,7 @@
 
 <div class="col-12 col-lg-7">
 <x-admin-box>
-<h5><i class="fas fa-chart-line fa-fw mr-1"></i> <?= lang('MaintenanceReports.vehicleDowntimeHoursOverTime') ?> (<?= esc($rangeLabel) ?>)</h5>
+<h5><i class="fas fa-chart-line fa-fw mr-1"></i> <?= lang('MaintenanceReports.netVehicleDowntimeHours') ?> (<?= esc($rangeLabel) ?>)</h5>
 <p><?= esc($rangeLabel) ?> (<?= $startDate ?> to <?= $endDate ?>)</p>
 <div class="d-md-flex">
 <div class="p-1 flex-fill" style="overflow: hidden">              
@@ -473,9 +468,7 @@
 </x-admin-box>
 </div>
 
-
 <!-- Column Google Chart (Vertical Bar Chart) -->
-
 <div class="col-12 col-lg-7">
 <x-admin-box>
 <h5><i class="fas fa-chart-column fa-fw mr-1"></i> <?= esc($top5MechanicsByCompletedRequestsTitle) ?></h5>
@@ -490,7 +483,6 @@
 </div>
 </x-admin-box>
 </div>
-
 
 <div class="col-12 col-lg-5">
 <x-admin-box>
@@ -525,13 +517,11 @@
 </x-admin-box>
 </div>
 
-
 <div class="col-12 col-lg-6">
 <x-admin-box>
 
 <h5><i class="fas fa-table fa-fw mr-1"></i> <?= lang('MaintenanceReports.currentOpenMaintenanceRequests') ?></h5>
 <p><?= esc($rangeLabel) ?> (<?= $startDate ?> to <?= $endDate ?>)</p>
-
 
 <div class="row mb-2">
 
@@ -542,7 +532,7 @@
 <option value="Unassigned">Unassigned</option>
 <?php foreach ($mechanics as $mechanic): ?>
 <option value="<?= esc($mechanic['first_name'] . ' ' . $mechanic['last_name']) ?>">
-<?= esc($mechanic['first_name'] . ' ' . $mechanic['last_name']) ?>
+<?= esc(mb_strtoupper(mb_strtolower($mechanic['first_name'])) . ' ' . mb_strtoupper(mb_strtolower($mechanic['last_name']))) ?>
 </option>
 <?php endforeach; ?>
 
@@ -550,7 +540,7 @@
 </div>
 </div>
 
-<div class="table-reesponsive">
+<div class="table-responsive">
 
 <?php if (empty($openRequests)): ?>
         <p class="no-data"><?= lang('MaintenanceReports.noOpenRequestsFound') ?></p>
@@ -601,7 +591,6 @@
 </x-admin-box>
 </div>
 
-
 <div class="col-12 col-lg-6">
 <x-admin-box>
 <h5><i class="fas fa-table fa-fw mr-1"></i> <?= lang('MaintenanceReports.overdueMaintenanceRequests') ?></h5>
@@ -616,14 +605,13 @@
 <option value="Unassigned">Unassigned</option>
 <?php foreach ($mechanics as $mechanic): ?>
 <option value="<?= esc($mechanic['first_name'] . ' ' . $mechanic['last_name']) ?>">
-<?= esc($mechanic['first_name'] . ' ' . $mechanic['last_name']) ?>
+<?= esc(mb_strtoupper(mb_strtolower($mechanic['first_name'])) . ' ' . mb_strtoupper(mb_strtolower($mechanic['last_name']))) ?>
 </option>
 <?php endforeach; ?>
 
 </select>
 </div>
 </div>
-
 
 <div class="table-responsive">
 
@@ -678,11 +666,64 @@
 
 </x-admin-box>
 </div>
+</div>
 
-</div>  
+<!-- Vehicle Downtime Analysis table -->
 
-<div class="row">
-    
+<div class="card">
+    <div class="card-header">
+        <h4>Vehicle Downtime Analysis</h4>
+        <p class="text-muted">Fixed Fleet Allowance: 2,400 hrs (40 Vehicles x 60 hrs) <br> <?= esc($rangeLabel) ?> (<?= $startDate ?> to <?= $endDate ?>)</p>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover table-striped">
+                <thead class="table-light">
+                    <tr>
+                        <th>Month</th>
+                        <th>Raw Downtime (Hrs)</th>
+                        <th>Fixed Allowance</th>
+                        <th>Net Downtime (Hrs)</th>
+                        <th>Fleet Capacity (Hrs)</th>
+                        <th>Downtime %</th>
+                        <th>Performance</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php if (!empty($monthlyDowntimeHours)): ?>
+                        <?php foreach ($monthlyDowntimeHours as $report): ?>
+                            <tr>
+                                <td><?= $report['month'] ?></td>
+                                <td><?= number_format($report['raw_hours'], 1) ?></td>
+                                <td class="text-danger">- 2,400.0</td>
+                                <td class="table-info"><strong><?= number_format($report['total_downtime_hours'], 1) ?></strong></td>
+                                <td><?= number_format($report['total_capacity_hours']) ?></td>
+                                <td><?= $report['downtime_percentage'] ?>%</td>
+                                <td>
+                                    <?php if ($report['downtime_percentage'] <= 5): ?>
+                                        <span class="badge bg-success">Optimal</span>
+                                    <?php elseif ($report['downtime_percentage'] <= 10): ?>
+                                        <span class="badge bg-warning">Acceptable</span>
+                                    <?php else: ?>
+                                        <span class="badge bg-danger">Critical</span>
+                                    <?php endif; ?>
+                                </td>
+                            </tr>
+                        <?php endforeach; ?>
+                    <?php else: ?>
+                        <tr><td colspan="7" class="text-center">No data available</td></tr>
+                    <?php endif; ?>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+
+
+
+
+<div class="row mt-3">
 
 <div class="col-lg-4">
     
@@ -694,7 +735,6 @@
         <i class="fas fa-tools me-2"></i> Parts usage by vehicle
     </a>
 </div>
-
 
 <div class="col-12 col-lg-12">
 
@@ -710,8 +750,8 @@
 <option value=""><?= lang('MaintenanceReports.allMechanics') ?></option>
 <option value="Unassigned">Unassigned</option>
 <?php foreach ($mechanics as $mechanic): ?>
-<option value="<?= esc($mechanic['first_name'] . ' ' . $mechanic['last_name']) ?>">
-<?= esc($mechanic['first_name'] . ' ' . $mechanic['last_name']) ?>
+<option value="<?= esc(mb_strtoupper(mb_strtolower($mechanic['first_name'])) . ' ' . mb_strtoupper(mb_strtolower($mechanic['last_name']))) ?>">
+<?= esc(mb_strtoupper(mb_strtolower($mechanic['first_name'])) . ' ' . mb_strtoupper(mb_strtolower($mechanic['last_name']))) ?>
 </option>
 <?php endforeach; ?>
 
@@ -781,9 +821,7 @@
 </div>
 </div>
 
-
 <?php $this->endSection() ?>
-
 
 <?php $this->section('scripts') ?>
 
@@ -828,7 +866,6 @@ new DataTable('#detailed_vehicle_maintenance_history_table', {
 
 });
 
-
 var vehiclemaintenancehistorythtable = $('#detailed_vehicle_maintenance_history_table').DataTable();
 
 $('#detailed_vehicle_maintenance_history_overdue_assigned_mechanic_id').on('change', function () {
@@ -864,7 +901,6 @@ $('#overdue_assigned_mechanic_id').on('change', function () {
 
 });
 
-
 // 
 flatpickr("#start_date", {
     enableTime: false,    // Disable time selection (date only)
@@ -888,41 +924,33 @@ flatpickr("#end_date", {
     },
   });
 
-</script>
-
-
-
-
-<script type="text/javascript">
-        $(document).ready(function() {
-            new DataTable('#open_maintenance_requests_table', {
-                responsive: true,
-                layout: {
-                    topEnd: 'pageLength',
-                    topStart: {
-                        search: {
-                            placeholder: '<?= lang('MaintenanceReports.searchPlaceholder') ?>' // Use lang for search placeholder
-                        }
-                    },
+    $(document).ready(function() {
+        new DataTable('#open_maintenance_requests_table', {
+            responsive: true,
+            layout: {
+                topEnd: 'pageLength',
+                topStart: {
+                    search: {
+                        placeholder: '<?= lang('MaintenanceReports.searchPlaceholder') ?>' // Use lang for search placeholder
+                    }
                 },
-                autoWidth: false,
-                order: [
-                    [ 1, 'asc' ],  // Sort by 'Requested Date' (index 1) ascending
-                    [ 3, 'desc' ]  // Then by 'Severity' (index 3) descending
-                ]
-            });
+            },
+            autoWidth: false,
+            order: [
+                [ 1, 'asc' ],  // Sort by 'Requested Date' (index 1) ascending
+                [ 3, 'desc' ]  // Then by 'Severity' (index 3) descending
+            ]
+        });
 
 var thtable = $('#open_maintenance_requests_table').DataTable();
 
 $('#assigned_mechanic_id').on('change', function () {
-        thtable.column(12).search($('#assigned_mechanic_id').val());
-        thtable.draw();
+    thtable.column(12).search($('#assigned_mechanic_id').val());
+    thtable.draw();
+});
+
     });
 
-
-
-        });
-    </script>
-
+</script>
 
 <?php $this->endSection() ?>

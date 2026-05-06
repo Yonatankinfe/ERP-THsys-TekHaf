@@ -27,7 +27,7 @@
             </div>
 
             <div class="modal-footer border-0 px-4 pb-4 pt-0">
-                <?php if (! $isApproved): ?>
+                <?php if (! $isApproved && auth()->user()->can('workentries.edit')): ?>
                     <button type="submit" class="btn btn-primary rounded-pill" form="workEntryForm">
                         <?= lang('WorkEntries.saveChanges') ?>
                     </button>

@@ -118,7 +118,7 @@ return [
     'labelTransactions'         => 'Transactions',
     'labelTotalCost'         => 'Total costs',
     'save'         => 'Save',    
-    'save'         => 'Save',
+    'show'         => 'Show',
     'edit'         => 'Edit',
     'delete'         => 'Delete',
     'cancel'         => 'Cancel',
@@ -131,6 +131,5 @@ return [
     'assignedTeamLeader'         => 'Assigned team leader',
     'selectTeamLeader'         => 'Select team leader',
     'choose'         => 'Choose...',
-    'orderNumberAlreadyExists'         => 'This order number is already in use. Could belong to a current or a deleted maintenance request.',
-            
+    'orderNumberAlreadyExists'         => 'This order number is already in use. Could belong to a current or a deleted maintenance request.',            
 ];

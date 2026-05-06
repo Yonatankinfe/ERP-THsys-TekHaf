@@ -580,6 +580,22 @@ if (!function_exists('formatDuration')) {
                     'checked' => 'Checked',
                     'approved' => 'Approved',
                     'cancelled' => 'Cancelled',
+                ],
+                'store_issues' => [
+                    'draft' => 'Draft',
+                    'pending' => 'Pending',
+                    'approved' => 'Approved',
+                    'issued' => 'Issued',
+                ],
+                'maintenance_request' => [
+                    'draft' => 'Draft',
+                    'requested' => 'Request',
+                    'in_progress' => ' In Progress',
+                    //'ready_for_inspection' => 'Ready',
+                    //'rework_required' => 'Rework',
+                    //'in_progress_again' => 'In Progress (again)',
+                    //'ready_for_inspection_again' => 'Ready',
+                    'completed' => 'Complete',
                 ],                
             ];
 
@@ -606,5 +622,163 @@ if (!function_exists('formatDuration')) {
             return $html;
         }
     }
+
+
+/**
+ * Calculates working hours, excluding Sundays (Day 7).
+ * Assumes 8:30 - 17:30 for all working days.
+ */
+function calculateWorkingHours($start, $end) {
+    // You can adjust these if Saturday has different hours
+    $workStart = "08:30:00";
+    $workEnd = "17:30:00";
+    
+    $startDate = new DateTime($start);
+    $endDate = new DateTime($end);
+    
+    $hours = 0;
+    
+    while($startDate < $endDate) {
+        $currentDay = $startDate->format('N'); // 1 (Mon) to 7 (Sun)
+        
+        // Count Monday to Saturday (1-6), Exclude Sunday (7)
+        if ($currentDay <= 6) {
+            $dayStart = clone $startDate;
+            $dayStart->setTime(8, 30);
+            
+            $dayEnd = clone $startDate;
+            $dayEnd->setTime(17, 30);
+            
+            $actualStart = max($startDate, $dayStart);
+            $actualEnd = min($endDate, $dayEnd);
+            
+            if ($actualStart < $actualEnd) {
+                $diff = $actualStart->diff($actualEnd);
+                // Add hours and minutes as a fraction
+                $hours += $diff->h + ($diff->i / 60);
+            }
+        }
+        // Move to next day at start time
+        $startDate->modify('+1 day')->setTime(8, 30);
+    }
+    return round($hours, 2);
+}
+
+    /**
+     * Calculates net working hours (8:30 - 17:30, Mon-Sat)
+     */
+    function getWorkingHours($start, $end) 
+    {
+        if (!$start || !$end) return 0;
+
+        $startDate = new DateTime($start);
+        $endDate = new DateTime($end);
+        $workStartStr = "08:30:00";
+        $workEndStr   = "17:30:00";
+        $hours = 0;
+
+        while($startDate < $endDate) {
+            $currentDay = (int)$startDate->format('N'); // 1=Mon, 7=Sun
+            
+            if ($currentDay <= 6) { // Monday to Saturday
+                $dayStart = (clone $startDate)->setTime(8, 30, 0);
+                $dayEnd   = (clone $startDate)->setTime(17, 30, 0);
+                
+                $actualStart = max($startDate, $dayStart);
+                $actualEnd   = min($endDate, $dayEnd);
+                
+                if ($actualStart < $actualEnd) {
+                    $diff = $actualStart->diff($actualEnd);
+                    $hours += $diff->h + ($diff->i / 60);
+                }
+            }
+            $startDate->modify('+1 day')->setTime(8, 30, 0);
+        }
+        return round($hours, 2);
+    }
+    
+
+    /**
+     * Get UOM select options with dynamic ID support for HTMX and Edit forms
+     * 
+     * @param string|null $selected Selected UOM code
+     * @param int|string|null $rowId Row identifier for unique IDs
+     * @param array $attributes Additional HTML attributes
+     * @param bool $useArrayName Whether to use array syntax for name attribute (for edit forms)
+     * @return string
+     */
+    function getUomSelectOptions($selected = null, $rowId = null, $attributes = [], $useArrayName = false)
+    {
+        $config = config('Uom');
+        
+        // Determine the row identifier
+        $rowIdentifier = $rowId ?? '1';
+        $uniqueId = 'itemunitofmeasure_' . $rowIdentifier;
+        
+        // Build name attribute based on use case
+        $nameAttribute = $useArrayName 
+            ? 'itemunitofmeasure[' . $rowIdentifier . ']' 
+            : 'itemunitofmeasure[]';
+        
+        // Merge default attributes
+        $defaultAttrs = [
+            'class' => 'form-control itemunitofmeasure',
+            'name' => $nameAttribute,
+            'id' => $uniqueId,
+            'data-row-id' => $rowIdentifier
+        ];
+        
+        $attrs = array_merge($defaultAttrs, $attributes);
+        
+        // Build attributes string
+        $attrsString = '';
+        foreach ($attrs as $key => $value) {
+            $attrsString .= ' ' . $key . '="' . esc($value) . '"';
+        }
+        
+        // Build select options
+        $html = '<select' . $attrsString . '>';
+        
+        foreach ($config->uoms as $code => $name) {
+            $selectAttr = ($selected == $code) ? 'selected' : '';
+            $html .= sprintf(
+                '<option value="%s" %s>%s</option>',
+                esc($code),
+                $selectAttr,
+                esc($name)
+            );
+        }
+        
+        $html .= '</select>';
+        return $html;
+    }
+
+    /**
+     * For backward compatibility - simple select without array name
+     */
+    function getSimpleUomSelect($selected = null, $attributes = [])
+    {
+        return getUomSelectOptions($selected, null, $attributes, false);
+    }
+
+    /**
+     * For edit forms with array name syntax
+     */
+    function getEditUomSelect($selected = null, $index = 0, $attributes = [])
+    {
+        // For edit forms, use index+1 for ID to match your original
+        $rowId = $index + 1;
+        return getUomSelectOptions($selected, $rowId, $attributes, true);
+    }
+
+    /**
+     * Get UOM select as array for JavaScript
+     */
+    function getUomArrayForJs()
+    {
+        $config = config('Uom');
+        return json_encode($config->uoms);
+    }
+
 
 }

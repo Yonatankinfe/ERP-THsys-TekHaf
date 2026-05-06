@@ -55,7 +55,7 @@
                             </div>
                             <div class="mb-3">
                                 <label class="form-label text-muted small mb-1"><?= lang('PayrollPeriods.fullName') ?></label>
-                                <div class="fw-medium"><?= esc(trim(($employee->first_name ?? '') . ' ' . ($employee->last_name ?? '') . ' ' . ($employee->grand_father_name ?? ''))) ?></div>
+                                <div class="fw-medium"><?= esc(trim(strtoupper($employee->first_name ?? '') . ' ' . strtoupper($employee->last_name ?? '') . ' ' . strtoupper($employee->grand_father_name ?? ''))) ?></div>
                             </div>
                             <div class="mb-3">
                                 <label class="form-label text-muted small mb-1"><?= lang('PayrollPeriods.email') ?></label>
@@ -117,9 +117,21 @@
                                 </tr>
                                 <?php endif; ?>
                                 <?php 
-                                // Calculate benefits/allowances as the difference
-                                $benefitsAmount = $sheet->gross_pay - $sheet->basic_salary - $sheet->overtime_pay - (float) ($sheet->commission_and_incentive ?? 0);
-                                if ($benefitsAmount > 0): 
+                                $benefitsAmount = 0.0;
+                                foreach (($benefits ?? []) as $benefit) {
+                                    $benefitsAmount += (float) ($benefit->amount ?? 0);
+                                }
+
+                                if (! empty($benefits)):
+                                ?>
+                                <?php foreach ($benefits as $benefit): ?>
+                                <tr>
+                                    <td class="text-muted"><?= esc($benefit->benefit_name) ?></td>
+                                    <td class="text-end fw-semibold"><?= number_format((float) ($benefit->amount ?? 0), 2) ?></td>
+                                </tr>
+                                <?php endforeach; ?>
+                                <?php endif; ?>
+                                <?php if ($benefitsAmount > 0): 
                                 ?>
                                 <tr>
                                     <td class="text-muted"><?= lang('PayrollPeriods.benefitsAllowances') ?></td>

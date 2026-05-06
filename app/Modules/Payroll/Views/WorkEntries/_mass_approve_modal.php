@@ -22,8 +22,24 @@
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label"><?= lang('WorkEntries.period') ?></label>
-                        <input type="text" class="form-control" value="<?= esc($monthName) ?> <?= esc($year) ?>" readonly>
+                        <label for="massApproveBatch" class="form-label">Work entry range</label>
+                        <select class="form-select" id="massApproveBatch" name="work_entry_batch_id">
+                            <option value="">Select work entry range</option>
+                            <?php foreach (($workEntryBatches ?? []) as $batch): ?>
+                                <?php
+                                    $batchId = (int) ($batch->id ?? 0);
+                                    $batchStart = (string) ($batch->start_date ?? '');
+                                    $batchEnd = (string) ($batch->end_date ?? '');
+                                    $batchStartLabel = $batchStart !== '' ? strtolower(date('M-j-Y', strtotime($batchStart))) : '';
+                                    $batchEndLabel = $batchEnd !== '' ? strtolower(date('M-j-Y', strtotime($batchEnd))) : '';
+                                    $label = ($batchStartLabel !== '' && $batchEndLabel !== '')
+                                        ? ($batchStartLabel . ' to ' . $batchEndLabel)
+                                        : ('Batch #' . $batchId);
+                                ?>
+                                <option value="<?= esc($batchId) ?>"><?= esc($label) ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                        <small class="text-muted">Select a generated work entry range to approve only that range</small>
                     </div>
 
                     <div class="mb-3">

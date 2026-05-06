@@ -12,6 +12,10 @@
         $gradesLink    = $links['grades'];
         $levelsLink    = $links['levels'];
         $positionsLink = $links['positions'];
+
+        $canPositionsList   = auth()->user()->can('positions.list');
+        $canPositionsCreate = auth()->user()->can('positions.create');
+        $canPositionsExport = auth()->user()->can('positions.export');
     ?>
 
     <ul class="nav nav-underline mb-4" id="jobSettingsTabs" role="tablist">
@@ -31,6 +35,7 @@
                 <?= lang('JobSettings.levelsTab') ?>
             </button>
         </li>
+        <?php if ($canPositionsList): ?>
         <li class="nav-item" role="presentation">
             <button class="nav-link fw-medium text-dark" id="positions-tab"
                 data-bs-toggle="tab" data-bs-target="#positions-pane" type="button"
@@ -39,6 +44,7 @@
                 <?= lang('JobSettings.positionsTab') ?>
             </button>
         </li>
+        <?php endif; ?>
     </ul>
 
     <div class="tab-content p-2" id="jobSettingsTabsContent">
@@ -67,13 +73,15 @@
                             <th><?= lang('JobSettings.name') ?></th>
                             <th><?= lang('JobSettings.levelCount') ?></th>
                             <th><?= lang('JobSettings.description') ?></th>
+                            <th class="text-end"><?= lang('JobSettings.base') ?></th>
+                            <th class="text-end"><?= lang('JobSettings.celling') ?></th>
                             <th class="text-end"><?= lang('JobSettings.actions') ?></th>
                         </tr>
                     </thead>
                     <tbody>
                         <?php if (empty($grades)): ?>
                             <tr>
-                                <td colspan="5" class="text-center py-4 text-muted">No grades defined yet.</td>
+                                <td colspan="7" class="text-center py-4 text-muted">No grades defined yet.</td>
                             </tr>
                         <?php else: ?>
                             <?php foreach ($grades as $grade): ?>
@@ -84,6 +92,8 @@
                                     <td><?= esc($grade->name) ?></td>
                                     <td><?= esc($grade->level_count ?? 0) ?></td>
                                     <td><?= esc(mb_strimwidth($grade->description ?? '', 0, 80, '...')) ?></td>
+                                    <td class="text-end"><?= $grade->base_salary !== null ? number_format((float) $grade->base_salary, 2) : '—' ?></td>
+                                    <td class="text-end"><?= $grade->ceiling_salary !== null ? number_format((float) $grade->ceiling_salary, 2) : '—' ?></td>
                                     <td class="text-end">
                                         <div class="dropdown">
                                             <button class="btn btn-default btn-sm dropdown-toggle btn-3-dots" type="button" data-bs-toggle="dropdown"></button>
@@ -297,17 +307,21 @@
         </div>
 
         <!-- Positions -->
+        <?php if ($canPositionsList): ?>
         <div class="tab-pane fade" id="positions-pane" role="tabpanel" aria-labelledby="positions-tab" tabindex="0">
             <div class="d-flex justify-content-between align-items-center mb-4">
                 <p class="text-muted mb-0 small">Link titles to grades/levels for downstream HR flows.</p>
                 <div class="d-flex gap-2">
+                    <?php if ($canPositionsExport): ?>
                     <a class="btn btn-outline-secondary rounded-pill d-flex align-items-center gap-2"
                         href="<?= $positionsLink . 'export-docx' ?>"
                         target="_blank">
                         <i class="fas fa-file-export"></i>
                         <span>Export</span>
                     </a>
+                    <?php endif; ?>
 
+                    <?php if ($canPositionsCreate): ?>
                     <button class="btn btn-outline-primary rounded-pill d-flex align-items-center gap-2"
                         hx-get="<?= $positionsLink . 'add' ?>"
                         hx-target="#modals-container"
@@ -317,6 +331,7 @@
                         <i class="fas fa-plus"></i>
                         <span><?= lang('JobSettings.addPosition') ?></span>
                     </button>
+                    <?php endif; ?>
                 </div>
             </div>
 
@@ -421,6 +436,7 @@
                 </table>
             </div>
         </div>
+        <?php endif; ?>
     </div>
 </x-admin-box>
 

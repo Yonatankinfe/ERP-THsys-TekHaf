@@ -44,12 +44,11 @@ $reportedByFullName = $reportedByFirstName . ' ' . $reportedByLastName;
 <h2><?= lang('Maintenance.labelMaintenanceRequest') ?>: <?= esc($request->order_number) ?></h2>
 </div>
 
-
 <div class="col-auto">
 
 
 <?php if (auth()->user()->can('maintenancerequest.start') && $request->status == 'requested'): ?>
-<button type="button" class="btn btn-primary px-3 rounded-pill me-1 mb-1" 
+<button type="button" class="btn btn-primary px-4 py-2 text-decoration-none rounded-pill me-1 mb-1" 
 hx-get="<?= url_to('maintenancerequest-start-request-form', $request->hash_id) ?>"  
 hx-target='#modals-container' 
 hx-trigger="click" 
@@ -70,11 +69,31 @@ _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #moda
     <?php endif; ?>
 <?php endif; ?>
 
-
 <?php if ($request->status === 'in_progress'): ?>
         <?php if (auth()->user()->inGroup('maintenance_manager')): ?>
             <button hx-post="/admin/maintenance/ready/<?= $request->hash_id ?>" 
-                    class="btn btn-info d-inline-flex align-items-center px-4 py-2 rounded-pill me-1 mb-1"><i class="fas fa-check-circle me-2"></i>Mark Ready</button>
+                    class="btn btn-info d-inline-flex align-items-center px-4 py-2 rounded-pill me-1 mb-1 d-none"><i class="fas fa-check-circle me-2"></i>Mark Ready</button>
+
+            <!-- TEMPORARY -->
+            <a href="#" 
+               class="btn btn-success text-decoration-none px-4 py-2 rounded-pill me-1 mb-1"
+               hx-post="<?= url_to('maintenancerequest-complete', $request->hash_id) ?>" 
+               hx-target="#hx_response"
+               hx-trigger="confirmed"
+               onclick="event.preventDefault(); Swal.fire({
+                    title: 'Complete request?', 
+                    text: 'Are you sure you want to complete this request? This cannot be undone.', 
+                    icon: 'warning', 
+                    showCancelButton: true, 
+                    confirmButtonText: 'Yes, Complete it!'
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        htmx.trigger(this, 'confirmed');
+                    }
+                });">
+                <i class="fas fa-check-double me-2"></i><?= lang('Maintenance.confirmCompleted') ?>
+            </a>
+
         <?php endif; ?>
 
     <?php elseif ($request->status === 'ready_for_inspection'): ?>
@@ -98,7 +117,7 @@ _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #moda
                         htmx.trigger(this, 'confirmed');
                     }
                 });">
-                <i class="fas fa-check-double me-2"></i><?= lang('Maintenance.confirmCompleted') ?> OLD
+                <i class="fas fa-check-double me-2"></i><?= lang('Maintenance.confirmCompleted') ?>
             </a>                    
                         
             <button type="button" 
@@ -127,20 +146,31 @@ if (auth()->user()->can('maintenanceactivity.create') && in_array($request->stat
     </a>
 <?php endif; ?>
 
-
 <?php if (auth()->user()->can('maintenancerequest.edit') && $request->status == 'requested'): ?>
-<a href="<?= url_to('maintenancerequest-edit', $request->hash_id) ?>" class="btn btn-primary text-decoration-none px-3 rounded-pill mb-1" role="button"><?= lang('Maintenance.edit') ?></a>  
-<?php endif ?> 
+
+    <?php if (auth()->user()->inGroup('transport_operation_manager', 'transport_operation_officer')): ?>
+    <a href="<?= url_to('maintenancerequest-edit', $request->hash_id) ?>" class="btn btn-primary text-decoration-none px-4 py-2 text-decoration-none rounded-pill mb-1" role="button"><?= lang('Maintenance.edit') ?></a>  
+    <?php endif ?>
+
+<?php endif; ?>
 
 </div>
-
-
 </div>
 </x-page-head>
 
-
 <div id="requestStatus"></div>
 <div id="hx_response"></div>
+
+<div class="row justify-content-end">
+<div class="col-auto">
+<?php if (isset($request->id)): ?>
+<?= renderStepper($request->status, 'maintenance_request') ?>
+
+<?php else: ?>
+<?= renderStepper('requested', 'maintenance_request') ?>  
+<?php endif ?>
+</div>
+</div>
 
 <div class="row mb-5">
 <div class="col-12 col-sm-12 col-md-8 mb-3">
@@ -155,7 +185,7 @@ if (auth()->user()->can('maintenanceactivity.create') && in_array($request->stat
 </div>
 
 <div class="mb-1">
-<?= lang('Maintenance.requestedDate') ?>: <?= esc(date('d-M-Y', strtotime($request->requested_date))) ?> (<?= $request->requested_date !== null ? custom_humanize($request->requested_date) : '' ?>)
+<?= lang('Maintenance.requestedDate') ?>: <?= esc(date('H:i - d-M-y', strtotime($request->requested_date))) ?> (<?= $request->requested_date !== null ? custom_humanize($request->requested_date) : '' ?>)
 </div>
 
 <div class="mb-1">
@@ -174,19 +204,29 @@ if (auth()->user()->can('maintenanceactivity.create') && in_array($request->stat
 <?= lang('Maintenance.requestedBy') ?>: <?= $reportedByFullName ?? '' ?>
 </div>
 
+<hr>
+
 <?php if ($request->start_date !== null): ?>
 <div class="mb-1">
-<?= lang('Maintenance.startDate') ?>: <?= esc(date('d-M-Y', strtotime($request->start_date))) ?> (<?= $request->start_date !== null ? custom_humanize($request->start_date) : '' ?>)
+<?= lang('Maintenance.startDate') ?>: <?= esc(date('H:i - d-M-y', strtotime($request->start_date))) ?> (<?= $request->start_date !== null ? custom_humanize($request->start_date) : '' ?>)
 </div>
 <?php endif; ?>
 
 <?php if ($request->end_date !== null): ?>
 <div class="mb-1">
-<?= lang('Maintenance.endDate') ?>: <?= esc(date('d-M-Y', strtotime($request->end_date))) ?> (<?= $request->end_date !== null ? custom_humanize($request->end_date) : '' ?>)
+<?= lang('Maintenance.endDate') ?>: <?= esc(date('H:i - d-M-y', strtotime($request->end_date))) ?> (<?= $request->end_date !== null ? custom_humanize($request->end_date) : '' ?>)
 </div>
 <?php endif; ?>
 
-
+    <?php if ($request->status === 'completed'): ?>
+            <div class="mb-1">Hours:
+                <?php
+                $workTime = getWorkingHours($request->start_date, $request->end_date);
+                echo $workTime . " working hours";
+                ?>
+            </div>
+        <?php endif; ?>
+    
 <div class="mb-1">
 <?php
 $requestStatus = ucwords(str_replace('_', ' ', esc($request->status)));
@@ -254,7 +294,6 @@ $status = getMaintenanceRequestStatusBadge($requestStatus);
 </div>
 
 <div class="mb-1">
-
 <?= lang('Vehicles.status') ?>: <?= standardize_name(str_replace('_', ' ', esc($vehicle->status))) ?>
 </div>
 
@@ -263,7 +302,6 @@ $status = getMaintenanceRequestStatusBadge($requestStatus);
 </div>
 
 </div>
-
 
 <h3><?= lang('Maintenance.labelMaintenanceActivities') ?></h3>
 
@@ -284,9 +322,7 @@ $status = getMaintenanceRequestStatusBadge($requestStatus);
                 <th></th>
             </tr>
         </thead>
-        <tbody>
-            
-
+        <tbody>       
 
     <?php if (isset($activities) && count($activities)): ?>
 
@@ -310,8 +346,7 @@ $status = getMaintenanceRequestStatusBadge($requestStatus);
                 
                   <td><?= esc($activity['description']) ?></td>
                   <td><?= esc($activity['created_at']) ?></td>
-                <td class="text-end">                 
-                    
+                <td class="text-end">                   
 
                     <?php if (auth()->user()->can('maintenanceactivity.edit') && $request->status == 'in_progress'): ?>
                     <button class="btn btn-sm btn-light d-none" class="btn btn-sm btn-light text-decoration-none"
@@ -320,13 +355,9 @@ $status = getMaintenanceRequestStatusBadge($requestStatus);
                                                hx-trigger="click"
                                                hx-swap="innerHTML"
                                                _="on htmx:afterOnLoad wait 10ms then add .show to #modal then add .show to #modal-backdrop"><?= lang('Maintenance.edit') ?></button>
-                    <?php endif ?>                                               
+                    <?php endif ?>                    
 
-
-
-                    
-
-                                    <!-- Action Menu -->
+                <!-- Action Menu -->
                 <div class="dropdown">
                     <button class="btn btn-default btn-sm dropdown-toggle btn-3-dots" type="button"  data-bs-toggle="dropdown" aria-expanded="false"></button>
                     <ul class="dropdown-menu">
@@ -370,9 +401,6 @@ $status = getMaintenanceRequestStatusBadge($requestStatus);
                 </div>
                     
                 </td>
-
-
-
                    </tr>
 
         <?php endforeach; ?>

@@ -47,9 +47,10 @@
                                             </div>
                                             <div class="mb-2">
                                                 <small class="text-muted"><?= lang('Payroll.fullName') ?></small>
-                                                <div class="fw-medium"><?= esc(trim(($employee->first_name ?? '') . ' ' . ($employee->father_name ?? '') . ' ' . ($employee->grand_father_name ?? ''))) ?></div>
+                                                <div class="fw-medium"><?= esc(trim(strtoupper($employee->first_name ?? '') . ' ' . strtoupper($employee->last_name ?? '') . ' ' . strtoupper($employee->grand_father_name ?? ''))) ?></div>
                                             </div>
                                         </div>
+
                                         <div class="col-6">
                                             <div class="mb-2">
                                                 <small class="text-muted"><?= lang('Payroll.department') ?></small>
@@ -298,6 +299,10 @@ document.addEventListener('htmx:afterRequest', function (ev) {
     if (ev.detail && ev.detail.xhr && ev.detail.xhr.getResponseHeader) {
         var redirectUrl = ev.detail.xhr.getResponseHeader('HX-Redirect');
         if (redirectUrl) {
+            if (typeof closeModal === 'function') {
+                closeModal();
+            }
+            window.location.href = redirectUrl;
             return;
         }
     }
