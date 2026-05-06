@@ -63,6 +63,33 @@ if (!is_null($employee->id ?? null)) {
         .line-input-group:focus-within {
             border-color: var(--bs-primary) !important; /* Uses Bootstrap's primary color for the focus line */
         }
+
+        .transition-all { transition: all 0.2s ease-in-out; }
+    
+        .transition-all {
+        transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        
+
+        #terminated_date_inline {
+            cursor: pointer;
+            background: transparent;
+        }
+
+        /* Flatpickr Modern Tweaks */
+        .flatpickr-calendar-terminated {
+            border-radius: 12px;
+            border: none;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.08);
+        }
+        
+        .flatpickr-day-terminated.selected {
+            background: #dc3545;
+            border-color: #dc3545;
+        }
+
+        
     </style>
     
     <div class="row">
@@ -243,7 +270,8 @@ if (!is_null($employee->id ?? null)) {
             </li>
         </ul>
 
-    <div class="tab-content" id="infoTabsContent">
+    <div class="tab-content" id="infoTabsContent" 
+     x-data="{ isTerminated: '<?= old('employment_status', $employee->employment_status ?? '') ?>' === 'terminated' }">
 
         <div class="tab-pane fade show active" id="personal" role="tabpanel" aria-labelledby="personal-tab">
             
@@ -263,8 +291,7 @@ if (!is_null($employee->id ?? null)) {
                     <label for="employment_status" class=""><?= lang('Hr.employmentStatus') ?></label>
                     <div class="line-input-group d-flex align-items-center border-bottom">
                         <i class="bi bi-person-check fs-5 text-secondary me-3"></i>
-                        <select class="form-select border-0 shadow-none px-0" id="employment_status" name="employment_status" <?= $restrictedFieldAttrs ?> >
-                            <?php $status = old('employment_status', $employee->employment_status ?? ''); ?>
+                        <select class="form-select border-0 shadow-none px-0" id="employment_status" name="employment_status" @change="isTerminated = $event.target.value === 'terminated'">                            <?php $status = old('employment_status', $employee->employment_status ?? ''); ?>
                             <option value="" disabled <?= empty($status) ? 'selected' : '' ?>><?= lang('Hr.employmentStatus') ?></option>
                             <option value="probation" <?= $status == 'probation' ? 'selected' : '' ?>><?= lang('Hr.probation') ?></option>
                             <option value="active" <?= $status == 'active' ? 'selected' : '' ?>><?= lang('Hr.employmentStatusActive') ?></option>
@@ -277,6 +304,48 @@ if (!is_null($employee->id ?? null)) {
                         <input type="hidden" name="employment_status" value="<?= esc(old('employment_status', $employee->employment_status ?? '')) ?>">
                     <?php endif; ?>
                 </div>
+
+                <div class="col-12" x-show="isTerminated" x-transition:enter.duration.300ms x-cloak>
+                <div class=" bg-opacity-10 border-0 rounded-4">
+
+                    <div class="bg-white rounded-3">
+                        <label for="terminated_date_inline" class="form-label fw-semibold text-secondary small uppercase-label mb-2">
+                            <?= lang('Hr.terminationDate') ?> <span class="text-danger">*</span>
+                        </label>
+                        
+                        <div class="line-input-group d-flex align-items-center border-bottom border-2 border-light pb-1 transition-all" id="flatpickr-container">
+                            <i class="bi bi-calendar-x fs-5 text-danger me-3"></i>
+                            <?php
+                                $terminated = old('terminated_date', $employee->terminated_date ?? '');
+                                if ($terminated === '0000-00-00') $terminated = '';
+                                
+                                
+                            ?>
+                            <input 
+                                type="text" 
+                                class="form-control border-0 shadow-none px-0 fw-bold text-dark"
+                                id="terminated_date_inline"
+                                name="terminated_date"
+                                placeholder="YYYY-MM-DD"
+                                value="<?= esc($terminated) ?>">
+                        </div>
+
+                       
+                    </div>
+                </div>
+            </div>
+
+                <script>
+                document.addEventListener('DOMContentLoaded', function() {
+                    const ethDisplay = document.getElementById('ethiopian-date-display');
+
+                    flatpickr("#terminated_date_inline", {
+                        dateFormat: "Y-m-d",
+                        maxDate: "today",
+                        disableMobile: "true"
+                    });
+                });
+                </script>
 
                 <!-- <div class="col-md-6">
                     <label for="JobTitle" class=""><?= lang('Hr.jobTitle') ?></label>
@@ -438,6 +507,24 @@ if (!is_null($employee->id ?? null)) {
                     <?php endif; ?>
                 </div>
                 
+                <?php if (!empty($employee) && !empty($employee->id)): ?>
+                    <?php if ($employee->employment_status === 'probation' || !$employee): ?>
+                        <div class="col-sm-5 profile-info-label">Probation End Date (Manual)</div>
+                        <div class="col-sm-7">
+                            <input type="text" 
+                                id="probation_end_date"
+                                name="probation_end_date" 
+                                class="form-control flatpickr"
+                                value="<?= esc($employee->probation_end_date ?? '') ?>"
+                                placeholder="Select end date">
+                            <small class="text-muted">
+                                Leave empty to use automatic calculation (hire date + company working days)
+                            </small>
+                        </div>
+                    <?php endif; ?>
+                <?php endif; ?>
+
+
         
                 <div class="col-md-6">
                     <label for="placeOfAssignment" class=""><?= lang('Hr.placeOfAssignment') ?></label>
@@ -3180,80 +3267,7 @@ document.addEventListener('DOMContentLoaded', function() {
     
     <div class="tab-pane fade" id="terminated-tab-pane" role="tabpanel" aria-labelledby="terminated-tab" tabindex="0">
         <dl class="row mt-4">
-            <dt class="col-sm-3"><?= lang('Hr.terminationDate') ?></dt>
-            <dd class="col-sm-9 fw-semibold">
-            <div>
-                <div class="line-input-group d-flex align-items-center border-bottom">
-                    <i class="bi bi-calendar-x fs-5 text-secondary me-3"></i>
-
-                    <?php
-                        // Get terminated_date value (yyyy-mm-dd) from DB or old input
-                        $terminated = old('terminated_date', $employee->terminated_date ?? '');
-                        [$ty, $tm, $td] = $terminated ? explode('-', $terminated) : ['', '', ''];
-                        $currentYear = date('Y');
-                        $months = [
-                            1 => 'Jan', 2 => 'Feb', 3 => 'Mar', 4 => 'Apr', 5 => 'May', 6 => 'Jun',
-                            7 => 'Jul', 8 => 'Aug', 9 => 'Sep', 10 => 'Oct', 11 => 'Nov', 12 => 'Dec',
-                        ];
-                    ?>
-
-                    <div class="d-flex gap-2 w-100">
-                        <!-- Day -->
-                        <select id="terminated_day" class="form-select border-0 shadow-none flex-fill">
-                            <option value="" disabled <?= empty($td) ? 'selected' : '' ?>><?= lang('Hr.day') ?></option>
-                            <?php for ($i = 1; $i <= 31; $i++): ?>
-                                <option value="<?= $i ?>" <?= (int)$td === $i ? 'selected' : '' ?>><?= $i ?></option>
-                            <?php endfor; ?>
-                        </select>
-
-                        <!-- Month -->
-                        <select id="terminated_month" class="form-select border-0 shadow-none flex-fill">
-                            <option value="" disabled <?= empty($tm) ? 'selected' : '' ?>><?= lang('Hr.month') ?></option>
-                            <?php foreach ($months as $num => $name): ?>
-                                <option value="<?= $num ?>" <?= (int)$tm === $num ? 'selected' : '' ?>><?= $name ?></option>
-                            <?php endforeach; ?>
-                        </select>
-
-                        <!-- Year -->
-                        <select id="terminated_year" class="form-select border-0 shadow-none flex-fill">
-                            <option value="" disabled <?= empty($ty) ? 'selected' : '' ?>><?= lang('Hr.year') ?></option>
-                            <?php for ($yr = $currentYear; $yr >= $currentYear - 100; $yr--): ?>
-                                <option value="<?= $yr ?>" <?= (int)$ty === $yr ? 'selected' : '' ?>><?= $yr ?></option>
-                            <?php endfor; ?>
-                        </select>
-                    </div>
-                </div>
-
-                <!-- Hidden full date field -->
-                <input type="hidden" id="terminated_date" name="terminated_date" value="<?= esc($terminated) ?>">
-            </div>
-        </dd>
-                <script>
-                function updateTerminatedDate() {
-                    const day = document.getElementById('terminated_day').value;
-                    const month = document.getElementById('terminated_month').value;
-                    const year = document.getElementById('terminated_year').value;
-                    const dateInput = document.getElementById('terminated_date');
-
-                    // Only set the date if all fields are selected
-                    if (day && month && year) {
-                        // Pad month and day with leading zeros if needed
-                        const formattedMonth = month.padStart(2, '0');
-                        const formattedDay = day.padStart(2, '0');
-                        dateInput.value = `${year}-${formattedMonth}-${formattedDay}`;
-                    } else {
-                        dateInput.value = ''; // Clear the hidden input if the date is incomplete
-                    }
-                }
-
-                // Attach event listeners to the dropdowns
-                document.getElementById('terminated_day').addEventListener('change', updateTerminatedDate);
-                document.getElementById('terminated_month').addEventListener('change', updateTerminatedDate);
-                document.getElementById('terminated_year').addEventListener('change', updateTerminatedDate);
-
-                // Run on page load to set initial value
-                document.addEventListener('DOMContentLoaded', updateTerminatedDate);
-        </script>
+           
 
             <dt class="col-sm-3"><?= lang('Hr.reasonForTermination') ?></dt>
             <dd class="col-sm-9">                        
@@ -3280,6 +3294,13 @@ document.addEventListener('DOMContentLoaded', function() {
     </script>
 
     <script>
+        $("#probation_end_date").flatpickr({
+                    dateFormat: "Y-m-d",
+                    allowInput: true,
+                    minDate: "today"
+                });
+
+
         document.addEventListener('DOMContentLoaded', function() {
             const daySelect = document.getElementById('dob_day');
             const monthSelect = document.getElementById('dob_month');

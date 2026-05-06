@@ -2,7 +2,14 @@
 
 <div class="modal fade" id="modal" style="display:block;">
     <div class="modal-dialog modal-lg modal-dialog-scrollable modal-dialog-centered"> 
-        <form id="rejectForm" method="post" action="<?= $adminLink . 'edit-request/' . esc($leave->hash_id) ?>" enctype="multipart/form-data">
+        <div id="modal-response"></div>
+            <form id="rejectForm" 
+                hx-post="<?= $adminLink . 'edit-request/' . esc($leave->hash_id) ?>"
+                hx-encoding="multipart/form-data"
+                hx-target="#modal-response"
+                hx-swap="innerHTML"
+                hx-indicator="#submitSpinner">
+
             <div class="modal-content">
                 <div class="modal-header border-0">
                     <h5 class="modal-title" id="approvalModalLabel"><?= lang('Hr.leaveApplicationForm') ?></h5>
@@ -183,6 +190,7 @@
                         </div>
                         <?php else: ?>
                             <button type="submit" class="btn btn-primary rounded-pill" id="confirmApprovalBtn">
+                                <span id="submitSpinner" class="htmx-indicator spinner-border spinner-border-sm me-1" role="status"></span>
                                 <?= lang('Hr.requestButton') ?>
                             </button>
                         <?php endif; ?>
@@ -425,4 +433,21 @@
 
     // Initial update for file list to handle existing documents in noFilesMessage
     updateFileList();
+</script>
+<script>
+    document.addEventListener("htmx:beforeRequest", function (event) {
+        const form = event.target;
+        if (form && form.tagName === "FORM") {
+            form.querySelectorAll("input, textarea, select, button").forEach(el => el.disabled = true);
+            const responseDiv = document.getElementById("modal-response");
+            if (responseDiv) responseDiv.innerHTML = '';
+        }
+    });
+
+    document.addEventListener("htmx:afterRequest", function (event) {
+        const form = event.target;
+        if (form && form.tagName === "FORM") {
+            form.querySelectorAll("input, textarea, select, button").forEach(el => el.disabled = false);
+        }
+    });
 </script>

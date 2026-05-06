@@ -716,6 +716,7 @@ class AuthGroups extends BonfireAuthGroups
         'exits.clearance_templates' => 'Can manage clearance templates',
         'exits.exit_profile'        => 'Can view exit profile and related employee summaries',
         'exits.approve'             => 'Can review/approve/reject exit requests',
+        'exits.terminate_employee'      => 'Can select and terminate employees',
 
         'exits.terminate_employee'      => 'Can select and terminate employees',
 
@@ -770,6 +771,12 @@ class AuthGroups extends BonfireAuthGroups
         'payroll.approve'       => 'Can approve payroll',
 
         'payroll.reject'        => 'Can reject payroll',
+        'payroll.generate'      => 'Can generate payroll sheets',
+        'payroll.regenerate'    => 'Can regenerate payroll sheets',
+        'payroll.export'        => 'Can export payroll reports and sheets',
+        'payroll.verify'        => 'Can verify payroll sheets',
+        'payroll.mark_paid'     => 'Can mark payroll sheets as paid',
+        'payroll.bulk_actions'  => 'Can perform bulk actions on payroll sheets',
 
         'payroll.generate'      => 'Can generate payroll sheets',
 
@@ -3725,7 +3732,6 @@ class AuthGroups extends BonfireAuthGroups
             'me.security'
 
         ],
-
         'salesrepresentative' => [
 
             'admin.access',
@@ -4481,6 +4487,9 @@ class AuthGroups extends BonfireAuthGroups
             'payroll.all_access',
 
             'payroll.view',
+            'workentries.list',
+            'workentries.all_access',
+            'workentries.view',
 
             'workentries.list',
 

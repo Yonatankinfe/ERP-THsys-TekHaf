@@ -40,6 +40,7 @@ use App\Modules\Payroll\Models\BenefitTypesModel;
 use App\Modules\Documents\Models\DocumentTypeModel;
 use App\Modules\Banks\Models\BanksModel;
 use App\Modules\Hr\Entities\Employee;
+use App\Modules\Company\Models\CompanyWorkSettingsModel;
 use App\Modules\Payroll\Models\PayrollSheetsModel;
 use Psr\Log\LoggerInterface;
 use CodeIgniter\I18n\Time;
@@ -48,6 +49,10 @@ use DateInterval;
 use TCPDF;
 use Andegna\DateTime as EthiopianDateTime;
 use App\Services\EmployeePdfService;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
+use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
+
 
 /**
  * Class EmployeesController
@@ -87,6 +92,7 @@ class EmployeesController extends AdminController
     protected $leaveBalanceModel;
     protected $leaveTypeModel;
     protected $now;
+    protected $spreadsheet;
     protected $employeeDeductionModel;
     protected $bankModel;
     protected $deductionTypesModel;
@@ -96,8 +102,11 @@ class EmployeesController extends AdminController
     protected $positionModel;
     protected $pensionRulesModel;
     protected $benefitTypeModel;
+    protected $benefitTypesModel;
     protected $date;
     protected $documentTypeModel;
+    protected $companyWorkSettingsModel;
+
     protected $payrollSheetsModel; 
     /**
      * @var string The theme used for rendering views.
@@ -157,6 +166,9 @@ class EmployeesController extends AdminController
         $this->UserIdentityModel = new UserIdentityModel();
         $this->documentTypeModel = new DocumentTypeModel();
         $this->positionModel = new PositionsModel();
+        $this->companyWorkSettingsModel = new CompanyWorkSettingsModel();
+        $this->benefitTypesModel = new BenefitTypesModel();
+        $this->spreadsheet = new \PhpOffice\PhpSpreadsheet\Spreadsheet();
         $this->payrollSheetsModel = new payrollSheetsModel();
     }
 
@@ -173,7 +185,7 @@ class EmployeesController extends AdminController
 
         // Keep only what we need for stats & dropdowns (very fast)
         $employeesForStats = $this->employeesModel->findAllWithLatestPosition();
-
+        $workingDays = $this->companyWorkSettingsModel->getWorkingDaysArray();
         $underPensionCount =$this->employeesModel->underPensionCount();       
         $counts = $this->employeesModel->getEmploymentStatusCounts();
         $positionsWithCounts = $this->positionModel->getPositionsWithEmployeeCounts();
@@ -187,7 +199,8 @@ class EmployeesController extends AdminController
             "suspendedEmployeeCount"   => $counts["suspended"],
             "underPensionCount"        => $underPensionCount,
             "positionsWithCounts"      => $positionsWithCounts,
-            "branchesWithCounts"       => $branchesWithCounts,   // ← NEW
+            "branchesWithCounts"       => $branchesWithCounts,
+            "workingDays"              => $workingDays,
             "adminLink"                => $this->adminLink,
             "backLink"                 => $this->backLink,
         ];
@@ -257,6 +270,12 @@ class EmployeesController extends AdminController
         return $this->render($view, $data);
     }
 
+    /**
+     * Process the Employee List Download request, generate Excel file, and send it as a response
+     * 
+     * @return void
+     * @throws \PhpOffice\PhpSpreadsheet\Exception
+     */
     public function downloadEmployeeList()
     {
         if (!auth()->user()->can("employees.list")) {
@@ -270,35 +289,24 @@ class EmployeesController extends AdminController
 
         $statusFilter = $this->request->getPost('status_filter');
 
-        // Get data
         $employees = $this->employeesModel->getFilteredEmployeesForDatatable(
             'all', '', null, null, $statusFilter, null, null, null, null, null,
             '=', 0, null, null, null
         );
 
-        // === SORT BY EMPLOYEE NAME (ASC) ===
         usort($employees, fn($a, $b) => strcasecmp($a->full_name ?? '', $b->full_name ?? ''));
 
-        // ==================== NEW: PRE-FETCH PRIMARY BANK ACCOUNTS (one query) ====================
         $primaryBankMap = [];
         if (!empty($employees)) {
             $employeeIds = array_map(fn($emp) => $emp->id, $employees);
-
-            $db = \Config\Database::connect();
-            $bankResults = $db->table('employee_bank eb')
-                ->select('eb.employee_id, eb.account_number, b.name as bank_name')
-                ->join('banks b', 'b.id = eb.bank_id')
-                ->whereIn('eb.employee_id', $employeeIds)
-                ->where('eb.is_primary', 1)
-                ->where('eb.status', 'Active')
-                ->get()
-                ->getResult();
+            
+            $bankResults = $this->employeeBankModel->getEmployeeBankAccount($employeeIds);
+            
 
             foreach ($bankResults as $bank) {
                 $primaryBankMap[$bank->employee_id] = trim($bank->bank_name . ' - ' . $bank->account_number);
             }
         }
-        // ========================================================================================
 
         // Column labels
         $columnLabels = [
@@ -336,7 +344,6 @@ class EmployeesController extends AdminController
             'terminated_reason'   => 'Terminated Reason',
             'grade'               => 'Grade',
             'contract_working_days' => 'Contract Working Days',
-            // NEW
             'primary_bank_account' => 'Primary Bank Account',
         ];
 
@@ -380,9 +387,7 @@ class EmployeesController extends AdminController
             $dataRows[] = $row;
         }
 
-        // Excel generation (unchanged)
-        $spreadsheet = new \PhpOffice\PhpSpreadsheet\Spreadsheet();
-        $sheet = $spreadsheet->getActiveSheet();
+        $sheet = $this->spreadsheet->getActiveSheet();
 
         $sheet->fromArray($headers, null, 'A1');
         if (!empty($dataRows)) {
@@ -400,14 +405,17 @@ class EmployeesController extends AdminController
         header('Content-Disposition: attachment;filename="' . $filename . '"');
         header('Cache-Control: max-age=0');
 
-        $writer = new \PhpOffice\PhpSpreadsheet\Writer\Xlsx($spreadsheet);
+        $writer = new \PhpOffice\PhpSpreadsheet\Writer\Xlsx($this->spreadsheet);
         $writer->save('php://output');
         exit;
     }
 
     /**
-     * Show Employee Print Selector Page (opens in new tab)
-     * Updated with modal-style column selector + proper data formatting
+     * This method is called by the Employee List this diplay the whole employee
+     * in new page with the selected column and then the user can download it as PDF
+     * 
+     * @return void
+     * @throws \PhpOffice\PhpSpreadsheet\Exception
      */
   public function printEmployeeList()
     {
@@ -451,16 +459,13 @@ class EmployeesController extends AdminController
         ];
         $defaultColumns = ['full_name', 'gender', 'job_title_display', 'basic_salary'];
 
-        // Get data
         $employees = $this->employeesModel->getFilteredEmployeesForDatatable(
             'all', '', null, null, null, null, null, null, null, null,
             '=', 0, null, null, null
         );
 
-        // Sort by full name (ASC)
         usort($employees, fn($a, $b) => strcasecmp($a->full_name ?? '', $b->full_name ?? ''));
 
-        // ==================== NEW: PRE-FETCH PRIMARY BANK ACCOUNTS ====================
         $primaryBankMap = [];
         if (!empty($employees)) {
             $employeeIds = array_map(fn($emp) => $emp->id, $employees);
@@ -480,7 +485,33 @@ class EmployeesController extends AdminController
         foreach ($employees as $emp) {
             $emp->primary_bank_account = $primaryBankMap[$emp->id] ?? 'N/A';
         }
-        // ============================================================================
+        
+        $allBenefitTypes = [];
+        $allBenefitNames = [];
+        $benefitTypesModel = $this->benefitTypesModel;
+        $allBenefitTypes = $benefitTypesModel->getAllBenefitType();
+           
+        $allBenefitNames = array_map(fn($bt) => $bt->name, $allBenefitTypes);
+
+        $benefitsMap = [];
+        if (!empty($employees)) {
+            $employeeIds = array_map(fn($emp) => $emp->id, $employees);
+            $benefitResults = $this->employeeBenefitModel->getAllEmployeebenefit($employeeIds);            
+
+            foreach ($benefitResults as $ben) {
+                if (!isset($benefitsMap[$ben->employee_id])) {
+                    $benefitsMap[$ben->employee_id] = [];
+                }
+                $amount = $ben->default_amount !== null
+                    ? number_format((float)$ben->default_amount, 2)
+                    : ' - ';
+                $benefitsMap[$ben->employee_id][$ben->benefit_name] = $amount;
+            }
+        }
+
+        foreach ($employees as $emp) {
+            $emp->benefit_amounts = $benefitsMap[$emp->id] ?? [];
+        }
 
         // ==================== NEW: FETCH ALL ACTIVE BENEFIT TYPES (for dynamic columns) ====================
         // These will become individual columns when user selects "Benefits"
@@ -546,8 +577,6 @@ class EmployeesController extends AdminController
         return $this->render($this->viewPrefix . 'employees/print', $data);
     }
 
-    
-
     /**
      * AJAX endpoint for both tables (All Employees + Probation).
      * Called by DataTables ajax.
@@ -581,8 +610,130 @@ class EmployeesController extends AdminController
         );
 
         return $this->response->setJSON([
-            'data' => $result   // DataTables expects 'data' key when dataSrc is not changed
+            'data' => $result   
         ]);
+    }
+
+    /**
+     * Exports employee data to Excel.
+     * 
+     * @return void
+     */
+    public function exportEmployeeExcel()
+    {
+        $columns = json_decode($this->request->getPost('columns'), true);
+        $activeOnly = (bool) $this->request->getPost('active_only');
+
+        if (empty($columns)) {
+            return redirect()->back()->with('error', 'No columns selected');
+        }
+
+        // Get employees
+        $employees = $this->employeesModel->getFilteredEmployeesForDatatable(
+            'all', '', null, null, null, null, null, null, null, null,
+            '=', 0, null, null, null
+        );
+
+
+        if ($activeOnly) {
+            $employees = array_filter($employees, function ($emp) {
+                $status = strtolower($emp->employment_status ?? '');
+                return $status === 'active' || $status === 'probation';
+            });
+            $employees = array_values($employees); // re-index for SN numbering
+        }
+
+        usort($employees, fn($a, $b) => strcasecmp($a->full_name ?? '', $b->full_name ?? ''));
+
+        // Benefits list
+        $allBenefitNames = array_column(
+            $this->benefitTypesModel->getAllBenefitType(),
+            'name'
+        );
+
+        // Build benefit map
+        $benefitsMap = [];
+        $employeeIds = array_map(fn($e) => $e->id, $employees);
+
+        $benefitResults = $this->employeeBenefitModel->getAllEmployeebenefit($employeeIds);
+
+        foreach ($benefitResults as $ben) {
+            $benefitsMap[$ben->employee_id][$ben->benefit_name] =
+                $ben->default_amount !== null
+                    ? number_format((float)$ben->default_amount, 2)
+                    : '-';
+        }
+
+        foreach ($employees as $emp) {
+            $emp->benefit_amounts = $benefitsMap[$emp->id] ?? [];
+        }
+
+        // Create spreadsheet
+        $spreadsheet = new Spreadsheet();
+        $sheet = $spreadsheet->getActiveSheet();
+
+        
+        $row = 1;
+        $colIndex = 1;
+
+       
+
+        // Selected columns
+        foreach ($columns as $col) {
+            $sheet->setCellValue(
+                Coordinate::stringFromColumnIndex($colIndex) . $row,
+                $col
+            );
+            $colIndex++;
+        }
+
+        $row = 2;
+
+        foreach ($employees as  $emp) {
+
+            $colIndex = 1;
+
+            
+
+            foreach ($columns as $col) {
+
+                // Handle benefits
+                if (in_array($col, $allBenefitNames)) {
+                    $value = $emp->benefit_amounts[$col] ?? '-';
+                } else {
+                    $value = $emp->$col ?? '—';
+                }
+
+                // Formatting rules
+                if ($col === 'full_name') {
+                    $value = strtoupper($value);
+                }
+
+                if ($col === 'basic_salary') {
+                    $value = number_format((float)$value, 2);
+                }
+
+                $sheet->setCellValue(
+                    Coordinate::stringFromColumnIndex($colIndex) . $row,
+                    $value
+                );
+
+                $colIndex++;
+            }
+
+            $row++;
+        }
+
+      
+        $filename = "employees_export_" . date('Y_m_d_H_i_s') . ".xlsx";
+
+        header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        header("Content-Disposition: attachment; filename=\"$filename\"");
+        header('Cache-Control: max-age=0');
+
+        $writer = new Xlsx($spreadsheet);
+        $writer->save("php://output");
+        exit;
     }
 
     /**
@@ -605,6 +756,7 @@ class EmployeesController extends AdminController
             ->join("employees", "employees.user_id = users.id", "left")
             ->orderBy("users.first_name", "ASC")
             ->findAll();
+
 
 
         $this->getHugeRTE();
@@ -1098,6 +1250,7 @@ class EmployeesController extends AdminController
             $randomEmail       = random_int(10000000, 99999999) . '@gmail.com';
             $userData["email"] = $randomEmail;
         }
+        
 
         $validation = \Config\Services::validation();  
 
@@ -1126,7 +1279,8 @@ class EmployeesController extends AdminController
             'hire_date' => [
                 'label' => 'Hire date',
                 'rules' => 'required|valid_date',
-            ]
+            ],
+
            
         ];
 
@@ -1327,13 +1481,23 @@ class EmployeesController extends AdminController
 
         $employee->fill($postData);
 
-        if (array_key_exists('position_salary', $postData) && $postData['position_salary'] !== null && $postData['position_salary'] !== '') {
-        $postData['basic_salary'] = $postData['position_salary'];
+        if (!empty($postData['probation_end_date'])) {
+            $employee->probation_end_date = $postData['probation_end_date'];
+        } else {
+            $employee->probation_end_date = null;   // clear → back to automatic
         }
 
 
 
         $employmentStatus = strtolower(trim((string) ($employee->employment_status ?? '')));
+
+        if ($employmentStatus === 'terminated') {
+            if (empty($employee->terminated_date)) {
+                echo alert('danger', 'Termination date is required when employee is terminated.');
+                exit();
+            }
+        }
+
         if ($employmentStatus === 'active' || $employmentStatus === 'probation') {
             $employee->terminated_date = null;
         }
@@ -1436,6 +1600,7 @@ class EmployeesController extends AdminController
             $employee->hasChanged("spouse_telephone_number") ||
             $employee->hasChanged("is_under_pension") ||
             $employee->hasChanged("job_title") ||
+            $employee->hasChanged("probation_end_date") ||
             $employee->hasChanged("start_date") ||
             $employee->hasChanged("place_of_birth_region") ||
             $employee->hasChanged("place_of_birth_city") ||
@@ -1576,8 +1741,6 @@ class EmployeesController extends AdminController
         return redirect()
             ->to($editUrl)
             ->with("message", $successMsg);
-    
-
         
     }
 
@@ -1738,35 +1901,44 @@ class EmployeesController extends AdminController
             $this->leaveTypeModel,
         );
 
-        $status = $leaveResult["status"];
-        $badgeClass = $leaveResult["badgeClass"];
+        $status       = $leaveResult["status"];
+        $badgeClass   = $leaveResult["badgeClass"];
         $probationMessage = $leaveResult["probationMessage"];
 
-        // Handle recent status update notification
-        if ($status === "active" && !empty($employee->status_updated_at)) {
-            try {
-                $statusUpdatedAt = new DateTime($employee->status_updated_at);
-                $currentDate = new DateTime();
-                $interval = $currentDate->diff($statusUpdatedAt);
-                $daysSinceUpdate = $interval->days;
+        // ====================== FULLY DYNAMIC PROBATION (working days only) ======================
+        $workingDaysRaw = $this->companyWorkSettingsModel->getWorkingDaysArray();
+        $workingDays    = array_map('trim', $workingDaysRaw);
 
-                if ($interval->invert && $daysSinceUpdate <= 5) {
-                    $probationMessage = "<div class='alert alert-success mt-3' role='alert'>
-                                            <i data-lucide='check-circle' class='me-2' style='width:16px;'></i>
-                                            Probation period has ended. Employee status updated to Active.
-                                        </div>";
-                }
-            } catch (Exception $e) {
-                log_message(
-                    "error",
-                    "Invalid status update date format for employee ID {$employee->id}: " .
-                    $e->getMessage(),
-                );
-                $probationMessage = "<div class='alert alert-danger mt-3' role='alert'>
-                                        <i data-lucide='alert-circle' class='me-2' style='width:16px;'></i>
-                                        Error: Invalid status update date format.
-                                    </div>";
+        if ($status === 'probation' && !empty($employee->hire_date)) {
+            $probationWorkingDaysLeft = null;
+            $isManualOverride        = false;
+
+            // Use manual override if set
+            if ($employee->probation_end_date !== null) {
+                $probationWorkingDaysLeft = (int) $employee->probation_end_date;
+                $isManualOverride = true;
+            } 
+            else {
+                // Automatic calculation (60/90 working days)
+                $hireDateObj = new DateTime($employee->hire_date);
+                $isSupervisor = ($employee->supervisor ?? '') === 'Yes';
+                $probationWorkingDaysTotal = $isSupervisor ? 90 : 60;
+
+                $endDateObj = $this->addWorkingDaysPHP($hireDateObj, $probationWorkingDaysTotal, $workingDays);
+                $today = new DateTime();
+                $today->setTime(0, 0, 0);
+                $endDateObj->setTime(0, 0, 0);
+
+                $probationWorkingDaysLeft = $this->calculateWorkingDaysLeftPHP($today, $endDateObj, $workingDays);
             }
+
+            $probationMessage = "
+                <div class='alert alert-info mt-3 d-inline-flex align-items-center gap-2' role='alert'>
+                    <i data-lucide='calendar' style='width:18px;'></i>
+                    <strong>Probation: {$probationWorkingDaysLeft} working days remaining</strong>
+                    " . ($isManualOverride ? "<small class='ms-2 text-warning'>• Manual override</small>" : "") . "
+                </div>
+            ";
         }
 
         $emplyeeID = $employee->id;
@@ -1932,6 +2104,55 @@ class EmployeesController extends AdminController
         ];
 
         return $this->render($view, $data);
+    }
+
+    /**
+     * Add N working days (PHP version of the JS function used in list view)
+     */
+    private function addWorkingDaysPHP(DateTime $startDate, int $numWorkingDays, array $workingDaysList): DateTime
+    {
+        $date  = clone $startDate;
+        $added = 0;
+
+        // Hire date itself counts as day 1 if it's a working day
+        $startDayName = $date->format('D'); // Mon, Tue, Wed...
+        if (in_array($startDayName, $workingDaysList)) {
+            $added = 1;
+        }
+
+        while ($added < $numWorkingDays) {
+            $date->modify('+1 day');
+            $dayName = $date->format('D');
+            if (in_array($dayName, $workingDaysList)) {
+                $added++;
+            }
+        }
+        return $date;
+    }
+
+    /**
+     * Count remaining working days from tomorrow until end date (inclusive)
+     */
+    private function calculateWorkingDaysLeftPHP(DateTime $today, DateTime $endDate, array $workingDaysList): int
+    {
+        if ($endDate < $today) {
+            return 0;
+        }
+
+        $count   = 0;
+        $current = clone $today;
+        $current->modify('+1 day');   // start counting from tomorrow
+
+        $end = clone $endDate;
+
+        while ($current <= $end) {
+            $dayName = $current->format('D');
+            if (in_array($dayName, $workingDaysList)) {
+                $count++;
+            }
+            $current->modify('+1 day');
+        }
+        return $count;
     }
 
  public function payslipModal(string $hashId)
@@ -5754,6 +5975,8 @@ class EmployeesController extends AdminController
             ]);
         }
     }
+
+    
           
     /**
      * Get employee data by hash ID for AJAX requests

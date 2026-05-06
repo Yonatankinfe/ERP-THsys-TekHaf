@@ -70,6 +70,7 @@ class EmployeesModel extends Model
         'is_under_pension',
         'job_title',
         'hire_date',
+        'probation_end_date',
         'terminated_date',
         'terminated_reason',
         'grade',
@@ -279,7 +280,8 @@ class EmployeesModel extends Model
         $builder->join('users u', 'u.id = employees.user_id', 'left');
 
         // === DEFAULT SORT: ASCENDING BY EMPLOYEE NAME ===
-        $builder->orderBy('u.first_name', 'ASC');
+        $builder->orderBy('u.first_name ASC, u.last_name ASC, employees.grand_father_name ASC');
+        
         // Tab filter
         if ($tab === 'probation') {
             $builder->where('employees.employment_status', 'probation');
@@ -423,7 +425,7 @@ class EmployeesModel extends Model
                 if (!$tenureString) $tenureString = 'Less than a month';
             }
 
-            $row->full_name          = trim(($row->user_first_name ?? '') . ' ' . ($row->user_last_name ?? ''));
+            $row->full_name          = trim(($row->user_first_name ?? '') . ' ' . ($row->user_last_name ?? ''). ' ' . ($row->grand_father_name ?? ''));
             $row->initials           = !empty($row->user_first_name) 
                 ? strtoupper(substr($row->user_first_name, 0, 1) . substr($row->user_last_name ?? '', 0, 0)) 
                 : 'N/A';
@@ -679,88 +681,84 @@ public function findEmployeeByNameOrAcNo(string $name = '', string $acNo = '')
                         ->orWhere('employee_code', $acNo)
                         ->first();
         
-        if ($employee) {
-            return $employee;
+        if (empty($name)) {
+            return null;
         }
+        
+        $name = trim(preg_replace('/\s+/', ' ', $name));
+        
+        $nameParts = explode(' ', $name);
+        $firstName = $nameParts[0] ?? '';
+        $lastName = count($nameParts) > 1 ? end($nameParts) : $firstName;
+        
+        $freshModel = new self();
+        $db = db_connect();
+        
+        return $freshModel->select('employees.*')
+            ->join('users', 'users.id = employees.user_id', 'left')
+            ->groupStart()
+            ->where('CONCAT(users.first_name, " ", users.last_name)', $name)
+            ->orGroupStart()
+                ->where('users.first_name', $firstName)
+                ->where('users.last_name', $lastName)
+            ->groupEnd()
+            ->orLike('CONCAT(users.first_name, " ", users.last_name)', $name)
+            ->groupEnd()
+            ->first();
     }
-    
-    if (empty($name)) {
-        return null;
-    }
-    
-    $name = trim(preg_replace('/\s+/', ' ', $name));
-    
-    $nameParts = explode(' ', $name);
-    $firstName = $nameParts[0] ?? '';
-    $lastName = count($nameParts) > 1 ? end($nameParts) : $firstName;
-    
-    $freshModel = new self();
-    $db = db_connect();
-    
-    return $freshModel->select('employees.*')
-        ->join('users', 'users.id = employees.user_id', 'left')
-        ->groupStart()
-        ->where('CONCAT(users.first_name, " ", users.last_name)', $name)
-        ->orGroupStart()
-            ->where('users.first_name', $firstName)
-            ->where('users.last_name', $lastName)
-        ->groupEnd()
-        ->orLike('CONCAT(users.first_name, " ", users.last_name)', $name)
-        ->groupEnd()
-        ->first();
-}
+        /**
+         * get employee by employee id
+         * @return object|null
+         */
+        public function getEmployeeById($employeeId){
+            return $this->where('employees.id',$employeeId)
+                        ->first();
+        }
     /**
-     * get employee by employee id
-     * @return object|null
+     * Simple method to find employee by AC number
      */
-    public function getEmployeeById($employeeId){
-        return $this->where('employees.id',$employeeId)
-                    ->first();
+    public function findByAcNoSimple(string $acNo): ?object
+    {
+        $db = db_connect();
+        $builder = $db->table('employees');
+        
+        $result = $builder->where('employee_number', $acNo)
+                        ->orWhere('employee_code', $acNo)
+                        ->get()
+                        ->getRow();
+        
+        return $result;
     }
-/**
- * Simple method to find employee by AC number
- */
-public function findByAcNoSimple(string $acNo): ?object
-{
-    $db = db_connect();
-    $builder = $db->table('employees');
-    
-    $result = $builder->where('employee_number', $acNo)
-                     ->orWhere('employee_code', $acNo)
-                     ->get()
-                     ->getRow();
-    
-    return $result;
-}
 
-/**
- * Simple method to find employee by name with join
- */
-public function findByNameSimple(string $name): ?object
-{
-    $db = db_connect();
-    $builder = $db->table('employees');
-    
-    $name = trim(preg_replace('/\s+/', ' ', $name));
-    $nameParts = explode(' ', $name);
-    $firstName = $nameParts[0] ?? '';
-    $lastName = count($nameParts) > 1 ? end($nameParts) : $firstName;
-    
-    $result = $builder->select('employees.*')
-        ->join('users', 'users.id = employees.user_id')
-        ->groupStart()
-        ->where('CONCAT(users.first_name, " ", users.last_name)', $name)
-        ->orGroupStart()
-            ->where('users.first_name', $firstName)
-            ->where('users.last_name', $lastName)
-        ->groupEnd()
-        ->orLike('CONCAT(users.first_name, " ", users.last_name)', $name)
-        ->groupEnd()
-        ->get()
-        ->getRow();
-    
-    return $result;
-}
+    /**
+     * Simple method to find employee by name with join
+     */
+    public function findByNameSimple(string $name): ?object
+    {
+        $db = db_connect();
+        $builder = $db->table('employees');
+        
+        $name = trim(preg_replace('/\s+/', ' ', $name));
+        $nameParts = explode(' ', $name);
+        $firstName = $nameParts[0] ?? '';
+        $lastName = count($nameParts) > 1 ? end($nameParts) : $firstName;
+        
+        $result = $builder->select('employees.*')
+            ->join('users', 'users.id = employees.user_id')
+            ->groupStart()
+            ->where('CONCAT(users.first_name, " ", users.last_name)', $name)
+            ->orGroupStart()
+                ->where('users.first_name', $firstName)
+                ->where('users.last_name', $lastName)
+            ->groupEnd()
+            ->orLike('CONCAT(users.first_name, " ", users.last_name)', $name)
+            ->groupEnd()
+            ->get()
+            ->getRow();
+        
+        return $result;
+    }
+
     /**
      * get employee by person hash id
      * @param string $personHashId

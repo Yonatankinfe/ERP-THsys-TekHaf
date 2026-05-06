@@ -192,6 +192,9 @@
                         </svg>
                         <?= lang('Hr.print') ?>
                     </button>
+                    <button onclick="exportExcel()" class="no-print btn btn-success d-flex align-items-center gap-2 px-4 py-2 rounded-pill shadow-sm">
+                        Export Excel
+                    </button>
                 </div>
             </div>
 
@@ -367,7 +370,7 @@
 
                     // SPECIAL HANDLING FOR BENEFIT COLUMNS
                     if (allBenefitNames.includes(col)) {
-                        value = emp.benefit_amounts?.[col] ?? '-';
+                        value = emp.benefit_amounts?.[col] ?? ' - ';
                     } else {
                         value = emp[col] ?? '—';
                     }
@@ -396,6 +399,30 @@
             // Updated count now reflects expanded benefit columns
             document.getElementById('employee-count').textContent = 
                 `${filteredEmployees.length} employees • ${displayColumns.length} columns`;
+        }
+
+        function exportExcel() {
+            const columns = getDisplayColumns();
+
+            const form = document.createElement('form');
+            form.method = 'POST';
+            form.action = "<?= site_url('admin/hr/employees/export-excel') ?>";
+
+            // columns
+            const input = document.createElement('input');
+            input.type = 'hidden';
+            input.name = 'columns';
+            input.value = JSON.stringify(columns);
+            form.appendChild(input);
+
+            const statusInput = document.createElement('input');
+            statusInput.type = 'hidden';
+            statusInput.name = 'active_only';
+            statusInput.value = document.getElementById('active-only').checked ? 1 : 0;
+            form.appendChild(statusInput);
+
+            document.body.appendChild(form);
+            form.submit();
         }
 
         function initTomSelect() {

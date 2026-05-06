@@ -119,4 +119,29 @@ class EmployeeBenefitModel extends Model
         
         return $result ? (float)$result->amount : 0.0;
     }
+
+    /**
+     * Get benefits for multiple employees
+     * 
+     * @param array $employeeIds
+     */
+    public function getAllEmployeebenefit($employeeIds){
+            
+        $db = \Config\Database::connect();
+        return $db->table('employee_benefits eb')
+            ->select('eb.employee_id, bt.name as benefit_name, bt.default_amount')
+            ->join('benefit_types bt', 'bt.id = eb.benefit_type_id')
+            ->whereIn('eb.employee_id', $employeeIds)
+            ->where('eb.status', 'Active')
+            ->where('bt.status', 'Active')
+            ->where('eb.effective_date <=', date('Y-m-d'))
+            ->where('eb.deleted_at IS NULL')
+            ->groupStart()
+                ->where('eb.end_date >=', date('Y-m-d'))
+                ->orWhere('eb.end_date IS NULL')
+            ->groupEnd()
+            ->orderBy('bt.name', 'ASC')
+            ->get()
+            ->getResult();
+    }
 }

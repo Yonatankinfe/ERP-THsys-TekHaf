@@ -22,6 +22,7 @@ use App\Modules\Company\Models\PositionsModel;
 use App\Modules\Company\Models\SuccessionRulesModel;
 use App\Modules\Payroll\Models\BanksModel;
 use App\Modules\Company\Models\JobSettingsModel;
+use App\Modules\Company\Models\HolidaysModel;
 use App\Modules\Company\Models\CompanyBankModel;
 
 
@@ -41,6 +42,7 @@ class CompanySettingsController extends AdminController
     protected $JobSettingsModel;
     protected $SuccessionRulesModel;
     protected $WorkSettingsModel;
+    protected $holidaysModel;
     protected $workSettingsLink;
     protected $jobSettingsModel;
     protected $jobSettingsLink;
@@ -70,6 +72,7 @@ class CompanySettingsController extends AdminController
         $this->WorkSettingsModel = new CompanyWorkSettingsModel();
         $this->jobSettingsModel = new JobSettingsModel();
         $this->PositionsModel = new PositionsModel();
+        $this->holidaysModel = new HolidaysModel();
         $this->companyBankModel = new CompanyBankModel();
 
     }
@@ -90,6 +93,7 @@ class CompanySettingsController extends AdminController
         $workSettings = $this->workSettingsModel->findall();
         $banks        = $this->banksModel->findAll();
         //$documenTypes = $this->documentTypeModel->findall();
+        $holidaysModel = $this->holidaysModel->findAll();
         $workSettings = $this->WorkSettingsModel->findall();
         $successionRulesLink = site_url(ADMIN_AREA . '/settings/company/succession-rules/');
         $successionRules = $this->SuccessionRulesModel->getActiveRulesWithPositions();
@@ -114,6 +118,7 @@ class CompanySettingsController extends AdminController
             'successionRules'   => $successionRules,
             'jobSettings'        => $jobSettings,
             'banks'             => $banks,
+            'holidaysModel'     => $holidaysModel,
             //'documenTypes'      => $documenTypes,
             'companyDocuments'  => $companyDocuments,
             'companyBanks'      => $companyBanks,
@@ -1473,6 +1478,246 @@ class CompanySettingsController extends AdminController
             return redirect()->back()->with('error', 'Succession rule could not be removed');
         }
     }
+
+    /**
+     * Show form to add holiday
+     * 
+     * @return string Rendered add holiday form
+     */
+    public function addHoliday()
+    {
+        helper('form');
+        $data = [
+            'adminLink' => $this->adminLink
+        ];
+        $view = $this->viewPrefix . '_add_holiday';
+
+        return $this->render($view, $data);
+
+    }
+
+    /**
+     * Handle saving new holidays
+     * 
+     * @param array $holidays Array of holiday data from the form
+     * @return \CodeIgniter\HTTP\RedirectResponse|string Redirect with success or error
+     */
+    public function saveHoliday()
+    {
+        $isHtmx = $this->request->getHeaderLine('HX-Request') === 'true';
+        $holidays = $this->request->getPost('holidays');
+
+        if (empty($holidays)) {
+            if ($isHtmx) {
+                echo alert('danger', 'Please add at least one holiday.');
+                exit();
+            }
+            return redirect()->back()->with('errors', ['holidays' => 'Please add at least one holiday']);
+        }
+
+        $errors = [];
+        foreach ($holidays as $holiday) {
+            $rules = [
+                'name' => 'required|min_length[2]|max_length[255]',
+                'date' => 'required|valid_date',
+                'type' => 'required|in_list[religion,national,cultural,public,other]',
+            ];
+
+            if (!$this->validateData($holiday, $rules)) {
+                $errors = array_merge($errors, $this->validator->getErrors());
+            } else {
+                $data = [
+                    'hash_id'       => $this->generateUniqueHashId(),
+                    'name'          => trim($holiday['name']),
+                    'date'          => $holiday['date'],
+                    'type'          => $holiday['type'],
+                    'description'   => trim($holiday['description'] ?? ''),
+                    'country_name'  => session('company_country') ?? 'Default',
+                    'created_at'    => date('Y-m-d H:i:s'),
+                    'updated_at'    => date('Y-m-d H:i:s'),
+                ];
+
+                $this->holidaysModel->insert($data);
+            }
+        }
+
+        if (!empty($errors)) {
+            if ($isHtmx) {
+                echo alert('danger', implode('<br>', $errors));
+                exit();
+            }
+            return redirect()->back()->with('errors', $errors);
+        }
+
+        // Success
+        if ($isHtmx) {
+            echo alert('primary', 'Holidays saved successfully!');
+            echo '<script>setTimeout(() => { window.location.reload(); }, 1200);</script>';
+            exit();
+        }
+
+        return redirect()->to($this->adminLink)->with('message', 'Holidays saved successfully');
+    }
+
+    /**
+     * Show form to edit holiday
+     * 
+     * @param string $hashId Hashed holiday ID
+     * @return \CodeIgniter\HTTP\RedirectResponse|string Redirect if not found, or rendered edit form
+     */
+    public function editHoliday($hashId)
+    {
+        $holiday = $this->holidaysModel->getHolidayByHashId($hashId);
+        if (!$holiday) {
+            return redirect()->back()->with('error', 'Holiday not found');
+        }
+
+        helper('form');
+
+        $data = [
+            'holiday' => $holiday,
+            'adminLink' => $this->adminLink
+        ];
+
+        $view = $this->viewPrefix . '_edit_holiday';
+
+        return $this->render($view,$data);
+    }
+
+
+    /**
+     * Show form to remove holiday
+     * 
+     * @param string $hashId Hashed holiday ID
+     * @return \CodeIgniter\HTTP\RedirectResponse|string Redirect if not found, or rendered edit form
+     */
+    public function deleteHoliday($hashId)
+    {
+        $holiday = $this->holidaysModel->getHolidayByHashId($hashId);
+        if (!$holiday) {
+            return redirect()->back()->with('error', 'Holiday not found');
+        }
+
+        helper('form');
+
+        $data = [
+            'holiday' => $holiday,
+            'adminLink' => $this->adminLink
+        ];
+
+        $view = $this->viewPrefix . '_remove_holiday';
+
+        return $this->render($view,$data);
+    }
+
+    /**
+     * Handle updating an existing holiday
+     * 
+     * @param string $hashId Hashed holiday ID
+     * @return \CodeIgniter\HTTP\RedirectResponse|string Redirect with success or error
+     */
+    public function updateHoliday($hashId)
+    {
+        $isHtmx = $this->request->getHeaderLine('HX-Request') === 'true';
+
+        $holiday = $this->holidaysModel->getHolidayByHashId($hashId);
+        if (!$holiday) {
+            if ($isHtmx) {
+                echo alert('danger', 'Holiday not found.');
+                exit();
+            }
+            return redirect()->back()->with('error', 'Holiday not found');
+        }
+
+        $rules = [
+            'name' => 'required|min_length[2]|max_length[255]',
+            'date' => 'required|valid_date',
+            'type' => 'in_list[religion,national,cultural,public,other]',
+        ];
+
+        $data = [
+            'name'        => trim($this->request->getPost('holiday_name')),
+            'date'        => $this->request->getPost('holiday_date'),
+            'type'        => $this->request->getPost('holiday_type'),
+            'description' => trim($this->request->getPost('holiday_description') ?? ''),
+            'updated_at'  => date('Y-m-d H:i:s'),
+        ];
+
+        if (!$this->validateData($data, $rules)) {
+            if ($isHtmx) {
+                echo alert('danger', implode('<br>', $this->validator->getErrors()));
+                exit();
+            }
+            return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
+        }
+
+        if ($this->holidaysModel->update($holiday->id, $data)) {
+            if ($isHtmx) {
+                echo alert('message', 'Holiday updated successfully!');
+                echo '<script>
+                    setTimeout(() => {
+                        window.location.reload();
+                    }, 1200);
+                </script>';
+                exit();
+            }
+            return redirect()->to($this->adminLink)->with('message', 'Holiday updated successfully');
+        } else {
+            if ($isHtmx) {
+                echo alert('danger', 'Holiday could not be updated.');
+                exit();
+            }
+            return redirect()->back()->withInput()->with('error', 'Holiday could not be updated');
+        }
+    }
+
+    /**
+     * Handle removing a holiday
+     * 
+     * @param string $hash_id Hashed holiday ID
+     * @return \CodeIgniter\HTTP\RedirectResponse|string Redirect with success or error message, or HTMX response
+     */
+   public function removeHoliday($hash_id)
+    {
+        $isHtmx = $this->request->getHeaderLine('HX-Request') === 'true';
+
+        $holiday = $this->holidaysModel->getHolidayByHashId($hash_id);
+
+        if (!$holiday) {
+            if ($isHtmx) {
+                echo alert('danger', 'Holiday not found.');
+                exit();
+            }
+            return redirect()->back()->with('error', 'Holiday not found');
+        }
+
+        // HARD DELETE (permanent removal)
+        $deleted = $this->holidaysModel
+            ->where('id', $holiday->id)
+            ->delete();
+
+        if ($deleted) {
+            if ($isHtmx) {
+                echo alert('primary', 'Holiday deleted successfully.');
+                echo '<script>
+                    setTimeout(() => {
+                        window.location.reload();
+                    }, 1000);
+                </script>';
+                exit();
+            }
+
+            return redirect()->back()->with('message', 'Holiday deleted successfully');
+        } else {
+            if ($isHtmx) {
+                echo alert('danger', 'Holiday deletion failed.');
+                exit();
+            }
+
+            return redirect()->back()->with('error', 'Holiday deletion failed');
+        }
+    }
+
 
     /**
      * Generate a unique hash ID.

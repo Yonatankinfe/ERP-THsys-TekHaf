@@ -69,6 +69,14 @@
                     <?= lang('Company.tabJobSettings') ?>
                 </button>
             </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link fw-medium text-dark" id="holidays-tab"
+                    data-bs-toggle="tab" data-bs-target="#holidays-pane"
+                    type="button" role="tab" aria-controls="holidays-pane" aria-selected="false">
+                    <i data-lucide="calendar-days" class="me-2 icon-sm text-dark"></i>
+                    <?= lang('Company.tabHolidays') ?>
+                </button>
+            </li>
         </ul>
 
         <div class="tab-content p-2" id="companyTabsContent">
@@ -1070,6 +1078,182 @@
             </div>
         <?php endif; ?>
     </div>
+    <div class="tab-pane fade" id="holidays-pane" role="tabpanel" aria-labelledby="holidays-tab" tabindex="0">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div class="position-relative w-100 w-sm-50 w-lg-40">
+                <div class="input-group">
+                    <span class="input-group-text bg-light border-end-0"><i class="fas fa-search text-muted"></i></span>
+                    <input type="search" id="search-holidays" class="form-control border-start-0" placeholder="Search holidays...">
+                    <button id="holidays-filter-toggle-button" class="btn btn-light border" type="button" aria-label="Additional Filters">
+                        <i class="fas fa-sliders-h"></i>
+                    </button>
+                </div>
+
+                <div id="holidays-filter-panel" class="d-none w-100 w-md-75 w-lg-50 mx-auto mb-4" style="z-index: 10;">
+                    <div class="card shadow-lg">
+                        <div class="card-body p-4">
+                            <h5 class="card-title mb-3">Filter Holidays</h5>
+                            <div class="row g-3">
+                                <div class="col-md-6 col-lg-3">
+                                    <label for="holidays-year-filter" class="form-label">Year</label>
+                                    <select id="holidays-year-filter" class="form-select">
+                                        <option value="">All Years</option>
+                                        <option value="2024">2024</option>
+                                        <option value="2025">2025</option>
+                                        <option value="2026">2026</option>
+                                        <option value="2027">2027</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6 col-lg-3">
+                                    <label for="holidays-type-filter" class="form-label">Type</label>
+                                    <select id="holidays-type-filter" class="form-select">
+                                        <option value="">All Types</option>
+                                        <option value="National">National</option>
+                                        <option value="Religious">Religious</option>
+                                        <option value="Public">Public</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6 col-lg-3">
+                                    <label for="holidays-start-month-filter" class="form-label">Start Month</label>
+                                    <select id="holidays-start-month-filter" class="form-select">
+                                        <option value="">All Months</option>
+                                        <option value="January">January</option>
+                                        <option value="February">February</option>
+                                        <option value="March">March</option>
+                                        <option value="April">April</option>
+                                        <option value="May">May</option>
+                                        <option value="June">June</option>
+                                        <option value="July">July</option>
+                                        <option value="August">August</option>
+                                        <option value="September">September</option>
+                                        <option value="October">October</option>
+                                        <option value="November">November</option>
+                                        <option value="December">December</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6 col-lg-3">
+                                    <label for="holidays-end-month-filter" class="form-label">End Month</label>
+                                    <select id="holidays-end-month-filter" class="form-select">
+                                        <option value="">All Months</option>
+                                        <option value="January">January</option>
+                                        <option value="February">February</option>
+                                        <option value="March">March</option>
+                                        <option value="April">April</option>
+                                        <option value="May">May</option>
+                                        <option value="June">June</option>
+                                        <option value="July">July</option>
+                                        <option value="August">August</option>
+                                        <option value="September">September</option>
+                                        <option value="October">October</option>
+                                        <option value="November">November</option>
+                                        <option value="December">December</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6 col-lg-3">
+                                    <label for="holidays-specific-date-filter" class="form-label">Specific Date</label>
+                                    <input type="text" id="holidays-specific-date-filter" class="form-control" placeholder="Select a date">
+                                </div>
+                            </div>
+                            <div class="d-flex justify-content-end gap-2 pt-4">
+                                <a href="#" id="holidays-clear-filters-button" class="btn btn-outline-secondary rounded-pill">Clear Filters</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="d-flex align-items-center gap-3 px-3">
+                <button class="btn btn mt-2 btn-outline-primary rounded-pill d-flex align-items-center px-2 gap-2"
+                    hx-get="<?= url_to('add-holiday') ?>"
+                    hx-target="#modals-container"
+                    hx-trigger="click"
+                    hx-swap="innerHTML"
+                    _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
+                    <span><?= lang('Hr.add') ?></span>
+                </button>
+            </div>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-border-1 table-hover align-middle" id="holidays-table">
+                <thead>
+                    <tr>
+                        <th class="px-4 py-3">Holiday Name</th>
+                        <th class="px-4 py-3">Date</th>
+                        <th class="px-4 py-3">Year</th>
+                        <th class="px-4 py-3">Type</th>
+                        <th class="px-4 py-3">Description</th>
+                        <th class="px-4 py-3 text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                <?php if (! empty($holidaysModel)) : ?>
+                    <?php foreach ($holidaysModel as $holiday) : ?>
+                        <?php
+                            // Format a single date (e.g., "January 1, 2025")
+                            $dateFormatted = date('F j, Y', strtotime($holiday->date));
+                            $year = date('Y', strtotime($holiday->date));
+                            // Map type to badge class
+                            $badgeClass = match ($holiday->type) {
+                                'national'  => 'bg-primary',
+                                'religion' => 'bg-success',
+                                'public'    => 'bg-info',
+                                default     => 'bg-secondary',
+                            };
+                        ?>
+                        <tr>
+                            <td class="px-4 py-2">
+                                <div class="fw-medium"><?= esc($holiday->name) ?></div>
+                            </td>
+                            <td class="px-4 py-2"><?= esc($dateFormatted) ?></td>
+                            <td class="px-4 py-2"><?= esc($year) ?></td>
+                            <td class="px-4 py-2">
+                                <span class="badge <?= $badgeClass ?>"><?= esc(ucfirst($holiday->type)) ?></span>
+                            </td>
+                            <td class="px-4 py-2"><?= esc($holiday->description) ?></td>
+                            <td class="px-4 py-2 text-end">
+                                <div class="dropdown">
+                                    <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                                        <i class="fas fa-ellipsis-h"></i>
+                                    </button>
+                                    <ul class="dropdown-menu">
+                                        <li>
+                                            <a class="dropdown-item" href="#"
+                                            hx-get="<?= url_to('edit-holiday', $holiday->hash_id ) ?>"
+                                            hx-target="#modals-container"
+                                            hx-trigger="click"
+                                            hx-swap="innerHTML"
+                                            _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
+                                            Edit
+                                            </a>
+                                        </li>
+                                        <li><hr class="dropdown-divider"></li>
+                                        <li>
+                                            <a class="dropdown-item text-danger" href="#"
+                                            hx-get="<?= url_to('delete-holiday', $holiday->hash_id) ?>"
+                                            hx-target="#modals-container"
+                                            hx-trigger="click"
+                                            hx-swap="innerHTML"
+                                            _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
+                                            Delete
+                                            </a>
+                                        </li>
+                                    </ul>
+                                </div>
+                            </td>
+                        </tr>
+                    <?php endforeach; ?>
+                <?php else : ?>
+                    <tr>
+                        <td colspan="6" class="text-center py-4 text-muted">
+                            <i class="fas fa-calendar-alt fa-2x mb-2"></i>
+                            <p>No holidays found. Click "Add" to create one.</p>
+                        </td>
+                    </tr>
+                <?php endif; ?>
+            </tbody>
+            </table>
+        </div>
+    </div>
 </x-admin-box>
 
 <div id="modals-container"></div>
@@ -1117,7 +1301,7 @@
         const documentTypesTable = $('#document-types-table').DataTable({
             "searching": true,
             "dom": 'lrtip', // Hides the default search box, we have a custom one
-            "responsive": true,
+            "responsive": false,
             "autoWidth": false,
             "pageLength": 10,
             "columnDefs": [{
@@ -1142,7 +1326,7 @@
         const leaveTypesTable = $('#leave-types-table').DataTable({
             "searching": true,
             "dom": 'lrtip',
-            "responsive": true,
+            "responsive": false,
             "autoWidth": false,
             "pageLength": 10,
             "columnDefs": [{
@@ -1153,7 +1337,7 @@
         const workSettingsTable = $('#work-settings-table').DataTable({
             "searching": true,
             "dom": 'lrtip',
-            "responsive": true,
+            "responsive": false,
             "autoWidth": false,
             "pageLength": 10,
             "columnDefs": [{
@@ -1164,13 +1348,16 @@
         const companyDocumentsTable = $('#company-documents-table').DataTable({
             "searching": true,
             "dom": 'lrtip',
-            "responsive": true,
+            "responsive": false,
             "autoWidth": false,
             "pageLength": 10,
             "columnDefs": [{
                 "orderable": false,
-                "targets": 3
-            }]
+                "targets": 3 
+            }],
+            language: {
+                "emptyTable": "No documents found"
+            }
         });
         const companyBanksTable = $('#company-banks-table').DataTable({
             "searching": true,
@@ -1197,6 +1384,100 @@
         $('#company-documents-search').on('keyup', function() {
             companyDocumentsTable.search(this.value).draw();
         });
+
+        // --- DataTable Initialization for Holidays Table ---
+        const holidaysTable = $('#holidays-table').DataTable({
+            "searching": true,
+            "dom": 'lrtip',
+            "responsive": false,
+            "autoWidth": false,
+            "pageLength": 10,
+            "columnDefs": [{
+                "orderable": false,
+                "targets": 5   // actions column (now index 5)
+            }]
+        });
+
+        // --- Real-time search for holidays ---
+        $('#search-holidays').on('keyup', function() {
+            holidaysTable.search(this.value).draw();
+        });
+
+        // --- Holidays filter functionality ---
+        const holidaysFilterToggleButton = $('#holidays-filter-toggle-button');
+        const holidaysFilterPanel = $('#holidays-filter-panel');
+        const holidaysClearButton = $('#holidays-clear-filters-button');
+
+        // Year filter – column index 2
+        $('#holidays-year-filter').on('change', function() {
+            holidaysTable.column(2).search(this.value).draw();
+        });
+
+        // Type filter – column index 3
+        $('#holidays-type-filter').on('change', function() {
+            holidaysTable.column(3).search(this.value).draw();
+        });
+
+        // Start month filter – column index 1 (Date column)
+        $('#holidays-start-month-filter').on('change', function() {
+            if (this.value === '') {
+                holidaysTable.column(1).search('').draw();
+            } else {
+                // Search for month name inside the formatted date (e.g., "January")
+                holidaysTable.column(1).search(this.value, true, false).draw();
+            }
+        });
+
+        // Specific date filter using Flatpickr
+        let holidaysSpecificDate = null;
+
+        // Custom search function for exact date match (ignores time)
+        $.fn.dataTable.ext.search.push(function(settings, data) {
+            if (settings.nTable.id !== 'holidays-table') return true;
+            if (!holidaysSpecificDate) return true;
+
+            // data[1] contains the formatted date string, e.g. "January 1, 2025"
+            const rowDate = new Date(data[1]);
+            const selectedDate = new Date(holidaysSpecificDate);
+
+            // Compare year, month, day (ignore time)
+            return rowDate.toDateString() === selectedDate.toDateString();
+        });
+
+        // Initialize Flatpickr for specific date filter
+        const specificDatePicker = flatpickr("#holidays-specific-date-filter", {
+            dateFormat: "F j, Y",
+            onChange: function(selectedDates, dateStr, instance) {
+                holidaysSpecificDate = selectedDates.length ? selectedDates[0] : null;
+                holidaysTable.draw();
+            }
+        });
+
+        // Toggle filter panel
+        const toggleHolidaysFilterPanel = (panel) => {
+            panel.toggleClass('d-none');
+        };
+
+        holidaysFilterToggleButton.on('click', function(event) {
+            event.stopPropagation();
+            toggleHolidaysFilterPanel(holidaysFilterPanel);
+        });
+
+        // Clear all filters
+        holidaysClearButton.on('click', function() {
+            $('#search-holidays').val('');
+            $('#holidays-year-filter').val('');
+            $('#holidays-type-filter').val('');
+            $('#holidays-start-month-filter').val('');
+            // If your HTML still contains an end-month dropdown, clear it (optional)
+            // $('#holidays-end-month-filter').val('');
+            specificDatePicker.clear();
+            holidaysSpecificDate = null;
+            holidaysTable.search('').columns().search('').draw();
+            holidaysTable.draw();
+            toggleHolidaysFilterPanel(holidaysFilterPanel);
+        });
+
         $('#company-banks-search').on('keyup', function() {
             companyBanksTable.search(this.value).draw();
         });
@@ -1249,5 +1530,6 @@
         });
     });
 </script>
+
 
 <?php $this->endSection() ?>

@@ -8,6 +8,7 @@
               hx-swap="innerHTML"
               hx-disabled-elt="#confirmApprovalBtn"
               hx-indicator="#loading-spinner"
+              hx-encoding="multipart/form-data"
               enctype="multipart/form-data">
 
             <?= csrf_field() ?>
@@ -56,7 +57,7 @@
                             <label for="approver_name">
                                 <?= lang('Hr.directoryApprover') ?> <span class="text-danger">*</span>
                             </label>
-                            <input type="text" class="form-control" id="approver_name" value="<?= old('approver_name', $supervisorFullname ?? '') ?>" readonly required>
+                            <input type="text" class="form-control" id="approver_name" value="<?= old('approver_name', $departmentHeadFullname  ?? '') ?>" readonly required>
                             <input type="hidden" id="approver" name="approver" value="<?= old('approver', $employee->supervisor_id ?? '') ?>">
                             <input type="hidden" id="gender" name="gender" value="<?= old('gender', $employee->gender ?? '') ?>">
                         </div>
@@ -148,7 +149,7 @@
                     </div>
 
                     <!-- Document Upload Section -->
-                    <div id="documentUploadSection" class="mt-4" style="display: none;">
+                    <!-- <div id="documentUploadSection" class="mt-4" style="display: none;">
                         <label class="form-label"><?= lang('Hr.uploadSupportingDocuments') ?> <span class="text-danger">*</span></label>
                         <div id="dropZone" class="border border-2 border-dashed rounded p-4 text-center">
                             <input type="file" name="documents[]" multiple accept=".pdf,.doc,.docx,.jpg,.png" class="d-none" id="fileInput">
@@ -161,11 +162,11 @@
                                 <ul class="list-group" id="fileListItems"></ul>
                             </div>
                         </div>
-                    </div>
+                    </div> -->
                 </div>
 
                 <div class="modal-footer border-top-0">
-                    <?php if ('N/B' == $supervisorFullname): ?>
+                    <?php if ('N/B' == $departmentHeadFullname): ?>
                         <div class="alert alert-warning d-flex align-items-center w-100" role="alert">
                             <i data-lucide="alert-triangle" class="me-2"></i>
                             <div>
@@ -189,31 +190,103 @@
 <script>
     // Initialize Lucide Icons
     lucide.createIcons();
-    // Base Flatpickr Config
-    const flatpickrConfig = {
-        enableTime: false,
-        dateFormat: "Y-m-d",
-        disableMobile: "true",
-        locale: {
-            firstDayOfWeek: 1
-        },
+
+    //  Working Day Config 
+    const workingDays   = <?= json_encode($workingDays) ?>;
+    const holidayDates  = <?= json_encode($holidayDates ?? []) ?>; 
+
+    const dayNameToIndex = {
+        'Sun': 0, 'Mon': 1, 'Tue': 2, 'Wed': 3,
+        'Thu': 4, 'Fri': 5, 'Sat': 6
     };
-    // Initialize Flatpickr instances with linked dates
+
+    // A Set of JS getDay() numbers that ARE working days (e.g. {1,2,3,4,5,6} for Mon-Sat)
+    const workingDayIndexes = new Set(workingDays.map(d => dayNameToIndex[d]));
+
+    /**
+     * Returns TRUE if this date should be SKIPPED (disabled):
+     * - not a configured working weekday, OR
+     * - falls on a public holiday
+     */
+    function isDisabledDate(date) {
+        const dayIndex = date.getDay();
+        if (!workingDayIndexes.has(dayIndex)) return true;              // e.g. Sunday
+        const dateStr = date.toISOString().split('T')[0];               // "YYYY-MM-DD"
+        if (holidayDates.includes(dateStr)) return true;                // public holiday
+        return false;
+    }
+
+    /**
+     * Count actual working days between startDate and endDate (both inclusive).
+     * Skips non-working weekdays AND public holidays.
+     */
+    function countWorkingDays(startDate, endDate) {
+        if (!startDate || !endDate) return 0;
+        let count   = 0;
+        let current = new Date(startDate);
+        current.setHours(0, 0, 0, 0);
+        const end = new Date(endDate);
+        end.setHours(0, 0, 0, 0);
+
+        while (current <= end) {
+            if (!isDisabledDate(current)) count++;
+            current.setDate(current.getDate() + 1);
+        }
+        return count;
+    }
+
+    /**
+     * Given a start date and a number of working days to add,
+     * return the date that lands on the Nth working day.
+     * Skips non-working weekdays AND public holidays.
+     */
+    function addWorkingDays(startDate, daysToAdd) {
+        let date  = new Date(startDate);
+        date.setHours(0, 0, 0, 0);
+        let added = 0;
+
+        while (added < Math.ceil(daysToAdd)) {
+            date.setDate(date.getDate() + 1);
+            if (!isDisabledDate(date)) added++;
+        }
+        return date;
+    }
+
+    /**
+     * Find the next working day strictly AFTER the given date.
+     */
+    function nextWorkingDay(date) {
+        let next = new Date(date);
+        next.setHours(0, 0, 0, 0);
+        do {
+            next.setDate(next.getDate() + 1);
+        } while (isDisabledDate(next));
+        return next;
+    }
+
+    //  Flatpickr Config  
+    const flatpickrConfig = {
+        dateFormat: "Y-m-d",
+        disable: [
+            function(date) { return isDisabledDate(date); }
+        ],
+    };
+
     const startDatePicker = flatpickr("#start_date", {
         ...flatpickrConfig,
-        onChange: function(selectedDates, dateStr, instance) {
+        onChange: function(selectedDates) {
             const startDate = selectedDates[0];
             if (startDate) {
-                // Set minDate for end_date and return_date
                 endDatePicker.set('minDate', startDate);
                 returnDatePicker.set('minDate', startDate);
-                // If end_date is before new start, clear it and return_date
-                const currentEnd = endDatePicker.selectedDates[0];
-                if (currentEnd && currentEnd < startDate) {
+
+                // Clear end/return if they're now before start
+                if (endDatePicker.selectedDates[0] && endDatePicker.selectedDates[0] < startDate) {
                     endDatePicker.clear();
                     returnDatePicker.clear();
                 }
-                // Auto-fill end and return if days needed is set
+
+                // Auto-fill end/return if days needed is already entered
                 const days = parseFloat(daysNeeded.value);
                 if (!isNaN(days) && days >= 0.5) {
                     autoFillEndAndReturn();
@@ -222,119 +295,121 @@
             updateDateCalculation();
         }
     });
+
     const endDatePicker = flatpickr("#end_date", {
         ...flatpickrConfig,
-        onChange: function(selectedDates, dateStr, instance) {
+        onChange: function(selectedDates) {
             const endDate = selectedDates[0];
             if (endDate) {
-                // Set minDate for return_date
                 returnDatePicker.set('minDate', endDate);
-                // If return_date is before new end, clear it
-                const currentReturn = returnDatePicker.selectedDates[0];
-                if (currentReturn && currentReturn < endDate) {
+                if (returnDatePicker.selectedDates[0] && returnDatePicker.selectedDates[0] < endDate) {
                     returnDatePicker.clear();
                 }
             }
             updateDateCalculation();
         }
     });
+
     const returnDatePicker = flatpickr("#return_date", {
         ...flatpickrConfig,
-        onChange: function(selectedDates, dateStr, instance) {
+        onChange: function() {
             updateDateCalculation();
         }
     });
-    // Auto-fill end and return dates based on start and days needed
+
+    // Auto-fill end date & return date 
     function autoFillEndAndReturn() {
-        const days = parseFloat(daysNeeded.value);
+        const days  = parseFloat(daysNeeded.value);
         if (isNaN(days) || days < 0.5) return;
+
         const start = startDatePicker.selectedDates[0];
         if (!start) return;
-        // End date = start + (ceil(days) - 1)
-        const end = new Date(start);
-        end.setDate(end.getDate() + Math.ceil(days) - 1);
+
+        // End date = start + (days - 1) working days
+        // e.g. 1 day leave → start === end
+        const end = (days <= 1)
+            ? new Date(start)
+            : addWorkingDays(start, days - 1);
+
         endDatePicker.setDate(end);
-        // Return date = end + 1
-        const returnDate = new Date(end);
-        returnDate.setDate(returnDate.getDate() + 1);
-        returnDatePicker.setDate(returnDate);
+
+        // Return date = next working day after end
+        const ret = nextWorkingDay(end);
+        returnDatePicker.setDate(ret);
     }
-    // Function to calculate days between start and end (inclusive)
-    function calculateDays(startStr, endStr) {
-        if (!startStr || !endStr) return null;
-        const start = new Date(startStr);
-        const end = new Date(endStr);
-        if (start > end) return null;
-        const diffTime = end.getTime() - start.getTime();
-        const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1; // Inclusive
-        return diffDays;
-    }
-    // Function to update date calculation display
+
     function updateDateCalculation() {
-        const calcDays = calculateDays(startDatePicker.element.value, endDatePicker.element.value);
+        const startVal = startDatePicker.element.value;
+        const endVal   = endDatePicker.element.value;
+
         const dateInfoEl = document.getElementById('dateInfo');
         const calcDaysEl = document.getElementById('calcDays');
         const dayStatusEl = document.getElementById('dayStatus');
-        if (calcDays !== null) {
-            calcDaysEl.textContent = calcDays;
-            const neededDays = parseFloat(daysNeeded.value) || 0;
-            const requiredSpan = Math.ceil(neededDays);
-            dayStatusEl.style.display = 'inline';
-            if (calcDays > requiredSpan) {
-                dayStatusEl.innerHTML = ` (Exceeds by ${calcDays - requiredSpan} days - adjust dates or days needed)`;
-                dayStatusEl.className = 'text-danger fw-bold';
-            } else if (calcDays === requiredSpan) {
-                dayStatusEl.innerHTML = ' <span class="text-success">✓ Matches required span</span>';
-                dayStatusEl.className = 'text-success fw-bold';
-            } else {
-                dayStatusEl.innerHTML = ` (Less than required: ${requiredSpan - calcDays} days short)`;
-                dayStatusEl.className = 'text-warning fw-bold';
-            }
-            dateInfoEl.style.display = 'block';
-        } else {
+
+        if (!startVal || !endVal) {
             dateInfoEl.style.display = 'none';
+            validateRequest();
+            return;
         }
-        validateRequest(); // Re-validate form
+
+        const calcDays   = countWorkingDays(new Date(startVal), new Date(endVal));
+        const neededDays = parseFloat(daysNeeded.value) || 0;
+        const requiredSpan = Math.ceil(neededDays);
+
+        calcDaysEl.textContent = calcDays;
+        dayStatusEl.style.display = 'inline';
+
+        if (calcDays > requiredSpan) {
+            dayStatusEl.innerHTML   = ` (Exceeds by ${calcDays - requiredSpan} days - adjust dates or days needed)`;
+            dayStatusEl.className   = 'text-danger fw-bold';
+        } else if (calcDays === requiredSpan) {
+            dayStatusEl.innerHTML   = ' <span class="text-success">✓ Matches required span</span>';
+            dayStatusEl.className   = 'text-success fw-bold';
+        } else {
+            dayStatusEl.innerHTML   = ` (Less than required: ${requiredSpan - calcDays} days short)`;
+            dayStatusEl.className   = 'text-warning fw-bold';
+        }
+
+        dateInfoEl.style.display = 'block';
+        validateRequest();
     }
-    // Pass PHP balance to JS
-    const leaveBalance = <?= json_encode($leaveBalance ?? 0) ?>;
-   
-    // Pass leave types with max_days_per_year to JS
-    const leaveTypes = <?= json_encode($leaveTypes) ?>;
-    // Pass morning leave to JS
-    const morningLeave = <?= json_encode($morningLeave ?? null) ?>;
-    // Pass marriage leave to JS
+
+    // ─── Pass PHP data to JS  
+    const leaveBalance  = <?= json_encode($leaveBalance ?? 0) ?>;
+    const leaveTypes    = <?= json_encode($leaveTypes) ?>;
+    const morningLeave  = <?= json_encode($morningLeave ?? null) ?>;
     const marriageLeave = <?= json_encode($marriageLeave ?? null) ?>;
-   
-    // Get form elements
-    const confirmBtn = document.getElementById('confirmApprovalBtn');
-    const leaveType = document.getElementById('leave_type');
-    const daysNeeded = document.getElementById('days_needed');
-    const gender = document.getElementById('gender').value;
-    const documentUploadSection = document.getElementById('documentUploadSection');
-    const dropZone = document.getElementById('dropZone');
-    const fileInput = document.getElementById('fileInput');
-    const browseLink = document.getElementById('browseLink');
+
+    // ─── Form elements  ──────
+    const confirmBtn    = document.getElementById('confirmApprovalBtn');
+    const leaveType     = document.getElementById('leave_type');
+    const daysNeeded    = document.getElementById('days_needed');
+    const gender        = document.getElementById('gender').value;
+    const dropZone      = document.getElementById('dropZone');
+    const fileInput     = document.getElementById('fileInput');
+    const browseLink    = document.getElementById('browseLink');
     const noFilesMessage = document.getElementById('noFilesMessage');
-    const fileList = document.getElementById('fileList');
+    const fileList      = document.getElementById('fileList');
     const fileListItems = document.getElementById('fileListItems');
-    let files = [];
-    // Disable button by default
+
     confirmBtn.disabled = true;
-    // Function to check if selected leave type requires document upload
+
     function isSpecialLeave() {
         const selectedText = leaveType.options[leaveType.selectedIndex]?.text.toLowerCase();
         return ['exam leave', 'sick leave', 'court leave'].includes(selectedText);
     }
-    // Function to toggle document upload section visibility
-    function toggleDocumentUploadSection() {
-        documentUploadSection.style.display = isSpecialLeave() ? 'block' : 'none';
-        validateRequest();
-    }
-    // Function to add files to the list
+
+    // ─── File handling  ──────
     function addFiles(newFiles) {
-        const validTypes = ['application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'image/jpeg', 'image/png'];
+        const validTypes = [
+            'application/pdf',
+            'application/msword',
+            'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+            'image/jpeg',
+            'image/png'
+        ];
         const maxSize = 5 * 1024 * 1024; // 5MB
+
         const validFiles = Array.from(newFiles).filter(file => {
             if (!validTypes.includes(file.type)) {
                 alert(`File ${file.name} is not a supported type. Please upload PDF, DOC, DOCX, JPG, or PNG.`);
@@ -346,11 +421,12 @@
             }
             return true;
         });
+
         files = [...files, ...validFiles];
         updateFileList();
         validateRequest();
     }
-    // Function to update the file list UI
+
     function updateFileList() {
         fileListItems.innerHTML = '';
         if (files.length === 0) {
@@ -378,7 +454,7 @@
             lucide.createIcons();
         }
     }
-    // Drag and drop event handlers
+
     dropZone.addEventListener('dragover', (e) => {
         e.preventDefault();
         dropZone.classList.remove('border-secondary');
@@ -394,41 +470,44 @@
         dropZone.classList.add('border-secondary');
         addFiles(e.dataTransfer.files);
     });
-    // File input event handler
-    fileInput.addEventListener('change', () => {
-        addFiles(fileInput.files);
-    });
-    // Browse link click handler
-    browseLink.addEventListener('click', (e) => {
-        e.preventDefault();
-        fileInput.click();
-    });
-    // Form validation
+
+    fileInput.addEventListener('change', () => addFiles(fileInput.files));
+    browseLink.addEventListener('click', (e) => { e.preventDefault(); fileInput.click(); });
+
+    // ─── Form validation  ────
     function validateRequest() {
-        const typeSelected = leaveType.value.trim() !== '';
-        const daysValue = parseFloat(daysNeeded.value);
-        const daysEntered = !isNaN(daysValue) && daysValue >= 0.5;
-        const selectedText = leaveType.options[leaveType.selectedIndex]?.text.toLowerCase();
-        const isSpecialLeaveType = isSpecialLeave();
+        const typeSelected   = leaveType.value.trim() !== '';
+        const daysValue      = parseFloat(daysNeeded.value);
+        const daysEntered    = !isNaN(daysValue) && daysValue >= 0.5;
+        const selectedText   = leaveType.options[leaveType.selectedIndex]?.text.toLowerCase() ?? '';
+
         if (!typeSelected || !daysEntered) {
             confirmBtn.disabled = true;
             return;
         }
-        // Additional validation: ensure calculated days do not exceed required span
-        const calcDays = calculateDays(startDatePicker.element.value, endDatePicker.element.value);
-        const requiredSpan = Math.ceil(daysValue);
-        if (calcDays && calcDays > requiredSpan) {
-            confirmBtn.disabled = true;
-            return; // Already shown in UI, but disable submit
+
+        // Block if calendar span exceeds requested days
+        const startVal = startDatePicker.element.value;
+        const endVal   = endDatePicker.element.value;
+        if (startVal && endVal) {
+            const calcDays     = countWorkingDays(new Date(startVal), new Date(endVal));
+            const requiredSpan = Math.ceil(daysValue);
+            if (calcDays > requiredSpan) {
+                confirmBtn.disabled = false;
+                return;
+            }
         }
+
         const selectedLeaveType = leaveTypes.find(type => type.id == leaveType.value);
-        // Handle maternity leave logic
+
+        // Maternity
         if (selectedText.includes('maternity')) {
             if (gender.toLowerCase() === 'male') {
                 confirmBtn.disabled = true;
                 alert('Male employees are not allowed to apply for maternity leave.');
                 return;
-            } else if (gender.toLowerCase() === 'female' && selectedLeaveType) {
+            }
+            if (gender.toLowerCase() === 'female' && selectedLeaveType) {
                 const maxDays = parseInt(selectedLeaveType.max_days_per_year, 10);
                 if (daysValue > maxDays) {
                     confirmBtn.disabled = true;
@@ -437,13 +516,15 @@
                 }
             }
         }
-        // Handle paternity leave logic
+
+        // Paternity
         if (selectedText.includes('paternity')) {
             if (gender.toLowerCase() === 'female') {
                 confirmBtn.disabled = true;
                 alert('Female employees are not allowed to apply for paternity leave.');
                 return;
-            } else if (gender.toLowerCase() === 'male' && selectedLeaveType) {
+            }
+            if (gender.toLowerCase() === 'male' && selectedLeaveType) {
                 const maxDays = parseInt(selectedLeaveType.max_days_per_year, 10);
                 if (daysValue > maxDays) {
                     confirmBtn.disabled = true;
@@ -451,11 +532,15 @@
                     return;
                 }
             }
-        } else if (selectedText === 'annual leave' && daysValue > leaveBalance) {
+        }
+
+        // Annual leave balance
+        if (selectedText === 'annual leave' && daysValue > leaveBalance) {
             confirmBtn.disabled = true;
             return;
         }
-        // Handle morning leave logic
+
+        // Morning leave cap
         if (selectedLeaveType && morningLeave && selectedLeaveType.id === morningLeave.id) {
             const maxDays = parseInt(selectedLeaveType.max_days_per_year, 10);
             if (!isNaN(maxDays) && daysValue > maxDays) {
@@ -464,7 +549,8 @@
                 return;
             }
         }
-        // Handle marriage leave logic
+
+        // Marriage leave cap
         if (selectedLeaveType && marriageLeave && selectedLeaveType.id === marriageLeave.id) {
             const maxDays = parseInt(selectedLeaveType.max_days_per_year, 10);
             if (!isNaN(maxDays) && daysValue > maxDays) {
@@ -473,57 +559,40 @@
                 return;
             }
         }
-        // Require files for special leave types
-        if (isSpecialLeaveType && files.length === 0) {
-            confirmBtn.disabled = true;
-            alert('Please upload at least one supporting document for Exam, Sick, or Court leave.');
-            return;
-        }
-        // Enable button if all validations pass
+
         confirmBtn.disabled = false;
     }
-    // Re-check whenever fields change
-    leaveType.addEventListener('change', () => {
-        toggleDocumentUploadSection();
-        validateRequest();
-    });
+
+    //  Event listeners  
+    leaveType.addEventListener('change', validateRequest);
+
     daysNeeded.addEventListener('input', () => {
-        // Auto-fill if start date is already selected
-        if (startDatePicker.selectedDates[0]) {
-            autoFillEndAndReturn();
-        }
+        if (startDatePicker.selectedDates[0]) autoFillEndAndReturn();
         updateDateCalculation();
         validateRequest();
     });
+
     fileInput.addEventListener('change', validateRequest);
-    // Initial calculation and validation
-    toggleDocumentUploadSection();
+
+    //  Init 
     updateDateCalculation();
     validateRequest();
 </script>
+
 <script>
-// HTMX helpers for this modal (same pattern used in your updateLeaveBalance example)
+    document.addEventListener("htmx:beforeRequest", function (event) {
+        const form = event.target;
+        if (form && form.tagName === "FORM") {
+            form.querySelectorAll("input, textarea, select, button").forEach(el => el.disabled = true);
+            const responseDiv = document.getElementById("modal-response");
+            if (responseDiv) responseDiv.innerHTML = '';
+        }
+    });
 
-document.addEventListener("htmx:beforeRequest", function (event) {
-    const form = event.target;
-    if (form && form.tagName === "FORM") {
-        // Disable all inputs during submission
-        form.querySelectorAll("input, textarea, select, button").forEach(el => {
-            el.disabled = true;
-        });
-        // Clear previous messages
-        const responseDiv = document.getElementById("modal-response");
-        if (responseDiv) responseDiv.innerHTML = '';
-    }
-});
-
-document.addEventListener("htmx:afterRequest", function (event) {
-    const form = event.target;
-    if (form && form.tagName === "FORM") {
-        // Re-enable everything after request finishes
-        form.querySelectorAll("input, textarea, select, button").forEach(el => {
-            el.disabled = false;
-        });
-    }
-});
+    document.addEventListener("htmx:afterRequest", function (event) {
+        const form = event.target;
+        if (form && form.tagName === "FORM") {
+            form.querySelectorAll("input, textarea, select, button").forEach(el => el.disabled = false);
+        }
+    });
 </script>

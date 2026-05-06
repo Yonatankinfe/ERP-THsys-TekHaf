@@ -67,4 +67,12 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Company\Controllers'], s
     $routes->post('settings/company/succession-rules/update/(:any)', 'CompanySettingsController::updateSuccessionRule/$1');
     $routes->get('settings/company/succession-rules/delete/(:any)', 'CompanySettingsController::deleteSuccessionRule/$1');
     $routes->post('settings/company/succession-rules/remove/(:any)', 'CompanySettingsController::removeSuccessionRule/$1');
+
+    //Hoilday Routes
+    $routes->get('settings/company/holidays-add', 'CompanySettingsController::addHoliday',['as' => 'add-holiday']);
+    $routes->post('settings/company/holidays-add', 'CompanySettingsController::saveHoliday');
+    $routes->get('settings/company/holidays-edit/(:any)', 'CompanySettingsController::editHoliday/$1',['as' => 'edit-holiday']);
+    $routes->post('settings/company/holidays-update/(:any)', 'CompanySettingsController::updateHoliday/$1');
+    $routes->get('settings/company/holidays-delete/(:any)', 'CompanySettingsController::deleteHoliday/$1',['as' => 'delete-holiday']);
+    $routes->post('settings/company/holidays-remove/(:any)', 'CompanySettingsController::removeHoliday/$1');
 });

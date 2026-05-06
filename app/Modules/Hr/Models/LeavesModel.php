@@ -405,6 +405,21 @@ class LeavesModel extends Model
     }
 
     /**
+     * 
+     * 
+     */
+    public function getAllPendingLeaves(): array
+    {
+        return $this->select('leaves.*, users.first_name, users.last_name, employees.cell_phone, leave_types.name as leave_type_name')
+                    ->join('employees', 'employees.id = leaves.employee_id', 'LEFT')
+                    ->join('users', 'users.id = employees.user_id', 'LEFT')
+                    ->join('leave_types', 'leave_types.id = leaves.leave_type_id', 'LEFT')
+                    ->whereIn('leaves.status', ['pending'])
+                    ->orderBy('leaves.created_at', 'desc')
+                    ->findAll();
+    }
+
+    /**
      * Count pending requests for an employee
      *
      * @param int $employeeId Employee ID

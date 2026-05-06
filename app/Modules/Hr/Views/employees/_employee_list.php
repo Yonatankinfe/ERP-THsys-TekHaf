@@ -41,10 +41,10 @@
                     <div class="em-divider"></div>
 
                     <!-- Add more columns -->
-                    <div class="em-section-label">Add more columns</div>
+                    <div class="em-section-label"><?= lang('Hr.addMoreColumns') ?></div>
                     <div class="em-add-row">
                         <select id="add-column-select" class="em-select tom-select-column">
-                            <option value="">Choose a column…</option>
+                            <option value=""><?= lang('Hr.chooseColumn') ?></option>
                             <?php foreach ($columnOptions as $key => $label): ?>
                                 <?php if (!in_array($key, $defaultColumns)): ?>
                                     <option value="<?= esc($key) ?>"><?= esc($label) ?></option>
@@ -53,7 +53,7 @@
                         </select>
                         <button type="button" onclick="addColumn()" class="em-add-btn">
                             <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M6.5 1v11M1 6.5h11" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-                            Add
+                            <?= lang('Hr.add') ?>
                         </button>
                     </div>
 
@@ -63,14 +63,14 @@
                     <!-- Status filter -->
                     <div id="status-filter-section" class="em-status-filter d-none">
                         <div class="em-divider"></div>
-                        <div class="em-section-label">Filter by employment status</div>
+                        <div class="em-section-label"><?= lang('Hr.filterByEmploymentStatus') ?></div>
                         <select name="status_filter" class="em-select">
-                            <option value="">All statuses</option>
-                            <option value="active">Active</option>
-                            <option value="pending">Pending</option>
-                            <option value="probation">Probation</option>
-                            <option value="terminated">Terminated</option>
-                            <option value="suspended">Suspended</option>
+                            <option value=""><?= lang('Hr.allStatuses') ?></option>
+                            <option value="active"><?= lang('Hr.active') ?></option>
+                            <option value="pending"><?= lang('Hr.pending') ?></option>
+                            <option value="probation"><?= lang('Hr.probation') ?></option>
+                            <option value="terminated"><?= lang('Hr.terminated') ?></option>
+                            <option value="suspended"><?= lang('Hr.suspended') ?></option>
                         </select>
                     </div>
 
@@ -83,7 +83,7 @@
 
                 <!-- FOOTER -->
                 <div class="em-footer border-0">
-                    <span id="col-count-label" class="em-col-count">4 columns selected</span>
+                    <span id="col-count-label" class="em-col-count"><?= lang('Hr.columnsSelected', [0]) ?></span>
                     <div class="em-footer-actions">
                         
                         <button type="submit" id="download-btn" class="em-btn-download rounded-pill">

@@ -382,51 +382,59 @@ $(document).ready(function() {
 
     // All Employees Table
     employeesTable = $('#employees-table').DataTable({
-    responsive: false,    
+    responsive: false,
     processing: true,
-        serverSide: false,
-        ajax: {
-            url: '<?= $adminLink ?>get-employees-data',
-            dataSrc: 'data',
-            data: function(d) {
-                d.tab        = 'all';
-                d.job_title  = $('#job-title-filter').val();
-                d.gender     = $('#gender-filter').val();
-                d.status     = $('#status-filter').val();
-                d.pension    = $('#pension-filter').val();
-                d.hire_from  = $('#hire-from').val();
-                d.hire_to    = $('#hire-to').val();
-                d.birth_from = $('#birth-from').val();
-                d.birth_to   = $('#birth-to').val();
-                d.salary_op  = $('#salary-op').val();
-                d.salary_amt = $('#salary-amt').val();
-                d.search     = $('#search-filter').val();
-                d.department = $('#department-filter').val();
-                d.branch     = $('#branch-filter').val();
-            }
-        },
-        order: [[0, 'asc']],
-        pageLength: 10,
-        columns: [
-            { data: null, render: renderEmployeeName },
-            { data: null, render: renderJobAndDept },
-            { data: null, render: renderHireTenure },
-            { data: null, render: renderSupervisorName, searchable: false },
-            { data: null, render: renderPension },
-            { data: null, render: renderStatus },
-            { data: null, render: renderActions }
-        ],
-        layout: {
-            topStart: {
-                search: {
-                    placeholder: 'Search'
+    serverSide: false,
+    ajax: {
+        url: '<?= $adminLink ?>get-employees-data',
+        dataSrc: 'data',
+        data: function(d) {
+            d.tab = 'all';
+            d.job_title = $('#job-title-filter').val();
+            d.gender = $('#gender-filter').val();
+            d.status = $('#status-filter').val();
+            d.pension = $('#pension-filter').val();
+            d.hire_from = $('#hire-from').val();
+            d.hire_to = $('#hire-to').val();
+            d.birth_from = $('#birth-from').val();
+            d.birth_to = $('#birth-to').val();
+            d.salary_op = $('#salary-op').val();
+            d.salary_amt = $('#salary-amt').val();
+            d.search = $('#search-filter').val();
+            d.department = $('#department-filter').val();
+            d.branch = $('#branch-filter').val();
+        }
+    },
+    order: [[0, 'asc']],
+    pageLength: 10,
+    columns: [
+        { data: null, render: renderEmployeeName },
+        { data: null, render: renderJobAndDept },
+        { data: null, render: renderHireTenure },
+        { data: null, render: renderSupervisorName, searchable: false },
+        { data: null, render: renderPension },
+        { data: null, render: renderStatus },
+        { data: null, render: renderActions }
+    ],
+    layout: {
+        topStart: {
+            buttons: [
+                {
+                    extend: 'collection',
+                    text: 'Export',
+                    className: 'btn btn-primary rounded-pill px-3',
+                    buttons: [
+                        'excel',
+                        'csv',
+                        'pdf',
+                    ]
                 }
-            },
-            topEnd: 'pageLength',
+            ]
         },
+        topEnd: 'pageLength'
+    },
     autoWidth: false
-    });
-
+});
     
     // Probation Table
     probationTable = $('#probation-table').DataTable({
@@ -655,7 +663,86 @@ function renderActions(data, type, row) {
         </div>`;
 }
 
+// ← These must come FIRST
+const companyWorkingDays = <?= json_encode($workingDays ?? ['Mon', 'Tue', 'Wed', 'Thu', 'Fri']) ?>;
+
+const dayMap = {
+    0: 'Sun', 1: 'Mon', 2: 'Tue', 3: 'Wed',
+    4: 'Thu', 5: 'Fri', 6: 'Sat'
+};
+
+// ====================== WORKING DAYS HELPERS ======================
+/**
+ * Add N working days to a start date
+ */
+function addWorkingDays(startDate, numWorkingDays, workingDaysList) {
+    let date = new Date(startDate.getTime());
+    let added = 0;
+
+    const startDayName = dayMap[startDate.getDay()];
+    if (workingDaysList.includes(startDayName)) {
+        added = 1;
+    }
+
+    while (added < numWorkingDays) {
+        date.setDate(date.getDate() + 1);
+        const dayName = dayMap[date.getDay()];
+        if (workingDaysList.includes(dayName)) {
+            added++;
+        }
+    }
+    return date;
+}
+
+/**
+ * Count remaining working days (NOW SUPPORTS NEGATIVE VALUES)
+ */
+function calculateWorkingDaysLeft(today, endDate, workingDaysList) {
+    let count = 0;
+    let current = new Date(today.getTime());
+    current.setHours(0, 0, 0, 0);
+
+    const end = new Date(endDate.getTime());
+    end.setHours(0, 0, 0, 0);
+
+    if (end.getTime() >= current.getTime()) {
+        // Probation still active or ends today → positive days
+        current.setDate(current.getDate() + 1); // start from tomorrow
+        while (current.getTime() <= end.getTime()) {
+            const dayName = dayMap[current.getDay()];
+            if (workingDaysList.includes(dayName)) {
+                count++;
+            }
+            current.setDate(current.getDate() + 1);
+        }
+    } else {
+        // Probation already ended → count negative (overdue) working days
+        current.setDate(current.getDate() - 1); // start from yesterday
+        while (current.getTime() >= end.getTime()) {
+            const dayName = dayMap[current.getDay()];
+            if (workingDaysList.includes(dayName)) {
+                count--;
+            }
+            current.setDate(current.getDate() - 1);
+        }
+    }
+    return count;
+}
+
+// ====================== PROBATION CALCULATION (Manual Override + Automatic) ======================
 function calculateDaysLeft(row) {
+    // If manual probation_end_date is set → use it
+    if (row.probation_end_date) {
+        const manualEnd = new Date(row.probation_end_date);
+        if (!isNaN(manualEnd.getTime())) {
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            manualEnd.setHours(0, 0, 0, 0);
+            return calculateWorkingDaysLeft(today, manualEnd, companyWorkingDays);
+        }
+    }
+
+    // Fallback: automatic calculation from hire_date
     const hireStr = row.hire_date || row.hire_date_formatted || '';
     if (!hireStr) return null;
 
@@ -663,16 +750,15 @@ function calculateDaysLeft(row) {
     if (isNaN(hireDate.getTime())) return null;
 
     const isSupervisor = (row.supervisor === 'Yes');
-    const probationDays = isSupervisor ? 90 : 60;
+    const probationWorkingDays = isSupervisor ? 90 : 60;
 
-    const endDate = new Date(hireDate);
-    endDate.setDate(endDate.getDate() + probationDays);
+    const endDate = addWorkingDays(hireDate, probationWorkingDays, companyWorkingDays);
 
     const today = new Date();
     today.setHours(0, 0, 0, 0);
+    endDate.setHours(0, 0, 0, 0);
 
-    const diffTime = endDate.getTime() - today.getTime();
-    return Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+    return calculateWorkingDaysLeft(today, endDate, companyWorkingDays);
 }
 
 function renderDaysLeft(data, type, row) {
@@ -682,14 +768,12 @@ function renderDaysLeft(data, type, row) {
         return '<span class="fw-bold">N/A</span>';
     }
 
+    // Show negative numbers in red + keep row red when ≤ 10
     if (daysLeft <= 10) {
-        return `<span class="fw-bold">${daysLeft}</span>`;
-    }
-    else {
-        return `<span class="fw-bold">${daysLeft}</span>`;
+        return `<span class="fw-bold text-danger">${daysLeft}</span>`;
     }
 
-    return daysLeft;
+    return `<span class="fw-bold">${daysLeft}</span>`;
 }
 </script>
 <?php $this->endSection() ?>
