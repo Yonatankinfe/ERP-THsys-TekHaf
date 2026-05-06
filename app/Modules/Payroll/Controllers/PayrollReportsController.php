@@ -1269,7 +1269,7 @@ class PayrollReportsController extends AdminController
 
     private function exportPayrollSheet($sheet, $sheets, $period)
     {
-        $headers = ['#', 'Employee Name', 'TIN', 'Branch', 'Department', 'Basic Salary',
+        $headers = ['#', 'Employee Name', 'TIN', 'Branch', 'Basic Salary',
                     'Expected Working', 'Pay per Day', 'Absence Days', 'Actual Worked Day', 'Actual Working (Birr)',
                     'Overtime Pay', 'Commission & Incentive', 'Gross Pay', 'Benefits/Allowances', 'Pension Employee', 'Pension Employer',
                     'Taxable Income', 'Income Tax','Other Deductions', 'Total Deductions', 'Net Pay'];
@@ -1278,8 +1278,8 @@ class PayrollReportsController extends AdminController
         $headerRow = $this->writeGroupedTwoRowHeaders($sheet, $headers, [
             [
                 'label'      => 'Pension',
-                'startIndex' => 16,
-                'endIndex'   => 17,
+                'startIndex' => 15,
+                'endIndex'   => 16,
                 'subLabels'  => ['7%', '11%'],
             ],
         ], $startRow);
@@ -1354,10 +1354,9 @@ class PayrollReportsController extends AdminController
 
             if ($departmentLabel !== $currentDepartment) {
                 if ($currentDepartment !== null && is_array($departmentTotals)) {
-                    $sheet->mergeCells('A' . $row . ':E' . $row);
+                    $sheet->mergeCells('A' . $row . ':D' . $row);
                     $sheet->setCellValue('A' . $row, 'SUBTOTAL');
                     $sheet->fromArray([
-                        '',
                         '',
                         '',
                         '',
@@ -1367,6 +1366,7 @@ class PayrollReportsController extends AdminController
                         ($departmentTotals['pay_per_day'] ?? 0),
                         '',
                         '',
+
                         ($departmentTotals['actual_working_birr'] ?? 0),
                         ($departmentTotals['overtime_pay'] ?? 0),
                         ($departmentTotals['commission_and_incentive'] ?? 0),
@@ -1381,9 +1381,9 @@ class PayrollReportsController extends AdminController
                         ($departmentTotals['net_pay'] ?? 0),
                     ], null, 'A' . $row);
 
-                    $sheet->getStyle('A' . $row . ':V' . $row)->getFont()->setBold(true);
-                    $sheet->getStyle('A' . $row . ':V' . $row)->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)->getStartColor()->setARGB('FFF2F2F2');
-                    $sheet->getStyle('A' . $row . ':V' . $row)->getAlignment()->setVertical(\PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_CENTER);
+                    $sheet->getStyle('A' . $row . ':U' . $row)->getFont()->setBold(true);
+                    $sheet->getStyle('A' . $row . ':U' . $row)->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)->getStartColor()->setARGB('FFF2F2F2');
+                    $sheet->getStyle('A' . $row . ':U' . $row)->getAlignment()->setVertical(\PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_CENTER);
                     $sheet->getStyle('A' . $row)->getAlignment()->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER);
                     $row++;
                 }
@@ -1466,12 +1466,12 @@ class PayrollReportsController extends AdminController
 
                 $s->tin_number ?? '',
                 $s->branch_name ?? '',
-                $s->department_name ?? '',
                 $basicSalary,
                 $expectedWorkingDays,
                 $payPerDay,
                 $absenceDays,
                 $actualWorkedDays,
+
                 $actualWorkingBirr,
                 $s->overtime_pay,
                 $s->commission_and_incentive,
@@ -1490,10 +1490,9 @@ class PayrollReportsController extends AdminController
         }
 
         if ($currentDepartment !== null && is_array($departmentTotals)) {
-            $sheet->mergeCells('A' . $row . ':E' . $row);
+            $sheet->mergeCells('A' . $row . ':D' . $row);
             $sheet->setCellValue('A' . $row, 'SUBTOTAL');
             $sheet->fromArray([
-                '',
                 '',
                 '',
                 '',
@@ -1503,6 +1502,7 @@ class PayrollReportsController extends AdminController
                 ($departmentTotals['pay_per_day'] ?? 0),
                 '',
                 '',
+
                 ($departmentTotals['actual_working_birr'] ?? 0),
                 ($departmentTotals['overtime_pay'] ?? 0),
                 ($departmentTotals['commission_and_incentive'] ?? 0),
@@ -1517,17 +1517,16 @@ class PayrollReportsController extends AdminController
                 ($departmentTotals['net_pay'] ?? 0),
             ], null, 'A' . $row);
 
-            $sheet->getStyle('A' . $row . ':V' . $row)->getFont()->setBold(true);
-            $sheet->getStyle('A' . $row . ':V' . $row)->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)->getStartColor()->setARGB('FFF2F2F2');
-            $sheet->getStyle('A' . $row . ':V' . $row)->getAlignment()->setVertical(\PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_CENTER);
+            $sheet->getStyle('A' . $row . ':U' . $row)->getFont()->setBold(true);
+            $sheet->getStyle('A' . $row . ':U' . $row)->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)->getStartColor()->setARGB('FFF2F2F2');
+            $sheet->getStyle('A' . $row . ':U' . $row)->getAlignment()->setVertical(\PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_CENTER);
             $sheet->getStyle('A' . $row)->getAlignment()->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER);
             $row++;
         }
 
-        $sheet->mergeCells('A' . $row . ':E' . $row);
+        $sheet->mergeCells('A' . $row . ':D' . $row);
         $sheet->setCellValue('A' . $row, 'GRAND TOTAL');
         $sheet->fromArray([
-            '',
             '',
             '',
             '',
@@ -1537,6 +1536,7 @@ class PayrollReportsController extends AdminController
             ($grandTotals['pay_per_day'] ?? 0),
             '',
             '',
+
             ($grandTotals['actual_working_birr'] ?? 0),
             ($grandTotals['overtime_pay'] ?? 0),
             ($grandTotals['commission_and_incentive'] ?? 0),
@@ -1551,21 +1551,21 @@ class PayrollReportsController extends AdminController
             ($grandTotals['net_pay'] ?? 0),
         ], null, 'A' . $row);
 
-        $sheet->getStyle('A' . $row . ':V' . $row)->getFont()->setBold(true);
-        $sheet->getStyle('A' . $row . ':V' . $row)->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)->getStartColor()->setARGB('FFE8F5E9');
-        $sheet->getStyle('A' . $row . ':V' . $row)->getAlignment()->setVertical(\PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_CENTER);
+        $sheet->getStyle('A' . $row . ':U' . $row)->getFont()->setBold(true);
+        $sheet->getStyle('A' . $row . ':U' . $row)->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)->getStartColor()->setARGB('FFE8F5E9');
+        $sheet->getStyle('A' . $row . ':U' . $row)->getAlignment()->setVertical(\PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_CENTER);
         $sheet->getStyle('A' . $row)->getAlignment()->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER);
         $row++;
 
         $endRow = $row - 1;
-        $this->applyMoneyNumberFormats($sheet, $headerRow + 1, $endRow, ['F', 'H', 'K', 'L', 'M', 'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U']);
+        $this->applyMoneyNumberFormats($sheet, $headerRow + 1, $endRow, ['E', 'G', 'J', 'K', 'L', 'M', 'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U']);
         $this->applyTableGrid($sheet, $startRow, $endRow, 1, count($headers));
         $this->autoSizeColumns($sheet, 1, count($headers));
     }
 
     private function exportBankSummary($sheet, $sheets, $period, $employeeBanks)
     {
-        $headers = ['#', 'Employee Name', 'Bank Name', 'Account Number', 'Net Pay'];
+        $headers = ['#', 'Employee Name', 'Account Number', 'Net Pay'];
 
         $startRow = $this->applyExportTemplate($sheet, 'Bank Summary', $period, count($headers));
         $this->writeTableHeaders($sheet, $headers, $startRow);
@@ -1580,10 +1580,12 @@ class PayrollReportsController extends AdminController
             if (! isset($bankMap[$s->employee_id])) {
                 continue;
             }
+
             $empBank = $bankMap[$s->employee_id];
 
             $employeeName = trim((string) ($s->first_name ?? '') . ' ' . (string) ($s->father_name ?? '') . ' ' . (string) ($s->grand_father_name ?? ''));
             $employeeName = strtoupper($employeeName);
+
             $rows[] = [
                 'employee_name' => $employeeName,
                 'bank_name'     => (string) ($empBank->bank_name ?? ''),
@@ -1616,11 +1618,11 @@ class PayrollReportsController extends AdminController
 
             if ($bankLabel !== $currentBank) {
                 if ($currentBank !== null) {
-                    $sheet->mergeCells('A' . $row . ':D' . $row);
+                    $sheet->mergeCells('A' . $row . ':C' . $row);
                     $sheet->setCellValue('A' . $row, 'SUBTOTAL');
-                    $sheet->setCellValue('E' . $row, $bankTotal);
-                    $sheet->getStyle('A' . $row . ':E' . $row)->getFont()->setBold(true);
-                    $sheet->getStyle('A' . $row . ':E' . $row)->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)->getStartColor()->setARGB('FFF2F2F2');
+                    $sheet->setCellValue('D' . $row, $bankTotal);
+                    $sheet->getStyle('A' . $row . ':D' . $row)->getFont()->setBold(true);
+                    $sheet->getStyle('A' . $row . ':D' . $row)->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)->getStartColor()->setARGB('FFF2F2F2');
                     $sheet->getStyle('A' . $row)->getAlignment()->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER);
                     $row++;
                 }
@@ -1635,13 +1637,12 @@ class PayrollReportsController extends AdminController
             $sheet->fromArray([
                 $sn,
                 $r['employee_name'] ?? '',
-                $r['bank_name'] ?? '',
                 $r['account'] ?? '',
                 $netPay,
             ], null, 'A' . $row);
 
             $sheet->setCellValueExplicit(
-                'D' . $row,
+                'C' . $row,
                 (string) ($r['account'] ?? ''),
                 \PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_STRING
             );
@@ -1653,25 +1654,25 @@ class PayrollReportsController extends AdminController
         }
 
         if ($currentBank !== null) {
-            $sheet->mergeCells('A' . $row . ':D' . $row);
+            $sheet->mergeCells('A' . $row . ':C' . $row);
             $sheet->setCellValue('A' . $row, 'SUBTOTAL');
-            $sheet->setCellValue('E' . $row, $bankTotal);
-            $sheet->getStyle('A' . $row . ':E' . $row)->getFont()->setBold(true);
-            $sheet->getStyle('A' . $row . ':E' . $row)->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)->getStartColor()->setARGB('FFF2F2F2');
+            $sheet->setCellValue('D' . $row, $bankTotal);
+            $sheet->getStyle('A' . $row . ':D' . $row)->getFont()->setBold(true);
+            $sheet->getStyle('A' . $row . ':D' . $row)->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)->getStartColor()->setARGB('FFF2F2F2');
             $sheet->getStyle('A' . $row)->getAlignment()->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER);
             $row++;
         }
 
-        $sheet->mergeCells('A' . $row . ':D' . $row);
+        $sheet->mergeCells('A' . $row . ':C' . $row);
         $sheet->setCellValue('A' . $row, 'GRAND TOTAL');
-        $sheet->setCellValue('E' . $row, $grandTotal);
-        $sheet->getStyle('A' . $row . ':E' . $row)->getFont()->setBold(true);
+        $sheet->setCellValue('D' . $row, $grandTotal);
+        $sheet->getStyle('A' . $row . ':D' . $row)->getFont()->setBold(true);
 
         $endRow = $row;
-        $sheet->getStyle('D' . ($startRow + 1) . ':D' . $endRow)
+        $sheet->getStyle('C' . ($startRow + 1) . ':C' . $endRow)
             ->getNumberFormat()
             ->setFormatCode('@');
-        $this->applyMoneyNumberFormats($sheet, $startRow + 1, $endRow, ['E']);
+        $this->applyMoneyNumberFormats($sheet, $startRow + 1, $endRow, ['D']);
         $this->applyTableGrid($sheet, $startRow, $endRow, 1, count($headers));
         $this->autoSizeColumns($sheet, 1, count($headers));
     }
