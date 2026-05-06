@@ -4,6 +4,7 @@
     use Andegna\DateTime as EthiopianDateTime;
     use Andegna\Constants;
 ?>
+
 <?php
 if (!is_null($employee->id ?? null)) {
     $fullName = trim(esc($employee->first_name . ' ' . $employee->father_name . ' ' . $employee->last_name));
@@ -11,6 +12,13 @@ if (!is_null($employee->id ?? null)) {
     $initials = !empty($employee->first_name) ? strtoupper(substr($employee->first_name, 0, 1) . substr($employee->father_name, 0, 1)) : lang('Hr.notAvailable');
 }
 ?>
+
+<?php
+    $isEdit = ! is_null($employee->id ?? null);
+    $canEditRestrictedFields = auth()->user()->can('employees.edit.restricted_fields');
+    $restrictedFieldAttrs = ($isEdit && ! $canEditRestrictedFields) ? 'disabled' : '';
+?>
+
 <x-page-head>
     <div class="row">
         <div class="col"> 
@@ -93,7 +101,7 @@ if (!is_null($employee->id ?? null)) {
             <input type="text" id="first_name" name="first_name" 
                 class="form-control border-0 shadow-none px-3 fw-bold"
                 placeholder="<?= lang('Hr.firstName') ?>"
-                value="<?= old('first_name', $user->first_name ?? '') ?>" required>
+                value="<?= old('first_name', $user->first_name ?? '') ?>" onblur="this.value=this.value.toUpperCase()" required>
         </div>
 
         <div class="col-md-3">
@@ -101,7 +109,7 @@ if (!is_null($employee->id ?? null)) {
             <input type="text" id="last_name" name="last_name" 
                 class="form-control border-0 shadow-none px-3 fw-bold"
                 placeholder="<?= lang('Hr.fatherName') ?>"
-                value="<?= old('last_name', $user->last_name ?? '') ?>" required>
+                value="<?= old('last_name', $user->last_name ?? '') ?>" onblur="this.value=this.value.toUpperCase()" required>
         </div>
 
         <div class="col-md-3">
@@ -109,10 +117,9 @@ if (!is_null($employee->id ?? null)) {
             <input type="text" id="grand_father_name" name="grand_father_name" 
                 class="form-control border-0 shadow-none px-3 fw-bold"
                 placeholder="<?= lang('Hr.grandFatherName') ?>"
-                value="<?= old('grand_father_name', $employee->grand_father_name ?? '----') ?>" required>
+                value="<?= old('grand_father_name', $employee->grand_father_name ?? '----') ?>" onblur="this.value=this.value.toUpperCase()" required>
         </div>
     </div>
-
 
     <div class="d-flex flex-column flex-md-row align-items-md-start p-2 gap-3">
         <div class="flex-shrink-0">
@@ -167,9 +174,7 @@ if (!is_null($employee->id ?? null)) {
                         id="residual_home_number" name="residual_home_number" placeholder="<?= lang('Hr.homeNo') ?>"  
                         value="<?= old('residual_home_number', $employee->residual_home_number ?? '') ?>">
                 </div>
-            </div>
-
-          
+            </div>          
 
             <div class="line-input-group d-flex align-items-center border-bottom">
                 <i class="bi bi-gender-ambiguous fs-5 text-secondary me-3"></i>
@@ -229,8 +234,6 @@ if (!is_null($employee->id ?? null)) {
         </div>
     </div>
 </x-admin-box>
-
-
 
 <x-admin-box>
         <ul class="nav nav-underline mb-3" id="infoTabs" role="tablist">
@@ -297,6 +300,9 @@ if (!is_null($employee->id ?? null)) {
                             <option value="suspended" <?= $status == 'suspended' ? 'selected' : '' ?>><?= lang('Hr.employmentStatusSuspended') ?></option>
                         </select>
                     </div>
+                    <?php if ($isEdit && ! $canEditRestrictedFields): ?>
+                        <input type="hidden" name="employment_status" value="<?= esc(old('employment_status', $employee->employment_status ?? '')) ?>">
+                    <?php endif; ?>
                 </div>
 
                 <div class="col-12" x-show="isTerminated" x-transition:enter.duration.300ms x-cloak>
@@ -426,7 +432,7 @@ if (!is_null($employee->id ?? null)) {
                                 <?php else: ?>
                                     <?php foreach ($employees as $employeeRaw): ?>
                                         <li>
-                                            <a class="dropdown-item select-employee" href="#" data-value="<?= esc($employeeRaw->id) ?>" data-text="<?= esc(($employeeRaw->first_name ?? '') . ' ' . ($employeeRaw       ->last_name ?? '')) ?>">
+                                            <a class="dropdown-item select-employee" href="#" data-value="<?= esc($employeeRaw->id) ?>" data-text="<?= esc(($employeeRaw->first_name ?? '') . ' ' . ($employeeRaw->last_name ?? '')) ?>">
                                                 <div class="fw-bold"><?= esc(($employeeRaw->first_name ?? '') . ' ' . ($employeeRaw->last_name ?? '')) ?></div>
                                                 <small class="text-muted d-block"><?= esc($employeeRaw->employee_code ?? 'N/A') ?></small>
                                             </a>
@@ -467,6 +473,7 @@ if (!is_null($employee->id ?? null)) {
                                 $hireDate = '';
                             }
                         ?>
+
                         
                         <!-- ✅ Replaced the 3 selects + hidden input with a single Flatpickr input -->
                         <input 
@@ -477,6 +484,8 @@ if (!is_null($employee->id ?? null)) {
                             value="<?= esc($hireDate) ?>"
                             placeholder="<?= lang('Hr.selectDate') ?? 'YYYY-MM-DD' ?>"
                             readonly> <!-- readonly is optional - Flatpickr handles it nicely -->
+
+
                     </div>
 
                     <!-- Ethiopian Calendar Display (unchanged - shows only on edit) -->
@@ -884,6 +893,7 @@ if (!is_null($employee->id ?? null)) {
                 </div>
             </div>
         </div>
+
         <div class="tab-pane fade" id="position-history" role="tabpanel" aria-labelledby="position-history-tab">
             <h4 class="fs-6 fw-bold d-flex align-items-center pt-3 pb-3 mb-3 text-dark">
                 <i class="bi bi-clock-history me-2 text-info fs-5"></i>
@@ -906,22 +916,22 @@ if (!is_null($employee->id ?? null)) {
                             <table class="table table-hover align-middle">
                                 <thead>
                                     <tr>
-                                        <th class="px-3 py-2"> <?= lang('Hr.position') ?></th>
-                                        <th class="px-3 py-2"> <?= lang('Hr.grade') ?></th>
-                                        <th class="px-3 py-2"> <?= lang('Hr.level') ?></th>
-                                        <th class="px-3 py-2"> <?= lang('Hr.salary') ?></th>
-                                        <th class="px-3 py-2"> <?= lang('Hr.startDate') ?></th>
-                                        <th class="px-3 py-2"> <?= lang('Hr.endDate') ?></th>
-                                        <th class="px-3 py-2"> <?= lang('Hr.reason') ?></th>
-                                        <th class="px-3 py-2 text-end"> <?= lang('Hr.actions') ?></th>
+                                        <th class="px-3 py-2"><?= lang('Hr.position') ?></th>
+                                        <th class="px-3 py-2"><?= lang('Hr.grade') ?></th>
+                                        <th class="px-3 py-2"><?= lang('Hr.level') ?></th>
+                                        <th class="px-3 py-2"><?= lang('Hr.salary') ?></th>
+                                        <th class="px-3 py-2"><?= lang('Hr.startDate') ?></th>
+                                        <th class="px-3 py-2"><?= lang('Hr.endDate') ?></th>
+                                        <th class="px-3 py-2"><?= lang('Hr.reason') ?></th>
+                                        <th class="px-3 py-2"> Changed By</th>
+                                        <th class="px-3 py-2"> Changed At</th>
+                                        <th class="px-3 py-2 text-end"><?= lang('Hr.actions') ?></th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     <?php foreach ($positionHistory as $assignment): ?>
                                         <tr>
-                                            <td class="px-3 py-2">
-                                                <?= esc($assignment->position_title ?? 'N/A') ?>
-                                            </td>
+                                            <td class="px-3 py-2"><?= esc($assignment->position_title ?? 'N/A') ?></td>
                                             <td class="px-3 py-2">
                                                 <?php
                                                     $gradeCode = $assignment->grade_code ?? '';
@@ -930,20 +940,28 @@ if (!is_null($employee->id ?? null)) {
                                                 ?>
                                                 <?= esc($gradeText ?: 'N/A') ?>
                                             </td>
+                                            <td class="px-3 py-2"><?= esc(isset($assignment->level_number) ? 'Level ' . $assignment->level_number : 'N/A') ?></td>
+                                            <td class="px-3 py-2"><?= esc(number_format((float) ($assignment->salary ?? 0), 2)) ?></td>
+                                            <td class="px-3 py-2"><?= esc($assignment->start_date ?? 'N/A') ?></td>
+                                            <td class="px-3 py-2"><?= esc($assignment->end_date ?? 'Current') ?></td>
+                                            <td class="px-3 py-2"><?= esc($assignment->reason ?? '-') ?></td>
                                             <td class="px-3 py-2">
-                                                <?= esc(isset($assignment->level_number) ? 'Level ' . $assignment->level_number : 'N/A') ?>
+                                                <?php
+                                                    $changedByUsers = $changedByUsers ?? [];
+                                                    $changedById = $assignment->changed_by ?? null;
+                                                    $changedByName = '-';
+                                                    if ($changedById !== null && $changedById !== '' && is_numeric($changedById)) {
+                                                        $changedByName = $changedByUsers[(int) $changedById] ?? '-';
+                                                    }
+                                                ?>
+                                                <?= esc($changedByName) ?>
                                             </td>
                                             <td class="px-3 py-2">
-                                                <?= esc(number_format((float) ($assignment->salary ?? 0), 2)) ?>
-                                            </td>
-                                            <td class="px-3 py-2">
-                                                <?= esc($assignment->start_date ?? 'N/A') ?>
-                                            </td>
-                                            <td class="px-3 py-2">
-                                                <?= esc($assignment->end_date ?? 'Current') ?>
-                                            </td>
-                                            <td class="px-3 py-2">
-                                                <?= esc($assignment->reason ?? '-') ?>
+                                                <?php
+                                                    $changedAtRaw = $assignment->changed_at ?? null;
+                                                    $changedAt = ! empty($changedAtRaw) ? date('Y-m-d H:i', strtotime($changedAtRaw)) : '-';
+                                                ?>
+                                                <?= esc($changedAt) ?>
                                             </td>
                                             <td class="px-3 py-2 text-end">
                                                 <div class="btn-group btn-group-sm" role="group">
@@ -1140,7 +1158,7 @@ if (!is_null($employee->id ?? null)) {
                     <label for="position_salary" class=""><?= lang('Hr.baseSalaryEtb') ?></label>
                     <div class="line-input-group d-flex align-items-center border-bottom">
                         <i class="bi bi-currency-dollar fs-5 text-secondary me-3"></i>
-                        <input type="number" step="0.01" class="form-control border-0 shadow-none px-0" id="position_salary" name="position_salary" value="<?= esc($positionSalaryValue) ?>" >
+                        <input type="number" step="0.01" class="form-control border-0 shadow-none px-0" id="position_salary" name="position_salary" value="<?= esc($positionSalaryValue) ?>" <?= $restrictedFieldAttrs ?> >
                     </div>
                 </div>
 
@@ -1156,7 +1174,7 @@ if (!is_null($employee->id ?? null)) {
                     <label for="position_reason" class=""><?= lang('Hr.changeReason') ?></label>
                     <div class="line-input-group d-flex align-items-start border-bottom">
                         <i class="bi bi-chat-text fs-5 text-secondary me-3 mt-1"></i>
-                        <textarea class="form-control border-0 shadow-none px-0" id="position_reason" name="position_reason" rows="2" placeholder="<?= lang('Hr.optional') ?>"><?= esc($positionReason) ?></textarea>
+                        <textarea class="form-control border-0 shadow-none px-0" id="position_reason" name="position_reason" rows="2" placeholder="<?= lang('Hr.optional') ?>" <?= $restrictedFieldAttrs ?> ><?= esc($positionReason) ?></textarea>
                     </div>
                 </div>
 
@@ -1164,7 +1182,7 @@ if (!is_null($employee->id ?? null)) {
                     <label for="labour_union_member" class=""><?= lang('Hr.labourUnionMember') ?></label>
                     <div class="line-input-group d-flex align-items-center border-bottom">
                         <i class="bi bi-people fs-5 text-secondary me-3"></i>
-                        <select class="form-select border-0 shadow-none px-0" id="labour_union_member" name="labour_union_member">
+                        <select class="form-select border-0 shadow-none px-0" id="labour_union_member" name="labour_union_member" <?= $restrictedFieldAttrs ?> >
                             <?php $unionStatus = old('labour_union_member', $employee->labour_union_member ?? 0); ?>
                             <option value="0" <?= $unionStatus == 0 ? 'selected' : '' ?>><?= lang('Hr.no') ?></option>
                             <option value="1" <?= $unionStatus == 1 ? 'selected' : '' ?>><?= lang('Hr.yes') ?></option>
@@ -1176,7 +1194,7 @@ if (!is_null($employee->id ?? null)) {
                     <label for="provident_fund_plan_code" class=""><?= lang('Hr.providentFundPlan') ?></label>
                     <div class="line-input-group d-flex align-items-center border-bottom">
                         <i class="bi bi-piggy-bank fs-5 text-secondary me-3"></i>
-                        <select class="form-select border-0 shadow-none px-0" id="provident_fund_plan_code" name="provident_fund_plan_code">
+                        <select class="form-select border-0 shadow-none px-0" id="provident_fund_plan_code" name="provident_fund_plan_code" <?= $restrictedFieldAttrs ?> >
                             <option value=""><?= lang('Hr.selectProvidentFundPlan') ?></option>
                             <?php if (isset($providentFundPlans) && !empty($providentFundPlans)): ?>
                                 <?php foreach ($providentFundPlans as $plan): ?>
@@ -1198,7 +1216,7 @@ if (!is_null($employee->id ?? null)) {
                     <label for="pension_rule_code" class=""><?= lang('Hr.pensionRule') ?></label>
                     <div class="line-input-group d-flex align-items-center border-bottom">
                         <i class="bi bi-shield-check fs-5 text-secondary me-3"></i>
-                        <select class="form-select border-0 shadow-none px-0" id="pension_rule_code" name="pension_rule_code">
+                        <select class="form-select border-0 shadow-none px-0" id="pension_rule_code" name="pension_rule_code" <?= $restrictedFieldAttrs ?> >
                             <option value=""><?= lang('Hr.selectPensionRule') ?></option>
                             <?php if (isset($pensionRules) && !empty($pensionRules)): ?>
                                 <?php foreach ($pensionRules as $rule): ?>
@@ -1234,7 +1252,7 @@ if (!is_null($employee->id ?? null)) {
     <!-- Save Button for Payroll Settings -->
     <div class="row px-2 mb-4">
         <div class="col-12">
-            <button type="button" class="btn btn-primary" onclick="savePayrollSettings()">
+            <button type="button" class="btn btn-primary" onclick="savePayrollSettings()" <?= $restrictedFieldAttrs ?> >
                 <i class="bi bi-save me-1"></i> <?= lang('Hr.payrollSettingsSave') ?>
             </button>
         </div>
@@ -1261,18 +1279,18 @@ if (!is_null($employee->id ?? null)) {
                 </button>
             </div>
             
-            <div class="table-responsive">
-                <table class="table table-borderless table-hover align-middle table-sm" id="bank-accounts-table">
-                    <thead>
-                        <tr>
-                            <th class="px-4 py-3"><?= lang('Hr.bank') ?></th>
-                            <th class="px-4 py-3"><?= lang('Hr.accountNumber') ?></th>
-                            <th class="px-4 py-3"><?= lang('Hr.primaryAccount') ?></th>
-                            <th class="px-4 py-3"><?= lang('Hr.status') ?></th>
-                            <th class="px-4 py-3 text-end"><?= lang('Hr.actions') ?></th>
-                        </tr>
-                    </thead>
-                    <tbody>
+                <div class="table-responsive">
+                    <table class="table table-borderless table-hover align-middle table-sm" id="bank-accounts-table">
+                        <thead>
+                            <tr>
+                                <th class="px-4 py-3"><?= lang('Hr.bank') ?></th>
+                                <th class="px-4 py-3"><?= lang('Hr.accountNumber') ?></th>
+                                <th class="px-4 py-3"><?= lang('Hr.primaryAccount') ?></th>
+                                <th class="px-4 py-3"><?= lang('Hr.status') ?></th>
+                                <th class="px-4 py-3 text-end"><?= lang('Hr.actions') ?></th>
+                            </tr>
+                        </thead>
+                        <tbody>
                         <tr>
                             <td colspan="5" class="text-center text-muted py-4"><?= lang('Hr.noBankAccountsAddedYet') ?></td>
                         </tr>
@@ -1300,7 +1318,7 @@ if (!is_null($employee->id ?? null)) {
                     <?= empty($hash_id ?? $employee->hash_id ?? '') ? 'disabled title="' . esc(lang('Hr.saveEmployee')) . '"' : '' ?>
                     _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
                     <i class="bi bi-plus-circle me-1"></i> <?= lang('Hr.addBenefit') ?>
-                </button>
+                                        </button>
             </div>
             
             <div class="table-responsive">
@@ -1308,6 +1326,7 @@ if (!is_null($employee->id ?? null)) {
                     <thead>
                         <tr>
                             <th class="px-4 py-3"><?= lang('Hr.benefitType') ?></th>
+                            <th class="px-4 py-3"><?= lang('Hr.amount') ?></th>
                             <th class="px-4 py-3"><?= lang('Hr.effectiveDate') ?></th>
                             <th class="px-4 py-3"><?= lang('Hr.endDate') ?></th>
                             <th class="px-4 py-3"><?= lang('Hr.status') ?></th>
@@ -1342,7 +1361,7 @@ if (!is_null($employee->id ?? null)) {
                     _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
                     <i class="bi bi-dash-circle me-1"></i> <?= lang('Hr.addDeduction') ?>
                 </button>
-            </div>
+</div>
         </div>
         
         <div class="card-body">
@@ -1420,6 +1439,11 @@ if (!is_null($employee->id ?? null)) {
             current: <?= json_encode(lang('Hr.current')) ?>,
             yes: <?= json_encode(lang('Hr.yes')) ?>,
             no: <?= json_encode(lang('Hr.no')) ?>,
+            saveEmployeeFirst: <?= json_encode(lang('Hr.payrollSettingsSaveEmployeeFirst')) ?>,
+            formElementsNotFound: <?= json_encode(lang('Hr.payrollSettingsFormElementsNotFound')) ?>,
+            savedSuccessfully: <?= json_encode(lang('Hr.payrollSettingsSavedSuccessfully')) ?>,
+            unknownError: <?= json_encode(lang('Hr.payrollSettingsUnknownError')) ?>,
+            errorOccurredPrefix: <?= json_encode(lang('Hr.genericErrorPrefix')) ?>,
             statusActive: <?= json_encode(lang('Hr.employmentStatusActive')) ?>,
             returnAction: <?= json_encode(lang('Hr.returnAction')) ?>,
             returning: <?= json_encode(lang('Hr.returning')) ?>,
@@ -1655,6 +1679,12 @@ if (!is_null($employee->id ?? null)) {
                 return;
             }
 
+            const resolvedMessage = (message === null || message === undefined || String(message).trim() === '')
+                ? (type === 'success'
+                    ? (payrollStrings.savedSuccessfully || 'Payroll settings saved successfully')
+                    : (payrollStrings.unknownError || 'An error occurred'))
+                : String(message);
+
             let typeClass = 'alert-info';
             if (type === 'success') {
                 typeClass = 'alert-success';
@@ -1665,7 +1695,7 @@ if (!is_null($employee->id ?? null)) {
             }
 
             el.className = 'alert mb-0 ' + typeClass;
-            el.textContent = message;
+            el.textContent = resolvedMessage;
             el.classList.remove('d-none');
         }
 
@@ -1784,15 +1814,19 @@ if (!is_null($employee->id ?? null)) {
             })
             .then(response => {
                 console.log('[PAYROLL][SAVE] Raw Response from savePayrollSettings:', response);
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
                 return response.json().catch(err => {
                     console.error('[PAYROLL][SAVE] Failed to parse JSON response from savePayrollSettings.', err);
+                    setPayrollMessage('error', payrollStrings.unknownError);
                     throw err;
                 });
             })
             .then(data => {
                 console.log('[PAYROLL][SAVE] Parsed JSON response from savePayrollSettings:', data);
                 if (data.success) {
-                    setPayrollMessage('success', payrollStrings.savedSuccessfully);
+                    setPayrollMessage('success', data.message || payrollStrings.savedSuccessfully);
                     loadPayrollSettings();
                 } else {
                     console.warn('[PAYROLL][SAVE] Backend reported failure:', data);
@@ -1968,7 +2002,8 @@ if (!is_null($employee->id ?? null)) {
                                 <span class="badge bg-success-subtle text-success-emphasis rounded-pill">${account.status || payrollStrings.statusActive}</span>
                             </td>
                             <td class="text-end px-4 py-2">
-                                <button type="button" class="btn btn-sm btn-outline-danger" onclick="removeBankAccount(${account.id})"> <i class="bi bi-trash"></i></button>
+                                <button type="button" class="btn btn-sm btn-outline-primary" onclick="editBankAccount(${account.id})"><i class="bi bi-pencil"></i></button>
+                                <button type="button" class="btn btn-sm btn-outline-danger" onclick="removeBankAccount(${account.id})"><i class="bi bi-trash"></i></button>
                             </td>
                         </tr>
                     `;
@@ -2006,9 +2041,13 @@ if (!is_null($employee->id ?? null)) {
                         tbody.innerHTML = `<tr><td colspan="6" class="text-center text-muted py-4"><?= esc(lang('Hr.noBenefitsAssignedYet')) ?></td></tr>`;
                     } else {
                     benefits.forEach(benefit => {
+                            const amountValue = (benefit.benefit_type_amount !== undefined && benefit.benefit_type_amount !== null && benefit.benefit_type_amount !== '')
+                                ? Number(benefit.benefit_type_amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+                                : payrollStrings.notAvailable;
                             tbody.innerHTML += `
                                 <tr>
                                     <td class="px-4 py-2">${benefit.benefit_name || benefit.name}</td>
+                                    <td class="px-4 py-2">${amountValue}</td>
                                     <td class="px-4 py-2">${benefit.effective_date}</td>
                                     <td class="px-4 py-2">${benefit.end_date || payrollStrings.notAvailable}</td>
                                     <td class="px-4 py-2">
@@ -2087,7 +2126,17 @@ function removeDeduction(deductionHashId) {
         const modalsContainer = document.getElementById('modals-container');
         if (modalsContainer) {
             modalsContainer.innerHTML = modalHtml;
-            document.body.classList.add('modal-open');
+            const modalElement = modalsContainer.querySelector('.modal');
+            if (modalElement) {
+                const modal = new bootstrap.Modal(modalElement);
+                modalElement.addEventListener('hidden.bs.modal', () => {
+                    modalsContainer.innerHTML = '';
+                    document.querySelectorAll('.modal-backdrop').forEach(el => el.remove());
+                    document.body.classList.remove('modal-open');
+                    document.body.style.removeProperty('padding-right');
+                }, { once: true });
+                modal.show();
+            }
         }
     })
     .catch(error => {
@@ -2190,7 +2239,17 @@ function removeBankAccount(accountId) {
         const modalsContainer = document.getElementById('modals-container');
         if (modalsContainer) {
             modalsContainer.innerHTML = modalHtml;
-            document.body.classList.add('modal-open');
+            const modalElement = modalsContainer.querySelector('.modal');
+            if (modalElement) {
+                const modal = new bootstrap.Modal(modalElement);
+                modalElement.addEventListener('hidden.bs.modal', () => {
+                    modalsContainer.innerHTML = '';
+                    document.querySelectorAll('.modal-backdrop').forEach(el => el.remove());
+                    document.body.classList.remove('modal-open');
+                    document.body.style.removeProperty('padding-right');
+                }, { once: true });
+                modal.show();
+            }
         }
     })
     .catch(error => {
@@ -2199,6 +2258,142 @@ function removeBankAccount(accountId) {
     });
 }
 
+function editBankAccount(accountId) {
+    const url = `<?= base_url(ADMIN_AREA . '/hr/employees/editBankAccount') ?>/${accountId}`;
+
+    fetch(url)
+    .then(response => {
+        if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+        return response.text();
+    })
+    .then(modalHtml => {
+        const modalsContainer = document.getElementById('modals-container');
+        if (modalsContainer) {
+            modalsContainer.innerHTML = modalHtml;
+        }
+    })
+    .catch(error => {
+        console.error('Error loading modal:', error);
+        alert(payrollStrings.errorLoadingModal);
+    });
+}
+
+function closeModal() {
+    const modalsContainer = document.getElementById('modals-container');
+    if (modalsContainer) {
+        modalsContainer.innerHTML = '';
+    }
+
+    document.querySelectorAll('#modal-backdrop, .modal-backdrop').forEach(el => el.remove());
+    document.body.classList.remove('modal-open');
+    document.body.style.removeProperty('padding-right');
+}
+
+document.addEventListener('submit', function(e) {
+    const form = e.target;
+    if (!form || form.id !== 'bank-account-form') {
+        return;
+    }
+
+    e.preventDefault();
+
+    const saveButton = form.querySelector('#save-button');
+    const saveText = form.querySelector('#save-text');
+    const saveSpinner = form.querySelector('#save-spinner');
+    const alertContainer = document.getElementById('alert-container');
+
+    const actionUrl = form.getAttribute('action');
+    if (!actionUrl) {
+        if (alertContainer) {
+            alertContainer.innerHTML = `
+                <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                    Missing form action URL.
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            `;
+        }
+        return;
+    }
+
+    if (saveButton) saveButton.disabled = true;
+    if (saveText) saveText.textContent = 'Saving...';
+    if (saveSpinner) saveSpinner.classList.remove('d-none');
+
+    const formData = new FormData(form);
+
+    fetch(actionUrl, {
+        method: 'POST',
+        body: formData,
+        headers: {
+            'X-Requested-With': 'XMLHttpRequest'
+        }
+    })
+    .then(response => response.json().then(data => ({ ok: response.ok, data })))
+    .then(({ ok, data }) => {
+        if (saveButton) saveButton.disabled = false;
+        if (saveText) saveText.textContent = 'Save';
+        if (saveSpinner) saveSpinner.classList.add('d-none');
+
+        if (alertContainer) {
+            alertContainer.innerHTML = '';
+        }
+
+        if (!ok) {
+            if (alertContainer) {
+                alertContainer.innerHTML = `
+                    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                        ${data?.error || 'Request failed'}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                `;
+            }
+            return;
+        }
+
+        if (data && data.success) {
+            if (alertContainer) {
+                alertContainer.innerHTML = `
+                    <div class="alert alert-success alert-dismissible fade show" role="alert">
+                        ${data.message}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                `;
+            }
+
+            setTimeout(() => {
+                closeModal();
+                if (typeof loadBankAccounts === 'function') {
+                    loadBankAccounts();
+                }
+            }, 500);
+        } else {
+            if (alertContainer) {
+                alertContainer.innerHTML = `
+                    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                        ${data?.error || 'An error occurred'}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                `;
+            }
+        }
+    })
+    .catch(error => {
+        if (saveButton) saveButton.disabled = false;
+        if (saveText) saveText.textContent = 'Save';
+        if (saveSpinner) saveSpinner.classList.add('d-none');
+
+        if (alertContainer) {
+            alertContainer.innerHTML = `
+                <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                    Network error. Please try again.
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            `;
+        }
+
+        console.error('Error:', error);
+    });
+});
 
 function removeBenefit(benefitHashId) {
     const url = `<?= base_url(ADMIN_AREA . '/hr/employees/loadRemoveBenefitModal') ?>/${benefitHashId}`;
@@ -2217,6 +2412,12 @@ function removeBenefit(benefitHashId) {
             const modalElement = modalsContainer.querySelector('.modal');
             if (modalElement) {
                 const modal = new bootstrap.Modal(modalElement);
+                modalElement.addEventListener('hidden.bs.modal', () => {
+                    modalsContainer.innerHTML = '';
+                    document.querySelectorAll('.modal-backdrop').forEach(el => el.remove());
+                    document.body.classList.remove('modal-open');
+                    document.body.style.removeProperty('padding-right');
+                }, { once: true });
                 modal.show();
             }
         }
@@ -2283,7 +2484,7 @@ function confirmReturnVehicle() {
     
     const submitBtn = document.getElementById('confirmReturnBtn');
     const originalText = submitBtn.innerHTML;
-    submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status"></span>' + payrollStrings.returning;
+    submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status"></span> ' + payrollStrings.returning;
     submitBtn.disabled = true;
 
     const url = `<?= site_url(ADMIN_AREA . '/hr/employees/returnVehicle') ?>/${assignmentHashId}`;
@@ -2347,6 +2548,10 @@ document.addEventListener('DOMContentLoaded', function() {
 
 <script>
     function updateHireDate() {
+        const canEditRestrictedFields = <?= json_encode($canEditRestrictedFields) ?>;
+        if (!canEditRestrictedFields) {
+            return;
+        }
         const day = document.getElementById('hire_day').value;
         const month = document.getElementById('hire_month').value;
         const year = document.getElementById('hire_year').value;

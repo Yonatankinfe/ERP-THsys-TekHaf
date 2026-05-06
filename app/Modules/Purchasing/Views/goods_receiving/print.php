@@ -274,16 +274,13 @@
             <div class="logo-section">
                 <img class="logo" src="<?= base_url('assets/images/logo.jpg') ?>" alt="Company Logo">
             </div>
-
             <div class="company-info">
-                <h1>ZELAKI MANUFACTURING PLC</h1>
-                
+                <h1>TEKHAF TRADING PLC</h1>                
                 <div class="contact-info">
                     Bole Road, Sur Construction Building 12" Floor<br>
-                    Voice: +251 91 171 4690 | Email: procure@tekhafaluminium.com
+                    Email: procure@tekhaftrading.com
                 </div>
-            </div>
-            
+            </div>            
             <div class="po-info">
                 <h1>Goods Receiving Voucher</h1>
                 <div class="detail-item">

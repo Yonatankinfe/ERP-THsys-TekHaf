@@ -8,6 +8,7 @@ use Bonfire\Core\AdminController;
 use CodeIgniter\HTTP\RequestInterface;
 use CodeIgniter\HTTP\ResponseInterface;
 use App\Modules\Company\Models\CompanyModel;
+use App\Modules\Company\Models\CompanyBankModel;
 use App\Modules\Payroll\Models\PayrollSheetsModel;
 use Psr\Log\LoggerInterface;
 
@@ -15,6 +16,7 @@ class PayrollReportsController extends AdminController
 {
     protected $payrollPeriodsModel;
     protected $payrollSheetsModel;
+    protected $companyBankModel;
 
     protected $adminLink;
     protected $theme       = 'Admin';
@@ -29,6 +31,7 @@ class PayrollReportsController extends AdminController
         parent::initController($request, $response, $logger);
         $this->payrollPeriodsModel = model($this->modelPrefix . 'PayrollPeriodsModel');
         $this->payrollSheetsModel  = model(PayrollSheetsModel::class);
+        $this->companyBankModel    = model(CompanyBankModel::class);
         $this->adminLink  = site_url(ADMIN_AREA . '/payroll/reports/');
     }
 
@@ -663,6 +666,282 @@ class PayrollReportsController extends AdminController
         ]);
     }
 
+    public function printBankLetter(string $hashId, int $bankId)
+    {
+        if (! auth()->user()->can('payroll.view')) {
+            return redirect()->to(ADMIN_AREA)->with('error', lang('Bonfire.notAuthorized'));
+        }
+
+        $period = $this->payrollPeriodsModel->findByHashId($hashId);
+        if (! $period) {
+            throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
+        }
+
+        $sheets = $this->payrollSheetsModel->getWithDetails($period->id);
+        $employeeIds = array_column($sheets, 'employee_id');
+
+        $employeeBanks = [];
+        if (! empty($employeeIds)) {
+            $employeeBanks = $this->payrollSheetsModel->getEmployeeBanksForEmployees($employeeIds);
+        }
+
+        $bankMap = [];
+        foreach ($employeeBanks as $row) {
+            $bankMap[(int) $row->employee_id] = $row;
+        }
+
+        $bankId = (int) $bankId;
+        $bankName = '';
+        $amount = 0.0;
+
+        foreach ($sheets as $sheet) {
+            if (((string) ($sheet->status ?? '')) === 'Onhold') {
+                continue;
+            }
+            $empBank = $bankMap[(int) $sheet->employee_id] ?? null;
+            if (! $empBank) {
+                continue;
+            }
+            if ((int) ($empBank->bank_id ?? 0) !== $bankId) {
+                continue;
+            }
+            if ($bankName === '') {
+                $bankName = (string) ($empBank->name ?? $empBank->bank_name ?? '');
+            }
+            $amount += (float) ($sheet->net_pay ?? 0);
+        }
+
+        $company = (new CompanyModel())->orderBy('id', 'DESC')->first();
+
+        $companyBank = null;
+        if ($company && ! empty($company->id)) {
+            $companyBank = (new CompanyBankModel())
+                ->where('company_id', (int) $company->id)
+                ->where('bank_id', (int) $bankId)
+                ->first();
+        }
+
+        if (! $companyBank) {
+            $companyBank = (new CompanyBankModel())
+                ->where('bank_id', (int) $bankId)
+                ->first();
+        }
+
+        $companyAccountNumber = (string) ($companyBank->account_number ?? '');
+        $companyBankBranch = (string) ($companyBank->branch_name ?? '');
+
+        $periodMonth = strtoupper(date('M Y', strtotime((string) ($period->start_date ?? 'now'))));
+        $amountFormatted = number_format($amount, 2, '.', ',');
+        $amountWords = $this->amountToWords($amount);
+
+        $content = view($this->viewPrefix . 'Tabs\\_bank_letter', [
+            'company' => $company,
+            'period' => $period,
+            'periodMonth' => $periodMonth,
+            'bankName' => $bankName,
+            'bankBranch' => $companyBankBranch,
+            'companyAccountNumber' => $companyAccountNumber,
+            'amount' => $amount,
+            'amountFormatted' => $amountFormatted,
+            'amountWords' => $amountWords,
+            'letterDate' => date('d/m/Y'),
+        ]);
+
+        return view($this->viewPrefix . 'print', [
+            'title' => 'Bank Letter - ' . ($bankName !== '' ? $bankName : 'Bank'),
+            'company' => $company,
+            'period' => $period,
+            'content' => $content,
+            'isPrint' => true,
+            'autoPrint' => true,
+        ]);
+    }
+
+    public function printBankLetters(string $hashId)
+    {
+        if (! auth()->user()->can('payroll.view')) {
+            return redirect()->to(ADMIN_AREA)->with('error', lang('Bonfire.notAuthorized'));
+        }
+
+        $period = $this->payrollPeriodsModel->findByHashId($hashId);
+        if (! $period) {
+            throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
+        }
+
+        $sheets = $this->payrollSheetsModel->getWithDetails($period->id);
+        $employeeIds = array_column($sheets, 'employee_id');
+
+        $employeeBanks = [];
+        if (! empty($employeeIds)) {
+            $employeeBanks = $this->payrollSheetsModel->getEmployeeBanksForEmployees($employeeIds);
+        }
+
+        $bankMap = [];
+        foreach ($employeeBanks as $row) {
+            $bankMap[(int) $row->employee_id] = $row;
+        }
+
+        $bankTotals = [];
+        $bankNames = [];
+
+        foreach ($sheets as $sheet) {
+            if (((string) ($sheet->status ?? '')) === 'Onhold') {
+                continue;
+            }
+            $empBank = $bankMap[(int) $sheet->employee_id] ?? null;
+            if (! $empBank) {
+                continue;
+            }
+            $bId = (int) ($empBank->bank_id ?? 0);
+            if (! isset($bankTotals[$bId])) {
+                $bankTotals[$bId] = 0.0;
+                $bankNames[$bId] = (string) ($empBank->name ?? $empBank->bank_name ?? '');
+            }
+            $bankTotals[$bId] += (float) ($sheet->net_pay ?? 0);
+        }
+
+        ksort($bankTotals);
+
+        $company = (new CompanyModel())->orderBy('id', 'DESC')->first();
+        $periodMonth = strtoupper(date('M Y', strtotime((string) ($period->start_date ?? 'now'))));
+
+        $letters = [];
+        foreach ($bankTotals as $bId => $amount) {
+            $companyBank = null;
+            if ($company && ! empty($company->id)) {
+                $companyBank = (new CompanyBankModel())
+                    ->where('company_id', (int) $company->id)
+                    ->where('bank_id', (int) $bId)
+                    ->first();
+            }
+
+            if (! $companyBank) {
+                $companyBank = (new CompanyBankModel())
+                    ->where('bank_id', (int) $bId)
+                    ->first();
+            }
+
+            $letters[] = [
+                'bank_id' => (int) $bId,
+                'bankName' => (string) ($bankNames[$bId] ?? ''),
+                'bankBranch' => (string) ($companyBank->branch_name ?? ''),
+                'companyAccountNumber' => (string) ($companyBank->account_number ?? ''),
+                'amount' => (float) $amount,
+                'amountFormatted' => number_format((float) $amount, 2, '.', ','),
+                'amountWords' => $this->amountToWords((float) $amount),
+            ];
+        }
+
+        $content = view($this->viewPrefix . 'Tabs\\_bank_letters', [
+            'company' => $company,
+            'period' => $period,
+            'periodMonth' => $periodMonth,
+            'letters' => $letters,
+            'letterDate' => date('d/m/Y'),
+        ]);
+
+        return view($this->viewPrefix . 'print', [
+            'title' => 'Bank Letters',
+            'company' => $company,
+            'period' => $period,
+            'content' => $content,
+            'isPrint' => true,
+            'autoPrint' => true,
+        ]);
+    }
+
+    private function amountToWords(float $number): string
+    {
+        $number = abs($number);
+        $intPart = (int) floor($number);
+        $decPart = (int) round(($number - $intPart) * 100);
+
+        $intWords = $this->integerToWords($intPart);
+        $intWords = ucwords($intWords);
+
+        return $intWords . ' and ' . str_pad((string) $decPart, 2, '0', STR_PAD_LEFT) . '/100';
+    }
+
+    private function integerToWords(int $number): string
+    {
+        $dictionary = [
+            0 => 'zero',
+            1 => 'one',
+            2 => 'two',
+            3 => 'three',
+            4 => 'four',
+            5 => 'five',
+            6 => 'six',
+            7 => 'seven',
+            8 => 'eight',
+            9 => 'nine',
+            10 => 'ten',
+            11 => 'eleven',
+            12 => 'twelve',
+            13 => 'thirteen',
+            14 => 'fourteen',
+            15 => 'fifteen',
+            16 => 'sixteen',
+            17 => 'seventeen',
+            18 => 'eighteen',
+            19 => 'nineteen',
+            20 => 'twenty',
+            30 => 'thirty',
+            40 => 'forty',
+            50 => 'fifty',
+            60 => 'sixty',
+            70 => 'seventy',
+            80 => 'eighty',
+            90 => 'ninety',
+        ];
+
+        if ($number < 0) {
+            return 'zero';
+        }
+
+        if ($number < 21) {
+            return $dictionary[$number] ?? 'zero';
+        }
+
+        if ($number < 100) {
+            $tens = (int) (floor($number / 10) * 10);
+            $remainder = $number % 10;
+            return ($dictionary[$tens] ?? '') . ($remainder ? '-' . ($dictionary[$remainder] ?? '') : '');
+        }
+
+        if ($number < 1000) {
+            $hundreds = (int) floor($number / 100);
+            $remainder = $number % 100;
+            $result = ($dictionary[$hundreds] ?? '') . ' hundred';
+            if ($remainder) {
+                $result .= ' ' . $this->integerToWords($remainder);
+            }
+            return trim($result);
+        }
+
+        if ($number < 1000000) {
+            $thousands = (int) floor($number / 1000);
+            $remainder = $number % 1000;
+            $result = $this->integerToWords($thousands) . ' thousand';
+            if ($remainder) {
+                $result .= ' ' . $this->integerToWords($remainder);
+            }
+            return trim($result);
+        }
+
+        if ($number < 1000000000) {
+            $millions = (int) floor($number / 1000000);
+            $remainder = $number % 1000000;
+            $result = $this->integerToWords($millions) . ' million';
+            if ($remainder) {
+                $result .= ' ' . $this->integerToWords($remainder);
+            }
+            return trim($result);
+        }
+
+        return 'zero';
+    }
+
     /**
      * Export payroll report (XLSX if PhpSpreadsheet is installed, otherwise CSV)
      */
@@ -744,11 +1023,12 @@ class PayrollReportsController extends AdminController
                         $empBank = $bankMap[$s->employee_id];
                         $rows[] = [
                             $index + 1,
-                            trim($s->first_name . ' ' . $s->father_name),
+                            strtoupper(trim((string) ($s->first_name ?? '') . ' ' . (string) ($s->father_name ?? '') . ' ' . (string) ($s->grand_father_name ?? ''))),
                             $empBank->bank_name ?? '',
                             $empBank->account_number ?? '',
                             $s->net_pay,
                         ];
+
                         $total += (float) ($s->net_pay ?? 0);
                     }
                     $rows[] = ['', '', '', 'Total:', $total];
@@ -780,7 +1060,7 @@ class PayrollReportsController extends AdminController
                     foreach ($sheets as $index => $s) {
                         $rows[] = [
                             $index + 1,
-                            trim($s->first_name . ' ' . $s->father_name),
+                            strtoupper(trim((string) ($s->first_name ?? '') . ' ' . (string) ($s->father_name ?? '') . ' ' . (string) ($s->grand_father_name ?? ''))),
                             $s->tin_number ?? '',
                             $s->taxable_income,
                             $s->income_tax,
@@ -795,7 +1075,7 @@ class PayrollReportsController extends AdminController
                     foreach ($sheets as $index => $s) {
                         $rows[] = [
                             $index + 1,
-                            trim($s->first_name . ' ' . $s->father_name),
+                            strtoupper(trim((string) ($s->first_name ?? '') . ' ' . (string) ($s->father_name ?? '') . ' ' . (string) ($s->grand_father_name ?? ''))),
                             $s->branch_name ?? '',
                             $s->basic_salary,
                             $s->pension_employee_amount,
@@ -811,7 +1091,7 @@ class PayrollReportsController extends AdminController
                     foreach ($sheets as $index => $s) {
                         $rows[] = [
                             $index + 1,
-                            trim($s->first_name . ' ' . $s->father_name),
+                            strtoupper(trim((string) ($s->first_name ?? '') . ' ' . (string) ($s->father_name ?? '') . ' ' . (string) ($s->grand_father_name ?? ''))),
                             $s->branch_name ?? '',
                             $s->basic_salary,
                             $s->provident_fund_employee_amount ?? '',
@@ -824,12 +1104,12 @@ class PayrollReportsController extends AdminController
                 default:
                     $headers = ['#', 'Employee Name', 'TIN', 'Branch', 'Department', 'Basic Salary',
                                 'Overtime Pay', 'Commission & Incentive', 'Gross Pay', 'Pension Employee', 'Pension Employer',
-                                'Taxable Income', 'Income Tax', 'Total Deductions', 'Net Pay'];
+                                'Taxable Income', 'Income Tax', 'Other Deductions','Total Deductions', 'Net Pay'];
                     $rows = [];
                     foreach ($sheets as $index => $s) {
                         $rows[] = [
                             $index + 1,
-                            trim($s->first_name . ' ' . $s->father_name),
+                            strtoupper(trim((string) ($s->first_name ?? '') . ' ' . (string) ($s->father_name ?? '') . ' ' . (string) ($s->grand_father_name ?? ''))),
                             $s->tin_number ?? '',
                             $s->branch_name ?? '',
                             $s->department_name ?? '',
@@ -841,6 +1121,7 @@ class PayrollReportsController extends AdminController
                             $s->pension_employer_amount,
                             $s->taxable_income,
                             $s->income_tax,
+                            $s->other_deductions ?? 0,
                             $s->total_deductions,
                             $s->net_pay,
                         ];
@@ -988,10 +1269,10 @@ class PayrollReportsController extends AdminController
 
     private function exportPayrollSheet($sheet, $sheets, $period)
     {
-        $headers = ['#', 'Employee Name', 'TIN', 'Branch', 'Department', 'Basic Salary',
+        $headers = ['#', 'Employee Name', 'TIN', 'Branch', 'Basic Salary',
                     'Expected Working', 'Pay per Day', 'Absence Days', 'Actual Worked Day', 'Actual Working (Birr)',
-                    'Overtime Pay', 'Commission & Incentive', 'Gross Pay', 'Pension Employee', 'Pension Employer',
-                    'Taxable Income', 'Income Tax', 'Total Deductions', 'Net Pay'];
+                    'Overtime Pay', 'Commission & Incentive', 'Gross Pay', 'Benefits/Allowances', 'Pension Employee', 'Pension Employer',
+                    'Taxable Income', 'Income Tax','Other Deductions', 'Total Deductions', 'Net Pay'];
 
         $startRow = $this->applyExportTemplate($sheet, 'Payroll Sheet', $period, count($headers));
         $headerRow = $this->writeGroupedTwoRowHeaders($sheet, $headers, [
@@ -1019,10 +1300,31 @@ class PayrollReportsController extends AdminController
                     return $branchA <=> $branchB;
                 }
 
-                $nameA = strtolower(trim((string) (($a->first_name ?? '') . ' ' . ($a->father_name ?? ''))));
-                $nameB = strtolower(trim((string) (($b->first_name ?? '') . ' ' . ($b->father_name ?? ''))));
+                $nameA = strtolower(trim((string) (($a->first_name ?? '') . ' ' . ($a->father_name ?? '') . ' ' . ($a->grand_father_name ?? ''))));
+                $nameB = strtolower(trim((string) (($b->first_name ?? '') . ' ' . ($b->father_name ?? '') . ' ' . ($b->grand_father_name ?? ''))));
                 return $nameA <=> $nameB;
             });
+        }
+
+        $sheetIds = [];
+        foreach (($sheets ?? []) as $s) {
+            $sheetId = (int) ($s->id ?? 0);
+            if ($sheetId > 0) {
+                $sheetIds[$sheetId] = true;
+            }
+        }
+        $sheetIds = array_keys($sheetIds);
+
+        $benefitTotalsBySheetId = [];
+        if (! empty($sheetIds)) {
+            $benefitSnapshots = $this->payrollSheetsModel->getBenefitSnapshotsForSheets($sheetIds);
+            foreach ($benefitSnapshots as $snapshot) {
+                $sid = (int) ($snapshot->payroll_sheet_id ?? 0);
+                if ($sid < 1) {
+                    continue;
+                }
+                $benefitTotalsBySheetId[$sid] = ($benefitTotalsBySheetId[$sid] ?? 0) + (float) ($snapshot->amount ?? 0);
+            }
         }
 
         $row = $headerRow + 1;
@@ -1035,13 +1337,16 @@ class PayrollReportsController extends AdminController
             'overtime_pay'        => 0,
             'commission_and_incentive' => 0,
             'gross_pay'           => 0,
+            'benefits_allowances' => 0,
             'pension_employee'    => 0,
             'pension_employer'    => 0,
             'taxable_income'      => 0,
             'income_tax'          => 0,
+            'other_deductions'    => 0,
             'total_deductions'    => 0,
             'net_pay'             => 0,
         ];
+
         $sn = 1;
         foreach ($sheets as $index => $s) {
             $departmentName = trim((string) ($s->department_name ?? ''));
@@ -1049,10 +1354,9 @@ class PayrollReportsController extends AdminController
 
             if ($departmentLabel !== $currentDepartment) {
                 if ($currentDepartment !== null && is_array($departmentTotals)) {
-                    $sheet->mergeCells('A' . $row . ':E' . $row);
+                    $sheet->mergeCells('A' . $row . ':D' . $row);
                     $sheet->setCellValue('A' . $row, 'SUBTOTAL');
                     $sheet->fromArray([
-                        '',
                         '',
                         '',
                         '',
@@ -1062,21 +1366,24 @@ class PayrollReportsController extends AdminController
                         ($departmentTotals['pay_per_day'] ?? 0),
                         '',
                         '',
+
                         ($departmentTotals['actual_working_birr'] ?? 0),
                         ($departmentTotals['overtime_pay'] ?? 0),
                         ($departmentTotals['commission_and_incentive'] ?? 0),
                         ($departmentTotals['gross_pay'] ?? 0),
+                        ($departmentTotals['benefits_allowances'] ?? 0),
                         ($departmentTotals['pension_employee'] ?? 0),
                         ($departmentTotals['pension_employer'] ?? 0),
                         ($departmentTotals['taxable_income'] ?? 0),
                         ($departmentTotals['income_tax'] ?? 0),
+                        ($departmentTotals['other_deductions'] ?? 0),
                         ($departmentTotals['total_deductions'] ?? 0),
                         ($departmentTotals['net_pay'] ?? 0),
                     ], null, 'A' . $row);
 
-                    $sheet->getStyle('A' . $row . ':T' . $row)->getFont()->setBold(true);
-                    $sheet->getStyle('A' . $row . ':T' . $row)->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)->getStartColor()->setARGB('FFF2F2F2');
-                    $sheet->getStyle('A' . $row . ':T' . $row)->getAlignment()->setVertical(\PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_CENTER);
+                    $sheet->getStyle('A' . $row . ':U' . $row)->getFont()->setBold(true);
+                    $sheet->getStyle('A' . $row . ':U' . $row)->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)->getStartColor()->setARGB('FFF2F2F2');
+                    $sheet->getStyle('A' . $row . ':U' . $row)->getAlignment()->setVertical(\PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_CENTER);
                     $sheet->getStyle('A' . $row)->getAlignment()->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER);
                     $row++;
                 }
@@ -1090,10 +1397,12 @@ class PayrollReportsController extends AdminController
                     'overtime_pay'        => 0,
                     'commission_and_incentive' => 0,
                     'gross_pay'           => 0,
+                    'benefits_allowances' => 0,
                     'pension_employee'    => 0,
                     'pension_employer'    => 0,
                     'taxable_income'      => 0,
                     'income_tax'          => 0,
+                    'other_deductions'    => 0,
                     'total_deductions'    => 0,
                     'net_pay'             => 0,
                 ];
@@ -1117,6 +1426,8 @@ class PayrollReportsController extends AdminController
                 ? ($payPerDay * $actualWorkedDays)
                 : max(0, $basicSalary - $absenceDeduction);
 
+            $benefitTotal = (float) ($benefitTotalsBySheetId[(int) ($s->id ?? 0)] ?? 0);
+
             if (is_array($departmentTotals)) {
                 $departmentTotals['basic_salary'] += $basicSalary;
                 $departmentTotals['pay_per_day'] += (float) $payPerDay;
@@ -1124,10 +1435,12 @@ class PayrollReportsController extends AdminController
                 $departmentTotals['overtime_pay'] += (float) ($s->overtime_pay ?? 0);
                 $departmentTotals['commission_and_incentive'] += (float) ($s->commission_and_incentive ?? 0);
                 $departmentTotals['gross_pay'] += (float) ($s->gross_pay ?? 0);
+                $departmentTotals['benefits_allowances'] += $benefitTotal;
                 $departmentTotals['pension_employee'] += (float) ($s->pension_employee_amount ?? 0);
                 $departmentTotals['pension_employer'] += (float) ($s->pension_employer_amount ?? 0);
                 $departmentTotals['taxable_income'] += (float) ($s->taxable_income ?? 0);
                 $departmentTotals['income_tax'] += (float) ($s->income_tax ?? 0);
+                $departmentTotals['other_deductions'] += (float) ($s->other_deductions ?? 0);
                 $departmentTotals['total_deductions'] += (float) ($s->total_deductions ?? 0);
                 $departmentTotals['net_pay'] += (float) ($s->net_pay ?? 0);
             }
@@ -1138,8 +1451,10 @@ class PayrollReportsController extends AdminController
             $grandTotals['overtime_pay'] += (float) ($s->overtime_pay ?? 0);
             $grandTotals['commission_and_incentive'] += (float) ($s->commission_and_incentive ?? 0);
             $grandTotals['gross_pay'] += (float) ($s->gross_pay ?? 0);
+            $grandTotals['benefits_allowances'] += $benefitTotal;
             $grandTotals['pension_employee'] += (float) ($s->pension_employee_amount ?? 0);
             $grandTotals['pension_employer'] += (float) ($s->pension_employer_amount ?? 0);
+            $grandTotals['other_deductions'] += (float) ($s->other_deductions ?? 0);
             $grandTotals['taxable_income'] += (float) ($s->taxable_income ?? 0);
             $grandTotals['income_tax'] += (float) ($s->income_tax ?? 0);
             $grandTotals['total_deductions'] += (float) ($s->total_deductions ?? 0);
@@ -1147,24 +1462,26 @@ class PayrollReportsController extends AdminController
 
             $sheet->fromArray([
                 $sn,
-                trim($s->first_name . ' ' . $s->father_name),
+                strtoupper(trim((string) ($s->first_name ?? '') . ' ' . (string) ($s->father_name ?? '') . ' ' . (string) ($s->grand_father_name ?? ''))),
 
                 $s->tin_number ?? '',
                 $s->branch_name ?? '',
-                $s->department_name ?? '',
                 $basicSalary,
                 $expectedWorkingDays,
                 $payPerDay,
                 $absenceDays,
                 $actualWorkedDays,
+
                 $actualWorkingBirr,
                 $s->overtime_pay,
                 $s->commission_and_incentive,
                 $s->gross_pay,
+                $benefitTotal,
                 $s->pension_employee_amount,
                 $s->pension_employer_amount,
                 $s->taxable_income,
                 $s->income_tax,
+                $s->other_deductions ?? 0,
                 $s->total_deductions,
                 $s->net_pay,
             ], null, 'A' . $row);
@@ -1173,10 +1490,9 @@ class PayrollReportsController extends AdminController
         }
 
         if ($currentDepartment !== null && is_array($departmentTotals)) {
-            $sheet->mergeCells('A' . $row . ':E' . $row);
+            $sheet->mergeCells('A' . $row . ':D' . $row);
             $sheet->setCellValue('A' . $row, 'SUBTOTAL');
             $sheet->fromArray([
-                '',
                 '',
                 '',
                 '',
@@ -1186,29 +1502,31 @@ class PayrollReportsController extends AdminController
                 ($departmentTotals['pay_per_day'] ?? 0),
                 '',
                 '',
+
                 ($departmentTotals['actual_working_birr'] ?? 0),
                 ($departmentTotals['overtime_pay'] ?? 0),
                 ($departmentTotals['commission_and_incentive'] ?? 0),
                 ($departmentTotals['gross_pay'] ?? 0),
+                ($departmentTotals['benefits_allowances'] ?? 0),
                 ($departmentTotals['pension_employee'] ?? 0),
                 ($departmentTotals['pension_employer'] ?? 0),
                 ($departmentTotals['taxable_income'] ?? 0),
                 ($departmentTotals['income_tax'] ?? 0),
+                ($departmentTotals['other_deductions'] ?? 0),
                 ($departmentTotals['total_deductions'] ?? 0),
                 ($departmentTotals['net_pay'] ?? 0),
             ], null, 'A' . $row);
 
-            $sheet->getStyle('A' . $row . ':T' . $row)->getFont()->setBold(true);
-            $sheet->getStyle('A' . $row . ':T' . $row)->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)->getStartColor()->setARGB('FFF2F2F2');
-            $sheet->getStyle('A' . $row . ':T' . $row)->getAlignment()->setVertical(\PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_CENTER);
+            $sheet->getStyle('A' . $row . ':U' . $row)->getFont()->setBold(true);
+            $sheet->getStyle('A' . $row . ':U' . $row)->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)->getStartColor()->setARGB('FFF2F2F2');
+            $sheet->getStyle('A' . $row . ':U' . $row)->getAlignment()->setVertical(\PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_CENTER);
             $sheet->getStyle('A' . $row)->getAlignment()->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER);
             $row++;
         }
 
-        $sheet->mergeCells('A' . $row . ':E' . $row);
+        $sheet->mergeCells('A' . $row . ':D' . $row);
         $sheet->setCellValue('A' . $row, 'GRAND TOTAL');
         $sheet->fromArray([
-            '',
             '',
             '',
             '',
@@ -1218,33 +1536,36 @@ class PayrollReportsController extends AdminController
             ($grandTotals['pay_per_day'] ?? 0),
             '',
             '',
+
             ($grandTotals['actual_working_birr'] ?? 0),
             ($grandTotals['overtime_pay'] ?? 0),
             ($grandTotals['commission_and_incentive'] ?? 0),
             ($grandTotals['gross_pay'] ?? 0),
+            ($grandTotals['benefits_allowances'] ?? 0),
             ($grandTotals['pension_employee'] ?? 0),
             ($grandTotals['pension_employer'] ?? 0),
             ($grandTotals['taxable_income'] ?? 0),
             ($grandTotals['income_tax'] ?? 0),
+            ($grandTotals['other_deductions'] ?? 0),
             ($grandTotals['total_deductions'] ?? 0),
             ($grandTotals['net_pay'] ?? 0),
         ], null, 'A' . $row);
 
-        $sheet->getStyle('A' . $row . ':T' . $row)->getFont()->setBold(true);
-        $sheet->getStyle('A' . $row . ':T' . $row)->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)->getStartColor()->setARGB('FFE8F5E9');
-        $sheet->getStyle('A' . $row . ':T' . $row)->getAlignment()->setVertical(\PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_CENTER);
+        $sheet->getStyle('A' . $row . ':U' . $row)->getFont()->setBold(true);
+        $sheet->getStyle('A' . $row . ':U' . $row)->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)->getStartColor()->setARGB('FFE8F5E9');
+        $sheet->getStyle('A' . $row . ':U' . $row)->getAlignment()->setVertical(\PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_CENTER);
         $sheet->getStyle('A' . $row)->getAlignment()->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER);
         $row++;
 
         $endRow = $row - 1;
-        $this->applyMoneyNumberFormats($sheet, $headerRow + 1, $endRow, ['F', 'H', 'K', 'L', 'M', 'N', 'O', 'P', 'Q', 'R', 'S', 'T']);
+        $this->applyMoneyNumberFormats($sheet, $headerRow + 1, $endRow, ['E', 'G', 'J', 'K', 'L', 'M', 'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U']);
         $this->applyTableGrid($sheet, $startRow, $endRow, 1, count($headers));
         $this->autoSizeColumns($sheet, 1, count($headers));
     }
 
     private function exportBankSummary($sheet, $sheets, $period, $employeeBanks)
     {
-        $headers = ['#', 'Employee Name', 'Bank Name', 'Account Number', 'Net Pay'];
+        $headers = ['#', 'Employee Name', 'Account Number', 'Net Pay'];
 
         $startRow = $this->applyExportTemplate($sheet, 'Bank Summary', $period, count($headers));
         $this->writeTableHeaders($sheet, $headers, $startRow);
@@ -1259,10 +1580,12 @@ class PayrollReportsController extends AdminController
             if (! isset($bankMap[$s->employee_id])) {
                 continue;
             }
+
             $empBank = $bankMap[$s->employee_id];
 
-            $employeeName = trim((string) ($s->first_name ?? '') . ' ' . (string) ($s->father_name ?? ''));
-            $employeeName = function_exists('mb_strtoupper') ? mb_strtoupper($employeeName, 'UTF-8') : strtoupper($employeeName);
+            $employeeName = trim((string) ($s->first_name ?? '') . ' ' . (string) ($s->father_name ?? '') . ' ' . (string) ($s->grand_father_name ?? ''));
+            $employeeName = strtoupper($employeeName);
+
             $rows[] = [
                 'employee_name' => $employeeName,
                 'bank_name'     => (string) ($empBank->bank_name ?? ''),
@@ -1295,11 +1618,11 @@ class PayrollReportsController extends AdminController
 
             if ($bankLabel !== $currentBank) {
                 if ($currentBank !== null) {
-                    $sheet->mergeCells('A' . $row . ':D' . $row);
+                    $sheet->mergeCells('A' . $row . ':C' . $row);
                     $sheet->setCellValue('A' . $row, 'SUBTOTAL');
-                    $sheet->setCellValue('E' . $row, $bankTotal);
-                    $sheet->getStyle('A' . $row . ':E' . $row)->getFont()->setBold(true);
-                    $sheet->getStyle('A' . $row . ':E' . $row)->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)->getStartColor()->setARGB('FFF2F2F2');
+                    $sheet->setCellValue('D' . $row, $bankTotal);
+                    $sheet->getStyle('A' . $row . ':D' . $row)->getFont()->setBold(true);
+                    $sheet->getStyle('A' . $row . ':D' . $row)->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)->getStartColor()->setARGB('FFF2F2F2');
                     $sheet->getStyle('A' . $row)->getAlignment()->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER);
                     $row++;
                 }
@@ -1314,13 +1637,12 @@ class PayrollReportsController extends AdminController
             $sheet->fromArray([
                 $sn,
                 $r['employee_name'] ?? '',
-                $r['bank_name'] ?? '',
                 $r['account'] ?? '',
                 $netPay,
             ], null, 'A' . $row);
 
             $sheet->setCellValueExplicit(
-                'D' . $row,
+                'C' . $row,
                 (string) ($r['account'] ?? ''),
                 \PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_STRING
             );
@@ -1332,25 +1654,25 @@ class PayrollReportsController extends AdminController
         }
 
         if ($currentBank !== null) {
-            $sheet->mergeCells('A' . $row . ':D' . $row);
+            $sheet->mergeCells('A' . $row . ':C' . $row);
             $sheet->setCellValue('A' . $row, 'SUBTOTAL');
-            $sheet->setCellValue('E' . $row, $bankTotal);
-            $sheet->getStyle('A' . $row . ':E' . $row)->getFont()->setBold(true);
-            $sheet->getStyle('A' . $row . ':E' . $row)->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)->getStartColor()->setARGB('FFF2F2F2');
+            $sheet->setCellValue('D' . $row, $bankTotal);
+            $sheet->getStyle('A' . $row . ':D' . $row)->getFont()->setBold(true);
+            $sheet->getStyle('A' . $row . ':D' . $row)->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)->getStartColor()->setARGB('FFF2F2F2');
             $sheet->getStyle('A' . $row)->getAlignment()->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER);
             $row++;
         }
 
-        $sheet->mergeCells('A' . $row . ':D' . $row);
+        $sheet->mergeCells('A' . $row . ':C' . $row);
         $sheet->setCellValue('A' . $row, 'GRAND TOTAL');
-        $sheet->setCellValue('E' . $row, $grandTotal);
-        $sheet->getStyle('A' . $row . ':E' . $row)->getFont()->setBold(true);
+        $sheet->setCellValue('D' . $row, $grandTotal);
+        $sheet->getStyle('A' . $row . ':D' . $row)->getFont()->setBold(true);
 
         $endRow = $row;
-        $sheet->getStyle('D' . ($startRow + 1) . ':D' . $endRow)
+        $sheet->getStyle('C' . ($startRow + 1) . ':C' . $endRow)
             ->getNumberFormat()
             ->setFormatCode('@');
-        $this->applyMoneyNumberFormats($sheet, $startRow + 1, $endRow, ['E']);
+        $this->applyMoneyNumberFormats($sheet, $startRow + 1, $endRow, ['D']);
         $this->applyTableGrid($sheet, $startRow, $endRow, 1, count($headers));
         $this->autoSizeColumns($sheet, 1, count($headers));
     }
@@ -1377,8 +1699,8 @@ class PayrollReportsController extends AdminController
                     return $deptA <=> $deptB;
                 }
 
-                $nameA = strtolower(trim((string) (($a->first_name ?? '') . ' ' . ($a->father_name ?? ''))));
-                $nameB = strtolower(trim((string) (($b->first_name ?? '') . ' ' . ($b->father_name ?? ''))));
+                $nameA = strtolower(trim((string) (($a->first_name ?? '') . ' ' . ($a->father_name ?? '') . ' ' . ($a->grand_father_name ?? ''))));
+                $nameB = strtolower(trim((string) (($b->first_name ?? '') . ' ' . ($b->father_name ?? '') . ' ' . ($b->grand_father_name ?? ''))));
                 return $nameA <=> $nameB;
             });
         }
@@ -1414,7 +1736,7 @@ class PayrollReportsController extends AdminController
 
             $sheet->fromArray([
                 $sn,
-                trim((string) ($s->first_name ?? '') . ' ' . (string) ($s->father_name ?? '')),
+                strtoupper(trim((string) ($s->first_name ?? '') . ' ' . (string) ($s->father_name ?? '') . ' ' . (string) ($s->grand_father_name ?? ''))),
                 $s->department_name ?? '',
                 $netPay,
             ], null, 'A' . $row);
@@ -1461,8 +1783,8 @@ class PayrollReportsController extends AdminController
                     return $branchA <=> $branchB;
                 }
 
-                $nameA = strtolower(trim((string) (($a->first_name ?? '') . ' ' . ($a->father_name ?? ''))));
-                $nameB = strtolower(trim((string) (($b->first_name ?? '') . ' ' . ($b->father_name ?? ''))));
+                $nameA = strtolower(trim((string) (($a->first_name ?? '') . ' ' . ($a->father_name ?? '') . ' ' . ($a->grand_father_name ?? ''))));
+                $nameB = strtolower(trim((string) (($b->first_name ?? '') . ' ' . ($b->father_name ?? '') . ' ' . ($b->grand_father_name ?? ''))));
                 return $nameA <=> $nameB;
             });
         }
@@ -1512,7 +1834,7 @@ class PayrollReportsController extends AdminController
 
             $sheet->fromArray([
                 $sn,
-                trim((string) ($s->first_name ?? '') . ' ' . (string) ($s->father_name ?? '')),
+                strtoupper(trim((string) ($s->first_name ?? '') . ' ' . (string) ($s->father_name ?? '') . ' ' . (string) ($s->grand_father_name ?? ''))),
                 $s->tin_number ?? '',
                 $taxableIncome,
                 $incomeTax,
@@ -1576,8 +1898,8 @@ class PayrollReportsController extends AdminController
                     return $branchA <=> $branchB;
                 }
 
-                $nameA = strtolower(trim((string) (($a->first_name ?? '') . ' ' . ($a->father_name ?? ''))));
-                $nameB = strtolower(trim((string) (($b->first_name ?? '') . ' ' . ($b->father_name ?? ''))));
+                $nameA = strtolower(trim((string) (($a->first_name ?? '') . ' ' . ($a->father_name ?? '') . ' ' . ($a->grand_father_name ?? ''))));
+                $nameB = strtolower(trim((string) (($b->first_name ?? '') . ' ' . ($b->father_name ?? '') . ' ' . ($b->grand_father_name ?? ''))));
                 return $nameA <=> $nameB;
             });
         }
@@ -1635,7 +1957,7 @@ class PayrollReportsController extends AdminController
 
             $sheet->fromArray([
                 $sn,
-                trim((string) ($s->first_name ?? '') . ' ' . (string) ($s->father_name ?? '')),
+                strtoupper(trim((string) ($s->first_name ?? '') . ' ' . (string) ($s->father_name ?? '') . ' ' . (string) ($s->grand_father_name ?? ''))),
                 $s->tin_number ?? '',
                 $basicSalary,
                 $empAmount,
@@ -1695,8 +2017,8 @@ class PayrollReportsController extends AdminController
                     return $branchA <=> $branchB;
                 }
 
-                $nameA = strtolower(trim((string) (($a->first_name ?? '') . ' ' . ($a->father_name ?? ''))));
-                $nameB = strtolower(trim((string) (($b->first_name ?? '') . ' ' . ($b->father_name ?? ''))));
+                $nameA = strtolower(trim((string) (($a->first_name ?? '') . ' ' . ($a->father_name ?? '') . ' ' . ($a->grand_father_name ?? ''))));
+                $nameB = strtolower(trim((string) (($b->first_name ?? '') . ' ' . ($b->father_name ?? '') . ' ' . ($b->grand_father_name ?? ''))));
                 return $nameA <=> $nameB;
             });
         }
@@ -1754,7 +2076,7 @@ class PayrollReportsController extends AdminController
 
             $sheet->fromArray([
                 $sn,
-                trim((string) ($s->first_name ?? '') . ' ' . (string) ($s->father_name ?? '')),
+                strtoupper(trim((string) ($s->first_name ?? '') . ' ' . (string) ($s->father_name ?? '') . ' ' . (string) ($s->grand_father_name ?? ''))),
                 $s->tin_number ?? '',
                 $basicSalary,
                 $empContribution,
@@ -1823,7 +2145,7 @@ class PayrollReportsController extends AdminController
             $s = $sheetByEmployee[$b->employee_id] ?? null;
 
             $employeeName = $s
-                ? trim((string) ($s->first_name ?? '') . ' ' . (string) ($s->father_name ?? '') . ' ' . (string) ($s->grand_father_name ?? ''))
+                ? strtoupper(trim((string) ($s->first_name ?? '') . ' ' . (string) ($s->father_name ?? '') . ' ' . (string) ($s->grand_father_name ?? '')))
                 : 'N/A';
 
             $branchName = $s->branch_name ?? 'N/A';
@@ -1882,6 +2204,8 @@ class PayrollReportsController extends AdminController
             $employeeName = $s
                 ? trim((string) ($s->first_name ?? '') . ' ' . (string) ($s->father_name ?? '') . ' ' . (string) ($s->grand_father_name ?? ''))
                 : 'N/A';
+
+            $employeeName = strtoupper($employeeName);
 
             $branchName = $s->branch_name ?? 'N/A';
             $deptName   = $s->department_name ?? 'N/A';

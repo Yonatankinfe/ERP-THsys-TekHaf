@@ -46,6 +46,14 @@
                 </button>
             </li>
             <li class="nav-item" role="presentation">
+                <button class="nav-link fw-medium text-dark" id="company-banks-tab"
+                    data-bs-toggle="tab" data-bs-target="#company-banks-pane"
+                    type="button" role="tab" aria-controls="company-banks-pane" aria-selected="false">
+                    <i data-lucide="landmark" class="me-2 icon-sm text-dark"></i>
+                    <?= lang('Company.paymentBank') ?>
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
                 <button class="nav-link fw-medium text-dark" id="succession-rules-tab"
                         data-bs-toggle="tab" data-bs-target="#succession-rules-pane"
                         type="button" role="tab" aria-controls="succession-rules-pane" aria-selected="false">
@@ -727,6 +735,95 @@
                                     </td>
                                 </tr>
                             <?php endforeach; ?>
+                        <?php else : ?>
+                            <tr>
+                                <td class="text-center text-muted py-4"><?= lang('Company.noDocumentsFound') ?></td>
+                                <td></td>
+                                <td></td>
+                                <td></td>
+                            </tr>
+                        <?php endif; ?>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="tab-pane fade" id="company-banks-pane" role="tabpanel" aria-labelledby="company-banks-tab" tabindex="0">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div class="position-relative w-100 w-sm-50 w-lg-40 me-3">
+                    <div class="input-group">
+                        <span class="input-group-text bg-light border-end-0"><i class="fas fa-search text-muted"></i></span>
+                        <input type="search" id="company-banks-search" class="form-control border-start-0" placeholder="<?= lang('Company.searchDocuments') ?>">
+                    </div>
+                </div>
+                <div class="d-flex align-items-center">
+                    <button class="btn btn-outline-primary rounded-pill d-flex align-items-center px-3 gap-2"
+                        hx-get="<?= site_url(ADMIN_AREA . '/settings/company/banks/add') ?>"
+                        hx-target="#modals-container"
+                        hx-trigger="click"
+                        hx-swap="innerHTML"
+                        _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
+                        <span><?= lang('Company.add') ?></span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table table-borderless table-hover align-middle" id="company-banks-table">
+                    <thead>
+                        <tr>
+                            <th class="px-4 py-3"><?= lang('Company.paymentBank') ?></th>
+                            <th class="px-4 py-3"><?= lang('Company.accountNumber') ?? 'Account number' ?></th>
+                            <th class="px-4 py-3"><?= lang('Company.branch') ?? 'Branch' ?></th>
+                            <th class="px-4 py-3 text-end"><?= lang('Company.thActions') ?></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php if (! empty($companyBanks ?? [])) : ?>
+                            <?php foreach (($companyBanks ?? []) as $bankRow) : ?>
+                                <tr>
+                                    <td class="px-4 py-2"><?= esc($bankRow->bank_name ?? '') ?></td>
+                                    <td class="px-4 py-2"><?= esc($bankRow->account_number ?? '') ?></td>
+                                    <td class="px-4 py-2"><?= esc($bankRow->branch_name ?? '') ?></td>
+                                    <td class="text-end px-4 py-2">
+                                        <div class="dropdown">
+                                            <button class="btn btn-light btn-sm dropdown-toggle" type="button" id="companyBankActions<?= esc($bankRow->id) ?>" data-bs-toggle="dropdown" aria-expanded="false">
+                                                <i class="fas fa-ellipsis-h"></i>
+                                            </button>
+                                            <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="companyBankActions<?= esc($bankRow->id) ?>">
+                                                <li>
+                                                    <a class="dropdown-item" href="#"
+                                                       hx-get="<?= site_url(ADMIN_AREA . '/settings/company/banks/edit/' . esc($bankRow->hash_id)) ?>"
+                                                       hx-target="#modals-container"
+                                                       hx-trigger="click"
+                                                       hx-swap="innerHTML"
+                                                       _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
+                                                        <?= lang('Company.edit') ?>
+                                                    </a>
+                                                </li>
+                                                <li><hr class="dropdown-divider"></li>
+                                                <li>
+                                                    <a class="dropdown-item text-danger" href="#"
+                                                       hx-get="<?= site_url(ADMIN_AREA . '/settings/company/banks/delete/' . esc($bankRow->hash_id)) ?>"
+                                                       hx-target="#modals-container"
+                                                       hx-trigger="click"
+                                                       hx-swap="innerHTML"
+                                                       _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
+                                                        <?= lang('Company.delete') ?>
+                                                    </a>
+                                                </li>
+                                            </ul>
+                                        </div>
+                                    </td>
+                                </tr>
+                            <?php endforeach; ?>
+                        <?php else : ?>
+                            <tr>
+                                <td class="text-center text-muted py-4"><?= lang('Company.noDocumentsFound') ?></td>
+                                <td></td>
+                                <td></td>
+                                <td></td>
+                            </tr>
                         <?php endif; ?>
                     </tbody>
                 </table>
@@ -1262,6 +1359,17 @@
                 "emptyTable": "No documents found"
             }
         });
+        const companyBanksTable = $('#company-banks-table').DataTable({
+            "searching": true,
+            "dom": 'lrtip',
+            "responsive": true,
+            "autoWidth": false,
+            "pageLength": 10,
+            "columnDefs": [{
+                "orderable": false,
+                "targets": 3
+            }]
+        });
 
         const filterToggleButton = $('#filter-toggle-button');
         const filterPanel = $('#filter-panel');
@@ -1370,6 +1478,9 @@
             toggleHolidaysFilterPanel(holidaysFilterPanel);
         });
 
+        $('#company-banks-search').on('keyup', function() {
+            companyBanksTable.search(this.value).draw();
+        });
         $('#is-paid-filter').on('change', function() {
             leaveTypesTable.column(3).search(this.value).draw();
         });

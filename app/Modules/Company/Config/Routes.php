@@ -36,6 +36,14 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Company\Controllers'], s
     $routes->get('settings/company/documents/delete/(:any)', 'CompanySettingsController::deleteCompanyDocument/$1');
     $routes->post('settings/company/documents/remove/(:any)', 'CompanySettingsController::removeCompanyDocument/$1');
 
+    // Company Banks Routes
+    $routes->get('settings/company/banks/add', 'CompanySettingsController::addCompanyBankModal');
+    $routes->post('settings/company/banks/add', 'CompanySettingsController::addCompanyBank');
+    $routes->get('settings/company/banks/edit/(:any)', 'CompanySettingsController::editCompanyBankModal/$1');
+    $routes->post('settings/company/banks/edit/(:any)', 'CompanySettingsController::editCompanyBank/$1');
+    $routes->get('settings/company/banks/delete/(:any)', 'CompanySettingsController::deleteCompanyBank/$1');
+    $routes->post('settings/company/banks/remove/(:any)', 'CompanySettingsController::removeCompanyBank/$1');
+
     //htmx
     $routes->get('settings/company/add', 'CompanySettingsController::addLeaveType');
     $routes->get('settings/company/show/(:any)', 'CompanySettingsController::show/$1');

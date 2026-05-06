@@ -12,6 +12,7 @@ use Psr\Log\LoggerInterface;
 use App\Modules\Hr\Models\EmployeesModel;
 use App\Modules\Departments\Models\DepartmentsModel;
 use App\Modules\Company\Models\CompanyWorkSettingsModel;
+use App\Modules\Payroll\Models\WorkEntryBatchesModel;
 
 class WorkEntriesController extends AdminController
 {
@@ -20,6 +21,150 @@ class WorkEntriesController extends AdminController
     protected $theme       = 'Admin';
     protected $viewPrefix  = 'App\Modules\Payroll\Views\WorkEntries\\';
     protected $modelPrefix = 'App\Modules\Payroll\Models\\';
+
+    protected function getScopedDepartmentId(): ?int
+    {
+        if (auth()->user()->can('workentries.all_access')) {
+            return null;
+        }
+
+        $employeesModel = model(EmployeesModel::class);
+        $employee = $employeesModel->getEmployeeByUserId((int) auth()->user()->id);
+        $employeeId = (int) ($employee->id ?? 0);
+
+        if ($employeeId > 0) {
+            $departmentsModel = model(DepartmentsModel::class);
+            $headDepartment = $departmentsModel->getEmployeeDepartment($employeeId);
+            $headDepartmentId = (int) ($headDepartment->id ?? 0);
+            if ($headDepartmentId > 0) {
+                return $headDepartmentId;
+            }
+        }
+
+        $departmentId = (int) ($employee->department_id ?? 0);
+        return $departmentId > 0 ? $departmentId : null;
+    }
+
+    protected function canAccessWorkEntry(?object $workEntry): bool
+    {
+        if ($workEntry === null) {
+            return false;
+        }
+
+        if (auth()->user()->can('workentries.all_access')) {
+            return true;
+        }
+
+        $employeesModel = model(EmployeesModel::class);
+        $employee = $employeesModel->find((int) ($workEntry->employee_id ?? 0));
+        if ($employee === null) {
+            return false;
+        }
+
+        $scopedDepartmentId = $this->getScopedDepartmentId();
+        if ($scopedDepartmentId === null) {
+            return false;
+        }
+
+        return (int) ($employee->department_id ?? 0) > 0
+            && (int) ($employee->department_id ?? 0) === $scopedDepartmentId;
+    }
+
+    protected function canAccessEmployeeId(int $employeeId): bool
+    {
+        if ($employeeId <= 0) {
+            return false;
+        }
+
+        if (auth()->user()->can('workentries.all_access')) {
+            return true;
+        }
+
+        $employeesModel = model(EmployeesModel::class);
+        $employee = $employeesModel->find($employeeId);
+        if ($employee === null) {
+            return false;
+        }
+
+        $scopedDepartmentId = $this->getScopedDepartmentId();
+        if ($scopedDepartmentId === null) {
+            return false;
+        }
+
+        return (int) ($employee->department_id ?? 0) > 0
+            && (int) ($employee->department_id ?? 0) === $scopedDepartmentId;
+    }
+
+    protected function organizeEntriesForCalendar(array $workEntries, int $year, int $month): array
+    {
+        $daysInMonth = (int) cal_days_in_month(CAL_GREGORIAN, $month, $year);
+
+        $employees = [];
+        $batchByDay = [];
+        $batches = [];
+
+        foreach ($workEntries as $entry) {
+            $employeeId = (int) ($entry->employee_id ?? 0);
+            if ($employeeId <= 0) {
+                continue;
+            }
+
+            if (! isset($employees[$employeeId])) {
+                $firstName = trim((string) ($entry->first_name ?? ''));
+                $fatherName = trim((string) ($entry->father_name ?? ''));
+                $fullName = trim($firstName . ' ' . $fatherName);
+
+                $employees[$employeeId] = [
+                    'id'              => $employeeId,
+                    'name'            => $fullName,
+                    'employee_code'   => $entry->employee_code ?? null,
+                    'employee_number' => $entry->employee_number ?? null,
+                    'department_id'   => $entry->department_id ?? null,
+                    'department_name' => $entry->department_name ?? null,
+                    'entries'         => [],
+                ];
+            }
+
+            $dateString = (string) ($entry->date ?? '');
+            if ($dateString === '') {
+                continue;
+            }
+
+            $day = (int) date('j', strtotime($dateString));
+            if ($day < 1 || $day > $daysInMonth) {
+                continue;
+            }
+
+            $employees[$employeeId]['entries'][$day] = $entry;
+
+            $batchId = (int) ($entry->work_entry_batch_id ?? 0);
+            if ($batchId > 0) {
+                $batchByDay[$day] = $batchId;
+
+                if (! isset($batches[$batchId])) {
+                    $batches[$batchId] = [
+                        'id' => $batchId,
+                        'start_date' => (string) ($entry->batch_start_date ?? ''),
+                        'end_date' => (string) ($entry->batch_end_date ?? ''),
+                    ];
+                }
+            }
+        }
+
+        $employeesList = array_values($employees);
+        usort($employeesList, static function (array $a, array $b): int {
+            return strcmp((string) ($a['name'] ?? ''), (string) ($b['name'] ?? ''));
+        });
+
+        return [
+            'year'       => $year,
+            'month'      => $month,
+            'daysInMonth' => $daysInMonth,
+            'employees'   => $employeesList,
+            'batchByDay'  => $batchByDay,
+            'batches'     => array_values($batches),
+        ];
+    }
 
     protected function initialize()
     {
@@ -40,8 +185,9 @@ class WorkEntriesController extends AdminController
 
     protected function renderIndexForPeriod(int $year, int $month)
     {
-        $workEntries  = $this->workEntriesModel->getCalendarEntriesByMonth($year, $month);
-        $stats        = $this->workEntriesModel->getWorkEntriesStats($year, $month);
+        $departmentId = $this->getScopedDepartmentId();
+        $workEntries  = $this->workEntriesModel->getCalendarEntriesByMonth($year, $month, $departmentId);
+        $stats        = $this->workEntriesModel->getWorkEntriesStats($year, $month, $departmentId);
         $calendarData = $this->organizeEntriesForCalendar($workEntries, $year, $month);
 
         $departmentsModel = model(DepartmentsModel::class);
@@ -63,15 +209,17 @@ class WorkEntriesController extends AdminController
 
     public function index()
     {
-        if (! auth()->user()->can('payroll.list')) {
+        if (! auth()->user()->can('workentries.list')) {
             return redirect()->to(ADMIN_AREA)->with('error', lang('Bonfire.notAuthorized'));
         }
 
         $year = (int)($this->request->getGet('year') ?? date('Y'));
         $month = (int)($this->request->getGet('month') ?? date('n'));
-        
-        $workEntries = $this->workEntriesModel->getCalendarEntriesByMonth($year, $month);
-        $stats = $this->workEntriesModel->getWorkEntriesStats($year, $month);
+
+        $departmentId = $this->getScopedDepartmentId();
+
+        $workEntries = $this->workEntriesModel->getCalendarEntriesByMonth($year, $month, $departmentId);
+        $stats = $this->workEntriesModel->getWorkEntriesStats($year, $month, $departmentId);
         $calendarData = $this->organizeEntriesForCalendar($workEntries, $year, $month);
         $departmentsModel = model(DepartmentsModel::class);
         $departments = $departmentsModel->getActiveDepartments();
@@ -95,14 +243,15 @@ class WorkEntriesController extends AdminController
      */
     public function generateEntries()
     {
-        if (! auth()->user()->can('payroll.create')) {
+        if (! auth()->user()->can('workentries.create')) {
             return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized'));
         }
 
+        $existingBatchId = (int) ($this->request->getPost('existing_batch_id') ?? 0);
         $startDate = $this->request->getPost('start_date');
         $endDate = $this->request->getPost('end_date');
 
-        if (!$startDate || !$endDate) {
+        if (! $startDate || ! $endDate) {
             return redirect()->to($this->adminLink)->with('error', 'Start date and end date are required.');
         }
 
@@ -110,7 +259,25 @@ class WorkEntriesController extends AdminController
             return redirect()->to($this->adminLink)->with('error', 'Start date cannot be after end date.');
         }
 
-        $success = $this->workEntriesModel->generateWorkEntries($startDate, $endDate);
+        $departmentId = $this->getScopedDepartmentId();
+        $generatedBy = (int) auth()->user()->id;
+
+        $batchesModel = model(WorkEntryBatchesModel::class);
+        if ($existingBatchId > 0) {
+            $success = $this->workEntriesModel->generateMissingWorkEntriesForBatch($existingBatchId, $departmentId, $generatedBy);
+            if ($success) {
+                return redirect()->to($this->adminLink)->with('message', 'Missing work entries generated successfully for the selected batch.');
+            }
+
+            return redirect()->to($this->adminLink)->with('error', 'Failed to generate missing work entries for the selected batch.');
+        }
+
+        if ($batchesModel->hasOverlappingBatch($startDate, $endDate, $departmentId)) {
+            return redirect()->to($this->adminLink)
+                ->with('error', 'Work entries already exist for the selected date range. Please choose a different range.');
+        }
+
+        $success = $this->workEntriesModel->generateWorkEntries($startDate, $endDate, $departmentId, $generatedBy);
 
         if ($success) {
             return redirect()->to($this->adminLink)->with('message', 'Work entries generated successfully for the selected date range.');
@@ -120,11 +287,11 @@ class WorkEntriesController extends AdminController
     }
 
     /**
-     * Show individal work entry details
+     * Show individual work entry details
      */
     public function show($hashId)
     {
-        if (! auth()->user()->can('payroll.view')) {
+        if (! auth()->user()->can('workentries.view')) {
             return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized'));
         }
 
@@ -132,6 +299,10 @@ class WorkEntriesController extends AdminController
 
         if (!$workEntry) {
             return redirect()->to($this->adminLink)->with('error', 'Work entry not found.');
+        }
+
+        if (! $this->canAccessWorkEntry($workEntry)) {
+            return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized'));
         }
 
         $employeesModel = model(EmployeesModel::class);
@@ -168,7 +339,7 @@ class WorkEntriesController extends AdminController
      */
     public function edit($hashId)
     {
-        if (! auth()->user()->can('payroll.edit')) {
+        if (! auth()->user()->can('workentries.edit')) {
             return redirect()->back()->with('error', lang('Bonfire.notAuthorized'));
         }
 
@@ -177,6 +348,11 @@ class WorkEntriesController extends AdminController
         if ($workEntry === null) {
             return redirect()->back()->with('error', 'Work entry not found.');
         }
+
+        if (! $this->canAccessWorkEntry($workEntry)) {
+            return redirect()->back()->with('error', lang('Bonfire.notAuthorized'));
+        }
+
         $companyModel = model(CompanyWorkSettingsModel::class);
         $workSettings = $companyModel->first();
 
@@ -189,6 +365,7 @@ class WorkEntriesController extends AdminController
             'work_start_time' => $workTimesForDay['start_time'] ?? ($workSettings->work_start_time ?? '08:30'),
             'work_end_time' => $workTimesForDay['end_time'] ?? ($workSettings->work_end_time ?? '17:30'),
         ];
+
         $employeesModel = model(EmployeesModel::class);
         $employee       = $employeesModel->find($workEntry->employee_id);
 
@@ -207,7 +384,7 @@ class WorkEntriesController extends AdminController
 
     public function editModal($hashId)
     {
-        if (! auth()->user()->can('payroll.edit')) {
+        if (! auth()->user()->can('workentries.view') && ! auth()->user()->can('workentries.edit')) {
             return $this->response->setStatusCode(403)->setBody(lang('Bonfire.notAuthorized'));
         }
 
@@ -217,10 +394,15 @@ class WorkEntriesController extends AdminController
             return $this->response->setStatusCode(404)->setBody('Work entry not found.');
         }
 
+        if (! $this->canAccessWorkEntry($workEntry)) {
+            return $this->response->setStatusCode(403)->setBody(lang('Bonfire.notAuthorized'));
+        }
+
         $companyModel  = model(CompanyWorkSettingsModel::class);
         $workSettings  = $companyModel->first();
         $dayOfWeek = $workEntry->date ? date('D', strtotime((string) $workEntry->date)) : null;
         $workTimesForDay = $dayOfWeek ? $companyModel->getWorkTimesForDay($dayOfWeek) : null;
+
         $companyWorkSettings = [
             'daily_work_hours' => $workSettings->daily_work_hours ?? 8,
             'break_hours' => $workSettings->break_hours ?? 1,
@@ -254,7 +436,7 @@ class WorkEntriesController extends AdminController
 
         $isHtmx = $this->request->hasHeader('HX-Request');
 
-        if (! auth()->user()->can('payroll.edit')) {
+        if (! auth()->user()->can('workentries.edit')) {
             if ($isHtmx) {
                 return $this->response->setStatusCode(403)->setBody(lang('Bonfire.notAuthorized'));
             }
@@ -274,6 +456,14 @@ class WorkEntriesController extends AdminController
             return redirect()->to($currentUrl)->withInput()->with('error', 'Work entry not found.');
         }
 
+        if (! $this->canAccessWorkEntry($workEntry)) {
+            if ($isHtmx) {
+                return $this->response->setStatusCode(403)->setBody(lang('Bonfire.notAuthorized'));
+            }
+
+            return redirect()->to($currentUrl)->with('error', lang('Bonfire.notAuthorized'));
+        }
+
         $allowedFields = [
             'clock_in', 'clock_out', 'work_time', 'overtime_time',
             'late_minutes', 'early_minutes', 'absent', 'absent_type', 'exception',
@@ -283,7 +473,7 @@ class WorkEntriesController extends AdminController
         ];
         foreach ($allowedFields as $field) {
             $value = $this->request->getPost($field);
-            
+
             if (in_array($field, ['absent', 'is_weekend', 'is_holiday'])) {
                 $workEntry->{$field} = $value ? 1 : 0;
             } elseif ($value !== null) {
@@ -380,7 +570,7 @@ class WorkEntriesController extends AdminController
                         'workEntriesView' => $this->viewPrefix,
                         'workEntry' => $workEntry,
                         'employee' => $employee,
-                    
+
                         'adminLink' => $this->adminLink,
                         'companyWorkSettings' => $companyWorkSettings,
                         'errors' => $validation->getErrors(),
@@ -422,7 +612,12 @@ class WorkEntriesController extends AdminController
      */
     public function approve($hashId)
     {
-        if (! auth()->user()->can('payroll.edit')) {
+        if (! auth()->user()->can('workentries.approve')) {
+            return redirect()->back()->with('error', lang('Bonfire.notAuthorized'));
+        }
+
+        $workEntry = $this->workEntriesModel->findByHashId($hashId);
+        if (! $this->canAccessWorkEntry($workEntry)) {
             return redirect()->back()->with('error', lang('Bonfire.notAuthorized'));
         }
 
@@ -440,7 +635,12 @@ class WorkEntriesController extends AdminController
      */
     public function reject($hashId)
     {
-        if (! auth()->user()->can('payroll.edit')) {
+        if (! auth()->user()->can('workentries.reject')) {
+            return redirect()->back()->with('error', lang('Bonfire.notAuthorized'));
+        }
+
+        $workEntry = $this->workEntriesModel->findByHashId($hashId);
+        if (! $this->canAccessWorkEntry($workEntry)) {
             return redirect()->back()->with('error', lang('Bonfire.notAuthorized'));
         }
 
@@ -455,7 +655,7 @@ class WorkEntriesController extends AdminController
 
     public function massApproveModal()
     {
-        if (! auth()->user()->can('payroll.edit')) {
+        if (! auth()->user()->can('workentries.approve')) {
             return $this->response->setStatusCode(403)->setBody(lang('Bonfire.notAuthorized'));
         }
 
@@ -471,18 +671,159 @@ class WorkEntriesController extends AdminController
 
         $monthName = date('F', mktime(0, 0, 0, $month, 1));
 
+        $baseDate  = sprintf('%04d-%02d-01', $year, $month);
+        $monthStartDate = date('Y-m-01', strtotime($baseDate));
+        $monthEndDate   = date('Y-m-t', strtotime($baseDate));
+
+        $scopedDepartmentId = $this->getScopedDepartmentId();
+        $batchesModel = model(WorkEntryBatchesModel::class);
+        $workEntryBatches = $batchesModel->getOverlappingBatches($monthStartDate, $monthEndDate, $scopedDepartmentId);
+
+        if (! empty($workEntryBatches)) {
+            $workEntryBatches = array_values(array_filter(
+                $workEntryBatches,
+                function ($batch) use ($scopedDepartmentId) {
+                    $batchId = (int) ($batch->id ?? 0);
+                    if ($batchId <= 0) {
+                        return false;
+                    }
+                    return $this->workEntriesModel->batchHasPendingEntries($batchId, $scopedDepartmentId);
+                }
+            ));
+        }
+
         return view($this->viewPrefix . '_mass_approve_modal', [
             'adminLink'    => $this->adminLink,
             'year'         => $year,
             'month'        => $month,
             'monthName'    => $monthName,
             'departments'  => $departments,
+            'workEntryBatches' => $workEntryBatches,
         ]);
     }
 
+    public function massUnapproveModal()
+    {
+        if (! auth()->user()->can('workentries.approve')) {
+            return $this->response->setStatusCode(403)->setBody(lang('Bonfire.notAuthorized'));
+        }
+
+        $year  = (int) ($this->request->getGet('year') ?? date('Y'));
+        $month = (int) ($this->request->getGet('month') ?? date('n'));
+
+        if ($month < 1 || $month > 12) {
+            $month = (int) date('n');
+        }
+
+        $departmentsModel = model(DepartmentsModel::class);
+        $departments      = $departmentsModel->getActiveDepartments();
+
+        $monthName = date('F', mktime(0, 0, 0, $month, 1));
+
+        $baseDate  = sprintf('%04d-%02d-01', $year, $month);
+        $monthStartDate = date('Y-m-01', strtotime($baseDate));
+        $monthEndDate   = date('Y-m-t', strtotime($baseDate));
+
+        $scopedDepartmentId = $this->getScopedDepartmentId();
+        $batchesModel = model(WorkEntryBatchesModel::class);
+        $workEntryBatches = $batchesModel->getOverlappingBatches($monthStartDate, $monthEndDate, $scopedDepartmentId);
+
+        if (! empty($workEntryBatches)) {
+            $workEntryBatches = array_values(array_filter(
+                $workEntryBatches,
+                function ($batch) use ($scopedDepartmentId) {
+                    $batchId = (int) ($batch->id ?? 0);
+                    if ($batchId <= 0) {
+                        return false;
+                    }
+                    return $this->workEntriesModel->batchHasApprovedEntries($batchId, $scopedDepartmentId);
+                }
+            ));
+        }
+
+        return view($this->viewPrefix . '_mass_unapprove_modal', [
+            'adminLink'    => $this->adminLink,
+            'year'         => $year,
+            'month'        => $month,
+            'monthName'    => $monthName,
+            'departments'  => $departments,
+            'workEntryBatches' => $workEntryBatches,
+        ]);
+    }
+public function massUnapprove()
+{
+    if (! auth()->user()->can('workentries.approve')) {
+        $message = lang('Bonfire.notAuthorized');
+        if ($this->request->isAJAX() || $this->request->hasHeader('HX-Request')) {
+            return $this->response->setJSON([
+                'success' => false,
+                'message' => $message,
+            ]);
+        }
+
+        session()->setFlashdata('error', $message);
+        return $this->renderIndexForPeriod((int) date('Y'), (int) date('n'));
+    }
+
+    $year         = (int) $this->request->getPost('year');
+    $month        = (int) $this->request->getPost('month');
+    $departmentId = $this->request->getPost('department_id');
+    $batchId      = (int) ($this->request->getPost('work_entry_batch_id') ?? 0);
+
+    if ($batchId <= 0) {
+        $message = 'Work entry range is required.';
+        if ($this->request->isAJAX() || $this->request->hasHeader('HX-Request')) {
+            return $this->response->setJSON([
+                'success' => false,
+                'message' => $message,
+            ]);
+        }
+
+        session()->setFlashdata('error', $message);
+        return $this->renderIndexForPeriod((int) date('Y'), (int) date('n'));
+    }
+
+    $departmentFilter = ($departmentId !== null && $departmentId !== '')
+        ? (int) $departmentId
+        : null;
+
+    $scopedDepartmentId = $this->getScopedDepartmentId();
+    if ($scopedDepartmentId !== null) {
+        $departmentFilter = $scopedDepartmentId;
+    }
+
+    $workEntries = $this->workEntriesModel->getApprovedEntriesForBatch($batchId, $departmentFilter);
+    if (empty($workEntries)) {
+        $message = 'No approved work entries found for the selected period.';
+        return redirect()
+            ->to($this->adminLink)
+            ->with('error', $message);
+    }
+
+    $unapprovedCount = 0;
+    $failedCount     = 0;
+
+    foreach ($workEntries as $entry) {
+        $success = $this->workEntriesModel->updateStatus($entry->hash_id, 'Logged', null);
+        if ($success) {
+            $unapprovedCount++;
+        } else {
+            $failedCount++;
+        }
+    }
+
+    $message = "Successfully unapproved {$unapprovedCount} work entries.";
+    if ($failedCount > 0) {
+        $message .= " {$failedCount} failed.";
+    }
+
+    return redirect()
+        ->to($this->adminLink . '?year=' . $year . '&month=' . $month)
+        ->with('message', $message);
+}
     public function employeeApproveModal()
     {
-        if (! auth()->user()->can('payroll.edit')) {
+        if (! auth()->user()->can('workentries.approve')) {
             return $this->response->setStatusCode(403)->setBody(lang('Bonfire.notAuthorized'));
         }
 
@@ -492,6 +833,10 @@ class WorkEntriesController extends AdminController
 
         if ($employeeId <= 0) {
             return $this->response->setStatusCode(400)->setBody('Employee is required.');
+        }
+
+        if (! $this->canAccessEmployeeId($employeeId)) {
+            return $this->response->setStatusCode(403)->setBody(lang('Bonfire.notAuthorized'));
         }
 
         if ($month < 1 || $month > 12) {
@@ -520,7 +865,7 @@ class WorkEntriesController extends AdminController
 
     public function employeeBulkUpdateStatus()
     {
-        if (! auth()->user()->can('payroll.edit')) {
+        if (! auth()->user()->can('workentries.approve')) {
             return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized'));
         }
 
@@ -533,6 +878,10 @@ class WorkEntriesController extends AdminController
             return redirect()->to($this->adminLink)->with('error', 'Employee, year and month are required.');
         }
 
+        if (! $this->canAccessEmployeeId($employeeId)) {
+            return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized'));
+        }
+
         if (! in_array($status, ['Approved', 'Onhold'], true)) {
             return redirect()->to($this->adminLink)->with('error', 'Invalid status.');
         }
@@ -540,6 +889,46 @@ class WorkEntriesController extends AdminController
         $baseDate  = sprintf('%04d-%02d-01', $year, $month);
         $startDate = date('Y-m-01', strtotime($baseDate));
         $endDate   = date('Y-m-t', strtotime($baseDate));
+
+        $departmentId = $this->getScopedDepartmentId();
+
+        $existingDates = [];
+        $batchesModel = model(WorkEntryBatchesModel::class);
+        $overlappingBatches = $batchesModel->getOverlappingBatches($startDate, $endDate, $departmentId);
+
+        if (! empty($overlappingBatches)) {
+            $rangeStart = new \DateTimeImmutable($startDate);
+            $rangeEnd = new \DateTimeImmutable($endDate);
+
+            foreach ($overlappingBatches as $batch) {
+                $batchStartRaw = (string) ($batch->start_date ?? '');
+                $batchEndRaw = (string) ($batch->end_date ?? '');
+                if ($batchStartRaw === '' || $batchEndRaw === '') {
+                    continue;
+                }
+
+                try {
+                    $batchStart = new \DateTimeImmutable($batchStartRaw);
+                    $batchEnd = new \DateTimeImmutable($batchEndRaw);
+                } catch (\Throwable $e) {
+                    continue;
+                }
+
+                if ($batchStart > $rangeEnd || $batchEnd < $rangeStart) {
+                    continue;
+                }
+
+                $effectiveStart = $batchStart > $rangeStart ? $batchStart : $rangeStart;
+                $effectiveEnd = $batchEnd < $rangeEnd ? $batchEnd : $rangeEnd;
+
+                for ($d = $effectiveStart; $d <= $effectiveEnd; $d = $d->modify('+1 day')) {
+                    $existingDates[] = $d->format('Y-m-d');
+                }
+            }
+
+            $existingDates = array_values(array_unique($existingDates));
+            sort($existingDates);
+        }
 
         $approvedBy = $status === 'Approved' ? auth()->user()->id : null;
         $this->workEntriesModel->bulkUpdateEmployeeStatusByDateRange($employeeId, $startDate, $endDate, $status, $approvedBy);
@@ -553,7 +942,7 @@ class WorkEntriesController extends AdminController
      */
     public function massApprove()
     {
-        if (! auth()->user()->can('payroll.edit')) {
+        if (! auth()->user()->can('workentries.approve')) {
             $message = lang('Bonfire.notAuthorized');
             if ($this->request->isAJAX() || $this->request->hasHeader('HX-Request')) {
                 return $this->response->setJSON([
@@ -569,9 +958,10 @@ class WorkEntriesController extends AdminController
         $year         = (int) $this->request->getPost('year');
         $month        = (int) $this->request->getPost('month');
         $departmentId = $this->request->getPost('department_id');
+        $batchId      = (int) ($this->request->getPost('work_entry_batch_id') ?? 0);
 
-        if (! $year || ! $month) {
-            $message = 'Year and month are required.';
+        if ($batchId <= 0) {
+            $message = 'Work entry range is required.';
             if ($this->request->isAJAX() || $this->request->hasHeader('HX-Request')) {
                 return $this->response->setJSON([
                     'success' => false,
@@ -587,7 +977,12 @@ class WorkEntriesController extends AdminController
             ? (int) $departmentId
             : null;
 
-        $workEntries = $this->workEntriesModel->getPendingEntriesForMonth($year, $month, $departmentFilter);
+        $scopedDepartmentId = $this->getScopedDepartmentId();
+        if ($scopedDepartmentId !== null) {
+            $departmentFilter = $scopedDepartmentId;
+        }
+
+        $workEntries = $this->workEntriesModel->getPendingEntriesForBatch($batchId, $departmentFilter);
         if (empty($workEntries)) {
             $message = 'No pending work entries found for the selected period.';
             if ($this->request->isAJAX() || $this->request->hasHeader('HX-Request')) {
@@ -631,8 +1026,9 @@ class WorkEntriesController extends AdminController
 
         session()->setFlashdata('message', $message);
 
-        $workEntries = $this->workEntriesModel->getCalendarEntriesByMonth($year, $month);
-        $stats       = $this->workEntriesModel->getWorkEntriesStats($year, $month);
+        $departmentId = $this->getScopedDepartmentId();
+        $workEntries = $this->workEntriesModel->getCalendarEntriesByMonth($year, $month, $departmentId);
+        $stats       = $this->workEntriesModel->getWorkEntriesStats($year, $month, $departmentId);
         $calendarData = $this->organizeEntriesForCalendar($workEntries, $year, $month);
 
         $departmentsModel = model(DepartmentsModel::class);
@@ -657,7 +1053,7 @@ class WorkEntriesController extends AdminController
      */
     public function delete($hashId)
     {
-        if (! auth()->user()->can('payroll.delete')) {
+        if (! auth()->user()->can('workentries.delete')) {
             return redirect()->back()->with('error', lang('Bonfire.notAuthorized'));
         }
 
@@ -667,6 +1063,10 @@ class WorkEntriesController extends AdminController
             return redirect()->back()->with('error', 'Work entry not found.');
         }
 
+        if (! $this->canAccessWorkEntry($workEntry)) {
+            return redirect()->back()->with('error', lang('Bonfire.notAuthorized'));
+        }
+
         if (! $this->workEntriesModel->delete($workEntry->id)) {
             return redirect()->back()->with('error', 'Failed to delete work entry.');
         }
@@ -674,58 +1074,23 @@ class WorkEntriesController extends AdminController
         return redirect()->back()->with('message', 'Work entry deleted successfully.');
     }
 
-    /**
-     * Organize work entries for calendar display
-     */
-    private function organizeEntriesForCalendar($workEntries, $year, $month)
-    {
-        $calendar = [];
-        $daysInMonth = cal_days_in_month(CAL_GREGORIAN, $month, $year);
-        
-        $employees = [];
-        foreach ($workEntries as $entry) {
-            $employeeKey = $entry->employee_id;
-            if (!isset($employees[$employeeKey])) {
-                $employees[$employeeKey] = [
-                    'id'              => $entry->employee_id,
-                    'name'            => trim(($entry->first_name ?? '') . ' ' . ($entry->father_name ?? '')),
-                    'father_name'     => $entry->father_name ?? '',
-                    'employee_code'   => $entry->employee_code ?? '',
-                    'employee_number' => $entry->employee_number ?? '',
-                    'department_id'   => $entry->department_id ?? '',
-                    'department_name' => $entry->department_name ?? '',
-                    'entries'         => [],
-                ];
 
-                log_message('debug', 'Employee: ' . $employees[$employeeKey]['name'] .
-                    ', Dept ID: ' . $employees[$employeeKey]['department_id'] .
-                    ', Dept Name: ' . $employees[$employeeKey]['department_name']);
-            }
-        }
-        
-        foreach ($workEntries as $entry) {
-            $day = (int)date('j', strtotime($entry->date));
-            $employees[$entry->employee_id]['entries'][$day] = $entry;
-        }
-        
-        return [
-            'employees' => $employees,
-            'daysInMonth' => $daysInMonth,
-            'year' => $year,
-            'month' => $month,
-            'monthName' => date('F', mktime(0, 0, 0, $month, 1, $year))
-        ];
-    }
+   
 
     /**
      * AJAX endpoint for calendar data
      */
     public function ajaxCalendar()
     {
+        if (! auth()->user()->can('workentries.list')) {
+            return $this->response->setStatusCode(403)->setBody(lang('Bonfire.notAuthorized'));
+        }
+
         $year  = (int) ($this->request->getGet('year') ?? date('Y'));
         $month = (int) ($this->request->getGet('month') ?? date('n'));
 
-        $workEntries  = $this->workEntriesModel->getCalendarEntriesByMonth($year, $month);
+        $departmentId = $this->getScopedDepartmentId();
+        $workEntries  = $this->workEntriesModel->getCalendarEntriesByMonth($year, $month, $departmentId);
         $calendarData = $this->organizeEntriesForCalendar($workEntries, $year, $month);
 
         $view = $this->viewPrefix . '_calendar_table';
@@ -742,7 +1107,7 @@ class WorkEntriesController extends AdminController
      */
     public function loadGenerateModal()
     {
-        if (! auth()->user()->can('payroll.create')) {
+        if (! auth()->user()->can('workentries.create')) {
             return $this->response->setJSON(['error' => lang('Bonfire.notAuthorized')]);
         }
 
@@ -753,16 +1118,81 @@ class WorkEntriesController extends AdminController
         $startDate = date('Y-m-01', strtotime($baseDate));
         $endDate   = date('Y-m-t', strtotime($baseDate));
 
+        $departmentId = $this->getScopedDepartmentId();
+
+        $existingDates = [];
+        $batchesModel = model(WorkEntryBatchesModel::class);
+        $overlappingBatches = $batchesModel->getOverlappingBatches($startDate, $endDate, $departmentId);
+
+        if (! empty($overlappingBatches)) {
+            $rangeStart = new \DateTimeImmutable($startDate);
+            $rangeEnd   = new \DateTimeImmutable($endDate);
+
+            foreach ($overlappingBatches as $batch) {
+                $batchStartRaw = (string) ($batch->start_date ?? '');
+                $batchEndRaw   = (string) ($batch->end_date ?? '');
+                if ($batchStartRaw === '' || $batchEndRaw === '') {
+                    continue;
+                }
+
+                try {
+                    $batchStart = new \DateTimeImmutable($batchStartRaw);
+                    $batchEnd   = new \DateTimeImmutable($batchEndRaw);
+                } catch (\Throwable $e) {
+                    continue;
+                }
+
+                if ($batchStart > $rangeEnd || $batchEnd < $rangeStart) {
+                    continue;
+                }
+
+                for ($d = $batchStart; $d <= $batchEnd; $d = $d->modify('+1 day')) {
+                    $existingDates[] = $d->format('Y-m-d');
+                }
+            }
+
+            $existingDates = array_values(array_unique($existingDates));
+            sort($existingDates);
+        }
+
         $workSettingsModel = model(CompanyWorkSettingsModel::class);
         $workSettings      = $workSettingsModel->getWorkSettings();
         $workingDays       = $workSettingsModel->getWorkingDaysArray();
 
         $view = $this->viewPrefix . '_generate_modal';
         $data = [
-            'workSettings' => $workSettings,
-            'workingDays'  => $workingDays,
-            'startDate'    => $startDate,
-            'endDate'      => $endDate,
+            'workSettings'       => $workSettings,
+            'workingDays'        => $workingDays,
+            'startDate'          => $startDate,
+            'endDate'            => $endDate,
+            'existingDates'      => $existingDates,
+            'overlappingBatches' => $overlappingBatches,
+        ];
+
+        return $this->render($view, $data);
+    }
+
+    public function loadRegenerateModal()
+    {
+        if (! auth()->user()->can('workentries.create')) {
+            return $this->response->setJSON(['error' => lang('Bonfire.notAuthorized')]);
+        }
+
+        $year  = (int) ($this->request->getGet('year') ?? date('Y'));
+        $month = (int) ($this->request->getGet('month') ?? date('n'));
+
+        $baseDate  = sprintf('%04d-%02d-01', $year, $month);
+        $startDate = date('Y-m-01', strtotime($baseDate));
+        $endDate   = date('Y-m-t', strtotime($baseDate));
+
+        $departmentId = $this->getScopedDepartmentId();
+
+        $batchesModel = model(WorkEntryBatchesModel::class);
+        $overlappingBatches = $batchesModel->getOverlappingBatches($startDate, $endDate, $departmentId);
+
+        $view = $this->viewPrefix . '_regenerate_modal';
+        $data = [
+            'overlappingBatches' => $overlappingBatches,
         ];
 
         return $this->render($view, $data);
@@ -773,7 +1203,7 @@ class WorkEntriesController extends AdminController
      */
     public function loadImportModal()
     {
-        if (! auth()->user()->can('payroll.create')) {
+        if (! auth()->user()->can('workentries.create')) {
             return $this->response->setJSON(['error' => lang('Bonfire.notAuthorized')]);
         }
 
@@ -788,7 +1218,7 @@ class WorkEntriesController extends AdminController
      */
     public function downloadTemplate()
     {
-        if (! auth()->user()->can('payroll.create')) {
+        if (! auth()->user()->can('workentries.create')) {
             return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized'));
         }
 
@@ -880,7 +1310,7 @@ class WorkEntriesController extends AdminController
 
     public function importAttendance()
     {
-        if (! auth()->user()->can('payroll.create')) {
+        if (! auth()->user()->can('workentries.create')) {
             return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized'));
         }
 

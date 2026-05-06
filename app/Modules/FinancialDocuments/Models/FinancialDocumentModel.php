@@ -1567,4 +1567,391 @@ public function getQuotesByUser2($userId)
                 ->getResultArray();
     }
 
+    /**
+     * Report 1: Proforma to Sales Conversion within date range
+     * Shows all Proformas and their converted Sales Invoices
+     *
+     * @param string $startDate Format: Y-m-d
+     * @param string $endDate Format: Y-m-d
+     * @return array
+     */
+    public function getProformaToSalesConversionReport(string $startDate, string $endDate): array
+    {
+        // Get all proformas (quotes) within the date range that have been converted
+        $proformas = $this->select('
+                financial_documents.id as proforma_id,
+                financial_documents.reference_number as proforma_number,
+                financial_documents.issue_date as proforma_date,
+                financial_documents.user_id as sales_engineer_id,
+                financial_documents.client_id,
+                financial_documents.sub_total_amount as proforma_amount,
+                financial_documents.grand_total_amount as proforma_grand_total,
+                financial_documents.approval_status as proforma_status,
+                financial_documents.created_at as proforma_created_at,
+                CONCAT(u.first_name, " ", u.last_name) as sales_engineer_name
+            ')
+            ->join('users u', 'u.id = financial_documents.user_id', 'left')
+            ->where('financial_documents.type', 'quote')
+            ->where('financial_documents.issue_date >=', $startDate)
+            ->where('financial_documents.issue_date <=', $endDate)
+            ->where('financial_documents.deleted_at IS NULL')
+            ->orderBy('financial_documents.issue_date', 'DESC')
+            ->findAll();
+
+        // Get converted sales invoices for these proformas
+        $result = [];
+        foreach ($proformas as $proforma) {
+            $convertedInvoice = $this->select('
+                    financial_documents.id as invoice_id,
+                    financial_documents.type as invoice_type,
+                    financial_documents.fs_number as invoice_number,
+                    financial_documents.issue_date as invoice_date,
+                    financial_documents.sub_total_amount as invoice_amount,
+                    financial_documents.grand_total_amount as invoice_grand_total,
+                    financial_documents.status as invoice_status,
+                    financial_documents.approval_status as invoice_approval_status
+                ')
+                ->where('financial_documents.converted_from_id', $proforma['proforma_id'])
+                ->whereIn('financial_documents.type', ['cash_sales_invoice', 'credit_sales_invoice'])
+                ->where('financial_documents.deleted_at IS NULL')
+                ->first();
+
+            $result[] = [
+                'proforma_id' => $proforma['proforma_id'],
+                'proforma_number' => $proforma['proforma_number'],
+                'proforma_date' => $proforma['proforma_date'],
+                'proforma_amount' => floatval($proforma['proforma_amount']),
+                'sales_engineer_id' => $proforma['sales_engineer_id'],
+                'sales_engineer_name' => $proforma['sales_engineer_name'],
+                'client_id' => $proforma['client_id'],
+                'is_converted' => $convertedInvoice ? true : false,
+                'conversion_date' => $convertedInvoice ? $convertedInvoice['invoice_date'] : null,
+                'invoice_id' => $convertedInvoice ? $convertedInvoice['invoice_id'] : null,
+                'invoice_number' => $convertedInvoice ? $convertedInvoice['invoice_number'] : null,
+                'invoice_amount' => $convertedInvoice ? floatval($convertedInvoice['invoice_amount']) : null,
+                'invoice_type' => $convertedInvoice ? $convertedInvoice['invoice_type'] : null,
+                'invoice_status' => $convertedInvoice ? $convertedInvoice['invoice_status'] : null,
+                'days_to_convert' => $this->calculateDaysToConvert(
+                    $proforma['proforma_date'],
+                    $convertedInvoice ? $convertedInvoice['invoice_date'] : null
+                )
+            ];
+        }
+
+        // Calculate summary statistics
+        $summary = $this->calculateConversionSummary($result, $startDate, $endDate);
+
+        return [
+            'date_range' => ['start' => $startDate, 'end' => $endDate],
+            'details' => $result,
+            'summary' => $summary
+        ];
+    }
+
+    /**
+     * Report 2: Proforma Issued ➡️ Sales Invoice ➡️ Conversion Rate for each Sales Engineer
+     *
+     * @param string $startDate Format: Y-m-d
+     * @param string $endDate Format: Y-m-d
+     * @return array
+     */
+    public function getSalesEngineerConversionRateReport(string $startDate, string $endDate): array
+    {
+        // Get all proformas grouped by sales engineer
+        $proformasByEngineer = $this->select('
+                financial_documents.user_id as sales_engineer_id,
+                CONCAT(u.first_name, " ", u.last_name) as sales_engineer_name,
+                COUNT(financial_documents.id) as total_proformas_issued,
+                SUM(financial_documents.grand_total_amount) as total_proforma_value
+            ')
+            ->join('users u', 'u.id = financial_documents.user_id', 'left')
+            ->where('financial_documents.type', 'quote')
+            ->where('financial_documents.issue_date >=', $startDate)
+            ->where('financial_documents.issue_date <=', $endDate)
+            ->where('financial_documents.deleted_at IS NULL')
+            ->groupBy('financial_documents.user_id')
+            ->orderBy('total_proformas_issued', 'DESC')
+            ->findAll();
+
+        $result = [];
+        foreach ($proformasByEngineer as $engineer) {
+            // Get converted invoices count for this engineer's proformas
+            $conversionData = $this->select('
+                    COUNT(DISTINCT financial_documents.id) as converted_count,
+                    SUM(financial_documents.grand_total_amount) as converted_value,
+                    AVG(DATEDIFF(inv.issue_date, financial_documents.issue_date)) as avg_conversion_days
+                ')
+                ->join('financial_documents as inv', 'inv.converted_from_id = financial_documents.id', 'inner')
+                ->where('financial_documents.type', 'quote')
+                ->where('financial_documents.user_id', $engineer['sales_engineer_id'])
+                ->where('financial_documents.issue_date >=', $startDate)
+                ->where('financial_documents.issue_date <=', $endDate)
+                ->whereIn('inv.type', ['cash_sales_invoice', 'credit_sales_invoice'])
+                ->where('financial_documents.deleted_at IS NULL')
+                ->where('inv.deleted_at IS NULL')
+                ->first();
+
+            // Get detailed converted proformas with their invoices
+            $convertedDetails = $this->getEngineerConvertedDetails(
+                $engineer['sales_engineer_id'],
+                $startDate,
+                $endDate
+            );
+
+            $totalProformas = intval($engineer['total_proformas_issued']);
+            $convertedCount = intval($conversionData['converted_count'] ?? 0);
+            $conversionRate = $totalProformas > 0 ? ($convertedCount / $totalProformas) * 100 : 0;
+
+            $result[] = [
+                'sales_engineer_id' => $engineer['sales_engineer_id'],
+                'sales_engineer_name' => $engineer['sales_engineer_name'],
+                'total_proformas_issued' => $totalProformas,
+                'total_proforma_value' => floatval($engineer['total_proforma_value']),
+                'converted_count' => $convertedCount,
+                'converted_value' => floatval($conversionData['converted_value'] ?? 0),
+                'conversion_rate' => round($conversionRate, 2),
+                'avg_conversion_days' => round($conversionData['avg_conversion_days'] ?? 0, 1),
+                'pending_conversion_count' => $totalProformas - $convertedCount,
+                'pending_conversion_value' => floatval($engineer['total_proforma_value']) - floatval($conversionData['converted_value'] ?? 0),
+                'converted_details' => $convertedDetails
+            ];
+        }
+
+        // Calculate overall conversion rate
+        $overallData = $this->getOverallConversionStats($startDate, $endDate);
+
+        return [
+            'date_range' => ['start' => $startDate, 'end' => $endDate],
+            'engineers' => $result,
+            'overall' => $overallData
+        ];
+    }
+
+    /**
+     * Get detailed converted proformas for a specific engineer
+     *
+     * @param int $engineerId
+     * @param string $startDate
+     * @param string $endDate
+     * @return array
+     */
+    private function getEngineerConvertedDetails(int $engineerId, string $startDate, string $endDate): array
+    {
+        return $this->select('
+                financial_documents.id as proforma_id,
+                financial_documents.reference_number as proforma_number,
+                financial_documents.issue_date as proforma_date,
+                financial_documents.grand_total_amount as proforma_amount,
+                inv.id as invoice_id,
+                inv.fs_number as invoice_number,
+                inv.issue_date as invoice_date,
+                inv.type as invoice_type,
+                inv.grand_total_amount as invoice_amount,
+                c.company_name as client_name
+            ')
+            ->join('financial_documents as inv', 'inv.converted_from_id = financial_documents.id', 'inner')
+            ->join('clients c', 'c.id = financial_documents.client_id', 'left')
+            ->where('financial_documents.type', 'quote')
+            ->where('financial_documents.user_id', $engineerId)
+            ->where('financial_documents.issue_date >=', $startDate)
+            ->where('financial_documents.issue_date <=', $endDate)
+            ->whereIn('inv.type', ['cash_sales_invoice', 'credit_sales_invoice'])
+            ->where('financial_documents.deleted_at IS NULL')
+            ->where('inv.deleted_at IS NULL')
+            ->orderBy('financial_documents.issue_date', 'DESC')
+            ->findAll();
+    }
+
+    /**
+     * Get overall conversion statistics
+     *
+     * @param string $startDate
+     * @param string $endDate
+     * @return array
+     */
+    private function getOverallConversionStats(string $startDate, string $endDate): array
+    {
+        $totalProformas = $this->where('type', 'quote')
+            ->where('issue_date >=', $startDate)
+            ->where('issue_date <=', $endDate)
+            ->where('deleted_at IS NULL')
+            ->countAllResults();
+
+        $convertedProformas = $this->distinct()
+            ->select('financial_documents.id')
+            ->join('financial_documents as inv', 'inv.converted_from_id = financial_documents.id', 'inner')
+            ->where('financial_documents.type', 'quote')
+            ->where('financial_documents.issue_date >=', $startDate)
+            ->where('financial_documents.issue_date <=', $endDate)
+            ->whereIn('inv.type', ['cash_sales_invoice', 'credit_sales_invoice'])
+            ->where('financial_documents.deleted_at IS NULL')
+            ->where('inv.deleted_at IS NULL')
+            ->countAllResults();
+
+        $totalProformaValue = $this->selectSum('grand_total_amount')
+            ->where('type', 'quote')
+            ->where('issue_date >=', $startDate)
+            ->where('issue_date <=', $endDate)
+            ->where('deleted_at IS NULL')
+            ->get()
+            ->getRow()
+            ->grand_total_amount ?? 0;
+
+        $convertedValue = $this->select('SUM(inv.grand_total_amount) as converted_value')
+            ->join('financial_documents as inv', 'inv.converted_from_id = financial_documents.id', 'inner')
+            ->where('financial_documents.type', 'quote')
+            ->where('financial_documents.issue_date >=', $startDate)
+            ->where('financial_documents.issue_date <=', $endDate)
+            ->whereIn('inv.type', ['cash_sales_invoice', 'credit_sales_invoice'])
+            ->where('financial_documents.deleted_at IS NULL')
+            ->where('inv.deleted_at IS NULL')
+            ->get()
+            ->getRow()
+            ->converted_value ?? 0;
+
+        return [
+            'total_proformas_issued' => $totalProformas,
+            'total_proformas_converted' => $convertedProformas,
+            'overall_conversion_rate' => $totalProformas > 0 ? round(($convertedProformas / $totalProformas) * 100, 2) : 0,
+            'total_proforma_value' => floatval($totalProformaValue),
+            'total_converted_value' => floatval($convertedValue),
+            'value_conversion_rate' => $totalProformaValue > 0 ? round(($convertedValue / $totalProformaValue) * 100, 2) : 0
+        ];
+    }
+
+    /**
+     * Helper: Calculate days between proforma issue and invoice issue
+     *
+     * @param string $proformaDate
+     * @param string|null $invoiceDate
+     * @return int|null
+     */
+    private function calculateDaysToConvert(?string $proformaDate, ?string $invoiceDate): ?int
+    {
+        if (!$proformaDate || !$invoiceDate) {
+            return null;
+        }
+
+        $proforma = new \DateTime($proformaDate);
+        $invoice = new \DateTime($invoiceDate);
+        $interval = $proforma->diff($invoice);
+
+        return $interval->days;
+    }
+
+    /**
+     * Calculate conversion summary statistics
+     *
+     * @param array $reportData
+     * @param string $startDate
+     * @param string $endDate
+     * @return array
+     */
+    private function calculateConversionSummary(array $reportData, string $startDate, string $endDate): array
+    {
+        $totalProformas = count($reportData);
+        $convertedCount = 0;
+        $totalProformaAmount = 0;
+        $totalConvertedAmount = 0;
+        $conversionDays = [];
+
+        foreach ($reportData as $item) {
+            $totalProformaAmount += $item['proforma_amount'];
+            if ($item['is_converted']) {
+                $convertedCount++;
+                $totalConvertedAmount += $item['invoice_amount'];
+                if ($item['days_to_convert'] !== null) {
+                    $conversionDays[] = $item['days_to_convert'];
+                }
+            }
+        }
+
+        $avgConversionDays = !empty($conversionDays) ? array_sum($conversionDays) / count($conversionDays) : 0;
+
+        return [
+            'total_proformas_issued' => $totalProformas,
+            'total_proformas_converted' => $convertedCount,
+            'total_proformas_pending' => $totalProformas - $convertedCount,
+            'conversion_rate' => $totalProformas > 0 ? round(($convertedCount / $totalProformas) * 100, 2) : 0,
+            'total_proforma_amount' => round($totalProformaAmount, 2),
+            'total_converted_amount' => round($totalConvertedAmount, 2),
+            'conversion_value_rate' => $totalProformaAmount > 0 ? round(($totalConvertedAmount / $totalProformaAmount) * 100, 2) : 0,
+            'average_conversion_days' => round($avgConversionDays, 1)
+        ];
+    }
+
+    /**
+     * Get all proformas that are pending conversion (issued but not yet converted to invoice)
+     *
+     * @param string|null $startDate
+     * @param string|null $endDate
+     * @return array
+     */
+    public function getPendingConversionProformas(?string $startDate = null, ?string $endDate = null): array
+    {
+        $builder = $this->select('
+                financial_documents.id,
+                financial_documents.reference_number as proforma_number,
+                financial_documents.issue_date,
+                financial_documents.grand_total_amount,
+                financial_documents.client_id,
+                CONCAT(u.first_name, " ", u.last_name) as sales_engineer_name,
+                c.company_name as client_name
+            ')
+            ->join('users u', 'u.id = financial_documents.user_id', 'left')
+            ->join('clients c', 'c.id = financial_documents.client_id', 'left')
+            ->where('financial_documents.type', 'quote')
+            ->where('financial_documents.approval_status', 'approved')
+            ->where('financial_documents.deleted_at IS NULL')
+            ->whereNotIn('financial_documents.id', function($subquery) {
+                $subquery->select('converted_from_id')
+                    ->from('financial_documents')
+                    ->whereIn('type', ['cash_sales_invoice', 'credit_sales_invoice'])
+                    ->where('converted_from_id IS NOT NULL')
+                    ->where('deleted_at IS NULL');
+            });
+
+        if ($startDate) {
+            $builder->where('financial_documents.issue_date >=', $startDate);
+        }
+        if ($endDate) {
+            $builder->where('financial_documents.issue_date <=', $endDate);
+        }
+
+        return $builder->orderBy('financial_documents.issue_date', 'ASC')->findAll();
+    }
+
+    /**
+     * Get monthly conversion trends
+     *
+     * @param int $year
+     * @return array
+     */
+    public function getMonthlyConversionTrends(int $year): array
+    {
+        $months = range(1, 12);
+        $trends = [];
+
+        foreach ($months as $month) {
+            $startDate = sprintf('%d-%02d-01', $year, $month);
+            $endDate = date('Y-m-t', strtotime($startDate));
+
+            $stats = $this->getOverallConversionStats($startDate, $endDate);
+
+            $trends[] = [
+                'month' => date('F', mktime(0, 0, 0, $month, 1)),
+                'month_number' => $month,
+                'year' => $year,
+                'proformas_issued' => $stats['total_proformas_issued'],
+                'proformas_converted' => $stats['total_proformas_converted'],
+                'conversion_rate' => $stats['overall_conversion_rate'],
+                'proforma_value' => $stats['total_proforma_value'],
+                'converted_value' => $stats['total_converted_value']
+            ];
+        }
+
+        return $trends;
+    }
+
+
 }

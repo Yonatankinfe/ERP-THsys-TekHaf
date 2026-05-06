@@ -427,7 +427,7 @@ class EmployeesModel extends Model
 
             $row->full_name          = trim(($row->user_first_name ?? '') . ' ' . ($row->user_last_name ?? ''). ' ' . ($row->grand_father_name ?? ''));
             $row->initials           = !empty($row->user_first_name) 
-                ? strtoupper(substr($row->user_first_name, 0, 1)) 
+                ? strtoupper(substr($row->user_first_name, 0, 1) . substr($row->user_last_name ?? '', 0, 0)) 
                 : 'N/A';
 
             $row->supervisor_name    = trim(($row->supervisor_first_name ?? '') . ' ' . ($row->supervisor_last_name ?? ''));
@@ -436,7 +436,7 @@ class EmployeesModel extends Model
             $row->department_display = $row->position_department_title ?? $row->department_name ?? '';
             $row->tenure             = $tenureString;
             $row->hire_date_formatted = !empty($row->hire_date) 
-                ? date('M j, Y', strtotime($row->hire_date)) 
+                ? date('d-M-Y', strtotime($row->hire_date)) 
                 : 'N/A';
         }
 
@@ -471,6 +471,7 @@ class EmployeesModel extends Model
      */
     public function find($id = null)
     {
+        $this->builder()->resetQuery();
         $this->select(
             'employees.*, users.first_name, users.last_name, departments.title as department_name',
         );
@@ -520,6 +521,7 @@ class EmployeesModel extends Model
 
     public function findAll(?int $limit = null, int $offset = 0)
     {
+        $this->builder()->resetQuery();
         $this->select(
             'employees.*, users.first_name, users.last_name, departments.title as department_name',
         );
@@ -534,6 +536,7 @@ class EmployeesModel extends Model
 
     public function where(...$params)
     {
+        $this->builder()->resetQuery();
         $this->select(
             'employees.*, users.first_name, users.last_name, departments.title as department_name',
         );
@@ -624,33 +627,59 @@ class EmployeesModel extends Model
         return null;
     }
 
+    public function getUserFullNamesByIds(array $userIds): array
+    {
+        $userIds = array_values(array_unique(array_filter($userIds, static function ($value) {
+            return $value !== null && $value !== '' && is_numeric($value);
+        })));
+
+        if (empty($userIds)) {
+            return [];
+        }
+
+        $rows = $this->db->table('users')
+            ->select('id, first_name, last_name, username')
+            ->whereIn('id', $userIds)
+            ->get()
+            ->getResultObject();
+
+        $result = [];
+        foreach ($rows as $row) {
+            $name = trim((string) (($row->first_name ?? '') . ' ' . ($row->last_name ?? '')));
+            if ($name === '') {
+                $name = (string) ($row->username ?? $row->id);
+            }
+            $result[(int) $row->id] = $name;
+        }
+
+        return $result;
+    }
+
     /**
      * get employee by user id
      * @return object|null
      */
     public function getEmployeeByUserId(int $userId): ?object
     {
-        return $this->where('user_id', $userId)->first();
+        return $this->db->table($this->table)
+            ->where('user_id', $userId)
+            ->get()
+            ->getFirstRow();
     }
-    
-    /**
-     * Find employee by name (supports multiple name formats)
-     * 
-     * @param string $name Employee name (could be "First Last", "First Father Last", etc.)
-     * @param string $acNo Optional employee number/code
-     * @return object|null Employee record
-     */
-    public function findEmployeeByNameOrAcNo(string $name = '', string $acNo = '')
-    {
-        if (!empty($acNo)) {
-            $employee = $this->where('employee_number', $acNo)
-                            ->orWhere('employee_code', $acNo)
-                            ->first();
-            
-            if ($employee) {
-                return $employee;
-            }
-        }
+
+/**
+ * Find employee by name (supports multiple name formats)
+ * 
+ * @param string $name Employee name (could be "First Last", "First Father Last", etc.)
+ * @param string $acNo Optional employee number/code
+ * @return object|null Employee record
+ */
+public function findEmployeeByNameOrAcNo(string $name = '', string $acNo = '')
+{
+    if (!empty($acNo)) {
+        $employee = $this->where('employee_number', $acNo)
+                        ->orWhere('employee_code', $acNo)
+                        ->first();
         
         if (empty($name)) {
             return null;
@@ -677,14 +706,20 @@ class EmployeesModel extends Model
             ->groupEnd()
             ->first();
     }
-        /**
-         * get employee by employee id
-         * @return object|null
-         */
-        public function getEmployeeById($employeeId){
-            return $this->where('employees.id',$employeeId)
-                        ->first();
-        }
+
+}
+
+    /**
+     * get employee by employee id
+     * @return object|null
+     */
+    public function getEmployeeById($employeeId) {
+        
+        return $this->where('employees.id',$employeeId)
+                    ->first();
+    }
+
+
     /**
      * Simple method to find employee by AC number
      */
@@ -881,7 +916,10 @@ class EmployeesModel extends Model
 
     public function getEmployeesByDepartment(int $departmentId): array
     {
-        return $this->where('department_id', $departmentId)->findAll();
+        return $this->db->table($this->table)
+            ->where('department_id', $departmentId)
+            ->get()
+            ->getResult();
     }
 
     public function getEmployeesByBranch(int $branchId): array
@@ -901,7 +939,10 @@ class EmployeesModel extends Model
 
     public function getDirectReports(int $supervisorId): array
     {
-        return $this->where('supervisor_id', $supervisorId)->findAll();
+        return $this->db->table($this->table)
+            ->where('supervisor_id', $supervisorId)
+            ->get()
+            ->getResult();
     }
 
     public function getEmployeesWithUpcomingBirthdays(int $days = 30): array

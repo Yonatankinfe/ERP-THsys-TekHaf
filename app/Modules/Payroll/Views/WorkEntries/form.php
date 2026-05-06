@@ -316,6 +316,7 @@
                     <div class="fw-semibold mb-3">
                         <?= lang('WorkEntries.attendanceStatus') ?>
                     </div>
+
                         <div class="mb-3">
                             <div class="form-check form-switch">
                                 <input class="form-check-input" 
@@ -336,7 +337,7 @@
                             </div>
                         </div>
 
-                        <div class="mb-3" id="absentTypeWrap" style="display: <?= old('absent', $workEntry->absent) ? 'block' : 'none' ?>;">
+                        <div class="mb-0" id="absentTypeWrap" style="display: <?= old('absent', $workEntry->absent) ? 'block' : 'none' ?>;">
                             <label for="absent_type" class="form-label">Absent type</label>
                             <select class="form-select" id="absent_type" name="absent_type" <?= $readOnly ? 'disabled' : '' ?>>
                                 <?php $absentType = strtolower(trim((string) old('absent_type', $workEntry->absent_type ?? 'illegal'))); ?>
@@ -345,35 +346,23 @@
                             </select>
                         </div>
 
-                        <div class="mb-3">
-                            <label for="exception" class="form-label"><?= lang('WorkEntries.exceptionNotes') ?></label>
-                            <textarea class="form-control" 
-                                      id="exception" 
-                                      name="exception" 
-                                      rows="3" 
-                                      placeholder="<?= lang('WorkEntries.addExceptionNotes') ?>"
-                                      <?= $readOnly ? 'disabled' : '' ?>><?= old('exception', $workEntry->exception ?? '') ?></textarea>
-                        </div>
-
-                        <!-- Quick Time Calculation -->
-                        <!-- <div class="alert alert-info border-0 bg-info bg-opacity-10">
-                            <div class="d-flex">
-                                <i data-lucide="calculator" class="text-info me-2 flex-shrink-0" style="width: 20px; height: 20px;"></i>
-                                <div>
-                                    <strong>Quick Calculation</strong><br>
-                                    <small class="text-muted">
-                                        <span id="calculatedTime">Use the clock in/out times to auto-calculate work hours</span>
-                                    </small>
-                                    <div class="mt-2">
-                                        <button type="button" class="btn btn-sm btn-outline-info" onclick="calculateHours()">
-                                            Calculate Hours
-                                        </button>
-                                    </div>
-                                </div>
-                            </div>
-                        </div> -->
                 </div>
             </div>
+
+			<!-- Exception notes -->
+			<div class="col-lg-6 mb-4">
+				<div class="border rounded p-3 h-100 bg-light">
+					<div class="fw-semibold mb-3">
+						<?= lang('WorkEntries.exceptionNotes') ?>
+					</div>
+					<textarea class="form-control bg-white" 
+							  id="exception" 
+							  name="exception" 
+							  rows="6" 
+							  placeholder="<?= lang('WorkEntries.addExceptionNotes') ?>"
+							  <?= $readOnly ? 'disabled' : '' ?>><?= old('exception', $workEntry->exception ?? '') ?></textarea>
+				</div>
+			</div>
         
       
         </div>

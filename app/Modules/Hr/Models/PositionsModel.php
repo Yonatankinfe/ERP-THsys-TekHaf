@@ -9,7 +9,7 @@ class PositionsModel extends Model
     protected $table          = 'positions';
     protected $primaryKey     = 'id';
     protected $returnType     = 'object';
-    protected $useSoftDeletes = true;
+    protected $useSoftDeletes = false;
 
     protected $allowedFields = [
         'hash_id',

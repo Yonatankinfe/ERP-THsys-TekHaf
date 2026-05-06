@@ -18,15 +18,6 @@ $reportedByFullName = $reportedByFirstName . ' ' . $reportedByLastName;
 
 <?php $this->endSection() ?>
 
-<script>
-    /*
-    $('#mechanic_id').select2({
-        dropdownParent: $('#modal')        
-    });
-
-    */
-</script>
-
 
 <div id="modal-backdrop" class="modal-backdrop fade" style="display:block;"></div>
 
@@ -84,7 +75,7 @@ $reportedByFullName = $reportedByFirstName . ' ' . $reportedByLastName;
             <option value=""><?= lang('Maintenance.selectTeamLeader') ?></option>
             <?php // Fetch mechanics from your database and populate the options ?>
             <?php foreach ($mechanic as $mech): ?>
-            <option value="<?= $mech['id'] ?>"><?= $mech['first_name'] ?> <?= $mech['last_name'] ?></option>
+            <option value="<?= $mech['id'] ?>"><?= mb_strtoupper($mech['first_name']) ?> <?= mb_strtoupper($mech['last_name']) ?></option>
             <?php endforeach; ?>
             </select>
             </div>                  
@@ -93,8 +84,8 @@ $reportedByFullName = $reportedByFirstName . ' ' . $reportedByLastName;
 
             <div class="modal-footer border-top-0">
             <input type="hidden" name="hash_id" id="hash_id" value="<?= $request->hash_id ?>">
-            <input type="submit" class="btn btn-primary px-4 rounded-pill" id="btnStartMaintenance" name="btnStartMaintenance" value="<?= lang('Maintenance.labelStartMaintenance') ?>">
-            <button type="button" class="btn btn-light px-4 rounded-pill" onclick="closeModal()"><?= lang('Maintenance.cancel') ?></button>
+            <input type="submit" class="btn btn-primary px-4 py-2 rounded-pill" id="btnStartMaintenance" name="btnStartMaintenance" value="<?= lang('Maintenance.labelStartMaintenance') ?>">
+            <button type="button" class="btn btn-light px-4 py-2 rounded-pill" onclick="closeModal()"><?= lang('Maintenance.cancel') ?></button>
             </div>
               </form>
 

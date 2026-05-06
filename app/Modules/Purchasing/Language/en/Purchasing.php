@@ -3,7 +3,7 @@
 return [
 
     // Store Requisitions (SR) Lang
-    'storeRequisitionsTitle'         => 'Store requisitions',
+    'storeRequisitionsTitle'         => 'Store Requisitions',
     'newStoreRequisitionPage' => 'New store request',
     'editStoreRequisitionPage' => 'Edit store request',
     'storeRequisition'              => 'store requisition',
@@ -24,7 +24,7 @@ return [
     'outOfStockWarning' => 'Note: Converted to PR due to zero stock availability.',
     
     // Purchase Requisitions (PR) Lang
-    'purchaseRequisitionsTitle'         => 'Purchase requisitions',
+    'purchaseRequisitionsTitle'         => 'Purchase Requisitions',
     'newPurchaseRequisitionPage' => 'New requisition',
     'editPurchaseRequisitionPage' => 'Edit requisition',
     'purchaseRequisition'              => 'purchase requisition',
@@ -45,7 +45,7 @@ return [
     'confirmDelete'    => 'Yes, delete it!',    
 
     // Purchase Orders (PO) Lang
-    'purchaseOrdersTitle'       => 'Purchase orders',  
+    'purchaseOrdersTitle'       => 'Purchase Orders',  
     'newPurchaseOrderPage' => 'New order',
     'editPurchaseOrderPage' => 'Edit order',
     'purchaseOrder'              => 'purchase order',
@@ -91,6 +91,7 @@ return [
     'receivedQuantity' => 'Received quantity',
     'receiptDate' => 'Receipt date',
     'supplierDeliveryNote' => 'Supplier Delivery Note',
+    'labelGoodsReceivingVoucher' => 'Goods Receiving Voucher',
     'labelGRV'       => 'GRV',
     'labelGRVNumber'       => 'GRV number',
     'labelGRVTotal'       => 'GRV total',
@@ -172,7 +173,6 @@ return [
     'statusPosted' => 'Posted to Inventory',
     'statusRejected' => 'Rejected',
 
-
     // Store Issue Vouchers (SIV) Lang
     'storeIssueVouchersTitle' => 'Store Issues',
     'storeIssueVouchersTitleSingle' => 'Store Issue',
@@ -188,6 +188,64 @@ return [
     'labelRequestedAt' => 'Requested at',
     'labelSIV' => 'SIV',    
     'saveSIV' => 'Save SIV',
+// Issue Type
+    'labelIssueType' => 'Issue type',
+    'labelIssueTypeInternal' => 'Internal (Production/Work Order)',
+    'labelIssueTypeExternal' => 'External (Customer Sales)',
+    'labelIssueTypeSample' => 'Sample/Demo',
+    'labelIssueTypeDamaged' => 'Damaged/Return to Vendor',
+    
+    // Issue Reason
+    'labelIssueReason' => 'Issue reason',
+    'issueReasonProduction' => 'Production',
+    'issueReasonRepair' => 'Repair/Maintenance',
+    'issueReasonSales' => 'Sales Order',
+    'issueReasonSample' => 'Sample/Demo',
+    'issueReasonInternalTransfer' => 'Internal Transfer',
+    'issueReasonDamaged' => 'Damaged/Scrap',
+    
+    // Project & Cost Center
+    'labelProject' => 'Project',
+    'labelSelectProject' => 'Select project',
+    'labelCostCenter' => 'Cost center',
+    'labelSelectCostCenter' => 'Select cost center',
+    
+    // Customer
+    'labelCustomer' => 'Customer',
+    'labelCustomerName' => 'Customer name',
+    'labelSelectCustomer' => 'Select customer',
+    
+    // Shipping
+    'labelShippingAddress' => 'Shipping Address',
+    'labelShippingMethod' => 'Shipping Method',
+    'labelTrackingNumber' => 'Tracking Number',
+    'labelSalesInvoice' => 'Sales Invoice #',
+    'labelDeliveryNote' => 'Delivery Note #',
+    
+    // Pricing & Totals
+    'labelUnitCost' => 'Unit Cost',
+    'labelTotalCost' => 'Total',
+    'labelSubtotal' => 'Subtotal',
+    'labelVAT' => 'VAT (15%)',
+    'labelGrandTotal' => 'Total (incl. VAT)',
+    'labelTotalQuantity' => 'Total Quantity',
+    
+    // Placeholders
+    'placeholderSearchCode' => 'Search by code, description...',
+    'placeholderUnitCost' => '0.00',
+    'placeholderTotalCost' => '0.00',
+    'placeholderTrackingNumber' => 'Enter tracking number',
+    
+    // Shipping method options
+    'shippingMethodPickup' => 'Customer Pickup',
+    'shippingMethodDelivery' => 'Company Delivery',
+    'shippingMethodCourier' => 'Third-party Courier',
+    
+    // Status badges
+    'statusDraft' => 'Draft',
+    'statusApproved' => 'Approved',
+    'statusIssued' => 'Issued',
+    'statusCancelled' => 'Cancelled',    
     
     // Suppliers Lang
     'suppliersTitle'              => 'Suppliers',
@@ -230,7 +288,7 @@ return [
     'saveSupplier'       => 'Save supplier',
     'labelSupplierNameOrPerson'       => 'Supplier name',
     'labelAddedToSuppliers'         => 'Added to suppliers',
-    'labelSupplierDetails'         => 'Supplier details',    
+    'labelSupplierDetails'         => 'Supplier details',
 
     'date'                => 'Date',
     'delete'                => 'Delete',
@@ -320,8 +378,7 @@ return [
     'labelPurposeOfItemOrRemark'       => 'Purpose of item / Remark',
     'labelAddItem'       => 'Add item',
     'labelRequisitions'       => 'Requisitions',
-    'labelRequisitionNumber'    => 'Requisition number',
-    
+    'labelRequisitionNumber'    => 'Requisition number',    
     'labelPRNumber'    => 'PR number',
     'labelPurchaseRequisitionNumber'    => 'Purchase requisition number',
     'labelPurchaseRequisitionNumberShort'    => 'Purchase requisition #',
@@ -464,6 +521,7 @@ return [
     'approvedTitlePo' => 'This Purchase Order has been approved',
     'approvedInstructions' => 'To make changes, please create a new revision or contact your supervisor.',
     'plateNumber' => 'Plate Number',
+    'plateNumber2' => 'Plate number',
     
     // Optional: If you want more detailed messages
     'approvedSubtitlePo' => 'Approved PO - View Only',
@@ -472,5 +530,6 @@ return [
     'approveAddStock' => 'Approve (Add Stock)',
     'searchCode'       => 'Search by code, description...',
     'placeholderSearchCompany' => 'Search by name, TIN, or mobile number...',
+    
     //''       => '',
 ];

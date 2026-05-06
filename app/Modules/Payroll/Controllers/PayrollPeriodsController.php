@@ -7,6 +7,8 @@ use CodeIgniter\HTTP\RedirectResponse;
 use App\Modules\Payroll\Entities\PayrollPeriod;
 use App\Modules\Payroll\Models\PayrollPeriodsModel;
 use App\Modules\Payroll\Models\PayrollSheetsModel;
+use App\Modules\Payroll\Models\WorkEntryBatchesModel;
+use App\Modules\Payroll\Models\WorkEntriesModel;
 use App\Modules\Payroll\Models\IncomeTaxRulesModel;
 use App\Modules\Hr\Models\EmployeesModel;
 use App\Modules\Branches\Models\BranchesModel;
@@ -22,6 +24,7 @@ class PayrollPeriodsController extends AdminController
 {
     protected PayrollPeriodsModel $payrollPeriodsModel;
     protected PayrollSheetsModel $payrollSheetsModel;
+    protected WorkEntryBatchesModel $workEntryBatchesModel;
     protected EmployeesModel $employeesModel;
     protected BranchesModel $branchesModel;
     protected UserModel $usersModel;
@@ -40,6 +43,7 @@ class PayrollPeriodsController extends AdminController
         parent::initController($request, $response, $logger);
         $this->payrollPeriodsModel = model(PayrollPeriodsModel::class);
         $this->payrollSheetsModel  = model(PayrollSheetsModel::class);
+        $this->workEntryBatchesModel = model(WorkEntryBatchesModel::class);
         $this->employeesModel      = model(EmployeesModel::class);
         $this->branchesModel       = model(BranchesModel::class);
         $this->usersModel          = model(UserModel::class);
@@ -99,11 +103,13 @@ class PayrollPeriodsController extends AdminController
         }
 
         $branches = $this->branchesModel->getBranchesForDropdown();
+        $workEntryBatches = $this->workEntryBatchesModel->getRecentBatches(50);
 
         $view = $this->viewPrefix . 'form';
         $data = [
             'period'   => new PayrollPeriod(),
             'branches' => $branches,
+            'workEntryBatches' => $workEntryBatches,
             'adminLink'=> $this->adminLink,
         ];
 
@@ -121,6 +127,41 @@ class PayrollPeriodsController extends AdminController
 
         $data = $this->request->getPost();
 
+        $batchId = (int) ($data['work_entry_batch_id'] ?? 0);
+        if ($batchId > 0) {
+            $batch = $this->workEntryBatchesModel->find($batchId);
+            if (! $batch) {
+                return redirect()->to($this->adminLink)
+                    ->withInput()
+                    ->with('error', 'Selected work entry batch not found.');
+            }
+
+            $batchStart = (string) ($batch->start_date ?? '');
+            $batchEnd = (string) ($batch->end_date ?? '');
+            if ($batchStart === '' || $batchEnd === '') {
+                return redirect()->to($this->adminLink)
+                    ->withInput()
+                    ->with('error', 'Selected work entry batch has invalid dates.');
+            }
+
+            $data['start_date'] = $batchStart;
+            $data['end_date'] = $batchEnd;
+            $data['period_year'] = (int) date('Y', strtotime($batchStart));
+            $data['period_month'] = (int) date('n', strtotime($batchStart));
+
+            $existingPeriodId = (int) ($this->payrollPeriodsModel
+                ->where('work_entry_batch_id', $batchId)
+                ->select('id')
+                ->get()
+                ->getRow('id') ?? 0);
+
+            if ($existingPeriodId > 0) {
+                return redirect()->to($this->adminLink)
+                    ->withInput()
+                    ->with('error', 'A payroll period already exists for the selected work entry batch.');
+            }
+        }
+
         if (isset($data['period_year'], $data['period_month'])) {
             $currentYear  = (int) date('Y');
             $currentMonth = (int) date('n');
@@ -134,6 +175,7 @@ class PayrollPeriodsController extends AdminController
         }
 
         if (isset($data['period_year'], $data['period_month'])
+            && $batchId <= 0
             && $this->payrollPeriodsModel->periodExists((int) $data['period_year'], (int) $data['period_month'])) {
             return redirect()->to($this->adminLink)
                 ->with('error', 'A payroll period already exists for this year and month.');
@@ -154,9 +196,13 @@ class PayrollPeriodsController extends AdminController
             $db = \Config\Database::connect();
             $workEntriesBuilder = $db->table('work_entries')
                 ->select('work_entries.id')
-                ->where('work_entries.date >=', $startDate)
-                ->where('work_entries.date <=', $endDate)
+                ->where('work_entries.date >=', $batchId > 0 ? ($data['start_date'] ?? $startDate) : $startDate)
+                ->where('work_entries.date <=', $batchId > 0 ? ($data['end_date'] ?? $endDate) : $endDate)
                 ->where('work_entries.status', 'Approved');
+
+            if ($batchId > 0) {
+                $workEntriesBuilder->where('work_entries.work_entry_batch_id', $batchId);
+            }
 
             if ($branchId !== null && $branchId > 0) {
                 $workEntriesBuilder
@@ -170,7 +216,9 @@ class PayrollPeriodsController extends AdminController
                 if ($isFuturePeriod) {
                     $messages[] = 'This payroll period is in the future.';
                 }
-                $messages[] = 'No approved work entry for this month, contact the HR.';
+                $messages[] = $batchId > 0
+                    ? 'No approved work entry for the selected work entry range, contact the HR.'
+                    : 'No approved work entry for this month, contact the HR.';
 
                 session()->setFlashdata('generation_details', $messages);
                 return redirect()->to($this->adminLink)
@@ -661,44 +709,58 @@ class PayrollPeriodsController extends AdminController
 
         $benefits     = [];
         $benefitTypes = [];
-        if (! empty($employeeIds)) {
-            $benefitRows = $this->payrollSheetsModel
-                ->getBenefitDefaultsForEmployeesInPeriod($employeeIds, $period->start_date, $period->end_date);
+        $sheetIds = array_column($sheets, 'id');
 
-            foreach ($benefitRows as $benefit) {
-                $benefit->amount = (float) ($benefit->default_amount ?? 0);
-                $benefits[]      = $benefit;
+        if (! empty($sheetIds)) {
+            $snapshotBenefits = $this->payrollSheetsModel->getBenefitSnapshotsForSheets($sheetIds);
+            if (! empty($snapshotBenefits)) {
+                $benefits = $snapshotBenefits;
+                $benefitTypes = $this->payrollSheetsModel->getBenefitTypeNamesFromSnapshots($sheetIds);
+            } elseif (! empty($employeeIds)) {
+                $benefitRows = $this->payrollSheetsModel
+                    ->getBenefitDefaultsForEmployeesInPeriod($employeeIds, $period->start_date, $period->end_date);
+
+                foreach ($benefitRows as $benefit) {
+                    $benefit->amount = (float) ($benefit->default_amount ?? 0);
+                    $benefits[]      = $benefit;
+                }
+
+                $benefitTypes = $this->payrollSheetsModel
+                    ->getBenefitTypesForEmployeesInPeriod($employeeIds, $period->start_date, $period->end_date);
             }
-
-            $benefitTypes = $this->payrollSheetsModel
-                ->getBenefitTypesForEmployeesInPeriod($employeeIds, $period->start_date, $period->end_date);
         }
 
         $deductions     = [];
         $deductionTypes = [];
-        if (! empty($employeeIds)) {
-            $deductionData = $this->payrollSheetsModel
-                ->getDeductionsForEmployeesInPeriod($employeeIds, $period->start_date, $period->end_date);
+        if (! empty($sheetIds)) {
+            $snapshotDeductions = $this->payrollSheetsModel->getDeductionSnapshotsForSheets($sheetIds);
+            if (! empty($snapshotDeductions)) {
+                $deductions = $snapshotDeductions;
+                $deductionTypes = $this->payrollSheetsModel->getDeductionTypeNamesFromSnapshots($sheetIds);
+            } elseif (! empty($employeeIds)) {
+                $deductionData = $this->payrollSheetsModel
+                    ->getDeductionsForEmployeesInPeriod($employeeIds, $period->start_date, $period->end_date);
 
-            foreach ($deductionData as $deduction) {
-                $amount = 0;
-                foreach ($sheets as $sheet) {
-                    if ($sheet->employee_id == $deduction->employee_id) {
-                        $method = strtolower(trim($deduction->calculation_method));
-                        if ($method === 'percentage') {
-                            $amount = ($sheet->basic_salary * $deduction->rate) / 100;
-                        } elseif ($method === 'fixed') {
-                            $amount = $deduction->fixed_amount ?? 0;
+                foreach ($deductionData as $deduction) {
+                    $amount = 0;
+                    foreach ($sheets as $sheet) {
+                        if ($sheet->employee_id == $deduction->employee_id) {
+                            $method = strtolower(trim($deduction->calculation_method));
+                            if ($method === 'percentage') {
+                                $amount = ($sheet->basic_salary * $deduction->rate) / 100;
+                            } elseif ($method === 'fixed') {
+                                $amount = $deduction->fixed_amount ?? 0;
+                            }
+                            break;
                         }
-                        break;
                     }
+                    $deduction->amount = $amount;
+                    $deductions[]      = $deduction;
                 }
-                $deduction->amount = $amount;
-                $deductions[]      = $deduction;
-            }
 
-            $deductionTypes = $this->payrollSheetsModel
-                ->getDeductionTypesForEmployeesInPeriod($employeeIds, $period->start_date, $period->end_date);
+                $deductionTypes = $this->payrollSheetsModel
+                    ->getDeductionTypesForEmployeesInPeriod($employeeIds, $period->start_date, $period->end_date);
+            }
         }
 
         $view = $this->viewPrefix . 'payroll_sheets';
@@ -733,19 +795,30 @@ class PayrollPeriodsController extends AdminController
 
         $sheets      = $this->payrollSheetsModel->getWithDetails($period->id);
         $employeeIds = array_column($sheets, 'employee_id');
+        $sheetIds    = array_column($sheets, 'id');
 
         $branches = $this->branchesModel->getBranchesForDropdown();
 
         $benefitTypes = [];
-        if (! empty($employeeIds)) {
-            $benefitTypes = $this->payrollSheetsModel
-                ->getBenefitTypesForEmployeesInPeriod($employeeIds, $period->start_date, $period->end_date);
+        if (! empty($sheetIds)) {
+            $snapshotBenefits = $this->payrollSheetsModel->getBenefitSnapshotsForSheets($sheetIds);
+            if (! empty($snapshotBenefits)) {
+                $benefitTypes = $this->payrollSheetsModel->getBenefitTypeNamesFromSnapshots($sheetIds);
+            } elseif (! empty($employeeIds)) {
+                $benefitTypes = $this->payrollSheetsModel
+                    ->getBenefitTypesForEmployeesInPeriod($employeeIds, $period->start_date, $period->end_date);
+            }
         }
 
         $deductionTypes = [];
-        if (! empty($employeeIds)) {
-            $deductionTypes = $this->payrollSheetsModel
-                ->getDeductionTypesForEmployeesInPeriod($employeeIds, $period->start_date, $period->end_date);
+        if (! empty($sheetIds)) {
+            $snapshotDeductions = $this->payrollSheetsModel->getDeductionSnapshotsForSheets($sheetIds);
+            if (! empty($snapshotDeductions)) {
+                $deductionTypes = $this->payrollSheetsModel->getDeductionTypeNamesFromSnapshots($sheetIds);
+            } elseif (! empty($employeeIds)) {
+                $deductionTypes = $this->payrollSheetsModel
+                    ->getDeductionTypesForEmployeesInPeriod($employeeIds, $period->start_date, $period->end_date);
+            }
         }
 
         $view = $this->viewPrefix . '_export_modal';
@@ -870,8 +943,10 @@ class PayrollPeriodsController extends AdminController
         if ($grossPay <= 0) {
             $grossPay = $basicSalary - $absenceDeduction + $overtimePay + $commissionAndIncentive;
         }
+        $taxableIncome = (float) ($sheet->taxable_income ?? 0);
 
-        $taxableIncome = $grossPay;
+        $taxableIncome = $taxableIncome - $previousCommission + $commissionAndIncentive;
+
         $incomeTax = $this->calculateIncomeTaxAmount($taxableIncome);
 
         $pensionEmployee = (float) ($sheet->pension_employee_amount ?? 0);
@@ -891,7 +966,9 @@ class PayrollPeriodsController extends AdminController
             (float) ($sheet->provident_fund_bank_balance_deduction ?? 0) +
             $otherDeductions;
 
-        $netPay = $grossPay - $totalDeductions;
+        $employerPension = (float) ($sheet->pension_employer_amount ?? 0);
+        $originalGrossPay = $grossPay - $employerPension;
+        $netPay = $originalGrossPay - $totalDeductions;
 
         $updateData = [
             'commission_and_incentive' => $commissionAndIncentive,
@@ -960,8 +1037,8 @@ class PayrollPeriodsController extends AdminController
                 $employee->email = $user->email;
             }
         }
-        $benefits   = [];
-        $deductions = [];
+        $benefits   = $this->payrollSheetsModel->getBenefitSnapshotsForSheets([(int) $sheet->id]);
+        $deductions = $this->payrollSheetsModel->getDeductionSnapshotsForSheets([(int) $sheet->id]);
 
         $view = $this->viewPrefix . 'payroll_sheet_details';
         $data = [
@@ -1007,6 +1084,37 @@ class PayrollPeriodsController extends AdminController
 
         $branches = $this->branchesModel->getBranchesForDropdown();
         $workingDays = model(CompanyWorkSettingsModel::class)->getWorkingDaysArray();
+        $workEntryBatches = $this->workEntryBatchesModel->getRecentBatches(50);
+
+        $usedBatchRows = $this->payrollPeriodsModel
+            ->select('work_entry_batch_id')
+            ->where('work_entry_batch_id IS NOT NULL', null, false)
+            ->findAll();
+        $usedBatchIds = array_values(array_filter(array_map(static function ($row) {
+            if (is_array($row)) {
+                return (int) ($row['work_entry_batch_id'] ?? 0);
+            }
+            return (int) ($row->work_entry_batch_id ?? 0);
+        }, $usedBatchRows), static fn ($id) => $id > 0));
+
+        $workEntriesModel = model(WorkEntriesModel::class);
+        $workEntryBatches = array_values(array_filter($workEntryBatches, static function ($batch) use ($usedBatchIds, $workEntriesModel) {
+            $batchId = (int) ($batch->id ?? 0);
+            if ($batchId <= 0) {
+                return false;
+            }
+
+            if (in_array($batchId, $usedBatchIds, true)) {
+                return false;
+            }
+
+            $unapprovedCount = (int) $workEntriesModel
+                ->where('work_entry_batch_id', $batchId)
+                ->whereNotIn('status', ['Approved', 'Onhold'])
+                ->countAllResults();
+
+            return $unapprovedCount === 0;
+        }));
         $returnUrl = $this->request->getHeaderLine('HX-Current-URL');
 
         if ($returnUrl === '') {
@@ -1026,6 +1134,7 @@ class PayrollPeriodsController extends AdminController
             'period'   => new PayrollPeriod(),
             'branches' => $branches,
             'workingDays' => $workingDays,
+            'workEntryBatches' => $workEntryBatches,
             'adminLink'=> $this->adminLink,
             'returnUrl'=> $returnUrl,
         ];
@@ -1054,6 +1163,39 @@ class PayrollPeriodsController extends AdminController
 
         $branches = $this->branchesModel->getBranchesForDropdown();
         $workingDays = model(CompanyWorkSettingsModel::class)->getWorkingDaysArray();
+
+        $workEntryBatches = $this->workEntryBatchesModel->getRecentBatches(50);
+
+        $usedBatchRows = $this->payrollPeriodsModel
+            ->select('work_entry_batch_id')
+            ->where('work_entry_batch_id IS NOT NULL', null, false)
+            ->findAll();
+        $usedBatchIds = array_values(array_filter(array_map(static function ($row) {
+            if (is_array($row)) {
+                return (int) ($row['work_entry_batch_id'] ?? 0);
+            }
+            return (int) ($row->work_entry_batch_id ?? 0);
+        }, $usedBatchRows), static fn ($id) => $id > 0));
+
+        $currentBatchId = (int) ($period->work_entry_batch_id ?? 0);
+        $workEntriesModel = model(WorkEntriesModel::class);
+        $workEntryBatches = array_values(array_filter($workEntryBatches, static function ($batch) use ($usedBatchIds, $currentBatchId, $workEntriesModel) {
+            $batchId = (int) ($batch->id ?? 0);
+            if ($batchId <= 0) {
+                return false;
+            }
+
+            if ($batchId !== $currentBatchId && in_array($batchId, $usedBatchIds, true)) {
+                return false;
+            }
+
+            $unapprovedCount = (int) $workEntriesModel
+                ->where('work_entry_batch_id', $batchId)
+                ->whereNotIn('status', ['Approved', 'Onhold'])
+                ->countAllResults();
+
+            return $unapprovedCount === 0 || $batchId === $currentBatchId;
+        }));
         $returnUrl = $this->request->getHeaderLine('HX-Current-URL');
 
         if ($returnUrl === '') {
@@ -1073,6 +1215,7 @@ class PayrollPeriodsController extends AdminController
             'period'    => $period,
             'branches'  => $branches,
             'workingDays' => $workingDays,
+            'workEntryBatches' => $workEntryBatches,
             'adminLink' => $this->adminLink,
             'returnUrl' => $returnUrl,
         ];
@@ -2078,32 +2221,101 @@ class PayrollPeriodsController extends AdminController
         header('Content-Disposition: attachment; filename="' . $filename . '"');
         
         $output = fopen('php://output', 'w');
+
+        $sheetIds = array_values(array_filter(array_map(static function ($sheet) {
+            if (is_object($sheet)) {
+                return (int) ($sheet->id ?? 0);
+            }
+            if (is_array($sheet)) {
+                return (int) ($sheet['id'] ?? 0);
+            }
+            return 0;
+        }, $sheets)));
+
+        $benefitSnapshots = $this->payrollSheetsModel->getBenefitSnapshotsForSheets($sheetIds);
+        $benefitTotalsBySheetId = [];
+        foreach ($benefitSnapshots as $row) {
+            $sheetId = (int) ($row->payroll_sheet_id ?? 0);
+            if ($sheetId < 1) {
+                continue;
+            }
+
+            $name = (string) ($row->benefit_name ?? '');
+            $amount = (float) ($row->amount ?? 0);
+            if ($name === '') {
+                continue;
+            }
+            $benefitTotalsBySheetId[$sheetId] = ($benefitTotalsBySheetId[$sheetId] ?? 0) + $amount;
+        }
+
+        $getSheetValue = static function ($sheet, string $key, $default = null) {
+            if (is_object($sheet)) {
+                return $sheet->{$key} ?? $default;
+            }
+            if (is_array($sheet)) {
+                return $sheet[$key] ?? $default;
+            }
+            return $default;
+        };
         
-        fputcsv($output, [
-            'Employee Code', 'Employee Name', 'Basic Salary', 'Overtime Pay', 'Commission & Incentive', 'Gross Pay',
-            'Pension Employee', 'Pension Employer', 'Provident Fund Employee', 'Provident Fund Employer',
-            'Income Tax', 'Total Deductions', 'Net Pay', 'Status'
+        $headers = [
+            'Employee Code',
+            'Employee Name',
+            'Basic Salary',
+            'Overtime Pay',
+            'Commission & Incentive',
+            'Gross Pay',
+            'Benefits/Allowances',
+        ];
+
+        $headers = array_merge($headers, [
+            'Pension Employee',
+            'Pension Employer',
+            'Provident Fund Employee',
+            'Provident Fund Employer',
+            'Income Tax',
+            'Other Deductions',
+            'Total Deductions',
+            'Net Pay',
+            'Status',
         ]);
+
+        fputcsv($output, $headers);
         
         foreach ($sheets as $sheet) {
-            $employeeName = trim(($sheet->first_name ?? '') . ' ' . ($sheet->father_name ?? '') . ' ' . ($sheet->grand_father_name ?? ''));
-            
-            fputcsv($output, [
-                $sheet->employee_code ?? '',
+            $employeeName = strtoupper(trim(($sheet->first_name ?? '') . ' ' . ($sheet->father_name ?? '') . ' ' . ($sheet->grand_father_name ?? '')));
+
+            $sheetId = 0;
+            if (is_object($sheet)) {
+                $sheetId = (int) ($sheet->id ?? 0);
+            } elseif (is_array($sheet)) {
+                $sheetId = (int) ($sheet['id'] ?? 0);
+            }
+
+            $benefitTotal = (float) ($benefitTotalsBySheetId[$sheetId] ?? 0);
+            $row = [
+                $getSheetValue($sheet, 'employee_code', ''),
                 $employeeName,
-                number_format($sheet->basic_salary, 2),
-                number_format($sheet->overtime_pay, 2),
-                number_format($sheet->commission_and_incentive ?? 0, 2),
-                number_format($sheet->gross_pay, 2),
-                number_format($sheet->pension_employee_amount, 2),
-                number_format($sheet->pension_employer_amount, 2),
-                number_format($sheet->provident_fund_employee_share_amount, 2),
-                number_format($sheet->provident_fund_employer_share_amount, 2),
-                number_format($sheet->income_tax_with_provident_fund, 2),
-                number_format($sheet->total_deductions, 2),
-                number_format($sheet->net_pay, 2),
-                $sheet->status
+                number_format((float) $getSheetValue($sheet, 'basic_salary', 0), 2),
+                number_format((float) $getSheetValue($sheet, 'overtime_pay', 0), 2),
+                number_format((float) $getSheetValue($sheet, 'commission_and_incentive', 0), 2),
+                number_format((float) $getSheetValue($sheet, 'gross_pay', 0), 2),
+                number_format($benefitTotal, 2),
+            ];
+            
+            $row = array_merge($row, [
+                number_format((float) $getSheetValue($sheet, 'pension_employee_amount', 0), 2),
+                number_format((float) $getSheetValue($sheet, 'pension_employer_amount', 0), 2),
+                number_format((float) $getSheetValue($sheet, 'provident_fund_employee_share_amount', 0), 2),
+                number_format((float) $getSheetValue($sheet, 'provident_fund_employer_share_amount', 0), 2),
+                number_format((float) $getSheetValue($sheet, 'income_tax_with_provident_fund', 0), 2),
+                number_format((float) $getSheetValue($sheet, 'other_deductions', 0), 2),
+                number_format((float) $getSheetValue($sheet, 'total_deductions', 0), 2),
+                number_format((float) $getSheetValue($sheet, 'net_pay', 0), 2),
+                $getSheetValue($sheet, 'status', ''),
             ]);
+
+            fputcsv($output, $row);
         }
         
         fclose($output);

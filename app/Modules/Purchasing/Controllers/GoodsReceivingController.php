@@ -41,6 +41,8 @@ class GoodsReceivingController extends AdminController
     protected $supplierModel;
     protected $userModel;
     protected $companyModel;
+    protected $approvalStatus;
+    protected $purchasingType;
     public $now;
     public $today;
     protected $adminLink;
@@ -70,8 +72,10 @@ class GoodsReceivingController extends AdminController
         $this->wlModel = new WarehouseLocationModel();
         $this->companyModel = new CompanyModel();
 
-        $this->now = date('Y-m-d H:i:s');
+        $this->purchasingType = 'goods_receiving';
+        $this->approvalStatus = 'draft';
         $this->today = date('Y-m-d');
+        $this->now = date('Y-m-d H:i:s');
 
         /** user code below */
         $this->adminLink = site_url(
@@ -317,7 +321,7 @@ class GoodsReceivingController extends AdminController
         // Get current user
         $currentUser = $this->userModel->find(auth()->id());
 
-        $view = $this->viewPrefix . 'goods_receiving/' . 'form';
+        $view = $this->viewPrefix . 'goods_receiving/form';
         $data = [
             'grv' => $grv,
             'purchaseOrder' => null,
@@ -786,8 +790,9 @@ class GoodsReceivingController extends AdminController
                     $this->grvModel->save($goodsReceivingVoucher);
                 }
             } else {
-                $hashId = $this->generateUniqueHashId();
-                $referenceNumber = $this->generateReferenceNumber($type);
+                // Create new GRV
+                $hashId = $this->grvModel->generateUniqueHashId();
+                $referenceNumber = $this->grvModel->generateReferenceNumber($this->purchasingType);               
 
                 // Get purchase order and find the supplier ID
                 $purchaseOrderId = $this->request->getPost('purchase_order_id');
@@ -809,11 +814,11 @@ class GoodsReceivingController extends AdminController
                 }
 
                 // Only allow editing draft GRVs
-                if ($grv->status !== 'draft') {
+               /* if ($goodsReceivingVoucher->status !== 'draft') {
                     throw new \RuntimeException(
                         lang('Purchasing.canOnlyEditDraftGRV'),
                     );
-                }
+                }*/
 
                 // Prepare main GRV data
                 $grvData = [

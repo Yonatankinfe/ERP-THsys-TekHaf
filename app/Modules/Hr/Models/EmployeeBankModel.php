@@ -8,7 +8,7 @@ class EmployeeBankModel extends Model
 {
     protected $table = 'employee_bank';
     protected $primaryKey = 'id';
-    protected $useSoftDeletes = true;
+    protected $useSoftDeletes = false;
     protected $allowedFields = [
         'id', 'employee_id', 'bank_id', 'account_number', 'is_primary', 'status', 'created_at', 'updated_at'
     ];

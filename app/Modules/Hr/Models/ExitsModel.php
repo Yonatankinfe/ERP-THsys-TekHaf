@@ -62,7 +62,12 @@ class ExitsModel extends Model
             return null;
         }
 
-        return $this->where('hash_id', $hashId)->first();
+        $row = $this->db->table($this->table)
+            ->where('hash_id', $hashId)
+            ->get()
+            ->getRowArray();
+
+        return $row ?: null;
     }
 
     /**
@@ -72,10 +77,10 @@ class ExitsModel extends Model
      */
     public function getExitsForReview(?int $selfEmployeeId = null, bool $includeDrafts = false): array
     {
-        $builder = $this
-            ->select("employee_exits.*, employees.supervisor_id as supervisor_id, CONCAT(COALESCE(users.first_name, ''), ' ', COALESCE(users.last_name, '')) AS employee_name")
+        $builder = $this->db->table($this->table)
+            ->select("employee_exits.*, employees.supervisor_id as supervisor_id, CONCAT(COALESCE(u.first_name, ''), ' ', COALESCE(u.last_name, '')) AS employee_name")
             ->join('employees', 'employees.id = employee_exits.employee_id')
-            ->join('users', 'users.id = employees.user_id', 'left');
+            ->join('users u', 'u.id = employees.user_id', 'left');
 
         if ($includeDrafts) {
             // no filtering
@@ -91,20 +96,64 @@ class ExitsModel extends Model
 
         return $builder
             ->orderBy('employee_exits.requested_at', 'DESC')
-            ->findAll();
+            ->get()
+            ->getResultArray();
     }
 
     public function getExitsForEmployee(int $employeeId): array
     {
-        return $this->where('employee_id', $employeeId)
+        return $this->db->table($this->table)
+            ->where('employee_id', $employeeId)
             ->orderBy('requested_at', 'DESC')
-            ->findAll();
+            ->get()
+            ->getResultArray();
+    }
+
+    /**
+     * Exits list used by scoped viewers (self/supervisor/department head).
+     *
+     * - Always excludes draft exits, except when it's the current user's own exit.
+     */
+    public function getExitsForEmployees(array $employeeIds, ?int $selfEmployeeId = null, bool $includeDrafts = false): array
+    {
+        $employeeIds = array_values(array_filter(array_map('intval', $employeeIds), static fn(int $id) => $id > 0));
+
+        if (empty($employeeIds)) {
+            return [];
+        }
+
+        $builder = $this->db->table($this->table)
+            ->select("employee_exits.*, employees.supervisor_id as supervisor_id, employees.department_id as department_id, CONCAT(COALESCE(u.first_name, ''), ' ', COALESCE(u.last_name, '')) AS employee_name")
+            ->join('employees', 'employees.id = employee_exits.employee_id')
+            ->join('users u', 'u.id = employees.user_id', 'left')
+            ->whereIn('employee_exits.employee_id', $employeeIds);
+
+        if ($includeDrafts) {
+            // no filtering
+        } elseif (! empty($selfEmployeeId)) {
+            $builder = $builder
+                ->groupStart()
+                    ->where('employee_exits.status !=', 'draft')
+                    ->orWhere('employee_exits.employee_id', (int) $selfEmployeeId)
+                ->groupEnd();
+        } else {
+            $builder = $builder->where('employee_exits.status !=', 'draft');
+        }
+
+        return $builder
+            ->orderBy('employee_exits.requested_at', 'DESC')
+            ->get()
+            ->getResultArray();
     }
 
     public function findExitForEmployee(int $exitId, int $employeeId): ?array
     {
-        return $this->where('id', $exitId)
+        $row = $this->db->table($this->table)
+            ->where('id', $exitId)
             ->where('employee_id', $employeeId)
-            ->first();
+            ->get()
+            ->getRowArray();
+
+        return $row ?: null;
     }
 }

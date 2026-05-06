@@ -8,7 +8,7 @@ class EmployeeBenefitModel extends Model
 {
     protected $table = 'employee_benefits';
     protected $primaryKey = 'id';
-    protected $useSoftDeletes = true;
+    protected $useSoftDeletes = false;
     protected $allowedFields = [
         'id', 'hash_id', 'employee_id', 'benefit_type_id', 'amount', 'effective_date', 'end_date', 'status', 'created_at', 'updated_at'
     ];
@@ -72,7 +72,7 @@ class EmployeeBenefitModel extends Model
      */
     public function getEmployeeBenefitsWithDetails($employeeId)
     {
-        return $this->select('employee_benefits.*, benefit_types.name as benefit_name, benefit_types.is_taxable, benefit_types.calculation_method')
+        return $this->select('employee_benefits.*, benefit_types.name as benefit_name, benefit_types.default_amount as benefit_type_amount, benefit_types.is_taxable, benefit_types.calculation_method')
                    ->join('benefit_types', 'benefit_types.id = employee_benefits.benefit_type_id')
                    ->where('employee_id', $employeeId)
                    ->where('employee_benefits.status', 'Active')
@@ -89,6 +89,7 @@ class EmployeeBenefitModel extends Model
     {
         return $this->where('employee_id', $employeeId)
                    ->where('status', 'Active')
+                   ->where('deleted_at IS NULL')
                    ->where('effective_date <=', date('Y-m-d'))
                    ->groupStart()
                    ->where('end_date >=', date('Y-m-d'))
@@ -108,6 +109,7 @@ class EmployeeBenefitModel extends Model
         $result = $this->selectSum('amount')
                       ->where('employee_id', $employeeId)
                       ->where('status', 'Active')
+                       ->where('deleted_at IS NULL')
                       ->where('effective_date <=', date('Y-m-d'))
                       ->groupStart()
                       ->where('end_date >=', date('Y-m-d'))

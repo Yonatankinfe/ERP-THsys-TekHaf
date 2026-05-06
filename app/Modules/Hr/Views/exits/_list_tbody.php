@@ -171,25 +171,27 @@
 
                                 <li><hr class="dropdown-divider"></li>
 
-                                <li>
-                                    <a
-                                        class="dropdown-item"
-                                        hx-get="<?= $adminLink . 'exit-interview/' . ($exit['hash_id'] ?? $exit['id']) ?>"
-                                        hx-target="#modals-container"
-                                        hx-trigger="click"
-                                        hx-swap="innerHTML"
-                                        _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                        <?= lang('Hr.statusExitInterview') ?>
-                                    </a>
-                                </li>
-                                
                                 <?php if (in_array($status, ['interview_completed', 'clearing', 'completed', 'terminated'], true)): ?>
-                                    <li><hr class="dropdown-divider"></li>
                                     <li>
                                         <a class="dropdown-item" href="<?= $adminLink . 'clearance/list/' . ($exit['hash_id'] ?? $exit['id']) ?>">
                                             <?= lang('Hr.clearance') ?>
                                         </a>
                                     </li>
+
+                                    <?php if (in_array($status, ['completed', 'cleared', 'terminated'], true)): ?>
+                                        <li><hr class="dropdown-divider"></li>
+                                        <li>
+                                            <a
+                                                class="dropdown-item"
+                                                hx-get="<?= $adminLink . 'exit-interview/' . ($exit['hash_id'] ?? $exit['id']) ?>"
+                                                hx-target="#modals-container"
+                                                hx-trigger="click"
+                                                hx-swap="innerHTML"
+                                                _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
+                                                <?= lang('Hr.statusExitInterview') ?>
+                                            </a>
+                                        </li>
+                                    <?php endif; ?>
                                 <?php endif; ?>
                             <?php endif; ?>
                         <?php endif; ?>

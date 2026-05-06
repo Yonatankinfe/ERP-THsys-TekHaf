@@ -8,7 +8,7 @@ class VehicleAssignmentModel extends Model
 {
     protected $table = 'vehicle_assignments';
     protected $primaryKey = 'id';
-    protected $useSoftDeletes = true;
+    protected $useSoftDeletes = false;
     protected $allowedFields = [
         'hash_id', 
         'employee_id', 

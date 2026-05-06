@@ -16,7 +16,7 @@
                     <!-- Alerts will be dynamically inserted here -->
                 </div>
                 
-                <form id="bank-account-form" autocomplete="off">
+                <form id="bank-account-form" autocomplete="off" method="post" action="<?= $adminLink . 'saveBankAccount/' . esc($employee->hash_id) ?>">
                     <?= csrf_field() ?>
                     
                     <div class="mb-3">
@@ -66,80 +66,3 @@
         </div>
     </div>
 </div>
-
-<script>
-    document.getElementById('bank-account-form').addEventListener('submit', function(e) {
-        e.preventDefault();
-        
-        const saveButton = document.getElementById('save-button');
-        const saveText = document.getElementById('save-text');
-        const saveSpinner = document.getElementById('save-spinner');
-        
-        saveButton.disabled = true;
-        saveText.textContent = 'Saving...';
-        saveSpinner.classList.remove('d-none');
-        
-        const formData = new FormData(this);
-        
-        fetch('<?= $adminLink . 'saveBankAccount/' . esc($employee->hash_id) ?>', {
-            method: 'POST',
-            body: formData,
-            headers: {
-                'X-Requested-With': 'XMLHttpRequest'
-            }
-        })
-        .then(response => response.json())
-        .then(data => {
-            saveButton.disabled = false;
-            saveText.textContent = 'Save';
-            saveSpinner.classList.add('d-none');
-            
-            const alertContainer = document.getElementById('alert-container');
-            alertContainer.innerHTML = '';
-            
-            if (data.success) {
-                alertContainer.innerHTML = `
-                    <div class="alert alert-success alert-dismissible fade show" role="alert">
-                        ${data.message}
-                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-                    </div>
-                `;
-                
-                setTimeout(() => {
-                    closeModal();
-                          if (typeof window.parent.loadBankAccounts === 'function') {
-                        window.parent.loadBankAccounts();
-                    } else if (typeof parent.loadBankAccounts === 'function') {
-                        parent.loadBankAccounts();
-                    } else if (typeof loadBankAccounts === 'function') {
-                        loadBankAccounts();
-                    }
-                }, 1500);
-            } else {
-                alertContainer.innerHTML = `
-                    <div class="alert alert-danger alert-dismissible fade show" role="alert">
-                        ${data.error || 'An error occurred'}
-                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-                    </div>
-                `;
-            }
-        })
-        .catch(error => {
-            saveButton.disabled = false;
-            saveText.textContent = 'Save';
-            saveSpinner.classList.add('d-none');
-            
-            const alertContainer = document.getElementById('alert-container');
-            alertContainer.innerHTML = `
-                <div class="alert alert-danger alert-dismissible fade show" role="alert">
-                    Network error. Please try again.
-                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-                </div>
-            `;
-            
-            console.error('Error:', error);
-        });
-    });
-
- 
-</script>

@@ -20,6 +20,8 @@ class EmployeePositionsModel extends Model
         'end_date',
         'is_current',
         'reason',
+        'changed_by',
+        'changed_at',
     ];
     protected $useTimestamps    = true;
     protected $createdField     = 'created_at';

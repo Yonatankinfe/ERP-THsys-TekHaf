@@ -228,7 +228,7 @@ class MaintenanceRequestController extends AdminController
         $vehiclesModel = new VehiclesModel();
 
         $user = $userModel->orderBy('first_name', 'asc')->findAll();
-        $vehicles = $vehiclesModel->orderBy('vehicle_type', 'asc')->findAll();
+        $vehicles = $vehiclesModel->getAllVehicles();
 
         $orderNumber = $this->generateOrderNumber();
 
@@ -706,7 +706,7 @@ class MaintenanceRequestController extends AdminController
                 // 3. Update maintenance request with Final Approval details
                 $maintenanceRequestModel->update($request->id, [
                     'status'                  => 'completed',
-                    'end_date'                => $today,
+                    'end_date'                => $now,
                     'inspection_date'         => $now,
                     'completion_confirmed_by' => $currentUserId,
                     'inspected_by'            => $currentUserId
@@ -916,6 +916,12 @@ class MaintenanceRequestController extends AdminController
                 'success' => false,
                 'errors' => $activityModel->errors(), // Debugging database errors
             ]);
+        }
+
+        if($insertStatus) {
+
+        echo '<input hx-swap-oob="true" type="number" name="unit_cost" id="unit_cost" class="form-control" value="0.00">';
+        echo '<textarea hx-swap-oob="true" name="description" id="description" class="form-control"></textarea>';
         }
 
         echo alert('primary', "$message");

@@ -9,7 +9,7 @@ class LeaveBalanceModel extends Model
     protected $table          = 'leave_balances';
     protected $primaryKey     = 'id';
     protected $returnType     = 'object';
-    protected $useSoftDeletes = true;
+    protected $useSoftDeletes = false;
 
     protected $allowedFields = [
         'id',

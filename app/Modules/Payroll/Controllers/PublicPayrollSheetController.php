@@ -36,6 +36,36 @@ class PublicPayrollSheetController extends BaseController
         $sheets = $payrollSheetsModel->getWithDetails($period->id, $selectedBranchId > 0 ? $selectedBranchId : null);
         $sheets = $this->filterOutOnholdSheets($sheets);
 
+        $sheetIds = array_values(array_filter(array_map(static function ($sheet) {
+            if (is_object($sheet)) {
+                return (int) ($sheet->id ?? 0);
+            }
+            if (is_array($sheet)) {
+                return (int) ($sheet['id'] ?? 0);
+            }
+            return 0;
+        }, $sheets)));
+
+        $benefitTypes = $payrollSheetsModel->getBenefitTypeNamesFromSnapshots($sheetIds);
+        $benefitSnapshots = $payrollSheetsModel->getBenefitSnapshotsForSheets($sheetIds);
+        $benefitsBySheetId = [];
+        $benefitTotalsBySheetId = [];
+        foreach ($benefitSnapshots as $row) {
+            $sheetId = (int) ($row->payroll_sheet_id ?? 0);
+            if ($sheetId < 1) {
+                continue;
+            }
+
+            $name = (string) ($row->benefit_name ?? '');
+            $amount = (float) ($row->amount ?? 0);
+            if ($name === '') {
+                continue;
+            }
+
+            $benefitsBySheetId[$sheetId][$name] = ($benefitsBySheetId[$sheetId][$name] ?? 0) + $amount;
+            $benefitTotalsBySheetId[$sheetId] = ($benefitTotalsBySheetId[$sheetId] ?? 0) + $amount;
+        }
+
         $branchesModel = model(BranchesModel::class);
         $branches = $branchesModel->getBranchesForDropdown();
         $branchNameById = [];
@@ -53,6 +83,9 @@ class PublicPayrollSheetController extends BaseController
             'branchNameById' => $branchNameById,
             'branches' => $branches,
             'selectedBranchId' => $selectedBranchId,
+            'benefitTypes' => $benefitTypes,
+            'benefitsBySheetId' => $benefitsBySheetId,
+            'benefitTotalsBySheetId' => $benefitTotalsBySheetId,
         ]);
     }
 }

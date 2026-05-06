@@ -17,7 +17,9 @@
 <input type="text" class="form-control itemremark" name="itemremark[<?= esc($index) ?>]" id="itemremark_<?= esc($index) ?>" placeholder="<?= lang('Purchasing.labelPurposeOfItemOrRemark') ?>" value="">
  
 </div> 
-
-
-<div class="col-md-1 mb-2"> <span class="text-danger" onclick="this.closest('.row').remove();"><span class="fas fa-trash-alt"></span></span></div>
+<div class="col-md-1 mb-2">
+<button type="button" class="btn btn-sm btn-danger remove-row" onclick="this.closest('.tr_input').remove();">
+            <span class="fas fa-trash-alt"></span>
+</button>   
+</div>
 </div>

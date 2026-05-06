@@ -12,7 +12,7 @@ class EmployeesEducationHistoryModel extends Model
     protected $table          = 'education_history_employees';
     protected $primaryKey     = 'id';
     protected $returnType     = 'object'; // default array
-    protected $useSoftDeletes = true;
+    protected $useSoftDeletes = false;
 
     // should match the categories rule in_list
     public $employeeCategories   = [];

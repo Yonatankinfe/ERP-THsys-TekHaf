@@ -11,19 +11,28 @@
             <p class="text-muted mb-0"><?= lang('WorkEntries.manageWorkEntries') ?></p>
         </div>
         <div class="d-flex gap-2">
-            
-            <button type="button" class="btn btn-outline-primary rounded-pill" onclick="loadGenerateModal()">
-                <i data-lucide="plus" class="me-2"></i><?= lang('WorkEntries.generateWorkEntries') ?>
-            </button>
-            <button type="button" class="btn btn-outline-primary rounded-pill" onclick="loadImportModal()">
-                <i data-lucide="upload" class="me-1" style="width: 16px; height: 16px;"></i>
-                <?= lang('WorkEntries.importAttendance') ?>
-            </button>
-            <button type="button" class="btn btn-outline-primary rounded-pill" onclick="loadMassApproveModal()">
-                <i data-lucide="check-check" class="me-1" style="width: 16px; height: 16px;"></i>
-                Mass Approve
-            </button>
-
+            <?php if (auth()->user()->can('workentries.create')): ?>
+                <button type="button" class="btn btn-outline-primary rounded-pill" onclick="loadGenerateModal()">
+                    <i data-lucide="plus" class="me-2"></i><?= lang('WorkEntries.generateWorkEntries') ?>
+                </button>
+                <button type="button" class="btn btn-outline-primary rounded-pill" onclick="loadRegenerateModal()">
+                    <i data-lucide="refresh-ccw" class="me-2"></i>Regenerate
+                </button>
+                <button type="button" class="btn btn-outline-primary rounded-pill" onclick="loadImportModal()">
+                    <i data-lucide="upload" class="me-1" style="width: 16px; height: 16px;"></i>
+                    <?= lang('WorkEntries.importAttendance') ?>
+                </button>
+            <?php endif; ?>
+            <?php if (auth()->user()->can('workentries.approve')): ?>
+                <button type="button" class="btn btn-outline-primary rounded-pill" onclick="loadMassApproveModal()">
+                    <i data-lucide="check-check" class="me-1" style="width: 16px; height: 16px;"></i>
+                    Mass Approve
+                </button>
+                <button type="button" class="btn btn-outline-danger rounded-pill" onclick="loadMassUnapproveModal()">
+    <i data-lucide="rotate-ccw" class="me-1" style="width: 16px; height: 16px;"></i>
+    Mass Unapprove
+</button>
+            <?php endif; ?>
         </div>
     </div>
 </x-page-head>
@@ -169,12 +178,14 @@
         </div>
 
         <!-- Department Filter -->
-        <div class="col-md-3">
-            <label for="departmentFilter" class="form-label small text-muted mb-1"><?= lang('WorkEntries.department') ?></label>
-            <select class="form-select form-select-sm" id="departmentFilter" onchange="filterCalendar()">
-                <option value=""><?= lang('WorkEntries.allDepartments') ?></option>
-            </select>
-        </div>
+        <?php if (auth()->user()->can('workentries.all_access')): ?>
+            <div class="col-md-3">
+                <label for="departmentFilter" class="form-label small text-muted mb-1"><?= lang('WorkEntries.department') ?></label>
+                <select class="form-select form-select-sm" id="departmentFilter" onchange="filterCalendar()">
+                    <option value=""><?= lang('WorkEntries.allDepartments') ?></option>
+                </select>
+            </div>
+        <?php endif; ?>
 
         <!-- Attendance Filter -->
         <div class="col-md-3">
@@ -372,6 +383,58 @@ function loadGenerateModal() {
         });
 }
 
+function loadRegenerateModal() {
+    const month = document.getElementById('calendarMonth').value;
+    const year  = document.getElementById('calendarYear').value;
+
+    fetch('<?= $adminLink ?>regenerate-modal?year=' + year + '&month=' + month)
+        .then(response => response.text())
+        .then(html => {
+            const container = document.getElementById('modals-container');
+
+            document.querySelectorAll('#modal, #modal-backdrop').forEach(function (el) {
+                el.remove();
+            });
+
+            container.innerHTML = html;
+
+            const scripts = container.querySelectorAll('script');
+            scripts.forEach(script => {
+                if (script.src) {
+                    script.remove();
+                    return;
+                }
+
+                if (script.textContent && script.textContent.indexOf('function newXHR') !== -1) {
+                    script.remove();
+                    return;
+                }
+
+                const newScript = document.createElement('script');
+                newScript.textContent = script.textContent;
+                document.body.appendChild(newScript);
+                script.remove();
+            });
+
+            if (typeof lucide !== 'undefined') {
+                lucide.createIcons();
+            }
+
+            const modal = document.getElementById('modal');
+            const backdrop = document.getElementById('modal-backdrop');
+            if (modal) {
+                modal.classList.add('show');
+            }
+            if (backdrop) {
+                backdrop.classList.add('show');
+            }
+        })
+        .catch(error => {
+            console.error('Error loading modal:', error);
+            showToast('Error loading modal', 'error');
+        });
+}
+
 function loadMassApproveModal() {
     const month = document.getElementById('calendarMonth').value;
     const year  = document.getElementById('calendarYear').value;
@@ -423,7 +486,47 @@ function loadMassApproveModal() {
             showToast('Error loading modal', 'error');
         });
 }
+function loadMassUnapproveModal() {
+    const month = document.getElementById('calendarMonth').value;
+    const year  = document.getElementById('calendarYear').value;
 
+    fetch('<?= $adminLink ?>mass-unapprove-modal?year=' + year + '&month=' + month)
+        .then(response => response.text())
+        .then(html => {
+            const container = document.getElementById('modals-container');
+
+            document.querySelectorAll('#modal, #modal-backdrop').forEach(function (el) {
+                el.remove();
+            });
+
+            container.innerHTML = html;
+
+            const scripts = container.querySelectorAll('script');
+            scripts.forEach(script => {
+                if (script.src) {
+                    script.remove();
+                    return;
+                }
+                const newScript = document.createElement('script');
+                newScript.textContent = script.textContent;
+                document.body.appendChild(newScript);
+                script.remove();
+            });
+
+            if (typeof lucide !== 'undefined') {
+                lucide.createIcons();
+            }
+
+            const modal = document.getElementById('modal');
+            const backdrop = document.getElementById('modal-backdrop');
+            if (modal) modal.classList.add('show');
+            if (backdrop) backdrop.classList.add('show');
+        })
+        .catch(error => {
+            console.error('Error loading modal:', error);
+            showToast('Error loading modal', 'error');
+        });
+}
 function loadEmployeeApproveModal(employeeId) {
     const month = document.getElementById('calendarMonth').value;
     const year  = document.getElementById('calendarYear').value;
@@ -525,6 +628,10 @@ function showToast(message, type = 'info') {
 function loadCalendarData() {
     const month = document.getElementById('calendarMonth').value;
     const year = document.getElementById('calendarYear').value;
+    const employeeSearch = document.getElementById('employeeSearch').value.toLowerCase();
+    const departmentFilterEl = document.getElementById('departmentFilter');
+    const departmentFilter = departmentFilterEl ? departmentFilterEl.value : '';
+    const attendanceFilter = document.getElementById('attendanceFilter').value;
 
     document.getElementById('calendar-container').innerHTML = `
         <div class="text-center py-5">
@@ -542,6 +649,14 @@ function loadCalendarData() {
             if (typeof lucide !== 'undefined') {
                 lucide.createIcons();
             }
+
+            document.getElementById('employeeSearch').value = employeeSearch;
+            if (departmentFilterEl) {
+                departmentFilterEl.value = departmentFilter;
+            }
+            document.getElementById('attendanceFilter').value = attendanceFilter;
+
+            filterCalendar();
         })
         .catch(error => {
             console.error('Error loading calendar:', error);
@@ -643,7 +758,8 @@ function loadImportModal() {
 
 function filterCalendar() {
     const employeeSearch = document.getElementById('employeeSearch').value.toLowerCase();
-    const departmentFilter = document.getElementById('departmentFilter').value;
+    const departmentFilterEl = document.getElementById('departmentFilter');
+    const departmentFilter = departmentFilterEl ? departmentFilterEl.value : '';
     const attendanceFilter = document.getElementById('attendanceFilter').value;
     
     const employeeRows = document.querySelectorAll('.employee-row');
@@ -730,7 +846,10 @@ function checkCellAttendance(cell, attendanceFilter) {
 
 function clearFilters() {
     document.getElementById('employeeSearch').value = '';
-    document.getElementById('departmentFilter').value = '';
+    const departmentFilterEl = document.getElementById('departmentFilter');
+    if (departmentFilterEl) {
+        departmentFilterEl.value = '';
+    }
     document.getElementById('attendanceFilter').value = '';
     
     const employeeRows = document.querySelectorAll('.employee-row');
@@ -738,12 +857,19 @@ function clearFilters() {
         row.style.display = '';
     });
     
-    document.getElementById('filterSummary').style.display = 'none';
+    const filterSummary = document.getElementById('filterSummary');
+    if (filterSummary) {
+        filterSummary.style.display = 'none';
+    }
 }
 
 function updateFilterSummary(visibleCount, totalCount) {
     const filterSummary = document.getElementById('filterSummary');
     const filterSummaryText = document.getElementById('filterSummaryText');
+
+    if (!filterSummary || !filterSummaryText) {
+        return;
+    }
     
     if (visibleCount < totalCount) {
         filterSummaryText.textContent = `<?= lang('WorkEntries.showingEmployees') ?>`.replace(':visible', visibleCount).replace(':total', totalCount);
@@ -757,6 +883,9 @@ function loadDepartments() {
     const departments = <?= json_encode($departments ?? []) ?>;
     
     const departmentFilter = document.getElementById('departmentFilter');
+    if (!departmentFilter) {
+        return;
+    }
     departments.forEach(dept => {
         const option = document.createElement('option');
         option.value = dept.id;

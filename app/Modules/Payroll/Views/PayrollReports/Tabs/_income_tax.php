@@ -46,10 +46,10 @@
                             <td><?= $index + 1 ?></td>
                             <td>
                                 <?php
-                                    $fatherPart = trim((string) ($sheet->last_name ?? ($sheet->father_name ?? '')));
-                                    $grandPart  = trim((string) ($sheet->grand_father_name ?? ''));
+                                    $fatherPart = trim((string) strtoupper($sheet->last_name ?? ($sheet->father_name ?? '')));
+                                    $grandPart  = trim((string) strtoupper($sheet->grand_father_name ?? ''));
 
-                                    $nameParts = [trim((string) ($sheet->first_name ?? ''))];
+                                    $nameParts = [trim((string) strtoupper($sheet->first_name ?? ''))];
                                     if ($fatherPart !== '') {
                                         $nameParts[] = $fatherPart;
                                     }

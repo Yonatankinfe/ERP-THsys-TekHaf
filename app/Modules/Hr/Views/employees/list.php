@@ -549,12 +549,12 @@ $(document).ready(function() {
             if (deptEl && !deptEl.tomselect) {
                 departmentTS = new TomSelect(deptEl, {
                     controlClass: 'ts-control form-control',
-                    copyClassesToDropdown: false,
-                    dropdownClass: 'ts-dropdown',
-                    optionClass: 'ts-option',
+                     copyClassesToDropdown: false,
+                    // dropdownClass: 'ts-dropdown',
+                    // optionClass: 'ts-option',
                     plugins: ['clear_button'],
                     maxOptions: 1500,
-                    searchField: ['text'],
+                    // searchField: ['text'],
                     sortField: [{field: 'text', direction: 'asc'}],
                     placeholder: deptEl.getAttribute('placeholder') || 'All Departments'
                 });
@@ -607,9 +607,9 @@ function renderEmployeeName(data, type, row) {
 
     return `
         <div class="d-flex align-items-center">
-            <div class="rounded-circle fw-bold bg-light text-secondary me-3 d-flex align-items-center justify-content-center" style="width:48px;height:48px;font-size:1.1rem;">${initials}</div>
+            <div class="rounded-circle fw-medium bg-light text-primary me-3 d-flex align-items-center justify-content-center" style="width:48px;height:48px;font-size:1.1rem;">${initials}</div>
             <div>
-                <a href="<?= $adminLink ?>show/${row.hash_id}" class="fw-medium text-dark">${fullNameUpper}</a>
+                <a href="<?= $adminLink ?>show/${row.hash_id}" class="fw-medium text-primary">${fullNameUpper}</a>
                 <div class="small text-muted"> ${row.employee_code || ''}</div>
                 <div class="small text-muted"> ${row.cell_phone || ''} ${row.email || ''}</div>
             </div>
