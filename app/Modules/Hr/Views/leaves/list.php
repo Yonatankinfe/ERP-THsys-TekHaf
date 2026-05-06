@@ -614,12 +614,12 @@ $userModel = new UserModel();
         // Initialize DataTable
         const leavesTable = $('#leaves-table').DataTable({
             "searching": true,
-            "dom": 'lrtip', // Hides default search box
-            "responsive": true,
+            "dom": 'lrtip', 
+            "responsive": false,
             "autoWidth": false,
             "pageLength": 10,
             "columnDefs": [{
-                "orderable": false, // Disable sorting on Actions column
+                "orderable": false, 
                 "targets": 6
             }]
         });
@@ -627,7 +627,7 @@ $userModel = new UserModel();
         const statusTable = $('#leave-status-table').DataTable({
             "searching": true,
             "dom": 'lrtip',
-            "responsive": true,
+            "responsive": false,
             "autoWidth": false,
             "pageLength": 10,
             "language": {

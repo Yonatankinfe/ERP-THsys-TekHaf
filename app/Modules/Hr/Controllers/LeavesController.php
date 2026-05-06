@@ -884,7 +884,6 @@ class LeavesController extends AdminController
 
 
 
-
         $departmentHeadFullname = 'N/B';
 
         if ($employee->department_id) {
@@ -1599,68 +1598,90 @@ class LeavesController extends AdminController
      */
     public function editRequest($hash_id)
     {
-        $userId = auth()->user()->id;
+        $isHtmx = $this->request->getHeaderLine('HX-Request') === 'true';
+        $userId  = auth()->user()->id;
+
         $leave = $this->leavesModel->getLeaveByHashId($hash_id);
         if (!$leave) {
+            if ($isHtmx) {
+                echo alert('danger', lang('Hr.leaveNotFound'));
+                exit();
+            }
             return redirect()->to($this->adminLink)->with('error', lang('Hr.leaveNotFound'));
         }
 
         $employee = $this->employeesModel->getEmployeeById($leave->employee_id);
-    
         if (!$employee) {
+            if ($isHtmx) {
+                echo alert('danger', lang('Hr.employeeNotFound'));
+                exit();
+            }
             return redirect()->to($this->adminLink)->with('error', lang('Hr.employeeNotFound'));
         }
 
-        $leaveBalance = $this->leaveBalanceModel->getLatestBalanceForEmployee($employee->id);
-        
+        $leaveTypeId          = $this->request->getPost('leave_type');
+        $askedDays            = $this->request->getPost('days_needed');
+        $leaveType            = $this->leaveTypeModel->find($leaveTypeId);
+        $leaveTypeDisplayName = $leaveType->name ?? 'Leave';
+
         $employeeUser = $this->userModel->find($employee->user_id);
         $employeeName = $employeeUser
             ? trim(($employeeUser->first_name ?? '') . ' ' . ($employeeUser->last_name ?? ''))
             : 'N/A';
 
-        $leaveTypeId = $this->request->getPost('leave_type');
-        $askedDays = $this->request->getPost('days_needed');
-
-        $leaveType = $this->leaveTypeModel->find($leaveTypeId);
-        $leaveTypeDisplayName = $leaveType->name ?? 'Leave';
-        
-        // Prepare leave data
         $leaveData = [
-            'employee_id' => $employee->id,
+            'employee_id'   => $employee->id,
             'leave_type_id' => $leaveTypeId,
-            'days_needed' => $askedDays,
-            'start_date' => $this->request->getPost('start_date'),
-            'end_date' => $this->request->getPost('end_date'),
-            'return_date' => $this->request->getPost('return_date'),
-            'phone_number' => $this->request->getPost('phone_number'),
-            'city' => $this->request->getPost('city'),
-            'reason' => $this->request->getPost('reason'),
+            'days_needed'   => $askedDays,
+            'start_date'    => $this->request->getPost('start_date'),
+            'end_date'      => $this->request->getPost('end_date'),
+            'return_date'   => $this->request->getPost('return_date'),
+            'phone_number'  => $this->request->getPost('phone_number'),
+            'city'          => $this->request->getPost('city'),
+            'reason'        => $this->request->getPost('reason'),
             'kebele_wereda' => $this->request->getPost('kebele_wereda'),
-            'house_number' => $this->request->getPost('house_number'),
-            'status' => 'draft',
-            'approver_id' => $employee->supervisor_id,
-            'updated_by' => $userId,
+            'house_number'  => $this->request->getPost('house_number'),
+            'status'        => 'draft',
+            'approver_id'   => $employee->supervisor_id,
+            'updated_by'    => $userId,
         ];
 
         if (!$this->leavesModel->update($leave->id, $leaveData)) {
+            if ($isHtmx) {
+                echo alert('danger', lang('Hr.leaveRequestFailed'));
+                exit();
+            }
             return redirect()->to($this->adminLink)->with('error', lang('Hr.leaveRequestFailed'));
         }
 
-        $leaveId = $leave->id;
-
         // Determine if special leave type
-        $leaveTypeName = strtolower($leaveType->name);
+        $leaveTypeName = strtolower($leaveType->name ?? '');
         $specialLeaves = ['sick leave', 'court leave', 'exam leave'];
-        $isSpecial = in_array($leaveTypeName, $specialLeaves);
 
-        if ($isSpecial) {
-            $result = $this->handleSpecialLeaveDocuments($leaveId, $leaveTypeName, $employeeName, $leaveTypeDisplayName);
-            
+        if (in_array($leaveTypeName, $specialLeaves)) {
+            $result = $this->handleSpecialLeaveDocuments($leave->id, $leaveTypeName, $employeeName, $leaveTypeDisplayName);
             if (!$result['success']) {
-                // Rollback leave update
-                $this->leavesModel->delete($leaveId);
+                $this->leavesModel->delete($leave->id);
+                if ($isHtmx) {
+                    echo alert('danger', $result['message']);
+                    exit();
+                }
                 return redirect()->to($this->adminLink)->with('error', $result['message']);
             }
+        }
+
+        // SUCCESS
+        if ($isHtmx) {
+            echo alert('primary', lang('Hr.leaveRequestSaveToDraft'));
+
+            echo '<script>
+                setTimeout(() => {
+                    closeModal();
+                    htmx.trigger(document.getElementById("leave-list"), "refreshLeaveList");
+                }, 1100);
+            </script>';
+
+            exit();
         }
 
         return redirect()->to($this->adminLink)->with('message', lang('Hr.leaveRequestSaveToDraft'));

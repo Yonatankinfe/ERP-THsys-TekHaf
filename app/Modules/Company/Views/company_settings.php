@@ -1081,8 +1081,7 @@
                 <thead>
                     <tr>
                         <th class="px-4 py-3">Holiday Name</th>
-                        <th class="px-4 py-3">Start Date</th>
-                        <th class="px-4 py-3">End Date</th>
+                        <th class="px-4 py-3">Date</th>
                         <th class="px-4 py-3">Year</th>
                         <th class="px-4 py-3">Type</th>
                         <th class="px-4 py-3">Description</th>
@@ -1090,123 +1089,71 @@
                     </tr>
                 </thead>
                 <tbody>
-                    <!-- Mock data for holidays -->
+                <?php if (! empty($holidaysModel)) : ?>
+                    <?php foreach ($holidaysModel as $holiday) : ?>
+                        <?php
+                            // Format a single date (e.g., "January 1, 2025")
+                            $dateFormatted = date('F j, Y', strtotime($holiday->date));
+                            $year = date('Y', strtotime($holiday->date));
+                            // Map type to badge class
+                            $badgeClass = match ($holiday->type) {
+                                'national'  => 'bg-primary',
+                                'religion' => 'bg-success',
+                                'public'    => 'bg-info',
+                                default     => 'bg-secondary',
+                            };
+                        ?>
+                        <tr>
+                            <td class="px-4 py-2">
+                                <div class="fw-medium"><?= esc($holiday->name) ?></div>
+                            </td>
+                            <td class="px-4 py-2"><?= esc($dateFormatted) ?></td>
+                            <td class="px-4 py-2"><?= esc($year) ?></td>
+                            <td class="px-4 py-2">
+                                <span class="badge <?= $badgeClass ?>"><?= esc(ucfirst($holiday->type)) ?></span>
+                            </td>
+                            <td class="px-4 py-2"><?= esc($holiday->description) ?></td>
+                            <td class="px-4 py-2 text-end">
+                                <div class="dropdown">
+                                    <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                                        <i class="fas fa-ellipsis-h"></i>
+                                    </button>
+                                    <ul class="dropdown-menu">
+                                        <li>
+                                            <a class="dropdown-item" href="#"
+                                            hx-get="<?= url_to('edit-holiday', $holiday->hash_id ) ?>"
+                                            hx-target="#modals-container"
+                                            hx-trigger="click"
+                                            hx-swap="innerHTML"
+                                            _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
+                                            Edit
+                                            </a>
+                                        </li>
+                                        <li><hr class="dropdown-divider"></li>
+                                        <li>
+                                            <a class="dropdown-item text-danger" href="#"
+                                            hx-get="<?= url_to('delete-holiday', $holiday->hash_id) ?>"
+                                            hx-target="#modals-container"
+                                            hx-trigger="click"
+                                            hx-swap="innerHTML"
+                                            _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
+                                            Delete
+                                            </a>
+                                        </li>
+                                    </ul>
+                                </div>
+                            </td>
+                        </tr>
+                    <?php endforeach; ?>
+                <?php else : ?>
                     <tr>
-                        <td class="px-4 py-2">
-                            <div class="fw-medium">New Year's Day</div>
-                        </td>
-                        <td class="px-4 py-2">January 1</td>
-                        <td class="px-4 py-2">January 1</td>
-                        <td class="px-4 py-2">2024</td>
-                        <td class="px-4 py-2">
-                            <span class="badge bg-primary">National</span>
-                        </td>
-                        <td class="px-4 py-2">Celebration of the new year</td>
-                        <td class="px-4 py-2 text-end">
-                            <div class="dropdown">
-                                <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
-                                    <i class="fas fa-ellipsis-h"></i>
-                                </button>
-                                <ul class="dropdown-menu">
-                                    <li><a class="dropdown-item" href="#"><i class="fas fa-edit me-2"></i>Edit</a></li>
-                                    <li><a class="dropdown-item text-danger" href="#"><i class="fas fa-trash me-2"></i>Delete</a></li>
-                                </ul>
-                            </div>
+                        <td colspan="6" class="text-center py-4 text-muted">
+                            <i class="fas fa-calendar-alt fa-2x mb-2"></i>
+                            <p>No holidays found. Click "Add" to create one.</p>
                         </td>
                     </tr>
-                    <tr>
-                        <td class="px-4 py-2">
-                            <div class="fw-medium">Good Friday</div>
-                        </td>
-                        <td class="px-4 py-2">April 7</td>
-                        <td class="px-4 py-2">April 7</td>
-                        <td class="px-4 py-2">2024</td>
-                        <td class="px-4 py-2">
-                            <span class="badge bg-success">Religious</span>
-                        </td>
-                        <td class="px-4 py-2">Christian holiday commemorating the crucifixion of Jesus</td>
-                        <td class="px-4 py-2 text-end">
-                            <div class="dropdown">
-                                <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
-                                    <i class="fas fa-ellipsis-h"></i>
-                                </button>
-                                <ul class="dropdown-menu">
-                                    <li><a class="dropdown-item" href="#"><i class="fas fa-edit me-2"></i>Edit</a></li>
-                                    <li><a class="dropdown-item text-danger" href="#"><i class="fas fa-trash me-2"></i>Delete</a></li>
-                                </ul>
-                            </div>
-                        </td>
-                    </tr>
-                    <tr>
-                        <td class="px-4 py-2">
-                            <div class="fw-medium">Easter Monday</div>
-                        </td>
-                        <td class="px-4 py-2">April 10</td>
-                        <td class="px-4 py-2">April 10</td>
-                        <td class="px-4 py-2">2024</td>
-                        <td class="px-4 py-2">
-                            <span class="badge bg-success">Religious</span>
-                        </td>
-                        <td class="px-4 py-2">Day after Easter Sunday</td>
-                        <td class="px-4 py-2 text-end">
-                            <div class="dropdown">
-                                <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
-                                    <i class="fas fa-ellipsis-h"></i>
-                                </button>
-                                <ul class="dropdown-menu">
-                                    <li><a class="dropdown-item" href="#"><i class="fas fa-edit me-2"></i>Edit</a></li>
-                                    <li><a class="dropdown-item text-danger" href="#"><i class="fas fa-trash me-2"></i>Delete</a></li>
-                                </ul>
-                            </div>
-                        </td>
-                    </tr>
-                    <tr>
-                        <td class="px-4 py-2">
-                            <div class="fw-medium">Labor Day</div>
-                        </td>
-                        <td class="px-4 py-2">May 1</td>
-                        <td class="px-4 py-2">May 1</td>
-                        <td class="px-4 py-2">2024</td>
-                        <td class="px-4 py-2">
-                            <span class="badge bg-info">Public</span>
-                        </td>
-                        <td class="px-4 py-2">International Workers' Day</td>
-                        <td class="px-4 py-2 text-end">
-                            <div class="dropdown">
-                                <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
-                                    <i class="fas fa-ellipsis-h"></i>
-                                </button>
-                                <ul class="dropdown-menu">
-                                    <li><a class="dropdown-item" href="#"><i class="fas fa-edit me-2"></i>Edit</a></li>
-                                    <li><a class="dropdown-item text-danger" href="#"><i class="fas fa-trash me-2"></i>Delete</a></li>
-                                </ul>
-                            </div>
-                        </td>
-                    </tr>
-                    <tr>
-                        <td class="px-4 py-2">
-                            <div class="fw-medium">Independence Day</div>
-                        </td>
-                        <td class="px-4 py-2">May 28</td>
-                        <td class="px-4 py-2">May 28</td>
-                        <td class="px-4 py-2">2024</td>
-                        <td class="px-4 py-2">
-                            <span class="badge bg-primary">National</span>
-                        </td>
-                        <td class="px-4 py-2">National independence celebration</td>
-                        <td class="px-4 py-2 text-end">
-                            <div class="dropdown">
-                                <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
-                                    <i class="fas fa-ellipsis-h"></i>
-                                </button>
-                                <ul class="dropdown-menu">
-                                    <li><a class="dropdown-item" href="#"><i class="fas fa-edit me-2"></i>Edit</a></li>
-                                    <li><a class="dropdown-item text-danger" href="#"><i class="fas fa-trash me-2"></i>Delete</a></li>
-                                </ul>
-                            </div>
-                        </td>
-                    </tr>
-                </tbody>
+                <?php endif; ?>
+            </tbody>
             </table>
         </div>
     </div>
@@ -1257,7 +1204,7 @@
         const documentTypesTable = $('#document-types-table').DataTable({
             "searching": true,
             "dom": 'lrtip', // Hides the default search box, we have a custom one
-            "responsive": true,
+            "responsive": false,
             "autoWidth": false,
             "pageLength": 10,
             "columnDefs": [{
@@ -1282,7 +1229,7 @@
         const leaveTypesTable = $('#leave-types-table').DataTable({
             "searching": true,
             "dom": 'lrtip',
-            "responsive": true,
+            "responsive": false,
             "autoWidth": false,
             "pageLength": 10,
             "columnDefs": [{
@@ -1293,7 +1240,7 @@
         const workSettingsTable = $('#work-settings-table').DataTable({
             "searching": true,
             "dom": 'lrtip',
-            "responsive": true,
+            "responsive": false,
             "autoWidth": false,
             "pageLength": 10,
             "columnDefs": [{
@@ -1304,7 +1251,7 @@
         const companyDocumentsTable = $('#company-documents-table').DataTable({
             "searching": true,
             "dom": 'lrtip',
-            "responsive": true,
+            "responsive": false,
             "autoWidth": false,
             "pageLength": 10,
             "columnDefs": [{
@@ -1334,12 +1281,12 @@
         const holidaysTable = $('#holidays-table').DataTable({
             "searching": true,
             "dom": 'lrtip',
-            "responsive": true,
+            "responsive": false,
             "autoWidth": false,
             "pageLength": 10,
             "columnDefs": [{
                 "orderable": false,
-                "targets": 6
+                "targets": 5   // actions column (now index 5)
             }]
         });
 
@@ -1353,72 +1300,52 @@
         const holidaysFilterPanel = $('#holidays-filter-panel');
         const holidaysClearButton = $('#holidays-clear-filters-button');
 
+        // Year filter – column index 2
         $('#holidays-year-filter').on('change', function() {
+            holidaysTable.column(2).search(this.value).draw();
+        });
+
+        // Type filter – column index 3
+        $('#holidays-type-filter').on('change', function() {
             holidaysTable.column(3).search(this.value).draw();
         });
 
-        $('#holidays-type-filter').on('change', function() {
-            holidaysTable.column(4).search(this.value).draw();
-        });
-
-        let holidaysSpecificDate = null;
-        const holidaysMonthNames = [
-            "January", "February", "March", "April", "May", "June",
-            "July", "August", "September", "October", "November", "December"
-        ];
-
-        $.fn.dataTable.ext.search.push(function(settings, data) {
-            if (settings.nTable.id !== 'holidays-table') {
-                return true;
-            }
-
-            if (!holidaysSpecificDate) {
-                return true;
-            }
-
-            const parseMonthDay = (value) => {
-                const parts = value.trim().split(' ');
-                const monthIndex = holidaysMonthNames.indexOf(parts[0]);
-                const dayNumber = parseInt(parts[1], 10);
-                return new Date(holidaysSpecificDate.getFullYear(), monthIndex, dayNumber);
-            };
-
-            const selectedDate = holidaysSpecificDate;
-            const startDate = parseMonthDay(data[1]);
-            const endDate = parseMonthDay(data[2]);
-
-            return selectedDate >= startDate && selectedDate <= endDate;
-        });
-
+        // Start month filter – column index 1 (Date column)
         $('#holidays-start-month-filter').on('change', function() {
             if (this.value === '') {
                 holidaysTable.column(1).search('').draw();
             } else {
+                // Search for month name inside the formatted date (e.g., "January")
                 holidaysTable.column(1).search(this.value, true, false).draw();
             }
         });
 
-        $('#holidays-end-month-filter').on('change', function() {
-            if (this.value === '') {
-                holidaysTable.column(2).search('').draw();
-            } else {
-                holidaysTable.column(2).search(this.value, true, false).draw();
-            }
+        // Specific date filter using Flatpickr
+        let holidaysSpecificDate = null;
+
+        // Custom search function for exact date match (ignores time)
+        $.fn.dataTable.ext.search.push(function(settings, data) {
+            if (settings.nTable.id !== 'holidays-table') return true;
+            if (!holidaysSpecificDate) return true;
+
+            // data[1] contains the formatted date string, e.g. "January 1, 2025"
+            const rowDate = new Date(data[1]);
+            const selectedDate = new Date(holidaysSpecificDate);
+
+            // Compare year, month, day (ignore time)
+            return rowDate.toDateString() === selectedDate.toDateString();
         });
 
         // Initialize Flatpickr for specific date filter
         const specificDatePicker = flatpickr("#holidays-specific-date-filter", {
             dateFormat: "F j, Y",
             onChange: function(selectedDates, dateStr, instance) {
-                if (selectedDates.length > 0) {
-                    holidaysSpecificDate = selectedDates[0];
-                } else {
-                    holidaysSpecificDate = null;
-                }
+                holidaysSpecificDate = selectedDates.length ? selectedDates[0] : null;
                 holidaysTable.draw();
             }
         });
 
+        // Toggle filter panel
         const toggleHolidaysFilterPanel = (panel) => {
             panel.toggleClass('d-none');
         };
@@ -1428,13 +1355,15 @@
             toggleHolidaysFilterPanel(holidaysFilterPanel);
         });
 
+        // Clear all filters
         holidaysClearButton.on('click', function() {
             $('#search-holidays').val('');
             $('#holidays-year-filter').val('');
             $('#holidays-type-filter').val('');
             $('#holidays-start-month-filter').val('');
-            $('#holidays-end-month-filter').val('');
-            specificDatePicker.clear(); // Clear the Flatpickr date picker
+            // If your HTML still contains an end-month dropdown, clear it (optional)
+            // $('#holidays-end-month-filter').val('');
+            specificDatePicker.clear();
             holidaysSpecificDate = null;
             holidaysTable.search('').columns().search('').draw();
             holidaysTable.draw();

@@ -24,6 +24,17 @@ class HolidaysModel extends Model
         'deleted_at'
     ];
 
+    /**
+     * Get a holiday by its hash ID.
+      *
+      * @param string $hashId The hash ID of the holiday.
+      * @return object|null The holiday object if found, or null if not found.
+     */
+    public function getHolidayByHashId($hashId)
+    {
+        return $this->where('hash_id', $hashId)->first();
+    }
+
     protected $useTimestamps = true;
     protected $createdField = 'created_at';
     protected $updatedField = 'updated_at';
