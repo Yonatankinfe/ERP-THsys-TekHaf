@@ -474,6 +474,7 @@ $userModel = new UserModel();
                                         <label for="status-filter" class="form-label"><?= lang('Hr.approvalStatus') ?></label>
                                         <select id="status-filter" class="form-select">
                                             <option value=""><?= lang('Hr.anyStatus') ?></option>
+                                            <option value="draft"><?= lang('Hr.draft') ?></option>
                                             <option value="pending"><?= lang('Hr.pending') ?></option>
                                             <option value="approved"><?= lang('Hr.approved') ?></option>
                                             <option value="rejected"><?= lang('Hr.rejected') ?></option>
@@ -481,7 +482,7 @@ $userModel = new UserModel();
                                     </div>
                                 </div>
                                 <div class="d-flex justify-content-end gap-2 pt-4">
-                                    <button id="clear-filters-button" class="btn btn-light"><?= lang('Hr.clearFilters') ?></button>
+                                    <button id="clear-filters-button" class="btn btn-light rounded-pill"><?= lang('Hr.clearFilters') ?></button>
                                 </div>
                             </div>
                         </div>
@@ -499,6 +500,7 @@ $userModel = new UserModel();
                         <th class="px-4 py-3"><?= lang('Hr.startDate') ?></th>
                         <th class="px-4 py-3"><?= lang('Hr.endDate') ?></th>
                         <th class="px-4 py-3"><?= lang('Hr.returningDate') ?></th>
+                        <th class="px-4 py-3"><?= lang('Hr.totalDaysNeeded') ?></th>
                         <th class="px-4 py-3"><?= lang('Hr.status') ?></th>
                         <th class="px-4 py-3 text-end"><?= lang('Hr.actions') ?></th>
                     </tr>
@@ -515,6 +517,7 @@ $userModel = new UserModel();
                                 <td class="px-4 py-2"><?= !empty($leaveItem->start_date) ? date('M j, Y', strtotime($leaveItem->start_date)) : 'N/A' ?></td>
                                 <td class="px-4 py-2"><?= !empty($leaveItem->end_date) ? date('M j, Y', strtotime($leaveItem->end_date)) : 'N/A' ?></td>
                                 <td class="px-4 py-2"><?= !empty($leaveItem->return_date) ? date('M j, Y', strtotime($leaveItem->return_date)) : 'N/A' ?></td>
+                                <td class="px-4 py-2"><?= !empty($leaveItem->days_needed) ? $leaveItem->days_needed : 'N/A' ?></td>
 
                                 <td class="px-4 py-2">
                                     <?php
@@ -534,64 +537,62 @@ $userModel = new UserModel();
                                 <td class="text-end px-4 py-2">
 
                                   
-                                    <div class="btn-group">
-                                        <button type="button" class="btn btn-sm btn-light dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
-                                            <i class="fas fa-ellipsis-h"></i>
-                                        </button>
-                                        <ul class="dropdown-menu dropdown-menu-end">
-                                            <?php if ($leaveItem->status === 'draft'): ?>
-                                                <li>
-                                                    <a class="dropdown-item" style="cursor: pointer;" 
-                                                        hx-get="<?= $adminLink . 'showLeave/' . esc($leaveItem->hash_id) ?>"
-                                                        hx-target="#modals-container"
-                                                        hx-trigger="click"
-                                                        hx-swap="innerHTML"
-                                                        _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop"
-                                                        >
-                                                        <?= lang('Hr.show') ?>
-                                                    </a>
-                                                </li>
-                                                <li><hr class="dropdown-divider"></li>
-                                                <li>
-                                                    <a class="dropdown-item"  style="cursor: pointer;"
-                                                        hx-get="<?= $adminLink . 'editLeave/' . esc($leaveItem->hash_id) ?>"
-                                                        hx-target="#modals-container"
-                                                        hx-trigger="click"
-                                                        hx-swap="innerHTML"
-                                                        _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop"
-                                                        >
-                                                        <?= lang('Hr.edit') ?>
-                                                    </a>
-                                                </li>
-                                                <li><hr class="dropdown-divider"></li>
-                                                <li>
-                                                    <a class="dropdown-item" style="cursor: pointer;"
-                                                        hx-get="<?= $adminLink . 'request-approvalfrom/' . esc($leaveItem->hash_id) ?>"
-                                                        hx-target="#modals-container"
-                                                        hx-trigger="click"
-                                                        hx-swap="innerHTML"
-                                                         _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">    
-                                                    <?= lang('Hr.request') ?>
-                                                    </a>
-                                                </li>
-                                  
+                                   <div class="dropdown">
+                                    <button class="btn btn-default btn-sm dropdown-toggle btn-3-dots" data-bs-toggle="dropdown"></button>
+                                    <ul class="dropdown-menu">
+                                        <?php if ($leaveItem->status === 'draft'): ?>
+                                            <li>
+                                                <a class="dropdown-item" style="cursor: pointer;" 
+                                                    hx-get="<?= $adminLink . 'showLeave/' . esc($leaveItem->hash_id) ?>"
+                                                    hx-target="#modals-container"
+                                                    hx-trigger="click"
+                                                    hx-swap="innerHTML"
+                                                    _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop"
+                                                    >
+                                                    <?= lang('Hr.show') ?>
+                                                </a>
+                                            </li>
+                                            <li><hr class="dropdown-divider"></li>
+                                            <li>
+                                                <a class="dropdown-item"  style="cursor: pointer;"
+                                                    hx-get="<?= $adminLink . 'editLeave/' . esc($leaveItem->hash_id) ?>"
+                                                    hx-target="#modals-container"
+                                                    hx-trigger="click"
+                                                    hx-swap="innerHTML"
+                                                    _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop"
+                                                    >
+                                                    <?= lang('Hr.edit') ?>
+                                                </a>
+                                            </li>
+                                            <li><hr class="dropdown-divider"></li>
+                                            <li>
+                                                <a class="dropdown-item" style="cursor: pointer;"
+                                                    hx-get="<?= $adminLink . 'request-approvalfrom/' . esc($leaveItem->hash_id) ?>"
+                                                    hx-target="#modals-container"
+                                                    hx-trigger="click"
+                                                    hx-swap="innerHTML"
+                                                        _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">    
+                                                <?= lang('Hr.request') ?>
+                                                </a>
+                                            </li>
+                                
 
-                                            <?php elseif ($leaveItem->status === 'rejected' || $leaveItem->status === 'pending' || $leaveItem->status === 'approved'): ?>
-                                                
-                                                <li>
-                                                   <a class="dropdown-item " style="cursor: pointer;"
-                                                        hx-get="<?= $adminLink . 'showLeave/' . esc($leaveItem->hash_id) ?>"
-                                                        hx-target="#modals-container"
-                                                        hx-trigger="click"
-                                                        hx-swap="innerHTML"
-                                                        _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop"
-                                                        >
-                                                        <?= lang('Hr.show') ?>
-                                                    </a>
-                                                </li>
-                                            <?php endif; ?>
-                                        </ul>
-                                    </div>
+                                        <?php elseif ($leaveItem->status === 'rejected' || $leaveItem->status === 'pending' || $leaveItem->status === 'approved'): ?>
+                                            
+                                            <li>
+                                                <a class="dropdown-item " style="cursor: pointer;"
+                                                    hx-get="<?= $adminLink . 'showLeave/' . esc($leaveItem->hash_id) ?>"
+                                                    hx-target="#modals-container"
+                                                    hx-trigger="click"
+                                                    hx-swap="innerHTML"
+                                                    _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop"
+                                                    >
+                                                    <?= lang('Hr.show') ?>
+                                                </a>
+                                            </li>
+                                        <?php endif; ?>
+                                    </ul>
+                                </div>
                                 </td>
                             </tr>
                         <?php endforeach; ?>
@@ -620,7 +621,7 @@ $userModel = new UserModel();
             "pageLength": 10,
             "columnDefs": [{
                 "orderable": false, 
-                "targets": 6
+                "targets": 7
             }]
         });
 
@@ -651,7 +652,7 @@ $userModel = new UserModel();
 
         // Custom filter logic
         $('#status-filter').on('change', function() {
-            leavesTable.column(6).search(this.value).draw();// modify it later
+            leavesTable.column(7).search(this.value).draw();// modify it later
         });
 
         $('#category-filter').on('change', function() {
