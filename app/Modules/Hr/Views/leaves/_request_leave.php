@@ -267,6 +267,9 @@
     //  Flatpickr Config  
     const flatpickrConfig = {
         dateFormat: "Y-m-d",
+         locale: {
+        firstDayOfWeek: 1 
+        },
         disable: [
             function(date) { return isDisabledDate(date); }
         ],

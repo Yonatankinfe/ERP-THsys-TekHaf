@@ -519,11 +519,11 @@ $userModel = new UserModel();
                                 <td class="px-4 py-2">
                                     <?php
                                     $statusBadge = match ($leaveItem->status) {
-                                        'approved' => 'bg-success-subtle text-success-emphasis',
-                                        'rejected' => 'bg-danger-subtle text-danger-emphasis',
-                                        'pending'  => 'bg-warning-subtle text-warning-emphasis',
-                                        'draft'    => 'bg-secondary-subtle text-secondary-emphasis',
-                                        default    => 'bg-light text-dark',
+                                        'approved' => 'bg-success',
+                                        'rejected' => 'bg-danger',
+                                        'pending'  => 'bg-warning',
+                                        'draft'    => 'bg-secondary',
+                                        default    => 'bg-light',
                                     };
                                     ?>
                                     <span class="badge <?= $statusBadge ?> rounded-pill">

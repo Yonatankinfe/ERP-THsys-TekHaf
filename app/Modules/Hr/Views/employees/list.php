@@ -416,24 +416,30 @@ $(document).ready(function() {
         { data: null, render: renderStatus },
         { data: null, render: renderActions }
     ],
+
     layout: {
         topStart: {
-            buttons: [
-                {
-                    extend: 'collection',
-                    text: 'Export',
-                    className: 'btn btn-primary rounded-pill px-3',
-                    buttons: [
-                        'excel',
-                        'csv',
-                        'pdf',
-                    ]
-                }
-            ]
+            search: {
+                placeholder: 'Search' // Custom search placeholder
+            }
         },
-        topEnd: 'pageLength'
+        topEnd: ['pageLength', 'buttons'],
+        bottomStart: 'info',
+        bottomEnd: 'paging'
     },
-    autoWidth: false
+    buttons: [
+        {
+            extend: 'excelHtml5',
+            text: '<i class="fa fa-file-excel"></i> Export to Excel',
+            title: 'Employee_list',
+            className: 'btn btn-success btn-sm me-1',
+            exportOptions: {
+                columns: ':visible'
+            }
+        }
+
+    ]
+    
 });
     
     // Probation Table
