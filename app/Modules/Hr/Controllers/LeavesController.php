@@ -298,7 +298,8 @@ class LeavesController extends AdminController
                 'leaveRequest' => $leaveRequest,
             ];
     }
-    
+
+
 
     /**
      * display import modal
@@ -373,7 +374,7 @@ class LeavesController extends AdminController
             $filePath = $file->getTempName();
             $rows = [];
 
-            // ================== CSV PARSING ==================
+            //  CSV PARSING 
             if ($extension === 'csv') {
                 $handle = fopen($filePath, 'r');
                 if ($handle === false) {
@@ -397,7 +398,7 @@ class LeavesController extends AdminController
                     $rows[] = array_combine($header, $row);
                 }
             }
-            // ================== XLSX PARSING ==================
+            //  XLSX PARSING 
             elseif ($extension === 'xlsx') {
                 // (Your existing XLSX parsing code – unchanged)
                 $zip = new \ZipArchive();
@@ -485,13 +486,13 @@ class LeavesController extends AdminController
                 }
             }
 
-            // ================== PROCESS ROWS ==================
+            //  PROCESS ROWS 
             $successCount  = 0;
             $skippedCount  = 0;
             $errorMessages = [];
             $rowIndex      = 2;
 
-            $leaveBalanceModel = $this->leaveBalanceModel;   // use the already loaded model
+            $leaveBalanceModel = $this->leaveBalanceModel;   
             $today             = date('Y-m-d');
 
             foreach ($rows as $data) {
@@ -777,6 +778,7 @@ class LeavesController extends AdminController
         return $leaveTypeNames;
     }
 
+
     /**
      * Get request counts for an employee
      *
@@ -871,7 +873,7 @@ class LeavesController extends AdminController
         $userId = auth()->user()->id;
         $employee = $this->employeesModel->getEmployeeByPersonHashID($hash_id);
 
-        if(!$employee) {
+        if (!$employee) {
             return redirect()->to($this->adminLink)->with('error', lang('Hr.employeeNotFound'));
         }
 
@@ -879,80 +881,84 @@ class LeavesController extends AdminController
         $fullName = $user ? $user->first_name . ' ' . $user->last_name : '';
         $leaveTypes = $this->leaveTypeModel->findAll();
 
-        // Get supervisor information
-        //$supervisorInfo = $this->getSupervisorInfo($employee);
-
-
-
         $departmentHeadFullname = 'N/B';
+        $departmentsModel = new DepartmentsModel();
 
-        if ($employee->department_id) {
-            $departmentsModel = new DepartmentsModel();
-            $department = $departmentsModel->getDepartmentById($employee->department_id);
-            
-            if ($department && $department->employee_id) {
-                $headEmployee = $this->employeesModel->getEmployeeById($department->employee_id);
-                if ($headEmployee && $headEmployee->user_id) {
-                    $headUser = $this->userModel->find($headEmployee->user_id);
-                    if ($headUser) {
-                        $departmentHeadFullname = trim($headUser->first_name . ' ' . $headUser->last_name);
+        // Check if this employee IS a department head
+        $ownDepartment = $departmentsModel->getDepartmentByHeadEmployeeId($employee->id);
+
+        if ($ownDepartment) {
+            // Employee is a department head — use their supervisor instead
+            $supervisorInfo = $this->getSupervisorInfo($employee);
+            $departmentHeadFullname = $supervisorInfo['fullname'] ?? 'N/B';
+
+            // Also update the approver_id to point to the supervisor
+            // (make sure your view's hidden #approver field picks this up)
+            $employee->supervisor_id = $employee->supervisor_id; // already set, just documenting intent
+        } else {
+            // Regular employee — use their department head as approver
+            if ($employee->department_id) {
+                $department = $departmentsModel->getDepartmentById($employee->department_id);
+
+                if ($department && $department->employee_id) {
+                    $headEmployee = $this->employeesModel->getEmployeeById($department->employee_id);
+                    if ($headEmployee && $headEmployee->user_id) {
+                        $headUser = $this->userModel->find($headEmployee->user_id);
+                        if ($headUser) {
+                            $departmentHeadFullname = trim($headUser->first_name . ' ' . $headUser->last_name);
+                            // Update the employee object so the view's hidden #approver field uses the dept head's employee ID
+                            $employee->supervisor_id = $headEmployee->id;
+                        }
                     }
                 }
             }
+
+            // Fallback to supervisor if no department head found
+            if ($departmentHeadFullname === 'N/B') {
+                $supervisorInfo = $this->getSupervisorInfo($employee);
+                $departmentHeadFullname = $supervisorInfo['fullname'] ?? 'N/B';
+            }
         }
-
-        // Fallback to supervisor if no department head found
-        if ($departmentHeadFullname === 'N/B') {
-            $supervisorInfo = $this->getSupervisorInfo($employee);
-            $departmentHeadFullname = $supervisorInfo['fullname'] ?? 'N/B';
-        }
-
-
 
         $morningLeave   = $this->leaveTypeModel->getAnnualLeaveTypeByCode('ML');
-        $marriageLeave   = $this->leaveTypeModel->getAnnualLeaveTypeByCode('MA');
-        $leaveBalance = $this->leaveBalanceModel->getLatestBalanceForEmployee($employee->id);
+        $marriageLeave  = $this->leaveTypeModel->getAnnualLeaveTypeByCode('MA');
+        $leaveBalance   = $this->leaveBalanceModel->getLatestBalanceForEmployee($employee->id);
 
-        // Get Annual Leave Type and check renewal eligibility
-        $annualLeaveType = $this->leaveTypeModel->getAnnualLeaveTypeByCode('AN');
+        $annualLeaveType   = $this->leaveTypeModel->getAnnualLeaveTypeByCode('AN');
         $showRenewalButton = false;
         if ($annualLeaveType && $leaveBalance) {
             $showRenewalButton = $this->leavesModel->checkRenewalEligibility(
-                $employee->id, 
-                $leaveBalance, 
+                $employee->id,
+                $leaveBalance,
                 $annualLeaveType
             );
         }
 
-        $holidays = $this->holidaysModel->findAll();
-
-        // Extract only dates
+        $holidays     = $this->holidaysModel->findAll();
         $holidayDates = array_map(fn($h) => $h->date, $holidays);
-        $workingDays = $this->workSettingsModel->getWorkingDaysArray();
-
+        $workingDays  = $this->workSettingsModel->getWorkingDaysArray();
 
         helper('form');
 
         $data = [
-            'employee' => $employee,
-            'leaveBalance' => $leaveBalance ? $leaveBalance->current_balance : 0,
-            'fullName' => $fullName,
-            'leaveBalanceStatus' => $leaveBalance,
-            'showRenewalButton' => $showRenewalButton,
-            'annualLeaveTypeId' => $annualLeaveType ? $annualLeaveType->id : null,
-            'morningLeave' => $morningLeave,
-            'marriageLeave' => $marriageLeave,
-            'workingDays'  => $workingDays,
-            'holidayDates' => $holidayDates,
-            //'supervisorFullname' => $supervisorInfo['fullname'] ?? 'N/B',
-            'departmentHeadFullname' => $departmentHeadFullname,            
-            'leaveTypes' => $leaveTypes,
-            'adminLink' => $this->adminLink,
+            'employee'               => $employee,
+            'leaveBalance'           => $leaveBalance ? $leaveBalance->current_balance : 0,
+            'fullName'               => $fullName,
+            'leaveBalanceStatus'     => $leaveBalance,
+            'showRenewalButton'      => $showRenewalButton,
+            'annualLeaveTypeId'      => $annualLeaveType ? $annualLeaveType->id : null,
+            'morningLeave'           => $morningLeave,
+            'marriageLeave'          => $marriageLeave,
+            'workingDays'            => $workingDays,
+            'holidayDates'           => $holidayDates,
+            'departmentHeadFullname' => $departmentHeadFullname,
+            'leaveTypes'             => $leaveTypes,
+            'adminLink'              => $this->adminLink,
         ];
 
         $view = $this->viewPrefix . 'leaves/_request_leave';
 
-        return $this->render($view,$data);
+        return $this->render($view, $data);
     }
 
     /**
@@ -1539,6 +1545,9 @@ class LeavesController extends AdminController
 
         $documents = $this->documentsModel->getDocumentsForLeave($leave->id);
 
+        $holidays     = $this->holidaysModel->findAll();
+        $holidayDates = array_map(fn($h) => $h->date, $holidays);
+        $workingDays  = $this->workSettingsModel->getWorkingDaysArray();
         // Load form helper
         helper('form');
 
@@ -1549,6 +1558,8 @@ class LeavesController extends AdminController
             'leaveBalance' => $leaveBalance ? $leaveBalance->current_balance : 0,
             'fullName' => $fullName,
             'leave' => $leave,
+            'workingDays'            => $workingDays,
+            'holidayDates'           => $holidayDates,
             'supervisorFullname' => $supervisorFullname,
             'leaveTypes' => $leaveTypes,
             'documents' => $documents,
@@ -1590,16 +1601,15 @@ class LeavesController extends AdminController
      * Process leave request editing submission
      * 
      * This method handles the submission of edited leave request data.
-     * It updates the leave record and handles special cases like
-     * sick leave that require supporting documents.
+     * It updates the leave record without any document requirements.
      *
      * @param string $hash_id The hash ID of the leave
-     * @return \CodeIgniter\HTTP\RedirectResponse
+     * @return \CodeIgniter\HTTP\RedirectResponse|string
      */
     public function editRequest($hash_id)
     {
         $isHtmx = $this->request->getHeaderLine('HX-Request') === 'true';
-        $userId  = auth()->user()->id;
+        $userId = auth()->user()->id;
 
         $leave = $this->leavesModel->getLeaveByHashId($hash_id);
         if (!$leave) {
@@ -1654,21 +1664,7 @@ class LeavesController extends AdminController
             return redirect()->to($this->adminLink)->with('error', lang('Hr.leaveRequestFailed'));
         }
 
-        // Determine if special leave type
-        $leaveTypeName = strtolower($leaveType->name ?? '');
-        $specialLeaves = ['sick leave', 'court leave', 'exam leave'];
 
-        if (in_array($leaveTypeName, $specialLeaves)) {
-            $result = $this->handleSpecialLeaveDocuments($leave->id, $leaveTypeName, $employeeName, $leaveTypeDisplayName);
-            if (!$result['success']) {
-                $this->leavesModel->delete($leave->id);
-                if ($isHtmx) {
-                    echo alert('danger', $result['message']);
-                    exit();
-                }
-                return redirect()->to($this->adminLink)->with('error', $result['message']);
-            }
-        }
 
         // SUCCESS
         if ($isHtmx) {
