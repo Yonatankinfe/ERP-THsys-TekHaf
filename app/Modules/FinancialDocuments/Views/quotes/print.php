@@ -385,11 +385,12 @@ vjH3+/2kcax5XCWJUNXQ4tfOs9lsJo0pTL7jxqS3zdW/ARQI+i1UDtdNAAAAAElFTkSuQmCC"/></b>
         
         <p class="text-center margin-top-0 margin-bottom-0 contact-info">&nbsp;</p>
         <p class="text-center margin-top-0 margin-bottom-0 contact-info">Address: Bole Road, Sur Construction Building 12" Floor</p>
-        <p class="text-center margin-top-0 margin-bottom-0 contact-info">Sales team: 0945 737 373/ +251 966 044 444/ 0946 737 373 / +251 929 930 679</p>
-        <p class="text-center margin-top-0 margin-bottom-0 contact-info">After Sales Service team: +251 923 177 600/ +251 930 295 129</p>
+        <p class="text-center margin-top-0 margin-bottom-0 contact-info" style="display: none;">Sales team: 0945 737 373/ +251 966 044 444/ 0946 737 373 / +251 929 930 679</p>
+        <p class="text-center margin-top-0 margin-bottom-0 contact-info" style="display: none;">After Sales Service team: +251 923 177 600/ +251 930 295 129</p>
+        <p class="text-center margin-top-0 margin-bottom-0 contact-info">Phone: +251 91 137 8756</p>
 
         <p class="text-center margin-top-0 margin-bottom-0 contact-info">
-            Email: sales@tekhaftrading.com; marketing@gmail.com<br>
+            Email: sales@tekhaftrading.com; marketing@tekhaftrading.com<br>
             Website: www.tekhaftrading.com
         </p>
     </div>
