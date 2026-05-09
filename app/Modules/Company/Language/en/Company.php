@@ -384,7 +384,7 @@ return [
     'jobSettingsInstruction' => 'Click "add" to define how applicants are scored.',
     
     // Common Terms
-    'add' => 'Add',
+    'add' => 'New',
     'edit' => 'Edit',
     'delete' => 'Delete',
     'view' => 'View',
@@ -395,6 +395,8 @@ return [
     'invalidPhone' => 'Please enter a valid phone number',
     
     // Bank 
+    'newPaymentBankAccount' => 'New payment bank account',
+    'editPaymentBankAccount' => 'Edit payment bank account',
     'selectBank' => 'Select Bank',
     'branch'=>'Branch',
     'accountNumber'=>'Account number',

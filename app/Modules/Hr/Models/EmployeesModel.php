@@ -706,10 +706,12 @@ public function findEmployeeByNameOrAcNo(string $name = '', string $acNo = '')
             ->groupEnd()
             ->first();
     }
+}
         /**
          * get employee by employee id
          * @return object|null
          */
+        
         public function getEmployeeById($employeeId){
             return $this->where('employees.id',$employeeId)
                         ->first();
