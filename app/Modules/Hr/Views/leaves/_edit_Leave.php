@@ -58,9 +58,9 @@
                         <div class="col-md-6">
                             <label for="approver_name"><?= lang('Hr.directoryApprover') ?> <span class="text-danger">*</span></label>
                             <input type="text" class="form-control" id="approver_name"
-                                   value="<?= old('approver_name', $supervisorFullname ?? '') ?>" readonly required>
-                            <input type="hidden" id="approver" name="approver"
-                                   value="<?= old('approver', $employee->supervisor_id ?? '') ?>">
+                                   value="<?= old('approver_name', $departmentHeadFullname ?? '') ?>" readonly required>
+                            <input type="text"  name="approver_employee_number" id="approver_employee_number"
+                                   value="<?= old('approver_employee_number', $departmentHeadFullnameEmployeeIdNumber ?? '') ?>">
                             <input type="hidden" id="gender" name="gender"
                                    value="<?= old('gender', $employee->gender ?? '') ?>">
                         </div>
@@ -178,7 +178,7 @@
                 </div><!-- /.modal-body -->
 
                 <div class="modal-footer border-top-0">
-                    <?php if ('N/B' == $supervisorFullname): ?>
+                    <?php if ('N/B' == $departmentHeadFullname): ?>
                         <div class="alert alert-warning d-flex align-items-center w-100" role="alert">
                             <i data-lucide="alert-triangle" class="me-2"></i>
                             <div>

@@ -399,10 +399,60 @@ class LeavesModel extends Model
                     ->join('users', 'users.id = employees.user_id', 'LEFT')
                     ->join('leave_types', 'leave_types.id = leaves.leave_type_id', 'LEFT')
                     ->where('leaves.approver_id', $userId)
-                    ->whereIn('leaves.status', ['pending'])
+                    ->whereIn('leaves.status', ['pending','approved','rejected'])
                     ->orderBy('leaves.created_at', 'desc')
                     ->findAll();
     }
+
+   
+    /**
+     * Get all leave requests for privileged users (GM / all_access).
+     *
+     * Rules:
+     *  - pending / approved / rejected  → show for EVERY employee
+     *  - draft                          → show only for the current employee
+     *
+     * @param int $currentEmployeeId  The logged-in user's employee ID
+     * @return array
+     */
+    public function getAllLeavesForPrivilegedUser(int $currentEmployeeId): array
+    {
+        $nonDraft = $this->db->table('leaves')
+            ->select('
+                leaves.*,
+                users.first_name,
+                users.last_name,
+                employees.cell_phone,
+                leave_types.name as leave_type_name
+            ')
+            ->join('employees',   'employees.id = leaves.employee_id',     'left')
+            ->join('users',       'users.id = employees.user_id',          'left')
+            ->join('leave_types', 'leave_types.id = leaves.leave_type_id', 'left')
+            ->whereIn('leaves.status', ['pending', 'approved', 'rejected'])
+            ->orderBy('leaves.created_at', 'DESC')
+            ->get()
+            ->getResultObject();
+    
+        $ownDrafts = $this->db->table('leaves')
+            ->select('
+                leaves.*,
+                users.first_name,
+                users.last_name,
+                employees.cell_phone,
+                leave_types.name as leave_type_name
+            ')
+            ->join('employees',   'employees.id = leaves.employee_id',     'left')
+            ->join('users',       'users.id = employees.user_id',          'left')
+            ->join('leave_types', 'leave_types.id = leaves.leave_type_id', 'left')
+            ->where('leaves.status',      'draft')
+            ->where('leaves.employee_id', $currentEmployeeId)
+            ->orderBy('leaves.created_at', 'DESC')
+            ->get()
+            ->getResultObject();
+    
+        return array_merge($nonDraft, $ownDrafts);
+    }
+
 
     /**
      * 
