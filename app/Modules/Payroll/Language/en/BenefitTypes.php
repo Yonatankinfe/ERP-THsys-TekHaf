@@ -12,6 +12,8 @@ return [
 
     // Fields
     'name'             => 'Benefit name',
+    'benefit'          => 'Benefit',
+    'selectBenefit'    => 'Select Benefit',
     'calculationMethod'=> 'Calculation method',
     'isTaxable'        => 'Is taxable',
     'percentageRate'   => 'Percentage rate',

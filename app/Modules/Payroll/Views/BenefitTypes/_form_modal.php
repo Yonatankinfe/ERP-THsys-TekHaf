@@ -22,7 +22,7 @@
                     <?php endif; ?>
 
                     <div class="row">
-                        <div class="col-md-6">
+                        <div class="col-md-12">
                             <div class="mb-3">
                                 <label for="name" class="form-label"><?= lang('BenefitTypes.name') ?> <span class="text-danger">*</span></label>
                                 <input
@@ -41,9 +41,33 @@
                             </div>
                         </div>
 
+                        <div class="col-md-12">
+                            <div class="mb-3">
+                                <label for="benefit_id" class="form-label"><?= lang('BenefitTypes.benefit') ?></label>
+                                <select
+                                    class="form-select"
+                                    id="benefit_id"
+                                    name="benefit_id"
+                                >
+                                    <option value=""><?= lang('BenefitTypes.selectBenefit') ?></option>
+                                    <?php foreach (($benefits ?? []) as $benefit) : ?>
+                                        <option value="<?= esc($benefit->id) ?>" <?= (string) old('benefit_id', $benefitType->benefit_id ?? '') === (string) ($benefit->id ?? '') ? 'selected' : '' ?>>
+                                            <?= esc($benefit->name ?? '') ?>
+                                        </option>
+                                    <?php endforeach; ?>
+                                </select>
+                                <?php if (has_error('benefit_id')) : ?>
+                                    <div class="text-danger small"><?= error('benefit_id') ?></div>
+                                <?php endif; ?>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
                         <div class="col-md-6">
                             <div class="mb-3">
                                 <label for="calculation_method" class="form-label"><?= lang('BenefitTypes.calculationMethod') ?> <span class="text-danger">*</span></label>
+                                <?php $selectedCalculationMethod = (string) old('calculation_method', ! is_null($benefitType->id ?? null) ? ($benefitType->calculation_method ?? '') : ''); ?>
                                 <select
                                     class="form-select"
                                     id="calculation_method"
@@ -51,14 +75,14 @@
                                     required
                                     onchange="toggleCalculationFields()"
                                 >
-                                    <option value="">Select Calculation Method</option>
-                                    <option value="Fixed" <?= old('calculation_method', $benefitType->calculation_method ?? '') === 'Fixed' ? 'selected' : '' ?>>
+                                    <option value="" <?= $selectedCalculationMethod === '' ? 'selected' : '' ?>>Select Calculation Method</option>
+                                    <option value="Fixed" <?= $selectedCalculationMethod === 'Fixed' ? 'selected' : '' ?>>
                                         Fixed Amount
                                     </option>
-                                    <option value="Percentage" <?= old('calculation_method', $benefitType->calculation_method ?? '') === 'Percentage' ? 'selected' : '' ?>>
+                                    <option value="Percentage" <?= $selectedCalculationMethod === 'Percentage' ? 'selected' : '' ?>>
                                         Percentage Based
                                     </option>
-                                    <option value="Formula" <?= old('calculation_method', $benefitType->calculation_method ?? '') === 'Formula' ? 'selected' : '' ?>>
+                                    <option value="Formula" <?= $selectedCalculationMethod === 'Formula' ? 'selected' : '' ?>>
                                         Formula Based
                                     </option>
                                 </select>
@@ -67,9 +91,7 @@
                                 <?php endif; ?>
                             </div>
                         </div>
-                    </div>
 
-                    <div class="row">
                         <div class="col-md-6">
                             <div class="mb-3">
                                 <label for="is_taxable" class="form-label"><?= lang('BenefitTypes.isTaxable') ?></label>
@@ -84,23 +106,6 @@
                                 <div class="form-text">Determines if this benefit is subject to income tax</div>
                                 <?php if (has_error('is_taxable')) : ?>
                                     <div class="text-danger small"><?= error('is_taxable') ?></div>
-                                <?php endif; ?>
-                            </div>
-                        </div>
-
-                        <div class="col-md-6">
-                            <div class="mb-3">
-                                <label for="status" class="form-label"><?= lang('BenefitTypes.status') ?> <span class="text-danger">*</span></label>
-                                <select class="form-select" id="status" name="status" required>
-                                    <option value="Active" <?= old('status', $benefitType->status ?? 'Active') === 'Active' ? 'selected' : '' ?>>
-                                        Active
-                                    </option>
-                                    <option value="Inactive" <?= old('status', $benefitType->status ?? '') === 'Inactive' ? 'selected' : '' ?>>
-                                        Inactive
-                                    </option>
-                                </select>
-                                <?php if (has_error('status')) : ?>
-                                    <div class="text-danger small"><?= error('status') ?></div>
                                 <?php endif; ?>
                             </div>
                         </div>
@@ -179,6 +184,25 @@
                                         <div class="text-danger small"><?= error('default_amount') ?></div>
                                     <?php endif; ?>
                                 </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="status" class="form-label"><?= lang('BenefitTypes.status') ?> <span class="text-danger">*</span></label>
+                                <select class="form-select" id="status" name="status" required>
+                                    <option value="Active" <?= old('status', $benefitType->status ?? 'Active') === 'Active' ? 'selected' : '' ?>>
+                                        Active
+                                    </option>
+                                    <option value="Inactive" <?= old('status', $benefitType->status ?? '') === 'Inactive' ? 'selected' : '' ?>>
+                                        Inactive
+                                    </option>
+                                </select>
+                                <?php if (has_error('status')) : ?>
+                                    <div class="text-danger small"><?= error('status') ?></div>
+                                <?php endif; ?>
                             </div>
                         </div>
                     </div>

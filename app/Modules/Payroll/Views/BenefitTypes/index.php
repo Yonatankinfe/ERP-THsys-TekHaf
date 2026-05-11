@@ -22,6 +22,19 @@
             </div>
         <?php endif ?>
     </div>    
+
+    <div class="row mt-3">
+        <div class="col">
+            <ul class="nav nav-tabs">
+                <li class="nav-item">
+                    <a class="nav-link" href="<?= site_url(ADMIN_AREA . '/payroll/benefits') ?>"><?= lang('Benefits.tabBenefits') ?></a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link active" aria-current="page" href="<?= site_url(ADMIN_AREA . '/payroll/benefit-types') ?>"><?= lang('Benefits.tabBenefitTypes') ?></a>
+                </li>
+            </ul>
+        </div>
+    </div>
 </x-page-head>
 
 <?php

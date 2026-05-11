@@ -13,6 +13,7 @@ use Psr\Log\LoggerInterface;
 class BenefitTypesController extends AdminController
 {
     protected $benefitTypesModel;
+    protected $benefitsModel;
     protected $adminLink;
     protected $theme       = 'Admin';
     protected $viewPrefix  = 'App\Modules\Payroll\Views\BenefitTypes\\';
@@ -25,6 +26,7 @@ class BenefitTypesController extends AdminController
     ) {
         parent::initController($request, $response, $logger);
         $this->benefitTypesModel = model($this->modelPrefix . 'BenefitTypesModel');
+        $this->benefitsModel = model($this->modelPrefix . 'BenefitsModel');
         $this->adminLink = site_url(ADMIN_AREA . '/payroll/benefit-types/');
     }
 
@@ -55,6 +57,7 @@ class BenefitTypesController extends AdminController
         }
 
         $benefitType = new BenefitType();
+        $benefits = $this->benefitsModel->orderBy('name', 'ASC')->findAll();
         helper('form');
 
         $view = $this->request->hasHeader('HX-Request')
@@ -63,6 +66,7 @@ class BenefitTypesController extends AdminController
         
         $data = [
             'benefitType' => $benefitType,
+            'benefits'    => $benefits,
             'adminLink'   => $this->adminLink,
         ];
 
@@ -79,6 +83,7 @@ class BenefitTypesController extends AdminController
         }
 
         $benefitType = $this->benefitTypesModel->findByHashId($hashId);
+        $benefits = $this->benefitsModel->orderBy('name', 'ASC')->findAll();
 
         if ($benefitType === null) {
             return redirect()->back()->with('error', lang('Bonfire.resourceNotFound', ['Benefit Type']));
@@ -89,6 +94,7 @@ class BenefitTypesController extends AdminController
         $view = $this->viewPrefix . '_form_modal';
         $data = [
             'benefitType' => $benefitType,
+            'benefits'    => $benefits,
             'adminLink'   => $this->adminLink,
         ];
 
