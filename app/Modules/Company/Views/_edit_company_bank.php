@@ -29,7 +29,8 @@
                                             <?= esc(strtoupper((string) ($bank->name ?? $bank->bank_name ?? ''))) ?>
                                         </option>
                                     <?php endforeach; ?>
-                                <?php endif; ?>
+                  
+                                    <?php endif; ?>
                             </select>
                         </div>
                         <div class="col-md-12">

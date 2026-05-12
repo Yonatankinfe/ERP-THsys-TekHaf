@@ -790,7 +790,20 @@ class AuthGroups extends BonfireAuthGroups
 
         'payroll.bulk_actions'  => 'Can perform bulk actions on payroll sheets',
 
-
+        /*
+        |--------------------------------------------------------------------------
+        | Benefits Permissions
+        |--------------------------------------------------------------------------
+        | These are permissions for managing the benefits, including creation,
+        | editing, and deletion.
+        */ 
+        'benefits.list'          => 'Can view list of benefits',
+        'benefits.all_access'    => 'Can view all benefits across the entire system (Super View)',
+        'benefits.view'          => 'Can view benefits details',
+        'benefits.create'        => 'Can create new benefits',
+        'benefits.edit'          => 'Can edit existing benefits',
+        'benefits.delete'        => 'Can delete existing benefits',
+        'benefits.settings'      => 'Can manage benefits settings in admin area',
 
         /*
 
@@ -1921,6 +1934,9 @@ class AuthGroups extends BonfireAuthGroups
             'performances.*',
 
             'payroll.*',
+
+            'benefits.*',
+
 
             'trainings.*',
 

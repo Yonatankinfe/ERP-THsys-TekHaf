@@ -22,6 +22,25 @@ class PublicPayrollErcaController extends BaseController
         }));
     }
 
+    private function filterOutZeroPensionContributions(array $sheets): array
+    {
+        return array_values(array_filter($sheets, static function ($sheet) {
+            $pensionEmployeeAmount = 0;
+            $pensionEmployerAmount = 0;
+            
+            if (is_object($sheet)) {
+                $pensionEmployeeAmount = (float) ($sheet->pension_employee_amount ?? 0);
+                $pensionEmployerAmount = (float) ($sheet->pension_employer_amount ?? 0);
+            } elseif (is_array($sheet)) {
+                $pensionEmployeeAmount = (float) ($sheet['pension_employee_amount'] ?? 0);
+                $pensionEmployerAmount = (float) ($sheet['pension_employer_amount'] ?? 0);
+            }
+            
+            $totalPensionContribution = $pensionEmployeeAmount + $pensionEmployerAmount;
+            return $totalPensionContribution > 0;
+        }));
+    }
+
     private function renderErca(string $hashId, string $title)
     {
         $payrollPeriodsModel = model(PayrollPeriodsModel::class);
@@ -96,6 +115,7 @@ class PublicPayrollErcaController extends BaseController
         $selectedBranchId = (int) ($this->request->getGet('branch_id') ?? 0);
         $sheets = $payrollSheetsModel->getWithDetails($period->id, $selectedBranchId > 0 ? $selectedBranchId : null);
         $sheets = $this->filterOutOnholdSheets($sheets);
+        $sheets = $this->filterOutZeroPensionContributions($sheets);
         $company = $companyModel->first();
 
         return view('App\\Modules\\Payroll\\Views\\Public\\erca_pension_tax_summary', [
@@ -121,6 +141,7 @@ class PublicPayrollErcaController extends BaseController
         $selectedBranchId = (int) ($this->request->getGet('branch_id') ?? 0);
         $sheets = $payrollSheetsModel->getWithDetails($period->id, $selectedBranchId > 0 ? $selectedBranchId : null);
         $sheets = $this->filterOutOnholdSheets($sheets);
+        $sheets = $this->filterOutZeroPensionContributions($sheets);
         $company = $companyModel->first();
 
         return view('App\\Modules\\Payroll\\Views\\Public\\erca_pension_tax_details', [

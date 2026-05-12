@@ -215,8 +215,8 @@ class EmployeesModel extends Model
          */
         public function underPensionCount()
         {
-            return $this->whereIn('employment_status', ['active', 'probation'])
-                        ->where("pension_rule_code IS NOT NULL AND TRIM(pension_rule_code) != ''")
+            return $this->where("pension_rule_code IS NOT NULL AND TRIM(pension_rule_code) != ''")
+            ->whereIn('employment_status', ['active', 'probation'])
                         ->countAllResults();
         }
     /**
