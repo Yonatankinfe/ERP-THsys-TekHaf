@@ -40,7 +40,7 @@ class BenefitsController extends AdminController
 
     public function index()
     {
-        if (! auth()->user()->can('payroll.list')) {
+        if (! auth()->user()->can('benefits.list')) {
             return redirect()->to(ADMIN_AREA)->with('error', lang('Bonfire.notAuthorized'));
         }
 
@@ -57,7 +57,7 @@ class BenefitsController extends AdminController
 
     public function create()
     {
-        if (! auth()->user()->can('payroll.create')) {
+        if (! auth()->user()->can('benefits.create')) {
             return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized'));
         }
 
@@ -83,7 +83,7 @@ class BenefitsController extends AdminController
 
     public function edit(string $hashOrId)
     {
-        if (! auth()->user()->can('payroll.edit')) {
+        if (! auth()->user()->can('benefits.edit')) {
             return redirect()->back()->with('error', lang('Bonfire.notAuthorized'));
         }
 
@@ -109,7 +109,7 @@ class BenefitsController extends AdminController
         $benefitId = $this->request->getPost('id');
         $currentUrl = $this->adminLink . ($benefitId ? 'edit/' . $benefitId : 'create');
 
-        if (! auth()->user()->can('payroll.edit')) {
+        if (! auth()->user()->can('benefits.edit')) {
             return redirect()->to($currentUrl)->with('error', lang('Bonfire.notAuthorized'));
         }
 
@@ -145,7 +145,7 @@ class BenefitsController extends AdminController
 
     public function show(string $hashOrId)
     {
-        if (! auth()->user()->can('payroll.view')) {
+        if (! auth()->user()->can('benefits.view')) {
             return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized'));
         }
 
@@ -176,7 +176,7 @@ class BenefitsController extends AdminController
 
     public function deleteModal(string $hashOrId)
     {
-        if (! auth()->user()->can('payroll.delete')) {
+        if (! auth()->user()->can('benefits.delete')) {
             return redirect()->back()->with('error', lang('Bonfire.notAuthorized'));
         }
 
@@ -197,7 +197,7 @@ class BenefitsController extends AdminController
 
     public function delete(string $hashOrId)
     {
-        if (! auth()->user()->can('payroll.delete')) {
+        if (! auth()->user()->can('benefits.delete')) {
             return redirect()->back()->with('error', lang('Bonfire.notAuthorized'));
         }
 

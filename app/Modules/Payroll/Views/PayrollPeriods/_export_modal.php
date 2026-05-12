@@ -17,8 +17,9 @@
                             <option value="income-tax"><?= lang('Payroll.incomeTax') ?></option>
                             <option value="pension"><?= lang('Payroll.pension') ?></option>
                             <option value="provident-fund"><?= lang('Payroll.providentFund') ?></option>
-                            <?php foreach ($benefitTypes ?? [] as $benefitType): ?>
-                                <option value="benefit-<?= preg_replace('/[^a-z0-9]+/', '-', strtolower($benefitType)) ?>"><?= esc($benefitType) ?></option>
+                           
+                            <?php foreach ($benefitGroups ?? [] as $benefitGroup): ?>
+                                <option value="benefit-group-<?= esc($benefitGroup['slug'] ?? '') ?>"><?= esc($benefitGroup['label'] ?? '') ?></option>
                             <?php endforeach; ?>
                             <?php foreach ($deductionTypes ?? [] as $deductionType): ?>
                                 <option value="deduction-<?= preg_replace('/[^a-z0-9]+/', '-', strtolower($deductionType)) ?>"><?= esc($deductionType) ?></option>

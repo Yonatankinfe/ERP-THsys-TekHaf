@@ -35,7 +35,7 @@ class BenefitTypesModel extends Model
             ],
             'benefit_id' => [
                 'label' => 'Benefit',
-                'rules' => 'permit_empty|integer',
+                'rules' => 'required|integer',
             ],
             'hash_id' => [
                 'label' => 'Hash ID',

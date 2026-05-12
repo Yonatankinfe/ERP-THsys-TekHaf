@@ -14,7 +14,7 @@
                     onclick="closeModal()"
                 ></button>
             </div>
-            <form action="<?= $adminLink . 'save' ?>" method="post" autocomplete="off">
+            <form action="<?= $adminLink . 'save' ?>" method="post" autocomplete="off" onsubmit="var b=this.querySelector('#submit-btn'); if(b){b.disabled=true;b.innerHTML='<span class=&quot;spinner-border spinner-border-sm me-2&quot;></span><?= esc(lang('BenefitTypes.loading')) ?>';} var f=this; setTimeout(function(){f.submit();},50); return false;">
                 <div class="modal-body">
                     <?= csrf_field() ?>
                     <?php if (! is_null($benefitType->id ?? null)) : ?>
@@ -48,6 +48,7 @@
                                     class="form-select"
                                     id="benefit_id"
                                     name="benefit_id"
+                                    required
                                 >
                                     <option value=""><?= lang('BenefitTypes.selectBenefit') ?></option>
                                     <?php foreach (($benefits ?? []) as $benefit) : ?>
@@ -75,15 +76,15 @@
                                     required
                                     onchange="toggleCalculationFields()"
                                 >
-                                    <option value="" <?= $selectedCalculationMethod === '' ? 'selected' : '' ?>>Select Calculation Method</option>
+                                    <option value="" <?= $selectedCalculationMethod === '' ? 'selected' : '' ?>><?= lang('BenefitTypes.selectCalculationMethod') ?></option>
                                     <option value="Fixed" <?= $selectedCalculationMethod === 'Fixed' ? 'selected' : '' ?>>
-                                        Fixed Amount
+                                        <?= lang('BenefitTypes.fixedAmount') ?>
                                     </option>
                                     <option value="Percentage" <?= $selectedCalculationMethod === 'Percentage' ? 'selected' : '' ?>>
-                                        Percentage Based
+                                        <?= lang('BenefitTypes.percentageBased') ?>
                                     </option>
                                     <option value="Formula" <?= $selectedCalculationMethod === 'Formula' ? 'selected' : '' ?>>
-                                        Formula Based
+                                        <?= lang('BenefitTypes.formulaBased') ?>
                                     </option>
                                 </select>
                                 <?php if (has_error('calculation_method')) : ?>
@@ -97,13 +98,13 @@
                                 <label for="is_taxable" class="form-label"><?= lang('BenefitTypes.isTaxable') ?></label>
                                 <select class="form-select" id="is_taxable" name="is_taxable">
                                     <option value="1" <?= old('is_taxable', $benefitType->is_taxable ?? 1) == 1 ? 'selected' : '' ?>>
-                                        Yes (Taxable)
+                                        <?= lang('BenefitTypes.yesTaxable') ?>
                                     </option>
                                     <option value="0" <?= old('is_taxable', $benefitType->is_taxable ?? 1) == 0 ? 'selected' : '' ?>>
-                                        No (Non-Taxable)
+                                        <?= lang('BenefitTypes.noNonTaxable') ?>
                                     </option>
                                 </select>
-                                <div class="form-text">Determines if this benefit is subject to income tax</div>
+                                <div class="form-text"><?= lang('BenefitTypes.taxableHelp') ?></div>
                                 <?php if (has_error('is_taxable')) : ?>
                                     <div class="text-danger small"><?= error('is_taxable') ?></div>
                                 <?php endif; ?>
@@ -130,7 +131,7 @@
                                         >
                                         <span class="input-group-text">%</span>
                                     </div>
-                                    <div class="form-text">Enter percentage rate (0-100)</div>
+                                    <div class="form-text"><?= lang('BenefitTypes.percentageRateHelp') ?></div>
                                     <?php if (has_error('percentage_rate')) : ?>
                                         <div class="text-danger small"><?= error('percentage_rate') ?></div>
                                     <?php endif; ?>
@@ -141,18 +142,18 @@
                                 <div class="mb-3">
                                     <label for="percentage_base" class="form-label"><?= lang('BenefitTypes.percentageBase') ?></label>
                                     <select class="form-select" id="percentage_base" name="percentage_base">
-                                        <option value="">Select Base</option>
+                                        <option value=""><?= lang('BenefitTypes.selectBase') ?></option>
                                         <option value="basic_salary" <?= old('percentage_base', $benefitType->percentage_base ?? '') === 'basic_salary' ? 'selected' : '' ?>>
-                                            Basic Salary
+                                            <?= lang('BenefitTypes.basicSalary') ?>
                                         </option>
                                         <option value="gross_pay" <?= old('percentage_base', $benefitType->percentage_base ?? '') === 'gross_pay' ? 'selected' : '' ?>>
-                                            Gross Pay
+                                            <?= lang('BenefitTypes.grossPay') ?>
                                         </option>
                                         <option value="net_pay" <?= old('percentage_base', $benefitType->percentage_base ?? '') === 'net_pay' ? 'selected' : '' ?>>
-                                            Net Pay
+                                            <?= lang('BenefitTypes.netPay') ?>
                                         </option>
                                     </select>
-                                    <div class="form-text">What to apply the percentage to</div>
+                                    <div class="form-text"><?= lang('BenefitTypes.percentageBaseHelp') ?></div>
                                     <?php if (has_error('percentage_base')) : ?>
                                         <div class="text-danger small"><?= error('percentage_base') ?></div>
                                     <?php endif; ?>
@@ -179,7 +180,7 @@
                                         >
                                         <span class="input-group-text">ETB</span>
                                     </div>
-                                    <div class="form-text">Fixed amount for this benefit type</div>
+                                    <div class="form-text"><?= lang('BenefitTypes.defaultAmountHelp') ?></div>
                                     <?php if (has_error('default_amount')) : ?>
                                         <div class="text-danger small"><?= error('default_amount') ?></div>
                                     <?php endif; ?>
@@ -194,10 +195,10 @@
                                 <label for="status" class="form-label"><?= lang('BenefitTypes.status') ?> <span class="text-danger">*</span></label>
                                 <select class="form-select" id="status" name="status" required>
                                     <option value="Active" <?= old('status', $benefitType->status ?? 'Active') === 'Active' ? 'selected' : '' ?>>
-                                        Active
+                                        <?= lang('BenefitTypes.active') ?>
                                     </option>
                                     <option value="Inactive" <?= old('status', $benefitType->status ?? '') === 'Inactive' ? 'selected' : '' ?>>
-                                        Inactive
+                                        <?= lang('BenefitTypes.inactive') ?>
                                     </option>
                                 </select>
                                 <?php if (has_error('status')) : ?>
@@ -208,6 +209,9 @@
                     </div>
                 </div>
                 <div class="modal-footer border-0">
+                             <button id="submit-btn" type="submit" class="btn btn-primary rounded-pill">
+                        <?= lang('BenefitTypes.saveBenefitType') ?>
+                    </button>
                     <button
                         type="button"
                         class="btn btn-light rounded-pill"
@@ -216,9 +220,7 @@
                     >
                         <?= lang('BenefitTypes.cancel') ?>
                     </button>
-                    <button type="submit" class="btn btn-primary rounded-pill">
-                        <?= lang('BenefitTypes.saveBenefitType') ?>
-                    </button>
+           
                 </div>
             </form>
         </div>
@@ -227,9 +229,15 @@
 
 <script>
 function toggleCalculationFields() {
-    const method = document.getElementById('calculation_method').value;
+    const methodEl = document.getElementById('calculation_method');
     const percentageFields = document.getElementById('percentage-fields');
     const fixedAmountField = document.getElementById('fixed-amount-field');
+
+    if (!methodEl || !percentageFields || !fixedAmountField) {
+        return;
+    }
+
+    const method = methodEl.value;
 
     percentageFields.style.display = 'none';
     fixedAmountField.style.display = 'none';
@@ -244,4 +252,10 @@ function toggleCalculationFields() {
 document.addEventListener('DOMContentLoaded', function() {
     toggleCalculationFields();
 });
+
+document.addEventListener('htmx:load', function() {
+    toggleCalculationFields();
+});
+
+toggleCalculationFields();
 </script>

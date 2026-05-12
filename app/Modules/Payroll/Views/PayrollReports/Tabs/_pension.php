@@ -55,6 +55,7 @@
                                     }
 
                                     $employeeName = trim(implode(' ', array_filter($nameParts, static fn ($p) => $p !== '')));
+                                    $employeeName = function_exists('mb_strtoupper') ? mb_strtoupper($employeeName, 'UTF-8') : strtoupper($employeeName);
                                 ?>
                                 <?= esc($employeeName) ?>
                             </td>

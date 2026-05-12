@@ -37,10 +37,19 @@ class BenefitTypesController extends AdminController
         }
 
         $benefitTypes = $this->benefitTypesModel->findAll();
+        $benefits = $this->benefitsModel->select('id, name')->orderBy('name', 'ASC')->findAll();
+
+        $benefitsById = [];
+        foreach ($benefits as $b) {
+            if (! empty($b->id ?? null)) {
+                $benefitsById[(int) $b->id] = (string) ($b->name ?? '');
+            }
+        }
         
         $view = $this->viewPrefix . 'index';
         $data = [
             'benefitTypes' => $benefitTypes,
+            'benefitsById' => $benefitsById,
             'adminLink'    => $this->adminLink,
         ];
 

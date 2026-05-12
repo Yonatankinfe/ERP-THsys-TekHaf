@@ -82,6 +82,9 @@
                     </div>
                 </div>
                 <div class="modal-footer border-0">
+                     <button id="submit-btn" type="submit" class="btn btn-primary rounded-pill">
+                        <?= lang('Benefits.saveBenefit') ?>
+                    </button>
                     <button
                         type="button"
                         class="btn btn-light rounded-pill"
@@ -90,9 +93,7 @@
                     >
                         <?= lang('Benefits.cancel') ?>
                     </button>
-                    <button id="submit-btn" type="submit" class="btn btn-primary rounded-pill">
-                        <?= lang('Benefits.saveBenefit') ?>
-                    </button>
+                   
                 </div>
             </form>
         </div>

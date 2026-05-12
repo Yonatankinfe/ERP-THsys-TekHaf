@@ -7,7 +7,7 @@ return [
     'benefits'     => 'Benefits',
     'newBenefit'   => 'New benefit',
     'editBenefit'  => 'Edit benefit',
-    'saveBenefit'  => 'Save benefit',
+    'saveBenefit'  => 'Save',
     'loading'      => 'Loading',
 
     // Search

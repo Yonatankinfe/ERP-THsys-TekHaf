@@ -106,6 +106,7 @@ $hasData = !empty($benefitTypes);
             <thead>
                 <tr>
                     <th class="px-4 py-3"><?= lang('BenefitTypes.name') ?></th>
+                    <th class="px-4 py-3"><?= lang('BenefitTypes.benefit') ?></th>
                     <th class="px-4 py-3"><?= lang('BenefitTypes.calculationMethod') ?></th>
                     <th class="px-4 py-3"><?= lang('BenefitTypes.isTaxable') ?></th>
                     <th class="px-4 py-3"><?= lang('BenefitTypes.percentageRate') ?></th>
@@ -118,13 +119,16 @@ $hasData = !empty($benefitTypes);
             <tbody>
                 <?php if (!$hasData): ?>
                     <tr>
-                        <td colspan="8" class="text-center text-muted py-4"><?= lang('BenefitTypes.noBenefitTypes') ?></td>
+                        <td colspan="9" class="text-center text-muted py-4"><?= lang('BenefitTypes.noBenefitTypes') ?></td>
                     </tr>
                 <?php else: ?>
                     <?php foreach($benefitTypes as $benefitType): ?>
                         <tr>
                             <td class="px-4 py-2">
                                 <div class="fw-medium"><?= esc($benefitType->name) ?></div>
+                            </td>
+                            <td class="px-4 py-2">
+                                <div class="fw-medium"><?= esc(($benefitsById[(int) ($benefitType->benefit_id ?? 0)] ?? '') ?: 'N/A') ?></div>
                             </td>
                             <td class="px-4 py-2">
                                 <span class="badge bg-info-subtle text-info-emphasis rounded-pill"><?= esc($benefitType->calculation_method) ?></span>
@@ -274,11 +278,11 @@ $hasData = !empty($benefitTypes);
 
             // Add column-specific filtering
             $('#calculation-method-filter').on('change', function() {
-                benefitTypesTable.column(1).search(this.value).draw();
+                benefitTypesTable.column(2).search(this.value).draw();
             });
 
             $('#status-filter').on('change', function() {
-                benefitTypesTable.column(5).search(this.value).draw();
+                benefitTypesTable.column(6).search(this.value).draw();
             });
 
         } else {
