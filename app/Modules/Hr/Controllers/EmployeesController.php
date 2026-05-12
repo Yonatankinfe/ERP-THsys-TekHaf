@@ -1581,6 +1581,7 @@ class EmployeesController extends AdminController
             $employee->hasChanged("postal_address") ||
             $employee->hasChanged("telephone_number") ||
             $employee->hasChanged("company_id_number") ||
+            $employee->hasChanged("pension_id_number") ||
             $employee->hasChanged("file_number") ||
             $employee->hasChanged("incident_ref_first_name") ||
             $employee->hasChanged("incident_ref_middle_name") ||

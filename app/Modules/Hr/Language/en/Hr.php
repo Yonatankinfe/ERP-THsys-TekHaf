@@ -34,6 +34,7 @@ return [
     'disabled' => 'Disabled',
     'fit' => 'Fit',
     'widowed' => 'Widowed',
+    'pensionIdNumber' => 'Pension ID number',
     'hireDateEthiopian' => 'Hire date (Ethiopian)',
     'divorced' => 'Divorced',
     'married' => 'Married',

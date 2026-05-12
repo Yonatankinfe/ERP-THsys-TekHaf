@@ -35,6 +35,7 @@ class EmployeesModel extends Model
         'postal_address',
         'telephone_number',
         'company_id_number',
+        'pension_id_number',
         'file_number',
         'tin_number',
         'cell_phone',

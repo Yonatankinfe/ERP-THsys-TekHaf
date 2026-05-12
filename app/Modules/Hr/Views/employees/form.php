@@ -462,7 +462,7 @@ if (!is_null($employee->id ?? null)) {
 
                 <!-- Hire Date Display -->
                 <div class="col-md-6">
-                    <label for="hire_date" class=""><?= lang('Hr.hireDate') ?></label>
+                    <label for="hire_date" class=""><?= lang('Hr.hireDate') ?><span class="text-danger"> *</span></label>
                     <div class="line-input-group d-flex align-items-center border-bottom">
                         <i class="bi bi-calendar-plus fs-5 text-secondary me-3"></i>
                         
@@ -541,33 +541,44 @@ if (!is_null($employee->id ?? null)) {
                     </div>
                 </div>                
                 
-                
+                <!-- Pension ID Number -->
+                <div class="col-md-6">
+                    <label for="pension_id_number" class=""><?= lang('Hr.pensionIdNumber') ?></label>
+                    <div class="line-input-group d-flex align-items-center border-bottom">
+                        <i class="bi bi-card-text fs-5 text-secondary me-3"></i>
+                        <input type="text" class="form-control border-0 shadow-none px-0" 
+                            id="pension_id_number" name="pension_id_number" 
+                            value="<?= old('pension_id_number', $employee->pension_id_number ?? '') ?>">
+                    </div>
+                </div>
            
-                    <!-- Orientation -->
-                    <div class="col-md-6">
-                        <label for="orientation" class=""><?= lang('Hr.orientation') ?></label>
-                        <div class="line-input-group d-flex align-items-center border-bottom">
-                            <i class="bi bi-people fs-5 text-secondary me-3"></i>
-                            <select class="form-select border-0 shadow-none px-0" id="orientation" name="orientation">
-                                <?php $currentOrientation = old('orientation', $employee->orientation ?? 'no'); ?>
-                                <option value="no" <?= $currentOrientation == 'no' ? 'selected' : '' ?>><?= lang('Hr.no') ?></option>
-                                <option value="yes" <?= $currentOrientation == 'yes' ? 'selected' : '' ?>><?= lang('Hr.yes') ?></option>
-                            </select>
-                        </div>
+                <!-- Orientation -->
+                <div class="col-md-6">
+                    <label for="orientation" class=""><?= lang('Hr.orientation') ?></label>
+                    <div class="line-input-group d-flex align-items-center border-bottom">
+                        <i class="bi bi-people fs-5 text-secondary me-3"></i>
+                        <select class="form-select border-0 shadow-none px-0" id="orientation" name="orientation">
+                            <?php $currentOrientation = old('orientation', $employee->orientation ?? 'no'); ?>
+                            <option value="no" <?= $currentOrientation == 'no' ? 'selected' : '' ?>><?= lang('Hr.no') ?></option>
+                            <option value="yes" <?= $currentOrientation == 'yes' ? 'selected' : '' ?>><?= lang('Hr.yes') ?></option>
+                        </select>
                     </div>
+                </div>
 
-                    <!-- Induction -->
-                    <div class="col-md-6 ">
-                        <label for="induction" class=""><?= lang('Hr.induction') ?></label>
-                        <div class="line-input-group d-flex align-items-center border-bottom">
-                            <i class="bi bi-person-check fs-5 text-secondary me-3"></i>
-                            <select class="form-select border-0 shadow-none px-0" id="induction" name="induction">
-                                <?php $currentInduction = old('induction', $employee->induction ?? 'no'); ?>
-                                <option value="no" <?= $currentInduction == 'no' ? 'selected' : '' ?>><?= lang('Hr.no') ?></option>
-                                <option value="yes" <?= $currentInduction == 'yes' ? 'selected' : '' ?>><?= lang('Hr.yes') ?></option>
-                            </select>
-                        </div>
+                <!-- Induction -->
+                <div class="col-md-6 ">
+                    <label for="induction" class=""><?= lang('Hr.induction') ?></label>
+                    <div class="line-input-group d-flex align-items-center border-bottom">
+                        <i class="bi bi-person-check fs-5 text-secondary me-3"></i>
+                        <select class="form-select border-0 shadow-none px-0" id="induction" name="induction">
+                            <?php $currentInduction = old('induction', $employee->induction ?? 'no'); ?>
+                            <option value="no" <?= $currentInduction == 'no' ? 'selected' : '' ?>><?= lang('Hr.no') ?></option>
+                            <option value="yes" <?= $currentInduction == 'yes' ? 'selected' : '' ?>><?= lang('Hr.yes') ?></option>
+                        </select>
                     </div>
+                </div>
+
+                    
         
 
                 <!-- <div class="col-md-6">
