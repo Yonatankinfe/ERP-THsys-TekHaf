@@ -359,34 +359,70 @@ class AuthGroups extends BonfireAuthGroups
         "trainings.settings" => "Can manage training settings in admin area",
         "trainings.approve" => "Can approve training settings in admin area",
         /*
-|--------------------------------------------------------------------------
-| Payroll Permissions
-|--------------------------------------------------------------------------
-| These are permissions for managing the payroll, including creation,
-| editing, and approval/rejection workflows.
-*/
-        "payroll.list" => "Can view list of payroll",
-        "payroll.all_access" =>
-            "Can view all payroll across the entire system (Super View)",
-        "payroll.view" => "Can view payroll details",
-        "payroll.create" => "Can create new payroll",
-        "payroll.edit" => "Can edit existing payroll",
-        "payroll.delete" => "Can delete existing payroll",
-        "payroll.settings" => "Can manage payroll settings in admin area",
-        "payroll.approve" => "Can approve payroll",
-        "payroll.reject" => "Can reject payroll",
-        "payroll.generate" => "Can generate payroll sheets",
-        "payroll.regenerate" => "Can regenerate payroll sheets",
-        "payroll.export" => "Can export payroll reports and sheets",
-        "payroll.verify" => "Can verify payroll sheets",
-        "payroll.mark_paid" => "Can mark payroll sheets as paid",
-        "payroll.bulk_actions" => "Can perform bulk actions on payroll sheets",
-        "payroll.generate" => "Can generate payroll sheets",
-        "payroll.regenerate" => "Can regenerate payroll sheets",
-        "payroll.export" => "Can export payroll reports and sheets",
-        "payroll.verify" => "Can verify payroll sheets",
-        "payroll.mark_paid" => "Can mark payroll sheets as paid",
-        "payroll.bulk_actions" => "Can perform bulk actions on payroll sheets",
+
+        |--------------------------------------------------------------------------
+
+        | Payroll Permissions
+
+        |--------------------------------------------------------------------------
+
+        | These are permissions for managing the payroll, including creation,
+
+        | editing, and approval/rejection workflows.
+
+        */ 
+
+        'payroll.list'          => 'Can view list of payroll',
+
+        'payroll.all_access'   => 'Can view all payroll across the entire system (Super View)',
+
+        'payroll.view'          => 'Can view payroll details',
+
+        'payroll.create'        => 'Can create new payroll',
+
+        'payroll.edit'          => 'Can edit existing payroll',
+
+        'payroll.delete'        => 'Can delete existing payroll',
+
+        'payroll.settings'      => 'Can manage payroll settings in admin area',
+
+        'payroll.approve'       => 'Can approve payroll',
+
+        'payroll.reject'        => 'Can reject payroll',
+        'payroll.generate'      => 'Can generate payroll sheets',
+        'payroll.regenerate'    => 'Can regenerate payroll sheets',
+        'payroll.export'        => 'Can export payroll reports and sheets',
+        'payroll.verify'        => 'Can verify payroll sheets',
+        'payroll.mark_paid'     => 'Can mark payroll sheets as paid',
+        'payroll.bulk_actions'  => 'Can perform bulk actions on payroll sheets',
+
+        'payroll.generate'      => 'Can generate payroll sheets',
+
+        'payroll.regenerate'    => 'Can regenerate payroll sheets',
+
+        'payroll.export'        => 'Can export payroll reports and sheets',
+
+        'payroll.verify'        => 'Can verify payroll sheets',
+
+        'payroll.mark_paid'     => 'Can mark payroll sheets as paid',
+
+        'payroll.bulk_actions'  => 'Can perform bulk actions on payroll sheets',
+
+        /*
+        |--------------------------------------------------------------------------
+        | Benefits Permissions
+        |--------------------------------------------------------------------------
+        | These are permissions for managing the benefits, including creation,
+        | editing, and deletion.
+        */ 
+        'benefits.list'          => 'Can view list of benefits',
+        'benefits.all_access'    => 'Can view all benefits across the entire system (Super View)',
+        'benefits.view'          => 'Can view benefits details',
+        'benefits.create'        => 'Can create new benefits',
+        'benefits.edit'          => 'Can edit existing benefits',
+        'benefits.delete'        => 'Can delete existing benefits',
+        'benefits.settings'      => 'Can manage benefits settings in admin area',
+
         /*
 |--------------------------------------------------------------------------
 | Clients Permissions
@@ -895,76 +931,1559 @@ class AuthGroups extends BonfireAuthGroups
      * This defines group-level permissions.
      */
     public array $matrix = [
-        "superadmin" => [
-            "admin.*",
-            "groups.*",
-            "users.*",
-            "beta.*",
-            "widgets.*",
-            "consent.*",
-            "recycler.*",
-            "site.*",
-            "logs.*",
-            "me.*",
-            "pages.*",
-            "departments.*",
-            "qpmitems.*",
-            "qpmmetrics.*",
-            "qpmmeasurements.*",
-            "items.*",
-            "parts.*",
-            "salesrepresentatives.*",
-            "clients.*",
-            "quotes.*",
-            "salesinvoices.*",
-            "invoices.*",
-            "predefinedfeedback.*",
-            "statustracker.*",
-            "reports.*",
-            "statusreports.*",
-            "banks.*",
-            "vehicleidentification.*",
-            "taxrates.*",
-            "branches.*",
-            "quotereports.*",
-            "salesreports.*",
-            "vehicles.*",
-            "maintenancerequest.*",
-            "maintenanceactivity.*",
-            "maintenancereport.*",
-            "inventoryreport.*",
-            "storerequisitions.*",
-            "purchaserequisitions.*",
-            "purchaseorders.*",
-            "goodsreceiving.*",
-            "storeissuevouchers.*",
-            "warehouselocations.*",
-            "stocktransfer.*",
-            "suppliers.*",
-            "itemsadjustment.*",
-            "employees.list",
-            "employees.all_access",
-            "employees.view",
-            "employees.create",
-            "employees.edit",
-            "employees.edit.restricted_fields",
-            "employees.delete",
-            "employees.settings",
-            "jobs.*",
-            "positions.*",
-            "personnels.*",
-            "leaves.*",
-            "recruitments.*",
-            "disciplines.*",
-            "grievances.*",
-            "performances.*",
-            "payroll.*",
-            "trainings.*",
-            "transfers.*",
-            "documents.*",
-            "loans.*",
-            "exits.*",
-            "workentries.*",
+
+
+
+        'superadmin' => [
+
+            'admin.*',
+
+            'groups.*',
+
+            'users.*',
+
+            'beta.*',
+
+            'widgets.*',
+
+            'consent.*',
+
+            'recycler.*',
+
+            'site.*',
+
+            'logs.*',
+
+            'me.*',
+
+            'pages.*',
+
+            'departments.*',
+
+            'qpmitems.*',
+
+            'qpmmetrics.*',
+
+            'qpmmeasurements.*',
+
+            'items.*',
+
+            'parts.*',
+
+            'salesrepresentatives.*',
+
+            'clients.*',
+
+            'quotes.*',
+
+            'salesinvoices.*',
+
+            'invoices.*',
+
+            'predefinedfeedback.*',
+
+            'statustracker.*',
+
+            'reports.*',
+
+            'statusreports.*',
+
+            'banks.*',
+
+            'vehicleidentification.*',
+
+            'taxrates.*',
+
+            'branches.*',
+
+            'quotereports.*',
+
+            'salesreports.*',
+
+            'vehicles.*',
+
+            'maintenancerequest.*',
+
+            'maintenanceactivity.*',
+
+            'maintenancereport.*',
+
+            'inventoryreport.*',
+
+            'storerequisitions.*',
+
+            'purchaserequisitions.*',
+
+            'purchaseorders.*',
+
+            'goodsreceiving.*',
+
+            'storeissuevouchers.*',
+
+            'warehouselocations.*',
+
+            'stocktransfer.*',
+
+            'suppliers.*',
+
+            'itemsadjustment.*',
+
+            'employees.list',
+
+            'employees.all_access',
+
+            'employees.view',
+
+            'employees.create',
+
+            'employees.edit',
+
+            'employees.edit.restricted_fields',
+
+            'employees.delete',
+
+            'employees.settings',
+
+            'jobs.*',
+
+            'positions.*',
+
+            'personnels.*',
+
+            'leaves.*',
+
+            'recruitments.*',
+
+            'disciplines.*',
+
+            'grievances.*',
+
+            'performances.*',
+
+            'payroll.*',
+
+            'benefits.*',
+
+
+            'trainings.*',
+
+            'transfers.*',
+
+            'documents.*',
+
+            'loans.*',
+
+            'exits.*',
+
+            'workentries.*',
+
+            
+
+        ],
+
+        'admin' => [
+
+            'admin.access',
+
+            'users.list',
+
+            'users.create',
+
+            'users.edit',
+
+            'users.delete',
+
+            'users.settings',
+
+            'groups.settings',
+
+            'beta.access',
+
+            'widgets.*',
+
+            'consent.*',
+
+            'logs.view',
+
+            'me.*',
+
+            'pages.*',
+
+            'departments.*',
+
+            'qpmitems.*',
+
+            'qpmmetrics.*',
+
+            'qpmmeasurements.*',
+
+            'items.*',
+
+            'salesrepresentatives.*',
+
+            'clients.*',
+
+            'quotes.*',
+
+            'salesinvoices.*',
+
+            'invoices.*',
+
+            'predefinedfeedback.*',
+
+            'statustracker.*',
+
+            'reports.*',
+
+            'statusreports.*',
+
+            'banks.*',
+
+            'leaves.create',
+
+            'leaves.list',
+
+            'leaves.view',
+
+            'quotereports.*',
+
+            'salesreports.*',
+
+            'vehicleidentification.*',
+
+            'vehicles.*',
+
+            'maintenancerequest.*',
+
+            'maintenanceactivity.*',
+
+            'parts.*',
+
+            'regions.*',
+
+            'maintenancereport.*',
+
+            'inventoryreport.*',
+
+            'storerequisitions.*',
+
+            'purchaserequisitions.*',
+
+            'documents.*',
+
+            'exits.*',
+
+            'workentries.list',
+
+            'workentries.all_access',
+
+            'workentries.view',
+
+            
+
+        ],
+
+        'developer' => [
+
+            'admin.access',
+
+            'admin.settings',
+
+            'users.list',
+
+            'users.create',
+
+            'users.edit',
+
+            'users.settings',
+
+            'groups.settings',
+
+            'beta.*',
+
+            'leaves.*',
+
+            'site.viewOffline',
+
+            'widgets.*',
+
+            'consent.*',
+
+            'recycler.*',
+
+            'logs.*',
+
+            'me.security',
+
+            'storerequisitions.create',
+
+            'storerequisitions.edit',
+
+            'storerequisitions.list',
+
+            'storerequisitions.view',   
+
+            'purchaserequisitions.list',
+
+            'purchaserequisitions.view',     
+
+                        
+
+        ],
+
+        'user' => [],
+
+
+
+        'beta' => ['beta.access'],
+
+        'general_manager' => [
+
+            'admin.access',
+
+            'users.list',
+
+            'users.create',
+
+            'users.edit',
+
+            'users.delete',
+
+            'users.settings',
+
+            'groups.settings',
+
+            'beta.access',
+
+            'me.security',
+
+            'departments.*',
+
+            'qpmitems.*',
+
+            'qpmmetrics.*',
+
+            'qpmmeasurements.*',
+
+            'items.*',
+
+            'parts.*',
+
+            'salesrepresentatives.*',
+
+            'clients.*',
+
+            'quotes.*',
+
+            'salesinvoices.*',
+
+            'predefinedfeedback.*',
+
+            'statustracker.*',
+
+            'reports.*',
+
+            'statusreports.*',
+
+            'banks.*',
+
+            'vehicleidentification.*',
+
+            'taxrates.*',
+
+            'branches.*',
+
+            'quotereports.*',
+
+            'salesreports.*',
+
+            'vehicles.*',
+
+            'maintenancerequest.*',
+
+            'maintenanceactivity.*',
+
+            'maintenancereport.*',
+
+            'inventoryreport.*',
+
+            'storerequisitions.*',
+
+            'purchaserequisitions.*',
+
+            'purchaseorders.*',
+
+            'goodsreceiving.*',
+
+            'storeissuevouchers.*',
+
+            'warehouselocations.*',
+
+            'stocktransfer.*',
+
+            'suppliers.*',
+
+            'itemsadjustment.*',
+
+            'employees.list',
+
+            'employees.all_access',
+
+            'employees.view',
+
+            'employees.create',
+
+            'employees.edit',
+
+            'employees.edit.restricted_fields',
+
+            'employees.delete',
+
+            'employees.settings',
+
+            'jobs.*',
+
+            'positions.list',
+
+            'positions.view',
+
+            'positions.create',
+
+            'positions.edit',
+
+            'positions.export',
+
+            'personnels.*',
+
+            'leaves.*',
+
+            'recruitments.*',
+
+            'disciplines.*',
+
+            'grievances.*',
+
+            'performances.*',
+
+            'payroll.*',
+
+            'trainings.*',
+
+            'transfers.*',
+
+            'documents.*',
+
+            'loans.*',
+
+            'exits.list',
+            'exits.view',
+            'exits.review',
+            'exits.terminate_employee'                
+
+        ],        
+
+        'manager' => [
+
+            'admin.access',
+
+            'users.list',
+
+            'users.create',
+
+            'users.edit',
+
+            'users.delete',
+
+            'users.settings',
+
+            'groups.settings',
+
+            'beta.access',
+
+            'leaves.*',
+
+            'me.security',
+
+            'departments.list',
+
+            'departments.create',
+
+            'qpmitems.create',
+
+            'qpmmetrics.list',
+
+            'qpmmetrics.create',
+
+            'qpmmeasurements.create',
+
+            'items.list',
+
+            'items.create',
+
+            'items.edit',
+
+            'salesrepresentatives.list',
+
+            'salesrepresentatives.create',
+
+            'salesrepresentatives.edit',
+
+            'salesrepresentatives.settings',
+
+            'clients.list',
+
+            'clients.all_access',
+
+            'clients.create',
+
+            'clients.edit',
+
+            'clients.view',
+
+            'reports.*',
+
+            'statusreports.*',
+
+            'banks.list',
+
+            'quotereports.*',
+
+            'salesreports.*',
+
+            'vehicleidentification.*',
+
+            'vehicles.*',
+
+            'maintenancerequest.*',
+
+            'parts.*',
+
+            'quotes.*',
+
+            'salesinvoices.*',
+
+            'maintenancereport.*',
+
+            'inventoryreport.*',
+
+            'storerequisitions.list',
+
+            'storerequisitions.all_access',
+
+            'storerequisitions.view',   
+
+            'purchaserequisitions.list',
+
+            'purchaserequisitions.all_access',
+
+            'purchaserequisitions.view',
+
+            'purchaserequisitions.settings',  
+
+            'purchaserequisitions.*',
+
+            
+
+        ],
+
+        'marketing' => [
+
+            'admin.access',
+
+            'beta.access',            
+
+            'me.security',
+
+            'items.list',
+
+            'items.settings',
+
+            'items.view',
+
+            'salesrepresentatives.list',
+
+            'salesrepresentatives.settings',
+
+            'salesrepresentatives.view',
+
+            'clients.create',
+
+            'clients.edit',
+
+            'clients.list',
+
+            'clients.all_access',
+
+            'clients.settings',
+
+            'clients.view',
+
+            'quotes.*',
+
+            'salesinvoices.list',
+
+            'salesinvoices.all_access',
+
+            'salesinvoices.view',            
+
+            'reports.*',
+
+            'statusreports.*',
+
+            'quotereports.*',
+
+            'salesreports.*',
+
+            'inventoryreport.*',                        
+
+            'banks.list',
+
+            'banks.view',
+
+            'departments.list',
+
+            'departments.view',
+
+            'predefinedfeedback.list',
+
+            'predefinedfeedback.view',
+
+            'storerequisitions.create',
+
+            'storerequisitions.edit',
+
+            'storerequisitions.list',
+
+            'storerequisitions.view',
+
+            'storerequisitions.approve',
+
+            'purchaserequisitions.list',
+
+            'purchaserequisitions.view',         
+
+        ],
+
+        'marketing_manager' => [
+
+            'admin.access',
+
+            'beta.access',            
+
+            'me.security',
+
+            'items.list',
+
+            'items.view',
+
+            'warehouselocations.list',
+
+            'warehouselocations.view',
+
+            'clients.*',
+
+            'quotes.*',
+
+            'salesinvoices.list',
+
+            'salesinvoices.all_access',
+
+            'salesinvoices.view',            
+
+            'banks.list',
+
+            'banks.view',
+
+            'departments.list',
+
+            'departments.view',
+
+            'predefinedfeedback.list',
+
+            'predefinedfeedback.view',
+
+            'storerequisitions.create',
+
+            'storerequisitions.edit',
+
+            'storerequisitions.list',
+
+            'storerequisitions.view',
+
+            'storerequisitions.approve',
+
+            'purchaserequisitions.list',
+
+            'purchaserequisitions.view',
+
+            'salesrepresentatives.list',
+
+            'salesrepresentatives.view',
+
+            'trainings.view',
+
+            'trainings.list',            
+
+            'leaves.list',
+
+            'leaves.view',
+
+            'leaves.create',
+
+            'leaves.edit', 
+
+            'loans.list',
+
+            'loans.view',
+
+            'exits.list',
+
+            'exits.view',
+
+            'exits.create',
+
+            'exits.edit',
+
+            'reports.*',
+
+            'statusreports.*',
+
+            'quotereports.*',
+
+            'salesreports.*',
+
+            'inventoryreport.*',
+
+
+
+        ],       
+
+    'senior_marketing_dev' => [
+
+        'admin.access', 
+
+        'admin.view',
+
+        'me.security',
+
+        
+
+        // Client & Sales (Full Access)
+
+        'clients.*',        
+
+        'quotes.list',
+
+        'quotes.view',
+
+        'quotes.create',
+
+        'quotes.edit',
+
+        'quotes.print',
+
+        'quotes.all_access',
+
+        'salesinvoices.list',
+
+        'salesinvoices.view',
+
+        'salesinvoices.all_access',
+
+
+
+        // Additional modules
+
+        'leaves.list',
+
+        'leaves.view',
+
+        'leaves.create',
+
+        'leaves.edit',
+
+        'documents.*',
+
+        
+
+        // Core Marketing Data
+
+        'items.list',
+
+        'items.view',
+
+        'branches.list',
+
+        'branches.view',
+
+
+
+        // Requisitions (View own/dept only - No all_access)
+
+        'storerequisitions.create',
+
+        'storerequisitions.edit',
+
+        'storerequisitions.list',
+
+        'storerequisitions.view',
+
+        'purchaserequisitions.list',
+
+        'purchaserequisitions.view',
+
+        'purchaserequisitions.settings',
+
+
+
+        // Reporting (Crucial for Marketing)
+
+        'reports.*',
+
+        'salesreports.*',
+
+        'quotereports.*',        
+
+        'statusreports.*',
+
+        'inventoryreport.*',
+
+    ],          
+
+        'financemanager' => [
+
+            'admin.access',
+
+            'me.security',
+
+            'clients.list',
+
+            'clients.all_access',
+
+            'clients.create',
+
+            'clients.edit',
+
+            'clients.view',
+
+            'departments.list',
+
+            'departments.view',
+
+            'branches.list',
+
+            'branches.view',
+
+            'items.list',
+
+            'items.view',
+
+            'parts.list',
+
+            'parts.view',
+
+            'quotes.list',
+
+            'quotes.all_access',
+
+            'quotes.view',            
+
+            'salesinvoices.*',
+
+            'quotereports.*',
+
+            'salesreports.*',
+
+            'vehicleidentification.list',
+
+            'vehicleidentification.view',
+
+            'maintenancereport.*',
+
+            'inventoryreport.*',
+
+            'vehicles.list',
+
+            'vehicles.view',
+
+            'storerequisitions.list',
+
+            'storerequisitions.all_access',
+
+            'storerequisitions.view',   
+
+            'purchaserequisitions.list',
+
+            'purchaserequisitions.view',
+
+            'itemsadjustment.list',
+
+            'itemsadjustment.view',
+
+            'warehouselocations.list',
+
+            'warehouselocations.view',
+
+            
+
+            'employees.list',
+
+            'employees.all_access',
+
+            'employees.view',
+
+
+
+            'workentries.list',
+
+            'workentries.all_access',
+
+            'workentries.view',
+
+            'payroll.*',
+
+            'loans.*',
+
+            'leaves.list',
+
+            'leaves.all_access',
+
+            'leaves.create',
+
+            'leaves.edit',
+
+            'leaves.view',
+
+            'banks.list',
+
+            'banks.settings',
+
+            'banks.view',
+
+            'documents.*',            
+
+        ],
+
+        'finance' => [
+
+            'admin.access',
+
+            'me.security',
+
+            'banks.list',
+
+            'banks.view',
+
+            'clients.list',
+
+            'clients.all_access',
+
+            'clients.create',
+
+            'clients.edit',
+
+            'clients.view',
+
+            'items.list',
+
+            'items.view',
+
+            'parts.list',
+
+            'parts.view',
+
+            'quotes.list',
+
+            'quotes.all_access',
+
+            'quotes.view',
+
+            'salesinvoices.*',
+
+            'quotereports.*',
+
+            'salesreports.*',
+
+            'inventoryreport.*',            
+
+            'vehicles.list',
+
+            'vehicles.settings',
+
+            'vehicles.view',
+
+            'vehicleidentification.list',
+
+            'vehicleidentification.view',
+
+            'storerequisitions.create',
+
+            'storerequisitions.edit',
+
+            'storerequisitions.list',
+
+            'storerequisitions.view', 
+
+            'purchaserequisitions.list',
+
+            'purchaserequisitions.view',
+
+            'itemsadjustment.list',
+
+            'itemsadjustment.view',
+
+            'warehouselocations.list', 
+
+            'warehouselocations.view',
+
+            'employees.list',
+
+            'employees.all_access',
+
+            'employees.view',
+
+            'workentries.list',
+
+            'workentries.all_access',
+
+            'workentries.view',
+
+            'payroll.*',
+
+            'loans.*',
+
+            'leaves.list',
+
+            'leaves.all_access',
+
+            'leaves.create',
+
+            'leaves.edit',
+
+            'leaves.view',
+
+            'banks.list',
+
+            'banks.settings',
+
+            'banks.view',
+
+            'documents.*',             
+
+
+
+        ],
+
+        'senior_finance_officer' => [
+
+            'admin.access',
+
+            'me.security',
+
+            
+
+            // Sales & Billing (Daily Work)
+
+            'salesinvoices.list',
+
+            'salesinvoices.view',
+
+            'salesinvoices.create',
+
+            'salesinvoices.edit',   // Officers usually need to edit drafts
+
+            'quotes.list',
+
+            'quotes.view',
+
+            //'quotes.create',
+
+            //'quotes.edit',
+
+            'clients.list',
+
+            'clients.view',
+
+            'clients.create',
+
+            'clients.edit',
+
+                  'users.*',
+
+
+
+            // Reporting (Viewing only)
+
+            'reports.list',
+
+            'quotereports.list',
+
+            'salesreports.list',
+
+            'statusreports.list',
+
+
+
+            // Banking & Tax (Viewing only)
+
+            'banks.list',
+
+            'banks.view',
+
+            'taxrates.list',
+
+            'taxrates.view',
+
+
+
+            // Inventory & Pricing (Viewing only)
+
+            'items.list',
+
+            'items.view',
+
+            'itemprices.list',
+
+            'itemprices.view',
+
+            'pricelevels.list',
+
+            'pricelevels.view',
+
+            'rawmaterials.list',
+
+            'rawmaterials.view',
+
+            'itemsadjustment.list',
+
+            'itemsadjustment.view',   
+
+
+
+            // Vouchers - View Only (to verify stock vs. payments)
+
+            'goodsreceivingvouchers.list',
+
+            'goodsreceivingvouchers.view',
+
+            'goodsreceivingvouchers.print',
+
+            'storeissuevouchers.list',
+
+            'storeissuevouchers.view',
+
+            'storeissuevouchers.print',
+
+            'fprv.list',
+
+            'fprv.view',
+
+            'fpiv.list',
+
+            'fpiv.view',             
+
+
+
+            // Organization
+
+            'departments.list',
+
+            'departments.view',
+
+
+
+            //payroll
+
+
+
+            'payroll.list',
+
+            'payroll.all_access',
+
+            'payroll.view',
+
+            'payroll.create',
+
+            'payroll.edit',
+
+            'payroll.generate',
+
+            'payroll.regenerate',
+
+            'payroll.export',
+
+            'payroll.verify',
+
+            'payroll.bulk_actions',
+
+        ],
+
+        'junior_finance_officer' => [
+
+            'admin.access',
+
+            'me.security',
+
+            
+
+            // Sales & Billing (Daily Work)
+
+            'salesinvoices.list',
+
+            'salesinvoices.view',
+
+            'salesinvoices.create',
+
+            'salesinvoices.edit',   // Officers usually need to edit drafts
+
+            'quotes.list',
+
+            'quotes.view',
+
+            //'quotes.create',
+
+            //'quotes.edit',
+
+            'clients.list',
+
+            'clients.view',
+
+            'clients.create',
+
+            'clients.edit',
+
+
+
+            // Reporting (Viewing only)
+
+            'reports.list',
+
+            'quotereports.list',
+
+            'salesreports.list',
+
+            'statusreports.list',
+
+
+
+            // Banking & Tax (Viewing only)
+
+            'banks.list',
+
+            'banks.view',
+
+            'taxrates.list',
+
+            'taxrates.view',
+
+
+
+            // Inventory & Pricing (Viewing only)
+
+            'items.list',
+
+            'items.view',
+
+            'itemprices.list',
+
+            'itemprices.view',
+
+            'pricelevels.list',
+
+            'pricelevels.view',
+
+            'rawmaterials.list',
+
+            'rawmaterials.view',
+
+            'itemsadjustment.list',
+
+            'itemsadjustment.view',   
+
+      
+
+            // Vouchers - View Only (to verify stock vs. payments)
+
+            'goodsreceivingvouchers.list',
+
+            'goodsreceivingvouchers.view',
+
+            'goodsreceivingvouchers.print',
+
+            'storeissuevouchers.list',
+
+            'storeissuevouchers.view',
+
+            'storeissuevouchers.print',
+
+            'fprv.list',
+
+            'fprv.view',
+
+            'fpiv.list',
+
+            'fpiv.view',             
+
+
+
+            // Organization
+
+            'departments.list',
+
+            'departments.view',
+
+
+
+        
+
+        ],
+
+        'finance_payroll' => [
+
+            'admin.access',
+
+            'me.security',
+
+            'clients.list',
+
+            'clients.all_access',
+
+            'clients.create',
+
+            'clients.edit',
+
+            'items.list',
+
+            'items.create',
+
+            'quotes.list',
+
+            'quotes.all_access',
+
+            'quotes.view',            
+
+            'salesinvoices.*',
+
+            'quotereports.*',
+
+            'salesreports.*',
+
+            'storerequisitions.create',
+
+            'storerequisitions.edit',
+
+            'storerequisitions.list',
+
+            'storerequisitions.all_access',
+
+            'storerequisitions.view',             
+
+            'purchaserequisitions.list',
+
+            'purchaserequisitions.view',
+
+            'purchaserequisitions.settings',  
+
+            'itemsadjustment.list',
+
+            'itemsadjustment.view',
+
+            'warehouselocations.list',   
+
+            'warehouselocations.view',  
+
+            'employees.list',
+
+            'employees.all_access',
+
+            'employees.view',
+
+            'workentries.list',
+
+            'workentries.all_access',
+
+            'workentries.view',
+
+            'loans.*',
+
+            'leaves.list',
+
+            'leaves.all_access',
+
+            'leaves.create',
+
+            'leaves.edit',
+
+            'leaves.view',
+
+            'banks.list',
+
+            'banks.settings',
+
+            'banks.view',
+
+            'documents.*', 
+
+            
+
+            //payroll
+
+
+
+            'payroll.list',
+
+            'payroll.all_access',
+
+            'payroll.view',
+
+            'payroll.create',
+
+            'payroll.edit',
+
+            'payroll.generate',
+
+            'payroll.regenerate',
+
+            'payroll.export',
+
+            'payroll.verify',
+
+            'payroll.bulk_actions',
+
+        ],
+
+        'procurement' => [
+
+            'admin.access',
+
+            'me.security',
+
+            'banks.list',
+
+            'banks.settings',
+
+            'banks.view',
+
+            'vehicleidentification.*',
+
+            'items.*',
+
+            'vehicles.*',
+
+            'parts.*',
+
+            'quotereports.*',
+
+            'salesreports.*',            
+
+            'inventoryreport.*',
+
+            'storerequisitions.list',
+
+            'storerequisitions.all_access',
+
+            'storerequisitions.view', 
+
+            'purchaserequisitions.*',
+
+            'purchaseorders.*',
+
+            'goodsreceiving.*',
+
+            'storeissuevouchers.*',
+
+            'warehouselocations.*',
+
+            'stocktransfer.*',
+
+            'suppliers.*',   
+
+            'itemsadjustment.*',         
+
+                   
+
+        ],
+
+        'procurement_manager' => [
+
+            'admin.access',
+
+            'me.security',
+
+            'banks.list',
+
+            'banks.view',
+
+            'vehicleidentification.*',
+
+            'items.*',
+
+            'vehicles.*',
+
+            'parts.*',
+
+            'quotereports.*',
+
+            'inventoryreport.*',
+
+            'storerequisitions.list',
+
+            'storerequisitions.all_access',
+
+            'storerequisitions.view', 
+
+            'storerequisitions.approve',
+
+            'storerequisitions.reject',
+
+            'purchaserequisitions.*',
+
+            'purchaseorders.*',
+
+            'goodsreceiving.*',
+
+            'storeissuevouchers.*',
+
+            'warehouselocations.*',
+
+            'stocktransfer.*',
+
+            'suppliers.*',  
+
+            'stocktransfer.*',
+
+            'itemsadjustment.*',     
+
+            'leaves.*',
+
+            'performances.view',
+
+            'performances.list',
+
+            'trainings.view',
+
+            'trainings.list',
+
+            'documents.list',
+
+            'documents.view',
+
+            'documents.create',
+
+            'documents.edit',
+
+            'loans.list',
+
+            'loans.view',
+
+            'exits.list',
+
+            'exits.view',
+
+            'exits.create',
+
+            'exits.edit',                   
+
         ],
         "admin" => [
             "admin.access",

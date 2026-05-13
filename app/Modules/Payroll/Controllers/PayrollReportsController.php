@@ -965,14 +965,16 @@ class PayrollReportsController extends AdminController
 
         $sheets = $this->payrollSheetsModel->getSheetsForExport($period->id, (array) $branchIds);
 
-        $isDynamic = str_starts_with((string) $reportType, 'benefit-') || str_starts_with((string) $reportType, 'deduction-');
+        $isDynamic = str_starts_with((string) $reportType, 'benefit-')
+            || str_starts_with((string) $reportType, 'benefit-group-')
+            || str_starts_with((string) $reportType, 'deduction-');
 
         $benefits = [];
         $deductions = [];
         if ($isDynamic) {
             $employeeIds = array_column($sheets, 'employee_id');
             if (! empty($employeeIds)) {
-                if (str_starts_with((string) $reportType, 'benefit-')) {
+                if (str_starts_with((string) $reportType, 'benefit-') || str_starts_with((string) $reportType, 'benefit-group-')) {
                     $benefits = $this->payrollSheetsModel->getBenefitsForEmployeesInPeriod(
                         $employeeIds,
                         $period->start_date,
@@ -1002,7 +1004,9 @@ class PayrollReportsController extends AdminController
             $safePeriodName = preg_replace('/[^a-zA-Z0-9_-]+/', '_', (string) $period->period_name);
             $filename = $reportType . '_' . $safePeriodName . '_' . date('Y-m-d') . '.csv';
 
-            if (str_starts_with((string) $reportType, 'benefit-') || str_starts_with((string) $reportType, 'deduction-')) {
+            if (str_starts_with((string) $reportType, 'benefit-')
+                || str_starts_with((string) $reportType, 'benefit-group-')
+                || str_starts_with((string) $reportType, 'deduction-')) {
                 $reportType = 'payroll-sheet';
             }
 
@@ -1028,7 +1032,6 @@ class PayrollReportsController extends AdminController
                             $empBank->account_number ?? '',
                             $s->net_pay,
                         ];
-
                         $total += (float) ($s->net_pay ?? 0);
                     }
                     $rows[] = ['', '', '', 'Total:', $total];
@@ -1152,6 +1155,12 @@ class PayrollReportsController extends AdminController
                 $this->exportProvidentFund($sheet, $sheets, $period);
                 break;
             default:
+                if (str_starts_with((string) $reportType, 'benefit-group-')) {
+                    $groupSlug = substr((string) $reportType, strlen('benefit-group-'));
+                    $this->exportDynamicBenefitGroup($sheet, $sheets, $period, $benefits, $groupSlug);
+                    break;
+                }
+
                 if (str_starts_with((string) $reportType, 'benefit-')) {
                     $benefitSlug = substr((string) $reportType, strlen('benefit-'));
                     $this->exportDynamicBenefit($sheet, $sheets, $period, $benefits, $benefitSlug);
@@ -1268,300 +1277,420 @@ class PayrollReportsController extends AdminController
     }
 
     private function exportPayrollSheet($sheet, $sheets, $period)
-    {
-        $headers = ['#', 'Employee Name', 'TIN', 'Branch', 'Basic Salary',
-                    'Expected Working', 'Pay per Day', 'Absence Days', 'Actual Worked Day', 'Actual Working (Birr)',
-                    'Overtime Pay', 'Commission & Incentive', 'Gross Pay', 'Benefits/Allowances', 'Pension Employee', 'Pension Employer',
-                    'Taxable Income', 'Income Tax','Other Deductions', 'Total Deductions', 'Net Pay'];
+{
+    $db = \Config\Database::connect();
 
-        $startRow = $this->applyExportTemplate($sheet, 'Payroll Sheet', $period, count($headers));
-        $headerRow = $this->writeGroupedTwoRowHeaders($sheet, $headers, [
-            [
-                'label'      => 'Pension',
-                'startIndex' => 15,
-                'endIndex'   => 16,
-                'subLabels'  => ['7%', '11%'],
-            ],
-        ], $startRow);
+    $benefitGroups = $db->table('benefits')
+        ->select('id, name')
+        ->where('deleted_at', null)
+        ->orderBy('name', 'ASC')
+        ->get()
+        ->getResult();
 
-        $defaultExpectedWorkingDays = 30;
-
-        if (is_array($sheets)) {
-            usort($sheets, static function ($a, $b) {
-                $deptA = strtolower(trim((string) ($a->department_name ?? '')));
-                $deptB = strtolower(trim((string) ($b->department_name ?? '')));
-                if ($deptA !== $deptB) {
-                    return $deptA <=> $deptB;
-                }
-
-                $branchA = strtolower(trim((string) ($a->branch_name ?? '')));
-                $branchB = strtolower(trim((string) ($b->branch_name ?? '')));
-                if ($branchA !== $branchB) {
-                    return $branchA <=> $branchB;
-                }
-
-                $nameA = strtolower(trim((string) (($a->first_name ?? '') . ' ' . ($a->father_name ?? '') . ' ' . ($a->grand_father_name ?? ''))));
-                $nameB = strtolower(trim((string) (($b->first_name ?? '') . ' ' . ($b->father_name ?? '') . ' ' . ($b->grand_father_name ?? ''))));
-                return $nameA <=> $nameB;
-            });
+    $benefitGroupCols = [];
+    foreach (($benefitGroups ?? []) as $g) {
+        $gid = (int) ($g->id ?? 0);
+        if ($gid > 0) {
+            $benefitGroupCols[] = [
+                'id'    => $gid,
+                'label' => (string) ($g->name ?? ''),
+            ];
         }
+    }
+    // REMOVED: $benefitGroupCols[] = ['id' => 0, 'label' => 'Ungrouped'];
 
-        $sheetIds = [];
-        foreach (($sheets ?? []) as $s) {
-            $sheetId = (int) ($s->id ?? 0);
-            if ($sheetId > 0) {
-                $sheetIds[$sheetId] = true;
+    $benefitGroupTotalsTemplate = [];
+    foreach ($benefitGroupCols as $groupCol) {
+        $benefitGroupTotalsTemplate[(int) $groupCol['id']] = 0.0;
+    }
+
+    $headers = [
+        '#',
+        'Employee Name',
+        'TIN',
+        'Branch',
+        'Basic Salary',
+        'Expected Working',
+        'Pay per Day',
+        'Absence Days',
+        'Actual Worked Day',
+        'Actual Working (Birr)',
+        'Overtime Pay',
+        'Commission & Incentive',
+        'Gross Pay',
+    ];
+
+    foreach ($benefitGroupCols as $groupCol) {
+        $headers[] = $groupCol['label'];
+    }
+
+    $headers = array_merge($headers, [
+        'Pension Employee',
+        'Pension Employer',
+        'Taxable Income',
+        'Income Tax',
+        'Other Deductions',
+        'Total Deductions',
+        'Net Pay',
+    ]);
+
+    $startRow = $this->applyExportTemplate($sheet, 'Payroll Sheet', $period, count($headers));
+
+    $benefitStartIndex = 14; // 1-based column index
+    $pensionStartIndex = $benefitStartIndex + count($benefitGroupCols);
+
+    $headerRow = $this->writeGroupedTwoRowHeaders($sheet, $headers, [
+        [
+            'label'      => 'Pension',
+            'startIndex' => $pensionStartIndex,
+            'endIndex'   => $pensionStartIndex + 1,
+            'subLabels'  => ['7%', '11%'],
+        ],
+    ], $startRow);
+
+    if (is_array($sheets)) {
+        usort($sheets, static function ($a, $b) {
+            $deptA = strtolower(trim((string) ($a->department_name ?? '')));
+            $deptB = strtolower(trim((string) ($b->department_name ?? '')));
+            if ($deptA !== $deptB) {
+                return $deptA <=> $deptB;
+            }
+
+            $branchA = strtolower(trim((string) ($a->branch_name ?? '')));
+            $branchB = strtolower(trim((string) ($b->branch_name ?? '')));
+            if ($branchA !== $branchB) {
+                return $branchA <=> $branchB;
+            }
+
+            $nameA = strtolower(trim((string) (($a->first_name ?? '') . ' ' . ($a->father_name ?? '') . ' ' . ($a->grand_father_name ?? ''))));
+            $nameB = strtolower(trim((string) (($b->first_name ?? '') . ' ' . ($b->father_name ?? '') . ' ' . ($b->grand_father_name ?? ''))));
+            return $nameA <=> $nameB;
+        });
+    }
+
+    $sheetIds = [];
+    foreach (($sheets ?? []) as $s) {
+        $sid = (int) ($s->id ?? 0);
+        if ($sid > 0) {
+            $sheetIds[$sid] = true;
+        }
+    }
+    $sheetIds = array_keys($sheetIds);
+
+    $benefitGroupTotalsBySheetId = [];
+    foreach ($sheetIds as $sid) {
+        $benefitGroupTotalsBySheetId[$sid] = $benefitGroupTotalsTemplate;
+    }
+
+    if (! empty($sheetIds)) {
+        $benefitTypes = $db->table('benefit_types')
+            ->select('name, benefit_id')
+            ->where('deleted_at', null)
+            ->get()
+            ->getResult();
+
+        $benefitTypeNameToGroupId = [];
+        foreach (($benefitTypes ?? []) as $bt) {
+            $name = strtolower(trim((string) ($bt->name ?? '')));
+            if ($name === '') {
+                continue;
+            }
+            $benefitId = (int) ($bt->benefit_id ?? 0);
+            // Only map benefits that have a valid group ID (greater than 0)
+            if ($benefitId > 0) {
+                $benefitTypeNameToGroupId[$name] = $benefitId;
             }
         }
-        $sheetIds = array_keys($sheetIds);
 
-        $benefitTotalsBySheetId = [];
-        if (! empty($sheetIds)) {
-            $benefitSnapshots = $this->payrollSheetsModel->getBenefitSnapshotsForSheets($sheetIds);
-            foreach ($benefitSnapshots as $snapshot) {
-                $sid = (int) ($snapshot->payroll_sheet_id ?? 0);
-                if ($sid < 1) {
-                    continue;
-                }
-                $benefitTotalsBySheetId[$sid] = ($benefitTotalsBySheetId[$sid] ?? 0) + (float) ($snapshot->amount ?? 0);
+        $snapshots = $this->payrollSheetsModel->getBenefitSnapshotsForSheets($sheetIds);
+        foreach (($snapshots ?? []) as $snapshot) {
+            $sid = (int) ($snapshot->payroll_sheet_id ?? 0);
+            if ($sid < 1 || ! isset($benefitGroupTotalsBySheetId[$sid])) {
+                continue;
             }
+
+            $benefitName = strtolower(trim((string) ($snapshot->benefit_name ?? '')));
+            $groupId = (int) ($benefitTypeNameToGroupId[$benefitName] ?? 0);
+            
+            // Skip if no valid group ID
+            if ($groupId === 0) {
+                continue;
+            }
+            
+            if (! array_key_exists($groupId, $benefitGroupTotalsBySheetId[$sid])) {
+                continue;
+            }
+
+            $benefitGroupTotalsBySheetId[$sid][$groupId] = (float) ($benefitGroupTotalsBySheetId[$sid][$groupId] ?? 0)
+                + (float) ($snapshot->amount ?? 0);
+        }
+    }
+
+    ksort($benefitGroupTotalsBySheetId);
+
+    $makeTotalsRow = static function (array $totals, array $benefitGroupCols, int $colCount): array {
+        $rowData = array_fill(0, $colCount, '');
+        $rowData[4]  = (float) ($totals['basic_salary'] ?? 0);
+        $rowData[6]  = (float) ($totals['pay_per_day'] ?? 0);
+        $rowData[9]  = (float) ($totals['actual_working_birr'] ?? 0);
+        $rowData[10] = (float) ($totals['overtime_pay'] ?? 0);
+        $rowData[11] = (float) ($totals['commission_and_incentive'] ?? 0);
+        $rowData[12] = (float) ($totals['gross_pay'] ?? 0);
+
+        $col = 13;
+        foreach ($benefitGroupCols as $groupCol) {
+            $gid = (int) ($groupCol['id'] ?? 0);
+            $col++;
+            $rowData[$col - 1] = (float) (($totals['benefits_groups'] ?? [])[$gid] ?? 0);
         }
 
-        $row = $headerRow + 1;
-        $currentDepartment = null;
-        $departmentTotals = null;
-        $grandTotals = [
-            'basic_salary'        => 0,
-            'pay_per_day'         => 0,
-            'actual_working_birr' => 0,
-            'overtime_pay'        => 0,
-            'commission_and_incentive' => 0,
-            'gross_pay'           => 0,
-            'benefits_allowances' => 0,
-            'pension_employee'    => 0,
-            'pension_employer'    => 0,
-            'taxable_income'      => 0,
-            'income_tax'          => 0,
-            'other_deductions'    => 0,
-            'total_deductions'    => 0,
-            'net_pay'             => 0,
-        ];
+        $pensionEmployeeIndex = 13 + count($benefitGroupCols) + 1;
+        $pensionEmployerIndex = $pensionEmployeeIndex + 1;
+        $taxableIncomeIndex   = $pensionEmployerIndex + 1;
+        $incomeTaxIndex       = $taxableIncomeIndex + 1;
+        $otherDeductionsIndex = $incomeTaxIndex + 1;
+        $totalDeductionsIndex = $otherDeductionsIndex + 1;
+        $netPayIndex          = $totalDeductionsIndex + 1;
 
-        $sn = 1;
-        foreach ($sheets as $index => $s) {
-            $departmentName = trim((string) ($s->department_name ?? ''));
-            $departmentLabel = $departmentName !== '' ? strtoupper($departmentName) : 'NO DEPARTMENT';
+        $rowData[$pensionEmployeeIndex - 1] = (float) ($totals['pension_employee'] ?? 0);
+        $rowData[$pensionEmployerIndex - 1] = (float) ($totals['pension_employer'] ?? 0);
+        $rowData[$taxableIncomeIndex - 1]   = (float) ($totals['taxable_income'] ?? 0);
+        $rowData[$incomeTaxIndex - 1]       = (float) ($totals['income_tax'] ?? 0);
+        $rowData[$otherDeductionsIndex - 1] = (float) ($totals['other_deductions'] ?? 0);
+        $rowData[$totalDeductionsIndex - 1] = (float) ($totals['total_deductions'] ?? 0);
+        $rowData[$netPayIndex - 1]          = (float) ($totals['net_pay'] ?? 0);
 
-            if ($departmentLabel !== $currentDepartment) {
-                if ($currentDepartment !== null && is_array($departmentTotals)) {
-                    $sheet->mergeCells('A' . $row . ':D' . $row);
-                    $sheet->setCellValue('A' . $row, 'SUBTOTAL');
-                    $sheet->fromArray([
-                        '',
-                        '',
-                        '',
-                        '',
-                        ($departmentTotals['basic_salary'] ?? 0),
-                        '',
-                        ($departmentTotals['pay_per_day'] ?? 0),
-                        '',
-                        '',
+        return $rowData;
+    };
 
-                        ($departmentTotals['actual_working_birr'] ?? 0),
-                        ($departmentTotals['overtime_pay'] ?? 0),
-                        ($departmentTotals['commission_and_incentive'] ?? 0),
-                        ($departmentTotals['gross_pay'] ?? 0),
-                        ($departmentTotals['benefits_allowances'] ?? 0),
-                        ($departmentTotals['pension_employee'] ?? 0),
-                        ($departmentTotals['pension_employer'] ?? 0),
-                        ($departmentTotals['taxable_income'] ?? 0),
-                        ($departmentTotals['income_tax'] ?? 0),
-                        ($departmentTotals['other_deductions'] ?? 0),
-                        ($departmentTotals['total_deductions'] ?? 0),
-                        ($departmentTotals['net_pay'] ?? 0),
-                    ], null, 'A' . $row);
+    $row = $headerRow + 1;
+    $sn = 1;
 
-                    $sheet->getStyle('A' . $row . ':U' . $row)->getFont()->setBold(true);
-                    $sheet->getStyle('A' . $row . ':U' . $row)->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)->getStartColor()->setARGB('FFF2F2F2');
-                    $sheet->getStyle('A' . $row . ':U' . $row)->getAlignment()->setVertical(\PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_CENTER);
-                    $sheet->getStyle('A' . $row)->getAlignment()->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER);
-                    $row++;
-                }
+    $currentDepartment = null;
+    $departmentTotals = null;
+    $grandTotals = [
+        'basic_salary'             => 0.0,
+        'pay_per_day'              => 0.0,
+        'actual_working_birr'      => 0.0,
+        'overtime_pay'             => 0.0,
+        'commission_and_incentive' => 0.0,
+        'gross_pay'                => 0.0,
+        'benefits_groups'          => $benefitGroupTotalsTemplate,
+        'pension_employee'         => 0.0,
+        'pension_employer'         => 0.0,
+        'taxable_income'           => 0.0,
+        'income_tax'               => 0.0,
+        'other_deductions'         => 0.0,
+        'total_deductions'         => 0.0,
+        'net_pay'                  => 0.0,
+    ];
 
-                $this->writeGroupRow($sheet, $row, count($headers), $departmentLabel);
-                $currentDepartment = $departmentLabel;
-                $departmentTotals = [
-                    'basic_salary'        => 0,
-                    'pay_per_day'         => 0,
-                    'actual_working_birr' => 0,
-                    'overtime_pay'        => 0,
-                    'commission_and_incentive' => 0,
-                    'gross_pay'           => 0,
-                    'benefits_allowances' => 0,
-                    'pension_employee'    => 0,
-                    'pension_employer'    => 0,
-                    'taxable_income'      => 0,
-                    'income_tax'          => 0,
-                    'other_deductions'    => 0,
-                    'total_deductions'    => 0,
-                    'net_pay'             => 0,
-                ];
+    foreach (($sheets ?? []) as $s) {
+        $departmentName = trim((string) ($s->department_name ?? ''));
+        $departmentLabel = $departmentName !== '' ? strtoupper($departmentName) : 'NO DEPARTMENT';
+
+        if ($departmentLabel !== $currentDepartment) {
+            if ($currentDepartment !== null && is_array($departmentTotals)) {
+                $lastCol = $this->columnLetterFromIndex(count($headers));
+
+                $subRowData = $makeTotalsRow($departmentTotals, $benefitGroupCols, count($headers));
+
+                $sheet->mergeCells('A' . $row . ':D' . $row);
+                $sheet->setCellValue('A' . $row, 'SUBTOTAL');
+                $sheet->fromArray($subRowData, null, 'A' . $row);
+
+                $sheet->getStyle('A' . $row . ':' . $lastCol . $row)->getFont()->setBold(true);
+                $sheet->getStyle('A' . $row . ':' . $lastCol . $row)->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)->getStartColor()->setARGB('FFF2F2F2');
+                $sheet->getStyle('A' . $row . ':' . $lastCol . $row)->getAlignment()->setVertical(\PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_CENTER);
+                $sheet->getStyle('A' . $row)->getAlignment()->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER);
                 $row++;
             }
 
-            $expectedWorkingDays = (int) ($s->expected_working_days ?? 0);
-            if ($expectedWorkingDays <= 0) {
-                $expectedWorkingDays = $defaultExpectedWorkingDays;
-            }
-
-            $basicSalary      = (float) ($s->basic_salary ?? 0);
-            $absenceDays      = (int) ($s->absence_days ?? 0);
-            $absenceDeduction = (float) ($s->absence_deduction ?? 0);
-            $payPerDay        = $expectedWorkingDays > 0 ? ($basicSalary / $expectedWorkingDays) : 0;
-            $actualWorkedDays = (int) ($s->actual_working_days ?? 0);
-            if ($actualWorkedDays <= 0) {
-                $actualWorkedDays = max(0, $expectedWorkingDays - $absenceDays);
-            }
-            $actualWorkingBirr = $expectedWorkingDays > 0
-                ? ($payPerDay * $actualWorkedDays)
-                : max(0, $basicSalary - $absenceDeduction);
-
-            $benefitTotal = (float) ($benefitTotalsBySheetId[(int) ($s->id ?? 0)] ?? 0);
-
-            if (is_array($departmentTotals)) {
-                $departmentTotals['basic_salary'] += $basicSalary;
-                $departmentTotals['pay_per_day'] += (float) $payPerDay;
-                $departmentTotals['actual_working_birr'] += (float) $actualWorkingBirr;
-                $departmentTotals['overtime_pay'] += (float) ($s->overtime_pay ?? 0);
-                $departmentTotals['commission_and_incentive'] += (float) ($s->commission_and_incentive ?? 0);
-                $departmentTotals['gross_pay'] += (float) ($s->gross_pay ?? 0);
-                $departmentTotals['benefits_allowances'] += $benefitTotal;
-                $departmentTotals['pension_employee'] += (float) ($s->pension_employee_amount ?? 0);
-                $departmentTotals['pension_employer'] += (float) ($s->pension_employer_amount ?? 0);
-                $departmentTotals['taxable_income'] += (float) ($s->taxable_income ?? 0);
-                $departmentTotals['income_tax'] += (float) ($s->income_tax ?? 0);
-                $departmentTotals['other_deductions'] += (float) ($s->other_deductions ?? 0);
-                $departmentTotals['total_deductions'] += (float) ($s->total_deductions ?? 0);
-                $departmentTotals['net_pay'] += (float) ($s->net_pay ?? 0);
-            }
-
-            $grandTotals['basic_salary'] += $basicSalary;
-            $grandTotals['pay_per_day'] += (float) $payPerDay;
-            $grandTotals['actual_working_birr'] += (float) $actualWorkingBirr;
-            $grandTotals['overtime_pay'] += (float) ($s->overtime_pay ?? 0);
-            $grandTotals['commission_and_incentive'] += (float) ($s->commission_and_incentive ?? 0);
-            $grandTotals['gross_pay'] += (float) ($s->gross_pay ?? 0);
-            $grandTotals['benefits_allowances'] += $benefitTotal;
-            $grandTotals['pension_employee'] += (float) ($s->pension_employee_amount ?? 0);
-            $grandTotals['pension_employer'] += (float) ($s->pension_employer_amount ?? 0);
-            $grandTotals['other_deductions'] += (float) ($s->other_deductions ?? 0);
-            $grandTotals['taxable_income'] += (float) ($s->taxable_income ?? 0);
-            $grandTotals['income_tax'] += (float) ($s->income_tax ?? 0);
-            $grandTotals['total_deductions'] += (float) ($s->total_deductions ?? 0);
-            $grandTotals['net_pay'] += (float) ($s->net_pay ?? 0);
-
-            $sheet->fromArray([
-                $sn,
-                strtoupper(trim((string) ($s->first_name ?? '') . ' ' . (string) ($s->father_name ?? '') . ' ' . (string) ($s->grand_father_name ?? ''))),
-
-                $s->tin_number ?? '',
-                $s->branch_name ?? '',
-                $basicSalary,
-                $expectedWorkingDays,
-                $payPerDay,
-                $absenceDays,
-                $actualWorkedDays,
-
-                $actualWorkingBirr,
-                $s->overtime_pay,
-                $s->commission_and_incentive,
-                $s->gross_pay,
-                $benefitTotal,
-                $s->pension_employee_amount,
-                $s->pension_employer_amount,
-                $s->taxable_income,
-                $s->income_tax,
-                $s->other_deductions ?? 0,
-                $s->total_deductions,
-                $s->net_pay,
-            ], null, 'A' . $row);
-            $row++;
-            $sn++;
-        }
-
-        if ($currentDepartment !== null && is_array($departmentTotals)) {
-            $sheet->mergeCells('A' . $row . ':D' . $row);
-            $sheet->setCellValue('A' . $row, 'SUBTOTAL');
-            $sheet->fromArray([
-                '',
-                '',
-                '',
-                '',
-                ($departmentTotals['basic_salary'] ?? 0),
-                '',
-                ($departmentTotals['pay_per_day'] ?? 0),
-                '',
-                '',
-
-                ($departmentTotals['actual_working_birr'] ?? 0),
-                ($departmentTotals['overtime_pay'] ?? 0),
-                ($departmentTotals['commission_and_incentive'] ?? 0),
-                ($departmentTotals['gross_pay'] ?? 0),
-                ($departmentTotals['benefits_allowances'] ?? 0),
-                ($departmentTotals['pension_employee'] ?? 0),
-                ($departmentTotals['pension_employer'] ?? 0),
-                ($departmentTotals['taxable_income'] ?? 0),
-                ($departmentTotals['income_tax'] ?? 0),
-                ($departmentTotals['other_deductions'] ?? 0),
-                ($departmentTotals['total_deductions'] ?? 0),
-                ($departmentTotals['net_pay'] ?? 0),
-            ], null, 'A' . $row);
-
-            $sheet->getStyle('A' . $row . ':U' . $row)->getFont()->setBold(true);
-            $sheet->getStyle('A' . $row . ':U' . $row)->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)->getStartColor()->setARGB('FFF2F2F2');
-            $sheet->getStyle('A' . $row . ':U' . $row)->getAlignment()->setVertical(\PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_CENTER);
-            $sheet->getStyle('A' . $row)->getAlignment()->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER);
+            $this->writeGroupRow($sheet, $row, count($headers), $departmentLabel);
+            $currentDepartment = $departmentLabel;
+            $departmentTotals = [
+                'basic_salary'             => 0.0,
+                'pay_per_day'              => 0.0,
+                'actual_working_birr'      => 0.0,
+                'overtime_pay'             => 0.0,
+                'commission_and_incentive' => 0.0,
+                'gross_pay'                => 0.0,
+                'benefits_groups'          => $benefitGroupTotalsTemplate,
+                'pension_employee'         => 0.0,
+                'pension_employer'         => 0.0,
+                'taxable_income'           => 0.0,
+                'income_tax'               => 0.0,
+                'other_deductions'         => 0.0,
+                'total_deductions'         => 0.0,
+                'net_pay'                  => 0.0,
+            ];
             $row++;
         }
+
+        $employeeName = strtoupper(trim((string) ($s->first_name ?? '') . ' ' . (string) ($s->father_name ?? '') . ' ' . (string) ($s->grand_father_name ?? '')));
+        $tin = (string) ($s->tin_number ?? '');
+
+        $basicSalary = (float) ($s->basic_salary ?? 0);
+        $expectedWorking = (float) ($s->expected_working_days ?? $s->expected_working ?? 0);
+        $payPerDay = (float) ($s->pay_per_day ?? 0);
+        $absenceDays = (float) ($s->absence_days ?? 0);
+        $actualWorkedDay = (float) ($s->actual_worked_day ?? 0);
+        $actualWorkingBirr = (float) ($s->actual_working_birr ?? 0);
+        $overtimePay = (float) ($s->overtime_pay ?? 0);
+        $commissionAndIncentive = (float) ($s->commission_and_incentive ?? 0);
+        $grossPay = (float) ($s->gross_pay ?? 0);
+
+        $pensionEmployee = (float) ($s->pension_employee ?? 0);
+        $pensionEmployer = (float) ($s->pension_employer ?? 0);
+        $taxableIncome = (float) ($s->taxable_income ?? 0);
+        $incomeTax = (float) ($s->income_tax ?? 0);
+        $otherDeductions = (float) ($s->other_deductions ?? 0);
+        $totalDeductions = (float) ($s->total_deductions ?? 0);
+        $netPay = (float) ($s->net_pay ?? 0);
+
+        $sid = (int) ($s->id ?? 0);
+        $benefitGroupsForSheet = $benefitGroupTotalsBySheetId[$sid] ?? $benefitGroupTotalsTemplate;
+
+        $rowData = [
+            $sn,
+            $employeeName,
+            $tin,
+            (string) ($s->branch_name ?? ''),
+            $basicSalary,
+            $expectedWorking,
+            $payPerDay,
+            $absenceDays,
+            $actualWorkedDay,
+            $actualWorkingBirr,
+            $overtimePay,
+            $commissionAndIncentive,
+            $grossPay,
+        ];
+
+        foreach ($benefitGroupCols as $groupCol) {
+            $gid = (int) ($groupCol['id'] ?? 0);
+            $rowData[] = (float) ($benefitGroupsForSheet[$gid] ?? 0);
+        }
+
+        $rowData = array_merge($rowData, [
+            $pensionEmployee,
+            $pensionEmployer,
+            $taxableIncome,
+            $incomeTax,
+            $otherDeductions,
+            $totalDeductions,
+            $netPay,
+        ]);
+
+        $sheet->fromArray($rowData, null, 'A' . $row);
+        $sheet->setCellValueExplicit(
+            'C' . $row,
+            $tin,
+            \PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_STRING
+        );
+
+        if (is_array($departmentTotals)) {
+            $departmentTotals['basic_salary'] += $basicSalary;
+            $departmentTotals['pay_per_day'] += $payPerDay;
+            $departmentTotals['actual_working_birr'] += $actualWorkingBirr;
+            $departmentTotals['overtime_pay'] += $overtimePay;
+            $departmentTotals['commission_and_incentive'] += $commissionAndIncentive;
+            $departmentTotals['gross_pay'] += $grossPay;
+            $departmentTotals['pension_employee'] += $pensionEmployee;
+            $departmentTotals['pension_employer'] += $pensionEmployer;
+            $departmentTotals['taxable_income'] += $taxableIncome;
+            $departmentTotals['income_tax'] += $incomeTax;
+            $departmentTotals['other_deductions'] += $otherDeductions;
+            $departmentTotals['total_deductions'] += $totalDeductions;
+            $departmentTotals['net_pay'] += $netPay;
+
+            foreach ($benefitGroupCols as $groupCol) {
+                $gid = (int) ($groupCol['id'] ?? 0);
+                $departmentTotals['benefits_groups'][$gid] = (float) ($departmentTotals['benefits_groups'][$gid] ?? 0)
+                    + (float) ($benefitGroupsForSheet[$gid] ?? 0);
+            }
+        }
+
+        $grandTotals['basic_salary'] += $basicSalary;
+        $grandTotals['pay_per_day'] += $payPerDay;
+        $grandTotals['actual_working_birr'] += $actualWorkingBirr;
+        $grandTotals['overtime_pay'] += $overtimePay;
+        $grandTotals['commission_and_incentive'] += $commissionAndIncentive;
+        $grandTotals['gross_pay'] += $grossPay;
+        $grandTotals['pension_employee'] += $pensionEmployee;
+        $grandTotals['pension_employer'] += $pensionEmployer;
+        $grandTotals['taxable_income'] += $taxableIncome;
+        $grandTotals['income_tax'] += $incomeTax;
+        $grandTotals['other_deductions'] += $otherDeductions;
+        $grandTotals['total_deductions'] += $totalDeductions;
+        $grandTotals['net_pay'] += $netPay;
+
+        foreach ($benefitGroupCols as $groupCol) {
+            $gid = (int) ($groupCol['id'] ?? 0);
+            $grandTotals['benefits_groups'][$gid] = (float) ($grandTotals['benefits_groups'][$gid] ?? 0)
+                + (float) ($benefitGroupsForSheet[$gid] ?? 0);
+        }
+
+        $row++;
+        $sn++;
+    }
+
+    if ($currentDepartment !== null && is_array($departmentTotals)) {
+        $lastCol = $this->columnLetterFromIndex(count($headers));
+
+        $subRowData = $makeTotalsRow($departmentTotals, $benefitGroupCols, count($headers));
 
         $sheet->mergeCells('A' . $row . ':D' . $row);
-        $sheet->setCellValue('A' . $row, 'GRAND TOTAL');
-        $sheet->fromArray([
-            '',
-            '',
-            '',
-            '',
-            ($grandTotals['basic_salary'] ?? 0),
-            '',
-            ($grandTotals['pay_per_day'] ?? 0),
-            '',
-            '',
+        $sheet->setCellValue('A' . $row, 'SUBTOTAL');
+        $sheet->fromArray($subRowData, null, 'A' . $row);
 
-            ($grandTotals['actual_working_birr'] ?? 0),
-            ($grandTotals['overtime_pay'] ?? 0),
-            ($grandTotals['commission_and_incentive'] ?? 0),
-            ($grandTotals['gross_pay'] ?? 0),
-            ($grandTotals['benefits_allowances'] ?? 0),
-            ($grandTotals['pension_employee'] ?? 0),
-            ($grandTotals['pension_employer'] ?? 0),
-            ($grandTotals['taxable_income'] ?? 0),
-            ($grandTotals['income_tax'] ?? 0),
-            ($grandTotals['other_deductions'] ?? 0),
-            ($grandTotals['total_deductions'] ?? 0),
-            ($grandTotals['net_pay'] ?? 0),
-        ], null, 'A' . $row);
-
-        $sheet->getStyle('A' . $row . ':U' . $row)->getFont()->setBold(true);
-        $sheet->getStyle('A' . $row . ':U' . $row)->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)->getStartColor()->setARGB('FFE8F5E9');
-        $sheet->getStyle('A' . $row . ':U' . $row)->getAlignment()->setVertical(\PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_CENTER);
+        $sheet->getStyle('A' . $row . ':' . $lastCol . $row)->getFont()->setBold(true);
+        $sheet->getStyle('A' . $row . ':' . $lastCol . $row)->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)->getStartColor()->setARGB('FFF2F2F2');
+        $sheet->getStyle('A' . $row . ':' . $lastCol . $row)->getAlignment()->setVertical(\PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_CENTER);
         $sheet->getStyle('A' . $row)->getAlignment()->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER);
         $row++;
-
-        $endRow = $row - 1;
-        $this->applyMoneyNumberFormats($sheet, $headerRow + 1, $endRow, ['E', 'G', 'J', 'K', 'L', 'M', 'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U']);
-        $this->applyTableGrid($sheet, $startRow, $endRow, 1, count($headers));
-        $this->autoSizeColumns($sheet, 1, count($headers));
     }
+
+    $lastCol = $this->columnLetterFromIndex(count($headers));
+    $grandRowData = $makeTotalsRow($grandTotals, $benefitGroupCols, count($headers));
+
+    $sheet->mergeCells('A' . $row . ':D' . $row);
+    $sheet->setCellValue('A' . $row, 'GRAND TOTAL');
+    $sheet->fromArray($grandRowData, null, 'A' . $row);
+
+    $sheet->getStyle('A' . $row . ':' . $lastCol . $row)->getFont()->setBold(true);
+    $sheet->getStyle('A' . $row . ':' . $lastCol . $row)->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)->getStartColor()->setARGB('FFE8F5E9');
+    $sheet->getStyle('A' . $row . ':' . $lastCol . $row)->getAlignment()->setVertical(\PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_CENTER);
+    $sheet->getStyle('A' . $row)->getAlignment()->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER);
+
+    $endRow = $row;
+
+    $moneyColIndexes = [5, 7, 10, 11, 12, 13];
+    for ($i = 0; $i < count($benefitGroupCols); $i++) {
+        $moneyColIndexes[] = 14 + $i;
+    }
+    $moneyColIndexes = array_merge($moneyColIndexes, [
+        14 + count($benefitGroupCols),
+        15 + count($benefitGroupCols),
+        16 + count($benefitGroupCols),
+        17 + count($benefitGroupCols),
+        18 + count($benefitGroupCols),
+        19 + count($benefitGroupCols),
+        20 + count($benefitGroupCols),
+    ]);
+
+    $moneyCols = [];
+    foreach ($moneyColIndexes as $idx) {
+        $moneyCols[] = $this->columnLetterFromIndex((int) $idx);
+    }
+
+    $this->applyMoneyNumberFormats($sheet, $headerRow + 1, $endRow, $moneyCols);
+    $sheet->getStyle('C' . ($headerRow + 1) . ':C' . $endRow)
+        ->getNumberFormat()
+        ->setFormatCode('@');
+    $this->applyTableGrid($sheet, $startRow, $endRow, 1, count($headers));
+    $this->autoSizeColumns($sheet, 1, count($headers));
+}
 
     private function exportBankSummary($sheet, $sheets, $period, $employeeBanks)
     {
@@ -1945,6 +2074,11 @@ class PayrollReportsController extends AdminController
             $empAmount = (float) $empAmount;
             $emprAmount = (float) $emprAmount;
 
+            // Skip employees with zero pension amounts
+            if ($empAmount == 0 && $emprAmount == 0) {
+                continue;
+            }
+
             if (is_array($branchTotals)) {
                 $branchTotals['basic_salary'] += $basicSalary;
                 $branchTotals['employee'] += $empAmount;
@@ -2167,7 +2301,7 @@ class PayrollReportsController extends AdminController
             $sn++;
         }
 
-        $sheet->fromArray(['', '', '', 'Total:', $total, ''], null, 'A' . $row);
+        $sheet->fromArray(['', '', '', '', 'Total:', $total, ''], null, 'A' . $row);
         $sheet->getStyle('A' . $row . ':F' . $row)->getFont()->setBold(true);
         $sheet->getStyle('A' . $row . ':F' . $row)->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)
             ->getStartColor()->setARGB('FFF2F2F2');
@@ -2178,6 +2312,151 @@ class PayrollReportsController extends AdminController
         $this->autoSizeColumns($sheet, 1, count($headers));
     }
 
+private function exportDynamicBenefitGroup($sheet, array $sheets, $period, array $benefits, string $groupSlug)
+{
+    $headers = ['#', 'Employee Name', 'Branch', 'Department', 'Amount'];
+
+    $db = \Config\Database::connect();
+
+    $benefitTypeRows = $db->table('benefit_types')
+        ->select('name, benefit_id')
+        ->where('deleted_at', null)
+        ->get()
+        ->getResult();
+
+    $benefitTypeNameToGroupId = [];
+    foreach (($benefitTypeRows ?? []) as $bt) {
+        $name = strtolower(trim((string) ($bt->name ?? '')));
+        if ($name === '') {
+            continue;
+        }
+        $benefitId = (int) ($bt->benefit_id ?? 0);
+        // Only store benefits that have a valid group ID (greater than 0)
+        if ($benefitId > 0) {
+            $benefitTypeNameToGroupId[$name] = $benefitId;
+        }
+    }
+
+    $groupRows = $db->table('benefits')
+        ->select('id, name')
+        ->where('deleted_at', null)
+        ->where('id >', 0) // Only get valid groups
+        ->get()
+        ->getResult();
+
+    $groupIdToSlug = [];
+    $groupIdToLabel = [];
+    foreach (($groupRows ?? []) as $g) {
+        $gid = (int) ($g->id ?? 0);
+        if ($gid < 1) {
+            continue;
+        }
+        $label = (string) ($g->name ?? '');
+        $slug = preg_replace('/[^a-z0-9]+/', '-', strtolower(trim($label)));
+        $groupIdToSlug[$gid] = $slug;
+        $groupIdToLabel[$gid] = $label;
+    }
+
+    $targetGroupId = null;
+    foreach ($groupIdToSlug as $gid => $slug) {
+        if ($slug === $groupSlug) {
+            $targetGroupId = (int) $gid;
+            break;
+        }
+    }
+
+    // If no matching group found, return early with no data
+    if ($targetGroupId === null) {
+        $reportTitle = ucwords(str_replace('-', ' ', $groupSlug)) . ' Summary';
+        $startRow = $this->applyExportTemplate($sheet, $reportTitle, $period, count($headers));
+        $this->writeTableHeaders($sheet, $headers, $startRow);
+        $row = $startRow + 1;
+        $sheet->fromArray(['No data found for this benefit group'], null, 'A' . $row);
+        $this->autoSizeColumns($sheet, 1, count($headers));
+        return;
+    }
+
+    $titleLabel = (string) ($groupIdToLabel[$targetGroupId] ?? '');
+    $reportTitle = $titleLabel . ' Summary';
+
+    $startRow = $this->applyExportTemplate($sheet, $reportTitle, $period, count($headers));
+    $this->writeTableHeaders($sheet, $headers, $startRow);
+
+    $sheetByEmployee = [];
+    foreach ($sheets as $s) {
+        $sheetByEmployee[(int) $s->employee_id] = $s;
+    }
+
+    $totalsByEmployee = [];
+    foreach (($benefits ?? []) as $b) {
+        $employeeId = (int) ($b->employee_id ?? 0);
+        if ($employeeId < 1) {
+            continue;
+        }
+
+        $benefitName = strtolower(trim((string) ($b->benefit_name ?? '')));
+        
+        // Get the group ID - if it doesn't exist or is 0, skip it entirely
+        $gid = $benefitTypeNameToGroupId[$benefitName] ?? 0;
+        
+        // Skip if no valid group ID or if it doesn't match the target group
+        if ($gid === 0 || $gid !== $targetGroupId) {
+            continue;
+        }
+
+        if (! isset($totalsByEmployee[$employeeId])) {
+            $totalsByEmployee[$employeeId] = 0.0;
+        }
+
+        $totalsByEmployee[$employeeId] += (float) ($b->amount ?? ($b->default_amount ?? 0));
+    }
+
+    ksort($totalsByEmployee);
+
+    $row = $startRow + 1;
+    $total = 0.0;
+    $sn = 1;
+    foreach ($totalsByEmployee as $employeeId => $amount) {
+        $s = $sheetByEmployee[$employeeId] ?? null;
+
+        $employeeName = $s
+            ? strtoupper(trim((string) ($s->first_name ?? '') . ' ' . (string) ($s->father_name ?? '') . ' ' . (string) ($s->grand_father_name ?? '')))
+            : 'N/A';
+
+        $branchName = $s->branch_name ?? 'N/A';
+        $deptName   = $s->department_name ?? 'N/A';
+        $amount = (float) $amount;
+
+        $sheet->fromArray([
+            $sn,
+            $employeeName,
+            $branchName,
+            $deptName,
+            $amount,
+        ], null, 'A' . $row);
+
+        $total += $amount;
+        $row++;
+        $sn++;
+    }
+
+    // Only add total row if there are records
+    if ($sn > 1) {
+        $sheet->fromArray(['', '', '', 'Total:', $total], null, 'A' . $row);
+        $sheet->getStyle('A' . $row . ':E' . $row)->getFont()->setBold(true);
+        $sheet->getStyle('A' . $row . ':E' . $row)->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)
+            ->getStartColor()->setARGB('FFF2F2F2');
+        $endRow = $row;
+    } else {
+        $endRow = $startRow;
+    }
+
+    if ($sn > 1) {
+        $this->applyMoneyNumberFormats($sheet, $startRow + 1, $endRow, ['E']);
+        $this->applyTableGrid($sheet, $startRow, $endRow, 1, count($headers));
+    }
+    $this->autoSizeColumns($sheet, 1, count($headers));
+}
     private function exportDynamicDeduction($sheet, array $sheets, $period, array $deductions, string $deductionSlug)
     {
         $headers = ['#', 'Employee Name', 'Branch', 'Department', 'Amount'];

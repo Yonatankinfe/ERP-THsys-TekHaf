@@ -763,6 +763,95 @@ class PayrollPeriodsController extends AdminController
             }
         }
 
+        $benefitGroups = [];
+        $benefitsByGroupSlug = [];
+        if (! empty($benefits)) {
+            $db = \Config\Database::connect();
+
+            $groupRows = $db->table('benefits')
+                ->select('id, name')
+                ->where('deleted_at', null)
+                ->orderBy('name', 'ASC')
+                ->get()
+                ->getResult();
+
+            foreach (($groupRows ?? []) as $g) {
+                $gid = (int) ($g->id ?? 0);
+                if ($gid < 1) {
+                    continue;
+                }
+                $label = (string) ($g->name ?? '');
+                $slug = preg_replace('/[^a-z0-9]+/', '-', strtolower($label));
+                $benefitGroups[] = [
+                    'id'    => $gid,
+                    'label' => $label,
+                    'slug'  => $slug,
+                ];
+            }
+
+            $benefitTypeNameToGroupId = [];
+            $benefitTypeRows = $db->table('benefit_types')
+                ->select('name, benefit_id')
+                ->where('deleted_at', null)
+                ->get()
+                ->getResult();
+
+            foreach (($benefitTypeRows ?? []) as $bt) {
+                $name = strtolower(trim((string) ($bt->name ?? '')));
+                if ($name === '') {
+                    continue;
+                }
+                $benefitTypeNameToGroupId[$name] = (int) ($bt->benefit_id ?? 0);
+            }
+
+            // Check if there are any ungrouped benefits before adding ungrouped tab
+            $hasUngrouped = false;
+            foreach ($benefits as $benefitRow) {
+                $benefitName = strtolower(trim((string) ($benefitRow->benefit_name ?? '')));
+                $groupId = (int) ($benefitTypeNameToGroupId[$benefitName] ?? 0);
+                if ($groupId === 0) {
+                    $hasUngrouped = true;
+                    break;
+                }
+            }
+
+            if ($hasUngrouped) {
+                $benefitGroups[] = [
+                    'id'    => 0,
+                    'label' => 'Ungrouped',
+                    'slug'  => 'ungrouped',
+                ];
+            }
+
+            foreach ($benefitGroups as $group) {
+                $benefitsByGroupSlug[(string) ($group['slug'] ?? '')] = [];
+            }
+
+            foreach ($benefits as $benefitRow) {
+                $benefitName = strtolower(trim((string) ($benefitRow->benefit_name ?? '')));
+                $groupId = (int) ($benefitTypeNameToGroupId[$benefitName] ?? 0);
+
+                $groupSlug = 'ungrouped';
+                foreach ($benefitGroups as $group) {
+                    if ((int) ($group['id'] ?? -1) === $groupId) {
+                        $groupSlug = (string) ($group['slug'] ?? 'ungrouped');
+                        break;
+                    }
+                }
+
+                if (! isset($benefitsByGroupSlug[$groupSlug])) {
+                    $benefitsByGroupSlug[$groupSlug] = [];
+                }
+                $benefitsByGroupSlug[$groupSlug][] = $benefitRow;
+            }
+        }
+
+        $pensionSheets = array_filter($sheets, function($sheet) {
+            $empAmount = (float) ($sheet->pension_employee_amount ?? $sheet->pension_employee ?? 0);
+            $emprAmount = (float) ($sheet->pension_employer_amount ?? $sheet->pension_employer ?? 0);
+            return !($empAmount == 0 && $emprAmount == 0);
+        });
+
         $view = $this->viewPrefix . 'payroll_sheets';
         $data = [
             'period'            => $period,
@@ -772,10 +861,13 @@ class PayrollPeriodsController extends AdminController
             'companyPaymentBank'=> $companyPaymentBank,
             'benefits'          => $benefits,
             'benefitTypes'      => $benefitTypes,
+            'benefitGroups'     => $benefitGroups,
+            'benefitsByGroupSlug' => $benefitsByGroupSlug,
             'deductions'        => $deductions,
             'deductionTypes'    => $deductionTypes,
             'branches'          => $branches,
             'adminLink'         => $this->adminLink,
+            'pensionSheets'     => array_values($pensionSheets),
         ];
 
         return $this->render($view, $data);
@@ -821,11 +913,52 @@ class PayrollPeriodsController extends AdminController
             }
         }
 
+        $benefitGroups = [];
+        $db = \Config\Database::connect();
+        $groupRows = $db->table('benefits')
+            ->select('id, name')
+            ->where('deleted_at', null)
+            ->orderBy('name', 'ASC')
+            ->get()
+            ->getResult();
+
+        foreach (($groupRows ?? []) as $g) {
+            $gid = (int) ($g->id ?? 0);
+            if ($gid < 1) {
+                continue;
+            }
+            $label = (string) ($g->name ?? '');
+            $slug = preg_replace('/[^a-z0-9]+/', '-', strtolower($label));
+            $benefitGroups[] = [
+                'id'    => $gid,
+                'label' => $label,
+                'slug'  => $slug,
+            ];
+        }
+
+        // Check if there are any ungrouped benefits before adding ungrouped tab
+        $hasUngrouped = false;
+        foreach ($benefitTypes as $benefitType) {
+            if ((int) ($benefitType->benefit_id ?? 0) === 0) {
+                $hasUngrouped = true;
+                break;
+            }
+        }
+
+        if ($hasUngrouped) {
+            $benefitGroups[] = [
+                'id'    => 0,
+                'label' => 'Ungrouped',
+                'slug'  => 'ungrouped',
+            ];
+        }
+
         $view = $this->viewPrefix . '_export_modal';
         $data = [
             'period'         => $period,
             'branches'       => $branches,
             'benefitTypes'   => $benefitTypes,
+            'benefitGroups'  => $benefitGroups,
             'deductionTypes' => $deductionTypes,
             'adminLink'      => $this->adminLink,
         ];

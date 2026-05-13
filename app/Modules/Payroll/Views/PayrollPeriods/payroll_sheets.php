@@ -146,51 +146,51 @@
             <ul class="nav nav-tabs card-header-tabs payroll-tabs" role="tablist">
                 <li class="nav-item" role="presentation">
                     <button class="nav-link small active tab-xs" data-bs-toggle="tab" data-bs-target="#payroll-sheet" type="button">
-                        <i data-lucide="file-text" class="me-1" style="width: 14px; height: 14px;"></i><?= lang('Payroll.payrollSheet') ?>
+                        <i data-lucide="file-text" class="me-1" style="width: 14px; height: 14px;"></i><?= strtoupper(lang('Payroll.payrollSheet')) ?>
                     </button>
                 </li>
                 <li class="nav-item" role="presentation">
                     <button class="nav-link small tab-xs" data-bs-toggle="tab" data-bs-target="#bank-summary" type="button">
-                        <i data-lucide="building-2" class="me-1" style="width: 14px; height: 14px;"></i><?= lang('Payroll.bankSummary') ?>
+                        <i data-lucide="building-2" class="me-1" style="width: 14px; height: 14px;"></i><?= strtoupper(lang('Payroll.bankSummary')) ?>
                     </button>
                 </li>
                 <li class="nav-item" role="presentation">
                     <button class="nav-link small tab-xs" data-bs-toggle="tab" data-bs-target="#branch-summary" type="button">
-                        <i data-lucide="git-branch" class="me-1" style="width: 14px; height: 14px;"></i><?= lang('Payroll.branchSummary') ?>
+                        <i data-lucide="git-branch" class="me-1" style="width: 14px; height: 14px;"></i><?= strtoupper(lang('Payroll.branchSummary')) ?>
                     </button>
                 </li>
                 <li class="nav-item" role="presentation">
                     <button class="nav-link small tab-xs" data-bs-toggle="tab" data-bs-target="#income-tax" type="button">
-                        <i data-lucide="receipt" class="me-1" style="width: 14px; height: 14px;"></i><?= lang('Payroll.incomeTax') ?>
+                        <i data-lucide="receipt" class="me-1" style="width: 14px; height: 14px;"></i><?= strtoupper(lang('Payroll.incomeTax')) ?>
                     </button>
                 </li>
                 <li class="nav-item" role="presentation">
                     <button class="nav-link small tab-xs" data-bs-toggle="tab" data-bs-target="#pension" type="button">
-                        <i data-lucide="piggy-bank" class="me-1" style="width: 14px; height: 14px;"></i><?= lang('Payroll.pension') ?>
+                        <i data-lucide="piggy-bank" class="me-1" style="width: 14px; height: 14px;"></i><?= strtoupper(lang('Payroll.pension')) ?>
                     </button>
                 </li>
                 <li class="nav-item" role="presentation">
                     <button class="nav-link small tab-xs" data-bs-toggle="tab" data-bs-target="#provident-fund" type="button">
-                        <i data-lucide="wallet" class="me-1" style="width: 14px; height: 14px;"></i><?= lang('Payroll.providentFund') ?>
+                        <i data-lucide="wallet" class="me-1" style="width: 14px; height: 14px;"></i><?= strtoupper(lang('Payroll.providentFund')) ?>
                     </button>
                 </li>
-                <?php foreach ($benefitTypes ?? [] as $benefitType): ?>
+                <?php foreach ($benefitGroups ?? [] as $benefitGroup): ?>
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link small tab-xs tab-dynamic" data-bs-toggle="tab" data-bs-target="#benefit-<?= preg_replace('/[^a-z0-9]+/', '-', strtolower($benefitType)) ?>" type="button">
-                        <i data-lucide="plus-circle" class="me-1" style="width: 14px; height: 14px;"></i><?= esc($benefitType) ?>
+                    <button class="nav-link small tab-xs tab-dynamic" data-bs-toggle="tab" data-bs-target="#benefit-group-<?= esc($benefitGroup['slug'] ?? '') ?>" type="button">
+                        <i data-lucide="plus-circle" class="me-1" style="width: 14px; height: 14px;"></i><?= strtoupper(esc($benefitGroup['label'] ?? '')) ?>
                     </button>
                 </li>
                 <?php endforeach; ?>
                 <?php foreach ($deductionTypes ?? [] as $deductionType): ?>
                 <li class="nav-item" role="presentation">
                     <button class="nav-link small tab-xs tab-dynamic" data-bs-toggle="tab" data-bs-target="#deduction-<?= preg_replace('/[^a-z0-9]+/', '-', strtolower($deductionType)) ?>" type="button">
-                        <i data-lucide="minus-circle" class="me-1" style="width: 14px; height: 14px;"></i><?= esc($deductionType) ?>
+                        <i data-lucide="minus-circle" class="me-1" style="width: 14px; height: 14px;"></i><?= strtoupper(esc($deductionType)) ?>
                     </button>
                 </li>
                 <?php endforeach; ?>
                 <li class="nav-item" role="presentation">
                     <button class="nav-link small tab-xs" data-bs-toggle="tab" data-bs-target="#reconciliation" type="button">
-                        <i data-lucide="check-square" class="me-1" style="width: 14px; height: 14px;"></i><?= lang('Payroll.reconciliation') ?>
+                        <i data-lucide="check-square" class="me-1" style="width: 14px; height: 14px;"></i><?= strtoupper(lang('Payroll.reconciliation')) ?>
                     </button>
                 </li>
             </ul>
@@ -577,7 +577,7 @@
                 <!-- Pension Tab -->
                 <div class="tab-pane fade" id="pension" role="tabpanel">
                     <?= view('App\Modules\Payroll\Views\PayrollReports\Tabs\_pension', [
-                        'sheets' => $sheets,
+                        'sheets' => $pensionSheets ?? $sheets,
                         'printUrl' => site_url(ADMIN_AREA . '/payroll/reports/print/' . $period->hash_id . '/pension'),
                     ]) ?>
                 </div>
@@ -588,17 +588,34 @@
                         'printUrl' => site_url(ADMIN_AREA . '/payroll/reports/print/' . $period->hash_id . '/provident-fund'),
                     ]) ?>
                 </div>
-                <?php foreach ($benefitTypes ?? [] as $benefitType): 
-                    $benefitSlug = preg_replace('/[^a-z0-9]+/', '-', strtolower($benefitType));
-                    $filteredBenefits = array_filter($benefits ?? [], fn($b) => $b->benefit_name === $benefitType);
+                <?php foreach ($benefitGroups ?? [] as $benefitGroup):
+                    $groupSlug = (string) ($benefitGroup['slug'] ?? '');
+                    $groupLabel = (string) ($benefitGroup['label'] ?? '');
+                    $groupBenefits = $benefitsByGroupSlug[$groupSlug] ?? [];
+
+                    $benefitsByEmployee = [];
+                    foreach (($groupBenefits ?? []) as $b) {
+                        $employeeId = (int) ($b->employee_id ?? 0);
+                        if ($employeeId < 1) {
+                            continue;
+                        }
+                        if (! isset($benefitsByEmployee[$employeeId])) {
+                            $benefitsByEmployee[$employeeId] = clone $b;
+                            $benefitsByEmployee[$employeeId]->amount = 0;
+                            $benefitsByEmployee[$employeeId]->is_taxable = null;
+                        }
+                        $benefitsByEmployee[$employeeId]->amount += (float) ($b->amount ?? 0);
+                    }
+
+                    $aggregatedBenefits = array_values($benefitsByEmployee);
                 ?>
-                <!-- Dynamic Benefit Tab -->
-                <div class="tab-pane fade" id="benefit-<?= $benefitSlug ?>" role="tabpanel">
+                <!-- Dynamic Benefit Group Tab -->
+                <div class="tab-pane fade" id="benefit-group-<?= esc($groupSlug) ?>" role="tabpanel">
                     <?= view('App\Modules\Payroll\Views\PayrollReports\Tabs\_dynamic_benefit', [
-                        'benefitName' => $benefitType,
-                        'benefits' => $filteredBenefits,
+                        'benefitName' => $groupLabel,
+                        'benefits' => $aggregatedBenefits,
                         'sheets' => $sheets,
-                        'printUrl' => site_url(ADMIN_AREA . '/payroll/reports/print/' . $period->hash_id . '/benefit-' . $benefitSlug),
+                        'printUrl' => '',
                     ]) ?>
                 </div>
                 <?php endforeach; ?>

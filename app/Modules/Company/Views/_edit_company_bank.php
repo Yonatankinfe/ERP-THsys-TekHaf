@@ -5,7 +5,7 @@
             <?= csrf_field() ?>
             <div class="modal-content">
                 <div class="modal-header border-0">
-                    <h5 class="modal-title"><?= lang('Company.edit') ?></h5>
+                    <h5 class="modal-title"><?= lang('Company.editPaymentBankAccount') ?></h5>
                     <button type="button" class="position-absolute top-0 end-0 p-3 m-3 btn-close bg-secondary bg-opacity-10 rounded-pill" data-bs-dismiss="modal" aria-label="<?= lang('Company.close') ?>" onclick="closeModal()"></button>
                 </div>
                 <div class="modal-body">
@@ -15,13 +15,22 @@
                             <select name="bank_id" class="form-select" required>
                                 <option value=""><?= lang('Company.selectPaymentBank') ?></option>
                                 <?php if (isset($banks) && is_array($banks)) : ?>
-                                    <?php foreach ($banks as $bank) : ?>
+                                    <?php
+                                        $banksSorted = $banks;
+                                        usort($banksSorted, static function ($a, $b) {
+                                            $nameA = strtolower(trim((string) (($a->name ?? $a->bank_name ?? ''))));
+                                            $nameB = strtolower(trim((string) (($b->name ?? $b->bank_name ?? ''))));
+                                            return $nameA <=> $nameB;
+                                        });
+                                    ?>
+                                    <?php foreach ($banksSorted as $bank) : ?>
                                         <?php $bankId = (int) ($bank->id ?? 0); ?>
                                         <option value="<?= esc($bankId) ?>" <?= (int) ($bankAccount->bank_id ?? 0) === $bankId ? 'selected' : '' ?>>
-                                            <?= esc($bank->name ?? $bank->bank_name ?? '') ?>
+                                            <?= esc(strtoupper((string) ($bank->name ?? $bank->bank_name ?? ''))) ?>
                                         </option>
                                     <?php endforeach; ?>
-                                <?php endif; ?>
+                  
+                                    <?php endif; ?>
                             </select>
                         </div>
                         <div class="col-md-12">
