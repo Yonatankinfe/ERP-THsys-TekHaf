@@ -102,18 +102,18 @@ $hasData = !empty($benefitTypes);
     <?php endif; ?>
 
     <div class="table-responsive">
-        <table class="table table-borderless table-hover align-middle" id="benefit-types-table">
-            <thead>
+        <table class="table table-hover mb-0" id="benefit-types-table">
+            <thead class="table-light">
                 <tr>
-                    <th class="px-4 py-3"><?= lang('BenefitTypes.name') ?></th>
-                    <th class="px-4 py-3"><?= lang('BenefitTypes.benefit') ?></th>
-                    <th class="px-4 py-3"><?= lang('BenefitTypes.calculationMethod') ?></th>
-                    <th class="px-4 py-3"><?= lang('BenefitTypes.isTaxable') ?></th>
-                    <th class="px-4 py-3"><?= lang('BenefitTypes.percentageRate') ?></th>
-                    <th class="px-4 py-3"><?= lang('BenefitTypes.defaultAmount') ?></th>
-                    <th class="px-4 py-3"><?= lang('BenefitTypes.status') ?></th>
-                    <th class="px-4 py-3"><?= lang('BenefitTypes.createdAt') ?></th>
-                    <th class="px-4 py-3 text-end"><?= lang('BenefitTypes.actions') ?></th>
+                    <th><?= lang('BenefitTypes.name') ?></th>
+                    <th class="text-center"><?= lang('BenefitTypes.benefit') ?></th>
+                    <th class="text-center"><?= lang('BenefitTypes.calculationMethod') ?></th>
+                    <th class="text-center"><?= lang('BenefitTypes.isTaxable') ?></th>
+                    <th class="text-center"><?= lang('BenefitTypes.percentageRate') ?></th>
+                    <th class="text-center"><?= lang('BenefitTypes.defaultAmount') ?></th>
+                    <th class="text-center"><?= lang('BenefitTypes.status') ?></th>
+                    <th class="text-center"><?= lang('BenefitTypes.createdAt') ?></th>
+                    <th class="text-center"><?= lang('BenefitTypes.actions') ?></th>
                 </tr>
             </thead>
             <tbody>
@@ -124,44 +124,47 @@ $hasData = !empty($benefitTypes);
                 <?php else: ?>
                     <?php foreach($benefitTypes as $benefitType): ?>
                         <tr>
-                            <td class="px-4 py-2">
+                            <td>
                                 <div class="fw-medium"><?= esc($benefitType->name) ?></div>
                             </td>
-                            <td class="px-4 py-2">
+                            <td class="text-center">
                                 <div class="fw-medium"><?= esc(($benefitsById[(int) ($benefitType->benefit_id ?? 0)] ?? '') ?: 'N/A') ?></div>
                             </td>
-                            <td class="px-4 py-2">
+                            <td class="text-center">
                                 <span class="badge bg-info-subtle text-info-emphasis rounded-pill"><?= esc($benefitType->calculation_method) ?></span>
                             </td>
-                            <td class="px-4 py-2">
+                            <td class="text-center">
                                 <?php if ($benefitType->is_taxable): ?>
                                     <span class="badge bg-warning-subtle text-warning-emphasis rounded-pill"><?= lang('BenefitTypes.yes') ?></span>
                                 <?php else: ?>
                                     <span class="badge bg-secondary-subtle text-secondary-emphasis rounded-pill"><?= lang('BenefitTypes.no') ?></span>
                                 <?php endif; ?>
                             </td>
-                            <td class="px-4 py-2">
+                            <td class="text-center">
                                 <div class="fw-medium"><?= $benefitType->percentage_rate ? number_format($benefitType->percentage_rate, 2) . '%' : 'N/A' ?></div>
                             </td>
-                            <td class="px-4 py-2">
+                            <td class="text-center">
                                 <div class="fw-medium"><?= $benefitType->default_amount ? number_format($benefitType->default_amount, 2) . ' ETB' : 'N/A' ?></div>
                             </td>
-                            <td class="px-4 py-2">
+                            <td class="text-center">
                                 <?php if ($benefitType->status === 'Active'): ?>
                                     <span class="badge bg-success-subtle text-success-emphasis rounded-pill"><?= lang('BenefitTypes.active') ?></span>
                                 <?php else: ?>
                                     <span class="badge bg-danger-subtle text-danger-emphasis rounded-pill"><?= lang('BenefitTypes.inactive') ?></span>
                                 <?php endif; ?>
                             </td>
-                            <td class="px-4 py-2">
+                            <td class="text-center">
                                 <div class="small text-muted"><?= $benefitType->created_at ? $benefitType->created_at->humanize() : 'N/A' ?></div>
                             </td>
-                            <td class="text-end px-4 py-2">
-                                <div class="btn-group">
-                                    <button type="button" class="btn btn-sm btn-light dropdown-toggle" data-bs-toggle="dropdown">
-                                        <i class="fas fa-ellipsis-h"></i>
-                                    </button>
-                                    <ul class="dropdown-menu dropdown-menu-end">
+                            <td class="text-center">
+                                <div class="dropdown">
+                                    <button
+                                        type="button"
+                                        class="btn btn-default btn-sm dropdown-toggle btn-3-dots"
+                                        id="actionsDropdown<?= $benefitType->id ?>"
+                                        data-bs-toggle="dropdown"
+                                        aria-expanded="false"></button>
+                                    <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="actionsDropdown<?= $benefitType->id ?>">
                                         <li>
                                             <a
                                                 class="dropdown-item"
@@ -172,7 +175,7 @@ $hasData = !empty($benefitTypes);
                                                 hx-swap="innerHTML"
                                                 _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop"
                                             >
-                                                <?= lang('BenefitTypes.view') ?>
+                                                <i data-lucide="eye" class="me-2" style="width: 16px; height: 16px;"></i><?= lang('BenefitTypes.view') ?>
                                             </a>
                                         </li>
                                         <?php if (auth()->user()->can('payroll.edit')): ?>
@@ -187,7 +190,7 @@ $hasData = !empty($benefitTypes);
                                                     hx-swap="innerHTML"
                                                     _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop"
                                                 >
-                                                    <?= lang('BenefitTypes.edit') ?>
+                                                    <i data-lucide="pencil" class="me-2" style="width: 16px; height: 16px;"></i><?= lang('BenefitTypes.edit') ?>
                                                 </a>
                                             </li>
                                         <?php endif ?>
@@ -203,7 +206,7 @@ $hasData = !empty($benefitTypes);
                                                     hx-swap="innerHTML"
                                                     _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop"
                                                 >
-                                                    <?= lang('BenefitTypes.delete') ?>
+                                                    <i data-lucide="trash-2" class="me-2" style="width: 16px; height: 16px;"></i><?= lang('BenefitTypes.delete') ?>
                                                 </a>
                                             </li>
                                         <?php endif ?>

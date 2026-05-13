@@ -1989,16 +1989,34 @@ class PayrollPeriodsController extends AdminController
             $success = $this->payrollSheetsModel->update($sheet->id, ['status' => $newStatus]);
             
             if ($success) {
+                $period = $this->payrollPeriodsModel->find($sheet->payroll_period_id);
+                if ($period) {
+                    // Check if all sheets for this period are now finalized (Approved, Onhold, or Paid)
+                    $totalSheets = $this->payrollSheetsModel->where('payroll_period_id', $period->id)->countAllResults();
+                    $finalizedSheets = $this->payrollSheetsModel->where('payroll_period_id', $period->id)
+                        ->whereIn('status', ['Approved', 'Onhold', 'Paid'])
+                        ->countAllResults();
+
+                    if ($totalSheets > 0 && $totalSheets === $finalizedSheets) {
+                        $this->payrollPeriodsModel->update($period->id, ['status' => 'Completed']);
+                    }
+
+                    if ($this->request->isAJAX()) {
+                        return $this->response->setJSON([
+                            'success' => true,
+                            'message' => "Payroll sheet status updated to {$newStatus}"
+                        ]);
+                    }
+
+                    return redirect()->to($this->adminLink . 'payroll-sheets/' . $period->hash_id)
+                        ->with('message', "Payroll sheet status updated to {$newStatus}");
+                }
+                
                 if ($this->request->isAJAX()) {
                     return $this->response->setJSON([
                         'success' => true,
                         'message' => "Payroll sheet status updated to {$newStatus}"
                     ]);
-                }
-                $period = $this->payrollPeriodsModel->find($sheet->payroll_period_id);
-                if ($period) {
-                    return redirect()->to($this->adminLink . 'payroll-sheets/' . $period->hash_id)
-                        ->with('message', "Payroll sheet status updated to {$newStatus}");
                 }
                 return redirect()->back()->with('message', "Payroll sheet status updated to {$newStatus}");
             } else {
@@ -2096,6 +2114,16 @@ class PayrollPeriodsController extends AdminController
             }
 
             if ($successCount > 0) {
+                // Check if all sheets for this period are now finalized (Approved, Onhold, or Paid)
+                $totalSheets = $this->payrollSheetsModel->where('payroll_period_id', $period->id)->countAllResults();
+                $finalizedSheets = $this->payrollSheetsModel->where('payroll_period_id', $period->id)
+                    ->whereIn('status', ['Approved', 'Onhold', 'Paid'])
+                    ->countAllResults();
+
+                if ($totalSheets > 0 && $totalSheets === $finalizedSheets) {
+                    $this->payrollPeriodsModel->update($period->id, ['status' => 'Completed']);
+                }
+
                 $message = "Successfully updated {$successCount} payroll sheet(s) to {$newStatus}.";
 
                 if ($errorCount > 0) {

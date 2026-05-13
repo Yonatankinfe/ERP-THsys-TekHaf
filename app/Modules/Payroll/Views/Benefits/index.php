@@ -94,13 +94,13 @@ $uniqueStatuses = array_keys($uniqueStatuses);
     <?php endif; ?>
 
     <div class="table-responsive">
-        <table class="table table-borderless table-hover align-middle" id="benefits-table">
-            <thead>
+        <table class="table table-hover mb-0" id="benefits-table">
+            <thead class="table-light">
                 <tr>
-                    <th class="px-4 py-3"><?= lang('Benefits.name') ?></th>
-                    <th class="px-4 py-3"><?= lang('Benefits.status') ?></th>
-                    <th class="px-4 py-3"><?= lang('Benefits.createdAt') ?></th>
-                    <th class="px-4 py-3 text-end"><?= lang('Benefits.actions') ?></th>
+                    <th><?= lang('Benefits.name') ?></th>
+                    <th class="text-center"><?= lang('Benefits.status') ?></th>
+                    <th class="text-center"><?= lang('Benefits.createdAt') ?></th>
+                    <th class="text-center"><?= lang('Benefits.actions') ?></th>
                 </tr>
             </thead>
             <tbody>
@@ -111,40 +111,45 @@ $uniqueStatuses = array_keys($uniqueStatuses);
                 <?php else: ?>
                     <?php foreach ($benefits as $benefit): ?>
                         <tr>
-                            <td class="px-4 py-2">
-                                <a
-                                    class="fw-medium text-primary text-decoration-underline"
-                                    href="<?= $adminLink . 'show/' . (! empty($benefit->hash_id ?? '') ? ($benefit->hash_id ?? '') : ($benefit->id ?? '')) ?>"
-                                    hx-get="<?= $adminLink . 'show/' . (! empty($benefit->hash_id ?? '') ? ($benefit->hash_id ?? '') : ($benefit->id ?? '')) ?>"
-                                    hx-target="#modals-container"
-                                    hx-trigger="click"
-                                    hx-swap="innerHTML"
-                                    _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop"
-                                >
-                                    <?= esc($benefit->name ?? '') ?>
-                                </a>
+                            <td>
+                                <div class="fw-medium">
+                                    <a
+                                        class="text-decoration-none"
+                                        href="<?= $adminLink . 'show/' . (! empty($benefit->hash_id ?? '') ? ($benefit->hash_id ?? '') : ($benefit->id ?? '')) ?>"
+                                        hx-get="<?= $adminLink . 'show/' . (! empty($benefit->hash_id ?? '') ? ($benefit->hash_id ?? '') : ($benefit->id ?? '')) ?>"
+                                        hx-target="#modals-container"
+                                        hx-trigger="click"
+                                        hx-swap="innerHTML"
+                                        _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop"
+                                    >
+                                        <?= esc($benefit->name ?? '') ?>
+                                    </a>
+                                </div>
                                 <?php if (! empty($benefit->description ?? '')): ?>
                                     <div class="small text-muted"><?= esc($benefit->description) ?></div>
                                 <?php endif; ?>
                             </td>
-                            <td class="px-4 py-2">
+                            <td class="text-center">
                                 <?php if (($benefit->status ?? '') === 'Active'): ?>
                                     <span class="badge bg-success-subtle text-success-emphasis rounded-pill"><?= lang('Benefits.active') ?></span>
                                 <?php else: ?>
                                     <span class="badge bg-danger-subtle text-danger-emphasis rounded-pill"><?= lang('Benefits.inactive') ?></span>
                                 <?php endif; ?>
                             </td>
-                            <td class="px-4 py-2">
+                            <td class="text-center">
                                 <div class="small text-muted">
                                     <?= ! empty($benefit->created_at ?? '') ? esc($benefit->created_at) : 'N/A' ?>
                                 </div>
                             </td>
-                            <td class="text-end px-4 py-2">
-                                <div class="btn-group">
-                                    <button type="button" class="btn btn-sm btn-light dropdown-toggle" data-bs-toggle="dropdown">
-                                        <i class="fas fa-ellipsis-h"></i>
-                                    </button>
-                                    <ul class="dropdown-menu dropdown-menu-end">
+                            <td class="text-center">
+                                <div class="dropdown">
+                                    <button
+                                        type="button"
+                                        class="btn btn-default btn-sm dropdown-toggle btn-3-dots"
+                                        id="actionsDropdown<?= $benefit->id ?>"
+                                        data-bs-toggle="dropdown"
+                                        aria-expanded="false"></button>
+                                    <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="actionsDropdown<?= $benefit->id ?>">
                                         <li>
                                             <a
                                                 class="dropdown-item"
@@ -155,7 +160,7 @@ $uniqueStatuses = array_keys($uniqueStatuses);
                                                 hx-swap="innerHTML"
                                                 _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop"
                                             >
-                                                <?= lang('Benefits.view') ?>
+                                                <i data-lucide="eye" class="me-2" style="width: 16px; height: 16px;"></i><?= lang('Benefits.view') ?>
                                             </a>
                                         </li>
                                         <?php if (auth()->user()->can('payroll.edit')): ?>
@@ -170,7 +175,7 @@ $uniqueStatuses = array_keys($uniqueStatuses);
                                                     hx-swap="innerHTML"
                                                     _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop"
                                                 >
-                                                    <?= lang('Benefits.edit') ?>
+                                                    <i data-lucide="pencil" class="me-2" style="width: 16px; height: 16px;"></i><?= lang('Benefits.edit') ?>
                                                 </a>
                                             </li>
                                         <?php endif ?>
@@ -186,7 +191,7 @@ $uniqueStatuses = array_keys($uniqueStatuses);
                                                     hx-swap="innerHTML"
                                                     _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop"
                                                 >
-                                                    <?= lang('Benefits.delete') ?>
+                                                    <i data-lucide="trash-2" class="me-2" style="width: 16px; height: 16px;"></i><?= lang('Benefits.delete') ?>
                                                 </a>
                                             </li>
                                         <?php endif ?>
