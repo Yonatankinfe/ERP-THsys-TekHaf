@@ -40,7 +40,7 @@ class="back">&larr;
 
 <?php elseif ($financialDocument->approval_status === 'pending'): ?>
 
-    <?php if ($user->inGroup('superadmin', 'general_manager')): ?>
+    <?php if ($user->inGroup('superadmin', 'general_manager', 'marketing_manager')): ?>
       <a class='btn btn-outline-primary text-decoration-none px-3 rounded-pill mb-1 me-1' hx-boost="true" hx-get='<?= url_to('quote-show-return-to-draft-modal', $financialDocument->hash_id) ?>' hx-target='#modals-container' hx-trigger='click' hx-swap='innerHTML' _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop'>
       <?= lang('FinancialDocuments.labelReturnToDraft') ?> (Admin)
       </a>     
