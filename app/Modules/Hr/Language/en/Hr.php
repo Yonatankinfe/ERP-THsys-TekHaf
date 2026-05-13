@@ -56,6 +56,7 @@ return [
     'birthDate' => 'Birth date',
     'employees' => 'Employee',
     'employee'        => 'Employee',
+    'terminatedEmployeeContactICT' => 'If modification is needed, please contact the ICT department.',
     'status'         => 'Status',
     'jobTitle'       => 'Job title',
     'jobTitleNotSet' => 'Job title not set',

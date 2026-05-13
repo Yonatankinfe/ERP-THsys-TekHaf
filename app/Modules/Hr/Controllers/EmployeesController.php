@@ -757,7 +757,7 @@ class EmployeesController extends AdminController
             ->orderBy("users.first_name", "ASC")
             ->findAll();
 
-
+        $canEditRestrictedFields = auth()->user()->can("employees.edit_restricted_fields");
 
         $this->getHugeRTE();
         helper("form");
@@ -768,6 +768,7 @@ class EmployeesController extends AdminController
             "departments" => $this->departmentsModel->getApprovedDepartments(),
             "adminLink" => $this->adminLink,
             "backLink" => $this->backLink,
+            "canEditRestrictedFields" => $canEditRestrictedFields,
         ];
 
         $jobStructure = $this->getJobStructureFormData(null);
@@ -791,6 +792,8 @@ class EmployeesController extends AdminController
                 ->to($this->backLink)
                 ->with("error", lang("Bonfire.notAuthorized"));
         }
+        
+        $canEditRestrictedFields = auth()->user()->can("employees.edit_restricted_fields");
         
         $employee = $this->employeesModel
             ->where("employees.hash_id", $hashId)
@@ -891,6 +894,7 @@ class EmployeesController extends AdminController
         $pensionRules = $this->pensionRulesModel->getActivePensionRules();
         $placeOfAssignment = $employee->place_of_assignment;
         $data = [
+            "canEditRestrictedFields" => $canEditRestrictedFields,
             "employees" => $employees,
             "employee" => $employee,
             "user" => $user,
@@ -1279,6 +1283,11 @@ class EmployeesController extends AdminController
             'hire_date' => [
                 'label' => 'Hire date',
                 'rules' => 'required|valid_date',
+            ],
+
+            'employment_status' => [
+                'label' => 'Employment status',
+                'rules' => 'required',
             ],
 
            

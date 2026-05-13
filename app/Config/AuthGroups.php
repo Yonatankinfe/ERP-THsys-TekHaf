@@ -546,7 +546,7 @@ class AuthGroups extends BonfireAuthGroups
 
         'employees.edit'          => 'Can edit existing employees',
 
-        'employees.edit.restricted_fields' => 'Can edit restricted employee fields (hire date, salary, employment & pension status)',
+        'employees.edit_restricted_fields' => 'Can edit restricted employee fields (hire date, salary, employment & pension status)',
 
         'employees.delete'        => 'Can delete existing employees',
 

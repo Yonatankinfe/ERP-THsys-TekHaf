@@ -416,7 +416,7 @@ function toEthiopian($gregorianDate) {
                                         <dt class="col-sm-5"><?= lang('Hr.pensionIdNumber') ?></dt>
                                         <dd class="col-sm-7"><?= esc($employee->pension_id_number) ?></dd>
                                     <?php endif; ?>
-                                    
+
                                     <dt class="col-sm-5"><?= lang('Hr.hireDate') ?></dt>
                                     <dd class="col-sm-7">
                                         <?php if (!empty($employee->hire_date) && $employee->hire_date !== '0000-00-00'): ?>
@@ -853,8 +853,8 @@ function toEthiopian($gregorianDate) {
                                 <th class="px-3 py-2"><?= lang('Hr.salary')?></th>
                                 <th cla]ss="px-3 py-2"><?= lang('Hr.period')?></th>
                                 <th class="px-3 py-2"><?= lang('Hr.reason')?></th>
-                                <th class="px-3 py-2">Changed By</th>
-                                <th class="px-3 py-2">Changed At</th>
+                                <th class="px-3 py-2">Changed by</th>
+                                <th class="px-3 py-2">Changed at</th>
                             </tr>
                         </thead>
                         <tbody>
