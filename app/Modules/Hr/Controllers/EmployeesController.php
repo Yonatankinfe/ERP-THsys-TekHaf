@@ -1248,7 +1248,7 @@ class EmployeesController extends AdminController
 
 		$postData     = $this->request->getPost();
 
-        $canEditRestrictedFields = auth()->user()->can('employees.edit.restricted_fields');
+        $canEditRestrictedFields = auth()->user()->can('employees.edit_restricted_fields');
 				$providedEmail = trim($postData["primary_email"] ?? '');
 
         if (array_key_exists('basic_salary', $postData)
@@ -5618,7 +5618,7 @@ class EmployeesController extends AdminController
         ]);
     }
 
-    $canEditRestrictedFields = auth()->user()->can('employees.edit.restricted_fields');
+    $canEditRestrictedFields = auth()->user()->can('employees.edit_restricted_fields');
 
     $basicSalary = $this->request->getPost("basic_salary");
     $pensionRuleCode = $this->request->getPost("pension_rule_code");

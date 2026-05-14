@@ -3317,4 +3317,5 @@ return [
     'exitInterviewConductedAtLabel'       => 'Conducted at',
     'exitInterviewNotFoundForLatestExit'  => 'No exit interview found for the latest exit request.',
     'exitRequestNotFoundForEmployee'      => 'No exit request found for this employee.',
+    'terminatedEmployeeCannotEdit'      => 'Terminated employee can not edit.',
 ];

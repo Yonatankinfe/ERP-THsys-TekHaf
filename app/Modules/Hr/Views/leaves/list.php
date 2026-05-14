@@ -361,22 +361,22 @@ $fullControlGroup = $isSuperAdmin || $isAdmin || $isCeo || $isHrManager || $isGe
 
                             <!-- Requested At -->
                             <td class="px-4 py-2">
-                                <?= !empty($leaveItem->submitted_at) ? date('M j, Y', strtotime($leaveItem->submitted_at)) : 'N/A' ?>
+                                <?= !empty($leaveItem->submitted_at) ? $leaveItem->submitted_at : 'N/A' ?>
                             </td>
 
                             <!-- Start Date -->
                             <td class="px-4 py-2">
-                                <?= !empty($leaveItem->start_date) ? date('M j, Y', strtotime($leaveItem->start_date)) : 'N/A' ?>
+                                <?= !empty($leaveItem->start_date) ? $leaveItem->start_date : 'N/A' ?>
                             </td>
 
                             <!-- End Date -->
                             <td class="px-4 py-2">
-                                <?= !empty($leaveItem->end_date) ? date('M j, Y', strtotime($leaveItem->end_date)) : 'N/A' ?>
+                                <?= !empty($leaveItem->end_date) ? $leaveItem->end_date : 'N/A' ?>
                             </td>
 
                             <!-- Return Date -->
                             <td class="px-4 py-2">
-                                <?= !empty($leaveItem->return_date) ? date('M j, Y', strtotime($leaveItem->return_date)) : 'N/A' ?>
+                                <?= !empty($leaveItem->return_date) ? $leaveItem->return_date : 'N/A' ?>
                             </td>
 
                             <!-- Days Needed -->
@@ -548,9 +548,10 @@ $fullControlGroup = $isSuperAdmin || $isAdmin || $isCeo || $isHrManager || $isGe
             "autoWidth": false,
             "pageLength": 10,
             "columnDefs": [{
-                "orderable": false,
+                //"orderable": false,
                 "targets": 8   // Actions column
-            }]
+            }],
+            order: [[2, 'desc']] // Default sort by Transaction Date descending
         });
 
         const filterToggleButton = $('#filter-toggle-button');
