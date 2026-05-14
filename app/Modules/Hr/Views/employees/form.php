@@ -35,7 +35,7 @@ if (!is_null($employee->id ?? null)) {
 </x-page-head>
 
 <?php if ($isTerminatedEmployee && ! $canEditRestrictedFields): ?>
-    <div class="alert alert-danger d-flex align-items-center gap-3 rounded-0 border-0 border-start border-4 border-danger shadow-sm mb-0" role="alert">
+    <div class="alert alert-danger d-flex align-items-center gap-3 rounded-0 border-0 border-start border-4 border-danger shadow-sm mb-3" role="alert">
         <i class="bi bi-slash-circle fs-4 text-danger flex-shrink-0"></i>
         <div>
             <strong><?= lang('Hr.terminatedEmployeeCannotEdit') ?? 'Cannot edit terminated employee.' ?></strong>
