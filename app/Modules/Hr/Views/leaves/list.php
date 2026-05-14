@@ -37,7 +37,7 @@ $fullControlGroup = $isSuperAdmin || $isAdmin || $isCeo || $isHrManager || $isGe
                     <?= lang('Hr.applicationForm') ?>
                 </button>
                 
-                <?php if (auth()->user()->inGroup('superadmin') || auth()->user()->inGroup('admin') || auth()->user()->inGroup('ceo') || auth()->user()->inGroup('hr_manager')): ?>
+                <?php if (auth()->user()->inGroup('superadmin') || auth()->user()->inGroup('admin') || auth()->user()->inGroup('ceo') || auth()->user()->inGroup('hr_manager') || auth()->user()->inGroup('general_manager')): ?>
                     <a href="<?= $adminLink . 'addLeaveBalance/' ?>" class="btn btn-outline-primary d-flex align-items-center gap-2" role="button">
                         <i data-lucide="plus-circle" class="w-4 h-4"></i>
                         <?= lang('Hr.balance') ?>

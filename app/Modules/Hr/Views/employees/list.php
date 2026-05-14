@@ -669,116 +669,159 @@ function renderActions(data, type, row) {
         </div>`;
 }
 
-// ← These must come FIRST
+// ====================== WORKING DAYS & HOLIDAY CONFIGURATION ======================
 const companyWorkingDays = <?= json_encode($workingDays ?? ['Mon', 'Tue', 'Wed', 'Thu', 'Fri']) ?>;
+const holidayDates       = <?= json_encode($holidayDates ?? []) ?>;
 
 const dayMap = {
     0: 'Sun', 1: 'Mon', 2: 'Tue', 3: 'Wed',
     4: 'Thu', 5: 'Fri', 6: 'Sat'
 };
 
-// ====================== WORKING DAYS HELPERS ======================
+function dateToYMD(date) {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+}
+
 /**
- * Add N working days to a start date
+ * Parse a YYYY-MM-DD string safely.
+ * Returns null for invalid, empty, or "0000-00-00".
  */
+function parseDate(dateString) {
+    if (!dateString) return null;
+    dateString = String(dateString).trim();
+    if (dateString === '' || dateString === '0000-00-00') return null;
+    // Remove any time part
+    dateString = dateString.split(' ')[0];
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dateString)) return null;
+
+    const parts = dateString.split('-');
+    const year = parseInt(parts[0], 10);
+    const month = parseInt(parts[1], 10) - 1;
+    const day = parseInt(parts[2], 10);
+    const parsed = new Date(year, month, day);
+
+    if (parsed.getFullYear() !== year || parsed.getMonth() !== month || parsed.getDate() !== day) {
+        return null;
+    }
+    return parsed;
+}
+
+/**
+ * Check if a given date is a working day (not weekend & not a holiday).
+ */
+function isWorkingDay(date, workingDaysList, holidays) {
+    const dayName = dayMap[date.getDay()];
+    const dateStr = dateToYMD(date);
+    return workingDaysList.includes(dayName) && !holidays.includes(dateStr);
+}
+
+/**
+ * Add N working days to a start date.
+ * The start date itself is counted as the first working day if it is a working day.
+ * Returns the end date (the date when the Nth working day is reached).
+ */
+
 function addWorkingDays(startDate, numWorkingDays, workingDaysList) {
     let date = new Date(startDate.getTime());
+    date.setHours(0, 0, 0, 0);
     let added = 0;
 
-    const startDayName = dayMap[startDate.getDay()];
-    if (workingDaysList.includes(startDayName)) {
-        added = 1;
-    }
+    // Start counting from the day after hire date
+    date.setDate(date.getDate() + 1);
 
     while (added < numWorkingDays) {
-        date.setDate(date.getDate() + 1);
-        const dayName = dayMap[date.getDay()];
-        if (workingDaysList.includes(dayName)) {
+        if (isWorkingDay(date, workingDaysList, holidayDates)) {
             added++;
+        }
+        if (added < numWorkingDays) {
+            date.setDate(date.getDate() + 1);
         }
     }
     return date;
 }
-
 /**
- * Count remaining working days (NOW SUPPORTS NEGATIVE VALUES)
+ * Calculate working days left from today until the end date.
+ * Positive = days remaining, negative = days overdue.
+ * Does NOT count today – counts from tomorrow onward.
  */
-function calculateWorkingDaysLeft(today, endDate, workingDaysList) {
+function calculateWorkingDaysLeft(today, endDate, workingDaysList, holidays) {
     let count = 0;
     let current = new Date(today.getTime());
     current.setHours(0, 0, 0, 0);
-
     const end = new Date(endDate.getTime());
     end.setHours(0, 0, 0, 0);
 
-    if (end.getTime() >= current.getTime()) {
-        // Probation still active or ends today → positive days
-        current.setDate(current.getDate() + 1); // start from tomorrow
-        while (current.getTime() <= end.getTime()) {
-            const dayName = dayMap[current.getDay()];
-            if (workingDaysList.includes(dayName)) {
-                count++;
-            }
+    if (current <= end) {
+        // Future or today – count from tomorrow
+        current.setDate(current.getDate() + 1);
+        while (current <= end) {
+            if (isWorkingDay(current, workingDaysList, holidays)) count++;
             current.setDate(current.getDate() + 1);
         }
     } else {
-        // Probation already ended → count negative (overdue) working days
-        current.setDate(current.getDate() - 1); // start from yesterday
-        while (current.getTime() >= end.getTime()) {
-            const dayName = dayMap[current.getDay()];
-            if (workingDaysList.includes(dayName)) {
-                count--;
-            }
+        // Overdue – count negative from yesterday backwards
+        current.setDate(current.getDate() - 1);
+        while (current >= end) {
+            if (isWorkingDay(current, workingDaysList, holidays)) count--;
             current.setDate(current.getDate() - 1);
         }
     }
     return count;
 }
 
-// ====================== PROBATION CALCULATION (Manual Override + Automatic) ======================
+/**
+ * MAIN FUNCTION – used by the DataTable to display days left.
+ * Priority: manual probation_end_date > automatic from hire_date.
+ */
 function calculateDaysLeft(row) {
-    // If manual probation_end_date is set → use it
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    // 1. If manual probation_end_date is provided, use calendar days difference
     if (row.probation_end_date) {
-        const manualEnd = new Date(row.probation_end_date);
-        if (!isNaN(manualEnd.getTime())) {
-            const today = new Date();
-            today.setHours(0, 0, 0, 0);
+        const manualEnd = parseDate(row.probation_end_date);
+        if (manualEnd && !isNaN(manualEnd.getTime())) {
             manualEnd.setHours(0, 0, 0, 0);
-            return calculateWorkingDaysLeft(today, manualEnd, companyWorkingDays);
+            // Simple calendar days (positive = future, negative = overdue)
+            const diffTime = manualEnd - today;
+            const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+            return diffDays;
         }
     }
 
-    // Fallback: automatic calculation from hire_date
-    const hireStr = row.hire_date || row.hire_date_formatted || '';
+    // 2. Automatic calculation from hire date (working days only)
+    const hireStr = row.hire_date;
     if (!hireStr) return null;
 
-    const hireDate = new Date(hireStr);
-    if (isNaN(hireDate.getTime())) return null;
+    const hireDate = parseDate(hireStr);
+    if (!hireDate || isNaN(hireDate.getTime())) return null;
 
-    const isSupervisor = (row.supervisor === 'Yes');
+    const isSupervisor = String(row.supervisor).trim().toLowerCase() === 'yes';
     const probationWorkingDays = isSupervisor ? 90 : 60;
 
     const endDate = addWorkingDays(hireDate, probationWorkingDays, companyWorkingDays);
-
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
     endDate.setHours(0, 0, 0, 0);
 
-    return calculateWorkingDaysLeft(today, endDate, companyWorkingDays);
+    return calculateWorkingDaysLeft(today, endDate, companyWorkingDays, holidayDates);
 }
 
+/**
+ * Render the Days Left column for the probation table.
+ */
 function renderDaysLeft(data, type, row) {
     const daysLeft = calculateDaysLeft(row);
-
     if (daysLeft === null) {
-        return '<span class="fw-bold">N/A</span>';
+        return '<span class="fw-bold text-muted">N/A</span>';
     }
-
-    // Show negative numbers in red + keep row red when ≤ 10
     if (daysLeft <= 10) {
         return `<span class="fw-bold text-danger">${daysLeft}</span>`;
     }
-
+    if (daysLeft < 0) {
+        return `<span class="fw-bold text-danger">${daysLeft}</span>`;
+    }
     return `<span class="fw-bold">${daysLeft}</span>`;
 }
 </script>

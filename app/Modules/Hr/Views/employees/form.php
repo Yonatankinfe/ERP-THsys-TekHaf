@@ -3315,13 +3315,45 @@ document.addEventListener('DOMContentLoaded', function() {
             }
         });
     </script>
+    <?php if (!is_null($employee->id ?? null)): ?>
+        <script>
+        // Convert PHP arrays to JavaScript
+        const workingDays = <?= json_encode($workingDays) ?>;
+        const holidayDates = <?= json_encode($holidayDates) ?>;
 
+        // Map day names to weekday index (0 = Sunday, 1 = Monday, ...)
+        const dayNameToIndex = {
+            'Sun': 0, 'Mon': 1, 'Tue': 2, 'Wed': 3,
+            'Thu': 4, 'Fri': 5, 'Sat': 6
+        };
+
+        const workingDayIndexes = new Set(workingDays.map(d => dayNameToIndex[d]));
+
+        // Function that returns true for dates that should be disabled
+        function isNonWorkingDay(date) {
+            // 1. Disable if the day of week is not a working day
+            if (!workingDayIndexes.has(date.getDay())) return true;
+            
+            // 2. Disable if the date is a company holiday
+            const dateStr = date.toISOString().split('T')[0];
+            return holidayDates.includes(dateStr);
+        }
+
+        // Initialise Flatpickr with the disable function
+        document.addEventListener('DOMContentLoaded', function() {
+            flatpickr("#probation_end_date", {
+                dateFormat: "Y-m-d",
+                locale: { firstDayOfWeek: 1 },
+                allowInput: true,
+                minDate: "today",
+                disable: [isNonWorkingDay]
+            });
+        });
+        </script>
+    <?php endif; ?>
+    
     <script>
-        $("#probation_end_date").flatpickr({
-                    dateFormat: "Y-m-d",
-                    allowInput: true,
-                    minDate: "today"
-                });
+      
 
 
         document.addEventListener('DOMContentLoaded', function() {

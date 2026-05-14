@@ -2703,7 +2703,7 @@ class AuthGroups extends BonfireAuthGroups
 
             'leaves.list',
 
-            'leaves.all_access',
+            //'leaves.all_access',
 
             'leaves.create',
 

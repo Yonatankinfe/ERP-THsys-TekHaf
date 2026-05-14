@@ -137,6 +137,7 @@ function toEthiopian($gregorianDate) {
                         <?php echo ucfirst($status); ?>
                     </span>
                     <?php if (!empty($probationMessage)): ?>
+                        <br/>
                         <?php echo $probationMessage; ?>
                     <?php endif; ?>
                 </div>

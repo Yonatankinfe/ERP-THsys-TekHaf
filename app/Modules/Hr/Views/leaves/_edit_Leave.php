@@ -59,7 +59,7 @@
                             <label for="approver_name"><?= lang('Hr.directoryApprover') ?> <span class="text-danger">*</span></label>
                             <input type="text" class="form-control" id="approver_name"
                                    value="<?= old('approver_name', $departmentHeadFullname ?? '') ?>" readonly required>
-                            <input type="text"  name="approver_employee_number" id="approver_employee_number"
+                            <input type="hidden"  name="approver_employee_number" id="approver_employee_number"
                                    value="<?= old('approver_employee_number', $departmentHeadFullnameEmployeeIdNumber ?? '') ?>">
                             <input type="hidden" id="gender" name="gender"
                                    value="<?= old('gender', $employee->gender ?? '') ?>">
