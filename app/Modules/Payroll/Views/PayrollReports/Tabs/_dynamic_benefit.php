@@ -37,7 +37,6 @@
                     <th>Branch</th>
                     <th>Department</th>
                     <th class="text-end">Amount</th>
-                    <th class="text-center">Taxable</th>
                 </tr>
             </thead>
             <tbody>
@@ -45,11 +44,11 @@
                     <?php 
                     $total = 0;
                     $index = 1;
-                    foreach ($benefits as $benefit):
-                        $total += (float) ($benefit->amount ?? 0);
+                    
+                    // Sort benefits by employee name
+                    $benefitsWithNames = [];
+                    foreach ($benefits as $benefit) {
                         $employeeName = 'N/A';
-                        $branchName = 'N/A';
-                        $deptName = 'N/A';
                         foreach ($sheets as $sheet) {
                             if ((int) ($sheet->employee_id ?? 0) === (int) ($benefit->employee_id ?? 0)) {
                                 $fatherPart = trim((string) ($sheet->last_name ?? ($sheet->father_name ?? '')));
@@ -64,7 +63,28 @@
                                 }
 
                                 $employeeName = trim(implode(' ', array_filter($nameParts, static fn ($p) => $p !== '')));
-                                $employeeName = function_exists('mb_strtoupper') ? mb_strtoupper($employeeName, 'UTF-8') : strtoupper($employeeName);
+                                break;
+                            }
+                        }
+                        $benefit->employee_name = $employeeName;
+                        $benefitsWithNames[] = $benefit;
+                    }
+                    
+                    // Sort by employee name (case-insensitive)
+                    usort($benefitsWithNames, function($a, $b) {
+                        return strcasecmp($a->employee_name ?? '', $b->employee_name ?? '');
+                    });
+                    
+                    foreach ($benefitsWithNames as $benefit):
+                        $total += (float) ($benefit->amount ?? 0);
+                        $employeeName = $benefit->employee_name;
+                        $employeeName = function_exists('mb_strtoupper') ? mb_strtoupper($employeeName, 'UTF-8') : strtoupper($employeeName);
+                        
+                        // Get branch and department info
+                        $branchName = 'N/A';
+                        $deptName = 'N/A';
+                        foreach ($sheets as $sheet) {
+                            if ((int) ($sheet->employee_id ?? 0) === (int) ($benefit->employee_id ?? 0)) {
                                 $branchName = $sheet->branch_name ?? 'N/A';
                                 $deptName = $sheet->department_name ?? 'N/A';
                                 break;
@@ -77,23 +97,15 @@
                             <td><?= esc($branchName) ?></td>
                             <td><?= esc($deptName) ?></td>
                             <td class="text-end"><?= number_format((float) ($benefit->amount ?? 0), 2) ?></td>
-                            <td class="text-center">
-                                <?php if (!empty($benefit->is_taxable)): ?>
-                                    <span class="badge bg-success">Yes</span>
-                                <?php else: ?>
-                                    <span class="badge bg-secondary">No</span>
-                                <?php endif; ?>
-                            </td>
                         </tr>
                     <?php endforeach; ?>
                     <tr class="table-secondary fw-bold">
                         <td colspan="4" class="text-end">Total:</td>
                         <td class="text-end"><?= number_format($total, 2) ?></td>
-                        <td></td>
                     </tr>
                 <?php else: ?>
                     <tr>
-                        <td colspan="6" class="text-center text-muted py-4">No data available</td>
+                        <td colspan="5" class="text-center text-muted py-4">No data available</td>
                     </tr>
                 <?php endif; ?>
             </tbody>

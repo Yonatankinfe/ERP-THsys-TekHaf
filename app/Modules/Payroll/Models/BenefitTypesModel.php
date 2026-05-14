@@ -13,7 +13,7 @@ class BenefitTypesModel extends Model
     protected $useSoftDeletes = true;
 
     protected $allowedFields = [
-        'id', 'hash_id', 'name', 'is_taxable', 'calculation_method', 
+        'id', 'benefit_id', 'hash_id', 'name', 'is_taxable', 'calculation_method', 
         'percentage_rate', 'percentage_base', 'default_amount', 'status', 
         'created_at', 'updated_at'
     ];
@@ -32,6 +32,10 @@ class BenefitTypesModel extends Model
         $this->validationRules = [
             'id' => [
                 'rules' => 'permit_empty|numeric',
+            ],
+            'benefit_id' => [
+                'label' => 'Benefit',
+                'rules' => 'required|integer',
             ],
             'hash_id' => [
                 'label' => 'Hash ID',

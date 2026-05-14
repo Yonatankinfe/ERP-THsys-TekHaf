@@ -75,6 +75,17 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Payroll\Controllers'], s
             $routes->post('delete/(:segment)', 'BenefitTypesController::delete/$1', ['as' => 'payroll-benefit-types-delete']);
         });
 
+        // Benefits routes within Payroll module
+        $routes->group('benefits', static function ($routes) {
+            $routes->get('/', 'BenefitsController::index', ['as' => 'payroll-benefits-list']);
+            $routes->get('create', 'BenefitsController::create', ['as' => 'payroll-benefits-create']);
+            $routes->post('save', 'BenefitsController::save', ['as' => 'payroll-benefits-save']);
+            $routes->get('show/(:segment)', 'BenefitsController::show/$1', ['as' => 'payroll-benefits-show']);
+            $routes->get('edit/(:segment)', 'BenefitsController::edit/$1', ['as' => 'payroll-benefits-edit']);
+            $routes->get('delete-modal/(:segment)', 'BenefitsController::deleteModal/$1', ['as' => 'payroll-benefits-delete-modal']);
+            $routes->post('delete/(:segment)', 'BenefitsController::delete/$1', ['as' => 'payroll-benefits-delete']);
+        });
+
         // Deduction Types routes within Payroll module
         $routes->group('deduction-types', static function ($routes) {
             $routes->get('/', 'DeductionTypesController::index', ['as' => 'payroll-deduction-types-list']);

@@ -299,10 +299,18 @@
                                 <select name="payment_bank_id" class="form-control">
                                     <option value=""><?= lang('Company.selectPaymentBank') ?></option>
                                     <?php if (isset($banks) && is_array($banks)): ?>
-                                        <?php foreach ($banks as $bank): ?>
+                                        <?php
+                                            $banksSorted = $banks;
+                                            usort($banksSorted, static function ($a, $b) {
+                                                $nameA = strtolower(trim((string) (($a->name ?? $a->bank_name ?? ''))));
+                                                $nameB = strtolower(trim((string) (($b->name ?? $b->bank_name ?? ''))));
+                                                return $nameA <=> $nameB;
+                                            });
+                                        ?>
+                                        <?php foreach ($banksSorted as $bank): ?>
                                             <option value="<?= esc($bank->id) ?>" 
                                                 <?= (old('payment_bank_id', $company->payment_bank_id ?? '') == $bank->id) ? 'selected' : '' ?>>
-                                                <?= esc($bank->name) ?>
+                                                <?= esc(strtoupper((string) ($bank->name ?? $bank->bank_name ?? ''))) ?>
                                             </option>
                                         <?php endforeach; ?>
                                     <?php endif; ?>
@@ -782,7 +790,7 @@
                         <?php if (! empty($companyBanks ?? [])) : ?>
                             <?php foreach (($companyBanks ?? []) as $bankRow) : ?>
                                 <tr>
-                                    <td class="px-4 py-2"><?= esc($bankRow->bank_name ?? '') ?></td>
+                                    <td class="px-4 py-2"><?= esc(strtoupper((string) ($bankRow->bank_name ?? ''))) ?></td>
                                     <td class="px-4 py-2"><?= esc($bankRow->account_number ?? '') ?></td>
                                     <td class="px-4 py-2"><?= esc($bankRow->branch_name ?? '') ?></td>
                                     <td class="text-end px-4 py-2">
@@ -1168,7 +1176,7 @@
                     hx-trigger="click"
                     hx-swap="innerHTML"
                     _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                    <span><?= lang('Hr.add') ?></span>
+                    <span><?= lang('Company.add') ?></span>
                 </button>
             </div>
         </div>
