@@ -5,6 +5,7 @@
     use Andegna\Constants;
 ?>
 
+
 <?php
 if (!is_null($employee->id ?? null)) {
     $fullName = trim(esc($employee->first_name . ' ' . $employee->father_name . ' ' . $employee->last_name));
@@ -15,8 +16,8 @@ if (!is_null($employee->id ?? null)) {
 
 <?php
     $isEdit = ! is_null($employee->id ?? null);
-    $canEditRestrictedFields = auth()->user()->can('employees.edit.restricted_fields');
     $restrictedFieldAttrs = ($isEdit && ! $canEditRestrictedFields) ? 'disabled' : '';
+    $isTerminatedEmployee = ($isEdit && ($employee->employment_status ?? '') === 'terminated');
 ?>
 
 <x-page-head>
@@ -32,8 +33,19 @@ if (!is_null($employee->id ?? null)) {
         <?php endif ?>
     </div>
 </x-page-head>
+
+<?php if ($isTerminatedEmployee && ! $canEditRestrictedFields): ?>
+    <div class="alert alert-danger d-flex align-items-center gap-3 rounded-0 border-0 border-start border-4 border-danger shadow-sm mb-0" role="alert">
+        <i class="bi bi-slash-circle fs-4 text-danger flex-shrink-0"></i>
+        <div>
+            <strong><?= lang('Hr.terminatedEmployeeCannotEdit') ?? 'Cannot edit terminated employee.' ?></strong>
+            <?= lang('Hr.terminatedEmployeeContactICT') ?? 'If modification is needed, please contact the ICT department.' ?>
+        </div>
+    </div>
+<?php endif; ?>
+
 <div id="save-response"></div>
-    <form action="<?= $adminLink . 'save' ?>" 
+    <form action="<?= $adminLink . 'save' ?>" id="employee-form"
         method="post" 
         enctype="multipart/form-data" 
         autocomplete="off"
@@ -288,7 +300,7 @@ if (!is_null($employee->id ?? null)) {
                     </div>
                 </div>
                 <div class="col-md-6">
-                    <label for="employment_status" class=""><?= lang('Hr.employmentStatus') ?></label>
+                    <label for="employment_status" class=""><?= lang('Hr.employmentStatus') ?></label><span class="text-danger">*</span>
                     <div class="line-input-group d-flex align-items-center border-bottom">
                         <i class="bi bi-person-check fs-5 text-secondary me-3"></i>
                         <select class="form-select border-0 shadow-none px-0" id="employment_status" name="employment_status" @change="isTerminated = $event.target.value === 'terminated'">                            <?php $status = old('employment_status', $employee->employment_status ?? ''); ?>
@@ -462,7 +474,7 @@ if (!is_null($employee->id ?? null)) {
 
                 <!-- Hire Date Display -->
                 <div class="col-md-6">
-                    <label for="hire_date" class=""><?= lang('Hr.hireDate') ?></label>
+                    <label for="hire_date" class=""><?= lang('Hr.hireDate') ?><span class="text-danger"> *</span></label>
                     <div class="line-input-group d-flex align-items-center border-bottom">
                         <i class="bi bi-calendar-plus fs-5 text-secondary me-3"></i>
                         
@@ -541,33 +553,44 @@ if (!is_null($employee->id ?? null)) {
                     </div>
                 </div>                
                 
-                
+                <!-- Pension ID Number -->
+                <div class="col-md-6">
+                    <label for="pension_id_number" class=""><?= lang('Hr.pensionIdNumber') ?></label>
+                    <div class="line-input-group d-flex align-items-center border-bottom">
+                        <i class="bi bi-card-text fs-5 text-secondary me-3"></i>
+                        <input type="text" class="form-control border-0 shadow-none px-0" 
+                            id="pension_id_number" name="pension_id_number" 
+                            value="<?= old('pension_id_number', $employee->pension_id_number ?? '') ?>">
+                    </div>
+                </div>
            
-                    <!-- Orientation -->
-                    <div class="col-md-6">
-                        <label for="orientation" class=""><?= lang('Hr.orientation') ?></label>
-                        <div class="line-input-group d-flex align-items-center border-bottom">
-                            <i class="bi bi-people fs-5 text-secondary me-3"></i>
-                            <select class="form-select border-0 shadow-none px-0" id="orientation" name="orientation">
-                                <?php $currentOrientation = old('orientation', $employee->orientation ?? 'no'); ?>
-                                <option value="no" <?= $currentOrientation == 'no' ? 'selected' : '' ?>><?= lang('Hr.no') ?></option>
-                                <option value="yes" <?= $currentOrientation == 'yes' ? 'selected' : '' ?>><?= lang('Hr.yes') ?></option>
-                            </select>
-                        </div>
+                <!-- Orientation -->
+                <div class="col-md-6">
+                    <label for="orientation" class=""><?= lang('Hr.orientation') ?></label>
+                    <div class="line-input-group d-flex align-items-center border-bottom">
+                        <i class="bi bi-people fs-5 text-secondary me-3"></i>
+                        <select class="form-select border-0 shadow-none px-0" id="orientation" name="orientation">
+                            <?php $currentOrientation = old('orientation', $employee->orientation ?? 'no'); ?>
+                            <option value="no" <?= $currentOrientation == 'no' ? 'selected' : '' ?>><?= lang('Hr.no') ?></option>
+                            <option value="yes" <?= $currentOrientation == 'yes' ? 'selected' : '' ?>><?= lang('Hr.yes') ?></option>
+                        </select>
                     </div>
+                </div>
 
-                    <!-- Induction -->
-                    <div class="col-md-6 ">
-                        <label for="induction" class=""><?= lang('Hr.induction') ?></label>
-                        <div class="line-input-group d-flex align-items-center border-bottom">
-                            <i class="bi bi-person-check fs-5 text-secondary me-3"></i>
-                            <select class="form-select border-0 shadow-none px-0" id="induction" name="induction">
-                                <?php $currentInduction = old('induction', $employee->induction ?? 'no'); ?>
-                                <option value="no" <?= $currentInduction == 'no' ? 'selected' : '' ?>><?= lang('Hr.no') ?></option>
-                                <option value="yes" <?= $currentInduction == 'yes' ? 'selected' : '' ?>><?= lang('Hr.yes') ?></option>
-                            </select>
-                        </div>
+                <!-- Induction -->
+                <div class="col-md-6 ">
+                    <label for="induction" class=""><?= lang('Hr.induction') ?></label>
+                    <div class="line-input-group d-flex align-items-center border-bottom">
+                        <i class="bi bi-person-check fs-5 text-secondary me-3"></i>
+                        <select class="form-select border-0 shadow-none px-0" id="induction" name="induction">
+                            <?php $currentInduction = old('induction', $employee->induction ?? 'no'); ?>
+                            <option value="no" <?= $currentInduction == 'no' ? 'selected' : '' ?>><?= lang('Hr.no') ?></option>
+                            <option value="yes" <?= $currentInduction == 'yes' ? 'selected' : '' ?>><?= lang('Hr.yes') ?></option>
+                        </select>
                     </div>
+                </div>
+
+                    
         
 
                 <!-- <div class="col-md-6">
@@ -3292,13 +3315,45 @@ document.addEventListener('DOMContentLoaded', function() {
             }
         });
     </script>
+    <?php if (!is_null($employee->id ?? null)): ?>
+        <script>
+        // Convert PHP arrays to JavaScript
+        const workingDays = <?= json_encode($workingDays) ?>;
+        const holidayDates = <?= json_encode($holidayDates) ?>;
 
+        // Map day names to weekday index (0 = Sunday, 1 = Monday, ...)
+        const dayNameToIndex = {
+            'Sun': 0, 'Mon': 1, 'Tue': 2, 'Wed': 3,
+            'Thu': 4, 'Fri': 5, 'Sat': 6
+        };
+
+        const workingDayIndexes = new Set(workingDays.map(d => dayNameToIndex[d]));
+
+        // Function that returns true for dates that should be disabled
+        function isNonWorkingDay(date) {
+            // 1. Disable if the day of week is not a working day
+            if (!workingDayIndexes.has(date.getDay())) return true;
+            
+            // 2. Disable if the date is a company holiday
+            const dateStr = date.toISOString().split('T')[0];
+            return holidayDates.includes(dateStr);
+        }
+
+        // Initialise Flatpickr with the disable function
+        document.addEventListener('DOMContentLoaded', function() {
+            flatpickr("#probation_end_date", {
+                dateFormat: "Y-m-d",
+                locale: { firstDayOfWeek: 1 },
+                allowInput: true,
+                minDate: "today",
+                disable: [isNonWorkingDay]
+            });
+        });
+        </script>
+    <?php endif; ?>
+    
     <script>
-        $("#probation_end_date").flatpickr({
-                    dateFormat: "Y-m-d",
-                    allowInput: true,
-                    minDate: "today"
-                });
+      
 
 
         document.addEventListener('DOMContentLoaded', function() {
@@ -3461,4 +3516,49 @@ document.addEventListener('DOMContentLoaded', function() {
         </div> 
     </div>
 </div>
+<?php if ($isTerminatedEmployee && ! $canEditRestrictedFields): ?>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    // Disable every input, select, textarea, and button inside the form
+    const form = document.getElementById('employee-form');
+    if (form) {
+        form.querySelectorAll(
+            'input, select, textarea, button'
+        ).forEach(function (el) {
+            el.disabled = true;
+        });
+    }
+
+    // Also disable the Save button rendered by <x-button-container>
+    // (it lives inside the form, but just in case it's outside too)
+    document.querySelectorAll(
+        '#saveBtn, [type="submit"], .btn-primary'
+    ).forEach(function (el) {
+        el.disabled = true;
+    });
+
+    // Disable all HTMX-powered buttons (Add Bank Account, Add Benefit, etc.)
+    document.querySelectorAll('[hx-get], [hx-post]').forEach(function (el) {
+        el.disabled = true;
+        el.setAttribute('disabled', 'disabled');
+        // Strip HTMX attributes so they don't fire on click
+        el.removeAttribute('hx-get');
+        el.removeAttribute('hx-post');
+        el.removeAttribute('hx-trigger');
+        el.style.pointerEvents = 'none';
+        el.style.opacity = '0.5';
+    });
+
+    // Prevent the form from being submitted via any method
+    form && form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+    });
+
+    // Override the savePayrollSettings function so the payroll save button
+    // also does nothing
+    window.savePayrollSettings = function () { return false; };
+});
+</script>
+<?php endif; ?>
 <?php $this->endSection() ?>

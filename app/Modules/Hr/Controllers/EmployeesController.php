@@ -40,6 +40,7 @@ use App\Modules\Payroll\Models\BenefitTypesModel;
 use App\Modules\Documents\Models\DocumentTypeModel;
 use App\Modules\Banks\Models\BanksModel;
 use App\Modules\Hr\Entities\Employee;
+use App\Modules\Company\Models\HolidaysModel;
 use App\Modules\Company\Models\CompanyWorkSettingsModel;
 use App\Modules\Payroll\Models\PayrollSheetsModel;
 use Psr\Log\LoggerInterface;
@@ -106,6 +107,7 @@ class EmployeesController extends AdminController
     protected $date;
     protected $documentTypeModel;
     protected $companyWorkSettingsModel;
+    protected $holidaysModel;
 
     protected $payrollSheetsModel; 
     /**
@@ -167,6 +169,7 @@ class EmployeesController extends AdminController
         $this->documentTypeModel = new DocumentTypeModel();
         $this->positionModel = new PositionsModel();
         $this->companyWorkSettingsModel = new CompanyWorkSettingsModel();
+        $this->holidaysModel = new HolidaysModel();
         $this->benefitTypesModel = new BenefitTypesModel();
         $this->spreadsheet = new \PhpOffice\PhpSpreadsheet\Spreadsheet();
         $this->payrollSheetsModel = new payrollSheetsModel();
@@ -191,6 +194,15 @@ class EmployeesController extends AdminController
         $positionsWithCounts = $this->positionModel->getPositionsWithEmployeeCounts();
         $branchesWithCounts = $this->branchesModel->getBranchesWithEmployeeCounts();
 
+
+
+        $holidays = $this->holidaysModel->findAll();
+        $holidayDates = array_map(fn($h) => $h->date, $holidays);
+
+
+
+
+
         $data = [
             "employeeStatusCounts"     => $counts["active_or_probation"],
             "terminatedEmployeeCount"  => $counts["terminated"],
@@ -201,6 +213,7 @@ class EmployeesController extends AdminController
             "positionsWithCounts"      => $positionsWithCounts,
             "branchesWithCounts"       => $branchesWithCounts,
             "workingDays"              => $workingDays,
+            "holidayDates"             => $holidayDates,
             "adminLink"                => $this->adminLink,
             "backLink"                 => $this->backLink,
         ];
@@ -757,7 +770,7 @@ class EmployeesController extends AdminController
             ->orderBy("users.first_name", "ASC")
             ->findAll();
 
-
+        $canEditRestrictedFields = auth()->user()->can("employees.edit_restricted_fields");
 
         $this->getHugeRTE();
         helper("form");
@@ -768,6 +781,7 @@ class EmployeesController extends AdminController
             "departments" => $this->departmentsModel->getApprovedDepartments(),
             "adminLink" => $this->adminLink,
             "backLink" => $this->backLink,
+            "canEditRestrictedFields" => $canEditRestrictedFields,
         ];
 
         $jobStructure = $this->getJobStructureFormData(null);
@@ -791,6 +805,8 @@ class EmployeesController extends AdminController
                 ->to($this->backLink)
                 ->with("error", lang("Bonfire.notAuthorized"));
         }
+        
+        $canEditRestrictedFields = auth()->user()->can("employees.edit_restricted_fields");
         
         $employee = $this->employeesModel
             ->where("employees.hash_id", $hashId)
@@ -890,7 +906,18 @@ class EmployeesController extends AdminController
         $providentFundPlans = $this->providentFundModel->getActivePlans();
         $pensionRules = $this->pensionRulesModel->getActivePensionRules();
         $placeOfAssignment = $employee->place_of_assignment;
+
+
+        
+
+        $workingDays = $this->companyWorkSettingsModel->getWorkingDaysArray();   // e.g. ['Mon','Tue','Wed','Thu','Fri']
+        $holidays = $this->holidaysModel->findAll();
+        $holidayDates = array_map(fn($h) => $h->date, $holidays);
+
+
+
         $data = [
+            "canEditRestrictedFields" => $canEditRestrictedFields,
             "employees" => $employees,
             "employee" => $employee,
             "user" => $user,
@@ -907,6 +934,8 @@ class EmployeesController extends AdminController
             "departments" => $this->departmentsModel->getApprovedDepartments(),
             "providentFundPlans" => $providentFundPlans,
             "pensionRules" => $pensionRules,
+            'workingDays'  => $workingDays,
+            'holidayDates' => $holidayDates,
             "adminLink" => $this->adminLink,
             "backLink" => $this->backLink,
         ];
@@ -1281,6 +1310,11 @@ class EmployeesController extends AdminController
                 'rules' => 'required|valid_date',
             ],
 
+            'employment_status' => [
+                'label' => 'Employment status',
+                'rules' => 'required',
+            ],
+
            
         ];
 
@@ -1581,6 +1615,7 @@ class EmployeesController extends AdminController
             $employee->hasChanged("postal_address") ||
             $employee->hasChanged("telephone_number") ||
             $employee->hasChanged("company_id_number") ||
+            $employee->hasChanged("pension_id_number") ||
             $employee->hasChanged("file_number") ||
             $employee->hasChanged("incident_ref_first_name") ||
             $employee->hasChanged("incident_ref_middle_name") ||
@@ -1744,6 +1779,74 @@ class EmployeesController extends AdminController
         
     }
 
+    /**
+     * Retrieves all holiday dates from the database.
+     * 
+     * @return array An array of holiday dates in 'Y-m-d' format.
+     */
+    private function getAllHolidayDates(): array
+    {
+        return array_column($this->holidaysModel->findAll(), 'date');
+    }
+
+    /**
+     * Add N working days to a start date (PHP version).
+     */
+    private function addWorkingDaysPHP(DateTime $startDate, int $numWorkingDays, array $workingDays, array $holidays): DateTime
+    {
+        $date = clone $startDate;
+        $date->modify('+1 day'); // start counting from the day after hire
+        $added = 0;
+
+        while ($added < $numWorkingDays) {
+            $dayName = $date->format('D'); // Mon, Tue, etc.
+            $dateStr = $date->format('Y-m-d');
+            if (in_array($dayName, $workingDays) && !in_array($dateStr, $holidays)) {
+                $added++;
+            }
+            if ($added < $numWorkingDays) {
+                $date->modify('+1 day');
+            }
+        }
+        return $date;
+    }
+
+    /**
+     * Calculate working days between today and end date (PHP version).
+     */
+    private function calculateWorkingDaysLeftPHP(DateTime $today, DateTime $endDate, array $workingDays, array $holidays): int
+    {
+        $count = 0;
+        $current = clone $today;
+        $current->setTime(0, 0, 0);
+        $end = clone $endDate;
+        $end->setTime(0, 0, 0);
+
+        if ($current <= $end) {
+            // future – count from tomorrow
+            $current->modify('+1 day');
+            while ($current <= $end) {
+                $dayName = $current->format('D');
+                $dateStr = $current->format('Y-m-d');
+                if (in_array($dayName, $workingDays) && !in_array($dateStr, $holidays)) {
+                    $count++;
+                }
+                $current->modify('+1 day');
+            }
+        } else {
+            // overdue – count backwards from yesterday
+            $current->modify('-1 day');
+            while ($current >= $end) {
+                $dayName = $current->format('D');
+                $dateStr = $current->format('Y-m-d');
+                if (in_array($dayName, $workingDays) && !in_array($dateStr, $holidays)) {
+                    $count--;
+                }
+                $current->modify('-1 day');
+            }
+        }
+        return $count;
+    }
 
     /**
      * Displays the details of a specific employee.
@@ -1769,16 +1872,12 @@ class EmployeesController extends AdminController
         $user = $this->users->find($userId);
         $departmentId = $employee->department_id ?? null;
         $branchId = $employee->branch_id ?? null;
-        $departments = $this->departmentsModel->getDepartmentsName(
-            $departmentId,
-        );
+        $departments = $this->departmentsModel->getDepartmentsName($departmentId);
         $branches = $this->branchesModel->getBranchsNames($branchId);
 
         $workExperiencesEmployee = $this->workExperiencesEmployeeModel->getByEmployeeID($employee->id);
-        $educationHistory = $this->educationHistoryModel->getByEmployeeID(
-            $employee->id,
-        );
-         $employeePositionsModel = new EmployeePositionsModel();
+        $educationHistory = $this->educationHistoryModel->getByEmployeeID($employee->id);
+        $employeePositionsModel = new EmployeePositionsModel();
         $positionHistory = $employeePositionsModel->getHistory((int) $employee->id);
 
         $workExpPositionHistory = [];
@@ -1869,7 +1968,6 @@ class EmployeesController extends AdminController
             $changedByUsers = [];
         }
 
-
         $status = $employee->employment_status ?? "-";
         $badgeClass = "bg-success text-dark";
         $probationMessage = "";
@@ -1893,91 +1991,100 @@ class EmployeesController extends AdminController
                 break;
         }
 
-        // Process probation and leave calculation
-        $leaveResult = $this->processEmployeeStatusAndLeave(
-            $employee,
-            $this->employeesModel,
-            $this->leaveBalanceModel,
-            $this->leaveTypeModel,
-        );
-
-        $status       = $leaveResult["status"];
-        $badgeClass   = $leaveResult["badgeClass"];
-        $probationMessage = $leaveResult["probationMessage"];
-
-        // ====================== FULLY DYNAMIC PROBATION (working days only) ======================
+        // ====================== UNIFIED PROBATION DAYS LEFT (WITH DATABASE UPDATE) ======================
         $workingDaysRaw = $this->companyWorkSettingsModel->getWorkingDaysArray();
         $workingDays    = array_map('trim', $workingDaysRaw);
+        $holidays       = $this->getAllHolidayDates(); // array of 'Y-m-d'
 
+        $daysLeft       = null;
+        $isManualOverride = false;
+        $statusChanged = false;
+
+        // Only for employees with 'probation' status and hire_date
         if ($status === 'probation' && !empty($employee->hire_date)) {
-            $probationWorkingDaysLeft = null;
-            $isManualOverride        = false;
+            $today = new DateTime();
+            $today->setTime(0, 0, 0);
 
-            // Use manual override if set
-            if ($employee->probation_end_date !== null) {
-                $probationWorkingDaysLeft = (int) $employee->probation_end_date;
-                $isManualOverride = true;
-            } 
-            else {
-                // Automatic calculation (60/90 working days)
-                $hireDateObj = new DateTime($employee->hire_date);
-                $isSupervisor = ($employee->supervisor ?? '') === 'Yes';
-                $probationWorkingDaysTotal = $isSupervisor ? 90 : 60;
-
-                $endDateObj = $this->addWorkingDaysPHP($hireDateObj, $probationWorkingDaysTotal, $workingDays);
-                $today = new DateTime();
-                $today->setTime(0, 0, 0);
-                $endDateObj->setTime(0, 0, 0);
-
-                $probationWorkingDaysLeft = $this->calculateWorkingDaysLeftPHP($today, $endDateObj, $workingDays);
+            // 1. Manual probation_end_date? Use calendar days.
+            if (!empty($employee->probation_end_date) && $employee->probation_end_date !== '0000-00-00') {
+                $endDate = DateTime::createFromFormat('Y-m-d', $employee->probation_end_date);
+                if ($endDate) {
+                    $endDate->setTime(0, 0, 0);
+                    $interval = $today->diff($endDate);
+                    $daysLeft = $interval->days * ($interval->invert ? -1 : 1); // positive if future, negative if past
+                    $isManualOverride = true;
+                }
             }
 
-            $probationMessage = "
-                <div class='alert alert-info mt-3 d-inline-flex align-items-center gap-2' role='alert'>
-                    <i data-lucide='calendar' style='width:18px;'></i>
-                    <strong>Probation: {$probationWorkingDaysLeft} working days remaining</strong>
-                    " . ($isManualOverride ? "<small class='ms-2 text-warning'>• Manual override</small>" : "") . "
-                </div>
-            ";
+            // 2. No manual date – use working days calculation
+            if ($daysLeft === null) {
+                $hireDateObj = DateTime::createFromFormat('Y-m-d', $employee->hire_date);
+                if ($hireDateObj) {
+                    $hireDateObj->setTime(0, 0, 0);
+                    $isSupervisor = (trim($employee->supervisor ?? '') === 'Yes');
+                    $totalWorkingDays = $isSupervisor ? 90 : 60;
+
+                    $endDateObj = $this->addWorkingDaysPHP($hireDateObj, $totalWorkingDays, $workingDays, $holidays);
+                    $daysLeft = $this->calculateWorkingDaysLeftPHP($today, $endDateObj, $workingDays, $holidays);
+                }
+            }
+
+            // Build the message and optionally update status in the database
+            if ($daysLeft !== null) {
+                if ($daysLeft <= 0) {
+                    // Update employee status to 'active' in the database
+                    $updateData = [
+                        'id' => $employee->id,
+                        'employment_status' => 'active',
+                        'status_updated_at' => date('Y-m-d H:i:s')
+                    ];
+                    if ($this->employeesModel->save($updateData)) {
+                        $status = 'active';
+                        $badgeClass = 'bg-success-subtle text-success-emphasis';
+                        $probationMessage = ''; // clear any message
+                        $statusChanged = true;
+                    } else {
+                        // Log error but keep local status as active for display
+                        log_message('error', 'Failed to update employee status to active for ID ' . $employee->id);
+                        $status = 'active';
+                        $badgeClass = 'bg-success-subtle text-success-emphasis';
+                        $probationMessage = '';
+                    }
+                } else {
+                    $dayWord = $isManualOverride ? 'day' : 'working day';
+                    $probationMessage = "
+                        <div class='alert alert-info mt-3 d-inline-flex align-items-center gap-2' role='alert'>
+                            <i data-lucide='calendar' style='width:18px;'></i>
+                            <strong>Probation: {$daysLeft} {$dayWord}s remaining</strong>
+                            " . ($isManualOverride ? "<small class='ms-2 text-warning'>• Manual end date</small>" : "") . "
+                        </div>
+                    ";
+                }
+            }
+        }
+
+        // If status changed to active, also update the leave balances if needed? (optional)
+        if ($statusChanged) {
+            // You can add logic here to grant annual leave if desired
         }
 
         $emplyeeID = $employee->id;
 
-        // Load all documents related to this employee using the shared
-        // DocumentsService helpers, then identify the four HR slots by
-        // their document_number prefixes.
-        $employeeDocumentsByOwner = $this->documentsService->getDocumentsFor(
-            'employees',
-            $emplyeeID
-        );
-
+        // Load documents (unchanged)
+        $employeeDocumentsByOwner = $this->documentsService->getDocumentsFor('employees', $emplyeeID);
         $allEmployeeDocuments = [];
-
         foreach ($employeeDocumentsByOwner as $doc) {
             if (! isset($doc->id)) {
                 continue;
             }
             $allEmployeeDocuments[$doc->id] = $doc;
         }
-
         $allEmployeeDocuments = array_values($allEmployeeDocuments);
 
-        $policeDocument = $this->findLatestDocumentByPrefix(
-            $allEmployeeDocuments,
-            'PC/AI/'
-        );
-        $medicalDocument = $this->findLatestDocumentByPrefix(
-            $allEmployeeDocuments,
-            'MC/AI/'
-        );
-        $personalGuarantorDocument = $this->findLatestDocumentByPrefix(
-            $allEmployeeDocuments,
-            'PG/AI/'
-        );
-        $experienceDocuments = $this->findAllDocumentsByPrefix(
-            $allEmployeeDocuments,
-            'EL/AI/'
-        );
+        $policeDocument = $this->findLatestDocumentByPrefix($allEmployeeDocuments, 'PC/AI/');
+        $medicalDocument = $this->findLatestDocumentByPrefix($allEmployeeDocuments, 'MC/AI/');
+        $personalGuarantorDocument = $this->findLatestDocumentByPrefix($allEmployeeDocuments, 'PG/AI/');
+        $experienceDocuments = $this->findAllDocumentsByPrefix($allEmployeeDocuments, 'EL/AI/');
 
         $supervisorNumber = $employee->supervisor_id;
 
@@ -1986,20 +2093,10 @@ class EmployeesController extends AdminController
         }
 
         if ($this->request->getGet("generate_permanent") == 1) {
-            return $pdfService->generate(
-                $employee,
-                $user,
-                "permanent_letter",
-                $status,
-            );
+            return $pdfService->generate($employee, $user, "permanent_letter", $status);
         }
 
-        // **Important:** Pass the gathered data array to the generator method.
-        // The generator method handles the PDF creation and returns the response.
-
-        $completedTrainings = $this->trainingAttendeeModel->getCompletedTrainingsByUserId(
-            $userId,
-        );
+        $completedTrainings = $this->trainingAttendeeModel->getCompletedTrainingsByUserId($userId);
         $employeeLoans = [];
         $employeeLoanStats = [
             'total'      => 0,
@@ -2012,54 +2109,47 @@ class EmployeesController extends AdminController
         try {
             $loansModel = $this->loansModel;
             $employeeLoans = $loansModel->getLoansWithEmployeeDetails((int) $employee->id);
-
             if (! empty($employeeLoans)) {
                 $employeeLoanStats['total'] = count($employeeLoans);
-
                 foreach ($employeeLoans as $loan) {
-                    $status = $loan['status'] ?? null;
-                    if ($status === 'Active') {
+                    $loanStatus = $loan['status'] ?? null;
+                    if ($loanStatus === 'Active') {
                         $employeeLoanStats['active']++;
-                    } elseif ($status === 'Paid') {
+                    } elseif ($loanStatus === 'Paid') {
                         $employeeLoanStats['paid']++;
-                    } elseif ($status === 'Defaulted') {
+                    } elseif ($loanStatus === 'Defaulted') {
                         $employeeLoanStats['defaulted']++;
                     }
-
                     $employeeLoanStats['principal'] += (float) ($loan['principal_amount'] ?? 0);
                 }
             }
         } catch (\Throwable $e) {
+            // ignore
         }
+
         if ($supervisorNumber !== null && $supervisorNumber != 0) {
-            $supervisorID = $this->users
-                ->where("users.id", $supervisorNumber)
-                ->first();
-            $supervisor =
-                $supervisorID->first_name . " " . $supervisorID->last_name;
+            $supervisorID = $this->users->where("users.id", $supervisorNumber)->first();
+            $supervisor = $supervisorID->first_name . " " . $supervisorID->last_name;
         } else {
             $supervisor = "N/B";
         }
 
         $employeeJobTitle = $this->employeesModel->getLatestPositionTitle($emplyeeID);
 
-        $latestExit        = null;
+        $latestExit = null;
         $latestExitInterview = null;
-
         try {
             $exitsModel = new ExitsModel();
             $latestExit = $exitsModel
                 ->where('employee_id', (int) $employee->id)
                 ->orderBy('requested_at', 'DESC')
                 ->first();
-
             if (! $latestExit) {
                 $latestExit = $exitsModel
                     ->where('employee_id', (int) $employee->id)
                     ->orderBy('id', 'DESC')
                     ->first();
             }
-
             if ($latestExit && ! empty($latestExit['id'])) {
                 $exitInterviewsModel = new ExitInterviewsModel();
                 $latestExitInterview = $exitInterviewsModel
@@ -2068,7 +2158,7 @@ class EmployeesController extends AdminController
                     ->first();
             }
         } catch (\Throwable $e) {
-            $latestExit          = null;
+            $latestExit = null;
             $latestExitInterview = null;
         }
 
@@ -2109,51 +2199,51 @@ class EmployeesController extends AdminController
     /**
      * Add N working days (PHP version of the JS function used in list view)
      */
-    private function addWorkingDaysPHP(DateTime $startDate, int $numWorkingDays, array $workingDaysList): DateTime
-    {
-        $date  = clone $startDate;
-        $added = 0;
+   // private function addWorkingDaysPHP(DateTime $startDate, int $numWorkingDays, array $workingDaysList): DateTime
+    //{
+    //    $date  = clone $startDate;
+    //    $added = 0;
 
         // Hire date itself counts as day 1 if it's a working day
-        $startDayName = $date->format('D'); // Mon, Tue, Wed...
-        if (in_array($startDayName, $workingDaysList)) {
-            $added = 1;
-        }
+    //    $startDayName = $date->format('D'); // Mon, Tue, Wed...
+    //    if (in_array($startDayName, $workingDaysList)) {
+    //        $added = 1;
+    //    }
 
-        while ($added < $numWorkingDays) {
-            $date->modify('+1 day');
-            $dayName = $date->format('D');
-            if (in_array($dayName, $workingDaysList)) {
-                $added++;
-            }
-        }
-        return $date;
-    }
+    //    while ($added < $numWorkingDays) {
+    //        $date->modify('+1 day');
+    //        $dayName = $date->format('D');
+    //        if (in_array($dayName, $workingDaysList)) {
+    //            $added++;
+    //       }
+    //    }
+    //    return $date;
+    //}
 
     /**
      * Count remaining working days from tomorrow until end date (inclusive)
      */
-    private function calculateWorkingDaysLeftPHP(DateTime $today, DateTime $endDate, array $workingDaysList): int
-    {
-        if ($endDate < $today) {
-            return 0;
-        }
+    //private function calculateWorkingDaysLeftPHP(DateTime $today, DateTime $endDate, array $workingDaysList): int
+    //{
+    //  if ($endDate < $today) {
+    //      return 0;
+    // }
 
-        $count   = 0;
-        $current = clone $today;
-        $current->modify('+1 day');   // start counting from tomorrow
+    //  $count   = 0;
+    //  $current = clone $today;
+    //  $current->modify('+1 day');   // start counting from tomorrow
 
-        $end = clone $endDate;
+    //  $end = clone $endDate;
 
-        while ($current <= $end) {
-            $dayName = $current->format('D');
-            if (in_array($dayName, $workingDaysList)) {
-                $count++;
-            }
-            $current->modify('+1 day');
-        }
-        return $count;
-    }
+    // while ($current <= $end) {
+    //     $dayName = $current->format('D');
+    //     if (in_array($dayName, $workingDaysList)) {
+    //         $count++;
+    //    }
+    //    $current->modify('+1 day');
+    // }
+    // return $count;
+    // }
 
  public function payslipModal(string $hashId)
     {

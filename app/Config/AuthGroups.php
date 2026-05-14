@@ -802,7 +802,7 @@ class AuthGroups extends BonfireAuthGroups
             "employees.view",
             "employees.create",
             "employees.edit",
-            "employees.edit.restricted_fields",
+            "employees.edit_restricted_fields",
             "employees.delete",
             "employees.settings",
             "jobs.*",

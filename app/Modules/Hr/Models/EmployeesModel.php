@@ -35,6 +35,7 @@ class EmployeesModel extends Model
         'postal_address',
         'telephone_number',
         'company_id_number',
+        'pension_id_number',
         'file_number',
         'tin_number',
         'cell_phone',
@@ -208,17 +209,18 @@ class EmployeesModel extends Model
             ->findAll();
     }
 
-        /**
-         * for displaying the count of employees  
-         * underpension 
-         * 'active','pending','probation','terminated','suspended'
-         */
-        public function underPensionCount()
-        {
-            return $this->where("pension_rule_code IS NOT NULL AND TRIM(pension_rule_code) != ''")
-            ->whereIn('employment_status', ['active', 'probation'])
-                        ->countAllResults();
-        }
+    /**
+     * for displaying the count of employees  
+     * underpension 
+     * 'active','pending','probation','terminated','suspended'
+     */
+    public function underPensionCount()
+    {
+        return $this->where("pension_rule_code IS NOT NULL AND TRIM(pension_rule_code) != ''")
+                    ->whereIn('employment_status', ['active', 'probation'])
+                    ->countAllResults();
+    }
+    
     /**
      * Backend search + filter for DataTables (server-filtered).
      * Searches EVERY field shown on the Employee Show page + training details.

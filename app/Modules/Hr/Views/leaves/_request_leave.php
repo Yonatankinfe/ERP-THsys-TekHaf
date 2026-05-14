@@ -16,20 +16,17 @@
             <div class="modal-content">
                 <div class="modal-header border-0">
                     <h5 class="modal-title" id="approvalModalLabel"><?= lang('Hr.leaveApplicationForm') ?></h5>
-                    <button type="button" class="position-absolute top-0 end-0 p-3 m-3 btn-close bg-secondary bg-opacity-10 rounded-pill" 
+                    <button type="button" class="position-absolute top-0 end-0 p-3 m-3 btn-close bg-secondary bg-opacity-10 rounded-pill"
                             data-bs-dismiss="modal" aria-label="<?= lang('Hr.close') ?>" onclick="closeModal()"></button>
                 </div>
 
                 <div class="modal-body">
 
-                    <!-- HTMX response area (errors/success messages appear here) -->
                     <div id="modal-response"></div>
 
                     <style>
                         @media (max-width: 576px) {
-                            .odoo-stepper {
-                                flex-wrap: nowrap;
-                            }
+                            .odoo-stepper { flex-wrap: nowrap; }
                             .odoo-stepper .step {
                                 min-width: 90px;
                                 padding: 8px 12px 8px 20px;
@@ -37,34 +34,35 @@
                             }
                         }
                     </style>
+
                     <?php
                         $status = strtolower((string) (($leave->status ?? null) ?: 'draft'));
                     ?>
                     <div class="mb-3 overflow-auto" style="max-width: 100%;">
                         <ul class="odoo-stepper flex-nowrap" style="min-width: max-content;">
-                            <li class="step <?= $status === 'draft' ? 'active' : '' ?>"><?= lang('Hr.statusDraft') ?></li>
-                            <li class="step <?= in_array($status, ['pending', 'pending', 'pending'], true) ? 'active' : '' ?>"><?= lang('Hr.pending') ?></li>
+                            <li class="step <?= $status === 'draft'   ? 'active' : '' ?>"><?= lang('Hr.statusDraft') ?></li>
+                            <li class="step <?= $status === 'pending'  ? 'active' : '' ?>"><?= lang('Hr.pending') ?></li>
                             <li class="step <?= $status === 'approval' ? 'active' : '' ?>"><?= lang('Hr.approvalOrReject') ?></li>
                         </ul>
                     </div>
-                    
+
                     <div class="row g-3 mb-4">
                         <div class="col-md-6">
                             <label for="name"><?= lang('Hr.name') ?> <span class="text-danger">*</span></label>
-                            <input type="text" class="form-control" id="name" name="name" readonly value="<?= old('name', $fullName ?? '') ?>" required>
+                            <input type="text" class="form-control" id="name" name="name"
+                                   readonly value="<?= old('name', $fullName ?? '') ?>" required>
                         </div>
                         <div class="col-md-6">
-                            <label for="approver_name">
-                                <?= lang('Hr.directoryApprover') ?> <span class="text-danger">*</span>
-                            </label>
-                            <input type="text" class="form-control" id="approver_name" value="<?= old('approver_name', $departmentHeadFullname  ?? '') ?>" readonly required>
-                            <input type="hidden" id="approver" name="approver" value="<?= old('approver', $employee->supervisor_id ?? '') ?>">
-                            <input type="hidden" id="gender" name="gender" value="<?= old('gender', $employee->gender ?? '') ?>">
+                            <label for="approver_name"><?= lang('Hr.directoryApprover') ?> <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="approver_name"
+                                   value="<?= old('approver_name', $departmentHeadFullname ?? '') ?>" readonly required>
+                            <input type="hidden"  name="approver_employee_number" id="approver_employee_number"
+                                   value="<?= old('approver_employee_number', $departmentHeadFullnameEmployeeIdNumber ?? '') ?>">
+                            <input type="hidden" id="gender" name="gender"
+                                   value="<?= old('gender', $employee->gender ?? '') ?>">
                         </div>
                         <div class="col-md-6">
-                            <label for="leave_type">
-                                <?= lang('Hr.leaveType') ?> <span class="text-danger">*</span>
-                            </label>
+                            <label for="leave_type"><?= lang('Hr.leaveType') ?> <span class="text-danger">*</span></label>
                             <select class="form-select" id="leave_type" name="leave_type" required>
                                 <option value=""><?= lang('Hr.selectLeaveType') ?></option>
                                 <?php foreach ($leaveTypes as $type): ?>
@@ -77,70 +75,91 @@
                         </div>
                         <div class="col-md-6">
                             <label for="days_needed"><?= lang('Hr.daysNeeded') ?> <span class="text-danger">*</span></label>
-                            <input type="number" class="form-control" id="days_needed" name="days_needed" min="0.5" step="0.5" value="<?= old('days_needed', $leave->days_needed ?? '') ?>" required>
+                            <input type="number" class="form-control" id="days_needed" name="days_needed"
+                                   min="0.5" step="0.5"
+                                   value="<?= old('days_needed', $leave->days_needed ?? '') ?>" required>
+                            <!-- Half-day badge shown dynamically via JS -->
+                            <div id="halfDayBadge" class="mt-1" style="display:none;">
+                                <span class="badge bg-info text-dark">
+                                    <i data-lucide="clock" style="width:12px;height:12px;"></i>
+                                    Half-day leave
+                                </span>
+                            </div>
                         </div>
                         <div class="col-md-4">
                             <label for="start_date"><?= lang('Hr.startDate') ?> <span class="text-danger">*</span></label>
-                            <input type="date" class="form-control" id="start_date" name="start_date" value="<?= old('start_date', $leave->start_date ?? '') ?>" required>
-                            <small class="form-text text-muted"></small>
+                            <input type="date" class="form-control" id="start_date" name="start_date"
+                                   value="<?= old('start_date', $leave->start_date ?? '') ?>" required>
                         </div>
                         <div class="col-md-4">
                             <label for="end_date"><?= lang('Hr.endDate') ?> <span class="text-danger">*</span></label>
-                            <input type="date" class="form-control" id="end_date" name="end_date" value="<?= old('end_date', $leave->end_date ?? '') ?>" required>
-                            <small class="form-text text-muted"></small>
+                            <input type="date" class="form-control" id="end_date" name="end_date"
+                                   value="<?= old('end_date', $leave->end_date ?? '') ?>" required>
                         </div>
                         <div class="col-md-4">
                             <label for="return_date"><?= lang('Hr.returningDay') ?> <span class="text-danger">*</span></label>
-                            <input type="date" class="form-control" id="return_date" name="return_date" value="<?= old('return_date', $leave->return_date ?? '') ?>" required>
+                            <input type="date" class="form-control" id="return_date" name="return_date"
+                                   value="<?= old('return_date', $leave->return_date ?? '') ?>" required>
                         </div>
+
                         <!-- Date Calculation Info -->
                         <div class="col-12">
-                            <div id="dateInfo" class="" style="display: none;">
+                            <div id="dateInfo" style="display:none;">
                                 <i data-lucide="info" class="me-1"></i>
                                 <span>Calculated Leave Days (inclusive):</span>
                                 <span id="calcDays">-</span>
-                                <span id="dayStatus" style="display: none;"></span>
+                                <span id="dayStatus" style="display:none;"></span>
                             </div>
                         </div>
                     </div>
 
                     <ul class="nav nav-underline mb-3" id="myTab" role="tablist">
                         <li class="nav-item" role="presentation">
-                            <button class="nav-link active fw-normal" id="address-tab" data-bs-toggle="tab" data-bs-target="#address-tab-pane" type="button" role="tab" aria-controls="address-tab-pane" aria-selected="true">
+                            <button class="nav-link active fw-normal" id="address-tab"
+                                    data-bs-toggle="tab" data-bs-target="#address-tab-pane"
+                                    type="button" role="tab" aria-controls="address-tab-pane" aria-selected="true">
                                 <i data-lucide="map-pin"></i> <?= lang('Hr.address') ?>
                             </button>
                         </li>
                         <li class="nav-item" role="presentation">
-                            <button class="nav-link fw-normal" id="reason-tab" data-bs-toggle="tab" data-bs-target="#reason-tab-pane" type="button" role="tab" aria-controls="reason-tab-pane" aria-selected="false">
+                            <button class="nav-link fw-normal" id="reason-tab"
+                                    data-bs-toggle="tab" data-bs-target="#reason-tab-pane"
+                                    type="button" role="tab" aria-controls="reason-tab-pane" aria-selected="false">
                                 <i data-lucide="file-text"></i> <?= lang('Hr.reason') ?>
                             </button>
                         </li>
                     </ul>
                     <div class="tab-content" id="myTabContent">
-                        <div class="tab-pane fade show active" id="address-tab-pane" role="tabpanel" aria-labelledby="address-tab" tabindex="0">
-                            <div class="col-md-12">
+                        <div class="tab-pane fade show active" id="address-tab-pane"
+                             role="tabpanel" aria-labelledby="address-tab" tabindex="0">
+                            <div class="col-md-12 mb-2">
                                 <label for="phone_number"><?= lang('Hr.phoneNumber') ?></label>
                                 <div class="input-group">
                                     <span class="input-group-text">+251</span>
-                                    <input type="tel" class="form-control" id="phone_number" name="phone_number" value="<?= old('phone_number', $leave->phone_number ?? '') ?>">
+                                    <input type="tel" class="form-control" id="phone_number" name="phone_number"
+                                           value="<?= old('phone_number', $leave->phone_number ?? '') ?>">
                                 </div>
                             </div>
                             <div class="row">
                                 <div class="col-md-4">
                                     <label for="city"><?= lang('Hr.city') ?></label>
-                                    <input type="text" class="form-control" id="city" name="city" value="<?= old('city', $leave->city ?? '') ?>">
+                                    <input type="text" class="form-control" id="city" name="city"
+                                           value="<?= old('city', $leave->city ?? '') ?>">
                                 </div>
                                 <div class="col-md-4">
                                     <label for="kebele_wereda"><?= lang('Hr.kebeleWereda') ?></label>
-                                    <input type="text" class="form-control" id="kebele_wereda" name="kebele_wereda" value="<?= old('kebele_wereda', $leave->kebele_wereda ?? '') ?>">
+                                    <input type="text" class="form-control" id="kebele_wereda" name="kebele_wereda"
+                                           value="<?= old('kebele_wereda', $leave->kebele_wereda ?? '') ?>">
                                 </div>
                                 <div class="col-md-4">
                                     <label for="house_number"><?= lang('Hr.houseNo') ?></label>
-                                    <input type="text" class="form-control" id="house_number" name="house_number" value="<?= old('house_number', $leave->house_number ?? '') ?>">
+                                    <input type="text" class="form-control" id="house_number" name="house_number"
+                                           value="<?= old('house_number', $leave->house_number ?? '') ?>">
                                 </div>
                             </div>
                         </div>
-                        <div class="tab-pane fade" id="reason-tab-pane" role="tabpanel" aria-labelledby="reason-tab" tabindex="0">
+                        <div class="tab-pane fade" id="reason-tab-pane"
+                             role="tabpanel" aria-labelledby="reason-tab" tabindex="0">
                             <div class="col-md-12">
                                 <label for="reason"><?= lang('Hr.reason') ?></label>
                                 <textarea class="form-control" id="reason" name="reason"><?= old('reason', $leave->reason ?? '') ?></textarea>
@@ -148,22 +167,7 @@
                         </div>
                     </div>
 
-                    <!-- Document Upload Section -->
-                    <!-- <div id="documentUploadSection" class="mt-4" style="display: none;">
-                        <label class="form-label"><?= lang('Hr.uploadSupportingDocuments') ?> <span class="text-danger">*</span></label>
-                        <div id="dropZone" class="border border-2 border-dashed rounded p-4 text-center">
-                            <input type="file" name="documents[]" multiple accept=".pdf,.doc,.docx,.jpg,.png" class="d-none" id="fileInput">
-                            <div id="noFilesMessage">
-                                <i data-lucide="upload" class="mb-2" style="font-size: 24px;"></i>
-                                <p><?= lang('Hr.dragAndDropFilesHereOr') ?> <a href="#" id="browseLink" class="text-primary">browse</a></p>
-                                <small class="text-muted"><?= lang('Hr.supportedFormats') ?></small>
-                            </div>
-                            <div id="fileList" class="mt-2" style="display: none;">
-                                <ul class="list-group" id="fileListItems"></ul>
-                            </div>
-                        </div>
-                    </div> -->
-                </div>
+                </div><!-- /.modal-body -->
 
                 <div class="modal-footer border-top-0">
                     <?php if ('N/B' == $departmentHeadFullname): ?>
@@ -175,11 +179,13 @@
                         </div>
                     <?php else: ?>
                         <button type="submit" class="btn btn-primary rounded-pill" id="confirmApprovalBtn">
-                            <span id="loading-spinner" class="htmx-indicator spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+                            <span id="loading-spinner" class="htmx-indicator spinner-border spinner-border-sm me-2"
+                                  role="status" aria-hidden="true"></span>
                             <?= lang('Hr.requestButton') ?>
                         </button>
                     <?php endif; ?>
-                    <button type="button" class="btn btn-light rounded-pill" data-bs-dismiss="modal" onclick="closeModal()">
+                    <button type="button" class="btn btn-light rounded-pill"
+                            data-bs-dismiss="modal" onclick="closeModal()">
                         <?= lang('Hr.cancelButton') ?>
                     </button>
                 </div>
@@ -187,38 +193,31 @@
         </form>
     </div>
 </div>
+
 <script>
-    // Initialize Lucide Icons
     lucide.createIcons();
 
     //  Working Day Config 
-    const workingDays   = <?= json_encode($workingDays) ?>;
-    const holidayDates  = <?= json_encode($holidayDates ?? []) ?>; 
+    const workingDays  = <?= json_encode($workingDays) ?>;
+    const holidayDates = <?= json_encode($holidayDates ?? []) ?>;
 
     const dayNameToIndex = {
         'Sun': 0, 'Mon': 1, 'Tue': 2, 'Wed': 3,
         'Thu': 4, 'Fri': 5, 'Sat': 6
     };
 
-    // A Set of JS getDay() numbers that ARE working days (e.g. {1,2,3,4,5,6} for Mon-Sat)
     const workingDayIndexes = new Set(workingDays.map(d => dayNameToIndex[d]));
 
-    /**
-     * Returns TRUE if this date should be SKIPPED (disabled):
-     * - not a configured working weekday, OR
-     * - falls on a public holiday
-     */
     function isDisabledDate(date) {
-        const dayIndex = date.getDay();
-        if (!workingDayIndexes.has(dayIndex)) return true;              // e.g. Sunday
-        const dateStr = date.toISOString().split('T')[0];               // "YYYY-MM-DD"
-        if (holidayDates.includes(dateStr)) return true;                // public holiday
-        return false;
+        if (!workingDayIndexes.has(date.getDay())) return true;
+        const dateStr = date.toISOString().split('T')[0];
+        return holidayDates.includes(dateStr);
     }
 
     /**
-     * Count actual working days between startDate and endDate (both inclusive).
-     * Skips non-working weekdays AND public holidays.
+     * Count full working days between two dates (inclusive).
+     * For half-day leaves the calendar span is the same 1 day,
+     * so we always count full days here — the "half" is just a label.
      */
     function countWorkingDays(startDate, endDate) {
         if (!startDate || !endDate) return 0;
@@ -227,7 +226,6 @@
         current.setHours(0, 0, 0, 0);
         const end = new Date(endDate);
         end.setHours(0, 0, 0, 0);
-
         while (current <= end) {
             if (!isDisabledDate(current)) count++;
             current.setDate(current.getDate() + 1);
@@ -236,25 +234,22 @@
     }
 
     /**
-     * Given a start date and a number of working days to add,
-     * return the date that lands on the Nth working day.
-     * Skips non-working weekdays AND public holidays.
+     * Add N *full* working days to a start date.
+     * For half-day values (e.g. 1.5) we ceil so the end date spans
+     * the correct number of calendar days.
      */
     function addWorkingDays(startDate, daysToAdd) {
         let date  = new Date(startDate);
         date.setHours(0, 0, 0, 0);
         let added = 0;
-
-        while (added < Math.ceil(daysToAdd)) {
+        const fullDays = Math.ceil(daysToAdd);   // 1.5 → 2, 0.5 → 1
+        while (added < fullDays) {
             date.setDate(date.getDate() + 1);
             if (!isDisabledDate(date)) added++;
         }
         return date;
     }
 
-    /**
-     * Find the next working day strictly AFTER the given date.
-     */
     function nextWorkingDay(date) {
         let next = new Date(date);
         next.setHours(0, 0, 0, 0);
@@ -264,33 +259,28 @@
         return next;
     }
 
-    //  Flatpickr Config  
+    //  Flatpickr Config
     const flatpickrConfig = {
-        dateFormat: "Y-m-d",
-        disable: [
-            function(date) { return isDisabledDate(date); }
-        ],
+        dateFormat : "Y-m-d",
+        locale     : { firstDayOfWeek: 1 },
+        disable    : [date => isDisabledDate(date)],
     };
 
     const startDatePicker = flatpickr("#start_date", {
         ...flatpickrConfig,
-        onChange: function(selectedDates) {
+        onChange(selectedDates) {
             const startDate = selectedDates[0];
             if (startDate) {
                 endDatePicker.set('minDate', startDate);
                 returnDatePicker.set('minDate', startDate);
 
-                // Clear end/return if they're now before start
                 if (endDatePicker.selectedDates[0] && endDatePicker.selectedDates[0] < startDate) {
                     endDatePicker.clear();
                     returnDatePicker.clear();
                 }
 
-                // Auto-fill end/return if days needed is already entered
                 const days = parseFloat(daysNeeded.value);
-                if (!isNaN(days) && days >= 0.5) {
-                    autoFillEndAndReturn();
-                }
+                if (!isNaN(days) && days >= 0.5) autoFillEndAndReturn();
             }
             updateDateCalculation();
         }
@@ -298,7 +288,7 @@
 
     const endDatePicker = flatpickr("#end_date", {
         ...flatpickrConfig,
-        onChange: function(selectedDates) {
+        onChange(selectedDates) {
             const endDate = selectedDates[0];
             if (endDate) {
                 returnDatePicker.set('minDate', endDate);
@@ -312,12 +302,10 @@
 
     const returnDatePicker = flatpickr("#return_date", {
         ...flatpickrConfig,
-        onChange: function() {
-            updateDateCalculation();
-        }
+        onChange() { updateDateCalculation(); }
     });
 
-    // Auto-fill end date & return date 
+    //  Auto-fill end & return dates 
     function autoFillEndAndReturn() {
         const days  = parseFloat(daysNeeded.value);
         if (isNaN(days) || days < 0.5) return;
@@ -325,26 +313,40 @@
         const start = startDatePicker.selectedDates[0];
         if (!start) return;
 
-        // End date = start + (days - 1) working days
-        // e.g. 1 day leave → start === end
-        const end = (days <= 1)
-            ? new Date(start)
-            : addWorkingDays(start, days - 1);
+        let end;
+
+        if (days <= 0.5) {
+            // 0.5 day  → start === end (half of first day)
+            end = new Date(start);
+        } else if (days % 1 === 0.5) {
+            // e.g. 1.5, 2.5, 3.5 → full days part + half day on last
+            // Span = Math.ceil(days) calendar working days from start
+            end = addWorkingDays(start, days - 1);   // ceil handles the .5
+        } else {
+            // Whole number of days: end = start + (days-1) working days
+            end = days === 1 ? new Date(start) : addWorkingDays(start, days - 1);
+        }
 
         endDatePicker.setDate(end);
-
-        // Return date = next working day after end
-        const ret = nextWorkingDay(end);
-        returnDatePicker.setDate(ret);
+        returnDatePicker.setDate(nextWorkingDay(end));
     }
 
+    //  Date Calculation Display 
     function updateDateCalculation() {
         const startVal = startDatePicker.element.value;
         const endVal   = endDatePicker.element.value;
 
-        const dateInfoEl = document.getElementById('dateInfo');
-        const calcDaysEl = document.getElementById('calcDays');
+        const dateInfoEl  = document.getElementById('dateInfo');
+        const calcDaysEl  = document.getElementById('calcDays');
         const dayStatusEl = document.getElementById('dayStatus');
+        const halfDayBadge = document.getElementById('halfDayBadge');
+
+        const daysValue   = parseFloat(daysNeeded.value) || 0;
+        const isHalfDay   = (daysValue % 1 === 0.5);
+
+        // Show/hide half-day badge
+        halfDayBadge.style.display = isHalfDay ? 'block' : 'none';
+        if (isHalfDay) lucide.createIcons();
 
         if (!startVal || !endVal) {
             dateInfoEl.style.display = 'none';
@@ -352,197 +354,120 @@
             return;
         }
 
-        const calcDays   = countWorkingDays(new Date(startVal), new Date(endVal));
-        const neededDays = parseFloat(daysNeeded.value) || 0;
-        const requiredSpan = Math.ceil(neededDays);
+        // Working days that the calendar span covers
+        const calcDays    = countWorkingDays(new Date(startVal), new Date(endVal));
+        // How many full calendar days the requested leave needs
+        const requiredSpan = Math.ceil(daysValue);   // 1.5 → 2, 2.0 → 2, 0.5 → 1
 
-        calcDaysEl.textContent = calcDays;
+        calcDaysEl.textContent    = isHalfDay
+            ? `${calcDays} day(s) span (${daysValue} days requested — last/only day is a half day)`
+            : calcDays;
         dayStatusEl.style.display = 'inline';
 
         if (calcDays > requiredSpan) {
-            dayStatusEl.innerHTML   = ` (Exceeds by ${calcDays - requiredSpan} days - adjust dates or days needed)`;
-            dayStatusEl.className   = 'text-danger fw-bold';
+            dayStatusEl.innerHTML = ` (Exceeds by ${calcDays - requiredSpan} day(s) — adjust dates or days needed)`;
+            dayStatusEl.className = 'text-danger fw-bold';
         } else if (calcDays === requiredSpan) {
-            dayStatusEl.innerHTML   = ' <span class="text-success">✓ Matches required span</span>';
-            dayStatusEl.className   = 'text-success fw-bold';
+            dayStatusEl.innerHTML = ' <span class="text-success">✓ Matches required span</span>';
+            dayStatusEl.className = 'text-success fw-bold';
         } else {
-            dayStatusEl.innerHTML   = ` (Less than required: ${requiredSpan - calcDays} days short)`;
-            dayStatusEl.className   = 'text-warning fw-bold';
+            dayStatusEl.innerHTML = ` (${requiredSpan - calcDays} day(s) short)`;
+            dayStatusEl.className = 'text-warning fw-bold';
         }
 
         dateInfoEl.style.display = 'block';
         validateRequest();
     }
 
-    // ─── Pass PHP data to JS  
+    //  PHP → JS data  
     const leaveBalance  = <?= json_encode($leaveBalance ?? 0) ?>;
     const leaveTypes    = <?= json_encode($leaveTypes) ?>;
     const morningLeave  = <?= json_encode($morningLeave ?? null) ?>;
     const marriageLeave = <?= json_encode($marriageLeave ?? null) ?>;
 
-    // ─── Form elements  ──────
-    const confirmBtn    = document.getElementById('confirmApprovalBtn');
-    const leaveType     = document.getElementById('leave_type');
-    const daysNeeded    = document.getElementById('days_needed');
-    const gender        = document.getElementById('gender').value;
-    const dropZone      = document.getElementById('dropZone');
-    const fileInput     = document.getElementById('fileInput');
-    const browseLink    = document.getElementById('browseLink');
-    const noFilesMessage = document.getElementById('noFilesMessage');
-    const fileList      = document.getElementById('fileList');
-    const fileListItems = document.getElementById('fileListItems');
+    //  Form elements  
+    const confirmBtn = document.getElementById('confirmApprovalBtn');
+    const leaveType  = document.getElementById('leave_type');
+    const daysNeeded = document.getElementById('days_needed');
+    const gender     = document.getElementById('gender').value;
 
     confirmBtn.disabled = true;
 
-    function isSpecialLeave() {
-        const selectedText = leaveType.options[leaveType.selectedIndex]?.text.toLowerCase();
-        return ['exam leave', 'sick leave', 'court leave'].includes(selectedText);
-    }
-
-    // ─── File handling  ──────
-    function addFiles(newFiles) {
-        const validTypes = [
-            'application/pdf',
-            'application/msword',
-            'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-            'image/jpeg',
-            'image/png'
-        ];
-        const maxSize = 5 * 1024 * 1024; // 5MB
-
-        const validFiles = Array.from(newFiles).filter(file => {
-            if (!validTypes.includes(file.type)) {
-                alert(`File ${file.name} is not a supported type. Please upload PDF, DOC, DOCX, JPG, or PNG.`);
-                return false;
-            }
-            if (file.size > maxSize) {
-                alert(`File ${file.name} exceeds the 5MB size limit.`);
-                return false;
-            }
-            return true;
-        });
-
-        files = [...files, ...validFiles];
-        updateFileList();
-        validateRequest();
-    }
-
-    function updateFileList() {
-        fileListItems.innerHTML = '';
-        if (files.length === 0) {
-            noFilesMessage.style.display = 'block';
-            fileList.style.display = 'none';
-        } else {
-            noFilesMessage.style.display = 'none';
-            fileList.style.display = 'block';
-            files.forEach((file, index) => {
-                const li = document.createElement('li');
-                li.className = 'list-group-item d-flex justify-content-between align-items-center';
-                li.innerHTML = `
-                    <span>${file.name}</span>
-                    <button type="button" class="btn btn-sm btn-outline-danger" data-index="${index}">
-                        <i data-lucide="trash-2"></i>
-                    </button>
-                `;
-                fileListItems.appendChild(li);
-                li.querySelector('button').addEventListener('click', () => {
-                    files.splice(index, 1);
-                    updateFileList();
-                    validateRequest();
-                });
-            });
-            lucide.createIcons();
-        }
-    }
-
-    dropZone.addEventListener('dragover', (e) => {
-        e.preventDefault();
-        dropZone.classList.remove('border-secondary');
-        dropZone.classList.add('border-primary', 'bg-light');
-    });
-    dropZone.addEventListener('dragleave', () => {
-        dropZone.classList.remove('border-primary', 'bg-light');
-        dropZone.classList.add('border-secondary');
-    });
-    dropZone.addEventListener('drop', (e) => {
-        e.preventDefault();
-        dropZone.classList.remove('border-primary', 'bg-light');
-        dropZone.classList.add('border-secondary');
-        addFiles(e.dataTransfer.files);
-    });
-
-    fileInput.addEventListener('change', () => addFiles(fileInput.files));
-    browseLink.addEventListener('click', (e) => { e.preventDefault(); fileInput.click(); });
-
-    // ─── Form validation  ────
+    //  Validation  
     function validateRequest() {
-        const typeSelected   = leaveType.value.trim() !== '';
-        const daysValue      = parseFloat(daysNeeded.value);
-        const daysEntered    = !isNaN(daysValue) && daysValue >= 0.5;
-        const selectedText   = leaveType.options[leaveType.selectedIndex]?.text.toLowerCase() ?? '';
+        const typeSelected = leaveType.value.trim() !== '';
+        const daysValue    = parseFloat(daysNeeded.value);
+        const daysEntered  = !isNaN(daysValue) && daysValue >= 0.5;
 
         if (!typeSelected || !daysEntered) {
             confirmBtn.disabled = true;
             return;
         }
 
-        // Block if calendar span exceeds requested days
+        // Validate that daysValue is a multiple of 0.5
+        if ((daysValue * 2) % 1 !== 0) {
+            confirmBtn.disabled = true;
+            return;
+        }
+
+        const selectedText      = leaveType.options[leaveType.selectedIndex]?.text.toLowerCase() ?? '';
+        const selectedLeaveType = leaveTypes.find(t => t.id == leaveType.value);
+
+        // ── Block if calendar span exceeds requested days 
         const startVal = startDatePicker.element.value;
         const endVal   = endDatePicker.element.value;
         if (startVal && endVal) {
             const calcDays     = countWorkingDays(new Date(startVal), new Date(endVal));
             const requiredSpan = Math.ceil(daysValue);
             if (calcDays > requiredSpan) {
-                confirmBtn.disabled = false;
+                confirmBtn.disabled = true;   // ← BUG FIX: was incorrectly `false`
                 return;
             }
         }
 
-        const selectedLeaveType = leaveTypes.find(type => type.id == leaveType.value);
-
-        // Maternity
+        //  Maternity 
         if (selectedText.includes('maternity')) {
             if (gender.toLowerCase() === 'male') {
                 confirmBtn.disabled = true;
                 alert('Male employees are not allowed to apply for maternity leave.');
                 return;
             }
-            if (gender.toLowerCase() === 'female' && selectedLeaveType) {
-                const maxDays = parseInt(selectedLeaveType.max_days_per_year, 10);
+            if (selectedLeaveType) {
+                const maxDays = parseFloat(selectedLeaveType.max_days_per_year);
                 if (daysValue > maxDays) {
                     confirmBtn.disabled = true;
-                    alert(`For female employees, maternity leave is limited to ${maxDays} days.`);
+                    alert(`Maternity leave is limited to ${maxDays} days.`);
                     return;
                 }
             }
         }
 
-        // Paternity
+        //  Paternity 
         if (selectedText.includes('paternity')) {
             if (gender.toLowerCase() === 'female') {
                 confirmBtn.disabled = true;
                 alert('Female employees are not allowed to apply for paternity leave.');
                 return;
             }
-            if (gender.toLowerCase() === 'male' && selectedLeaveType) {
-                const maxDays = parseInt(selectedLeaveType.max_days_per_year, 10);
+            if (selectedLeaveType) {
+                const maxDays = parseFloat(selectedLeaveType.max_days_per_year);
                 if (daysValue > maxDays) {
                     confirmBtn.disabled = true;
-                    alert(`For male employees, paternity leave is limited to ${maxDays} days.`);
+                    alert(`Paternity leave is limited to ${maxDays} days.`);
                     return;
                 }
             }
         }
 
-        // Annual leave balance
-        if (selectedText === 'annual leave' && daysValue > leaveBalance) {
+        //  Annual leave balance 
+        if (selectedText === 'annual leave' && daysValue > parseFloat(leaveBalance)) {
             confirmBtn.disabled = true;
             return;
         }
 
         // Morning leave cap
         if (selectedLeaveType && morningLeave && selectedLeaveType.id === morningLeave.id) {
-            const maxDays = parseInt(selectedLeaveType.max_days_per_year, 10);
+            const maxDays = parseFloat(selectedLeaveType.max_days_per_year);
             if (!isNaN(maxDays) && daysValue > maxDays) {
                 confirmBtn.disabled = true;
                 alert(`Morning leave is limited to ${maxDays} days.`);
@@ -550,9 +475,9 @@
             }
         }
 
-        // Marriage leave cap
+        //  Marriage leave cap 
         if (selectedLeaveType && marriageLeave && selectedLeaveType.id === marriageLeave.id) {
-            const maxDays = parseInt(selectedLeaveType.max_days_per_year, 10);
+            const maxDays = parseFloat(selectedLeaveType.max_days_per_year);
             if (!isNaN(maxDays) && daysValue > maxDays) {
                 confirmBtn.disabled = true;
                 alert(`Marriage leave is limited to ${maxDays} days.`);
@@ -563,7 +488,7 @@
         confirmBtn.disabled = false;
     }
 
-    //  Event listeners  
+    //  Event listeners 
     leaveType.addEventListener('change', validateRequest);
 
     daysNeeded.addEventListener('input', () => {
@@ -572,9 +497,7 @@
         validateRequest();
     });
 
-    fileInput.addEventListener('change', validateRequest);
-
-    //  Init 
+    //  Init  
     updateDateCalculation();
     validateRequest();
 </script>
