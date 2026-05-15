@@ -211,7 +211,7 @@ class BenefitsController extends AdminController
         return $this->render($view, $data);
     }
 
-    public function delete(string $hashOrId)
+    public function delete(string $hashOrId = null)
     {
         if (! auth()->user()->can('benefits.delete')) {
             return redirect()->back()->with('error', lang('Bonfire.notAuthorized'));
