@@ -86,6 +86,10 @@
                                 <p class="fw-medium mb-0"><?= esc($leave->start_date) ?></p>
                             </div>
                             <div class="col-md-6">
+                                <label class="small text-muted"><?= lang('Hr.totalDays') ?></label>
+                                <p class="fw-medium mb-0"><?= esc($leave->days_needed) ?></p>
+                            </div>
+                            <div class="col-md-6">
                                 <label class="small text-muted"><?= lang('Hr.endDate') ?></label>
                                 <p class="fw-medium mb-0"><?= esc($leave->end_date) ?></p>
                             </div>
