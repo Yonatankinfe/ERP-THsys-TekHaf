@@ -37,19 +37,24 @@ class BenefitTypesController extends AdminController
         }
 
         $benefitTypes = $this->benefitTypesModel->findAll();
-        $benefits = $this->benefitsModel->select('id, name')->orderBy('name', 'ASC')->findAll();
-
-        $benefitsById = [];
-        foreach ($benefits as $b) {
-            if (! empty($b->id ?? null)) {
-                $benefitsById[(int) $b->id] = (string) ($b->name ?? '');
-            }
-        }
         
+        // Fetch many-to-many associations for groups
+        $db = \Config\Database::connect();
+        $associations = $db->table('benefit_group_items')
+            ->select('benefit_group_items.benefit_type_id, benefits.name as group_name')
+            ->join('benefits', 'benefits.id = benefit_group_items.benefit_id')
+            ->get()
+            ->getResult();
+
+        $groupsByType = [];
+        foreach ($associations as $assoc) {
+            $groupsByType[$assoc->benefit_type_id][] = $assoc->group_name;
+        }
+
         $view = $this->viewPrefix . 'index';
         $data = [
             'benefitTypes' => $benefitTypes,
-            'benefitsById' => $benefitsById,
+            'groupsByType' => $groupsByType,
             'adminLink'    => $this->adminLink,
         ];
 
@@ -98,13 +103,17 @@ class BenefitTypesController extends AdminController
             return redirect()->back()->with('error', lang('Bonfire.resourceNotFound', ['Benefit Type']));
         }
 
+        // Get currently associated benefit groups
+        $selectedBenefits = array_column($this->benefitTypesModel->getGroups($benefitType->id), 'benefit_id');
+
         helper('form');
         
         $view = $this->viewPrefix . '_form_modal';
         $data = [
-            'benefitType' => $benefitType,
-            'benefits'    => $benefits,
-            'adminLink'   => $this->adminLink,
+            'benefitType'      => $benefitType,
+            'benefits'         => $benefits,
+            'selectedBenefits' => $selectedBenefits,
+            'adminLink'        => $this->adminLink,
         ];
 
         return $this->render($view, $data);
@@ -147,6 +156,11 @@ class BenefitTypesController extends AdminController
             return redirect()->back()->withInput()->with('error', lang('Bonfire.unknownError'));
         }
 
+        // Save many-to-many relationships
+        $btId = $benefitType->id ?: $this->benefitTypesModel->getInsertID();
+        $benefitIds = $this->request->getPost('benefit_ids') ?: [];
+        $this->benefitTypesModel->saveGroups((int) $btId, $benefitIds);
+
         return redirect()->to($this->adminLink)->with('message', lang('Bonfire.resourceSaved', ['Benefit Type']));
     }
 
@@ -156,7 +170,7 @@ class BenefitTypesController extends AdminController
             return redirect()->to($this->adminLink)->with('error', lang('Bonfire.notAuthorized'));
         }
         
-        $benefitType = $this->benefitTypesModel->where('hash_id', $hashId)->first();
+        $benefitType = $this->benefitTypesModel->findByHashId($hashId);
 
         if (! $benefitType) {
             return redirect()->to($this->adminLink)->with('error', 'Benefit Type not found.');
@@ -183,7 +197,7 @@ class BenefitTypesController extends AdminController
             return redirect()->back()->with('error', lang('Bonfire.notAuthorized'));
         }
 
-        $benefitType = $this->benefitTypesModel->where('hash_id', $hashId)->first();
+        $benefitType = $this->benefitTypesModel->findByHashId($hashId);
 
         if (! $benefitType) {
             return redirect()->back()->with('error', 'Benefit Type not found.');
@@ -207,7 +221,7 @@ class BenefitTypesController extends AdminController
             return redirect()->back()->with('error', lang('Bonfire.notAuthorized'));
         }
 
-        $benefitType = $this->benefitTypesModel->where('hash_id', $hashId)->first();
+        $benefitType = $this->benefitTypesModel->findByHashId($hashId);
 
         if ($benefitType === null) {
             return redirect()->back()->with('error', lang('Bonfire.resourceNotFound', ['Benefit Type']));

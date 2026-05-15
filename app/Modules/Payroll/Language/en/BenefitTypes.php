@@ -5,6 +5,7 @@ return [
     'title'           => 'Benefit Types',
     'benefitType'     => 'Benefit type',
     'benefitTypes'    => 'Benefit types',
+    'benefits'        => 'Benefit Groups',
     'newBenefitType'  => 'New benefit type',
     'editBenefitType' => 'Edit benefit type',
     'saveBenefitType' => 'Save',

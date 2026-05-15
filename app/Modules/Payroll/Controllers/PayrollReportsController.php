@@ -17,6 +17,8 @@ class PayrollReportsController extends AdminController
     protected $payrollPeriodsModel;
     protected $payrollSheetsModel;
     protected $companyBankModel;
+    protected $benefitsModel;
+    protected $benefitTypesModel;
 
     protected $adminLink;
     protected $theme       = 'Admin';
@@ -32,6 +34,8 @@ class PayrollReportsController extends AdminController
         $this->payrollPeriodsModel = model($this->modelPrefix . 'PayrollPeriodsModel');
         $this->payrollSheetsModel  = model(PayrollSheetsModel::class);
         $this->companyBankModel    = model(CompanyBankModel::class);
+        $this->benefitsModel       = model($this->modelPrefix . 'BenefitsModel');
+        $this->benefitTypesModel   = model($this->modelPrefix . 'BenefitTypesModel');
         $this->adminLink  = site_url(ADMIN_AREA . '/payroll/reports/');
     }
 
@@ -66,17 +70,7 @@ class PayrollReportsController extends AdminController
         $startDate = $this->request->getGet('start_date');
         $endDate   = $this->request->getGet('end_date');
 
-        $db      = \Config\Database::connect();
-        $builder = $db->table('payroll_sheets ps')
-            ->select('COUNT(DISTINCT ps.employee_id) as totalEmployees,
-                      SUM(ps.gross_pay) as totalGrossPay,
-                      AVG(ps.net_pay) as avgNetPay,
-                      SUM(ps.total_deductions) as totalDeductions')
-            ->join('payroll_periods pp', 'pp.id = ps.payroll_period_id')
-            ->where('pp.start_date >=', $startDate)
-            ->where('pp.end_date <=', $endDate);
-
-        $result = $builder->get()->getRow();
+        $result = $this->payrollSheetsModel->getAnalyticsSummary($startDate, $endDate);
 
         return $this->response->setJSON([
             'totalEmployees'   => (int) ($result->totalEmployees ?? 0),
@@ -98,18 +92,7 @@ class PayrollReportsController extends AdminController
         $startDate = $this->request->getGet('start_date');
         $endDate   = $this->request->getGet('end_date');
 
-        $db      = \Config\Database::connect();
-        $builder = $db->table('payroll_periods pp')
-            ->select('pp.period_name as label,
-                      SUM(ps.gross_pay) as grossPay,
-                      SUM(ps.net_pay) as netPay')
-            ->join('payroll_sheets ps', 'ps.payroll_period_id = pp.id', 'left')
-            ->where('pp.start_date >=', $startDate)
-            ->where('pp.end_date <=', $endDate)
-            ->groupBy('pp.id, pp.period_name, pp.start_date')
-            ->orderBy('pp.start_date', 'ASC');
-
-        $results = $builder->get()->getResult();
+        $results = $this->payrollPeriodsModel->getPayTrend($startDate, $endDate);
 
         return $this->response->setJSON([
             'labels'   => array_column($results, 'label'),
@@ -130,20 +113,7 @@ class PayrollReportsController extends AdminController
         $startDate = $this->request->getGet('start_date');
         $endDate   = $this->request->getGet('end_date');
 
-        $db      = \Config\Database::connect();
-        $builder = $db->table('payroll_sheets ps')
-            ->select('b.branch_name as label,
-                      SUM(ps.gross_pay) as totalPay,
-                      COUNT(DISTINCT ps.employee_id) as employeeCount')
-            ->join('payroll_periods pp', 'pp.id = ps.payroll_period_id')
-            ->join('employees e', 'e.id = ps.employee_id')
-            ->join('branches b', 'b.id = e.branch_id')
-            ->where('pp.start_date >=', $startDate)
-            ->where('pp.end_date <=', $endDate)
-            ->groupBy('b.id, b.branch_name')
-            ->orderBy('totalPay', 'DESC');
-
-        $results = $builder->get()->getResult();
+        $results = $this->payrollSheetsModel->getBranchAnalysis($startDate, $endDate);
 
         return $this->response->setJSON([
             'labels'        => array_column($results, 'label'),
@@ -164,20 +134,7 @@ class PayrollReportsController extends AdminController
         $startDate = $this->request->getGet('start_date');
         $endDate   = $this->request->getGet('end_date');
 
-        $db      = \Config\Database::connect();
-        $builder = $db->table('payroll_sheets ps')
-            ->select('d.title as label,
-                      SUM(ps.gross_pay) as totalPay,
-                      COUNT(DISTINCT ps.employee_id) as employeeCount')
-            ->join('payroll_periods pp', 'pp.id = ps.payroll_period_id')
-            ->join('employees e', 'e.id = ps.employee_id')
-            ->join('departments d', 'd.id = e.department_id')
-            ->where('pp.start_date >=', $startDate)
-            ->where('pp.end_date <=', $endDate)
-            ->groupBy('d.id, d.title')
-            ->orderBy('totalPay', 'DESC');
-
-        $results = $builder->get()->getResult();
+        $results = $this->payrollSheetsModel->getDepartmentAnalysis($startDate, $endDate);
 
         return $this->response->setJSON([
             'labels'        => array_column($results, 'label'),
@@ -1283,6 +1240,7 @@ class PayrollReportsController extends AdminController
     $benefitGroups = $db->table('benefits')
         ->select('id, name')
         ->where('deleted_at', null)
+        ->where("FIND_IN_SET('payroll-sheet', include_in) >", 0)
         ->orderBy('name', 'ASC')
         ->get()
         ->getResult();
@@ -1384,21 +1342,21 @@ class PayrollReportsController extends AdminController
 
     if (! empty($sheetIds)) {
         $benefitTypes = $db->table('benefit_types')
-            ->select('name, benefit_id')
-            ->where('deleted_at', null)
+            ->select('benefit_types.name, benefit_group_items.benefit_id')
+            ->join('benefit_group_items', 'benefit_group_items.benefit_type_id = benefit_types.id')
+            ->where('benefit_types.deleted_at', null)
             ->get()
             ->getResult();
 
-        $benefitTypeNameToGroupId = [];
+        $benefitTypeNameToGroupIds = [];
         foreach (($benefitTypes ?? []) as $bt) {
             $name = strtolower(trim((string) ($bt->name ?? '')));
             if ($name === '') {
                 continue;
             }
             $benefitId = (int) ($bt->benefit_id ?? 0);
-            // Only map benefits that have a valid group ID (greater than 0)
             if ($benefitId > 0) {
-                $benefitTypeNameToGroupId[$name] = $benefitId;
+                $benefitTypeNameToGroupIds[$name][] = $benefitId;
             }
         }
 
@@ -1410,19 +1368,13 @@ class PayrollReportsController extends AdminController
             }
 
             $benefitName = strtolower(trim((string) ($snapshot->benefit_name ?? '')));
-            $groupId = (int) ($benefitTypeNameToGroupId[$benefitName] ?? 0);
+            $groupIds = $benefitTypeNameToGroupIds[$benefitName] ?? [];
             
-            // Skip if no valid group ID
-            if ($groupId === 0) {
-                continue;
+            foreach ($groupIds as $groupId) {
+                if (array_key_exists($groupId, $benefitGroupTotalsBySheetId[$sid])) {
+                    $benefitGroupTotalsBySheetId[$sid][$groupId] += (float) ($snapshot->amount ?? 0);
+                }
             }
-            
-            if (! array_key_exists($groupId, $benefitGroupTotalsBySheetId[$sid])) {
-                continue;
-            }
-
-            $benefitGroupTotalsBySheetId[$sid][$groupId] = (float) ($benefitGroupTotalsBySheetId[$sid][$groupId] ?? 0)
-                + (float) ($snapshot->amount ?? 0);
         }
     }
 
@@ -1694,7 +1646,38 @@ class PayrollReportsController extends AdminController
 
     private function exportBankSummary($sheet, $sheets, $period, $employeeBanks)
     {
-        $headers = ['#', 'Employee Name', 'Account Number', 'Net Pay'];
+        $db = \Config\Database::connect();
+
+        // Fetch benefit groups marked for bank-summary
+        $benefitGroups = $db->table('benefits')
+            ->select('id, name')
+            ->where('deleted_at', null)
+            ->where("FIND_IN_SET('bank-summary', include_in) >", 0)
+            ->orderBy('name', 'ASC')
+            ->get()
+            ->getResult();
+
+        $benefitGroupCols = [];
+        foreach (($benefitGroups ?? []) as $g) {
+            $gid = (int) ($g->id ?? 0);
+            if ($gid > 0) {
+                $benefitGroupCols[] = [
+                    'id'    => $gid,
+                    'label' => (string) ($g->name ?? ''),
+                ];
+            }
+        }
+
+        $benefitGroupTotalsTemplate = [];
+        foreach ($benefitGroupCols as $groupCol) {
+            $benefitGroupTotalsTemplate[(int) $groupCol['id']] = 0.0;
+        }
+
+        $headers = ['#', 'Employee Name', 'Account Number'];
+        foreach ($benefitGroupCols as $groupCol) {
+            $headers[] = $groupCol['label'];
+        }
+        $headers[] = 'Net Pay';
 
         $startRow = $this->applyExportTemplate($sheet, 'Bank Summary', $period, count($headers));
         $this->writeTableHeaders($sheet, $headers, $startRow);
@@ -1704,31 +1687,80 @@ class PayrollReportsController extends AdminController
             $bankMap[$empBank->employee_id] = $empBank;
         }
 
-        $rows = [];
+        $sheetIds = [];
+        $validSheets = [];
         foreach ($sheets as $s) {
             if (! isset($bankMap[$s->employee_id])) {
                 continue;
             }
+            $validSheets[] = $s;
+            $sid = (int) ($s->id ?? 0);
+            if ($sid > 0) {
+                $sheetIds[$sid] = true;
+            }
+        }
+        $sheetIds = array_keys($sheetIds);
 
+        $benefitGroupTotalsBySheetId = [];
+        foreach ($sheetIds as $sid) {
+            $benefitGroupTotalsBySheetId[$sid] = $benefitGroupTotalsTemplate;
+        }
+
+        if (! empty($sheetIds)) {
+            $benefitTypes = $db->table('benefit_types')
+                ->select('benefit_types.name, benefit_group_items.benefit_id')
+                ->join('benefit_group_items', 'benefit_group_items.benefit_type_id = benefit_types.id')
+                ->where('benefit_types.deleted_at', null)
+                ->get()
+                ->getResult();
+
+            $benefitTypeNameToGroupIds = [];
+            foreach (($benefitTypes ?? []) as $bt) {
+                $name = strtolower(trim((string) ($bt->name ?? '')));
+                if ($name === '') continue;
+                $benefitId = (int) ($bt->benefit_id ?? 0);
+                if ($benefitId > 0) {
+                    $benefitTypeNameToGroupIds[$name][] = $benefitId;
+                }
+            }
+
+            $snapshots = $this->payrollSheetsModel->getBenefitSnapshotsForSheets($sheetIds);
+            foreach (($snapshots ?? []) as $snapshot) {
+                $sid = (int) ($snapshot->payroll_sheet_id ?? 0);
+                if ($sid < 1 || ! isset($benefitGroupTotalsBySheetId[$sid])) continue;
+
+                $benefitName = strtolower(trim((string) ($snapshot->benefit_name ?? '')));
+                $groupIds = $benefitTypeNameToGroupIds[$benefitName] ?? [];
+                
+                foreach ($groupIds as $groupId) {
+                    if (array_key_exists($groupId, $benefitGroupTotalsBySheetId[$sid])) {
+                        $benefitGroupTotalsBySheetId[$sid][$groupId] += (float) ($snapshot->amount ?? 0);
+                    }
+                }
+            }
+        }
+
+        $rows = [];
+        foreach ($validSheets as $s) {
             $empBank = $bankMap[$s->employee_id];
-
-            $employeeName = trim((string) ($s->first_name ?? '') . ' ' . (string) ($s->father_name ?? '') . ' ' . (string) ($s->grand_father_name ?? ''));
-            $employeeName = strtoupper($employeeName);
+            $employeeName = strtoupper(trim((string) ($s->first_name ?? '') . ' ' . (string) ($s->father_name ?? '') . ' ' . (string) ($s->grand_father_name ?? '')));
+            
+            $sid = (int) ($s->id ?? 0);
+            $benefitGroupsForSheet = $benefitGroupTotalsBySheetId[$sid] ?? $benefitGroupTotalsTemplate;
 
             $rows[] = [
-                'employee_name' => $employeeName,
-                'bank_name'     => (string) ($empBank->bank_name ?? ''),
-                'account'       => (string) ($empBank->account_number ?? ''),
-                'net_pay'       => (float) ($s->net_pay ?? 0),
+                'employee_name'  => $employeeName,
+                'bank_name'      => (string) ($empBank->bank_name ?? ''),
+                'account'        => (string) ($empBank->account_number ?? ''),
+                'net_pay'        => (float) ($s->net_pay ?? 0),
+                'benefits_groups' => $benefitGroupsForSheet,
             ];
         }
 
         usort($rows, static function (array $a, array $b) {
             $bankA = strtolower(trim((string) ($a['bank_name'] ?? '')));
             $bankB = strtolower(trim((string) ($b['bank_name'] ?? '')));
-            if ($bankA !== $bankB) {
-                return $bankA <=> $bankB;
-            }
+            if ($bankA !== $bankB) return $bankA <=> $bankB;
 
             $nameA = strtolower(trim((string) ($a['employee_name'] ?? '')));
             $nameB = strtolower(trim((string) ($b['employee_name'] ?? '')));
@@ -1738,8 +1770,14 @@ class PayrollReportsController extends AdminController
         $row = $startRow + 1;
         $sn = 1;
         $currentBank = null;
-        $bankTotal = 0;
-        $grandTotal = 0;
+        $bankTotals = [
+            'net_pay' => 0.0,
+            'benefits_groups' => $benefitGroupTotalsTemplate,
+        ];
+        $grandTotals = [
+            'net_pay' => 0.0,
+            'benefits_groups' => $benefitGroupTotalsTemplate,
+        ];
 
         foreach ($rows as $r) {
             $bankName = trim((string) ($r['bank_name'] ?? ''));
@@ -1747,28 +1785,54 @@ class PayrollReportsController extends AdminController
 
             if ($bankLabel !== $currentBank) {
                 if ($currentBank !== null) {
+                    $lastCol = $this->columnLetterFromIndex(count($headers));
                     $sheet->mergeCells('A' . $row . ':C' . $row);
                     $sheet->setCellValue('A' . $row, 'SUBTOTAL');
-                    $sheet->setCellValue('D' . $row, $bankTotal);
-                    $sheet->getStyle('A' . $row . ':D' . $row)->getFont()->setBold(true);
-                    $sheet->getStyle('A' . $row . ':D' . $row)->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)->getStartColor()->setARGB('FFF2F2F2');
+                    
+                    $colIdx = 4;
+                    foreach ($benefitGroupCols as $groupCol) {
+                        $gid = (int) ($groupCol['id'] ?? 0);
+                        $sheet->setCellValue($this->columnLetterFromIndex($colIdx) . $row, $bankTotals['benefits_groups'][$gid]);
+                        $colIdx++;
+                    }
+                    $sheet->setCellValue($this->columnLetterFromIndex($colIdx) . $row, $bankTotals['net_pay']);
+
+                    $sheet->getStyle('A' . $row . ':' . $lastCol . $row)->getFont()->setBold(true);
+                    $sheet->getStyle('A' . $row . ':' . $lastCol . $row)->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)->getStartColor()->setARGB('FFF2F2F2');
                     $sheet->getStyle('A' . $row)->getAlignment()->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER);
                     $row++;
                 }
 
                 $this->writeGroupRow($sheet, $row, count($headers), $bankLabel);
                 $currentBank = $bankLabel;
-                $bankTotal = 0;
+                $bankTotals = [
+                    'net_pay' => 0.0,
+                    'benefits_groups' => $benefitGroupTotalsTemplate,
+                ];
                 $row++;
             }
 
             $netPay = (float) ($r['net_pay'] ?? 0);
-            $sheet->fromArray([
+            $benefitGroupsForSheet = $r['benefits_groups'];
+
+            $rowData = [
                 $sn,
                 $r['employee_name'] ?? '',
                 $r['account'] ?? '',
-                $netPay,
-            ], null, 'A' . $row);
+            ];
+
+            foreach ($benefitGroupCols as $groupCol) {
+                $gid = (int) ($groupCol['id'] ?? 0);
+                $rowData[] = (float) ($benefitGroupsForSheet[$gid] ?? 0);
+                $bankTotals['benefits_groups'][$gid] += (float) ($benefitGroupsForSheet[$gid] ?? 0);
+                $grandTotals['benefits_groups'][$gid] += (float) ($benefitGroupsForSheet[$gid] ?? 0);
+            }
+
+            $rowData[] = $netPay;
+            $bankTotals['net_pay'] += $netPay;
+            $grandTotals['net_pay'] += $netPay;
+
+            $sheet->fromArray($rowData, null, 'A' . $row);
 
             $sheet->setCellValueExplicit(
                 'C' . $row,
@@ -1776,32 +1840,57 @@ class PayrollReportsController extends AdminController
                 \PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_STRING
             );
 
-            $bankTotal += $netPay;
-            $grandTotal += $netPay;
             $row++;
             $sn++;
         }
 
         if ($currentBank !== null) {
+            $lastCol = $this->columnLetterFromIndex(count($headers));
             $sheet->mergeCells('A' . $row . ':C' . $row);
             $sheet->setCellValue('A' . $row, 'SUBTOTAL');
-            $sheet->setCellValue('D' . $row, $bankTotal);
-            $sheet->getStyle('A' . $row . ':D' . $row)->getFont()->setBold(true);
-            $sheet->getStyle('A' . $row . ':D' . $row)->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)->getStartColor()->setARGB('FFF2F2F2');
+            
+            $colIdx = 4;
+            foreach ($benefitGroupCols as $groupCol) {
+                $gid = (int) ($groupCol['id'] ?? 0);
+                $sheet->setCellValue($this->columnLetterFromIndex($colIdx) . $row, $bankTotals['benefits_groups'][$gid]);
+                $colIdx++;
+            }
+            $sheet->setCellValue($this->columnLetterFromIndex($colIdx) . $row, $bankTotals['net_pay']);
+
+            $sheet->getStyle('A' . $row . ':' . $lastCol . $row)->getFont()->setBold(true);
+            $sheet->getStyle('A' . $row . ':' . $lastCol . $row)->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)->getStartColor()->setARGB('FFF2F2F2');
             $sheet->getStyle('A' . $row)->getAlignment()->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER);
             $row++;
         }
 
+        $lastCol = $this->columnLetterFromIndex(count($headers));
         $sheet->mergeCells('A' . $row . ':C' . $row);
         $sheet->setCellValue('A' . $row, 'GRAND TOTAL');
-        $sheet->setCellValue('D' . $row, $grandTotal);
-        $sheet->getStyle('A' . $row . ':D' . $row)->getFont()->setBold(true);
+        
+        $colIdx = 4;
+        foreach ($benefitGroupCols as $groupCol) {
+            $gid = (int) ($groupCol['id'] ?? 0);
+            $sheet->setCellValue($this->columnLetterFromIndex($colIdx) . $row, $grandTotals['benefits_groups'][$gid]);
+            $colIdx++;
+        }
+        $sheet->setCellValue($this->columnLetterFromIndex($colIdx) . $row, $grandTotals['net_pay']);
+        
+        $sheet->getStyle('A' . $row . ':' . $lastCol . $row)->getFont()->setBold(true);
 
         $endRow = $row;
         $sheet->getStyle('C' . ($startRow + 1) . ':C' . $endRow)
             ->getNumberFormat()
             ->setFormatCode('@');
-        $this->applyMoneyNumberFormats($sheet, $startRow + 1, $endRow, ['D']);
+
+        $moneyCols = [];
+        $colIdx = 4;
+        foreach ($benefitGroupCols as $groupCol) {
+            $moneyCols[] = $this->columnLetterFromIndex($colIdx);
+            $colIdx++;
+        }
+        $moneyCols[] = $this->columnLetterFromIndex($colIdx);
+
+        $this->applyMoneyNumberFormats($sheet, $startRow + 1, $endRow, $moneyCols);
         $this->applyTableGrid($sheet, $startRow, $endRow, 1, count($headers));
         $this->autoSizeColumns($sheet, 1, count($headers));
     }
@@ -1899,10 +1988,36 @@ class PayrollReportsController extends AdminController
 
     private function exportIncomeTax($sheet, $sheets, $period)
     {
-        $headers = ['#', 'TIN', 'Employee Name', 'Hire Date', 'Termination Date', 'Basic Salary', 'Overtime', 'Taxable Income', 'Income Tax'];
+        // Fetch benefit groups marked for income-tax (Reverse order as requested)
+        $benefitGroups = $this->benefitsModel->getGroupsByIncludeIn('income-tax', 'DESC');
+ 
+        $benefitGroupCols = [];
+        foreach (($benefitGroups ?? []) as $g) {
+            $gid = (int) ($g->id ?? 0);
+            if ($gid > 0) {
+                $benefitGroupCols[] = [
+                    'id'    => $gid,
+                    'label' => (string) ($g->name ?? ''),
+                ];
+            }
+        }
+
+        $benefitGroupTotalsTemplate = [];
+        foreach ($benefitGroupCols as $groupCol) {
+            $benefitGroupTotalsTemplate[(int) $groupCol['id']] = 0.0;
+        }
+
+        $headers = ['#', 'Employee TIN', 'Employee Full Name', 'Start Date', 'End Date', 'Basic Salary', 'Overtime'];
+        
+        foreach ($benefitGroupCols as $groupCol) {
+            $headers[] = $groupCol['label'];
+        }
+
+        $headers[] = 'Taxable Income';
+        $headers[] = 'Income Tax';
+
         $startRow = $this->applyExportTemplate($sheet, 'Income Tax', $period, count($headers));
         $this->writeTableHeaders($sheet, $headers, $startRow);
-        $db = \Config\Database::connect();
 
         if (is_array($sheets)) {
             usort($sheets, static function ($a, $b) {
@@ -1918,12 +2033,62 @@ class PayrollReportsController extends AdminController
             });
         }
 
+        $sheetIds = [];
+        foreach (($sheets ?? []) as $s) {
+            $sid = (int) ($s->id ?? 0);
+            if ($sid > 0) {
+                $sheetIds[$sid] = true;
+            }
+        }
+        $sheetIds = array_keys($sheetIds);
+
+        $benefitGroupTotalsBySheetId = [];
+        foreach ($sheetIds as $sid) {
+            $benefitGroupTotalsBySheetId[$sid] = $benefitGroupTotalsTemplate;
+        }
+
+        if (! empty($sheetIds)) {
+            $benefitTypes = $this->benefitTypesModel->getNameToGroupMappings();
+
+            $benefitTypeNameToGroupIds = [];
+            foreach (($benefitTypes ?? []) as $bt) {
+                $name = strtolower(trim((string) ($bt->name ?? '')));
+                if ($name === '') {
+                    continue;
+                }
+                $benefitId = (int) ($bt->benefit_id ?? 0);
+                if ($benefitId > 0) {
+                    $benefitTypeNameToGroupIds[$name][] = $benefitId;
+                }
+            }
+
+            $snapshots = $this->payrollSheetsModel->getBenefitSnapshotsForSheets($sheetIds);
+            foreach (($snapshots ?? []) as $snapshot) {
+                $sid = (int) ($snapshot->payroll_sheet_id ?? 0);
+                if ($sid < 1 || ! isset($benefitGroupTotalsBySheetId[$sid])) {
+                    continue;
+                }
+
+                $benefitName = strtolower(trim((string) ($snapshot->benefit_name ?? '')));
+                $groupIds = $benefitTypeNameToGroupIds[$benefitName] ?? [];
+                
+                foreach ($groupIds as $groupId) {
+                    if (array_key_exists($groupId, $benefitGroupTotalsBySheetId[$sid])) {
+                        $benefitGroupTotalsBySheetId[$sid][$groupId] += (float) ($snapshot->amount ?? 0);
+                    }
+                }
+            }
+        }
+
         $row = $startRow + 1;
         $sn = 1;
         $currentBranch = null;
         $branchTotals = null;
-        $grandTaxable = 0;
-        $grandTax = 0;
+        $grandTotals = [
+            'taxable_income' => 0.0,
+            'income_tax'     => 0.0,
+            'benefits_groups' => $benefitGroupTotalsTemplate,
+        ];
 
         foreach ($sheets as $s) {
             $branchName = trim((string) ($s->branch_name ?? ''));
@@ -1931,12 +2096,21 @@ class PayrollReportsController extends AdminController
 
             if ($branchLabel !== $currentBranch) {
                 if ($currentBranch !== null && is_array($branchTotals)) {
+                    $lastCol = $this->columnLetterFromIndex(count($headers));
                     $sheet->mergeCells('A' . $row . ':C' . $row);
                     $sheet->setCellValue('A' . $row, 'SUBTOTAL');
-                    $sheet->setCellValue('H' . $row, $branchTotals['taxable_income'] ?? 0);
-                    $sheet->setCellValue('I' . $row, $branchTotals['income_tax'] ?? 0);
-                    $sheet->getStyle('A' . $row . ':I' . $row)->getFont()->setBold(true);
-                    $sheet->getStyle('A' . $row . ':I' . $row)->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)->getStartColor()->setARGB('FFF2F2F2');
+                    
+                    $colIdx = 8;
+                    foreach ($benefitGroupCols as $groupCol) {
+                        $gid = (int) ($groupCol['id'] ?? 0);
+                        $sheet->setCellValue($this->columnLetterFromIndex($colIdx) . $row, $branchTotals['benefits_groups'][$gid]);
+                        $colIdx++;
+                    }
+                    $sheet->setCellValue($this->columnLetterFromIndex($colIdx) . $row, $branchTotals['taxable_income']);
+                    $sheet->setCellValue($this->columnLetterFromIndex($colIdx + 1) . $row, $branchTotals['income_tax']);
+
+                    $sheet->getStyle('A' . $row . ':' . $lastCol . $row)->getFont()->setBold(true);
+                    $sheet->getStyle('A' . $row . ':' . $lastCol . $row)->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)->getStartColor()->setARGB('FFF2F2F2');
                     $sheet->getStyle('A' . $row)->getAlignment()->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER);
                     $row++;
                 }
@@ -1944,8 +2118,9 @@ class PayrollReportsController extends AdminController
                 $this->writeGroupRow($sheet, $row, count($headers), $branchLabel);
                 $currentBranch = $branchLabel;
                 $branchTotals = [
-                    'taxable_income' => 0,
-                    'income_tax'     => 0,
+                    'taxable_income' => 0.0,
+                    'income_tax'     => 0.0,
+                    'benefits_groups' => $benefitGroupTotalsTemplate,
                 ];
                 $row++;
             }
@@ -1953,22 +2128,31 @@ class PayrollReportsController extends AdminController
             $taxableIncome = (float) ($s->taxable_income ?? 0);
             $incomeTax = (float) ($s->income_tax ?? 0);
             
-            // Fetch employee details for hire and termination dates
-            $employee = $db->table('employees')->where('id', $s->employee_id ?? null)->get()->getRow();
-            $hireDate = $employee->hire_date ?? '';
-            $terminationDate = $employee->termination_date ?? '';
+            $hireDate = !empty($s->employment_date) ? date('d/m/Y', strtotime($s->employment_date)) : '';
+            $terminationDate = !empty($s->terminated_date) ? date('d/m/Y', strtotime($s->terminated_date)) : '';
             $basicSalary = (float) ($s->basic_salary ?? 0);
             $overtimePay = (float) ($s->overtime_pay ?? 0);
+
+            $sid = (int) ($s->id ?? 0);
+            $benefitGroupsForSheet = $benefitGroupTotalsBySheetId[$sid] ?? $benefitGroupTotalsTemplate;
 
             if (is_array($branchTotals)) {
                 $branchTotals['taxable_income'] += $taxableIncome;
                 $branchTotals['income_tax'] += $incomeTax;
+                foreach ($benefitGroupCols as $groupCol) {
+                    $gid = (int) ($groupCol['id'] ?? 0);
+                    $branchTotals['benefits_groups'][$gid] += (float) ($benefitGroupsForSheet[$gid] ?? 0);
+                }
             }
 
-            $grandTaxable += $taxableIncome;
-            $grandTax += $incomeTax;
+            $grandTotals['taxable_income'] += $taxableIncome;
+            $grandTotals['income_tax'] += $incomeTax;
+            foreach ($benefitGroupCols as $groupCol) {
+                $gid = (int) ($groupCol['id'] ?? 0);
+                $grandTotals['benefits_groups'][$gid] += (float) ($benefitGroupsForSheet[$gid] ?? 0);
+            }
 
-            $sheet->fromArray([
+            $rowData = [
                 $sn,
                 $s->tin_number ?? '',
                 strtoupper(trim((string) ($s->first_name ?? '') . ' ' . (string) ($s->father_name ?? '') . ' ' . (string) ($s->grand_father_name ?? ''))),
@@ -1976,9 +2160,17 @@ class PayrollReportsController extends AdminController
                 $terminationDate,
                 $basicSalary,
                 $overtimePay,
-                $taxableIncome,
-                $incomeTax,
-            ], null, 'A' . $row);
+            ];
+
+            foreach ($benefitGroupCols as $groupCol) {
+                $gid = (int) ($groupCol['id'] ?? 0);
+                $rowData[] = (float) ($benefitGroupsForSheet[$gid] ?? 0);
+            }
+
+            $rowData[] = $taxableIncome;
+            $rowData[] = $incomeTax;
+
+            $sheet->fromArray($rowData, null, 'A' . $row);
 
             $sheet->setCellValueExplicit(
                 'B' . $row,
@@ -1991,39 +2183,88 @@ class PayrollReportsController extends AdminController
         }
 
         if ($currentBranch !== null && is_array($branchTotals)) {
+            $lastCol = $this->columnLetterFromIndex(count($headers));
             $sheet->mergeCells('A' . $row . ':C' . $row);
             $sheet->setCellValue('A' . $row, 'SUBTOTAL');
-            $sheet->setCellValue('H' . $row, $branchTotals['taxable_income'] ?? 0);
-            $sheet->setCellValue('I' . $row, $branchTotals['income_tax'] ?? 0);
-            $sheet->getStyle('A' . $row . ':I' . $row)->getFont()->setBold(true);
-            $sheet->getStyle('A' . $row . ':I' . $row)->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)->getStartColor()->setARGB('FFF2F2F2');
+            
+            $colIdx = 8;
+            foreach ($benefitGroupCols as $groupCol) {
+                $gid = (int) ($groupCol['id'] ?? 0);
+                $sheet->setCellValue($this->columnLetterFromIndex($colIdx) . $row, $branchTotals['benefits_groups'][$gid]);
+                $colIdx++;
+            }
+            $sheet->setCellValue($this->columnLetterFromIndex($colIdx) . $row, $branchTotals['taxable_income']);
+            $sheet->setCellValue($this->columnLetterFromIndex($colIdx + 1) . $row, $branchTotals['income_tax']);
+
+            $sheet->getStyle('A' . $row . ':' . $lastCol . $row)->getFont()->setBold(true);
+            $sheet->getStyle('A' . $row . ':' . $lastCol . $row)->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)->getStartColor()->setARGB('FFF2F2F2');
             $sheet->getStyle('A' . $row)->getAlignment()->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER);
             $row++;
         }
 
+        $lastCol = $this->columnLetterFromIndex(count($headers));
         $sheet->mergeCells('A' . $row . ':C' . $row);
         $sheet->setCellValue('A' . $row, 'GRAND TOTAL');
-        $sheet->setCellValue('H' . $row, $grandTaxable);
-        $sheet->setCellValue('I' . $row, $grandTax);
-        $sheet->getStyle('A' . $row . ':I' . $row)->getFont()->setBold(true);
+        
+        $colIdx = 8;
+        foreach ($benefitGroupCols as $groupCol) {
+            $gid = (int) ($groupCol['id'] ?? 0);
+            $sheet->setCellValue($this->columnLetterFromIndex($colIdx) . $row, $grandTotals['benefits_groups'][$gid]);
+            $colIdx++;
+        }
+        $sheet->setCellValue($this->columnLetterFromIndex($colIdx) . $row, $grandTotals['taxable_income']);
+        $sheet->setCellValue($this->columnLetterFromIndex($colIdx + 1) . $row, $grandTotals['income_tax']);
+        
+        $sheet->getStyle('A' . $row . ':' . $lastCol . $row)->getFont()->setBold(true);
 
         $endRow = $row;
         $sheet->getStyle('B' . ($startRow + 1) . ':B' . $endRow)
             ->getNumberFormat()
             ->setFormatCode('@');
-        $this->applyMoneyNumberFormats($sheet, $startRow + 1, $endRow, ['F', 'G', 'H', 'I']);
+
+        $moneyCols = ['F', 'G'];
+        $colIdx = 8;
+        foreach ($benefitGroupCols as $groupCol) {
+            $moneyCols[] = $this->columnLetterFromIndex($colIdx);
+            $colIdx++;
+        }
+        $moneyCols[] = $this->columnLetterFromIndex($colIdx);
+        $moneyCols[] = $this->columnLetterFromIndex($colIdx + 1);
+
+        $this->applyMoneyNumberFormats($sheet, $startRow + 1, $endRow, $moneyCols);
         $this->applyTableGrid($sheet, $startRow, $endRow, 1, count($headers));
         $this->autoSizeColumns($sheet, 1, count($headers));
     }
 
 private function exportPension($sheet, $sheets, $period)
 {
-    $headers = ['#', 'TIN', 'Employee Full Name', 'PID', 'Start Date', 'End Date', 'Basic Salary'];
+    // Fetch benefit groups marked for pension 
+    $benefitGroups = $this->benefitsModel->getGroupsByIncludeIn('pension', 'DESC');
+
+    $benefitGroupCols = [];
+    foreach (($benefitGroups ?? []) as $g) {
+        $gid = (int) ($g->id ?? 0);
+        if ($gid > 0) {
+            $benefitGroupCols[] = [
+                'id'    => $gid,
+                'label' => (string) ($g->name ?? ''),
+            ];
+        }
+    }
+
+    $benefitGroupTotalsTemplate = [];
+    foreach ($benefitGroupCols as $groupCol) {
+        $benefitGroupTotalsTemplate[(int) $groupCol['id']] = 0.0;
+    }
+
+    $headers = ['#', 'Employee TIN', 'Employee Full Name', 'PID', 'Start Date', 'End Date', 'Basic Salary'];
     
+    foreach ($benefitGroupCols as $groupCol) {
+        $headers[] = $groupCol['label'];
+    }
+
     $startRow = $this->applyExportTemplate($sheet, 'Pension', $period, count($headers));
     $this->writeTableHeaders($sheet, $headers, $startRow);
-    
-    $db = \Config\Database::connect();
 
     if (is_array($sheets)) {
         usort($sheets, static function ($a, $b) {
@@ -2039,11 +2280,57 @@ private function exportPension($sheet, $sheets, $period)
         });
     }
 
+    $sheetIds = [];
+    foreach (($sheets ?? []) as $s) {
+        $sid = (int) ($s->id ?? 0);
+        if ($sid > 0) {
+            $sheetIds[$sid] = true;
+        }
+    }
+    $sheetIds = array_keys($sheetIds);
+
+    $benefitGroupTotalsBySheetId = [];
+    foreach ($sheetIds as $sid) {
+        $benefitGroupTotalsBySheetId[$sid] = $benefitGroupTotalsTemplate;
+    }
+
+    if (! empty($sheetIds)) {
+        $benefitTypes = $this->benefitTypesModel->getNameToGroupMappings();
+
+        $benefitTypeNameToGroupIds = [];
+        foreach (($benefitTypes ?? []) as $bt) {
+            $name = strtolower(trim((string) ($bt->name ?? '')));
+            if ($name === '') continue;
+            $benefitId = (int) ($bt->benefit_id ?? 0);
+            if ($benefitId > 0) {
+                $benefitTypeNameToGroupIds[$name][] = $benefitId;
+            }
+        }
+
+        $snapshots = $this->payrollSheetsModel->getBenefitSnapshotsForSheets($sheetIds);
+        foreach (($snapshots ?? []) as $snapshot) {
+            $sid = (int) ($snapshot->payroll_sheet_id ?? 0);
+            if ($sid < 1 || ! isset($benefitGroupTotalsBySheetId[$sid])) continue;
+
+            $benefitName = strtolower(trim((string) ($snapshot->benefit_name ?? '')));
+            $groupIds = $benefitTypeNameToGroupIds[$benefitName] ?? [];
+            
+            foreach ($groupIds as $groupId) {
+                if (array_key_exists($groupId, $benefitGroupTotalsBySheetId[$sid])) {
+                    $benefitGroupTotalsBySheetId[$sid][$groupId] += (float) ($snapshot->amount ?? 0);
+                }
+            }
+        }
+    }
+
     $row = $startRow + 1;
     $sn = 1;
     $currentBranch = null;
     $branchTotals = null;
-    $grandBasic = 0;
+    $grandTotals = [
+        'basic_salary' => 0.0,
+        'benefits_groups' => $benefitGroupTotalsTemplate,
+    ];
 
     foreach ($sheets as $s) {
         $branchName = trim((string) ($s->branch_name ?? ''));
@@ -2051,11 +2338,20 @@ private function exportPension($sheet, $sheets, $period)
 
         if ($branchLabel !== $currentBranch) {
             if ($currentBranch !== null && is_array($branchTotals)) {
+                $lastCol = $this->columnLetterFromIndex(count($headers));
                 $sheet->mergeCells('A' . $row . ':B' . $row);
                 $sheet->setCellValue('A' . $row, 'SUBTOTAL');
                 $sheet->setCellValue('G' . $row, $branchTotals['basic_salary']);
-                $sheet->getStyle('A' . $row . ':G' . $row)->getFont()->setBold(true);
-                $sheet->getStyle('A' . $row . ':G' . $row)->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)->getStartColor()->setARGB('FFF2F2F2');
+                
+                $colIdx = 8;
+                foreach ($benefitGroupCols as $groupCol) {
+                    $gid = (int) ($groupCol['id'] ?? 0);
+                    $sheet->setCellValue($this->columnLetterFromIndex($colIdx) . $row, $branchTotals['benefits_groups'][$gid]);
+                    $colIdx++;
+                }
+
+                $sheet->getStyle('A' . $row . ':' . $lastCol . $row)->getFont()->setBold(true);
+                $sheet->getStyle('A' . $row . ':' . $lastCol . $row)->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)->getStartColor()->setARGB('FFF2F2F2');
                 $sheet->getStyle('A' . $row)->getAlignment()->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER);
                 $row++;
             }
@@ -2063,7 +2359,8 @@ private function exportPension($sheet, $sheets, $period)
             $this->writeGroupRow($sheet, $row, count($headers), $branchLabel);
             $currentBranch = $branchLabel;
             $branchTotals = [
-                'basic_salary' => 0,
+                'basic_salary' => 0.0,
+                'benefits_groups' => $benefitGroupTotalsTemplate,
             ];
             $row++;
         }
@@ -2077,36 +2374,42 @@ private function exportPension($sheet, $sheets, $period)
 
         $basicSalary = (float) ($s->basic_salary ?? 0);
         
-        $employee = $db->table('employees')->where('id', $s->employee_id ?? null)->get()->getRow();
+        $hireDate = !empty($s->employment_date) ? date('d/m/Y', strtotime($s->employment_date)) : '';
+        $terminationDate = !empty($s->terminated_date) ? date('d/m/Y', strtotime($s->terminated_date)) : '';
         
-        // Format hire date
-        $hireDate = '';
-        if (!empty($employee->hire_date)) {
-            $hireDateTimestamp = strtotime($employee->hire_date);
-            $hireDate = date('d/m/Y', $hireDateTimestamp);
-        }
-        
-        // Format termination date
-        $terminationDate = '';
-        if (!empty($employee->termination_date)) {
-            $terminationDateTimestamp = strtotime($employee->termination_date);
-            $terminationDate = date('d/m/Y', $terminationDateTimestamp);
-        }
-        
-        // $pid = $employee->pension_id_number ?? ''; // PID commented out for now
+        $sid = (int) ($s->id ?? 0);
+        $benefitGroupsForSheet = $benefitGroupTotalsBySheetId[$sid] ?? $benefitGroupTotalsTemplate;
 
-        $branchTotals['basic_salary'] += $basicSalary;
-        $grandBasic += $basicSalary;
+        if (is_array($branchTotals)) {
+            $branchTotals['basic_salary'] += $basicSalary;
+            foreach ($benefitGroupCols as $groupCol) {
+                $gid = (int) ($groupCol['id'] ?? 0);
+                $branchTotals['benefits_groups'][$gid] += (float) ($benefitGroupsForSheet[$gid] ?? 0);
+            }
+        }
 
-        $sheet->fromArray([
+        $grandTotals['basic_salary'] += $basicSalary;
+        foreach ($benefitGroupCols as $groupCol) {
+            $gid = (int) ($groupCol['id'] ?? 0);
+            $grandTotals['benefits_groups'][$gid] += (float) ($benefitGroupsForSheet[$gid] ?? 0);
+        }
+
+        $rowData = [
             $sn,
             $s->tin_number ?? '',
             strtoupper(trim((string) ($s->first_name ?? '') . ' ' . (string) ($s->father_name ?? '') . ' ' . (string) ($s->grand_father_name ?? ''))),
-            '', // PID column - left empty (commented out)
+            $s->employee_code ?? '', // PID
             $hireDate,
             $terminationDate,
             $basicSalary,
-        ], null, 'A' . $row);
+        ];
+
+        foreach ($benefitGroupCols as $groupCol) {
+            $gid = (int) ($groupCol['id'] ?? 0);
+            $rowData[] = (float) ($benefitGroupsForSheet[$gid] ?? 0);
+        }
+
+        $sheet->fromArray($rowData, null, 'A' . $row);
 
         $sheet->setCellValueExplicit(
             'B' . $row,
@@ -2119,31 +2422,79 @@ private function exportPension($sheet, $sheets, $period)
     }
 
     if ($currentBranch !== null && is_array($branchTotals)) {
+        $lastCol = $this->columnLetterFromIndex(count($headers));
         $sheet->mergeCells('A' . $row . ':B' . $row);
         $sheet->setCellValue('A' . $row, 'SUBTOTAL');
         $sheet->setCellValue('G' . $row, $branchTotals['basic_salary']);
-        $sheet->getStyle('A' . $row . ':G' . $row)->getFont()->setBold(true);
-        $sheet->getStyle('A' . $row . ':G' . $row)->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)->getStartColor()->setARGB('FFF2F2F2');
+        
+        $colIdx = 8;
+        foreach ($benefitGroupCols as $groupCol) {
+            $gid = (int) ($groupCol['id'] ?? 0);
+            $sheet->setCellValue($this->columnLetterFromIndex($colIdx) . $row, $branchTotals['benefits_groups'][$gid]);
+            $colIdx++;
+        }
+
+        $sheet->getStyle('A' . $row . ':' . $lastCol . $row)->getFont()->setBold(true);
+        $sheet->getStyle('A' . $row . ':' . $lastCol . $row)->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)->getStartColor()->setARGB('FFF2F2F2');
         $sheet->getStyle('A' . $row)->getAlignment()->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER);
         $row++;
     }
 
+    $lastCol = $this->columnLetterFromIndex(count($headers));
     $sheet->mergeCells('A' . $row . ':B' . $row);
     $sheet->setCellValue('A' . $row, 'GRAND TOTAL');
-    $sheet->setCellValue('G' . $row, $grandBasic);
-    $sheet->getStyle('A' . $row . ':G' . $row)->getFont()->setBold(true);
+    $sheet->setCellValue('G' . $row, $grandTotals['basic_salary']);
+    
+    $colIdx = 8;
+    foreach ($benefitGroupCols as $groupCol) {
+        $gid = (int) ($groupCol['id'] ?? 0);
+        $sheet->setCellValue($this->columnLetterFromIndex($colIdx) . $row, $grandTotals['benefits_groups'][$gid]);
+        $colIdx++;
+    }
+
+    $sheet->getStyle('A' . $row . ':' . $lastCol . $row)->getFont()->setBold(true);
 
     $endRow = $row;
     $sheet->getStyle('B' . ($startRow + 1) . ':B' . $endRow)
         ->getNumberFormat()
         ->setFormatCode('@');
-    $this->applyMoneyNumberFormats($sheet, $startRow + 1, $endRow, ['G']);
+
+    $moneyCols = ['G'];
+    $colIdx = 8;
+    foreach ($benefitGroupCols as $groupCol) {
+        $moneyCols[] = $this->columnLetterFromIndex($colIdx);
+        $colIdx++;
+    }
+
+    $this->applyMoneyNumberFormats($sheet, $startRow + 1, $endRow, $moneyCols);
     $this->applyTableGrid($sheet, $startRow, $endRow, 1, count($headers));
     $this->autoSizeColumns($sheet, 1, count($headers));
 }
     private function exportProvidentFund($sheet, $sheets, $period)
     {
-        $headers = ['#', 'Employee Name', 'TIN', 'Basic Salary', 'Employee Contribution', 'Employer Contribution'];
+        // Fetch benefit groups marked for provident-fund (Reverse order as requested)
+        $benefitGroups = $this->benefitsModel->getGroupsByIncludeIn('provident-fund', 'DESC');
+
+        $benefitGroupCols = [];
+        foreach (($benefitGroups ?? []) as $g) {
+            $gid = (int) ($g->id ?? 0);
+            if ($gid > 0) {
+                $benefitGroupCols[] = [
+                    'id'    => $gid,
+                    'label' => (string) ($g->name ?? ''),
+                ];
+            }
+        }
+
+        $benefitGroupTotalsTemplate = [];
+        foreach ($benefitGroupCols as $groupCol) {
+            $benefitGroupTotalsTemplate[(int) $groupCol['id']] = 0.0;
+        }
+
+        $headers = ['#', 'Employee TIN', 'Employee Full Name', 'Start Date', 'End Date', 'Basic Salary', 'Employee Contribution', 'Employer Contribution'];
+        foreach ($benefitGroupCols as $groupCol) {
+            $headers[] = $groupCol['label'];
+        }
 
         $startRow = $this->applyExportTemplate($sheet, 'Provident Fund', $period, count($headers));
         $this->writeTableHeaders($sheet, $headers, $startRow);
@@ -2162,13 +2513,59 @@ private function exportPension($sheet, $sheets, $period)
             });
         }
 
+        $sheetIds = [];
+        foreach (($sheets ?? []) as $s) {
+            $sid = (int) ($s->id ?? 0);
+            if ($sid > 0) {
+                $sheetIds[$sid] = true;
+            }
+        }
+        $sheetIds = array_keys($sheetIds);
+
+        $benefitGroupTotalsBySheetId = [];
+        foreach ($sheetIds as $sid) {
+            $benefitGroupTotalsBySheetId[$sid] = $benefitGroupTotalsTemplate;
+        }
+
+        if (! empty($sheetIds)) {
+            $benefitTypes = $this->benefitTypesModel->getNameToGroupMappings();
+
+            $benefitTypeNameToGroupIds = [];
+            foreach (($benefitTypes ?? []) as $bt) {
+                $name = strtolower(trim((string) ($bt->name ?? '')));
+                if ($name === '') continue;
+                $benefitId = (int) ($bt->benefit_id ?? 0);
+                if ($benefitId > 0) {
+                    $benefitTypeNameToGroupIds[$name][] = $benefitId;
+                }
+            }
+
+            $snapshots = $this->payrollSheetsModel->getBenefitSnapshotsForSheets($sheetIds);
+            foreach (($snapshots ?? []) as $snapshot) {
+                $sid = (int) ($snapshot->payroll_sheet_id ?? 0);
+                if ($sid < 1 || ! isset($benefitGroupTotalsBySheetId[$sid])) continue;
+
+                $benefitName = strtolower(trim((string) ($snapshot->benefit_name ?? '')));
+                $groupIds = $benefitTypeNameToGroupIds[$benefitName] ?? [];
+                
+                foreach ($groupIds as $groupId) {
+                    if (array_key_exists($groupId, $benefitGroupTotalsBySheetId[$sid])) {
+                        $benefitGroupTotalsBySheetId[$sid][$groupId] += (float) ($snapshot->amount ?? 0);
+                    }
+                }
+            }
+        }
+
         $row = $startRow + 1;
         $sn = 1;
         $currentBranch = null;
         $branchTotals = null;
-        $grandBasic = 0;
-        $grandEmployee = 0;
-        $grandEmployer = 0;
+        $grandTotals = [
+            'basic_salary' => 0.0,
+            'employee'     => 0.0,
+            'employer'     => 0.0,
+            'benefits_groups' => $benefitGroupTotalsTemplate,
+        ];
 
         foreach ($sheets as $s) {
             $branchName = trim((string) ($s->branch_name ?? ''));
@@ -2176,13 +2573,22 @@ private function exportPension($sheet, $sheets, $period)
 
             if ($branchLabel !== $currentBranch) {
                 if ($currentBranch !== null && is_array($branchTotals)) {
+                    $lastCol = $this->columnLetterFromIndex(count($headers));
                     $sheet->mergeCells('A' . $row . ':C' . $row);
                     $sheet->setCellValue('A' . $row, 'SUBTOTAL');
-                    $sheet->setCellValue('D' . $row, $branchTotals['basic_salary'] ?? 0);
-                    $sheet->setCellValue('E' . $row, $branchTotals['employee'] ?? 0);
-                    $sheet->setCellValue('F' . $row, $branchTotals['employer'] ?? 0);
-                    $sheet->getStyle('A' . $row . ':F' . $row)->getFont()->setBold(true);
-                    $sheet->getStyle('A' . $row . ':F' . $row)->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)->getStartColor()->setARGB('FFF2F2F2');
+                    $sheet->setCellValue('F' . $row, $branchTotals['basic_salary'] ?? 0);
+                    $sheet->setCellValue('G' . $row, $branchTotals['employee'] ?? 0);
+                    $sheet->setCellValue('H' . $row, $branchTotals['employer'] ?? 0);
+                    
+                    $colIdx = 9;
+                    foreach ($benefitGroupCols as $groupCol) {
+                        $gid = (int) ($groupCol['id'] ?? 0);
+                        $sheet->setCellValue($this->columnLetterFromIndex($colIdx) . $row, $branchTotals['benefits_groups'][$gid]);
+                        $colIdx++;
+                    }
+
+                    $sheet->getStyle('A' . $row . ':' . $lastCol . $row)->getFont()->setBold(true);
+                    $sheet->getStyle('A' . $row . ':' . $lastCol . $row)->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)->getStartColor()->setARGB('FFF2F2F2');
                     $sheet->getStyle('A' . $row)->getAlignment()->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER);
                     $row++;
                 }
@@ -2190,40 +2596,63 @@ private function exportPension($sheet, $sheets, $period)
                 $this->writeGroupRow($sheet, $row, count($headers), $branchLabel);
                 $currentBranch = $branchLabel;
                 $branchTotals = [
-                    'basic_salary' => 0,
-                    'employee'     => 0,
-                    'employer'     => 0,
+                    'basic_salary' => 0.0,
+                    'employee'     => 0.0,
+                    'employer'     => 0.0,
+                    'benefits_groups' => $benefitGroupTotalsTemplate,
                 ];
                 $row++;
             }
 
             $basicSalary = (float) ($s->basic_salary ?? 0);
+            $hireDate = !empty($s->employment_date) ? date('d/m/Y', strtotime($s->employment_date)) : '';
+            $terminationDate = !empty($s->terminated_date) ? date('d/m/Y', strtotime($s->terminated_date)) : '';
             $empContribution  = $s->provident_fund_employee_share_amount ?? $s->provident_fund_employee_amount ?? $s->provident_fund_employee ?? 0;
             $emprContribution = $s->provident_fund_employer_share_amount ?? $s->provident_fund_employer_amount ?? $s->provident_fund_employer ?? 0;
             $empContribution = (float) $empContribution;
             $emprContribution = (float) $emprContribution;
 
+            $sid = (int) ($s->id ?? 0);
+            $benefitGroupsForSheet = $benefitGroupTotalsBySheetId[$sid] ?? $benefitGroupTotalsTemplate;
+
             if (is_array($branchTotals)) {
                 $branchTotals['basic_salary'] += $basicSalary;
                 $branchTotals['employee'] += $empContribution;
                 $branchTotals['employer'] += $emprContribution;
+                foreach ($benefitGroupCols as $groupCol) {
+                    $gid = (int) ($groupCol['id'] ?? 0);
+                    $branchTotals['benefits_groups'][$gid] += (float) ($benefitGroupsForSheet[$gid] ?? 0);
+                }
             }
 
-            $grandBasic += $basicSalary;
-            $grandEmployee += $empContribution;
-            $grandEmployer += $emprContribution;
+            $grandTotals['basic_salary'] += $basicSalary;
+            $grandTotals['employee'] += $empContribution;
+            $grandTotals['employer'] += $emprContribution;
+            foreach ($benefitGroupCols as $groupCol) {
+                $gid = (int) ($groupCol['id'] ?? 0);
+                $grandTotals['benefits_groups'][$gid] += (float) ($benefitGroupsForSheet[$gid] ?? 0);
+            }
 
-            $sheet->fromArray([
+            $rowData = [
                 $sn,
-                strtoupper(trim((string) ($s->first_name ?? '') . ' ' . (string) ($s->father_name ?? '') . ' ' . (string) ($s->grand_father_name ?? ''))),
                 $s->tin_number ?? '',
+                strtoupper(trim((string) ($s->first_name ?? '') . ' ' . (string) ($s->father_name ?? '') . ' ' . (string) ($s->grand_father_name ?? ''))),
+                $hireDate,
+                $terminationDate,
                 $basicSalary,
                 $empContribution,
                 $emprContribution,
-            ], null, 'A' . $row);
+            ];
+
+            foreach ($benefitGroupCols as $groupCol) {
+                $gid = (int) ($groupCol['id'] ?? 0);
+                $rowData[] = (float) ($benefitGroupsForSheet[$gid] ?? 0);
+            }
+
+            $sheet->fromArray($rowData, null, 'A' . $row);
 
             $sheet->setCellValueExplicit(
-                'C' . $row,
+                'B' . $row,
                 (string) ($s->tin_number ?? ''),
                 \PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_STRING
             );
@@ -2233,29 +2662,55 @@ private function exportPension($sheet, $sheets, $period)
         }
 
         if ($currentBranch !== null && is_array($branchTotals)) {
+            $lastCol = $this->columnLetterFromIndex(count($headers));
             $sheet->mergeCells('A' . $row . ':C' . $row);
             $sheet->setCellValue('A' . $row, 'SUBTOTAL');
-            $sheet->setCellValue('D' . $row, $branchTotals['basic_salary'] ?? 0);
-            $sheet->setCellValue('E' . $row, $branchTotals['employee'] ?? 0);
-            $sheet->setCellValue('F' . $row, $branchTotals['employer'] ?? 0);
-            $sheet->getStyle('A' . $row . ':F' . $row)->getFont()->setBold(true);
-            $sheet->getStyle('A' . $row . ':F' . $row)->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)->getStartColor()->setARGB('FFF2F2F2');
+            $sheet->setCellValue('F' . $row, $branchTotals['basic_salary'] ?? 0);
+            $sheet->setCellValue('G' . $row, $branchTotals['employee'] ?? 0);
+            $sheet->setCellValue('H' . $row, $branchTotals['employer'] ?? 0);
+            
+            $colIdx = 9;
+            foreach ($benefitGroupCols as $groupCol) {
+                $gid = (int) ($groupCol['id'] ?? 0);
+                $sheet->setCellValue($this->columnLetterFromIndex($colIdx) . $row, $branchTotals['benefits_groups'][$gid]);
+                $colIdx++;
+            }
+
+            $sheet->getStyle('A' . $row . ':' . $lastCol . $row)->getFont()->setBold(true);
+            $sheet->getStyle('A' . $row . ':' . $lastCol . $row)->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)->getStartColor()->setARGB('FFF2F2F2');
             $sheet->getStyle('A' . $row)->getAlignment()->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER);
             $row++;
         }
 
+        $lastCol = $this->columnLetterFromIndex(count($headers));
         $sheet->mergeCells('A' . $row . ':C' . $row);
         $sheet->setCellValue('A' . $row, 'GRAND TOTAL');
-        $sheet->setCellValue('D' . $row, $grandBasic);
-        $sheet->setCellValue('E' . $row, $grandEmployee);
-        $sheet->setCellValue('F' . $row, $grandEmployer);
-        $sheet->getStyle('A' . $row . ':F' . $row)->getFont()->setBold(true);
+        $sheet->setCellValue('F' . $row, $grandTotals['basic_salary']);
+        $sheet->setCellValue('G' . $row, $grandTotals['employee']);
+        $sheet->setCellValue('H' . $row, $grandTotals['employer']);
+        
+        $colIdx = 9;
+        foreach ($benefitGroupCols as $groupCol) {
+            $gid = (int) ($groupCol['id'] ?? 0);
+            $sheet->setCellValue($this->columnLetterFromIndex($colIdx) . $row, $grandTotals['benefits_groups'][$gid]);
+            $colIdx++;
+        }
+
+        $sheet->getStyle('A' . $row . ':' . $lastCol . $row)->getFont()->setBold(true);
 
         $endRow = $row;
-        $sheet->getStyle('C' . ($startRow + 1) . ':C' . $endRow)
+        $sheet->getStyle('B' . ($startRow + 1) . ':B' . $endRow)
             ->getNumberFormat()
             ->setFormatCode('@');
-        $this->applyMoneyNumberFormats($sheet, $startRow + 1, $endRow, ['D', 'E', 'F']);
+
+        $moneyCols = ['F', 'G', 'H'];
+        $colIdx = 9;
+        foreach ($benefitGroupCols as $groupCol) {
+            $moneyCols[] = $this->columnLetterFromIndex($colIdx);
+            $colIdx++;
+        }
+
+        $this->applyMoneyNumberFormats($sheet, $startRow + 1, $endRow, $moneyCols);
         $this->applyTableGrid($sheet, $startRow, $endRow, 1, count($headers));
         $this->autoSizeColumns($sheet, 1, count($headers));
     }
@@ -2319,35 +2774,23 @@ private function exportPension($sheet, $sheets, $period)
 
 private function exportDynamicBenefitGroup($sheet, array $sheets, $period, array $benefits, string $groupSlug)
 {
-    $headers = ['#', 'Employee Name', 'Branch', 'Department', 'Amount'];
+    $headers = ['#', 'Employee Full Name', 'Amount'];
 
-    $db = \Config\Database::connect();
+    $benefitTypeRows = $this->benefitTypesModel->getNameToGroupMappings();
 
-    $benefitTypeRows = $db->table('benefit_types')
-        ->select('name, benefit_id')
-        ->where('deleted_at', null)
-        ->get()
-        ->getResult();
-
-    $benefitTypeNameToGroupId = [];
+    $benefitTypeNameToGroupIds = [];
     foreach (($benefitTypeRows ?? []) as $bt) {
         $name = strtolower(trim((string) ($bt->name ?? '')));
         if ($name === '') {
             continue;
         }
         $benefitId = (int) ($bt->benefit_id ?? 0);
-        // Only store benefits that have a valid group ID (greater than 0)
         if ($benefitId > 0) {
-            $benefitTypeNameToGroupId[$name] = $benefitId;
+            $benefitTypeNameToGroupIds[$name][] = $benefitId;
         }
     }
 
-    $groupRows = $db->table('benefits')
-        ->select('id, name')
-        ->where('deleted_at', null)
-        ->where('id >', 0) // Only get valid groups
-        ->get()
-        ->getResult();
+    $groupRows = $this->benefitsModel->getBenefitGroupsForPayroll();
 
     $groupIdToSlug = [];
     $groupIdToLabel = [];
@@ -2370,7 +2813,6 @@ private function exportDynamicBenefitGroup($sheet, array $sheets, $period, array
         }
     }
 
-    // If no matching group found, return early with no data
     if ($targetGroupId === null) {
         $reportTitle = ucwords(str_replace('-', ' ', $groupSlug)) . ' Summary';
         $startRow = $this->applyExportTemplate($sheet, $reportTitle, $period, count($headers));
@@ -2387,11 +2829,6 @@ private function exportDynamicBenefitGroup($sheet, array $sheets, $period, array
     $startRow = $this->applyExportTemplate($sheet, $reportTitle, $period, count($headers));
     $this->writeTableHeaders($sheet, $headers, $startRow);
 
-    $sheetByEmployee = [];
-    foreach ($sheets as $s) {
-        $sheetByEmployee[(int) $s->employee_id] = $s;
-    }
-
     $totalsByEmployee = [];
     foreach (($benefits ?? []) as $b) {
         $employeeId = (int) ($b->employee_id ?? 0);
@@ -2401,11 +2838,9 @@ private function exportDynamicBenefitGroup($sheet, array $sheets, $period, array
 
         $benefitName = strtolower(trim((string) ($b->benefit_name ?? '')));
         
-        // Get the group ID - if it doesn't exist or is 0, skip it entirely
-        $gid = $benefitTypeNameToGroupId[$benefitName] ?? 0;
+        $groupIds = $benefitTypeNameToGroupIds[$benefitName] ?? [];
         
-        // Skip if no valid group ID or if it doesn't match the target group
-        if ($gid === 0 || $gid !== $targetGroupId) {
+        if (! in_array($targetGroupId, $groupIds)) {
             continue;
         }
 
@@ -2416,48 +2851,100 @@ private function exportDynamicBenefitGroup($sheet, array $sheets, $period, array
         $totalsByEmployee[$employeeId] += (float) ($b->amount ?? ($b->default_amount ?? 0));
     }
 
-    ksort($totalsByEmployee);
+    foreach ($sheets as $s) {
+        $employeeId = (int) ($s->employee_id ?? 0);
+        $s->benefit_amount = $totalsByEmployee[$employeeId] ?? 0.0;
+    }
+
+    if (is_array($sheets)) {
+        usort($sheets, static function ($a, $b) {
+            $branchA = strtolower(trim((string) ($a->branch_name ?? '')));
+            $branchB = strtolower(trim((string) ($b->branch_name ?? '')));
+            if ($branchA !== $branchB) {
+                return $branchA <=> $branchB;
+            }
+
+            $nameA = strtolower(trim((string) (($a->first_name ?? '') . ' ' . ($a->father_name ?? '') . ' ' . ($a->grand_father_name ?? ''))));
+            $nameB = strtolower(trim((string) (($b->first_name ?? '') . ' ' . ($b->father_name ?? '') . ' ' . ($b->grand_father_name ?? ''))));
+            return $nameA <=> $nameB;
+        });
+    }
 
     $row = $startRow + 1;
-    $total = 0.0;
     $sn = 1;
-    foreach ($totalsByEmployee as $employeeId => $amount) {
-        $s = $sheetByEmployee[$employeeId] ?? null;
+    $currentBranch = null;
+    $branchTotal = null;
+    $grandTotal = 0;
 
-        $employeeName = $s
-            ? strtoupper(trim((string) ($s->first_name ?? '') . ' ' . (string) ($s->father_name ?? '') . ' ' . (string) ($s->grand_father_name ?? '')))
-            : 'N/A';
+    foreach ($sheets as $s) {
+        $branchName = trim((string) ($s->branch_name ?? ''));
+        $branchLabel = $branchName !== '' ? strtoupper($branchName) : 'NO BRANCH';
+        $amount = (float) ($s->benefit_amount ?? 0);
 
-        $branchName = $s->branch_name ?? 'N/A';
-        $deptName   = $s->department_name ?? 'N/A';
-        $amount = (float) $amount;
+        if ($branchLabel !== $currentBranch) {
+            if ($currentBranch !== null && $branchTotal !== null) {
+                // Write branch subtotal
+                $sheet->mergeCells('A' . $row . ':A' . $row);
+                $sheet->setCellValue('A' . $row, 'SUBTOTAL');
+                $sheet->setCellValue('C' . $row, $branchTotal);
+                $sheet->getStyle('A' . $row . ':C' . $row)->getFont()->setBold(true);
+                $sheet->getStyle('A' . $row . ':C' . $row)->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)
+                    ->getStartColor()->setARGB('FFF2F2F2');
+                $sheet->getStyle('A' . $row)->getAlignment()->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER);
+                $row++;
+            }
+
+            // Write branch header
+            $this->writeGroupRow($sheet, $row, count($headers), $branchLabel);
+            $currentBranch = $branchLabel;
+            $branchTotal = 0;
+            $row++;
+        }
+
+        $employeeName = strtoupper(trim(
+            (string) ($s->first_name ?? '') . ' ' . 
+            (string) ($s->father_name ?? '') . ' ' . 
+            (string) ($s->grand_father_name ?? '')
+        ));
 
         $sheet->fromArray([
             $sn,
             $employeeName,
-            $branchName,
-            $deptName,
             $amount,
         ], null, 'A' . $row);
 
-        $total += $amount;
+        $branchTotal += $amount;
+        $grandTotal += $amount;
         $row++;
         $sn++;
     }
 
-    // Only add total row if there are records
-    if ($sn > 1) {
-        $sheet->fromArray(['', '', '', 'Total:', $total], null, 'A' . $row);
-        $sheet->getStyle('A' . $row . ':E' . $row)->getFont()->setBold(true);
-        $sheet->getStyle('A' . $row . ':E' . $row)->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)
+    // Write final branch subtotal
+    if ($currentBranch !== null && $branchTotal !== null) {
+        $sheet->mergeCells('A' . $row . ':A' . $row);
+        $sheet->setCellValue('A' . $row, 'SUBTOTAL');
+        $sheet->setCellValue('C' . $row, $branchTotal);
+        $sheet->getStyle('A' . $row . ':C' . $row)->getFont()->setBold(true);
+        $sheet->getStyle('A' . $row . ':C' . $row)->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)
             ->getStartColor()->setARGB('FFF2F2F2');
+        $sheet->getStyle('A' . $row)->getAlignment()->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_CENTER);
+        $row++;
+    }
+
+    // Write grand total
+    if ($sn > 1) {
+        $sheet->mergeCells('A' . $row . ':A' . $row);
+        $sheet->setCellValue('A' . $row, 'GRAND TOTAL');
+        $sheet->setCellValue('C' . $row, $grandTotal);
+        $sheet->getStyle('A' . $row . ':C' . $row)->getFont()->setBold(true);
         $endRow = $row;
     } else {
         $endRow = $startRow;
     }
 
+    // Apply formatting
     if ($sn > 1) {
-        $this->applyMoneyNumberFormats($sheet, $startRow + 1, $endRow, ['E']);
+        $this->applyMoneyNumberFormats($sheet, $startRow + 1, $endRow, ['C']);
         $this->applyTableGrid($sheet, $startRow, $endRow, 1, count($headers));
     }
     $this->autoSizeColumns($sheet, 1, count($headers));
