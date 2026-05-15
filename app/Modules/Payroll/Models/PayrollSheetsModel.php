@@ -336,7 +336,7 @@ class PayrollSheetsModel extends Model
 
         $builder->select('ps.*, 
             u.first_name, u.last_name as father_name, e.grand_father_name,
-            e.tin_number, e.hire_date as employment_date, e.branch_id,
+            e.tin_number, e.hire_date as employment_date, e.terminated_date, e.branch_id,
             br.branch_name,
             d.title as department_name,
             prepared.first_name as prepared_by_name, prepared.last_name as prepared_by_lastname,
@@ -493,13 +493,13 @@ class PayrollSheetsModel extends Model
     /**
      * Get active benefits for employees within a period range.
      */
-    public function getBenefitsForEmployeesInPeriod(array $employeeIds, string $startDate, string $endDate): array
+    public function getBenefitsForEmployeesInPeriod(array $employeeIds, string $startDate, string $endDate, ?string $reportType = null): array
     {
         if (empty($employeeIds)) {
             return [];
         }
 
-        return $this->db->table('employee_benefits eb')
+        $builder = $this->db->table('employee_benefits eb')
             ->select(
                 "eb.employee_id,
                 bt.name as benefit_name,
@@ -527,9 +527,18 @@ class PayrollSheetsModel extends Model
             ->groupStart()
                 ->where('eb.end_date >=', $startDate)
                 ->orWhere('eb.end_date IS NULL')
-            ->groupEnd()
-            ->get()
-            ->getResult();
+            ->groupEnd();
+
+        if ($reportType !== null) {
+            $builder->where("EXISTS (
+                SELECT 1 FROM benefit_group_items bgi 
+                JOIN benefits b ON b.id = bgi.benefit_id 
+                WHERE bgi.benefit_type_id = bt.id 
+                AND FIND_IN_SET('{$reportType}', b.include_in) > 0
+            )");
+        }
+
+        return $builder->get()->getResult();
     }
 
     /**
@@ -577,24 +586,34 @@ class PayrollSheetsModel extends Model
             ->getResult();
     }
 
-    public function getBenefitTypesForEmployeesInPeriod(array $employeeIds, string $startDate, string $endDate): array
+    public function getBenefitTypesForEmployeesInPeriod(array $employeeIds, string $startDate, string $endDate, ?string $reportType = null): array
     {
         if (empty($employeeIds)) {
             return [];
         }
 
-        $rows = $this->db->table('employee_benefits eb')
+        $builder = $this->db->table('employee_benefits eb')
             ->select('bt.name as benefit_name')
             ->join('benefit_types bt', 'bt.id = eb.benefit_type_id')
             ->whereIn('eb.employee_id', $employeeIds)
             ->where('eb.status', 'Active')
-             ->where('deleted_at IS NULL')
+             ->where('eb.deleted_at IS NULL')
             ->where('eb.effective_date <=', $endDate)
             ->groupStart()
                 ->where('eb.end_date >=', $startDate)
                 ->orWhere('eb.end_date IS NULL')
-            ->groupEnd()
-            ->groupBy('bt.name')
+            ->groupEnd();
+
+        if ($reportType !== null) {
+            $builder->where("EXISTS (
+                SELECT 1 FROM benefit_group_items bgi 
+                JOIN benefits b ON b.id = bgi.benefit_id 
+                WHERE bgi.benefit_type_id = bt.id 
+                AND FIND_IN_SET('{$reportType}', b.include_in) > 0
+            )");
+        }
+
+        $rows = $builder->groupBy('bt.name')
             ->get()
             ->getResultArray();
 
@@ -714,5 +733,80 @@ class PayrollSheetsModel extends Model
             ->orderBy('payroll_sheets.created_at', 'DESC')
             ->get()
             ->getResultArray();
+    }
+
+    /**
+     * Count payroll sheets for a specific period
+     */
+    public function countByPeriod(int $periodId): int
+    {
+        return (int) $this->where('payroll_period_id', $periodId)->countAllResults();
+    }
+
+    /**
+     * Count finalized (Approved, Onhold, or Paid) payroll sheets for a period
+     */
+    public function countFinalizedByPeriod(int $periodId): int
+    {
+        return (int) $this->where('payroll_period_id', $periodId)
+                        ->whereIn('status', ['Approved', 'Onhold', 'Paid'])
+                        ->countAllResults();
+    }
+
+    /**
+     * Get summary analytics for a date range
+     */
+    public function getAnalyticsSummary(string $startDate, string $endDate): object
+    {
+        return $this->db->table($this->table . ' ps')
+            ->select('COUNT(DISTINCT ps.employee_id) as totalEmployees,
+                      SUM(ps.gross_pay) as totalGrossPay,
+                      AVG(ps.net_pay) as avgNetPay,
+                      SUM(ps.total_deductions) as totalDeductions')
+            ->join('payroll_periods pp', 'pp.id = ps.payroll_period_id')
+            ->where('pp.start_date >=', $startDate)
+            ->where('pp.end_date <=', $endDate)
+            ->get()
+            ->getRow();
+    }
+
+    /**
+     * Get branch-wise payroll analytics for a date range
+     */
+    public function getBranchAnalysis(string $startDate, string $endDate): array
+    {
+        return $this->db->table($this->table . ' ps')
+            ->select('b.branch_name as label,
+                      SUM(ps.gross_pay) as totalPay,
+                      COUNT(DISTINCT ps.employee_id) as employeeCount')
+            ->join('payroll_periods pp', 'pp.id = ps.payroll_period_id')
+            ->join('employees e', 'e.id = ps.employee_id')
+            ->join('branches b', 'b.id = e.branch_id')
+            ->where('pp.start_date >=', $startDate)
+            ->where('pp.end_date <=', $endDate)
+            ->groupBy('b.id, b.branch_name')
+            ->orderBy('totalPay', 'DESC')
+            ->get()
+            ->getResult();
+    }
+
+    /**
+     * Get department-wise payroll analytics for a date range
+     */
+    public function getDepartmentAnalysis(string $startDate, string $endDate): array
+    {
+        return $this->db->table($this->table . ' ps')
+            ->select('d.title as label,
+                      SUM(ps.gross_pay) as totalPay,
+                      COUNT(DISTINCT ps.employee_id) as employeeCount')
+            ->join('payroll_periods pp', 'pp.id = ps.payroll_period_id')
+            ->join('employees e', 'e.id = ps.employee_id')
+            ->join('departments d', 'd.id = e.department_id')
+            ->where('pp.start_date >=', $startDate)
+            ->where('pp.end_date <=', $endDate)
+            ->groupBy('d.id, d.title')
+            ->orderBy('totalPay', 'DESC')
+            ->get()
+            ->getResult();
     }
 }

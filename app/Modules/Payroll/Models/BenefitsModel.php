@@ -16,6 +16,7 @@ class BenefitsModel extends Model
         'hash_id',
         'name',
         'description',
+        'include_in',
         'status',
         'created_at',
         'updated_at',
@@ -51,6 +52,10 @@ class BenefitsModel extends Model
                 'label' => 'Description',
                 'rules' => 'permit_empty',
             ],
+            'include_in' => [
+                'label' => 'Include In',
+                'rules' => 'permit_empty',
+            ],
             'status' => [
                 'label' => 'Status',
                 'rules' => 'required|in_list[Active,Inactive]',
@@ -75,5 +80,63 @@ class BenefitsModel extends Model
     public function getActiveBenefits()
     {
         return $this->where('status', 'Active')->findAll();
+    }
+
+    /**
+     * Get associated benefit types for a benefit group
+     */
+    public function getItems(int $benefitId)
+    {
+        return $this->db->table('benefit_group_items')
+            ->select('benefit_type_id')
+            ->where('benefit_id', $benefitId)
+            ->get()
+            ->getResultArray();
+    }
+
+    /**
+     * Save associated benefit types for a benefit group
+     */
+    public function saveItems(int $benefitId, array $itemIds)
+    {
+        $this->db->table('benefit_group_items')->where('benefit_id', $benefitId)->delete();
+
+        if (empty($itemIds)) {
+            return true;
+        }
+
+        $data = [];
+        foreach ($itemIds as $itemId) {
+            $data[] = [
+                'benefit_id'      => $benefitId,
+                'benefit_type_id' => $itemId,
+                'created_at'      => date('Y-m-d H:i:s'),
+                'updated_at'      => date('Y-m-d H:i:s'),
+            ];
+        }
+
+        return $this->db->table('benefit_group_items')->insertBatch($data);
+    }
+
+    /**
+     * Get benefit groups for payroll display
+     * 
+     * @return array
+     */
+    public function getBenefitGroupsForPayroll()
+    {
+        return $this->select('id, name')
+            ->orderBy('name', 'ASC')
+            ->findAll();
+    }
+
+    /**
+     * Get benefit groups filtered by inclusion tag (e.g., 'income-tax', 'pension')
+     */
+    public function getGroupsByIncludeIn(string $tag, string $order = 'ASC'): array
+    {
+        return $this->where("FIND_IN_SET('$tag', include_in) >", 0)
+                    ->orderBy('name', $order)
+                    ->findAll();
     }
 }

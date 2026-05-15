@@ -33,6 +33,27 @@
                                 <?= esc($benefit->description ?? '') ?: 'N/A' ?>
                             </dd>
 
+                            <dt class="col-sm-4 fw-bold"><?= lang('Benefits.includeIn') ?></dt>
+                            <dd class="col-sm-8">
+                                <?php
+                                   $includeInOptions = [
+                                       'payroll-sheet'  => lang('Benefits.payrollSheet'),
+                                       'income-tax'     => lang('Benefits.incomeTax'),
+                                       'bank-summary'   => lang('Benefits.bankSummary'),
+                                       'pension'        => lang('Benefits.pensionReport'),
+                                       'provident-fund' => lang('Benefits.providentFund'),
+                                   ];
+                                   $selectedOptions = explode(',', $benefit->include_in ?? '');
+                                   $labels = [];
+                                   foreach ($selectedOptions as $opt) {
+                                       if (isset($includeInOptions[$opt])) {
+                                           $labels[] = $includeInOptions[$opt];
+                                       }
+                                   }
+                                   echo !empty($labels) ? implode(', ', array_map('esc', $labels)) : 'N/A';
+                                ?>
+                            </dd>
+
                             <dt class="col-sm-4 fw-bold"><?= lang('Benefits.createdAt') ?></dt>
                             <dd class="col-sm-8">
                                 <?= ! empty($benefit->created_at ?? '') ? esc($benefit->created_at) : 'N/A' ?>

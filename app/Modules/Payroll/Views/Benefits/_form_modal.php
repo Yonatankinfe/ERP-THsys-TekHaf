@@ -66,6 +66,64 @@
                     <div class="row">
                         <div class="col-md-12">
                             <div class="mb-3">
+                                <label class="form-label d-block"><?= lang('Benefits.includeIn') ?></label>
+                              <div class="mt-2">
+    <?php
+        $includeInOptions = [
+            'payroll-sheet'  => lang('Benefits.payrollSheet'),
+            'income-tax'     => lang('Benefits.incomeTax'),
+            'bank-summary'   => lang('Benefits.bankSummary'),
+            'pension'        => lang('Benefits.pensionReport'),
+            'provident-fund' => lang('Benefits.providentFund'),
+        ];
+        $selectedOptions = explode(',', $benefit->include_in ?? '');
+    ?>
+    <div class="row row-cols-1 row-cols-md-2 g-2">
+        <?php foreach ($includeInOptions as $value => $label): ?>
+            <div class="col">
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" name="include_in[]" value="<?= esc($value) ?>" id="include_<?= esc($value) ?>" <?= in_array($value, $selectedOptions) ? 'checked' : '' ?>>
+                    <label class="form-check-label" for="include_<?= esc($value) ?>">
+                        <?= esc($label) ?>
+                    </label>
+                </div>
+            </div>
+        <?php endforeach; ?>
+    </div>
+</div>
+                                <?php if (has_error('include_in')) : ?>
+                                    <div class="text-danger small"><?= error('include_in') ?></div>
+                                <?php endif; ?>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-12">
+                            <div class="mb-3">
+                                <label class="form-label d-block"><?= lang('Benefits.benefitItems') ?></label>
+                                <div class="row row-cols-1 row-cols-md-2 g-2">
+                                    <?php foreach (($allBenefitTypes ?? []) as $bt) : ?>
+                                        <div class="col">
+                                            <div class="form-check">
+                                                <input class="form-check-input" type="checkbox" name="item_ids[]" value="<?= esc($bt->id) ?>" id="item_<?= esc($bt->id) ?>" <?= in_array($bt->id, $selectedItems ?? []) ? 'checked' : '' ?>>
+                                                <label class="form-check-label" for="item_<?= esc($bt->id) ?>">
+                                                    <?= esc($bt->name ?? '') ?>
+                                                </label>
+                                            </div>
+                                        </div>
+                                    <?php endforeach; ?>
+                                </div>
+                                <?php if (has_error('item_ids')) : ?>
+                                    <div class="text-danger small"><?= error('item_ids') ?></div>
+                                <?php endif; ?>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-12">
+                            <div class="mb-3">
                                 <label for="description" class="form-label"><?= lang('Benefits.description') ?></label>
                                 <textarea
                                     class="form-control"

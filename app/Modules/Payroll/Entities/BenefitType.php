@@ -17,7 +17,6 @@ class BenefitType extends Entity
 
     protected $attributes = [
         'id'                => null,
-        'benefit_id'        => null,
         'hash_id'           => null,
         'name'              => null,
         'is_taxable'        => true,
@@ -33,7 +32,6 @@ class BenefitType extends Entity
 
     protected $casts = [
         'id'                => 'integer',
-        'benefit_id'        => '?integer',
         'is_taxable'        => 'boolean',
         'percentage_rate'   => '?float',
         'default_amount'    => '?float',

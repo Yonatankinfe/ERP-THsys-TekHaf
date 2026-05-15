@@ -68,14 +68,20 @@ class BenefitsController extends AdminController
             'hash_id'     => null,
             'name'        => null,
             'description' => null,
+            'include_in'  => null,
             'status'      => 'Active',
         ];
+
+        // Get all benefit types for selection
+        $allBenefitTypes = $this->benefitTypesModel->orderBy('name', 'ASC')->findAll();
 
         $view = $this->viewPrefix . '_form_modal';
 
         $data = [
-            'benefit'   => $benefit,
-            'adminLink' => $this->adminLink,
+            'benefit'         => $benefit,
+            'allBenefitTypes' => $allBenefitTypes,
+            'selectedItems'   => [],
+            'adminLink'       => $this->adminLink,
         ];
 
         return $this->render($view, $data);
@@ -93,12 +99,19 @@ class BenefitsController extends AdminController
             return redirect()->back()->with('error', lang('Bonfire.resourceNotFound', ['Benefit']));
         }
 
+        // Get all benefit types for selection
+        $allBenefitTypes = $this->benefitTypesModel->orderBy('name', 'ASC')->findAll();
+        // Get currently associated benefit types
+        $selectedItems = array_column($this->benefitsModel->getItems((int) $benefit->id), 'benefit_type_id');
+
         helper('form');
 
         $view = $this->viewPrefix . '_form_modal';
         $data = [
-            'benefit'   => $benefit,
-            'adminLink' => $this->adminLink,
+            'benefit'         => $benefit,
+            'allBenefitTypes' => $allBenefitTypes,
+            'selectedItems'   => $selectedItems,
+            'adminLink'       => $this->adminLink,
         ];
 
         return $this->render($view, $data);
@@ -126,6 +139,7 @@ class BenefitsController extends AdminController
             'hash_id'     => $this->request->getPost('hash_id'),
             'name'        => $this->request->getPost('name'),
             'description' => $this->request->getPost('description'),
+            'include_in'  => $this->request->getPost('include_in') ? implode(',', $this->request->getPost('include_in')) : null,
             'status'      => $this->request->getPost('status'),
         ];
 
@@ -139,6 +153,11 @@ class BenefitsController extends AdminController
         if (! $this->benefitsModel->save($payload)) {
             return redirect()->back()->withInput()->with('error', lang('Bonfire.unknownError'));
         }
+
+        // Save many-to-many relationships
+        $bId = $benefitId ?: $this->benefitsModel->getInsertID();
+        $itemIds = $this->request->getPost('item_ids') ?: [];
+        $this->benefitsModel->saveItems((int) $bId, $itemIds);
 
         return redirect()->to($this->adminLink)->with('message', lang('Bonfire.resourceSaved', ['Benefit']));
     }
@@ -159,16 +178,13 @@ class BenefitsController extends AdminController
 
         $benefitTypes = [];
         if (! empty($benefit->id ?? null)) {
-            $benefitTypes = $this->benefitTypesModel
-                ->where('benefit_id', (int) $benefit->id)
-                ->orderBy('name', 'ASC')
-                ->findAll();
+            $benefitTypes = $this->benefitTypesModel->getByBenefitId((int) $benefit->id);
         }
 
         $data = [
-            'benefit'   => $benefit,
+            'benefit'      => $benefit,
             'benefitTypes' => $benefitTypes,
-            'adminLink' => $this->adminLink,
+            'adminLink'    => $this->adminLink,
         ];
 
         return $this->render($view, $data);
