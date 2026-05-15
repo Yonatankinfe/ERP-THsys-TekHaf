@@ -3,6 +3,33 @@
 <?php
     use Andegna\DateTime as EthiopianDateTime;
     use Andegna\Constants;
+
+    use Bonfire\Users\Models\UserModel;
+    $userModel = new UserModel();    
+
+
+        $currentUserId = intval(auth()->id());
+        $userForBlock = $userModel->find($currentUserId);
+
+        // Get user's groups for debugging
+        $userGroups = $userForBlock->getGroups();
+
+
+
+        $allowedGroups = [
+                'superadmin',
+                'general_manager',
+                ];
+
+        $hasAccess = false;
+        foreach ($allowedGroups as $allowedGroup) {
+            if ($userForBlock->inGroup($allowedGroup)) {
+                $hasAccess = true;
+                break;
+            }
+        }    
+
+
 ?>
 
 
@@ -34,7 +61,7 @@ if (!is_null($employee->id ?? null)) {
     </div>
 </x-page-head>
 
-<?php if ($isTerminatedEmployee && ! $canEditRestrictedFields): ?>
+<?php if ($isTerminatedEmployee && !$hasAccess): ?>
     <div class="alert alert-danger d-flex align-items-center gap-3 rounded-0 border-0 border-start border-4 border-danger shadow-sm mb-3" role="alert">
         <i class="bi bi-slash-circle fs-4 text-danger flex-shrink-0"></i>
         <div>
@@ -3303,7 +3330,17 @@ document.addEventListener('DOMContentLoaded', function() {
 </div>
 
     <x-button-container>
-        <x-button><?= lang('Hr.save') ?></x-button>
+        
+
+<?php if ($isTerminatedEmployee && !$hasAccess): ?>
+
+<button type="disabled" class="btn btn-primary btn-lg text-decoration-none px-4 rounded-pill" disabled>
+    Save (Locked)</button>
+<?php else: ?>
+<x-button><?= lang('Hr.save') ?></x-button>     
+
+<?php endif; ?>
+
     </x-button-container>
 
 </x-admin-box>
