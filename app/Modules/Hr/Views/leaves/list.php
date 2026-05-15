@@ -5,6 +5,7 @@ $userModel = new UserModel();
 // Determine viewer's role once — used throughout the view
 $user = auth()->user();
 $currentUserId = $user->id;
+
 $isGeneralManager = $user->inGroup('general_manager');
 $hasAllAccess     = $user->can('leaves.all_access');
 $isSuperAdmin     = $user->inGroup('superadmin');
