@@ -336,7 +336,7 @@ class PayrollSheetsModel extends Model
 
         $builder->select('ps.*, 
             u.first_name, u.last_name as father_name, e.grand_father_name,
-            e.tin_number, e.hire_date as employment_date, e.terminated_date, e.branch_id,
+            e.tin_number, e.hire_date as employment_date, e.terminated_date, e.pension_id_number, e.branch_id,
             br.branch_name,
             d.title as department_name,
             prepared.first_name as prepared_by_name, prepared.last_name as prepared_by_lastname,
