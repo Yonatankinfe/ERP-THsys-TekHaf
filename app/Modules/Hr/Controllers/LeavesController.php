@@ -625,7 +625,7 @@ class LeavesController extends AdminController
         }
     }
 
-    // --- Convert Excel serial date if needed ---
+    //  Convert Excel serial date if needed 
     public function excelDateToPhp($value) {
         if (is_numeric($value) && (int)$value > 0) {
             // Excel epoch starts 1899-12-30
@@ -1260,7 +1260,8 @@ class LeavesController extends AdminController
         $documents = $this->documentsModel->getDocumentsForLeave($leave->id);
 
         $employeeName = $user->first_name . ' ' . $user->last_name;
-
+        $approver = $this->userModel->getUserFullName($leave->approver_id);
+    
         helper('form');
 
         $view =  $this->viewPrefix . 'leaves/_show_leave';
@@ -1270,6 +1271,7 @@ class LeavesController extends AdminController
             'leaveType' => $leaveType,
             'employee' => $employee,
             'employeeName' => $employeeName,
+            'approver' => $approver,
             'documents' => $documents,
             'adminLink' => $this->adminLink,
         ];

@@ -74,6 +74,10 @@
                                 <p class="fw-medium mb-0"><?= esc($employeeName) ?></p>
                             </div>
                             <div class="col-md-6">
+                                <label class="small text-muted"><?= lang('Hr.approver') ?></label>
+                                <p class="fw-medium mb-0"><?= esc($approver ?? 'N/A') ?></p>
+                            </div>
+                            <div class="col-md-6">
                                 <label class="small text-muted"><?= lang('Hr.leaveType') ?></label>
                                 <p class="fw-medium mb-0"><?= esc($leaveType->name ?? 'N/A') ?></p>
                             </div>
