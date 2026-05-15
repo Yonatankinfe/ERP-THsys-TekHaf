@@ -1507,7 +1507,7 @@ class EmployeesController extends AdminController
         if ($employeeId !== null && ! $canEditRestrictedFields) {
             $postData['hire_date'] = $employee->hire_date;
             $postData['employment_status'] = $employee->employment_status;
-            $postData['basic_salary'] = $employee->basic_salary;
+            //$postData['basic_salary'] = $employee->basic_salary;
             $postData['position_salary'] = $employee->basic_salary;
             $postData['is_under_pension'] = $employee->is_under_pension;
             $postData['pension_rule_code'] = $employee->pension_rule_code;

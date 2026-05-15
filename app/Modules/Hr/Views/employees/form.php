@@ -330,7 +330,10 @@ if (!is_null($employee->id ?? null)) {
                     <label for="employment_status" class=""><?= lang('Hr.employmentStatus') ?></label><span class="text-danger">*</span>
                     <div class="line-input-group d-flex align-items-center border-bottom">
                         <i class="bi bi-person-check fs-5 text-secondary me-3"></i>
-                        <select class="form-select border-0 shadow-none px-0" id="employment_status" name="employment_status" @change="isTerminated = $event.target.value === 'terminated'">                            <?php $status = old('employment_status', $employee->employment_status ?? ''); ?>
+                        <select class="form-select border-0 shadow-none px-0" id="employment_status" name="employment_status" 
+                            @change="isTerminated = $event.target.value === 'terminated'"
+                            <?= ($isEdit && !$canEditRestrictedFields) ? 'style="pointer-events: none; background: transparent;" tabindex="-1"' : '' ?>>
+                            <?php $status = old('employment_status', $employee->employment_status ?? ''); ?>
                             <option value="" disabled <?= empty($status) ? 'selected' : '' ?>><?= lang('Hr.employmentStatus') ?></option>
                             <option value="probation" <?= $status == 'probation' ? 'selected' : '' ?>><?= lang('Hr.probation') ?></option>
                             <option value="active" <?= $status == 'active' ? 'selected' : '' ?>><?= lang('Hr.employmentStatusActive') ?></option>
@@ -339,9 +342,6 @@ if (!is_null($employee->id ?? null)) {
                             <option value="suspended" <?= $status == 'suspended' ? 'selected' : '' ?>><?= lang('Hr.employmentStatusSuspended') ?></option>
                         </select>
                     </div>
-                    <?php if ($isEdit && ! $canEditRestrictedFields): ?>
-                        <input type="hidden" name="employment_status" value="<?= esc(old('employment_status', $employee->employment_status ?? '')) ?>">
-                    <?php endif; ?>
                 </div>
 
                 <div class="col-12" x-show="isTerminated" x-transition:enter.duration.300ms x-cloak>
@@ -522,7 +522,7 @@ if (!is_null($employee->id ?? null)) {
                             class="form-control border-0 shadow-none px-0"
                             value="<?= esc($hireDate) ?>"
                             placeholder="<?= lang('Hr.selectDate') ?? 'YYYY-MM-DD' ?>"
-                            readonly> <!-- readonly is optional - Flatpickr handles it nicely -->
+                            readonly> 
 
 
                     </div>
@@ -1208,7 +1208,10 @@ if (!is_null($employee->id ?? null)) {
                     <label for="position_salary" class=""><?= lang('Hr.baseSalaryEtb') ?></label>
                     <div class="line-input-group d-flex align-items-center border-bottom">
                         <i class="bi bi-currency-dollar fs-5 text-secondary me-3"></i>
-                        <input type="number" step="0.01" class="form-control border-0 shadow-none px-0" id="position_salary" name="position_salary" value="<?= esc($positionSalaryValue) ?>" <?= $restrictedFieldAttrs ?> >
+                        <input type="number" step="0.01" class="form-control border-0 shadow-none px-0" 
+                            id="position_salary" name="position_salary" 
+                            value="<?= esc($positionSalaryValue) ?>"
+                            <?= ($isEdit && !$canEditRestrictedFields) ? 'readonly style="pointer-events: none; background: transparent;"' : '' ?>>
                     </div>
                 </div>
 
@@ -3417,30 +3420,26 @@ document.addEventListener('DOMContentLoaded', function() {
                 // Invalid/empty: Clear hidden
                 hiddenDob.value = '';
             }
-
+            <?php if (!$isEdit || $canEditRestrictedFields): ?>
             if (hireDateInput) {
                 flatpickr(hireDateInput, {
                     // Date format expected by your backend (YYYY-MM-DD)
                     dateFormat: "Y-m-d",
                     
-                    // ✅ DISABLE FUTURE DATES - last selectable day is TODAY
                     maxDate: "today",
                     
-                    // You can also set a minimum date if you want (example: 10 years ago)
-                    // minDate: "2015-01-01",   // ← uncomment & adjust if needed
+                    // minDate: "2015-01-01",   
                     
-                    // Nice UX options
-                    allowInput: true,           // user can type the date manually
-                    altInput: true,             // shows a more readable format to the user
-                    altFormat: "d M Y",         // e.g. "15 Apr 2025"
-                    disableMobile: true,        // forces desktop calendar on mobile (better UX)
-                    
-                    // Optional: default to today when creating a new employee
+                    allowInput: true,         
+                    altInput: true,            
+                    altFormat: "d M Y",         
+                    disableMobile: true,        
                     defaultDate: hireDateInput.value || null,
                     
                     });
 
                 }
+                <?php endif; ?>
 
 
             // Listen to all three selects

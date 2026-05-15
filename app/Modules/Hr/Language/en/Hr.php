@@ -511,6 +511,7 @@ return [
     'yearlyBreakdown' => 'Yearly breakdown',
     'draft' => 'Draft',
     'about' => 'About',
+    'totalDays' => 'Total days',
     'approvedBy' => 'Approved by',
     'approvedAt' => 'Approved at',
     'anyStatus' => 'Any status',
