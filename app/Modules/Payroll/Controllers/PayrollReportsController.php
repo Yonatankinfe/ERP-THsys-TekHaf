@@ -2398,7 +2398,7 @@ private function exportPension($sheet, $sheets, $period)
             $sn,
             $s->tin_number ?? '',
             strtoupper(trim((string) ($s->first_name ?? '') . ' ' . (string) ($s->father_name ?? '') . ' ' . (string) ($s->grand_father_name ?? ''))),
-            $s->employee_code ?? '', // PID
+            $s->pension_id_number ?? '', // PID
             $hireDate,
             $terminationDate,
             $basicSalary,
