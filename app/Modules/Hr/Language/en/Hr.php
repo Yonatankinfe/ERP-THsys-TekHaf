@@ -19,6 +19,7 @@ return [
     'livePreview' => 'Live preview',
     'print' => 'Print',
     'ledger' => 'Ledger',
+    'approver' => 'Approver',
     'import'=> 'Import',
     'cancel'=> 'Cancel',
     'exportEmplyeeList' => 'Export employee list',
