@@ -1062,38 +1062,9 @@ class SalesInvoicesController extends AdminController
             asort($groups);
 
             $searchTerm = $this->request->getGet('term');
-            // $searchTerm = $this->request->getPost('company_name');
             $clientModel = new ClientModel();
-
-            if (
-                $user->inGroup(
-                    'admin',
-                    'superadmin',
-                    'marketing',
-                    'finance',
-                    'financemanager',
-                )
-            ) {
-                // Search clients matching the term
-                $clients = $clientModel
-                    ->like('title', $searchTerm)
-                    ->orLike('tin', $searchTerm)
-                    ->orLike('phone', $searchTerm)
-                    ->orLike('primary_email', $searchTerm)
-                    ->orderBy('title', 'ASC')
-                    ->findAll(10); // Limit to 10 results
-            } else {
-                // Search clients matching the term
-                $clients = $clientModel
-                    ->where('user_id', $userId)
-                    ->groupStart()
-                    ->like('title', $searchTerm)
-                    ->orLike('tin', $searchTerm)
-                    ->orLike('phone', $searchTerm)
-                    ->groupEnd()
-                    ->orderBy('title', 'ASC')
-                    ->findAll(10); // Limit to 10 results
-            }
+                
+            $clients = $clientModel->searchForAutocomplete($searchTerm);
 
             // Prepare response data
             $data = [];
