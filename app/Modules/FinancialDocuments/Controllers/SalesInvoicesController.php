@@ -361,8 +361,10 @@ class SalesInvoicesController extends AdminController
             !$user->inGroup(
                 'admin',
                 'superadmin',
-                'finance',
                 'financemanager',
+                'finance',
+                'senior_finance_officer',
+                'junior_finance_officer',
             ) &&
             !$itsMe
         ) {
