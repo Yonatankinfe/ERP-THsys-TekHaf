@@ -361,8 +361,10 @@ class SalesInvoicesController extends AdminController
             !$user->inGroup(
                 'admin',
                 'superadmin',
-                'finance',
                 'financemanager',
+                'finance',
+                'senior_finance_officer',
+                'junior_finance_officer',
             ) &&
             !$itsMe
         ) {
@@ -1055,15 +1057,12 @@ class SalesInvoicesController extends AdminController
             $userId = auth()->id();
 
             $users = new UserModel();
-
             $user = $users->find($userId);
-
             $groups = setting('AuthGroups.groups');
             asort($groups);
 
             $searchTerm = $this->request->getGet('term');
-            $clientModel = new ClientModel();
-                
+            $clientModel = new ClientModel();                
             $clients = $clientModel->searchForAutocomplete($searchTerm);
 
             // Prepare response data
