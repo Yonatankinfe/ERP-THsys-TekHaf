@@ -170,6 +170,7 @@ class LeaveBalanceModel extends Model
             ->getResult();
     }
 
+    
 
     /**
      * Reject a renewal request
