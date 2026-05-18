@@ -151,6 +151,7 @@ class LeaveBalanceModel extends Model
             ->select(
                 'lb.id, lb.hash_id,lb.current_balance, lb.note, lb.status, ' .
                 'e.id as employee_id, ' .
+                'e.employment_status, ' .
                 'u.first_name, u.last_name, ' .
                 'CONCAT(u.first_name, " ", u.last_name) as full_name, ' .
                 'p.title as position_title'

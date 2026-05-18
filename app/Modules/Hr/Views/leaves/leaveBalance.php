@@ -4,7 +4,7 @@
     <div class="row align-items-center">
         <a href="<?= $adminLink ?>" class="back">&larr; <?= lang('Hr.leaveTitle') ?></a>
         <div class="col">
-            <h2><?= lang('Hr.balance') ?></h2> 
+            <h2><?= lang('Hr.manageBalance') ?></h2> 
     
         </div>
         <?php if (auth()->user()->can('employees.create') || 
@@ -139,6 +139,7 @@ if (!empty($employees)) {
                             <th class="px-3 py-2"><?= lang('Hr.employeeCode') ?? 'Code' ?></th>
                             <th class="px-3 py-2"><?= lang('Hr.jobTitle') ?? 'Position' ?></th>
                             <th class="px-3 py-2"><?= lang('Hr.hiredDate') ?? 'Hired Date' ?></th>
+                            <th class="px-3 py-2"><?= lang('Hr.status') ?? 'Status' ?></th>
                             <th class="px-3 py-2 text-end"><?= lang('Hr.actions') ?? 'Actions' ?></th>
                         </tr>
                     </thead>
@@ -174,6 +175,7 @@ if (!empty($employees)) {
                                             <?= esc($emp->position_title ?? '') ?>
                                         </span>
                                     </td>
+                                    
                                     <td class="px-3 py-2 fw-medium" data-code="<?= esc($emp->employee_code ?? '') ?>">
                                         <?= esc($emp->employee_code ?? 'N/A') ?>
                                     </td>
@@ -183,6 +185,27 @@ if (!empty($employees)) {
                                     <td class="px-3 py-2">
                                         <div class="fw-medium"><?= $formattedHireDate ?></div>
                                     </td>
+                                    
+                                    <?php
+                                        $status = $emp->employment_status ?? 'N/A';
+                                        $statusClass = 'badge rounded-pill bg-secondary';
+                                        switch (strtolower(trim($status))) {
+                                            case 'active':
+                                                $statusClass = 'badge rounded-pill bg-success';
+                                                break;
+                                            case 'terminated':
+                                                $statusClass = 'badge rounded-pill bg-danger';
+                                                break;
+                                            case 'probation':
+                                            case 'probationary':
+                                                $statusClass = 'badge rounded-pill bg-info';
+                                                break;
+                                        }
+                                    ?>
+                                    <td class="px-3 py-2 fw-medium" data-code="<?= esc($emp->employee_code ?? '') ?>">
+                                        <span class="<?= esc($statusClass) ?>"><?= esc(strtoupper($status)) ?></span>
+                                    </td>
+                                    
                                     <td class="text-end px-3 py-2">
                                         <div class="dropdown">
                                             <button class="btn btn-sm btn-light" type="button" id="actionDropdown<?= esc($emp->id) ?>" data-bs-toggle="dropdown" aria-expanded="false">
@@ -390,6 +413,7 @@ if (!empty($employees)) {
                             <th class="px-3 py-2"><?= lang('Hr.position') ?></th>
                             <th class="px-3 py-2 text-center"><?= lang('Hr.currentBalance') ?></th>
                             <th class="px-3 py-2"><?= lang('Hr.note') ?></th>
+                            <th class="px-3 py-2"><?= lang('Hr.status') ?></th>
                             <th class="px-3 py-2 text-end"><?= lang('Hr.actions') ?></th>
                         </tr>
                     </thead>
@@ -426,6 +450,25 @@ if (!empty($employees)) {
                                 </td>
                                 <td class="px-3 py-2 text-muted small">
                                     <?= esc($balance->note ?? '—') ?>
+                                </td>
+                                <td class="px-3 py-2" data-status="<?= esc($balance->employment_status ?? 'N/A') ?>">
+                                    <?php
+                                        $status = $balance->employment_status ?? 'N/A';
+                                        $statusClass = 'badge rounded-pill bg-secondary';
+                                        switch (strtolower(trim($status))) {
+                                            case 'active':
+                                                $statusClass = 'badge rounded-pill bg-success';
+                                                break;
+                                            case 'terminated':
+                                                $statusClass = 'badge rounded-pill bg-danger';
+                                                break;
+                                            case 'probation':
+                                            case 'probationary':
+                                                $statusClass = 'badge rounded-pill bg-info';
+                                                break;
+                                        }
+                                    ?>
+                                    <span class="<?= esc($statusClass) ?>"><?= esc(strtoupper($status)) ?></span>
                                 </td>
                                 <td class="text-end px-3 py-2">
                                     <div class="dropdown">
