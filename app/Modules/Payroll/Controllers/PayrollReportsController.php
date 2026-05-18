@@ -1233,7 +1233,7 @@ class PayrollReportsController extends AdminController
         exit;
     }
 
-    private function exportPayrollSheet($sheet, $sheets, $period)
+private function exportPayrollSheet($sheet, $sheets, $period)
 {
     $db = \Config\Database::connect();
 
@@ -1641,7 +1641,60 @@ class PayrollReportsController extends AdminController
         ->getNumberFormat()
         ->setFormatCode('@');
     $this->applyTableGrid($sheet, $startRow, $endRow, 1, count($headers));
-    $this->autoSizeColumns($sheet, 1, count($headers));
+    
+    // OPTIMIZED COLUMN WIDTHS FOR PRINTING ON ONE LANDSCAPE PAGE
+    $totalColumns = count($headers);
+    
+    $sheet->getPageSetup()
+        ->setOrientation(\PhpOffice\PhpSpreadsheet\Worksheet\PageSetup::ORIENTATION_LANDSCAPE)
+        ->setFitToWidth(1)
+        ->setFitToHeight(0);
+    
+    $sheet->getPageMargins()
+        ->setTop(0.5)
+        ->setBottom(0.5)
+        ->setLeft(0.25)
+        ->setRight(0.25);
+    
+   
+    $availableWidth = 270;
+    $optimalWidth = max(8, floor($availableWidth / $totalColumns));
+    
+    for ($col = 1; $col <= $totalColumns; $col++) {
+        $colLetter = $this->columnLetterFromIndex($col);
+        $sheet->getColumnDimension($colLetter)->setWidth($optimalWidth);
+    }
+    
+    $customWidths = [
+        'A' => 5,   
+        'B' => 20,
+        'C' => 14,  
+        'D' => 14,  
+        'H' => 8,   
+        'I' => 10,  
+    ];
+    
+    $benefitStartLetter = $this->columnLetterFromIndex(14); // Column N
+    for ($i = 0; $i < count($benefitGroupCols); $i++) {
+        $colLetter = $this->columnLetterFromIndex(14 + $i);
+        $customWidths[$colLetter] = 12;
+    }
+    
+    foreach ($customWidths as $column => $width) {
+        $sheet->getColumnDimension($column)->setWidth($width);
+    }
+    
+    $sheet->getStyle('A' . $startRow . ':' . $lastCol . $endRow)
+        ->getAlignment()
+        ->setWrapText(true);
+    
+    $sheet->getStyle('A' . $startRow . ':' . $lastCol . $endRow)
+        ->getFont()
+        ->setSize(9);
+    
+    $sheet->getStyle($startRow . ':' . ($startRow + 1))
+        ->getFont()
+        ->setSize(10);
 }
 
     private function exportBankSummary($sheet, $sheets, $period, $employeeBanks)
