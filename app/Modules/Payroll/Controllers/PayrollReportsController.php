@@ -2068,6 +2068,8 @@ private function exportPayrollSheet($sheet, $sheets, $period)
 
         $headers[] = 'Taxable Income';
         $headers[] = 'Income Tax';
+        $headers[] = 'Other Deductions';
+        $headers[] = 'Net Pay';
 
         $startRow = $this->applyExportTemplate($sheet, 'Income Tax', $period, count($headers));
         $this->writeTableHeaders($sheet, $headers, $startRow);
@@ -2140,6 +2142,8 @@ private function exportPayrollSheet($sheet, $sheets, $period)
         $grandTotals = [
             'taxable_income' => 0.0,
             'income_tax'     => 0.0,
+            'other_deductions'=> 0.0,
+            'net_pay'        => 0.0,
             'benefits_groups' => $benefitGroupTotalsTemplate,
         ];
 
@@ -2161,6 +2165,8 @@ private function exportPayrollSheet($sheet, $sheets, $period)
                     }
                     $sheet->setCellValue($this->columnLetterFromIndex($colIdx) . $row, $branchTotals['taxable_income']);
                     $sheet->setCellValue($this->columnLetterFromIndex($colIdx + 1) . $row, $branchTotals['income_tax']);
+                    $sheet->setCellValue($this->columnLetterFromIndex($colIdx + 2) . $row, $branchTotals['other_deductions']);
+                    $sheet->setCellValue($this->columnLetterFromIndex($colIdx + 3) . $row, $branchTotals['net_pay']);
 
                     $sheet->getStyle('A' . $row . ':' . $lastCol . $row)->getFont()->setBold(true);
                     $sheet->getStyle('A' . $row . ':' . $lastCol . $row)->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)->getStartColor()->setARGB('FFF2F2F2');
@@ -2173,6 +2179,8 @@ private function exportPayrollSheet($sheet, $sheets, $period)
                 $branchTotals = [
                     'taxable_income' => 0.0,
                     'income_tax'     => 0.0,
+                    'other_deductions'=> 0.0,
+                    'net_pay'        => 0.0,
                     'benefits_groups' => $benefitGroupTotalsTemplate,
                 ];
                 $row++;
@@ -2180,6 +2188,8 @@ private function exportPayrollSheet($sheet, $sheets, $period)
 
             $taxableIncome = (float) ($s->taxable_income ?? 0);
             $incomeTax = (float) ($s->income_tax ?? 0);
+            $otherDeductions = (float) ($s->other_deductions ?? 0);
+            $netPay = (float) ($s->net_pay ?? 0);
             
             $hireDate = !empty($s->employment_date) ? date('d/m/Y', strtotime($s->employment_date)) : '';
             $terminationDate = !empty($s->terminated_date) ? date('d/m/Y', strtotime($s->terminated_date)) : '';
@@ -2192,6 +2202,8 @@ private function exportPayrollSheet($sheet, $sheets, $period)
             if (is_array($branchTotals)) {
                 $branchTotals['taxable_income'] += $taxableIncome;
                 $branchTotals['income_tax'] += $incomeTax;
+                $branchTotals['other_deductions'] += $otherDeductions;
+                $branchTotals['net_pay'] += $netPay;
                 foreach ($benefitGroupCols as $groupCol) {
                     $gid = (int) ($groupCol['id'] ?? 0);
                     $branchTotals['benefits_groups'][$gid] += (float) ($benefitGroupsForSheet[$gid] ?? 0);
@@ -2200,6 +2212,8 @@ private function exportPayrollSheet($sheet, $sheets, $period)
 
             $grandTotals['taxable_income'] += $taxableIncome;
             $grandTotals['income_tax'] += $incomeTax;
+            $grandTotals['other_deductions'] += $otherDeductions;
+            $grandTotals['net_pay'] += $netPay;
             foreach ($benefitGroupCols as $groupCol) {
                 $gid = (int) ($groupCol['id'] ?? 0);
                 $grandTotals['benefits_groups'][$gid] += (float) ($benefitGroupsForSheet[$gid] ?? 0);
@@ -2222,6 +2236,8 @@ private function exportPayrollSheet($sheet, $sheets, $period)
 
             $rowData[] = $taxableIncome;
             $rowData[] = $incomeTax;
+            $rowData[] = $otherDeductions;
+            $rowData[] = $netPay;
 
             $sheet->fromArray($rowData, null, 'A' . $row);
 
@@ -2248,6 +2264,8 @@ private function exportPayrollSheet($sheet, $sheets, $period)
             }
             $sheet->setCellValue($this->columnLetterFromIndex($colIdx) . $row, $branchTotals['taxable_income']);
             $sheet->setCellValue($this->columnLetterFromIndex($colIdx + 1) . $row, $branchTotals['income_tax']);
+            $sheet->setCellValue($this->columnLetterFromIndex($colIdx + 2) . $row, $branchTotals['other_deductions']);
+            $sheet->setCellValue($this->columnLetterFromIndex($colIdx + 3) . $row, $branchTotals['net_pay']);
 
             $sheet->getStyle('A' . $row . ':' . $lastCol . $row)->getFont()->setBold(true);
             $sheet->getStyle('A' . $row . ':' . $lastCol . $row)->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)->getStartColor()->setARGB('FFF2F2F2');
@@ -2267,6 +2285,8 @@ private function exportPayrollSheet($sheet, $sheets, $period)
         }
         $sheet->setCellValue($this->columnLetterFromIndex($colIdx) . $row, $grandTotals['taxable_income']);
         $sheet->setCellValue($this->columnLetterFromIndex($colIdx + 1) . $row, $grandTotals['income_tax']);
+        $sheet->setCellValue($this->columnLetterFromIndex($colIdx + 2) . $row, $grandTotals['other_deductions']);
+        $sheet->setCellValue($this->columnLetterFromIndex($colIdx + 3) . $row, $grandTotals['net_pay']);
         
         $sheet->getStyle('A' . $row . ':' . $lastCol . $row)->getFont()->setBold(true);
 
@@ -2283,6 +2303,8 @@ private function exportPayrollSheet($sheet, $sheets, $period)
         }
         $moneyCols[] = $this->columnLetterFromIndex($colIdx);
         $moneyCols[] = $this->columnLetterFromIndex($colIdx + 1);
+        $moneyCols[] = $this->columnLetterFromIndex($colIdx + 2);
+        $moneyCols[] = $this->columnLetterFromIndex($colIdx + 3);
 
         $this->applyMoneyNumberFormats($sheet, $startRow + 1, $endRow, $moneyCols);
         $this->applyTableGrid($sheet, $startRow, $endRow, 1, count($headers));
@@ -2310,7 +2332,7 @@ private function exportPension($sheet, $sheets, $period)
         $benefitGroupTotalsTemplate[(int) $groupCol['id']] = 0.0;
     }
 
-    $headers = ['#', 'Employee TIN', 'Employee Full Name', 'PID', 'Start Date', 'End Date', 'Basic Salary'];
+    $headers = ['#', 'Employee TIN', 'Employee Full Name', 'PID', 'Start Date', 'End Date', 'Basic Salary', 'Employee Amount', 'Employer Amount', 'Total Amount'];
     
     foreach ($benefitGroupCols as $groupCol) {
         $headers[] = $groupCol['label'];
@@ -2382,6 +2404,9 @@ private function exportPension($sheet, $sheets, $period)
     $branchTotals = null;
     $grandTotals = [
         'basic_salary' => 0.0,
+        'employee_amount' => 0.0,
+        'employer_amount' => 0.0,
+        'total_amount' => 0.0,
         'benefits_groups' => $benefitGroupTotalsTemplate,
     ];
 
@@ -2395,8 +2420,11 @@ private function exportPension($sheet, $sheets, $period)
                 $sheet->mergeCells('A' . $row . ':B' . $row);
                 $sheet->setCellValue('A' . $row, 'SUBTOTAL');
                 $sheet->setCellValue('G' . $row, $branchTotals['basic_salary']);
+                $sheet->setCellValue('H' . $row, $branchTotals['employee_amount']);
+                $sheet->setCellValue('I' . $row, $branchTotals['employer_amount']);
+                $sheet->setCellValue('J' . $row, $branchTotals['total_amount']);
                 
-                $colIdx = 8;
+                $colIdx = 11;
                 foreach ($benefitGroupCols as $groupCol) {
                     $gid = (int) ($groupCol['id'] ?? 0);
                     $sheet->setCellValue($this->columnLetterFromIndex($colIdx) . $row, $branchTotals['benefits_groups'][$gid]);
@@ -2413,6 +2441,9 @@ private function exportPension($sheet, $sheets, $period)
             $currentBranch = $branchLabel;
             $branchTotals = [
                 'basic_salary' => 0.0,
+                'employee_amount' => 0.0,
+                'employer_amount' => 0.0,
+                'total_amount' => 0.0,
                 'benefits_groups' => $benefitGroupTotalsTemplate,
             ];
             $row++;
@@ -2435,6 +2466,9 @@ private function exportPension($sheet, $sheets, $period)
 
         if (is_array($branchTotals)) {
             $branchTotals['basic_salary'] += $basicSalary;
+            $branchTotals['employee_amount'] += $empAmount;
+            $branchTotals['employer_amount'] += $emprAmount;
+            $branchTotals['total_amount'] += ($empAmount + $emprAmount);
             foreach ($benefitGroupCols as $groupCol) {
                 $gid = (int) ($groupCol['id'] ?? 0);
                 $branchTotals['benefits_groups'][$gid] += (float) ($benefitGroupsForSheet[$gid] ?? 0);
@@ -2442,6 +2476,9 @@ private function exportPension($sheet, $sheets, $period)
         }
 
         $grandTotals['basic_salary'] += $basicSalary;
+        $grandTotals['employee_amount'] += $empAmount;
+        $grandTotals['employer_amount'] += $emprAmount;
+        $grandTotals['total_amount'] += ($empAmount + $emprAmount);
         foreach ($benefitGroupCols as $groupCol) {
             $gid = (int) ($groupCol['id'] ?? 0);
             $grandTotals['benefits_groups'][$gid] += (float) ($benefitGroupsForSheet[$gid] ?? 0);
@@ -2455,6 +2492,9 @@ private function exportPension($sheet, $sheets, $period)
             $hireDate,
             $terminationDate,
             $basicSalary,
+            $empAmount,
+            $emprAmount,
+            $empAmount + $emprAmount,
         ];
 
         foreach ($benefitGroupCols as $groupCol) {
@@ -2479,8 +2519,11 @@ private function exportPension($sheet, $sheets, $period)
         $sheet->mergeCells('A' . $row . ':B' . $row);
         $sheet->setCellValue('A' . $row, 'SUBTOTAL');
         $sheet->setCellValue('G' . $row, $branchTotals['basic_salary']);
+        $sheet->setCellValue('H' . $row, $branchTotals['employee_amount']);
+        $sheet->setCellValue('I' . $row, $branchTotals['employer_amount']);
+        $sheet->setCellValue('J' . $row, $branchTotals['total_amount']);
         
-        $colIdx = 8;
+        $colIdx = 11;
         foreach ($benefitGroupCols as $groupCol) {
             $gid = (int) ($groupCol['id'] ?? 0);
             $sheet->setCellValue($this->columnLetterFromIndex($colIdx) . $row, $branchTotals['benefits_groups'][$gid]);
@@ -2497,8 +2540,11 @@ private function exportPension($sheet, $sheets, $period)
     $sheet->mergeCells('A' . $row . ':B' . $row);
     $sheet->setCellValue('A' . $row, 'GRAND TOTAL');
     $sheet->setCellValue('G' . $row, $grandTotals['basic_salary']);
+    $sheet->setCellValue('H' . $row, $grandTotals['employee_amount']);
+    $sheet->setCellValue('I' . $row, $grandTotals['employer_amount']);
+    $sheet->setCellValue('J' . $row, $grandTotals['total_amount']);
     
-    $colIdx = 8;
+    $colIdx = 11;
     foreach ($benefitGroupCols as $groupCol) {
         $gid = (int) ($groupCol['id'] ?? 0);
         $sheet->setCellValue($this->columnLetterFromIndex($colIdx) . $row, $grandTotals['benefits_groups'][$gid]);
@@ -2512,8 +2558,8 @@ private function exportPension($sheet, $sheets, $period)
         ->getNumberFormat()
         ->setFormatCode('@');
 
-    $moneyCols = ['G'];
-    $colIdx = 8;
+    $moneyCols = ['G', 'H', 'I', 'J'];
+    $colIdx = 11;
     foreach ($benefitGroupCols as $groupCol) {
         $moneyCols[] = $this->columnLetterFromIndex($colIdx);
         $colIdx++;
