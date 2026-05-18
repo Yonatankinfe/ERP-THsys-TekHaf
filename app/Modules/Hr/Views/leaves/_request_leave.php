@@ -200,6 +200,8 @@
     //  Working Day Config 
     const workingDays  = <?= json_encode($workingDays) ?>;
     const holidayDates = <?= json_encode($holidayDates ?? []) ?>;
+    const halfDaySettings = <?= json_encode($halfDaySettings ?? []) ?>;
+
 
     const dayNameToIndex = {
         'Sun': 0, 'Mon': 1, 'Tue': 2, 'Wed': 3,
@@ -215,9 +217,8 @@
     }
 
     /**
-     * Count full working days between two dates (inclusive).
-     * For half-day leaves the calendar span is the same 1 day,
-     * so we always count full days here — the "half" is just a label.
+     * Count working days between two dates (inclusive).
+     * A day configured as half-day in halfDaySettings counts as 0.5.
      */
     function countWorkingDays(startDate, endDate) {
         if (!startDate || !endDate) return 0;
@@ -226,26 +227,44 @@
         current.setHours(0, 0, 0, 0);
         const end = new Date(endDate);
         end.setHours(0, 0, 0, 0);
+
+        const dayIndexToCode = {
+            0: 'Sun', 1: 'Mon', 2: 'Tue', 3: 'Wed',
+            4: 'Thu', 5: 'Fri', 6: 'Sat'
+        };
+
         while (current <= end) {
-            if (!isDisabledDate(current)) count++;
+            if (!isDisabledDate(current)) {
+                const dayCode = dayIndexToCode[current.getDay()];
+                const isHalf  = halfDaySettings[dayCode]?.is_half_day === true;
+                count += isHalf ? 0.5 : 1;
+            }
             current.setDate(current.getDate() + 1);
         }
         return count;
     }
 
     /**
-     * Add N *full* working days to a start date.
-     * For half-day values (e.g. 1.5) we ceil so the end date spans
-     * the correct number of calendar days.
+     * Advance from startDate by exactly `daysToAdd` working-day units,
+     * where half-day days contribute 0.5 per calendar day.
      */
     function addWorkingDays(startDate, daysToAdd) {
-        let date  = new Date(startDate);
+        let date      = new Date(startDate);
         date.setHours(0, 0, 0, 0);
-        let added = 0;
-        const fullDays = Math.ceil(daysToAdd);   // 1.5 → 2, 0.5 → 1
-        while (added < fullDays) {
+        let remaining = daysToAdd;
+
+        const dayIndexToCode = {
+            0: 'Sun', 1: 'Mon', 2: 'Tue', 3: 'Wed',
+            4: 'Thu', 5: 'Fri', 6: 'Sat'
+        };
+
+        while (remaining > 0) {
             date.setDate(date.getDate() + 1);
-            if (!isDisabledDate(date)) added++;
+            if (!isDisabledDate(date)) {
+                const dayCode  = dayIndexToCode[date.getDay()];
+                const isHalf   = halfDaySettings[dayCode]?.is_half_day === true;
+                remaining     -= isHalf ? 0.5 : 1;
+            }
         }
         return date;
     }
@@ -305,7 +324,32 @@
         onChange() { updateDateCalculation(); }
     });
 
-    //  Auto-fill end & return dates 
+    /**
+     * Walk forward from startDate, accumulating working-day units (0.5 for half-days),
+     * and return the date where the total exactly reaches `totalDays`.
+     */
+    function getEndDate(startDate, totalDays) {
+        const dayIndexToCode = {
+            0: 'Sun', 1: 'Mon', 2: 'Tue', 3: 'Wed',
+            4: 'Thu', 5: 'Fri', 6: 'Sat'
+        };
+        let current     = new Date(startDate);
+        current.setHours(0, 0, 0, 0);
+        let accumulated = 0;
+
+        while (true) {
+            if (!isDisabledDate(current)) {
+                const dayCode      = dayIndexToCode[current.getDay()];
+                const contribution = halfDaySettings[dayCode]?.is_half_day === true ? 0.5 : 1;
+                accumulated        = Math.round((accumulated + contribution) * 100) / 100; // avoid float drift
+                if (accumulated >= totalDays) return current;
+            }
+            const next = new Date(current);
+            next.setDate(next.getDate() + 1);
+            current = next;
+        }
+    }
+
     function autoFillEndAndReturn() {
         const days  = parseFloat(daysNeeded.value);
         if (isNaN(days) || days < 0.5) return;
@@ -313,20 +357,7 @@
         const start = startDatePicker.selectedDates[0];
         if (!start) return;
 
-        let end;
-
-        if (days <= 0.5) {
-            // 0.5 day  → start === end (half of first day)
-            end = new Date(start);
-        } else if (days % 1 === 0.5) {
-            // e.g. 1.5, 2.5, 3.5 → full days part + half day on last
-            // Span = Math.ceil(days) calendar working days from start
-            end = addWorkingDays(start, days - 1);   // ceil handles the .5
-        } else {
-            // Whole number of days: end = start + (days-1) working days
-            end = days === 1 ? new Date(start) : addWorkingDays(start, days - 1);
-        }
-
+        const end = getEndDate(start, days);  // ← always exact now
         endDatePicker.setDate(end);
         returnDatePicker.setDate(nextWorkingDay(end));
     }
@@ -336,13 +367,13 @@
         const startVal = startDatePicker.element.value;
         const endVal   = endDatePicker.element.value;
 
-        const dateInfoEl  = document.getElementById('dateInfo');
-        const calcDaysEl  = document.getElementById('calcDays');
-        const dayStatusEl = document.getElementById('dayStatus');
+        const dateInfoEl   = document.getElementById('dateInfo');
+        const calcDaysEl   = document.getElementById('calcDays');
+        const dayStatusEl  = document.getElementById('dayStatus');
         const halfDayBadge = document.getElementById('halfDayBadge');
 
-        const daysValue   = parseFloat(daysNeeded.value) || 0;
-        const isHalfDay   = (daysValue % 1 === 0.5);
+        const daysValue = parseFloat(daysNeeded.value) || 0;
+        const isHalfDay = (daysValue % 1 === 0.5);
 
         // Show/hide half-day badge
         halfDayBadge.style.display = isHalfDay ? 'block' : 'none';
@@ -354,25 +385,24 @@
             return;
         }
 
-        // Working days that the calendar span covers
-        const calcDays    = countWorkingDays(new Date(startVal), new Date(endVal));
-        // How many full calendar days the requested leave needs
-        const requiredSpan = Math.ceil(daysValue);   // 1.5 → 2, 2.0 → 2, 0.5 → 1
+        const calcDays     = countWorkingDays(new Date(startVal), new Date(endVal));
+        const diff         = Math.round((calcDays - daysValue) * 100) / 100; // avoid float drift
+        const isExact      = Math.abs(diff) < 0.01;
 
-        calcDaysEl.textContent    = isHalfDay
-            ? `${calcDays} day(s) span (${daysValue} days requested — last/only day is a half day)`
-            : calcDays;
+        // Always show "X of Y days" so the user sees both numbers
+        calcDaysEl.textContent = `${calcDays} of ${daysValue} day(s)`;
         dayStatusEl.style.display = 'inline';
 
-        if (calcDays > requiredSpan) {
-            dayStatusEl.innerHTML = ` (Exceeds by ${calcDays - requiredSpan} day(s) — adjust dates or days needed)`;
-            dayStatusEl.className = 'text-danger fw-bold';
-        } else if (calcDays === requiredSpan) {
-            dayStatusEl.innerHTML = ' <span class="text-success">✓ Matches required span</span>';
-            dayStatusEl.className = 'text-success fw-bold';
+        if (isExact) {
+            dayStatusEl.innerHTML = ' <span class="text-success fw-semibold">✓ Correct</span>';
+            dayStatusEl.className = '';
+        } else if (diff > 0) {
+            dayStatusEl.innerHTML = ` <span class="text-danger fw-semibold">↑ ${diff} day(s) over — shorten the date range</span>`;
+            dayStatusEl.className = '';
         } else {
-            dayStatusEl.innerHTML = ` (${requiredSpan - calcDays} day(s) short)`;
-            dayStatusEl.className = 'text-warning fw-bold';
+            const short = Math.abs(diff);
+            dayStatusEl.innerHTML = ` <span class="text-warning fw-semibold">↓ ${short} day(s) short — extend the end date</span>`;
+            dayStatusEl.className = '';
         }
 
         dateInfoEl.style.display = 'block';
@@ -420,7 +450,7 @@
             const calcDays     = countWorkingDays(new Date(startVal), new Date(endVal));
             const requiredSpan = Math.ceil(daysValue);
             if (calcDays > requiredSpan) {
-                confirmBtn.disabled = true;   // ← BUG FIX: was incorrectly `false`
+                confirmBtn.disabled = false;  
                 return;
             }
         }

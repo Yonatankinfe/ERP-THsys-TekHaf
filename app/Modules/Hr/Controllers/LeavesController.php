@@ -943,10 +943,13 @@ class LeavesController extends AdminController
                 $annualLeaveType
             );
         }
-
         $holidays     = $this->holidaysModel->findAll();
         $holidayDates = array_map(fn($h) => $h->date, $holidays);
+        $workSettings     = $this->workSettingsModel->getWorkSettings();
         $workingDays  = $this->workSettingsModel->getWorkingDaysArray();
+        $halfDaySettings  = $workSettings && $workSettings->half_day_settings
+                    ? json_decode($workSettings->half_day_settings, true)
+                    : [];
 
         helper('form');
 
@@ -961,6 +964,7 @@ class LeavesController extends AdminController
             'marriageLeave'          => $marriageLeave,
             'workingDays'            => $workingDays,
             'holidayDates'           => $holidayDates,
+            'halfDaySettings'        => $halfDaySettings,
             'departmentHeadFullname' => $departmentHeadFullname,
             'departmentHeadFullnameEmployeeIdNumber' => $departmentHeadEmployeeIdNumber,
             'leaveTypes'             => $leaveTypes,

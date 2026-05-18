@@ -552,6 +552,8 @@ return [
     'type' => 'Type',
     'houseNo' => 'House no',
     'reason' => 'Reason',
+    'myBalance' => 'My balance',
+    'manageBalance' => 'Manage balance',
     'employeeName' => 'Employee name',
     'leaveRequestSaveToDraft' => 'Leave request saved as a draft successfully',
     'needApproverMessage'=>'Approver needed',

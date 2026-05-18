@@ -38,10 +38,17 @@ $fullControlGroup = $isSuperAdmin || $isAdmin || $isCeo || $isHrManager || $isGe
                     <?= lang('Hr.applicationForm') ?>
                 </button>
                 
-                <?php if (auth()->user()->inGroup('superadmin') || auth()->user()->inGroup('admin') || auth()->user()->inGroup('ceo') || auth()->user()->inGroup('hr_manager') || auth()->user()->inGroup('general_manager')): ?>
+                <?php if (auth()->user()->inGroup('superadmin') || 
+                          auth()->user()->inGroup('admin') || 
+                          auth()->user()->inGroup('ceo') || 
+                          auth()->user()->inGroup('hr_manager') || 
+                          auth()->user()->inGroup('general_manager') || 
+                          auth()->user()->inGroup('hr_officer') 
+                    ): ?>
                     <a href="<?= $adminLink . 'addLeaveBalance/' ?>" class="btn btn-outline-primary d-flex align-items-center gap-2" role="button">
                         <i data-lucide="plus-circle" class="w-4 h-4"></i>
-                        <?= lang('Hr.balance') ?>
+                        <?= lang('Hr.manageBalance') ?>
+
                     </a>
                     <a href="<?= $adminLink . 'show/' ?>" class="btn btn-outline-primary d-flex align-items-center gap-2" role="button">
                         <i data-lucide="eye" class="w-4 h-4"></i>
@@ -177,7 +184,7 @@ $fullControlGroup = $isSuperAdmin || $isAdmin || $isCeo || $isHrManager || $isGe
             <button class="nav-link fw-normal" id="balance-tab"
                     data-bs-toggle="tab" data-bs-target="#balance-tab-pane"
                     type="button" role="tab" aria-controls="balance-tab-pane" aria-selected="false">
-                <i data-lucide="wallet"></i> <?= lang('Hr.balance') ?>
+                <i data-lucide="wallet"></i> <?= lang('Hr.myBalance') ?>
             </button>
         </li>
     </ul>
