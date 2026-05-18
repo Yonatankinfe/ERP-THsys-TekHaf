@@ -831,6 +831,8 @@ class AuthGroups extends BonfireAuthGroups
             "exits.*",
             "workentries.*",
         ],
+
+       
         "admin" => [
             "admin.access",
             "users.list",
