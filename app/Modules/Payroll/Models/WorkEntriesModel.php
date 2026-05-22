@@ -432,25 +432,6 @@ class WorkEntriesModel extends Model
                 }
             }
 
-            // Clean up: Remove entries that are now outside the employee's employment period
-            $deleteBuilder = $this->db->table($this->table)
-                ->where('employee_id', $employee->id)
-                ->where('work_entry_batch_id', $workEntryBatchId);
-
-            $hasIneligible = false;
-            if ($hireDateObj instanceof \DateTime) {
-                $deleteBuilder->groupStart()
-                    ->where('date <', $hireDateObj->format('Y-m-d'))
-                    ->groupEnd();
-                $hasIneligible = true;
-            }
-            if ($terminatedDateObj instanceof \DateTime) {
-                $deleteBuilder->orGroupStart()
-                    ->where('date >', $terminatedDateObj->format('Y-m-d'))
-                    ->groupEnd();
-                $hasIneligible = true;
-            }
-
             if ($terminatedDateObj instanceof \DateTime) {
                 // Terminated employees can still have work entries generated within the selected range,
                 // as long as their termination date is not before the selected start date.
@@ -477,23 +458,8 @@ class WorkEntriesModel extends Model
                 continue;
             }
 
-            if ($hasIneligible) {
-                $deleteBuilder->delete();
-            }
-
             $employeeStart = clone $start;
-            if ($hireDateObj instanceof \DateTime && $hireDateObj > $employeeStart) {
-                $employeeStart = clone $hireDateObj;
-            }
-
             $employeeEndInclusive = clone $endInclusive;
-            if ($terminatedDateObj instanceof \DateTime && $terminatedDateObj < $employeeEndInclusive) {
-                $employeeEndInclusive = clone $terminatedDateObj;
-            }
-
-            if ($employeeStart > $employeeEndInclusive) {
-                continue;
-            }
 
             $employeeEndExclusive = clone $employeeEndInclusive;
             $employeeEndExclusive->modify('+1 day');

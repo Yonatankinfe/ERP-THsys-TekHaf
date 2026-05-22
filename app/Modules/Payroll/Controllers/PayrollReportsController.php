@@ -1484,10 +1484,11 @@ private function exportPayrollSheet($sheet, $sheets, $period)
 
         $basicSalary = (float) ($s->basic_salary ?? 0);
         $expectedWorking = (float) ($s->expected_working_days ?? $s->expected_working ?? 0);
-        $payPerDay = (float) ($s->pay_per_day ?? 0);
+        $payPerDay = $expectedWorking > 0 ? $basicSalary / $expectedWorking : 0.0;
         $absenceDays = (float) ($s->absence_days ?? 0);
-        $actualWorkedDay = (float) ($s->actual_worked_day ?? 0);
-        $actualWorkingBirr = (float) ($s->actual_working_birr ?? 0);
+        $actualWorkedDay = (float) ($s->actual_working_days ?? 0);
+        $absenceDeduction = (float) ($s->absence_deduction ?? 0);
+        $actualWorkingBirr = $basicSalary - $absenceDeduction;
         $overtimePay = (float) ($s->overtime_pay ?? 0);
         $commissionAndIncentive = (float) ($s->commission_and_incentive ?? 0);
         $grossPay = (float) ($s->gross_pay ?? 0);
