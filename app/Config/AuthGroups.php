@@ -748,6 +748,17 @@ class AuthGroups extends BonfireAuthGroups
         "workentries.settings" => "Can manage workentries settings in admin area",
         "workentries.approve" => "Can approve workentries",
         "workentries.reject" => "Can reject workentries",
+        /*
+        |--------------------------------------------------------------------------
+         After Sales 
+        */
+        "aftersales.list" => "Can view list of aftersales",
+        "aftersales.all_access" => "Can view all aftersales across the entire system (Super View)",
+        "aftersales.view" => "Can view aftersales details",
+        "aftersales.create" => "Can create new aftersales",
+        "aftersales.edit" => "Can edit existing aftersales",
+        "aftersales.edit_restricted_fields" => "Can edit restricted aftersales fields (hire date, salary, employment & pension status)",
+    
     ];
 
     /**
@@ -830,6 +841,7 @@ class AuthGroups extends BonfireAuthGroups
             "loans.*",
             "exits.*",
             "workentries.*",
+            "aftersales.*"
         ],
 
        

@@ -3,6 +3,7 @@
 $crm_links = [
     lang('Clients.clientTitle') => 'customers',
     lang('Clients.newClient') => 'customers/new',
+    lang('Crm.afterSales') => 'crm/aftersales',
 ];
 
 // HR

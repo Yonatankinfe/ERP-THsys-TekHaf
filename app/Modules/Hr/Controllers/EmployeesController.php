@@ -1765,10 +1765,10 @@ class EmployeesController extends AdminController
             echo alert('primary', $successMsg);
             // This forces a FULL page load (prevents HTMX from injecting the edit page inside the new page)
             echo '<script>
-                setTimeout(() => {
-                    window.location.href = "' . $editUrl . '";
-                }, 1100);
-            </script>';
+                    setTimeout(() => {
+                        window.location.href = "' . $editUrl . '";
+                    }, 1100);
+                  </script>';
             exit();
         }
 
