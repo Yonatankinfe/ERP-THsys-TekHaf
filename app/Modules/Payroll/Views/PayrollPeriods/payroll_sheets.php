@@ -60,7 +60,18 @@
         </div>
         
         <div class="d-flex gap-2">
-            <?php if ($canPayrollCreate || $canPayrollGenerate): ?>
+            <?php 
+                $allApproved = !empty($sheets);
+                if ($allApproved) {
+                    foreach ($sheets as $s) {
+                        if ($s->status !== 'Approved' && $s->status !== 'Paid') {
+                            $allApproved = false;
+                            break;
+                        }
+                    }
+                }
+            ?>
+            <?php if (($canPayrollCreate || $canPayrollGenerate) && !$allApproved): ?>
             <button type="button" 
                     class="btn btn-outline-primary rounded-pill" 
                     hx-get="<?= $adminLink ?>generate-for-branch-modal/<?= $period->hash_id ?>" 
@@ -236,11 +247,13 @@
                                                     <i data-lucide="check-circle" class="me-2" style="width: 16px; height: 16px;"></i><?= lang('Payroll.markAsApproved') ?>
                                                 </a></li>
 
-                                                <li id="bulk-divider-approved-to-verify"><hr class="dropdown-divider"></li>
+                                                <?php if (auth()->user()->inGroup('superadmin')): ?>
+                                                    <li id="bulk-divider-approved-to-verify"><hr class="dropdown-divider"></li>
 
-                                                <li id="bulk-action-back-to-verify"><a class="dropdown-item" href="#" onclick="openBulkModal('BackToVerify')">
-                                                    <i data-lucide="corner-left-up" class="me-2" style="width: 16px; height: 16px;"></i>Back to Verify
-                                                </a></li>
+                                                    <li id="bulk-action-back-to-verify"><a class="dropdown-item" href="#" onclick="openBulkModal('BackToVerify')">
+                                                        <i data-lucide="corner-left-up" class="me-2" style="width: 16px; height: 16px;"></i>Back to Verify
+                                                    </a></li>
+                                                <?php endif; ?>
 
                                                 <?php if ($canPayrollMarkPaid): ?>
                                                     <li id="bulk-divider-approved"><hr class="dropdown-divider"></li>
@@ -479,7 +492,7 @@
                                                                 </li>
                                                             <?php endif; ?>
 
-                                                            <?php if (method_exists($sheet, 'canBackToVerify') && $sheet->canBackToVerify() && ($period->status !== 'Locked') && $canPayrollApprove): ?>
+                                                            <?php if (method_exists($sheet, 'canBackToVerify') && $sheet->canBackToVerify() && ($period->status !== 'Locked') && $canPayrollApprove && auth()->user()->inGroup('superadmin')): ?>
                                                                 <li><hr class="dropdown-divider"></li>
                                                                 <li>
                                                                     <a class="dropdown-item" href="#"
@@ -507,30 +520,32 @@
                                                             <?php elseif ($period->status === 'Locked'): ?>
                                                             <?php endif; ?>
                                                             <?php if (auth()->user()->can('payroll.delete')): ?>
-                                                                <li><hr class="dropdown-divider"></li>
-                                                                <?php if ($sheet->canEdit() && ($period->status === 'Draft' || $period->status === 'Processing')): ?>
-                                                                    <li>
-                                                                        <a class="dropdown-item text-danger" href="#"
-                                                                            hx-get="<?= $adminLink ?>delete-payroll-sheet-modal/<?= $sheet->hash_id ?>"
-                                                                            hx-target="#modals-container"
-                                                                            hx-trigger="click"
-                                                                            hx-swap="innerHTML"
-                                                                            _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                                                            <i data-lucide="trash-2" class="me-2" style="width: 16px; height: 16px;"></i>Delete
-                                                                        </a>
-                                                                    </li>
-                                                                <?php elseif ($period->status === 'Locked'): ?>
-                                                                    <li>
-                                                                        <a class="dropdown-item text-danger disabled" href="#" tabindex="-1" aria-disabled="true">
-                                                                            <i data-lucide="trash-2" class="me-2" style="width: 16px; height: 16px;"></i>Delete
-                                                                        </a>
-                                                                    </li>
-                                                                <?php else: ?>
-                                                                    <li>
-                                                                        <a class="dropdown-item text-danger disabled" href="#" tabindex="-1" aria-disabled="true">
-                                                                            <i data-lucide="trash-2" class="me-2" style="width: 16px; height: 16px;"></i>Delete
-                                                                        </a>
-                                                                    </li>
+                                                                <?php if (!in_array($sheet->status, ['Approved', 'Onhold'], true) || auth()->user()->inGroup('superadmin')): ?>
+                                                                    <li><hr class="dropdown-divider"></li>
+                                                                    <?php if ($sheet->canEdit() && ($period->status === 'Draft' || $period->status === 'Processing')): ?>
+                                                                        <li>
+                                                                            <a class="dropdown-item text-danger" href="#"
+                                                                                hx-get="<?= $adminLink ?>delete-payroll-sheet-modal/<?= $sheet->hash_id ?>"
+                                                                                hx-target="#modals-container"
+                                                                                hx-trigger="click"
+                                                                                hx-swap="innerHTML"
+                                                                                _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
+                                                                                <i data-lucide="trash-2" class="me-2" style="width: 16px; height: 16px;"></i>Delete
+                                                                            </a>
+                                                                        </li>
+                                                                    <?php elseif ($period->status === 'Locked'): ?>
+                                                                        <li>
+                                                                            <a class="dropdown-item text-danger disabled" href="#" tabindex="-1" aria-disabled="true">
+                                                                                <i data-lucide="trash-2" class="me-2" style="width: 16px; height: 16px;"></i>Delete
+                                                                            </a>
+                                                                        </li>
+                                                                    <?php else: ?>
+                                                                        <li>
+                                                                            <a class="dropdown-item text-danger disabled" href="#" tabindex="-1" aria-disabled="true">
+                                                                                <i data-lucide="trash-2" class="me-2" style="width: 16px; height: 16px;"></i>Delete
+                                                                            </a>
+                                                                        </li>
+                                                                    <?php endif; ?>
                                                                 <?php endif; ?>
                                                             <?php endif; ?>
                                                         </ul>
@@ -777,9 +792,16 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 });
 
-// After HTMX finishes the generate-payroll request, reload the page so new sheets appear
 if (window.htmx) {
     document.body.addEventListener('htmx:afterRequest', function(event) {
+        if (event.detail && event.detail.xhr && typeof event.detail.xhr.getResponseHeader === 'function') {
+            var redirectUrl = event.detail.xhr.getResponseHeader('HX-Redirect');
+            if (redirectUrl) {
+                window.location.href = redirectUrl;
+                return;
+            }
+        }
+
         var info = event.detail && event.detail.pathInfo;
         if (info && info.path && info.path.indexOf('generate-payroll') !== -1) {
             location.reload();
@@ -837,7 +859,7 @@ function showGenerateBranchLoader() {
 const bulkAllowedCurrentStatuses = {
     'Verified': ['Draft'],
     'Approved': ['Verified'],
-    'BackToVerify': ['Approved'],
+    'BackToVerify': ['Approved', 'Onhold'],
     'Paid': ['Approved'],
     'Draft': ['Verified'],
 };
@@ -856,6 +878,12 @@ function selectAll() {
 }
 
 function updateBulkActionsVisibility() {
+    const setVisible = (id, visible) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.classList.toggle('d-none', !visible);
+    };
+
     const selectedCheckboxes = document.querySelectorAll('.sheet-checkbox:checked');
     if (selectedCheckboxes.length === 0) {
         setVisible('bulk-action-verified', false);
@@ -871,8 +899,7 @@ function updateBulkActionsVisibility() {
         return;
     }
     const statuses = Array.from(selectedCheckboxes)
-        .map(cb => (cb.dataset.status || '').trim())
-        .filter(s => s !== 'Onhold');
+        .map(cb => (cb.dataset.status || '').trim());
 
     const canMarkAll = (targetStatus) => {
         if (statuses.length === 0) {
@@ -888,12 +915,6 @@ function updateBulkActionsVisibility() {
     const showBackToVerify = canMarkAll('BackToVerify');
     const showPaid = canMarkAll('Paid');
     const showReturnToDraft = canMarkAll('Draft');
-
-    const setVisible = (id, visible) => {
-        const el = document.getElementById(id);
-        if (!el) return;
-        el.classList.toggle('d-none', !visible);
-    };
 
     setVisible('bulk-action-verified', showVerified);
     setVisible('bulk-action-approved', showApproved);
@@ -942,7 +963,10 @@ function openBulkModal(status) {
     }
 
     const eligibleCheckboxes = Array.from(selectedCheckboxes)
-        .filter(cb => ((cb.dataset.status || '').trim()) !== 'Onhold');
+        .filter(cb => {
+            const statusStr = (cb.dataset.status || '').trim();
+            return statusStr !== 'Onhold' || status === 'BackToVerify';
+        });
 
     if (eligibleCheckboxes.length === 0) {
         alert('No eligible payroll sheets selected.');
