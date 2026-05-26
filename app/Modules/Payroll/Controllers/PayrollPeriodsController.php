@@ -2029,7 +2029,7 @@ class PayrollPeriodsController extends AdminController
                     continue;
                 }
 
-                if (($sheet->status ?? '') === 'Onhold') {
+                if (($sheet->status ?? '') === 'Onhold' && $newStatus !== 'Verified') {
                     continue;
                 }
 
