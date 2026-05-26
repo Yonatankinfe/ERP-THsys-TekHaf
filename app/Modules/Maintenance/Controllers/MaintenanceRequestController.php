@@ -11,6 +11,8 @@ use Psr\Log\LoggerInterface;
 
 use Bonfire\Core\AdminController;
 use CodeIgniter\I18n\Time;
+
+use App\Modules\Maintenance\Models\MaintenanceRequestModel;
 use App\Modules\Maintenance\Entities\MaintenanceRequest;
 use App\Modules\Maintenance\Entities\MaintenanceActivity;
 use App\Modules\Maintenance\Models\MaintenanceActivityModel;
@@ -990,6 +992,56 @@ class MaintenanceRequestController extends AdminController
         }
     }
 
+
+
+    /**
+     * Check existing request
+     */
+    private function checkExistingRequest($vehicleId, $requestId = null)
+    {
+        $requestModel = model($this->modelPrefix . 'MaintenanceRequestModel');
+
+        $query = $requestModel
+            ->where('vehicle_id', $vehicleId)
+            ->whereIn('status', ['requested', 'in_progress']);
+
+        if ($requestId) {
+            $query->where('id !=', $requestId); // Exclude the current request
+        }
+
+        return $query->get()->getRow();
+    }
+
+    /**
+     * 
+    */
+    public function receiveVehicle($hashId)
+    {
+        $satisfaction = $this->request->getPost('transport_satisfaction');
+        $comment      = $this->request->getPost('received_comment');
+        $status      = 'received';
+
+        $maintenanceRequestModel = model('MaintenanceRequestModel');
+        $request = $maintenanceRequestModel->getMaintenanceRequestByHashId($hashId);
+
+        if ($request) {
+            $maintenanceRequestModel->update($request->id, [
+                'transport_satisfaction'     => $satisfaction,
+                'transport_received_comment' => $comment,
+                'status'                     => MaintenanceRequestModel::STATUS_RECEIVED,
+                'updated_at'                 => date('Y-m-d H:i:s'),
+            ]);
+
+            session()->setFlashdata('primary', 'Vehicle receipt acknowledged successfully.');
+            return $this->response->setHeader('HX-Redirect', $this->adminLink);
+        }
+
+        return $this->response->setJSON(['error' => 'Request not found.']);
+    }     
+
+
+    
+
     /**
      * Validation for any field
      */
@@ -1112,24 +1164,5 @@ class MaintenanceRequestController extends AdminController
 
         return $prefix . str_pad($nextNumber, 4, '0', STR_PAD_LEFT);
     }
-
-    /**
-     * Check existing request
-     */
-    private function checkExistingRequest($vehicleId, $requestId = null)
-    {
-        $requestModel = model($this->modelPrefix . 'MaintenanceRequestModel');
-
-        $query = $requestModel
-            ->where('vehicle_id', $vehicleId)
-            ->whereIn('status', ['requested', 'in_progress']);
-
-        if ($requestId) {
-            $query->where('id !=', $requestId); // Exclude the current request
-        }
-
-        return $query->get()->getRow();
-    }
-
 
 }

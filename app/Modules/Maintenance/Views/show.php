@@ -129,30 +129,40 @@ _='on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #moda
 
     <?php endif; ?>
 
-
-
-<?php 
-// Refactored the conditional statement for better readability.
-// The `can('maintenanceactivity.create')` check is now factored out.
-if (auth()->user()->can('maintenanceactivity.create') && in_array($request->status, ['in_progress', 'completed'])): ?>
-    <!-- new activity active for completed for temporary until everything is settled -->
-    <a class="btn btn-outline-primary d-inline-flex align-items-center text-decoration-none px-4 py-2 rounded-pill mb-1"
-        hx-get="<?= url_to('maintenance-activity-new', $request->hash_id); ?>"
-        hx-target="#modals-container"
-        hx-trigger="click"
-        hx-swap="innerHTML"
-        _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-        <i class="fas fa-plus me-2"></i><?= lang('Maintenance.newActivity') ?>
-    </a>
-<?php endif; ?>
-
-<?php if (auth()->user()->can('maintenancerequest.edit') && $request->status == 'requested'): ?>
-
+<?php if ($request->status === 'completed'): ?>
     <?php if (auth()->user()->inGroup('transport_operation_manager', 'transport_operation_officer')): ?>
-    <a href="<?= url_to('maintenancerequest-edit', $request->hash_id) ?>" class="btn btn-primary text-decoration-none px-4 py-2 text-decoration-none rounded-pill mb-1" role="button"><?= lang('Maintenance.edit') ?></a>  
-    <?php endif ?>
-
+        <button type="button" 
+                class="btn btn-success text-decoration-none px-4 py-2 text-decoration-none rounded-pill mb-1 me-1" 
+                onclick="confirmReceipt('<?= $request->hash_id ?>')">
+            <i class="fas fa-check-double"></i> Acknowledge Receipt
+        </button>
+    <?php endif; ?>
 <?php endif; ?>
+
+
+    <?php 
+    // Refactored the conditional statement for better readability.
+    // The `can('maintenanceactivity.create')` check is now factored out.
+    if (auth()->user()->can('maintenanceactivity.create') && in_array($request->status, ['in_progress', 'completed'])): ?>
+        <!-- new activity active for completed for temporary until everything is settled -->
+        <a class="btn btn-outline-primary d-inline-flex align-items-center text-decoration-none px-4 py-2 rounded-pill mb-1"
+            hx-get="<?= url_to('maintenance-activity-new', $request->hash_id); ?>"
+            hx-target="#modals-container"
+            hx-trigger="click"
+            hx-swap="innerHTML"
+            _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
+            <i class="fas fa-plus me-2"></i><?= lang('Maintenance.newActivity') ?>
+        </a>
+    <?php endif; ?>
+
+    <?php if (auth()->user()->can('maintenancerequest.edit') && $request->status == 'requested'): ?>
+
+        <?php if (auth()->user()->inGroup('transport_operation_manager', 'transport_operation_officer')): ?>
+        <a href="<?= url_to('maintenancerequest-edit', $request->hash_id) ?>" class="btn btn-primary text-decoration-none px-4 py-2 text-decoration-none rounded-pill mb-1" role="button"><?= lang('Maintenance.edit') ?></a>  
+        <?php endif ?>
+
+    <?php endif; ?>
+
 
 </div>
 </div>
@@ -230,7 +240,7 @@ if (auth()->user()->can('maintenanceactivity.create') && in_array($request->stat
 <div class="mb-1">
 <?php
 $requestStatus = ucwords(str_replace('_', ' ', esc($request->status)));
-$status = getMaintenanceRequestStatusBadge($requestStatus);
+$status = getApprovalBadge(esc($request->status));
 ?>
 <?= lang('Maintenance.status') ?>: <?= $status ?>
 </div>
@@ -489,6 +499,51 @@ $status = getMaintenanceRequestStatusBadge($requestStatus);
 
     }});
         });
+
+
+    function confirmReceipt(hashId) {
+        Swal.fire({
+            title: 'Receive Vehicle',
+            html: `
+                <div class="mb-3">
+                    <label class="form-label d-block text-start">Are you satisfied with the repair?</label>
+                    <select id="swal-satisfaction" class="form-select w-100 p-2 border rounded">
+                        <option value="happy">😊 Happy / Satisfied</option>
+                        <option value="dissatisfied">😞 Dissatisfied</option>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label d-block text-start">Transport remarks (Mandatory)</label>
+                    <textarea id="swal-comment" class="form-control w-100 p-2 border rounded" rows="3" placeholder="Type your review here..."></textarea>
+                </div>
+            `,
+            showCancelButton: true,
+            confirmButtonText: 'Confirm Receipt',
+            confirmButtonColor: '#28a745',
+            preConfirm: () => {
+                const satisfaction = document.getElementById('swal-satisfaction').value;
+                const comment = document.getElementById('swal-comment').value;
+                
+                if (!comment || comment.trim().length < 5) {
+                    Swal.showValidationMessage('Please type a valid comment (at least 5 characters)');
+                }
+                return { satisfaction: satisfaction, comment: comment };
+            }
+        }).then((result) => {
+            if (result.isConfirmed) {
+                // Use HTMX to send data to CodeIgniter
+                // 
+                htmx.ajax('POST', '<?= $adminLink ?>receive/' + hashId, {
+                    values: {
+                        transport_satisfaction: result.value.satisfaction,
+                        received_comment: result.value.comment
+                    }
+                });
+            }
+        });
+    }
+
+
     </script>
 
 <?php $this->endSection() ?>

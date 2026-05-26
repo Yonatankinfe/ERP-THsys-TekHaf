@@ -69,9 +69,10 @@ $this->extend('master') ?>
 <label for="statusFilter" class="form-label">Status</label>
 <select id="statusFilter" class="form-select">
 <option value="">All</option>
-<option value="<?= standardize_name(str_replace('_', ' ', 'in_progress')) ?>">In progress</option>
 <option value="<?= standardize_name(str_replace('_', ' ', 'requested')) ?>">Requested</option>
+<option value="<?= standardize_name(str_replace('_', ' ', 'in_progress')) ?>">In progress</option>
 <option value="<?= standardize_name(str_replace('_', ' ', 'completed')) ?>">Completed</option>
+<option value="<?= standardize_name(str_replace('_', ' ', 'received')) ?>">Received</option>
 </select>
 </div>
 
@@ -199,7 +200,7 @@ if ($assignedMechanicId) {
 
 $maintenanceStatus = ucwords(str_replace('_', ' ', esc($mr->status)));
 
-$status = getMaintenanceRequestStatusBadge($maintenanceStatus);
+$status = getApprovalBadge(esc($mr->status));
 
 $maintenanceTotalAmount = $activityModel->getTotalAmountByRequestId($id);
 $maintenanceTotalAmount = number_format($maintenanceTotalAmount, 2);
@@ -294,7 +295,7 @@ $(document).ready(function() {
 
 
 new DataTable('#maintenanceRequestsDatatable', {
-    responsive: true,
+    responsive: false,
     columns: [
         { title: '<?= lang('Maintenance.orderNumber') ?>' },
         { title: '<?= lang('Maintenance.plateNumber') ?>' },

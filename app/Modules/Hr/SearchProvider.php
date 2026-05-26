@@ -59,7 +59,7 @@ class SearchProvider extends EmployeesModel implements SearchProviderInterface
      */
     public function resourceUrl(): string
     {
-        return ADMIN_AREA . '/employees';
+        return ADMIN_AREA . '/hr/employees';
     }
 
     /**
@@ -69,6 +69,6 @@ class SearchProvider extends EmployeesModel implements SearchProviderInterface
      */
     public function resultView(): string
     {
-        return 'App\Modules\Hr\Views\_search_list';
+        return 'App\Modules\Hr\Views\employees/_search_list';
     }
 }
