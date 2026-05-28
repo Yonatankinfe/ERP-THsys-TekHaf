@@ -271,9 +271,28 @@ class AftersalesController extends AdminController
             ->with('message', lang('Bonfire.resourceSaved', [lang('Aftersales.leave')]));
     }
 
- 
-  
 
+    
+    /**
+     * display import modal
+     * 
+     * @return \CodeIgniter\HTTP\Response
+     */
+    public function request()
+    {
+
+
+        helper('form');
+
+        $view = $this->viewPrefix . 'aftersales/_new_case';
+
+        $data = [
+            'adminLink' => $this->adminLink,
+        ];
+
+        return $this->render($view,$data);
+
+    }
  
 
     /**
