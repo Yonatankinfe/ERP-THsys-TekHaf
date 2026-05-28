@@ -387,22 +387,46 @@ class LeavesModel extends Model
     }
 
     /**
-     * Get pending requests with details for an approver
+     * Get leave requests with details.
      *
-     * @param int $userId User ID
-     * @return array Array of pending requests
+     * - Department head → sees leaves from employees in their department(s)
+     * - Everyone else   → sees leaves assigned to them as approver
+     *
+     * @param int $userId
+     * @param int $employeeId
+     * @return array
      */
-    public function getPendingRequestsWithDetails($userId): array
+    public function getPendingRequestsWithDetails($userId, $employeeId): array
     {
-        return $this->select('leaves.*, users.first_name, users.last_name, employees.cell_phone, leave_types.name as leave_type_name')
-                    ->join('employees', 'employees.id = leaves.employee_id', 'LEFT')
-                    ->join('users', 'users.id = employees.user_id', 'LEFT')
-                    ->join('leave_types', 'leave_types.id = leaves.leave_type_id', 'LEFT')
-                    ->where('leaves.approver_id', $userId)
-                    ->whereIn('leaves.status', ['pending','approved','rejected'])
-                    ->orderBy('leaves.created_at', 'desc')
-                    ->findAll();
+        $deptModel = new \App\Modules\Departments\Models\DepartmentsModel();
+
+        $department = $deptModel
+            ->where('employee_id', $employeeId)
+            ->first();
+
+        $builder = $this->select('
+                leaves.*, 
+                users.first_name, 
+                users.last_name, 
+                employees.cell_phone, 
+                leave_types.name as leave_type_name
+            ')
+            ->join('employees', 'employees.id = leaves.employee_id', 'LEFT')
+            ->join('users', 'users.id = employees.user_id', 'LEFT')
+            ->join('leave_types', 'leave_types.id = leaves.leave_type_id', 'LEFT')
+            ->whereIn('leaves.status', ['pending', 'approved', 'rejected']);
+
+        if (!empty($department)) {
+            $builder->where('employees.department_id', $department->id);
+        } else {
+            $builder->where('leaves.approver_id', $userId);
+        }
+
+        return $builder
+            ->orderBy('leaves.created_at', 'DESC')
+            ->findAll();
     }
+
 
    
     /**
