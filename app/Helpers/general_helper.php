@@ -9,8 +9,6 @@ if (!function_exists("standardize_name")) {
     }
 }
 
-// app/Helpers/interest_helper.php
-
 if (!function_exists("getInterestLevels")) {
     /**
      * Returns an array of predefined interest levels.
@@ -236,6 +234,17 @@ if (!function_exists("custom_humanize")) {
         }
 
         return $humanized;
+    }
+}
+
+if (!function_exists("humanize_date")) {
+    function humanize_date($dateString)
+    {
+        if (empty($dateString)) {
+            return "";
+        }
+        $time = new \CodeIgniter\I18n\Time($dateString);
+        return $time->humanize();
     }
 }
 
