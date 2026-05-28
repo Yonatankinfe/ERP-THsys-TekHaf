@@ -120,14 +120,11 @@ $this->extend('master') ?>
 <?php $this->section('scripts') ?>
 
 <script>
-
 var dataSet = [
 <?php if (isset($requests) && count($requests)) : ?>
 <?php foreach ($requests as $mr) : ?>
 
-
 <?php
-
 if (auth()->user()->can('maintenancerequest.edit')) {
     $displayEdit = '';
 } else {
@@ -157,57 +154,22 @@ $problemDescription = str_replace(
 
 $type = $mr->type;
 $severity = $mr->severity;
-
-//$problemDescription = $mr->problem_description;
 $assignedMechanicId = $mr->assigned_mechanic;
-$assignedMechanicFullName = $mr->assigned_mechanic;
 $startDate = $mr->start_date;
 $endDate = $mr->end_date;
 $updatedAt = $mr->updated_at;
 
-$vehicle = $vehicleModel->find($vehicleId);
-$requester = $userModel->find($reportedBy);
-$mechanic = $userModel->find($assignedMechanicId);
-
-$requesterFullName = 'No requester';
-$mechanicFullName = 'Unassigned';
-$plateNumber = 'Unassigned';
-
-// Vehicle
-if ($vehicleId) {
-    if ($vehicle) {
-        $plateNumber = $vehicle->plate_number;
-    }
-}
-
-// Requester
-if ($reportedBy) {
-    if ($requester) {
-        $requesterFullName =
-            $requester->first_name . ' ' . $requester->last_name;
-        $requesterFullName = standardize_name($requesterFullName);
-    }
-}
-
-// Mechanic
-if ($assignedMechanicId) {
-    if ($mechanic) {
-        $mechanicFullName = $mechanic->first_name . ' ' . $mechanic->last_name;
-        $mechanicFullName = standardize_name($mechanicFullName);
-    }
-}
-
+// Use pre-fetched data from the model
+$requesterFullName = $mr->requester_full_name;
+$mechanicFullName = $mr->mechanic_full_name;
+$plateNumber = $mr->plate_number ?? 'Unassigned';
+$maintenanceTotalAmount = $mr->formatted_total_amount;
+$status = $mr->status_badge;
 
 $maintenanceStatus = ucwords(str_replace('_', ' ', esc($mr->status)));
 
-$status = getApprovalBadge(esc($mr->status));
-
-$maintenanceTotalAmount = $activityModel->getTotalAmountByRequestId($id);
-$maintenanceTotalAmount = number_format($maintenanceTotalAmount, 2);
-
 // Show link
-$showLink =
-    "<li><a class='dropdown-item' href='" .
+$showLink = "<li><a class='dropdown-item' href='" .
     url_to('maintenancerequest-show', $hashId) .
     "'>Show</a></li>";
 
@@ -216,8 +178,7 @@ if (
     auth()->user()->can('maintenancerequest.edit') &&
     $mr->status == 'requested'
 ) {
-    $editLink =
-        "<li><hr class='dropdown-divider'></li><li><a class='dropdown-item' href='" .
+    $editLink = "<li><hr class='dropdown-divider'></li><li><a class='dropdown-item' href='" .
         url_to('maintenancerequest-edit', $hashId) .
         "'>" .
         lang('Bonfire.edit') .
@@ -226,43 +187,36 @@ if (
     $editLink = null;
 }
 
-$buttons =
-    "<div class='dropdown'><button class='btn btn-default btn-sm dropdown-toggle btn-3-dots' type='button' data-bs-toggle='dropdown' aria-expanded='false'></button><ul class='dropdown-menu'>" .
+$buttons = "<div class='dropdown'><button class='btn btn-default btn-sm dropdown-toggle btn-3-dots' type='button' data-bs-toggle='dropdown' aria-expanded='false'></button><ul class='dropdown-menu'>" .
     $showLink .
     $editLink .
     '</ul></div>';
 
 $titleLink = esc(standardize_name(shorten_title($mr->problem_description)));
-$titleLink =
-    "<a href='" .
+$titleLink = "<a href='" .
     url_to('maintenancerequest-edit', $mr->id) .
     "'>" .
     $orderNumber .
     '</a>';
 
-$orderNumberLink =
-    "<a href='" .
+$orderNumberLink = "<a href='" .
     url_to('maintenancerequest-show', $hashId) .
     "'>" .
     esc(trim($mr->order_number)) .
     '</a>';
 
-$chassisNumberLink =
-    "<a href='" .
+$chassisNumberLink = "<a href='" .
     url_to('maintenancerequest-show', $hashId) .
     "'>" .
     esc($mr->problem_description) .
     '</a>';
 
-$engineNumberLink =
-    "<a href='" .
+$engineNumberLink = "<a href='" .
     url_to('maintenancerequest-show', $hashId) .
     "'>" .
     esc($mr->problem_description) .
     '</a>';
-
 ?>
-
 
 <?php 
 echo 
@@ -289,10 +243,7 @@ echo
 
 ];
 
-
-
 $(document).ready(function() {
-
 
 new DataTable('#maintenanceRequestsDatatable', {
     responsive: false,

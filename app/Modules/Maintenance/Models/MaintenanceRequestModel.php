@@ -116,6 +116,137 @@ class MaintenanceRequestModel extends Model
         ];
     }
 
+
+
+    /**
+     * Get all maintenance requests with joined data in a single query
+     *
+     * @return array Returns all maintenance requests with related data
+     */
+    public function getAllMaintenanceRequestsWithDetails()
+    {
+        $db = \Config\Database::connect();
+        
+        $builder = $db->table('maintenance_requests mr')
+            ->select('
+                mr.*,
+                v.plate_number,
+                COALESCE(requester.first_name, "") as requester_first_name,
+                COALESCE(requester.last_name, "") as requester_last_name,
+                COALESCE(mechanic.first_name, "") as mechanic_first_name,
+                COALESCE(mechanic.last_name, "") as mechanic_last_name,
+                COALESCE(SUM(ma.unit_cost * ma.quantity), 0) as total_amount
+            ')
+            ->join('vehicles v', 'v.id = mr.vehicle_id', 'left')
+            ->join('users requester', 'requester.id = mr.reported_by', 'left')
+            ->join('users mechanic', 'mechanic.id = mr.assigned_mechanic', 'left')
+            ->join('maintenance_activities ma', 'ma.maintenance_request_id = mr.id', 'left')
+            ->groupBy('mr.id')
+            ->orderBy('mr.requested_date', 'DESC');
+        
+        $results = $builder->get()->getResult();
+        
+        // Process the results to format names and status badges
+        foreach ($results as $request) {
+            // Format requester name
+            $request->requester_full_name = trim($request->requester_first_name . ' ' . $request->requester_last_name);
+            if (empty($request->requester_full_name)) {
+                $request->requester_full_name = 'No requester';
+            } else {
+                $request->requester_full_name = standardize_name($request->requester_full_name);
+            }
+            
+            // Format mechanic name
+            $request->mechanic_full_name = trim($request->mechanic_first_name . ' ' . $request->mechanic_last_name);
+            if (empty($request->mechanic_full_name)) {
+                $request->mechanic_full_name = 'Unassigned';
+            } else {
+                $request->mechanic_full_name = standardize_name($request->mechanic_full_name);
+            }
+            
+            // Format status badge
+            $request->status_badge = getApprovalBadge(esc($request->status));
+            
+            // Format total amount
+            $request->formatted_total_amount = number_format($request->total_amount, 2);
+        }
+        
+        return $results;
+    }
+
+    /**
+     * Get maintenance requests with filtering options
+     *
+     * @param array $filters Optional filters (status, type, severity)
+     * @return array Returns filtered maintenance requests with related data
+     */
+    public function getFilteredMaintenanceRequestsWithDetails($filters = [])
+    {
+        $db = \Config\Database::connect();
+        
+        $builder = $db->table('maintenance_requests mr')
+            ->select('
+                mr.*,
+                v.plate_number,
+                COALESCE(requester.first_name, "") as requester_first_name,
+                COALESCE(requester.last_name, "") as requester_last_name,
+                COALESCE(mechanic.first_name, "") as mechanic_first_name,
+                COALESCE(mechanic.last_name, "") as mechanic_last_name,
+                COALESCE(SUM(ma.unit_cost * ma.quantity), 0) as total_amount
+            ')
+            ->join('vehicles v', 'v.id = mr.vehicle_id', 'left')
+            ->join('users requester', 'requester.id = mr.reported_by', 'left')
+            ->join('users mechanic', 'mechanic.id = mr.assigned_mechanic', 'left')
+            ->join('maintenance_activities ma', 'ma.maintenance_request_id = mr.id', 'left');
+        
+        // Apply filters
+        if (!empty($filters['status'])) {
+            $builder->where('mr.status', $filters['status']);
+        }
+        
+        if (!empty($filters['type'])) {
+            $builder->where('LOWER(mr.type)', strtolower($filters['type']));
+        }
+        
+        if (!empty($filters['severity'])) {
+            $builder->where('LOWER(mr.severity)', strtolower($filters['severity']));
+        }
+        
+        $builder->groupBy('mr.id')
+            ->orderBy('mr.requested_date', 'DESC');
+        
+        $results = $builder->get()->getResult();
+        
+        // Process the results to format names and status badges
+        foreach ($results as $request) {
+            // Format requester name
+            $request->requester_full_name = trim($request->requester_first_name . ' ' . $request->requester_last_name);
+            if (empty($request->requester_full_name)) {
+                $request->requester_full_name = 'No requester';
+            } else {
+                $request->requester_full_name = standardize_name($request->requester_full_name);
+            }
+            
+            // Format mechanic name
+            $request->mechanic_full_name = trim($request->mechanic_first_name . ' ' . $request->mechanic_last_name);
+            if (empty($request->mechanic_full_name)) {
+                $request->mechanic_full_name = 'Unassigned';
+            } else {
+                $request->mechanic_full_name = standardize_name($request->mechanic_full_name);
+            }
+            
+            // Format status badge
+            $request->status_badge = getApprovalBadge(esc($request->status));
+            
+            // Format total amount
+            $request->formatted_total_amount = number_format($request->total_amount, 2);
+        }
+        
+        return $results;
+    }
+
+
+
     /**
      * Get maintenance request by its ID.
      *
@@ -497,4 +628,95 @@ class MaintenanceRequestModel extends Model
             "inspection_date" => date("Y-m-d H:i:s")
         ]);
     }
+
+/**
+ * Get maintenance request with all related details in a single query
+ *
+ * @param string $hashId The hash_id of the maintenance request
+ * @return object|null Returns the maintenance request object with all related data
+ */
+public function getMaintenanceRequestWithDetailsByHashId(string $hashId)
+{
+    if (empty($hashId)) {
+        return null;
+    }
+    
+    $db = \Config\Database::connect();
+    
+    $builder = $db->table('maintenance_requests mr')
+        ->select('
+            mr.*,
+            v.plate_number,
+            v.brand,
+            v.vehicle_type,
+            v.chassis_number,
+            v.engine_number,
+            v.status as vehicle_status,
+            COALESCE(requester.first_name, "") as requester_first_name,
+            COALESCE(requester.last_name, "") as requester_last_name,
+            COALESCE(mechanic.first_name, "") as mechanic_first_name,
+            COALESCE(mechanic.last_name, "") as mechanic_last_name,
+            COALESCE(inspector.first_name, "") as inspector_first_name,
+            COALESCE(inspector.last_name, "") as inspector_last_name,
+            COALESCE(SUM(ma.unit_cost * ma.quantity), 0) as total_amount
+        ')
+        ->join('vehicles v', 'v.id = mr.vehicle_id', 'left')
+        ->join('users requester', 'requester.id = mr.reported_by', 'left')
+        ->join('users mechanic', 'mechanic.id = mr.assigned_mechanic', 'left')
+        ->join('users inspector', 'inspector.id = mr.inspected_by', 'left')
+        ->join('maintenance_activities ma', 'ma.maintenance_request_id = mr.id', 'left')
+        ->where('mr.hash_id', $hashId)
+        ->groupBy('mr.id')
+        ->get();
+    
+    $request = $builder->getRow();
+    
+    if ($request) {
+        // Format names
+        $request->requester_full_name = trim($request->requester_first_name . ' ' . $request->requester_last_name);
+        if (empty($request->requester_full_name)) {
+            $request->requester_full_name = 'Unknown';
+        }
+        
+        $request->mechanic_full_name = trim($request->mechanic_first_name . ' ' . $request->mechanic_last_name);
+        if (empty($request->mechanic_full_name)) {
+            $request->mechanic_full_name = 'Not assigned';
+        }
+        
+        $request->inspector_full_name = trim($request->inspector_first_name . ' ' . $request->inspector_last_name);
+        if (empty($request->inspector_full_name)) {
+            $request->inspector_full_name = 'N/A';
+        }
+        
+        // Format total amount
+        $request->formatted_total_amount = number_format($request->total_amount, 2);
+    }
+    
+    return $request;
+}
+
+/**
+ * Get maintenance activities with part names in a single query
+ *
+ * @param int $maintenanceRequestId The maintenance request ID
+ * @return array Returns activities with part names
+ */
+public function getActivitiesWithPartDetails(int $maintenanceRequestId)
+{
+    $db = \Config\Database::connect();
+    
+    return $db->table('maintenance_activities ma')
+        ->select('
+            ma.*,
+            COALESCE(p.part_name, "No Part") as part_name
+        ')
+        ->join('parts p', 'p.id = ma.item_id', 'left')
+        ->where('ma.maintenance_request_id', $maintenanceRequestId)
+        ->orderBy('ma.activity_date', 'DESC')
+        ->get()
+        ->getResultArray();
+}
+
+
+    
 }
