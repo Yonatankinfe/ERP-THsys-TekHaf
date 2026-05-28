@@ -8,24 +8,28 @@ class CronController extends BaseController
 {
     public function checkOverdueRequests()
     {
+        // Allow CLI only - no web access
+        if (!$this->request->isCLI()) {
+            http_response_code(403);
+            die('Access denied. CLI only.');
+        }
+        
         $maintenanceRequestModel = model('MaintenanceRequestModel');
-
-        // Find requests still in 'requested' status after 45 minutes
-        //* * * * * curl https://hub.tekhaftrading.com/cron/check-overdue-requests
         $fortyFiveMinutesAgo = date('Y-m-d H:i:s', strtotime('-45 minutes'));
-
+        
         $overdueRequests = $maintenanceRequestModel
             ->where('status', 'requested')
             ->where('requested_date <=', $fortyFiveMinutesAgo)
             ->findAll();
-
+        
         foreach ($overdueRequests as $request) {
             $maintenanceRequestModel->update($request->id, [
                 'status'     => 'in_progress',
-                'start_date' => date('Y-m-d H:i:s'), // Downtime clock starts now automatically!
+                'start_date' => date('Y-m-d H:i:s'),
             ]);
         }
-
-        return "Cron job executed successfully. Processed " . count($overdueRequests) . " requests.";
+        
+        // Use echo for CLI output
+        echo "[" . date('Y-m-d H:i:s') . "] Cron job executed. Processed " . count($overdueRequests) . " requests.\n";
     }
 }

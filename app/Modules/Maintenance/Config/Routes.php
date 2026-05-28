@@ -2,8 +2,11 @@
 /**
  * @var CodeIgniter\Router\RouteCollection $routes
 */
-// Cron Job
-$routes->get('cron/check-overdue-requests', '\App\Modules\Maintenance\Controllers\CronController::checkOverdueRequests');
+// Cron Job - Protect from web access
+if (php_sapi_name() === 'cli') {
+    $routes->get('cron/check-overdue-requests', '\App\Modules\Maintenance\Controllers\CronController::checkOverdueRequests');
+}
+
 
 $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Maintenance\Controllers'], static function ($routes) {
     
