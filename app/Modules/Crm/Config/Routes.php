@@ -19,7 +19,6 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\crm\Controllers'], stati
         $routes->post('save', 'AftersalesController::save');
         $routes->get('crm/aftersales/(:num)/delete', 'AftersalesController::delete/$1', ['as' => 'aftersales-delete']);
         
-
     });
 
 

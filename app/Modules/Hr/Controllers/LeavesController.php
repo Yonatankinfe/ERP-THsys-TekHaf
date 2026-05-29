@@ -275,6 +275,9 @@ class LeavesController extends AdminController
     
         $isGeneralManager = auth()->user()->inGroup('general_manager');
         $haveAllAccess    = auth()->user()->can('leaves.all_access');
+
+        $ownDepartment   = $this->departmentsModel->getEmployeeDepartment($employee->id);
+        $isDepartmentHead = !empty($ownDepartment);
     
         if ($isGeneralManager || $haveAllAccess) {
             $allLeaves    = $this->leavesModel->getAllLeavesForPrivilegedUser($employee->id);
@@ -299,6 +302,7 @@ class LeavesController extends AdminController
             'approverRequest' => $approverRequest,
             'requestName'     => $requestName,
             'leaveRequest'    => $leaveRequest,
+            'isDepartmentHead' => $isDepartmentHead,
         ];
     }
 

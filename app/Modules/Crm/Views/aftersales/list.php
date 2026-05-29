@@ -9,16 +9,13 @@
         </div>
          <div class="col-auto">
             <div class="d-flex align-items-center gap-2">
-                 <button 
+                 <a 
                     class="d-inline-flex align-items-center btn btn-primary px-4 py-2 text-decoration-none rounded-pill"
-                    hx-get="<?= url_to('newcase-request') ?>"
-                    hx-target="#modals-container"
-                    hx-trigger="click"
-                    hx-swap="innerHTML"
-                    _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
+                    href="<?= url_to('newcase-new') ?>"
+                >
                     <i class="fas fa-plus me-2"></i>
                     <?= lang('Crm.newCase') ?>
-                </button>
+</a>
 
 
                 

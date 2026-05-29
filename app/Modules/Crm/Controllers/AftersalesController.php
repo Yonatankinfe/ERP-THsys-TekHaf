@@ -16,6 +16,7 @@ use App\Modules\Departments\Models\DepartmentsModel;
 use App\Modules\Documents\Models\DocumentsModel;
 use App\Modules\Hr\Models\DocumentTypeModel;
 use App\Modules\Hr\Models\LeavePlanModel;
+use App\Modules\Clients\Models\ClientModel;
 use App\Modules\Hr\Models\LeaveBalanceYearlyModel;
 use App\Modules\Hr\Models\LeavePlanDateModel;
 use App\Modules\Hr\Models\PositionsModel;
@@ -32,7 +33,13 @@ use Bonfire\Users\Models\UserModel;
 
 
 class AftersalesController extends AdminController
-{
+{   
+    /**
+     * Client model instance
+     * 
+     * @var ClientModel
+     */
+    protected $clientModel;
     /**
      * back link for aftersales
      */
@@ -182,6 +189,7 @@ class AftersalesController extends AdminController
         // Initialize models
         $this->AftersalesFilter = model($this->modelPrefix . 'AftersalesFilter');
         $this->AftersalesModel = model($this->modelPrefix . 'AftersalesModel');
+        $this->clientModel = new ClientModel();
         $this->adminLink = site_url(ADMIN_AREA . '/crm/aftersales/');
         $this->backLink = site_url(ADMIN_AREA . '/crm/aftersales');
     }
@@ -226,6 +234,8 @@ class AftersalesController extends AdminController
         }
 
         //customers 
+        $customers = $this->clientModel->getCustomers();
+        $customerFirstname = $this->clientModel->find(11);
         //iteam
         //sales order
 
@@ -234,9 +244,10 @@ class AftersalesController extends AdminController
         helper("form");
 
         $data = [
-            
+            'customers' => $customers,
             "adminLink" => $this->adminLink,
             "backLink" => $this->backLink,
+            "customerFirstname" => $customerFirstname,
         ];
 
 

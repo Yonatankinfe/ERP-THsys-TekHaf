@@ -15,6 +15,8 @@ $isHrManager      = $user->inGroup('hr_manager');
 
 // Full control group (can act on any leave)
 $fullControlGroup = $isSuperAdmin || $isAdmin || $isCeo || $isHrManager || $isGeneralManager;
+
+$isDepartmentHead = $isDepartmentHead ?? false;
 ?>
 
 <?php $this->extend('master') ?>
@@ -402,135 +404,74 @@ $fullControlGroup = $isSuperAdmin || $isAdmin || $isCeo || $isHrManager || $isGe
                                 <div class="dropdown">
                                     <button class="btn btn-default btn-sm dropdown-toggle btn-3-dots" data-bs-toggle="dropdown"></button>
                                     <ul class="dropdown-menu dropdown-menu-end">
+                                    <?php
+                                        
+                                        $isDesignatedApprover = isset($leaveItem->approver_id)
+                                                            && $leaveItem->approver_id == $currentUserId;
 
-                                        <?php if ($isOwn): ?>
-                                            <!-- 1. OWN LEAVE (the current employee's own request) -->
-                                            <?php if ($status === 'draft'): ?>
-                                                <li><a class="dropdown-item" style="cursor:pointer;"
-                                                    hx-get="<?= $adminLink . 'showLeave/' . $hashId ?>"
-                                                    hx-target="#modals-container" hx-trigger="click" hx-swap="innerHTML"
-                                                    _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                                    <?= lang('Hr.show') ?>
-                                                </a></li>
-                                                <li><hr class="dropdown-divider"></li>
-                                                <li><a class="dropdown-item" style="cursor:pointer;"
-                                                    hx-get="<?= $adminLink . 'editLeave/' . $hashId ?>"
-                                                    hx-target="#modals-container" hx-trigger="click" hx-swap="innerHTML"
-                                                    _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                                    <?= lang('Hr.edit') ?>
-                                                </a></li>
-                                                <li><hr class="dropdown-divider"></li>
-                                                <li><a class="dropdown-item" style="cursor:pointer;"
-                                                    hx-get="<?= $adminLink . 'request-approvalfrom/' . $hashId ?>"
-                                                    hx-target="#modals-container" hx-trigger="click" hx-swap="innerHTML"
-                                                    _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                                    <?= lang('Hr.request') ?>
-                                                </a></li>
-                                            <?php else: ?>
-                                                <li><a class="dropdown-item" style="cursor:pointer;"
-                                                    hx-get="<?= $adminLink . 'showLeave/' . $hashId ?>"
-                                                    hx-target="#modals-container" hx-trigger="click" hx-swap="innerHTML"
-                                                    _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                                    <?= lang('Hr.show') ?>
-                                                </a></li>
-                                            <?php endif; ?>
+                                        $isLevelA = !$isOwn && ($fullControlGroup || $isDepartmentHead);
+                                        $isLevelB = !$isOwn && $hasAllAccess && $isDesignatedApprover;
+                                        $isLevelC = !$isOwn && !$fullControlGroup && !$isDepartmentHead
+                                                            && !$hasAllAccess && $isDesignatedApprover;
 
-                                        <?php elseif ($fullControlGroup): ?>
-                                            <!-- 2. FULL CONTROL GROUP (superadmin, admin, ceo, hr_manager, general_manager) -->
+                                        $canApproveReject = $status === 'pending' && ($isLevelA || $isLevelB || $isLevelC);
+                                        $canBackToDraft   = $status === 'pending' && ($isLevelA || $isLevelB);
+                                    ?>
+
+                                        <li><a class="dropdown-item" style="cursor:pointer;"
+                                            hx-get="<?= $adminLink . 'showLeave/' . $hashId ?>"
+                                            hx-target="#modals-container" hx-trigger="click" hx-swap="innerHTML"
+                                            _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
+                                            <?= lang('Hr.show') ?>
+                                        </a></li>
+
+                                        <?php if ($isOwn && $status === 'draft'): ?>
+                                            <li><hr class="dropdown-divider"></li>
                                             <li><a class="dropdown-item" style="cursor:pointer;"
-                                                hx-get="<?= $adminLink . 'showLeave/' . $hashId ?>"
+                                                hx-get="<?= $adminLink . 'editLeave/' . $hashId ?>"
                                                 hx-target="#modals-container" hx-trigger="click" hx-swap="innerHTML"
                                                 _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                                <?= lang('Hr.show') ?>
+                                                <?= lang('Hr.edit') ?>
                                             </a></li>
-                                            <?php if ($status === 'pending'): ?>
-                                                <li><hr class="dropdown-divider"></li>
-                                                <li><a class="dropdown-item" style="cursor:pointer;"
-                                                    hx-get="<?= $adminLink . 'approvalform/' . $hashId ?>"
-                                                    hx-target="#modals-container" hx-trigger="click" hx-swap="innerHTML"
-                                                    _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                                    <?= lang('Hr.approve') ?>
-                                                </a></li>
-                                                <li><hr class="dropdown-divider"></li>
-                                                <li><a class="dropdown-item" style="cursor:pointer;"
-                                                    hx-get="<?= $adminLink . 'backtodraftform/' . $hashId ?>"
-                                                    hx-target="#modals-container" hx-trigger="click" hx-swap="innerHTML"
-                                                    _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                                    <?= lang('Hr.backToDraft') ?>
-                                                </a></li>
-                                                <li><hr class="dropdown-divider"></li>
-                                                <li><a class="dropdown-item" style="cursor:pointer;"
-                                                    hx-get="<?= url_to('leave-rejectedform', $hashId) ?>"
-                                                    hx-target="#modals-container" hx-trigger="click" hx-swap="innerHTML"
-                                                    _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                                    <?= lang('Hr.reject') ?>
-                                                </a></li>
-                                            <?php endif; ?>
-
-                                        <?php elseif ($hasAllAccess): ?>
-                                            <!-- 3. ONLY leaves.all_access permission (not in full control group) -->
-                                            <!-- Show always -->
+                                            <li><hr class="dropdown-divider"></li>
                                             <li><a class="dropdown-item" style="cursor:pointer;"
-                                                hx-get="<?= $adminLink . 'showLeave/' . $hashId ?>"
+                                                hx-get="<?= $adminLink . 'request-approvalfrom/' . $hashId ?>"
                                                 hx-target="#modals-container" hx-trigger="click" hx-swap="innerHTML"
                                                 _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                                <?= lang('Hr.show') ?>
+                                                <?= lang('Hr.request') ?>
                                             </a></li>
-                                            <!-- Action buttons only if current user is the approver -->
-                                            <?php if ($status === 'pending' && isset($leaveItem->approver_id) && $leaveItem->approver_id == $currentUserId): ?>
-                                                <li><hr class="dropdown-divider"></li>
-                                                <li><a class="dropdown-item" style="cursor:pointer;"
-                                                    hx-get="<?= $adminLink . 'approvalform/' . $hashId ?>"
-                                                    hx-target="#modals-container" hx-trigger="click" hx-swap="innerHTML"
-                                                    _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                                    <?= lang('Hr.approve') ?>
-                                                </a></li>
-                                                <li><hr class="dropdown-divider"></li>
-                                                <li><a class="dropdown-item" style="cursor:pointer;"
-                                                    hx-get="<?= $adminLink . 'backtodraftform/' . $hashId ?>"
-                                                    hx-target="#modals-container" hx-trigger="click" hx-swap="innerHTML"
-                                                    _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                                    <?= lang('Hr.backToDraft') ?>
-                                                </a></li>
-                                                <li><hr class="dropdown-divider"></li>
-                                                <li><a class="dropdown-item" style="cursor:pointer;"
-                                                    hx-get="<?= url_to('leave-rejectedform', $hashId) ?>"
-                                                    hx-target="#modals-container" hx-trigger="click" hx-swap="innerHTML"
-                                                    _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                                    <?= lang('Hr.reject') ?>
-                                                </a></li>
-                                            <?php endif; ?>
-
-                                        <?php else: ?>
-                                            <!-- 4. Regular supervisors / department heads (they see only leaves where they are the approver) -->
-                                            <li><a class="dropdown-item" style="cursor:pointer;"
-                                                hx-get="<?= $adminLink . 'showLeave/' . $hashId ?>"
-                                                hx-target="#modals-container" hx-trigger="click" hx-swap="innerHTML"
-                                                _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                                <?= lang('Hr.show') ?>
-                                            </a></li>
-                                            <?php if ($status === 'pending' && isset($leaveItem->approver_id) && $leaveItem->approver_id == $currentUserId): ?>
-                                                <li><hr class="dropdown-divider"></li>
-                                                <li><a class="dropdown-item" style="cursor:pointer;"
-                                                    hx-get="<?= $adminLink . 'approvalform/' . $hashId ?>"
-                                                    hx-target="#modals-container" hx-trigger="click" hx-swap="innerHTML"
-                                                    _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                                    <?= lang('Hr.approve') ?>
-                                                </a></li>
-                                                <li><hr class="dropdown-divider"></li>
-                                                <li><a class="dropdown-item" style="cursor:pointer;"
-                                                    hx-get="<?= url_to('leave-rejectedform', $hashId) ?>"
-                                                    hx-target="#modals-container" hx-trigger="click" hx-swap="innerHTML"
-                                                    _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
-                                                    <?= lang('Hr.reject') ?>
-                                                </a></li>
-                                            <?php endif; ?>
                                         <?php endif; ?>
 
+                                        <?php if ($canApproveReject): ?>
+                                            <li><hr class="dropdown-divider"></li>
+                                            <li><a class="dropdown-item" style="cursor:pointer;"
+                                                hx-get="<?= $adminLink . 'approvalform/' . $hashId ?>"
+                                                hx-target="#modals-container" hx-trigger="click" hx-swap="innerHTML"
+                                                _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
+                                                <?= lang('Hr.approve') ?>
+                                            </a></li>
+
+                                            <?php if ($canBackToDraft): ?>
+                                                <li><hr class="dropdown-divider"></li>
+                                                <li><a class="dropdown-item" style="cursor:pointer;"
+                                                    hx-get="<?= $adminLink . 'backtodraftform/' . $hashId ?>"
+                                                    hx-target="#modals-container" hx-trigger="click" hx-swap="innerHTML"
+                                                    _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
+                                                    <?= lang('Hr.backToDraft') ?>
+                                                </a></li>
+                                            <?php endif; ?>
+
+                                            <li><hr class="dropdown-divider"></li>
+                                            <li><a class="dropdown-item" style="cursor:pointer;"
+                                                hx-get="<?= url_to('leave-rejectedform', $hashId) ?>"
+                                                hx-target="#modals-container" hx-trigger="click" hx-swap="innerHTML"
+                                                _="on htmx:afterOnLoad wait 5ms then add .show to #modal then add .show to #modal-backdrop">
+                                                <?= lang('Hr.reject') ?>
+                                            </a></li>
+                                        <?php endif; ?>
                                     </ul>
                                 </div>
                             </td>
-                        </tr>
                     <?php endforeach; ?>
 
                     </tbody>

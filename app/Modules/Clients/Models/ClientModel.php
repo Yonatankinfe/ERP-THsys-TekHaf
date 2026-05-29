@@ -222,5 +222,17 @@ class ClientModel extends Model
                 ->findAll($limit);
     }
 
+    /**
+     * Get only customers.
+     *
+     * @return array
+     */
+    public function getCustomers()
+    {
+        return $this->where('customer_status', 'customer')
+                    ->orderBy('title', 'ASC')
+                    ->findAll();
+    }
+
 
 }
