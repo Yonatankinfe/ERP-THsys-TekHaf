@@ -971,9 +971,7 @@ public function show($hashId)
             return $this->response->setHeader('HX-Redirect', $this->adminLink);
         }
     }
-
-
-
+    
     /**
      * Check existing request
      */
@@ -999,8 +997,7 @@ public function show($hashId)
     {
         $satisfaction = $this->request->getPost('transport_satisfaction');
         $comment      = $this->request->getPost('received_comment');
-        $status      = 'received';
-
+        
         $maintenanceRequestModel = model('MaintenanceRequestModel');
         $request = $maintenanceRequestModel->getMaintenanceRequestByHashId($hashId);
 
@@ -1008,6 +1005,8 @@ public function show($hashId)
             $maintenanceRequestModel->update($request->id, [
                 'transport_satisfaction'     => $satisfaction,
                 'transport_received_comment' => $comment,
+                'transport_received_date' => date('Y-m-d H:i:s'),
+                'transport_received_by' => auth()->id(),
                 'status'                     => MaintenanceRequestModel::STATUS_RECEIVED,
                 'updated_at'                 => date('Y-m-d H:i:s'),
             ]);
@@ -1017,9 +1016,7 @@ public function show($hashId)
         }
 
         return $this->response->setJSON(['error' => 'Request not found.']);
-    }     
-
-
+    }
     
 
     /**

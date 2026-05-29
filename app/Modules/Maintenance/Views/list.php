@@ -1,14 +1,4 @@
-<?php
-use App\Modules\Maintenance\Models\MaintenanceActivityModel;
-use Bonfire\Users\Models\UserModel;
-use App\Modules\Vehicles\Models\VehiclesModel;
-
-$activityModel = new MaintenanceActivityModel();
-$userModel = new UserModel();
-$vehicleModel = new VehiclesModel();
-
-$this->extend('master') ?>
-
+<?php $this->extend('master') ?>
 <?php $this->section('main') ?>
 
 <x-page-head>
@@ -62,7 +52,6 @@ $this->extend('master') ?>
 </div>
 </div>
 
-
 <div class="row mb-3">
 
 <div class="col-md-2">
@@ -88,11 +77,10 @@ $this->extend('master') ?>
 
 </div>
 
-
 <div class="col-md-2">
 
-<label for="severityFilter" class="form-label">Severity</label>
-<select id="severityFilter" class="form-select">
+<label for="severityFilter" class="form-label d-none">Severity</label>
+<select id="severityFilter" class="form-select d-none">
     <option value="">All</option>
     <option value="Light">Light</option>
     <option value="Medium">Medium</option>
@@ -101,21 +89,17 @@ $this->extend('master') ?>
 
 </div>
 
-<div class="col-md-6">
-
-
-</div>
+<div class="col-md-6"></div>
 </div>
 
 
 <x-admin-box>  
 <div class="table-responsive">
-<table data-order='[[ 5, "desc" ]]' id="maintenanceRequestsDatatable" class="table table-sm table-hover nowrap" width="100%" style="width:100%;"></table>
+<table data-order='[[ 4, "desc" ]]' id="maintenanceRequestsDatatable" class="table table-sm table-hover nowrap" width="100%" style="width:100%;"></table>
 </div>
 </x-admin-box>
-
-
 <?php $this->endSection() ?>
+
 
 <?php $this->section('scripts') ?>
 
@@ -225,12 +209,10 @@ echo
 "' . $orderNumberLink . '", 
 "' . $plateNumber . '",
 "' . standardize_name($type) . '",
-"' . standardize_name($severity) . '",
 "' . $problemDescription . '",
 "' . $requestedDate . '",
 "' . $maintenanceTotalAmount . '",
 "' . $requesterFullName . '",
-"' . $mechanicFullName . '",
 "' . $startDate . '",
 "' . $endDate . '",
 "' . $status . '", 
@@ -251,19 +233,20 @@ new DataTable('#maintenanceRequestsDatatable', {
         { title: '<?= lang('Maintenance.orderNumber') ?>' },
         { title: '<?= lang('Maintenance.plateNumber') ?>' },
         { title: '<?= lang('Maintenance.type') ?>' },
-        { title: '<?= lang('Maintenance.severity') ?>' },
         { title: '<?= lang('Maintenance.problemDescription') ?>' },
         { title: '<?= lang('Maintenance.requestedDate') ?>' },
         { title: '<?= lang('Maintenance.labelTotalCost') ?>' },
         { title: '<?= lang('Maintenance.requestedBy') ?>' },             
-        { title: '<?= lang('Maintenance.assignedMechanic') ?>' },
         { title: '<?= lang('Maintenance.startDate') ?>' },
         { title: '<?= lang('Maintenance.endDate') ?>' },
         { title: '<?= lang('Maintenance.status') ?>' },
         { title: '<?= lang('Maintenance.labelAction') ?>' }
     ],
+
+
+
     layout: {
-            topEnd: 'pageLength',
+            topEnd: ['pageLength', 'buttons'],
         topStart: {
             search: {
                 placeholder: '<?= lang('Maintenance.labelSearch') ?>'
@@ -271,32 +254,51 @@ new DataTable('#maintenanceRequestsDatatable', {
         },
 
     },
+    buttons: [
+        {
+            extend: 'excelHtml5',
+            text: '<i class="fa fa-file-excel"></i> Export to Excel',
+            title: 'Maintenance_Requests_<?= date('Y-m-d') ?>',
+            className: 'btn btn-success btn-sm',
+            exportOptions: {
+                columns: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], // Exclude the action column (index 10)
+                format: {
+                    body: function (data, row, column, node) {
+                        // Strip HTML tags from cell data for cleaner Excel export
+                        return stripHtml(data);
+                    }
+                }
+            },
+            customize: function(xlsx) {
+                var sheet = xlsx.xl.worksheets['sheet1.xml'];
+                // Optional: Add custom styling or formatting to the Excel file
+                $('row c', sheet).attr('s', '25');
+            }
+        }
+    ],
+  
     //autoWidth: false,
     data: dataSet
 });
 
-});
+// Helper function to strip HTML tags
+function stripHtml(html) {
+    if (!html) return '';
+    var tmp = document.createElement('DIV');
+    tmp.innerHTML = html;
+    return tmp.textContent || tmp.innerText || '';
+}
 
-
-$(document).ready(function () {
-    var thtable = $('#maintenanceRequestsDatatable').DataTable();
-
-   
+var thtable = $('#maintenanceRequestsDatatable').DataTable();
 
 $('#statusFilter, #typeFilter, #severityFilter').on('change', function () {
-        thtable.column(11).search($('#statusFilter').val());
+        thtable.column(9).search($('#statusFilter').val());
         thtable.column(2).search($('#typeFilter').val());
-        thtable.column(3).search($('#severityFilter').val());
         thtable.draw();
     });
-
-
-
 });
-
 
 
 </script>
-
 
 <?php $this->endSection() ?>
