@@ -26,7 +26,7 @@ use CodeIgniter\I18n\Time;
 <div class="col">    
 <a href="<?= url_to('maintenancerequest-list') ?>" class="back">&larr; <?= lang('Maintenance.maintenanceTitle') ?></a>
 
-<h2><?= lang('Maintenance.labelMaintenanceRequest') ?>: <?= esc($request->order_number) ?></h2>
+<h2><?= lang('Maintenance.maintenanceTitleSingle') ?>: <?= esc($request->order_number) ?></h2>
 </div>
 
 <div class="col-auto">
@@ -195,22 +195,32 @@ if (auth()->user()->can('maintenanceactivity.create') && in_array($request->stat
 </div>
 <?php endif; ?>
 
-<?php if ($request->status === 'completed'): ?>
+<?php if (in_array($request->status, ['completed','received'])): ?>
     <div class="mb-1">Hours:
         <?php
-        $workTime = getWorkingHours($request->start_date, $request->end_date);
-        echo $workTime . " working hours";
+            $workTime = getWorkingHours($request->start_date, $request->end_date);
+            echo $workTime . " working hours";
         ?>
     </div>
 <?php endif; ?>
 
-<div class="mb-1">
-<?php
-$requestStatus = ucwords(str_replace('_', ' ', esc($request->status)));
-$status = getApprovalBadge(esc($request->status));
-?>
-<?= lang('Maintenance.status') ?>: <?= $status ?>
+<div class="mb-2">
+    <?php
+        $requestStatus = ucwords(str_replace('_', ' ', esc($request->status)));
+        $status = getApprovalBadge(esc($request->status));
+    ?>
+    <?= lang('Maintenance.status') ?>: <?= $status ?>
 </div>
+
+
+<?php if ($request->status === 'received' && !empty($request->transport_received_comment)): ?>
+<div class="text-muted fst-italic mt-4">
+    Transport Dept. Received Reason: <?= esc($request->transport_received_comment) ?> <br>
+    Received by: <?= esc($request->receiver_full_name) ?> on <?= esc($request->transport_received_date) ?>      
+</div>
+<?php endif; ?>
+
+
 
 <div class="mb-1">
 <?php if ($request->status === 'ready_for_inspection'): ?>
@@ -236,6 +246,8 @@ $status = getApprovalBadge(esc($request->status));
 <div class="mb-1">
 <p class="fs-5">Total costs: <span id="maintenanceTotalAmount"><?= number_format($maintenanceTotalAmount, 2) ?></span></p>
 </div>
+
+
 
 </div>
 </div>
@@ -300,10 +312,10 @@ $status = getApprovalBadge(esc($request->status));
 <?php if (isset($activities) && count($activities)): ?>
     <?php foreach ($activities as $activity): ?>
         <?php
-        $quantity = $activity['quantity'];
-        $unitCost = $activity['unit_cost'];
-        $totalAmount = number_format($quantity * $unitCost, 2);
-        $partUsed = esc(standardize_name($activity['part_name']));
+            $quantity = $activity['quantity'];
+            $unitCost = $activity['unit_cost'];
+            $totalAmount = number_format($quantity * $unitCost, 2);
+            $partUsed = esc(standardize_name($activity['part_name']));
         ?>        
         <tr>
             <td><?= esc(standardize_name($activity['activity_type'])) ?></td>

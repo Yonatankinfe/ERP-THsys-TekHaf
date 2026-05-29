@@ -45,9 +45,6 @@ class="back">&larr;
 </div>
 </x-page-head>
 
-<?= $request->status ?>
-<div id="hx_response"></div>
-
 <div class="row justify-content-end">
 <div class="col-auto">
 <?php if (isset($request->id)): ?>
@@ -59,7 +56,9 @@ class="back">&larr;
 </div>
 </div>
 
-<form id="myForm" method="post" autocomplete="off" hx-post="<?= $adminLink . 'save' ?>" hx-target="#hx_response" hx-swap="innerHTML" novalidate>
+<div id="hx_response"></div>
+
+<form id="myForm" method="post" autocomplete="off" hx-post="<?= $adminLink . 'save' ?>" hx-target="#hx_response" hx-swap="innerHTML">
 
     <?= csrf_field() ?>
 
@@ -208,7 +207,7 @@ class="back">&larr;
 
     <div class="col-md-12 mb-3">
         <label for="problem_description" class="form-label"><?= lang('Maintenance.problemDescription') ?></label>
-        <textarea name="problem_description" id="problem_description" class="form-control"><?= old('problem_description', $request->problem_description ?? '') ?></textarea>
+        <textarea name="problem_description" id="problem_description" class="form-control" required><?= old('problem_description', $request->problem_description ?? '') ?></textarea>
         <?php if (isset($errors['problem_description'])): ?>
             <div class="text-danger"><?= $errors['problem_description'] ?></div>
         <?php endif; ?>
