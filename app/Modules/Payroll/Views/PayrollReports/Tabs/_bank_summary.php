@@ -56,6 +56,13 @@ foreach ($sheets as $sheet) {
         $totalEmployees++;
     }
 }
+
+foreach ($bankGroups as &$group) {
+    usort($group['employees'], static function (array $a, array $b) {
+        return strtolower($a['name'] ?? '') <=> strtolower($b['name'] ?? '');
+    });
+}
+unset($group);
 ?>
 
 <div class="p-4">
