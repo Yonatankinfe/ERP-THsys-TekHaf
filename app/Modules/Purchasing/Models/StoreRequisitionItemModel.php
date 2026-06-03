@@ -41,17 +41,23 @@ class StoreRequisitionItemModel extends Model
     ];
 
     /**
-     * 
+     * Get items for store requisition.
+     *
+     * @param int $srId The ID of the store requisition.
+     * @return array|null Returns an array of store requisition items or null if no records are found.
      */
-    public function getItemsForSR($srId)
+    public function getItemsForSR(int $srId)
     {
         return $this->where('store_requisition_id', $srId)->findAll();
     }
 
     /**
-     * 
-     */    
-    public function getItemsForSRWithRelations($srId)
+     * Get items for store requisition with relations.
+     *
+     * @param int $srId The ID of the store requisition.
+     * @return array|null Returns an array of store requisition items with relations or null if no records are found.
+     */
+    public function getItemsForSRWithRelations(int $srId)
     {
         return $this->select('store_requisition_items.*, 
                               vehicles.plate_number,
@@ -62,13 +68,10 @@ class StoreRequisitionItemModel extends Model
                     ->findAll();
     }
 
-
-
-
     /**
-     * Deletes all items associated with a given goods receiving voucher.
+     * Deletes all items associated with a given store requisition.
      *
-     * @param int $grvId The ID of the goods receiving voucher.
+     * @param int $srId The ID of the store requisition.
      * @return bool True if the deletion was successful, false otherwise.
      */
     public function deleteItemsBySRId(int $srId): bool
@@ -82,19 +85,15 @@ class StoreRequisitionItemModel extends Model
      * This method computes the total quantity by adding `quantity`
      * for all store requisitions associated with a specific store requisition.
      *
-     * @param int $requisitionId The ID of the store requisition.
+     * @param int $srId The ID of the store requisition.
      *
      * @return array|null Returns an associative array containing the total quantity
      *                    as ['quantity' => value] or null if no records are found.
      */
-    public function getTotalQuantityByRequisitionId(int $requisitionId): int
+    public function getTotalQuantityByRequisitionId(int $srId): int
     {
         
-        $requisitions = $this->where(
-            'store_requisition_id',
-            $requisitionId,
-        )->findAll();
-
+        $requisitions = $this->where('store_requisition_id', $srId)->findAll();
         $totalRequisitionsQuantity = 0;
 
         foreach ($requisitions as $requisition) {

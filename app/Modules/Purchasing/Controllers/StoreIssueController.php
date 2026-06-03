@@ -916,7 +916,6 @@ class StoreIssueController extends AdminController
             // DO NOT manually call updateSIVTotals here
             // The afterInsert events will handle it automatically
             // Just commit the transaction
-
             $db->transComplete();
 
             if ($db->transStatus() === false) {
