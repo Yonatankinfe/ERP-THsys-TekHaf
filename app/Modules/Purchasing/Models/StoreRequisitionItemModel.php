@@ -5,7 +5,7 @@ namespace App\Modules\Purchasing\Models;
 use CodeIgniter\Model;
 use CodeIgniter\I18n\Time;
 
-use App\Modules\Purchasing\Models\StoreIssueVoucherModel;
+use App\Modules\Purchasing\Models\StoreIssueModel;
 
 class StoreRequisitionItemModel extends Model
 {
@@ -39,8 +39,6 @@ class StoreRequisitionItemModel extends Model
         'quantity' => 'required|decimal|greater_than[0]',
         'unit_of_measure' => 'required',
     ];
-
-
 
     /**
      * 

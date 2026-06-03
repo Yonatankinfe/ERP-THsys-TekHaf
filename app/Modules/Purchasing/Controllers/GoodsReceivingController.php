@@ -742,7 +742,6 @@ class GoodsReceivingController extends AdminController
         }
 
         $db = \Config\Database::connect();
-
         $db->transStart();
 
         try {

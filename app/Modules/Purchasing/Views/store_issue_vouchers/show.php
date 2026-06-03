@@ -13,13 +13,13 @@ class="back">&larr;
 
 <div class="col-auto">
 <!-- Edit -->
-<?php if (auth()->user()->can('storeissuevouchers.view') && $siv->status !== 'issued'): ?>
-<a class="d-inline-flex align-items-center btn btn-primary text-decoration-none px-3 rounded-pill me-1" href="<?= url_to('store-issue-voucher-edit', $siv->hash_id) ?>"><?= lang('Purchasing.edit') ?></a>
+<?php if (auth()->user()->can('storeissuevouchers.view') && $voucher->status !== 'issued'): ?>
+<a class="d-inline-flex align-items-center btn btn-primary text-decoration-none px-3 rounded-pill me-1" href="<?= url_to('store-issue-voucher-edit', $voucher->hash_id) ?>"><?= lang('Purchasing.edit') ?></a>
 <?php endif ?>
 
 <!-- Print -->
-<?php if (auth()->user()->can('storeissuevouchers.view') && $siv->status === 'issued'): ?>
-<a class="d-inline-flex align-items-center btn btn-dark text-decoration-none px-3 rounded-pill me-1" target="_blank" href="<?= url_to('store-issue-voucher-print', $siv->hash_id) ?>"><span class="fas fa-print"></span> </a>
+<?php if (auth()->user()->can('storeissuevouchers.view') && $voucher->status === 'issued'): ?>
+<a class="d-inline-flex align-items-center btn btn-dark text-decoration-none px-3 rounded-pill me-1" target="_blank" href="<?= url_to('store-issue-voucher-print', $voucher->hash_id) ?>"><span class="fas fa-print"></span> </a>
 <?php endif ?>
 
 <div class="btn-group">
@@ -27,14 +27,14 @@ class="back">&larr;
   <ul class="dropdown-menu">
    
     <li>
-      <a href="#" class="dropdown-item" onclick="confirmCopy(event, '<?= url_to('store-issue-voucher-duplicate', $siv->id) ?>')">
+      <a href="#" class="dropdown-item" onclick="confirmCopy(event, '<?= url_to('store-issue-voucher-duplicate', $voucher->id) ?>')">
       <span class="fas fa-copy me-3"></span> <?= lang('Purchasing.copy') ?>
       </a>
     </li>
 
     <?php if (auth()->user()->can('storeissuevouchers.view')): ?>
     <li><hr class="dropdown-divider"></li>
-    <li><a class="dropdown-item" target="_blank" href="<?= url_to('store-issue-voucher-print', $siv->hash_id) ?>"><span class="fas fa-print me-3"></span> <?= lang('Purchasing.print') ?></a></li>
+    <li><a class="dropdown-item" target="_blank" href="<?= url_to('store-issue-voucher-print', $voucher->hash_id) ?>"><span class="fas fa-print me-3"></span> <?= lang('Purchasing.print') ?></a></li>
     <?php endif ?>
 
   </ul>
@@ -59,8 +59,7 @@ class="back">&larr;
       </div>
     </div>
 
-
-    <?= view('App\Modules\Purchasing\Views\store_issue_vouchers\_header_info', ['department' => $department, 'issuer' => $issuer, 'siv' => $siv, 'adminLink' => $adminLink]) ?>
+<?= view('App\Modules\Purchasing\Views\store_issue_vouchers\_header_info', ['voucher' => $voucher, 'adminLink' => $adminLink]) ?>
 
 </x-admin-box>
 
@@ -69,10 +68,10 @@ class="back">&larr;
 
     <!-- Store Issue Voucher items Table -->
     <div class="table-responsive">
-        <?= view('App\Modules\Purchasing\Views\store_issue_vouchers\_items_list', ['items' => $items, 'grandTotalQuantity' => $grandTotalQuantity]) ?>
+        <?= view('App\Modules\Purchasing\Views\store_issue_vouchers\_items_list', ['items' => $items, 'voucher' => $voucher]) ?>
     </div>
 
-    <?= view('App\Modules\Purchasing\Views\store_issue_vouchers\_footer_info', ['siv' => $siv]) ?>
+    <?= view('App\Modules\Purchasing\Views\store_issue_vouchers\_footer_info', ['voucher' => $voucher]) ?>
 
 </x-admin-box>
 
