@@ -219,11 +219,8 @@ class ItemModel extends Model
             'stocking_unit_measurement' => [
                 'label' => lang('Items.itemStockingUnitMeasurement'),
                 'rules' =>
-                    'required|in_list[' .
-                    $this->stockingUnitMeasurementsKeys .
-                    ']',
+                    'required',
             ],
-
             'default_tax_rate_id' => [
                 'label' => lang('Items.itemTaxRate'),
                 'rules' => 'required|in_list[' . $this->taxRatesKeys . ']',
@@ -926,6 +923,7 @@ class ItemModel extends Model
                 items.id,
                 items.code,
                 items.title,
+                items.description,
                 items.category_type,
                 items.stocking_unit_measurement as uom,
                 item_categories.name as category_name
@@ -941,26 +939,13 @@ class ItemModel extends Model
             ->like('items.title', $query)
             ->orLike('items.code', $query)
             ->orLike('items.category_type', $query)
+            ->orLike('item_categories.name', $query)
             ->groupEnd();
 
         return $builder
             ->orderBy('items.title', 'ASC')
             ->limit($limit)
             ->findAll();
-    }
-
-    /**
-     *
-     *
-     * @param
-     * @return
-     */
-    public function updateUsageStats($itemId)
-    {
-        $this->set('usage_count', 'usage_count + 1', false)
-            ->set('last_used_date', date('Y-m-d H:i:s'))
-            ->where('id', $itemId)
-            ->update();
     }
 
     /**
@@ -996,6 +981,21 @@ class ItemModel extends Model
 
         // We use where() because the user has already selected a specific item
         return $this->where('code', $code)->orderBy('title', 'ASC')->findAll();
+    }    
+    
+
+    /**
+     *
+     *
+     * @param
+     * @return
+     */
+    public function updateUsageStats($itemId)
+    {
+        $this->set('usage_count', 'usage_count + 1', false)
+            ->set('last_used_date', date('Y-m-d H:i:s'))
+            ->where('id', $itemId)
+            ->update();
     }
 
     /**

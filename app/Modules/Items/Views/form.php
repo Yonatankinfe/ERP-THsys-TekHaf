@@ -229,7 +229,7 @@ value="<?= old('manufacturer_name', $item->manufacturer_name ?? '') ?>">
 <div class="form-group mb-3">
 <label for="stocking_unit_measurement"><?= lang('Items.itemStockingUnitMeasurement') ?></label>
 <select class="form-select" id="stocking_unit_measurement" name="stocking_unit_measurement" class="form-select">
-<?php foreach ($itemStockingUnitMeasurements as $key => $value) : ?>
+<?php foreach ($itemStockingUnitMeasurements->uoms as $key => $value) : ?>    
 <option value="<?= $key ?>" <?php if (isset($item) && $item->stocking_unit_measurement == $key) : ?>
 selected <?php endif ?>><?= $value ?></option>
 <?php endforeach ?>

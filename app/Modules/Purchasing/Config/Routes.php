@@ -188,7 +188,15 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Purchasing\Controllers']
         $routes->get('getItemDetails', 'StoreIssueController::getItemDetails');
         $routes->post('update-status/(:num)', 'StoreIssueController::updateStatus/$1', ['as' => 'siv-update-status']);
         $routes->post('approve/(:num)', 'StoreIssueController::approveSIV/$1', ['as' => 'store-issue-voucher-approve']);
-        $routes->get('searchCustomer', 'StoreIssueController::searchCustomer');        
+        $routes->get('searchCustomer', 'StoreIssueController::searchCustomer');
+
+
+        // Add this route for fixing inconsistent totals
+        $routes->get('fix-totals', 'StoreIssueController::fixInconsistentTotals', ['as' => 'store-issue-vouchers-fix-totals']);
+        // Or if using POST for security
+        $routes->post('fix-totals', 'StoreIssueController::fixInconsistentTotals', ['as' => 'store-issue-vouchers-fix-totals']);       
+
+
     });
 
     // --- Suppliers Routes ---

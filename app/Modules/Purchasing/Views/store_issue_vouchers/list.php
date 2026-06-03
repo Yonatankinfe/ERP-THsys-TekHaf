@@ -8,177 +8,309 @@
             </div>
             <?php if (auth()->user()->can('storeissuevouchers.create')): ?>
                 <div class="col-auto">          
-
-            <a href="<?= url_to('store-issue-voucher-new') ?>" class="d-inline-flex align-items-center btn btn-primary px-4 py-2 text-decoration-none rounded-pill"><i class="fas fa-plus me-2"></i><?= lang(
-    'Purchasing.newStoreIssueVoucherPage',
-) ?></a>
+                    <a href="<?= url_to('store-issue-voucher-new') ?>" class="d-inline-flex align-items-center btn btn-primary px-4 py-2 text-decoration-none rounded-pill">
+                        <i class="fas fa-plus me-2"></i><?= lang('Purchasing.newStoreIssueVoucherPage') ?>
+                    </a>
                 </div>
             <?php endif ?>
         </div>
     </x-page-head>
 
+    
 
+
+<!-- Enhanced Statistics Cards -->
 <div class="row mb-4">
-<div class="col-12 col-md-6 col-xl d-none d-lg-block mb-3">
-<div class="card border rounded-3 shadow-sm">
-<div class="card-body">
-<h6 class="card-title"><?= lang('Purchasing.labelSIV') ?>  <br><span class="card-subtitle font-weight-light text-sm"><?= lang('Purchasing.labelToday') ?></span>  
-<br>
-<span class="h2"><?= $todayCount ?> <?= lang('Purchasing.verticalBar') ?> <?= short_number($todaySum) ?></span>
-</h6>
+    <div class="col-12 col-md-6 col-xl-3 mb-3">
+        <div class="card border rounded-3 shadow-sm">
+            <div class="card-body">
+                <h6 class="card-title"><?= lang('Purchasing.labelSIV') ?> <br>
+                    <span class="card-subtitle font-weight-light text-sm"><?= lang('Purchasing.labelToday') ?></span>
+                </h6>
+                <div class="d-flex justify-content-between align-items-end">
+                    <div>
+                        <span class="h2"><?= $stats['today']['total_count'] ?></span>
+                        <small class="text-muted">vouchers</small>
+                        <br>
+                        <span class="h5"><?= short_number($stats['today']['total_amount']) ?></span>
+                    </div>
+                    <div class="text-end">
+                        <span class="badge bg-primary">Int: <?= $stats['today']['internal_count'] ?></span><br>
+                        <span class="badge bg-warning mt-1">Ext: <?= $stats['today']['external_count'] ?></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-12 col-md-6 col-xl-3 mb-3">
+        <div class="card border rounded-3 shadow-sm">
+            <div class="card-body">
+                <h6 class="card-title"><?= lang('Purchasing.labelSIV') ?> <br>
+                    <span class="card-subtitle font-weight-light text-sm"><?= lang('Purchasing.labelPast7Days') ?></span>
+                </h6>
+                <div class="d-flex justify-content-between align-items-end">
+                    <div>
+                        <span class="h2"><?= $stats['past7Days']['total_count'] ?></span>
+                        <small class="text-muted">vouchers</small>
+                        <br>
+                        <span class="h5"><?= short_number($stats['past7Days']['total_amount']) ?></span>
+                    </div>
+                    <div class="text-end">
+                        <span class="badge bg-primary">Int: <?= $stats['past7Days']['internal_count'] ?></span><br>
+                        <span class="badge bg-warning mt-1">Ext: <?= $stats['past7Days']['external_count'] ?></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-12 col-md-6 col-xl-3 mb-3">
+        <div class="card border rounded-3 shadow-sm">
+            <div class="card-body">
+                <h6 class="card-title"><?= lang('Purchasing.labelSIV') ?> <br>
+                    <span class="card-subtitle font-weight-light text-sm"><?= lang('Purchasing.labelPast30Days') ?></span>
+                </h6>
+                <div class="d-flex justify-content-between align-items-end">
+                    <div>
+                        <span class="h2"><?= $stats['past30Days']['total_count'] ?></span>
+                        <small class="text-muted">vouchers</small>
+                        <br>
+                        <span class="h5"><?= short_number($stats['past30Days']['total_amount']) ?></span>
+                    </div>
+                    <div class="text-end">
+                        <span class="badge bg-primary">Int: <?= $stats['past30Days']['internal_count'] ?></span><br>
+                        <span class="badge bg-warning mt-1">Ext: <?= $stats['past30Days']['external_count'] ?></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Growth Indicator Card -->
+    <div class="col-12 col-md-6 col-xl-3 mb-3">
+        <div class="card border rounded-3 shadow-sm <?= $stats['monthOverMonthGrowth'] >= 0 ? 'border-success' : 'border-danger' ?>">
+            <div class="card-body">
+                <h6 class="card-title">Growth <br>
+                    <span class="card-subtitle font-weight-light text-sm">Month over Month</span>
+                </h6>
+                <div class="d-flex align-items-center">
+                    <span class="h2 me-2">
+                        <?php if ($stats['monthOverMonthGrowth'] >= 0): ?>
+                            <i class="fas fa-arrow-up text-success"></i>
+                        <?php else: ?>
+                            <i class="fas fa-arrow-down text-danger"></i>
+                        <?php endif; ?>
+                        <?= number_format(abs($stats['monthOverMonthGrowth']), 1) ?>%
+                    </span>
+                    <div>
+                        <small class="text-muted">Avg: <?= short_number($stats['avgPerDay']) ?>/day</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
 </div>
-</div>
-</div>
-<div class="col-12 col-md-6 col-xl d9-none d9-lg-block mb-3">
-<div class="card border rounded-3 shadow-sm">
-<div class="card-body">
-<h6 class="card-title"><?= lang('Purchasing.labelSIV') ?>  
-<br><span class="card-subtitle font-weight-light text-sm"><?= lang('Purchasing.labelPast7Days') ?></span>  
-<br>
-<span class="h2"><?= $past7DaysCount ?> <?= lang('Purchasing.verticalBar') ?> <?= short_number($past7DaysSum) ?></span>
-</h6>
-</div>
-</div>
-</div>
+    
 
-<div class="col-12 col-md-6 col-xl d9-none d9-lg-block mb-3">
-<div class="card border rounded-3 shadow-sm">
-<div class="card-body">
-<h6 class="card-title mb-1"><?= lang('Purchasing.labelSIV') ?> 
-<br>
-<span class="font-weight-light text-sm"><?= lang('Purchasing.labelPast30Days') ?></span>
-<br>
-<span class="h2"><?= $past30DaysCount ?> <?= lang('Purchasing.verticalBar') ?> <?= short_number($past30DaysSum) ?></span>
-</h6>
-</div>
-</div>
-</div>
-</div>
+    <x-admin-box>
+        <div x-data="{ 
+            filtersOpen: false, 
+            transactionType: '',
+            showInternalFilters: false,
+            showExternalFilters: false
+        }">
+            <!-- Filter Toggle Button -->
+            <div class="d-flex justify-content-end mb-3">
+                <button 
+                    @click="filtersOpen = !filtersOpen" 
+                    :class="{ 'collapsed': !filtersOpen }"
+                    class="btn filter-toggle-btn btn-outline-dark d-flex align-items-center rounded-pill"
+                    type="button"
+                >
+                    <span x-text="filtersOpen ? 'Hide filters' : 'Show filters'"></span>
+                    <span class="ms-2">
+                        <svg x-show="!filtersOpen" xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-chevron-down" viewBox="0 0 16 16">
+                            <path fill-rule="evenodd" d="M1.646 4.646a.5.5 0 0 1 .708 0L8 10.293l5.646-5.647a.5.5 0 0 1 .708.708l-6 6a.5.5 0 0 1-.708 0l-6-6a.5.5 0 0 1 0-.708z"/>
+                        </svg>
+                        <svg x-show="filtersOpen" xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-chevron-up" viewBox="0 0 16 16">
+                            <path fill-rule="evenodd" d="M7.646 4.646a.5.5 0 0 1 .708 0l6 6a.5.5 0 0 1-.708.708L8 5.707l-5.646 5.647a.5.5 0 0 1-.708-.708l6-6z"/>
+                        </svg>
+                    </span>
+                </button>
+            </div>
 
-
-<x-admin-box>
-
-
-<div x-data="{ filtersOpen: false }">
-                <!-- Filter Toggle Button -->
-                <div class="d-flex justify-content-end mb-3">
-                    <button 
-                        @click="filtersOpen = !filtersOpen" 
-                        :class="{ 'collapsed': !filtersOpen }"
-                        class="btn filter-toggle-btn btn-outline-dark d-flex align-items-center rounded-pill"
-                        type="button"
-                    >
-                        <span x-text="filtersOpen ? 'Hide filters' : 'Show filters'"></span>
-                        <span class="ms-2">
-                            <svg x-show="!filtersOpen" xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-chevron-down" viewBox="0 0 16 16">
-                                <path fill-rule="evenodd" d="M1.646 4.646a.5.5 0 0 1 .708 0L8 10.293l5.646-5.647a.5.5 0 0 1 .708.708l-6 6a.5.5 0 0 1-.708 0l-6-6a.5.5 0 0 1 0-.708z"/>
-                            </svg>
-                            <svg x-show="filtersOpen" xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-chevron-up" viewBox="0 0 16 16">
-                                <path fill-rule="evenodd" d="M7.646 4.646a.5.5 0 0 1 .708 0l6 6a.5.5 0 0 1-.708.708L8 5.707l-5.646 5.647a.5.5 0 0 1-.708-.708l6-6z"/>
-                            </svg>
-                        </span>
-                    </button>
+            <!-- Filter Section -->
+            <div x-show="filtersOpen" x-collapse.duration.300ms class="filter-container">
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <input type="search" class="form-control" id="item_search" name="item_search" 
+                               placeholder="Search by item code, description, reference, etc.">
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <input type="text" class="form-control" id="reference_number" 
+                               placeholder="Reference Number">
+                    </div>
                 </div>
 
-                <!-- Filter Section -->
-                <div x-show="filtersOpen" x-collapse.duration.300ms class="filter-container">
-
-                    <div class="row">
-                        <div class="col-md-6 mb-3">
-                            <input type="search" class="form-control form-control-sm" id="item_search" name="item_search" placeholder="Search" aria-controls="">
-                        </div>  
-                        
+                <div class="row mb-3">
+                    <div class="col-md-2">
+                        <label for="startDate" class="form-label"><?= lang('Purchasing.labelStartDate') ?></label>
+                        <input type="text" class="form-control" id="startDate" autocomplete="off">
                     </div>
+                    <div class="col-md-2">
+                        <label for="endDate" class="form-label"><?= lang('Purchasing.labelEndDate') ?></label>
+                        <input type="text" class="form-control" id="endDate" autocomplete="off">
+                    </div>
+                    <div class="col-md-2">
+                        <label for="transactionType" class="form-label">Transaction Type</label>
+                        <select class="form-control" id="transactionType" x-model="transactionType" 
+                                @change="showInternalFilters = (transactionType == 'internal'); 
+                                         showExternalFilters = (transactionType == 'external')">
+                            <option value="">All Types</option>
+                            <option value="internal">Internal</option>
+                            <option value="external">External</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label for="approvalStatus" class="form-label"><?= lang('Purchasing.labelStatus') ?></label>
+                        <select class="form-control" id="approvalStatus" name="approvalStatus">
+                            <option value=""><?= lang('Purchasing.labelAll') ?></option>
+                            <option value="draft">Draft</option>
+                            <option value="pending">Pending</option>
+                            <option value="approved">Approved</option>
+                            <option value="cancelled">Cancelled</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label for="issueReason" class="form-label">Issue Reason</label>
+                        <select class="form-control" id="issueReason">
+                            <option value="">All Reasons</option>
+                            <option value="production">Production</option>
+                            <option value="repair">Repair</option>
+                            <option value="sales">Sales</option>
+                            <option value="sample">Sample</option>
+                            <option value="damaged">Damaged</option>
+                            <option value="return_to_vendor">Return to Vendor</option>
+                            <option value="internal_transfer">Internal Transfer</option>
+                        </select>
+                    </div>
+                </div>
 
-                    <div class="row mb-4 border-bottom pb-4">
-                        <div class="col-md-2">
-                            <label for="startDate" class="form-label"><?= lang('Purchasing.labelStartDate') ?></label>
-                            <input type="text" class="form-control" id="startDate" autocomplete="off">
-                        </div>
-                        <div class="col-md-2">
-                            <label for="endDate" class="form-label"><?= lang('Purchasing.labelEndDate') ?></label>
-                            <input type="text" class="form-control" id="endDate" autocomplete="off">
-                        </div>
-
-                        <div class="col-md-2">
-
-                            
-                            <label for="approvalStatus" class="form-label"><?= lang('Purchasing.labelStatus') ?></label>
-
-                            <select class="form-control" id="approvalStatus" name="approvalStatus">
-                                <option value=""><?= lang('Purchasing.labelAll') ?></option>
-                                <option value="draft">Draft</option>
-                                <option value="submitted">Submitted</option>
-                                <option value="approved">Approved</option>
-                                <option value="issued">Issued</option>
-                                <option value="cancelled">Cancelled</option>
+                <!-- Dynamic Internal Filters -->
+                <div x-show="showInternalFilters" x-transition.duration.300ms>
+                    <div class="row mb-3">
+                        <div class="col-md-3">
+                            <label for="departmentFilter" class="form-label">Department</label>
+                            <select class="form-control" id="departmentFilter">
+                                <option value="">All Departments</option>
+                                <?php if (isset($departments)): ?>
+                                    <?php foreach ($departments as $dept): ?>
+                                        <option value="<?= $dept->id ?>"><?= esc($dept->title) ?></option>
+                                    <?php endforeach; ?>
+                                <?php endif; ?>
                             </select>
-                                                      
-                        </div>
-                        <div class="col-md-3 d-flex align-items-end">
-                            <button id="applyFilters" class="btn btn-dark rounded-pill me-2"><?= lang('Purchasing.labelApply') ?></button>
-                            <button id="clearFilters" class="btn btn-outline-dark rounded-pill"><?= lang('Purchasing.labelClear') ?></button>
                         </div>
                     </div>
-                </div>        
+                </div>
 
+                <!-- Dynamic External Filters -->
+                <div x-show="showExternalFilters" x-transition.duration.300ms>
+                    <div class="row mb-3">
+                        <div class="col-md-3">
+                            <label for="customerFilter" class="form-label">Customer</label>
+                            <select class="form-control" id="customerFilter">
+                                <option value="">All Customers</option>
+                                <?php if (isset($customers)): ?>
+                                    <?php foreach ($customers as $cust): ?>
+                                        <option value="<?= $cust->id ?>"><?= esc($cust->title) ?></option>
+                                    <?php endforeach; ?>
+                                <?php endif; ?>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label for="deliveryNote" class="form-label">Delivery Note number</label>
+                            <input type="text" class="form-control" id="deliveryNote" placeholder="Delivery Note #">
+                        </div>
+                        <div class="col-md-3">
+                            <label for="trackingNumber" class="form-label">Tracking number</label>
+                            <input type="text" class="form-control" id="trackingNumber" placeholder="Tracking #">
+                        </div>
+                    </div>
+                </div>
 
-<div class="table-responsive mt-4">
+                <div class="row mb-4 border-bottom pb-4">
+                    <div class="col-md-12 d-flex">
+                        <button id="applyFilters" class="btn btn-dark rounded-pill me-2">
+                            <i class="fas fa-search me-1"></i><?= lang('Purchasing.labelApply') ?>
+                        </button>
+                        <button id="clearFilters" class="btn btn-outline-dark rounded-pill">
+                            <i class="fas fa-eraser me-1"></i><?= lang('Purchasing.labelClear') ?>
+                        </button>
+                        <button id="resetFilters" class="btn btn-outline-secondary rounded-pill ms-2">
+                            <i class="fas fa-sync-alt me-1"></i>Reset All
+                        </button>
+                    </div>
+                </div>
+            </div>
 
-<table id="storeIssueVouchersTable" class="table table-sm table-hover nowrap" style="width:100%">
-            <thead>
-                <tr>
-                    <th><?= lang('Purchasing.labelSIVNumber') ?></th>
-                    <th><?= lang('Purchasing.labelIssueDate') ?></th>
-                    <th><?= lang('Purchasing.labelIssuedBy') ?></th>
-                    <th><?= lang('Purchasing.labelIssuedTo') ?></th>
-                    <th><?= lang('Purchasing.labelStatus') ?></th>                    
-                    <th><?= lang('Purchasing.labelAction') ?></th>
-                </tr>
-            </thead>
-            </table> 
-</div>   
-
- </div>
-
-
-</x-admin-box>
-
-
-
+            <div class="table-responsive mt-4">
+                <table id="storeIssueVouchersTable" class="table table-sm table-hover nowrap" style="width:100%">
+                    <thead>
+                        <tr>
+                            <th><?= lang('Purchasing.labelSIVNumber') ?></th>
+                            <th><?= lang('Purchasing.labelIssueDate') ?></th>
+                            <th>Issued type</th>
+                            <th>Issued to</th>
+                            <th><?= lang('Purchasing.labelIssuedBy') ?></th>
+                            <th>Status</th>
+                            <th>Amount</th>
+                            <th><?= lang('Purchasing.labelAction') ?></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </x-admin-box>
 
 <?php $this->endSection() ?>
 
 <?php $this->section('scripts') ?>
-
-
 <script>
     let storeIssueVouchersTable;
 
     $(document).ready(function() {
         storeIssueVouchersTable = $('#storeIssueVouchersTable').DataTable({
             responsive: false,
-            processing: true, // Show processing indicator
-            serverSide: false, // Set to true if you ever switch to server-side processing for large datasets
+            processing: true,
+            serverSide: false,
+            pageLength: 25,
+            lengthMenu: [[10, 25, 50, 100, -1], [10, 25, 50, 100, "All"]],
             ajax: {
                 url: '<?= $adminLink . 'get-store-issue-vouchers-data' ?>',
-                dataSrc: 'data', // Expects data in a 'data' key from the JSON response
+                dataSrc: 'data',
                 data: function (d) {
-                    // Pass filter values to the server
+                    // Pass all filter values to the server
                     d.start_date = $('#startDate').val();
                     d.end_date = $('#endDate').val();
                     d.approval_status = $('#approvalStatus').val();
-                    d.supplier_name = $('#supplierName').val();
+                    d.transaction_type = $('#transactionType').val();
+                    d.department_id = $('#departmentFilter').val();
+                    d.customer_id = $('#customerFilter').val();
+                    d.issue_reason = $('#issueReason').val();
                     d.item_search = $('#item_search').val();
-                    
+                    d.reference_number = $('#reference_number').val();
+                    d.delivery_note = $('#deliveryNote').val();
+                    d.tracking_number = $('#trackingNumber').val();
                 }
             },
-            
-            order: [[1, 'desc']], // Default sort by Transaction Date descending
+            order: [[1, 'desc']],
             layout: {
                 topStart: {
                     search: {
-                        placeholder: '<?= lang('Purchasing.searchPlaceholder') ?? 'Search' ?>' // Custom search placeholder
+                        placeholder: 'Quick search...'
                     }
                 },
                 topEnd: ['pageLength', 'buttons'],
@@ -189,55 +321,118 @@
                 {
                     extend: 'excelHtml5',
                     text: '<i class="fa fa-file-excel"></i> Export to Excel',
-                    title: 'Store Issue Vouchers list',
+                    title: 'Store Issue Vouchers List',
                     className: 'btn btn-success btn-sm me-1',
                     exportOptions: {
-                        columns: ':visible'
+                        columns: [0, 1, 2, 3, 4, 5, 6]
+                    }
+                },
+                {
+                    extend: 'pdfHtml5',
+                    text: '<i class="fa fa-file-pdf"></i> Export to PDF',
+                    title: 'Store Issue Vouchers List',
+                    className: 'btn btn-danger btn-sm me-1',
+                    exportOptions: {
+                        columns: [0, 1, 2, 3, 4, 5, 6]
+                    }
+                },
+                {
+                    extend: 'print',
+                    text: '<i class="fa fa-print"></i> Print',
+                    className: 'btn btn-info btn-sm',
+                    exportOptions: {
+                        columns: [0, 1, 2, 3, 4, 5, 6]
                     }
                 }
-
             ]
         });
 
         // Event listener for filter buttons
         $('#applyFilters').on('click', function() {
-            storeIssueVouchersTable.ajax.reload(); // Reloads table data with current filter values
+            storeIssueVouchersTable.ajax.reload();
         });
 
         $('#clearFilters').on('click', function() {
             $('#startDate').val('');
             $('#endDate').val('');
             $('#approvalStatus').val('');
+            $('#transactionType').val('');
+            $('#departmentFilter').val('');
+            $('#customerFilter').val('');
+            $('#issueReason').val('');
             $('#item_search').val('');
-            storeIssueVouchersTable.search('').columns().search('').ajax.reload(); // Clear DataTables internal search as well
+            $('#reference_number').val('');
+            $('#deliveryNote').val('');
+            $('#trackingNumber').val('');
+            
+            // Reset Alpine.js state
+            if (typeof window.Alpine !== 'undefined') {
+                // This will be handled by the Alpine component
+            }
+            
+            storeIssueVouchersTable.ajax.reload();
+        });
+
+        $('#resetFilters').on('click', function() {
+            $('#clearFilters').click();
+        });
+
+        // Enter key search
+        $('#item_search, #reference_number, #deliveryNote, #trackingNumber').on('keypress', function(e) {
+            if (e.which == 13) {
+                $('#applyFilters').click();
+            }
         });
     });
 </script>
 
 <script>
-    
     flatpickr("#startDate", {
-    enableTime: false,    // Disable time selection (date only)
-    dateFormat: "Y-m-d",  // Format as YYYY-MM-DD
-    minDate: "",
-    maxDate: "<?= $today ?>",
-    disableMobile: "true",
-    "locale": {
-    "firstDayOfWeek": 1 
-    },
-  });
+        enableTime: false,
+        dateFormat: "Y-m-d",
+        maxDate: "<?= $today ?>",
+        disableMobile: "true",
+        locale: {
+            firstDayOfWeek: 1 
+        },
+    });
 
-flatpickr("#endDate", {
-    enableTime: false,    // Disable time selection (date only)
-    dateFormat: "Y-m-d",  // Format as YYYY-MM-DD
-    minDate: "",
-    maxDate: "<?= $today ?>",
-    disableMobile: "true",
-    "locale": {
-    "firstDayOfWeek": 1 
-    },
-  });
+    flatpickr("#endDate", {
+        enableTime: false,
+        dateFormat: "Y-m-d",
+        maxDate: "<?= $today ?>",
+        disableMobile: "true",
+        locale: {
+            firstDayOfWeek: 1 
+        },
+    });
 </script>
 
+<style>
+    .badge {
+        font-size: 0.75rem;
+        padding: 0.25rem 0.5rem;
+        margin: 0.125rem 0;
+        display: inline-block;
+    }
+    
+    .table td {
+        vertical-align: middle;
+    }
+    
+    .btn-3-dots {
+        background: transparent;
+        border: none;
+        font-size: 1.2rem;
+        padding: 0.25rem 0.5rem;
+    }
+    
+    .filter-container {
+        background: #f8f9fa;
+        padding: 1rem;
+        border-radius: 0.5rem;
+        margin-bottom: 1rem;
+    }
+</style>
 
 <?php $this->endSection() ?>

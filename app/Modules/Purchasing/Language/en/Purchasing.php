@@ -225,6 +225,7 @@ return [
     // Pricing & Totals
     'labelUnitCost' => 'Unit Cost',
     'labelTotalCost' => 'Total',
+    'labelTotal' => 'Total',
     'labelSubtotal' => 'Subtotal',
     'labelVAT' => 'VAT (15%)',
     'labelGrandTotal' => 'Total (incl. VAT)',
@@ -275,7 +276,6 @@ return [
     'labelClear'       => 'Clear',
     'labelReference'       => 'Reference',
     'labelRefNumberShort'       => 'Ref no.',
-    'labelUnitCost'       => 'Unit cost',
     'labelItemCode'       => 'Item code',
     'labelItemName'       => 'Item name',
     'labelItemClass'       => 'Item class',
@@ -371,6 +371,7 @@ return [
     'labelMaterialQuantity'       => 'Quantity',
     'labelQuantity'       => 'Quantity',
     'labelUnitPrice'       => 'Unit price',
+    'labelUnitCost'       => 'Unit Cost',
     'labelAmount'       => 'Amount',
     'labelLineTotal'       => 'Line total',
     'labelSpecifications' => 'Specifications',

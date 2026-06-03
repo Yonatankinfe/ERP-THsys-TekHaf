@@ -220,8 +220,6 @@ if (auth()->user()->can('maintenanceactivity.create') && in_array($request->stat
 </div>
 <?php endif; ?>
 
-
-
 <div class="mb-1">
 <?php if ($request->status === 'ready_for_inspection'): ?>
 <span class="text-secondary">Ready since: <?= $request->inspection_date !== null ? custom_humanize($request->inspection_date) : '' ?></span>
@@ -246,8 +244,6 @@ if (auth()->user()->can('maintenanceactivity.create') && in_array($request->stat
 <div class="mb-1">
 <p class="fs-5">Total costs: <span id="maintenanceTotalAmount"><?= number_format($maintenanceTotalAmount, 2) ?></span></p>
 </div>
-
-
 
 </div>
 </div>
