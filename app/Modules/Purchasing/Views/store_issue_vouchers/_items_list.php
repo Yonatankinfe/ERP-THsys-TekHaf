@@ -11,7 +11,7 @@ $wlModel = new WarehouseLocationModel();
           <th><?= mb_strtoupper(lang('Purchasing.labelUnitOfMeasurementShort2')) ?></th>
           <th><?= mb_strtoupper(lang('Purchasing.labelQuantity')) ?></th>
           <th><?= mb_strtoupper(lang('Purchasing.labelUnitCost')) ?></th>
-          <th><?= mb_strtoupper(lang('Purchasing.labelTotal')) ?></th>
+          <th><?= mb_strtoupper(lang('Purchasing.labelLineTotal')) ?></th>
           <th><?= mb_strtoupper(lang('Purchasing.labelWarehouseLocation')) ?></th>
           
         </tr>
@@ -43,7 +43,6 @@ $wlModel = new WarehouseLocationModel();
           <td><?= $unitCost ?></td>
           <td><?= $totalCost ?></td>
           <td><?= $locationName ?></td>
-          
         </tr>
         
     <?php $serialNumber++; ?>     
@@ -54,7 +53,7 @@ $wlModel = new WarehouseLocationModel();
 
       <tfoot>
         <tr>
-        <td colspan="4" class="text-end"><strong><?= mb_strtoupper(lang('Purchasing.labelTotalQuantity')) ?></strong></td>
+        <td colspan="6" class="text-end"><strong><?= mb_strtoupper(lang('Purchasing.grandTotal')) ?></strong></td>
         <td><b><?= formatDecimal($voucher->grand_total) ?></b></td>
         </tr>
       </tfoot>

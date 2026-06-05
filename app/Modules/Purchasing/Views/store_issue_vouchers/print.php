@@ -276,27 +276,23 @@
             </div>
 
             <div class="company-info">
-                <h1>ZELAKI MANUFACTURING PLC</h1>
-                
+                <h1><?= $company->company_name ?? '' ?></h1>
+
                 <div class="contact-info">
-                    Bole Road, Sur Construction Building 12" Floor<br>
-                    Voice: +251 91 171 4690 | Email: procure@tekhafaluminium.com
+                    <?= $company->address ?? '' ?><br>
+                    Email<?= lang('Purchasing.colon') ?> <?= $company->email ?? '' ?>
                 </div>
             </div>
             
             <div class="po-info">
-                <h1><?= lang('Purchasing.storeIssueVouchersTitleSingle') ?></h1>
+                <h1 style="text-transform: uppercase;"><?= lang('Purchasing.storeIssueVoucherTitle') ?></h1>
                 <div class="detail-item">
-                    <span class="detail-label"><?= lang('Purchasing.labelReference') ?><?= lang('Purchasing.colon') ?> <?= $siv->reference_number ?></span>
+                    <span class="detail-label"><?= lang('Purchasing.labelReference') ?><?= lang('Purchasing.colon') ?> <?= $voucher->reference_number ?></span>
                     
                 </div>
                 <div class="detail-item">
-                    <span class="detail-label"><?= lang('Purchasing.labelIssueDate') ?>: <?= date('d-m-Y', strtotime($siv->issue_date)) ?></span>
+                    <span class="detail-label"><?= lang('Purchasing.labelIssueDate') ?>: <?= date('d-m-Y', strtotime($voucher->issue_date)) ?></span>
                 </div>
-
-                <div class="detail-item">
-                    <span class="detail-label"><?= lang('Purchasing.labelWorkOrderNumber') ?>: <?= $siv->work_order_id ?></span>
-                </div>  
 
             </div>
         </div>
@@ -305,34 +301,52 @@
         <div class="two-columns">
             
             <div class="column">
-                <h2>TO:</h2>
+                <h2>TO</h2>
                 <div class="address-block">
-                    Department: <?= mb_strtoupper($department->title) ?><br>                   
-                    
+                    <?= mb_strtoupper($voucher->customer_name) ?><br>
+                    TIN: <?= $voucher->customer_tin ?><br>
+                    <?php if (!empty($voucher->customer_mobile_phone)): ?>
+                    Phone: <?= $voucher->customer_mobile_phone ?><br>
+                    <?php endif ?>
+                                        
                 </div>
             </div>
         </div>
         
         <!-- Order Details Grid -->
         <div class="details-grid">
+    
+
             <div class="detail-item">
-                <div class="detail-label"><?= lang('Purchasing.labelItemCategory') ?></div>
-                <div class="detail-value"><?= esc(mb_strtoupper(remove_underscore($siv->item_type, false))) ?></div>
-            </div>            
+                <div class="detail-label"><?= lang('Purchasing.labelDeliveryNote') ?></div>
+                <div class="detail-value"><?= esc($voucher->delivery_note_number) ?? 'N/A' ?></div>
+            </div> 
 
+            <div class="detail-item">
+                <div class="detail-label"><?= lang('Purchasing.labelShippingAddress') ?></div>
+                <div class="detail-value"><?= esc($voucher->shipping_address) ?? 'N/A' ?></div>
+            </div> 
 
+            <div class="detail-item">
+                <div class="detail-label"><?= lang('Purchasing.labelShippingMethod') ?></div>
+                <div class="detail-value" style="text-transform: uppercase;"><?= esc($voucher->shipping_method) ?? 'N/A' ?></div>
+            </div>   
+            
+            <div class="detail-item">
+                <div class="detail-label"><?= lang('Purchasing.labelTrackingNumber') ?></div>
+                <div class="detail-value"><?= esc($voucher->tracking_number) ?? 'N/A' ?></div>
+            </div> 
         </div>
         
-        <!-- Items Table -->
-        
+        <!-- Items Table -->        
         <table class="compact-table">
             <thead>
                 <tr>
-                    
-                    <th width="15%"><?= lang('Purchasing.labelCode') ?></th>
+                    <th width="5%">No.</th>
+                    <th width="20%"><?= lang('Purchasing.labelCode') ?></th>
                     <th width="40%"><?= lang('Purchasing.labelDescription') ?></th>
-                    <th width="20%"><?= mb_strtoupper(lang('Purchasing.labelMaterialUM')) ?></th>
-                    <th width="25%"><?= lang('Purchasing.labelQuantity') ?></th>
+                    <th width="15%"><?= mb_strtoupper(lang('Purchasing.labelUnitOfMeasurementShort2')) ?></th>
+                    <th width="15%"><?= lang('Purchasing.labelQuantity') ?></th>
                     
                     
                 </tr>
@@ -341,25 +355,24 @@
 
                 <?php if (isset($items) && count($items)) : ?>
                 <?php $serialNumber = 1; ?>
-                <?php foreach ($items as $siv_item) : ?>
+                <?php foreach ($items as $item) : ?>
                  
                 <?php
-                  $itemCode = esc(mb_strtoupper($siv_item->item_code));
-                  $itemDescription = esc(mb_strtoupper($siv_item->item_description));
-                  $unitOfMeasure = esc(mb_strtoupper($siv_item->unit_of_measure));
-                  $quantityOrdered = esc(number_format($siv_item->quantity_issued, 0));
-                  $quantity = esc(number_format($siv_item->quantity_issued, 4));
-                  $unitPrice = 0;
-                  $lineTotal = 0;
-                  $lineTotal = formatDecimal($lineTotal);
+
+                  $itemCode = esc(mb_strtoupper($item->item_code));
+                  $itemDescription = esc(mb_strtoupper($item->item_description));
+                  $unitOfMeasure = esc(mb_strtoupper($item->unit_of_measure));
+                  $quantity = esc($item->quantity_issued);
+                  $unitCost = formatDecimal(esc($item->unit_cost)) ?? '0.00';
+                  $totalCost = formatDecimal(esc($item->total_cost)) ?? '0.00';
                 ?>
 
-                <tr>                    
-                    <td><?= $itemCode ?></td>
-                    <td><?= $itemDescription ?></td>
-                    <td><?= $unitOfMeasure ?></td>
-                    <td><?= $quantity ?></td>
-                    
+                <tr>
+                  <td><?= $serialNumber ?></td>
+                  <td><?= $itemCode ?></td>
+                  <td><?= $itemDescription ?></td>
+                  <td><?= $unitOfMeasure ?></td>
+                  <td><?= $quantity ?></td>
                 </tr>
 
                 <?php $serialNumber++; ?>
@@ -370,8 +383,8 @@
             </tbody>
             <tfoot>
                 <tr>
-                    <td colspan="3" style="text-align: right;">TOTAL QUANTITY</td>
-                    <td><?= formatDecimal($grandTotalQuantity) ?></td>
+                    <td colspan="4" style="text-align: right;">TOTAL QUANTITY</td>
+                    <td><?= esc($voucher->total_quantity) ?></td>
                 </tr>
             </tfoot>
         </table>
@@ -382,13 +395,13 @@
         <!-- Signature Area -->
         <div class="signature-area">
             <div class="signature-box">
-                <?= lang('Purchasing.labelPreparedBy') ?><?= lang('Purchasing.colon') ?> <?= $issuer->first_name ?> <?= $issuer->last_name ?>
+                <?= lang('Purchasing.labelPreparedBy') ?><?= lang('Purchasing.colon') ?> <?= $voucher->issuer_full_name ?>
             </div>
 
             <div class="signature-box">
                 <?= lang('Purchasing.labelApprovedBy') ?><?= lang('Purchasing.colon') ?> 
-                    <?php if($siv->status === 'approved' &&  isset($approver)): ?> 
-                        <?= $approver->first_name ?> <?= $approver->last_name ?>
+                    <?php if($voucher->status === 'approved' &&  isset($approver_full_name)): ?> 
+                        <?= $approver->approver_full_name ?>
                     <?php endif; ?>
             </div>
 

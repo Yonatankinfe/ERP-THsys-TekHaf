@@ -72,6 +72,7 @@ return [
     'labelOrderedTo'       => 'Ordered to',
     'labelDateIssued'       => 'Date issued',
     'labelIssuedBy'       => 'Issued by',
+    'labelIssuedAt'       => 'Issued at',
     'labelTerms'       => 'Terms',
     'verticalBar'       => '|',
     'labelSelectStoreRequisition'       => 'Select a Store Requisition',
@@ -176,6 +177,7 @@ return [
     // Store Issue Vouchers (SIV) Lang
     'storeIssueVouchersTitle' => 'Store Issues',
     'storeIssueVouchersTitleSingle' => 'Store Issue',
+    'storeIssueVoucherTitle' => 'Store Issue Voucher',    
     'newStoreIssueVoucherPage' => 'New SIV',
     'editStoreIssueVoucherPage' => 'Edit SIV',
     'newStoreIssueVoucherPageLong' => 'New Store Issue',
@@ -188,7 +190,8 @@ return [
     'labelRequestedAt' => 'Requested at',
     'labelSIV' => 'SIV',    
     'saveSIV' => 'Save SIV',
-// Issue Type
+    
+    // Issue Type
     'labelIssueType' => 'Issue type',
     'labelIssueTypeInternal' => 'Internal (Production/Work Order)',
     'labelIssueTypeExternal' => 'External (Customer Sales)',
@@ -215,12 +218,15 @@ return [
     'labelCustomerName' => 'Customer name',
     'labelSelectCustomer' => 'Select customer',
     
+    // Shipping & Delivery Information
+    'labelShippingAndDelivery' => 'Shipping & Delivery Information',    
+
     // Shipping
-    'labelShippingAddress' => 'Shipping Address',
-    'labelShippingMethod' => 'Shipping Method',
-    'labelTrackingNumber' => 'Tracking Number',
+    'labelShippingAddress' => 'Shipping address',
+    'labelShippingMethod' => 'Shipping method',
+    'labelTrackingNumber' => 'Tracking number',
     'labelSalesInvoice' => 'Sales Invoice #',
-    'labelDeliveryNote' => 'Delivery Note #',
+    'labelDeliveryNote' => 'Delivery note #',
     
     // Pricing & Totals
     'labelUnitCost' => 'Unit Cost',
@@ -517,6 +523,7 @@ return [
     'subTotal' => 'Sub total',
     'vatPercent' => 'VAT - 15%',
     'vatAmount' => 'VAT amount',
+    'totalQuantity' => 'Total quantity',
     'grandTotal' => 'Grand total',
     'taxRate' => 'Tax rate',
     'approvedTitlePo' => 'This Purchase Order has been approved',
@@ -531,6 +538,11 @@ return [
     'approveAddStock' => 'Approve (Add Stock)',
     'searchCode'       => 'Search by code, description...',
     'placeholderSearchCompany' => 'Search by name, TIN, or mobile number...',
+    'labelStoreIssueDetails' => 'Store Issue details',
+    'labelCloseModal' => 'Close',
+    'labelClose' => 'Close',
+    'labelShowDetails' => 'Show details',
+    'labelNotAvailable' => 'N/A',
     
     //''       => '',
 ];

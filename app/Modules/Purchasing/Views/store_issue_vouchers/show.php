@@ -1,39 +1,38 @@
 <?php $this->extend('master') ?>
 <?php $this->section('main') ?>
-<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
 <x-page-head>
 <div class="row">
 <div class="col">
-<a href="<?= site_url(ADMIN_AREA . '/purchasing/store-issues') ?>"
-class="back">&larr;
+<a href="<?= $backLink ?>" class="back">&larr;
 <?= lang('Purchasing.storeIssueVouchersTitle') ?></a>
-
 </div>
 
 <div class="col-auto">
 <!-- Edit -->
-<?php if (auth()->user()->can('storeissuevouchers.view') && $voucher->status !== 'issued'): ?>
-<a class="d-inline-flex align-items-center btn btn-primary text-decoration-none px-3 rounded-pill me-1" href="<?= url_to('store-issue-voucher-edit', $voucher->hash_id) ?>"><?= lang('Purchasing.edit') ?></a>
+<?php if (auth()->user()->can('storeissuevouchers.edit') && $voucher->status !== 'issued'): ?>
+<a class="d-inline-flex align-items-center btn btn-primary text-decoration-none px-4 rounded-pill me-1" href="<?= url_to('store-issue-voucher-edit', $voucher->hash_id) ?>"><?= lang('Purchasing.edit') ?></a>
 <?php endif ?>
 
 <!-- Print -->
-<?php if (auth()->user()->can('storeissuevouchers.view') && $voucher->status === 'issued'): ?>
-<a class="d-inline-flex align-items-center btn btn-dark text-decoration-none px-3 rounded-pill me-1" target="_blank" href="<?= url_to('store-issue-voucher-print', $voucher->hash_id) ?>"><span class="fas fa-print"></span> </a>
+<?php if (auth()->user()->can('storeissuevouchersOLD.view') && $voucher->status === 'issuedOLD'): ?>
+<a class="d-inline-flex align-items-center btn btn-dark text-decoration-none px-4 rounded-pill me-1" target="_blank" href="<?= url_to('store-issue-voucher-print', $voucher->hash_id) ?>"><span class="fas fa-print"></span> </a>
 <?php endif ?>
+
+<a class="btn btn-outline-dark text-decoration-none px-4 rounded-pill mb-1 me-2" target="_blank" href="<?= url_to('store-issue-voucher-print', $voucher->hash_id) ?>"><i class="fas fa-print me-1"></i> Print</a>
 
 <div class="btn-group">
   <button type="button" class="btn btn-default btn-sm dropdown-toggle btn-3-dots-new" data-bs-toggle="dropdown" aria-expanded="false" title="More actions"></button>
   <ul class="dropdown-menu">
    
-    <li>
+    <li style="display: none;">
       <a href="#" class="dropdown-item" onclick="confirmCopy(event, '<?= url_to('store-issue-voucher-duplicate', $voucher->id) ?>')">
       <span class="fas fa-copy me-3"></span> <?= lang('Purchasing.copy') ?>
       </a>
     </li>
 
     <?php if (auth()->user()->can('storeissuevouchers.view')): ?>
-    <li><hr class="dropdown-divider"></li>
+    <li style="display: none;"><hr class="dropdown-divider"></li>
     <li><a class="dropdown-item" target="_blank" href="<?= url_to('store-issue-voucher-print', $voucher->hash_id) ?>"><span class="fas fa-print me-3"></span> <?= lang('Purchasing.print') ?></a></li>
     <?php endif ?>
 
@@ -51,10 +50,10 @@ class="back">&larr;
         
       </div>
       <div class="text-end">
-        <h5>ZELAKI MANUFACTURING PLC</h5>
+        <h5><?= $company->company_name ?? '' ?></h5>
         <p>
-          Mekelle Adi Haki<br>
-          Email<?= lang('Purchasing.colon') ?> info@tekhafaluminium.com
+          <?= $company->address ?? '' ?><br>
+          Email<?= lang('Purchasing.colon') ?> <?= $company->email ?? '' ?>
         </p>
       </div>
     </div>
@@ -70,8 +69,6 @@ class="back">&larr;
     <div class="table-responsive">
         <?= view('App\Modules\Purchasing\Views\store_issue_vouchers\_items_list', ['items' => $items, 'voucher' => $voucher]) ?>
     </div>
-
-    <?= view('App\Modules\Purchasing\Views\store_issue_vouchers\_footer_info', ['voucher' => $voucher]) ?>
 
 </x-admin-box>
 
@@ -253,7 +250,5 @@ class="back">&larr;
         }
     });
 </script>
-
-
 
 <?php $this->endSection() ?>

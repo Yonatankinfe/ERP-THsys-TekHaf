@@ -38,8 +38,6 @@ class="back">&larr;
 <?php endif ?>
 </div>
 
-
-
 <?php endif; ?>
 </div>
 </x-page-head>
@@ -64,7 +62,6 @@ class="back">&larr;
 <x-admin-box>
 
     <!-- ========== SECTION 1: BASIC INFORMATION ========== --> 
-    <!-- 'internal','external','sample','damaged' -->
     <div class="row">
         <div class="col-md-6">
                 <div class="mb-3 row">
@@ -215,7 +212,6 @@ class="back">&larr;
     </div>
     </div>
 
-
         <div class="col-md-3">
             <div class="mb-0">
                 <label for="work_order_id" class="form-label"><?= lang('Purchasing.workOrderId') ?></label>
@@ -324,12 +320,13 @@ class="back">&larr;
 <!-- ========== SECTION 6: ITEMS TABLE ========== -->
 <x-admin-box>
     <div class="row pb-2 mb-2 border-bottom">
+        <div class="col-md-1"><label class="form-label fw-bold text-uppercase"></label></div>
         <div class="col-md-2"><label class="form-label fw-bold text-uppercase"><?= lang('Purchasing.labelMaterialCode') ?></label></div>        
         <div class="col-md-3"><label class="form-label fw-bold text-uppercase"><?= lang('Purchasing.labelMaterialDescription') ?></label></div>       
         <div class="col-md-1"><label class="form-label fw-bold text-uppercase">UOM</label></div>            
         <div class="col-md-1"><label class="form-label fw-bold text-uppercase">Qty</label></div>
         <div class="col-md-1"><label class="form-label fw-bold text-uppercase">Unit Cost (ETB)</label></div>
-        <div class="col-md-2"><label class="form-label fw-bold text-uppercase">Total (ETB)</label></div>
+        <div class="col-md-1"><label class="form-label fw-bold text-uppercase">Total (ETB)</label></div>
         <div class="col-md-1"><label class="form-label fw-bold text-uppercase">Location</label></div>
     </div>
 
@@ -341,11 +338,16 @@ class="back">&larr;
             <?php foreach ($items as $index => $item): ?>
                 <span id="row<?= $index + 1 ?>">
 
-                <div class="row tr_input">             
+                <div class="row tr_input mb-2 align-items-center">
+
+                <div class="col-md-1">
+                    <span class="cursor-move text-muted d-inline-block text-center" style="cursor: grab;">
+                        <span class="fas fa-grip-vertical fa-lg"></span>
+                    </span>
+                </div>                           
                     <div class="col-md-2 mb-2">
                     
-                    <input type="hidden" class="itemid" name="itemid[<?= $index + 1 ?>]" id="itemid_<?= $index + 1 ?>" value="<?= esc($item->item_id ?? '') ?>" placeholder="Item ID" readonly>                        
-
+                    <input type="hidden" class="itemid" name="itemid[<?= $index + 1 ?>]" id="itemid_<?= $index + 1 ?>" value="<?= esc($item->item_id ?? '') ?>" placeholder="Item ID" readonly>
 
                         <input type="text" class="form-control itemcode" name="itemcode[<?= $index + 1 ?>]" id="itemcode_<?= $index + 1 ?>" placeholder="<?= lang('Purchasing.searchCode') ?>" 
                             value="<?= esc($item->item_code ?? '') ?>" required>
@@ -367,7 +369,7 @@ class="back">&larr;
                     <div class="col-md-1 mb-2">
                         <input type="number" step="0.01" class="form-control unitcost" name="unitcost[<?= $index + 1 ?>]" id="unitcost_<?= $index + 1 ?>" placeholder="Unit Cost" value="<?= esc($item->unit_cost ?? '0') ?>" min="0">
                     </div>
-                    <div class="col-md-2 mb-2">
+                    <div class="col-md-1 mb-2">
                         <input type="number" step="0.01" class="form-control totalcost" name="totalcost[<?= $index + 1 ?>]" id="totalcost_<?= $index + 1 ?>" placeholder="Total" value="<?= esc($item->total_cost ?? '0') ?>" readonly>
                     </div>
                     <div class="col-md-1 mb-2">                    
@@ -393,47 +395,58 @@ class="back">&larr;
             <?php endforeach; ?>
 
         <?php else: ?>
-            <?php $rowIndex = 1; ?>
-            <div class="row tr_input mb-2" data-row-id="<?= $rowIndex ?>">
-                <div class="col-md-2">
-                    <input type="hidden" class="itemid" name="itemid[]">
-                    <input type="text" class="form-control itemcode" name="itemcode[]" 
-                        placeholder="<?= lang('Purchasing.searchCode') ?>" required>
-                </div>
-                <div class="col-md-3">                    
-                    <input type="text" class="form-control itemdescription" name="itemdescription[]" 
-                        placeholder="<?= lang('Purchasing.labelMaterialDescription') ?>" required>
-                </div>
-                <div class="col-md-1">                    
-                    <?= getUomSelectOptions(null, $rowIndex) ?>
-                </div>
-                <div class="col-md-1">
-                    <input type="number" step="0.01" class="form-control itemquantity" name="itemquantity[]" 
-                        placeholder="Qty" value="1" min="0.01" required>
-                </div>
-                <div class="col-md-1">
-                    <input type="number" step="0.01" class="form-control unitcost" name="unitcost[]" 
-                        placeholder="Unit Cost" value="0" min="0">
-                </div>
-                <div class="col-md-2">
-                    <input type="number" step="0.01" class="form-control totalcost" name="totalcost[]" 
-                        placeholder="Total" value="0" readonly>
-                </div>
-                <div class="col-md-1">
-                    <select class="form-control warehouselocation" name="warehouselocation[]" required>
-                        <option value="">Select location</option>
-                        <?php foreach ($locations as $location): ?>
-                            <option value="<?= esc($location->id) ?>"><?= esc($location->name) ?></option>
-                        <?php endforeach; ?>
-                    </select>
-                </div>
-                <?php if ($isEditable): ?>
-                <div class="col-md-1"></div>
-                <?php endif; ?>
+    <?php $rowIndex = 1; ?>
+    <span id="row<?= $rowIndex ?>">
+        <div class="row tr_input mb-2 align-items-center" data-row-id="<?= $rowIndex ?>">
+            <!-- Drag handle column -->
+            <div class="col-md-1">
+                <span class="cursor-move text-muted d-inline-block text-center" style="cursor: grab;">
+                    <span class="fas fa-grip-vertical fa-lg"></span>
+                </span>
             </div>
-            <input type="hidden" name="next_item_index" id="next_item_index" value="2">
-
-        <?php endif; ?>
+            <div class="col-md-2">
+                <input type="hidden" class="itemid" name="itemid[]">
+                <input type="text" class="form-control itemcode" name="itemcode[]" 
+                    placeholder="<?= lang('Purchasing.searchCode') ?>" required>
+            </div>
+            <div class="col-md-3">                    
+                <input type="text" class="form-control itemdescription" name="itemdescription[]" 
+                    placeholder="<?= lang('Purchasing.labelMaterialDescription') ?>" required>
+            </div>
+            <div class="col-md-1">                    
+                <?= getUomSelectOptions(null, $rowIndex) ?>
+            </div>
+            <div class="col-md-1">
+                <input type="number" step="0.01" class="form-control itemquantity" name="itemquantity[]" 
+                    placeholder="Qty" value="1" min="0.01" required>
+            </div>
+            <div class="col-md-1">
+                <input type="number" step="0.01" class="form-control unitcost" name="unitcost[]" 
+                    placeholder="Unit Cost" value="0" min="0">
+            </div>
+            <div class="col-md-1">
+                <input type="number" step="0.01" class="form-control totalcost" name="totalcost[]" 
+                    placeholder="Total" value="0" readonly>
+            </div>
+            <div class="col-md-1">
+                <select class="form-control warehouselocation" name="warehouselocation[]" required>
+                    <option value="">Select location</option>
+                    <?php foreach ($locations as $location): ?>
+                        <option value="<?= esc($location->id) ?>"><?= esc($location->name) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <?php if ($isEditable): ?>
+            <div class="col-md-1">
+                <button type="button" class="btn btn-sm btn-danger remove-row" onclick="removeRow(this)">                
+            </div>
+            <?php else: ?>
+            <div class="col-md-1"></div>
+            <?php endif; ?>
+        </div>
+    </span>
+    <input type="hidden" name="next_item_index" id="next_item_index" value="2">
+<?php endif; ?>
     </div>
 
    <div class="mt-4 text-center">
@@ -488,13 +501,119 @@ class="back">&larr;
 
 <?= $this->endSection() ?>
 
+
 <?php $this->section('scripts') ?>
 
 <?= asset_link('admin/jqueryui/jquery-ui.min.css', 'css') ?>
 <?= asset_link('admin/jqueryui/jquery-ui.min.js', 'js') ?>
 
+<!-- IMPORTANT: Add SortableJS library -->
+<script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
+
 <script>
+// Define variables globally
+let sortableInstance = null;
+
+// Define functions globally so HTMX can access them
+window.initSortable = function() {
+    const container = document.getElementById('voucher_items');
+    
+    if (!container) {
+        console.error('voucher_items container not found');
+        return;
+    }
+
+    // Destroy existing instance
+    if (sortableInstance) {
+        sortableInstance.destroy();
+        sortableInstance = null;
+    }
+
+    // Get all row spans
+    const allRows = container.querySelectorAll('span[id^="row"]');
+    
+    if (allRows.length === 0) {
+        console.log('No sortable rows found');
+        return;
+    }
+
+    // Initialize Sortable on the container
+    sortableInstance = new Sortable(container, {
+        handle: '.cursor-move',
+        animation: 200,
+        ghostClass: 'sortable-ghost',
+        chosenClass: 'sortable-chosen',
+        dragClass: 'sortable-drag',
+        draggable: 'span[id^="row"]',
+        onEnd: function() {
+            console.log('Item reordered');
+            if (typeof updateTotals === 'function') {
+                updateTotals();
+            }
+        }
+    });
+    
+    console.log('Sortable initialized with', allRows.length, 'rows');
+};
+
+// Remove row function
+window.removeRow = function(button) {
+    const row = $(button).closest('.tr_input');
+    const span = row.closest('span[id^="row"]');
+    if (span.length) {
+        span.remove();
+    } else {
+        row.remove();
+    }
+    if (typeof updateTotals === 'function') {
+        updateTotals();
+    }
+    
+    // Reinitialize Sortable after removal
+    setTimeout(function() {
+        if (typeof initSortable === 'function') {
+            initSortable();
+        }
+    }, 100);
+};
+
+// Calculate row total
+window.updateRowTotal = function($row) {
+    var qty = parseFloat($row.find('.itemquantity').val()) || 0;
+    var unitCost = parseFloat($row.find('.unitcost').val()) || 0;
+    var total = qty * unitCost;
+    $row.find('.totalcost').val(total.toFixed(2));
+    if (typeof updateTotals === 'function') {
+        updateTotals();
+    }
+};
+
+// Update grand totals
+window.updateTotals = function() {
+    var totalQty = 0;
+    var grandTotal = 0;
+    
+    $('.tr_input').each(function() {
+        var qty = parseFloat($(this).find('.itemquantity').val()) || 0;
+        var total = parseFloat($(this).find('.totalcost').val()) || 0;
+        totalQty += qty;
+        grandTotal += total;
+    });
+    
+    var vat = grandTotal * 0;
+    var finalTotal = grandTotal + vat;
+    
+    $('#total_quantity_display').text(totalQty.toFixed(2));
+    $('#grand_total_display').text(grandTotal.toFixed(2));
+    $('#vat_display').text(vat.toFixed(2));
+    $('#final_total_display').text(finalTotal.toFixed(2));
+    
+    $('#total_quantity').val(totalQty.toFixed(2));
+    $('#grand_total').val(finalTotal.toFixed(2));
+};
+
 $(document).ready(function() {
+    
     // ========== TOGGLE INTERNAL/EXTERNAL FIELDS ==========
     function toggleIssueFields() {
         var issueType = $('#transaction_type').val();
@@ -520,39 +639,35 @@ $(document).ready(function() {
     toggleIssueFields();
 
     // ========== AUTOCOMPLETE FOR CUSTOMER NAME ==========
-      $("#customer_name").autocomplete({
-        source: function (request, response) {
-          $.ajax({
-            url: "<?= $adminLink . 'searchCustomer/' ?>",
-            type: "GET",
-            dataType: "json",
-            data: {
-              term: request.term, // Send the search term
-            },
-            success: function (data) {
-              response(
-                $.map(data, function (item) {
-                  return {
-                    label: item.title, // Display name
-                    value: item.value, // Input value
-                    id: item.id, // Customer ID
-                    tin: item.tin,
-                    phone: item.phone,
-                  };
-                }),
-              );
-            },
-          });
+    $("#customer_name").autocomplete({
+        source: function(request, response) {
+            $.ajax({
+                url: "<?= $adminLink . 'searchCustomer/' ?>",
+                type: "GET",
+                dataType: "json",
+                data: { term: request.term },
+                success: function(data) {
+                    response($.map(data, function(item) {
+                        return {
+                            label: item.title,
+                            value: item.value,
+                            id: item.id,
+                            tin: item.tin,
+                            phone: item.phone,
+                        };
+                    }));
+                },
+            });
         },
-        minLength: 2, // Minimum characters to start search
-        select: function (event, ui) {
-          $("#customer_name").val(ui.item.value); // Set selected value
-          $("#customer_id").val(ui.item.id); // Set hidden customer ID
-          $("#customer_tin").val(ui.item.tin);
-          $("#customer_phone").val(ui.item.phone);
+        minLength: 2,
+        select: function(event, ui) {
+            $("#customer_name").val(ui.item.value);
+            $("#customer_id").val(ui.item.id);
+            $("#customer_tin").val(ui.item.tin);
+            $("#customer_phone").val(ui.item.phone);
         },
-      });
-      
+    });
+    
     // ========== AUTOCOMPLETE FOR ITEM CODE ==========
     $(document).on("focus", ".itemcode", function() {
         var $input = $(this);
@@ -590,46 +705,18 @@ $(document).ready(function() {
             }
         }).autocomplete("search", $input.val());
     });
-
-    // ========== CALCULATE ROW TOTAL ==========
-    function updateRowTotal($row) {
-        var qty = parseFloat($row.find('.itemquantity').val()) || 0;
-        var unitCost = parseFloat($row.find('.unitcost').val()) || 0;
-        var total = qty * unitCost;
-        $row.find('.totalcost').val(total.toFixed(2));
-        updateTotals();
-    }
     
+    // ========== EVENT HANDLERS ==========
     $(document).on('keyup change', '.itemquantity, .unitcost', function() {
         updateRowTotal($(this).closest('.tr_input'));
     });
     
-    // ========== UPDATE GRAND TOTALS ==========
-    function updateTotals() {
-        var totalQty = 0;
-        var grandTotal = 0;
-        
-        $('.tr_input').each(function() {
-            var qty = parseFloat($(this).find('.itemquantity').val()) || 0;
-            var total = parseFloat($(this).find('.totalcost').val()) || 0;
-            totalQty += qty;
-            grandTotal += total;
-        });
-        
-        //var vat = grandTotal * 0.15;
-        var vat = grandTotal * 0;
-        var finalTotal = grandTotal + vat;
-        
-        $('#total_quantity_display').text(totalQty.toFixed(2));
-        $('#grand_total_display').text(grandTotal.toFixed(2));
-        $('#vat_display').text(vat.toFixed(2));
-        $('#final_total_display').text(finalTotal.toFixed(2));
-        
-        $('#total_quantity').val(totalQty.toFixed(2));
-        $('#grand_total').val(finalTotal.toFixed(2));
-    }
-    
+    // Initialize totals and sortable
     updateTotals();
+    
+    setTimeout(function() {
+        initSortable();
+    }, 100);
 });
 
 // ========== FLATPICKER DATE ==========
@@ -652,7 +739,17 @@ document.addEventListener("htmx:beforeRequest", function(event) {
 document.addEventListener("htmx:afterRequest", function(event) {
     if (event.target.tagName === "FORM") {
         event.target.querySelectorAll("input, textarea, select, button").forEach(el => el.disabled = false);
-        if (typeof updateTotals === 'function') updateTotals();
+        
+        if (typeof updateTotals === 'function') {
+            updateTotals();
+        }
+        
+        // Reinitialize Sortable after HTMX updates (important for new rows)
+        setTimeout(function() {
+            if (typeof initSortable === 'function') {
+                initSortable();
+            }
+        }, 100);
     }
 });
 
@@ -663,5 +760,60 @@ document.addEventListener("htmx:responseError", function(event) {
     alert("Error: " + (event.detail.xhr.statusText || "Something went wrong"));
 });
 </script>
+
+<style>
+/* CSS for drag and drop functionality */
+.sortable-ghost {
+    opacity: 0.4;
+    background: #f8f9fa;
+}
+
+.sortable-chosen {
+    background: #e3f2fd;
+}
+
+.sortable-drag {
+    opacity: 0.8;
+}
+
+.cursor-move {
+    cursor: grab;
+    user-select: none;
+    display: inline-block;
+    padding: 8px 0;
+}
+
+.cursor-move:active {
+    cursor: grabbing;
+}
+
+/* Ensure smooth transitions */
+.tr_input {
+    transition: all 0.2s ease;
+}
+
+/* Make span elements display as block for SortableJS */
+#voucher_items > span[id^="row"] {
+    display: block;
+    margin-bottom: 10px;
+}
+
+/* Center the drag handle vertically */
+.tr_input .col-md-1:first-child {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* Style the drag handle icon */
+.cursor-move .fas {
+    color: #6c757d;
+    font-size: 1.2rem;
+}
+
+.cursor-move:hover .fas {
+    color: #0d6efd;
+}
+</style>
 
 <?php $this->endSection() ?>

@@ -314,6 +314,53 @@ class StoreIssueModel extends Model
      * @param string $hashId The unique hash identifier of the voucher.
      * @return array|null Returns the voucher details array or null if not found.
      */
+    public function getVoucherDetailsById(int $id)
+    {
+        return $this->select(
+            'store_issues.*, 
+                issuer.first_name as issuer_first_name,
+                issuer.last_name as issuer_last_name,
+                approver.first_name as approver_first_name,
+                approver.last_name as approver_last_name,
+                CONCAT(issuer.first_name, " ", issuer.last_name) as issuer_full_name,
+                CONCAT(approver.first_name, " ", approver.last_name) as approver_full_name, 
+                department.title as department_name,
+                customer.title as customer_name,
+                customer.tin as customer_tin,
+                customer.phone as customer_mobile_phone'
+        )
+            ->join(
+                "users as issuer",
+                "issuer.id = store_issues.issued_by",
+                "left"
+            )
+            ->join(
+                "users as approver",
+                "approver.id = store_issues.approved_by",
+                "left"
+            )
+            ->join(
+                "clients as customer",
+                "customer.id = store_issues.customer_id",
+                "left"
+            )
+            ->join(
+                "departments as department",
+                "department.id = store_issues.department_id",
+                "left"
+            )
+            ->where("store_issues.id", $id)
+            ->first();
+    }
+
+
+    /**
+     * Fetches a single voucher record, joining necessary tables (Clients, Production Orders)
+     * and locating the record by its unique hash_id.
+     *
+     * @param string $hashId The unique hash identifier of the voucher.
+     * @return array|null Returns the voucher details array or null if not found.
+     */
     public function getVoucherDetailsByHash(string $hashId)
     {
         return $this->select(
@@ -352,6 +399,8 @@ class StoreIssueModel extends Model
             ->where("store_issues.hash_id", $hashId)
             ->first();
     }
+
+
 
     /**
      * Get SIV details with contextual information based on transaction type
@@ -668,7 +717,7 @@ class StoreIssueModel extends Model
         // Check if an entry exists for the type and year
         $query = $db
             ->table("purchasing_number_tracker")
-            ->where(["type" => $type, "year" => $currentYear])
+            ->where(["type" => $type])
             ->get();
 
         if ($query->getNumRows() > 0) {
@@ -678,14 +727,13 @@ class StoreIssueModel extends Model
 
             // Update the last number
             $db->table("purchasing_number_tracker")
-                ->where(["type" => $type, "year" => $currentYear])
+                ->where(["type" => $type])
                 ->update(["last_number" => $newNumber]);
         } else {
             // Create an entry for the new type and year
             $newNumber = 1;
             $db->table("purchasing_number_tracker")->insert([
                 "type" => $type,
-                "year" => $currentYear,
                 "last_number" => $newNumber
             ]);
         }
@@ -701,10 +749,10 @@ class StoreIssueModel extends Model
 
         // Determine the prefix based on the type
         $prefix = match ($type) {
-            "purchase_requisition" => "PR",
-            "purchase_orders" => "PO",
-            default => "SIV" // Defaults to SIV for 'store_issue_vouchers'
+            "store_issues" => "SIV",
+            default => "SIV" // Defaults to SIV for 'store_issues'
         };
+
 
         $referenceNumber = sprintf("%07d", $newNumber);
         return $invoiceNumber;

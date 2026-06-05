@@ -176,7 +176,11 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Purchasing\Controllers']
     $routes->group('purchasing/store-issues', static function ($routes) {
 
         $routes->match(['GET', 'POST'], '/', 'StoreIssueController::list', ['as' => 'store-issue-vouchers-list']);
-        $routes->get('get-store-issue-vouchers-data', 'StoreIssueController::getStoreIssueVouchersTableData');      
+        $routes->get('get-store-issue-vouchers-data', 'StoreIssueController::getStoreIssueVouchersTableData'); 
+
+        // Quick view modal
+        $routes->get('quick-view/(:num)', 'StoreIssueController::quickView/$1', ['as' => 'store-issue-vouchers-quick-view']);
+                     
         $routes->get('new', 'StoreIssueController::create', ['as' => 'store-issue-voucher-new']);
         $routes->get('edit/(:any)', 'StoreIssueController::edit/$1', ['as' => 'store-issue-voucher-edit']);
         $routes->get('show/(:any)', 'StoreIssueController::show/$1', ['as' => 'store-issue-voucher-show']);
@@ -190,13 +194,12 @@ $routes->group(ADMIN_AREA, ['namespace' => 'App\Modules\Purchasing\Controllers']
         $routes->post('approve/(:num)', 'StoreIssueController::approveSIV/$1', ['as' => 'store-issue-voucher-approve']);
         $routes->get('searchCustomer', 'StoreIssueController::searchCustomer');
 
-
         // Add this route for fixing inconsistent totals
         $routes->get('fix-totals', 'StoreIssueController::fixInconsistentTotals', ['as' => 'store-issue-vouchers-fix-totals']);
+        
         // Or if using POST for security
-        $routes->post('fix-totals', 'StoreIssueController::fixInconsistentTotals', ['as' => 'store-issue-vouchers-fix-totals']);       
-
-
+        $routes->post('fix-totals', 'StoreIssueController::fixInconsistentTotals', ['as' => 'store-issue-vouchers-fix-totals']);
+        
     });
 
     // --- Suppliers Routes ---

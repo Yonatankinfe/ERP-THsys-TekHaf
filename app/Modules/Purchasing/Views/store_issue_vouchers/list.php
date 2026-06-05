@@ -275,6 +275,8 @@
         </div>
     </x-admin-box>
 
+<div id="quickview-container"></div>
+
 <?php $this->endSection() ?>
 
 <?php $this->section('scripts') ?>
@@ -384,6 +386,98 @@
             }
         });
     });
+</script>
+
+
+<script>
+// Handle Quick View button clicks
+$(document).on('click', '.quick-view-btn', function(e) {
+    e.preventDefault();
+    e.stopPropagation();
+    
+    const transferId = $(this).data('voucher-id');
+    const transferRef = $(this).data('voucher-ref');
+    
+    // Open quick view modal
+    if (typeof htmx !== 'undefined') {
+        htmx.ajax('GET', `<?= $adminLink ?>quick-view/${transferId}`, {
+            target: '#quickview-container',
+            swap: 'innerHTML'
+        });
+    }
+});
+
+// Handle Dispatch button clicks
+$(document).on('click', '.dispatch-transfer-btn', function(e) {
+    e.preventDefault();
+    e.stopPropagation();
+    
+    const transferId = $(this).data('voucher-id');
+    const transferRef = $(this).data('voucher-ref');
+    
+    if (typeof htmx !== 'undefined') {
+            htmx.ajax('GET', `<?= $adminLink ?>dispatch-modal/${transferId}`, {
+                target: '#modals-container',
+                swap: 'innerHTML'
+            });
+        }
+    
+});
+
+// Handle Print button clicks
+$(document).on('click', '.print-voucher-btn', function(e) {
+    e.preventDefault();
+    e.stopPropagation();
+    
+    const hashId = $(this).data('hash-id');
+    if (hashId) {
+        window.open(`<?= $adminLink ?>print/${hashId}`, '_blank');
+    }
+});
+
+// Global modal close functions
+window.closeModal = function() {
+    const modal = document.getElementById('modal');
+    const backdrop = document.getElementById('modal-backdrop');
+    if (modal) modal.remove();
+    if (backdrop) backdrop.remove();
+    
+    document.body.classList.remove('modal-open');
+    document.body.style.overflow = '';
+    document.body.style.paddingRight = '';
+    
+    // Refresh table after modal closes
+    if (typeof stockTransferVouchersTable !== 'undefined') {
+        stockTransferVouchersTable.ajax.reload(null, false);
+    }
+};
+
+window.closeQuickView = function() {
+    const modal = document.getElementById('quickview-modal');
+    const backdrop = document.getElementById('quickview-backdrop');
+    if (modal) modal.remove();
+    if (backdrop) backdrop.remove();
+    
+    document.body.classList.remove('modal-open');
+    document.body.style.overflow = '';
+    document.body.style.paddingRight = '';
+};
+
+// Close modals on ESC key
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+        if (document.getElementById('quickview-modal')) {
+            closeQuickView();
+        } else if (document.getElementById('modal')) {
+            closeModal();
+        }
+    }
+});
+
+// Prevent dropdown from closing when clicking inside modals
+$(document).on('click', '.dropdown-menu', function(e) {
+    e.stopPropagation();
+});
 </script>
 
 <script>
